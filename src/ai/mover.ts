@@ -50,6 +50,7 @@ export class Mover {
   private menAtStart = 0;
   private trouble = 0;
   private last = 0;
+  private dodged = -1e9;
   private spots = new Map<string, number>();
 
   constructor(name: string, teams: string[]) {
@@ -113,9 +114,16 @@ export class Mover {
     if (us.length === 0) us = all;
     const late = all.filter((u) => !us.includes(u));
     if (late.length > 0 && this.phase !== 'stuck' && this.phase !== 'closed') this.settle(m, late, this.at, 'move');
+    // The first shells only measure. Whoever is still there when the rest come has himself to blame.
+    if (us.some((u) => m.beliefs.shelling(u.at, 20) > 0.25) && seconds(m) - this.dodged > 30 && this.phase !== 'lead' && this.phase !== 'trail') {
+      this.dodged = seconds(m);
+      this.spots.clear();
+      if (this.phase === 'arrived' || this.phase === 'closed' || this.phase === 'stuck') this.settle(m, us.filter((u) => u.pinned < 0.75), this.at, 'fast');
+      else this.enter(m, 'gather');
+    }
     switch (this.phase) {
       case 'gather': {
-        this.settle(m, us, this.at, 'move');
+        this.settle(m, us, this.at, seconds(m) - this.dodged < 25 ? 'fast' : 'move');
         const ready = us.filter((u) => m.desk.there(u)).length;
         if (ready >= us.length * 0.7 || this.waited(m) > 90) this.enter(m, 'look');
         return;
@@ -235,16 +243,16 @@ export class Mover {
     const mine = [...this.spots.values()];
     const missing = us.filter((u) => {
       const s = this.spots.get(u.id);
-      return s === undefined || dist(m.t.centre(s), p) > 42;
+      return s === undefined || dist(m.t.centre(s), p) > 75;
     });
     if (missing.length > 0) {
       const base = c.field.cost[stop]!;
-      const taken = mine.filter((s) => dist(m.t.centre(s), p) < 42).map((s) => m.t.centre(s));
-      const found = pickSpots(m.t, p, 38, missing.length, (i, d) => {
+      const taken = mine.filter((s) => dist(m.t.centre(s), p) < 75).map((s) => m.t.centre(s));
+      const found = pickSpots(m.t, p, 48 + (seconds(m) - this.dodged < 30 ? 25 : 0), missing.length, (i, d) => {
         const front = base - c.field.cost[i]!;
-        return this.refuge(m, i) - m.beliefs.killingAt(i) * 0.5 - d * 0.012
+        return this.refuge(m, i) - m.beliefs.killingAt(i) * 0.5 - d * 0.01 - m.beliefs.shelling(m.t.centre(i)) * 1.6
           - (front > 6 ? (front - 6) * 0.03 : 0) - (front < -25 ? 0.4 : 0);
-      }, 13, taken);
+      }, 19, taken);
       const left = [...missing];
       for (const cell of found) {
         left.sort((a, b) => dist(a.at, m.t.centre(cell)) - dist(b.at, m.t.centre(cell)));

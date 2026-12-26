@@ -136,6 +136,10 @@ export class Defence {
     if ((turned > 0 || weak) && u.pinned < 0.6 && p.second !== undefined && now - (this.lastMove.get(u.id) ?? -1e9) > 60) {
       return this.leave(m, p, u, turned > 0 ? 'Turned, falling back' : 'Worn down, falling back');
     }
+    // Shells are finding the range. Foxholes protect, a bare hedge does not.
+    if (m.beliefs.shelling(u.at, 25) > 0.25 && (u.view.dugIn ?? 0) < 0.5 && u.pinned < 0.7 && near.every((x) => dist(x.at, u.at) > 60) && now - (this.lastMove.get(u.id) ?? -1e9) > 75) {
+      if (this.changePlace(m, p, u)) return;
+    }
     // A gun that has fired for a while from the same place is known. Move before the shells come.
     const long = now - (this.firstFire.get(u.id) ?? now);
     const quiet = near.every((x) => dist(x.at, u.at) > 70 || m.t.sees(x.at, u.at) < 0.1);
@@ -167,7 +171,7 @@ export class Defence {
     p.facing = s.facing;
     this.firstFire.delete(u.id);
     this.lastMove.set(u.id, seconds(m));
-    m.notes.push('Machine gun changes position');
+    m.notes.push(`${u.kind === 'machineGun' ? 'Machine gun' : 'A team'} changes position`);
     this.walk(m, u, s.cell, 'move', s.facing);
     return true;
   }
@@ -287,7 +291,7 @@ export class Defence {
   }
 
   private guns(m: Mind, near: Track[]): void {
-    const targets = near.filter((x) => x.loose < 30).map((x) => ({ at: x.at, cell: m.t.index(x.at), w: 0.3 + 0.7 / (1 + m.ground.toGoal.cost[m.t.index(x.at)]! / 60), sure: true }));
+    const targets = near.filter((x) => x.loose < 30).map((x) => ({ id: x.id, at: x.at, cell: m.t.index(x.at), w: 0.3 + 0.7 / (1 + m.ground.toGoal.cost[m.t.index(x.at)]! / 60), sure: true }));
     const threats = threatsTo(m, this.posts.filter((p) => p.duty === 'line').map((p) => p.cell)).filter((x) => x.track);
     this.support.mortars(m, threats);
     this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w * (m.beliefs.tracks.filter((o) => dist(o.at, x.at) < 45).length > 1 ? 1.3 : 0.7) })));

@@ -15,7 +15,6 @@ export class Support {
   private moved = new Map<string, number>();
   private asked = new Map<string, number>();
   private smokeAt: { at: Vec2; sec: number; by: string }[] = [];
-  private shelled: { at: Vec2; sec: number }[] = [];
 
   /**
    * Finds a firing position for a machine gun or a tank: it sees what matters, has cover, and can be reached unseen.
@@ -60,7 +59,7 @@ export class Support {
   }
 
   /** Divides the targets among everyone who stands still and can see them. */
-  shootAt(m: Mind, shooters: Unit[], targets: { at: Vec2; cell: number; w: number; sure: boolean }[], bold = false): number {
+  shootAt(m: Mind, shooters: Unit[], targets: { at: Vec2; cell: number; w: number; sure: boolean; id?: string }[], bold = false): number {
     const load = targets.map(() => 0);
     let firing = 0;
     for (const u of shooters) {
@@ -79,7 +78,7 @@ export class Support {
       });
       if (best >= 0) {
         load[best] = load[best]! + firepower(u.kind, dist(u.at, targets[best]!.at));
-        m.desk.fire(u, targets[best]!.at);
+        m.desk.fire(u, targets[best]!.at, 'fire', targets[best]!.id);
         firing++;
       } else if (m.desk.firing(u)) m.desk.hold(u, headingTo(u.at, targets[0]?.at ?? m.ground.places[0]!.at));
     }
@@ -93,11 +92,11 @@ export class Support {
     const now = seconds(m);
     const own = [...m.units.values()].filter((u) => u.men > 0);
     const clear = (p: Vec2) => own.every((u) => dist(u.at, p) > 45);
-    const goals: { at: Vec2; w: number }[] = [];
+    const goals: { at: Vec2; w: number; id?: string }[] = [];
     for (const tr of m.beliefs.tracks) {
       if (tr.beaten || tr.sure < 0.4 || tr.loose > 30 || !clear(tr.at)) continue;
       const stayed = clamp((m.view.tick - tr.firstTick) / 1200, 0, 1);
-      goals.push({ at: tr.at, w: worthShelling(tr) * (0.5 + 0.5 * stayed) * tr.sure });
+      goals.push({ at: tr.at, id: tr.id, w: worthShelling(tr) * (0.5 + 0.5 * stayed) * tr.sure });
     }
     for (const th of threats) if (!th.track && clear(th.at)) goals.push({ at: th.at, w: th.weight * m.style.shelling });
     goals.sort((a, b) => b.w - a.w);
@@ -105,8 +104,8 @@ export class Support {
       if (this.smokeAt.some((s) => s.by === u.id && now - s.sec < 25)) continue;
       const g = goals.shift();
       if (g && u.ammo > (g.w > 0.5 ? 0.1 : 0.35) && g.w > 0.12) {
-        m.desk.fire(u, g.at);
-        this.shelled.push({ at: g.at, sec: now });
+        m.desk.fire(u, g.at, 'fire', g.id);
+        if (m.desk.job(u.id)?.aim) m.beliefs.ownFire.push({ at: { ...m.desk.job(u.id)!.aim! }, tick: m.view.tick });
       } else if (m.desk.firing(u)) m.desk.hold(u, 0);
     }
   }
@@ -173,6 +172,7 @@ export class Support {
     const spotter = eyes.sort((a, b) => spot(m, b, goal.at) - spot(m, a, goal.at) || a.id.localeCompare(b.id))[0]!;
     if (spot(m, spotter, goal.at) < 0.2) return;
     this.asked.set('barrage', now);
+    m.beliefs.ownFire.push({ at: { ...goal.at }, tick: m.view.tick + 600 });
     m.desk.say({ type: 'support', asset: ready.asset.id, at: { ...goal.at }, spotter: spotter.id, radius: 35 });
     m.notes.push(`Called ${ready.asset.kind} on ${Math.round(goal.at.x)}, ${Math.round(goal.at.y)}`);
   }

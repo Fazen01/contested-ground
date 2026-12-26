@@ -250,9 +250,9 @@ export class Attack {
       // Guns and tanks stay level with the infantry or behind it.
       if (!u.moving && !(m.desk.firing(u) && crossing)) this.support.place(m, u, interests, (i) => course.field.cost[i]! > front - (u.kind === 'vehicle' ? 5 : 20), this.stage === 'scout' ? null : main.where(m));
     }
-    const targets = threats.map((x) => ({ at: x.at, cell: x.cell, w: x.weight + (x.track ? 0.3 : 0), sure: !!x.track }));
+    const targets = threats.map((x) => ({ at: x.at, cell: x.cell, w: x.weight + (x.track ? 0.3 : 0), sure: !!x.track, ...(x.track ? { id: x.track.id } : {}) }));
     for (const tr of m.beliefs.tracks) {
-      if (!tr.beaten && tr.sure > 0.5 && tr.loose < 25 && !threats.some((x) => x.track === tr)) targets.push({ at: tr.at, cell: m.t.index(tr.at), w: 0.25, sure: true });
+      if (!tr.beaten && tr.sure > 0.5 && tr.loose < 25 && !threats.some((x) => x.track === tr)) targets.push({ at: tr.at, cell: m.t.index(tr.at), w: 0.25, sure: true, id: tr.id });
     }
     const shooters = [...this.base.map((id) => m.units.get(id)), ...this.pin.units(m), ...this.scouts.units(m), ...main.units(m)]
       .filter((u): u is Unit => !!u && u.men > 0 && !u.broken);

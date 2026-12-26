@@ -90,13 +90,15 @@ export class Desk {
     this.go(u, this.t.index(j.to), 'fast', price, j.then?.facing, j.then?.openFireAt, true);
   }
 
-  /** Fire on a spot, seen or only suspected. */
-  fire(u: Unit, at: Vec2, kind: 'fire' | 'smoke' = 'fire'): void {
+  /** Fire on a spot, seen or only suspected. With the id of a contact, the fire follows it. */
+  fire(u: Unit, at: Vec2, kind: 'fire' | 'smoke' = 'fire', contact?: string): void {
     const j = this.jobs.get(u.id);
-    const same = j?.kind === kind && j.aim !== undefined && dist(j.aim, at) < 10;
-    if (same && this.tick - j.tick < (kind === 'smoke' ? 250 : 300)) return;
+    const same = j?.kind === kind && j.aim !== undefined && dist(j.aim, at) < (u.kind === 'mortar' ? 25 : 10);
+    // A mortar needs a minute to find the range. Changing the target all the time means never hitting anything.
+    if (u.kind === 'mortar' && kind === 'fire' && j?.kind === 'fire' && u.view.order === 'fire' && this.tick - j.tick < 1200) return;
+    if (same && this.tick - j.tick < (kind === 'smoke' ? 250 : u.view.order === kind ? 600 : 80)) return;
     this.jobs.set(u.id, { key: `${kind}:${Math.round(at.x)}:${Math.round(at.y)}`, kind, to: null, aim: { ...at }, tick: this.tick, tries: 0 });
-    this.send(u, { order: kind, path: [{ ...at }] });
+    this.send(u, { order: kind, path: [{ ...at }], ...(contact ? { targetTeam: contact } : {}) });
   }
   firing(u: Unit): boolean {
     return this.jobs.get(u.id)?.kind === 'fire';

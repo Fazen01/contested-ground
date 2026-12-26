@@ -1,10 +1,12 @@
 /**
  * Computer against computer.
- * npm run selfplay -- <map> <battles> [firstSeed] [--teams 14] [--jobs 4] [--minutes 40] [--explain] [--allied bold]
+ * npm run selfplay -- <map> <battles> [firstSeed] [--teams 14 | --attacker allied] [--jobs 4] [--minutes 40] [--explain] [--allied bold]
  *                     [--axis careful] [--pictures shots]   (one after-action map per battle)
+ * Without --teams an attacking company with artillery meets a weaker one that is dug in.
  */
 import { spawn } from 'node:child_process';
 import { ai } from '../src/ai/index.ts';
+import { assault } from '../src/campaign/forces.ts';
 import { mapgen } from '../src/mapgen/index.ts';
 import { createRng } from '../src/shared/index.ts';
 import type { BattleResult, Side } from '../src/shared/index.ts';
@@ -26,7 +28,11 @@ interface Line { seed: number; winner: string; how: string; minutes: number; los
 async function fight(seed: number): Promise<Line> {
   const began = performance.now();
   const map = await mapgen.loadMap(id);
-  const setup = quickSetup(map, seed, Number(option('teams', map.width < 300 ? '4' : '14')));
+  const setup = quickSetup(map, seed, Number(option('teams', '4')));
+  if (!args.includes('--teams') && map.width > 300) {
+    setup.attacker = option('attacker', 'allied') as Side;
+    setup.forces = assault(setup.attacker, createRng(seed));
+  }
   for (const side of SIDES) {
     const force = setup.forces[side];
     force.placement = ai.deploy?.(side, setup, force.teams, sim.templates, createRng(seed * 100 + SIDES.indexOf(side)), option(side, '') || undefined) ?? {};

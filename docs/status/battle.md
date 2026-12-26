@@ -37,6 +37,12 @@ Active run: b7q4 since 2026-12-26T22:45Z
   `setup.scars ?? setup.map.before`, and give it on in `SideView.scars`, so that men can use the shell holes and the renderer draws them.
 - From Maps: the first zone of each role is the main one. More zones of the same role are small places at the map edge, for reserves
   (`ForceSetup.reserves[].zone` = the zone's name).
+- [enemy] One 8 cm mortar decides whole battles on Hill 192. In self-play seed 27 its 72 shells caused about 45 of 53 American losses. One shell took 8
+  men at 3 to 17 m along a hedge, others hit men at 23 and 30 m. The numbers in `weapons.ts` (half of the men lying in the open at 10 m) are fine for one
+  man in the open, but men behind a bank, in a ditch or spread along a line of trees should be hit far less, and 25 m should be nearly safe. The first
+  effect should be pinning.
+- [enemy] A side that withdraws loses more men on the way back than in the whole battle (seed 27: 20 of 40 after `withdraw`). The pursuers see them walk
+  in the open. Please let them go by covered ways, leave in turns, and use smoke.
 
 ## Notes for whoever continues
 

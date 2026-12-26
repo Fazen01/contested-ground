@@ -111,7 +111,7 @@ export class Terrain {
     const sk = view.smoke.map((c) => `${Math.round(c.at.x / 4)},${Math.round(c.at.y / 4)},${Math.round(c.radius / 2)},${c.density.toFixed(1)}`).join();
     if (sk !== this.smokeKey) {
       this.smokeKey = sk;
-      this.smoke = view.smoke.filter((c) => c.density > 0.05).map((c) => ({ x: c.at.x, y: c.at.y, r: c.radius, d: clamp(c.density, 0, 1) }));
+      this.smoke = clouds(view.smoke);
       this.dimmed.clear();
     }
   }
@@ -348,6 +348,29 @@ export class Terrain {
     }
     best.forEach((along, i) => fn(i, along));
   }
+}
+
+/** The battle reports smoke in many small puffs. For planning, a few round clouds are enough. */
+function clouds(puffs: SideView['smoke']): { x: number; y: number; r: number; d: number }[] {
+  const left = puffs.filter((p) => p.density > 0.06).sort((a, b) => b.density - a.density || a.at.x - b.at.x || a.at.y - b.at.y);
+  const out: { x: number; y: number; r: number; d: number }[] = [];
+  while (left.length > 0 && out.length < 12) {
+    const core = left[0]!;
+    const reach = Math.max(9, core.radius);
+    let x = 0;
+    let y = 0;
+    let d = 0;
+    let n = 0;
+    let area = 0;
+    for (let i = left.length - 1; i >= 0; i--) {
+      const p = left[i]!;
+      if (Math.hypot(p.at.x - core.at.x, p.at.y - core.at.y) > reach) continue;
+      x += p.at.x; y += p.at.y; d += p.density; area += p.radius * p.radius; n++;
+      left.splice(i, 1);
+    }
+    out.push({ x: x / n, y: y / n, r: n === 1 ? core.radius : Math.min(reach + 2, Math.sqrt(area) * 0.95), d: clamp(d / n, 0, 1) });
+  }
+  return out;
 }
 
 export function groundAt(map: BattleMap, p: Vec2): number {

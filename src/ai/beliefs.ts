@@ -51,6 +51,11 @@ export class Beliefs {
   /** Danger from enemies that only might be there. */
   readonly guess: Float32Array;
   tick = 0;
+  /** Where enemy shells have come down lately. The first two are for finding the range: a warning. */
+  shells: { at: Vec2; tick: number }[] = [];
+  /** Where own mortars and guns were told to shoot, so that nobody runs from his own shells. */
+  ownFire: { at: Vec2; tick: number }[] = [];
+  private craters = -1;
   /** How many enemy teams we reckon with, seen and unseen. */
   expected: number;
   private readonly defending: boolean;
@@ -126,6 +131,7 @@ export class Beliefs {
     const dt = clamp((view.tick - this.tick) / TICKS_PER_SECOND, 0, 10);
     this.tick = view.tick;
     this.follow(view, dt);
+    this.count(view);
     this.feel(units);
     this.look(units, dt);
     if (view.tick - this.driftTick >= 10 * TICKS_PER_SECOND) {
@@ -134,6 +140,29 @@ export class Beliefs {
     }
     for (const k of this.killing) k.weight *= Math.exp(-dt / 900);
     this.killing = this.killing.filter((k) => k.weight > 0.15);
+  }
+
+  private count(view: SideView): void {
+    const all = view.scars.craters;
+    if (this.craters < 0) this.craters = all.length;
+    this.ownFire = this.ownFire.filter((f) => view.tick - f.tick < 1500);
+    for (let i = this.craters; i < all.length; i++) {
+      const c = all[i]!;
+      if (this.ownFire.some((f) => dist(f.at, c.at) < 70)) continue;
+      this.shells.push({ at: { ...c.at }, tick: view.tick });
+    }
+    this.craters = all.length;
+    this.shells = this.shells.filter((s) => view.tick - s.tick < 900);
+  }
+  /** 0 = quiet, 1 = shells are falling right here. */
+  shelling(p: Vec2, seconds = 45): number {
+    let w = 0;
+    for (const s of this.shells) {
+      const age = (this.tick - s.tick) / TICKS_PER_SECOND;
+      const d = dist(s.at, p);
+      if (age < seconds && d < 55) w = Math.max(w, 1 - d / 70);
+    }
+    return w;
   }
 
   private follow(view: SideView, dt: number): void {
