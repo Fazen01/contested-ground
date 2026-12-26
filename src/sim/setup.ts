@@ -43,7 +43,7 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
       weapon, mag: 0, ready: weapon.setupSeconds === 0, act: 'idle', busy: 0, then: null, way: [], gait: 'walk', track: -1, dash: false, target: null, spot: null, aimed: 0, sees: 0, nextShot: b.rngMen.int(0, 30),
       lastShot: -9999, lastMoved: -9999, lastNearMiss: -9999, fireFrom: null, known: 0, knownAt: -9999, kills: 0, shots: 0, helped: 0, brave: 0, halted: false, fetch: null, taken: false,
       helps: null, carries: null, carriedBy: null, guards: null, guard: null, captured: false, safe: false, lastCause: '', lastHitTick: 0, notes: [],
-      lastCover: -9999, inside: false, gone: false,
+      lastCover: -9999, waited: 0, inside: false, gone: false,
     };
     const load = Math.min(weapon.magazine, t.ammo[weapon.id] ?? 0);
     m.mag = load;

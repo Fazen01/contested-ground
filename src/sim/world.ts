@@ -56,6 +56,8 @@ export interface Seg {
   leaf: number; width: number; dense: number;
   building: number; edge: number;
   line: number;
+  /** A gap begins at this end. */
+  openA?: boolean; openB?: boolean;
 }
 
 export interface House {
@@ -335,7 +337,7 @@ export class World {
   }
 
   /** Line pieces with the gaps cut out. */
-  private cutGaps(l: LineFeature, index: number, make: (a: Vec2, b: Vec2) => void): void {
+  private cutGaps(l: LineFeature, index: number, make: (a: Vec2, b: Vec2, openA: boolean, openB: boolean) => void): void {
     const gaps = [...l.gaps, ...this.newGaps.filter((g) => g.line === index)].map((g) => [Math.min(g.from, g.to), Math.max(g.from, g.to)] as const)
       .sort((a, b) => a[0] - b[0]);
     let done = 0;
@@ -350,10 +352,10 @@ export class World {
         const s0 = clamp(g0 - done, 0, len);
         const s1 = clamp(g1 - done, 0, len);
         if (s1 <= from) continue;
-        if (s0 - from > 0.05) make(at(from), at(s0));
+        if (s0 - from > 0.05) make(at(from), at(s0), from > 0, true);
         from = Math.max(from, s1);
       }
-      if (len - from > 0.05) make(at(from), at(len));
+      if (len - from > 0.05) make(at(from), at(len), from > 0, false);
       done += len;
     }
   }
@@ -364,7 +366,7 @@ export class World {
     const segs: Seg[] = [];
     this.map.lines.forEach((l, line) => {
       const add = (kind: Seg['kind'], solid: number, leaf: number, dense: number) =>
-        this.cutGaps(l, line, (a, b) => segs.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, kind, solid, leaf, width: l.width, dense, building: -1, edge: -1, line }));
+        this.cutGaps(l, line, (a, b, openA, openB) => segs.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, kind, solid, leaf, width: l.width, dense, building: -1, edge: -1, line, openA, openB }));
       if (l.kind === 'bocage') add('bank', bankHeight(l), l.height, 1.1);
       else if (l.kind === 'hedge') add('hedge', 0.15, l.height, 1.9);
       else if (l.kind === 'stoneWall') add('wall', l.height, 0, 0);
@@ -428,17 +430,24 @@ export class World {
     const { walk, lee, W } = this;
     lee.fill(0);
     for (let i = 0; i < walk.length; i++) walk[i] = SURFACE_FACTS[SURFACES[this.surface[i]!] ?? 'grass'].walk;
-    const slow = (points: Vec2[], reach: number, cost: number) =>
+    const slow = (points: Vec2[], reach: number, cost: number, s?: Seg) => {
+      const len = s ? Math.hypot(s.bx - s.ax, s.by - s.ay) : 0;
       this.alongLine(points, reach, (i) => {
+        if (s && (s.openA || s.openB)) {
+          // At a gate the bank ends square, so the opening is as wide as it looks.
+          const along = (((i % W) + 0.5 - s.ax) * (s.bx - s.ax) + (((i / W) | 0) + 0.5 - s.ay) * (s.by - s.ay)) / len;
+          if ((s.openA && along < 0.05) || (s.openB && along > len - 0.05)) return;
+        }
         if (walk[i]! > 0 && walk[i]! < cost) walk[i] = cost;
       });
+    };
     for (const s of this.segs) {
       const p = [{ x: s.ax, y: s.ay }, { x: s.bx, y: s.by }];
       // Seconds, not metres: about ten to push through a hedgerow, four over a wall.
-      if (s.kind === 'bank') slow(p, 0.75, s.dense > 0 ? 9 : 2);
-      else if (s.kind === 'wall') slow(p, 0.75, s.solid > 1.6 ? 7 : 3.5);
-      else if (s.kind === 'hedge') slow(p, 0.75, 5);
-      else if (s.kind === 'fence') slow(p, 0.75, 2.2);
+      if (s.kind === 'bank') slow(p, 0.75, s.dense > 0 ? 9 : 2, s);
+      else if (s.kind === 'wall') slow(p, 0.75, s.solid > 1.6 ? 7 : 3.5, s);
+      else if (s.kind === 'hedge') slow(p, 0.75, 5, s);
+      else if (s.kind === 'fence') slow(p, 0.75, 2.2, s);
       if (s.kind !== 'fence' && s.kind !== 'inner') this.alongLine(p, 3.2, (i) => (lee[i] = 1));
     }
     this.map.lines.forEach((l) => {

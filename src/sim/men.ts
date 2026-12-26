@@ -108,6 +108,7 @@ export function moveMan(b: State, m: Man): void {
   const w = b.world;
   let gait = m.gait;
   if (gait === 'run' && m.tired > 0.88) gait = 'walk';
+  let speedDown = 1;
   const cost = Math.max(0.8, w.walk[w.index(m.x, m.y)]! || 1.5);
   // A gun of over a ton is pushed by the whole crew, a few steps at a time.
   const load = m.weapon.weightKg > 300 ? 0.16 : 1 - Math.min(0.35, m.weapon.weightKg / 110);
@@ -115,8 +116,26 @@ export function moveMan(b: State, m: Man): void {
   const dx = step.x - m.x;
   const dy = step.y - m.y;
   const d = Math.hypot(dx, dy);
+  // Not on the heels of the man in front: at a gate they go through one after the other.
+  // He waits two seconds at most, so that two men can never wait for each other.
+  if (m.waited > 20) m.waited = m.waited > 35 ? 0 : m.waited + 1;
+  else if (d > 0.5 && !m.dash) {
+    for (const f of m.team.men) {
+      if (f === m || !fit(f) || f.floor !== m.floor || (!f.way.length && f.busy === 0 && (f.track < 0 || f.halted))) continue;
+      const fx = f.x - m.x;
+      const fy = f.y - m.y;
+      const gap = Math.hypot(fx, fy);
+      if (gap > 2.4 || (fx * dx + fy * dy) / (gap * d + 0.001) < 0.4 || (gap < 0.4 && f.id > m.id)) continue;
+      if (gap < 1.7) {
+        m.act = 'idle';
+        m.waited++;
+        return;
+      }
+      speedDown = 0.6;
+    }
+  }
   if (d > 0.01) m.heading += clamp(turnBetween(m.heading, Math.atan2(dx, dy)), -0.45, 0.45);
-  if (d <= speed) {
+  if (d <= speed * speedDown) {
     m.x = step.x;
     m.y = step.y;
     m.way.shift();
@@ -126,8 +145,8 @@ export function moveMan(b: State, m: Man): void {
       m.aimed = 0;
     }
   } else {
-    m.x += (dx / d) * speed;
-    m.y += (dy / d) * speed;
+    m.x += (dx / d) * speed * speedDown;
+    m.y += (dy / d) * speed * speedDown;
   }
   if (!m.inSlot) {
     m.house = w.houseAt(m.x, m.y);

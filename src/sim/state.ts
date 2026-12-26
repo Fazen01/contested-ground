@@ -109,6 +109,8 @@ export interface Man {
   notes: string[];
   taken: boolean;
   lastCover: number;
+  /** Ticks he has let the man in front go ahead. */
+  waited: number;
   /** Inside a vehicle. */
   inside: boolean;
   gone: boolean;

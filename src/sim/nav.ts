@@ -212,7 +212,8 @@ export class Nav {
       // Look further and further ahead, and stop at the first failure after some successes.
       for (let j = i + 2; j < cells.length; j += step) {
         const c = this.straight(cells[i]!.x, cells[i]!.y, cells[j]!.x, cells[j]!.y, wishes);
-        if (c > (along[j]! - along[i]!) * 1.03 + 0.3) {
+        // Never worse than the way that was found: otherwise the string is pulled right through a hedge beside the gate.
+        if (c > along[j]! - along[i]! + 0.2) {
           if (j - best > 8) break;
           continue;
         }
@@ -220,7 +221,7 @@ export class Nav {
         if (step < 6) step++;
       }
       const last = cells.length - 1;
-      if (best < last && this.straight(cells[i]!.x, cells[i]!.y, cells[last]!.x, cells[last]!.y, wishes) <= (along[last]! - along[i]!) * 1.03) best = last;
+      if (best < last && this.straight(cells[i]!.x, cells[i]!.y, cells[last]!.x, cells[last]!.y, wishes) <= along[last]! - along[i]! + 0.2) best = last;
       out.push(cells[best]!);
       i = best;
     }

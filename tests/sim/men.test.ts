@@ -107,3 +107,23 @@ describe('shells and charges', () => {
     expect(seen(true)).toBeLessThan(seen(false) * 0.5);
   });
 });
+
+describe('walking together', () => {
+  it('everybody goes through the gate, one after the other, not through the hedge beside it', () => {
+    const { battle, b } = duel(field({ lines: [bocage('far', 240), bocage('g', 100, 0, 300, [{ from: 148, to: 151, kind: 'gate' }])] }), 1, [['usRifle', { x: 150, y: 40 }]], [['deRifle', { x: 5, y: 295 }]]);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 170 }] });
+    let pairs = 0;
+    let close = 0;
+    run(battle, 180, (t) => {
+      const men = b.men.filter((m) => m.side === 'allied');
+      for (const m of men) if (Math.abs(m.y - 100) < 0.7) expect(m.x > 147.5 && m.x < 151.5).toBe(true);
+      if (t % 10) return;
+      men.forEach((m, i) => men.slice(i + 1).forEach((o) => {
+        pairs++;
+        if (Math.hypot(m.x - o.x, m.y - o.y) < 1.5) close++;
+      }));
+    });
+    expect(close / pairs).toBeLessThan(0.02);
+    expect(b.teams[0]!.centre.y).toBeGreaterThan(150);
+  });
+});

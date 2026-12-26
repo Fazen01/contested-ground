@@ -341,7 +341,7 @@ export class VehicleNav {
       let best = i + 1;
       for (let j = i + 2; j < cells.length && j < i + 40; j++) {
         if (through.keep.has(cells[j - 1]!)) break;
-        if (this.straight(m, need, cells[i]!, cells[j]!, others) <= (along[j]! - along[i]!) * 1.05 + 0.5) best = j;
+        if (this.straight(m, need, cells[i]!, cells[j]!, others) <= along[j]! - along[i]! + 0.5) best = j;
         else if (j - best > 5) break;
       }
       out.push(cells[best]!);
