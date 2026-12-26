@@ -25,6 +25,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Look: `tests/ai/commander.test.ts`, "fights the same battle again", takes 5.0 to 5.1 seconds on a cloud machine, right at Vitest's 5 second limit, so `npm run check` fails now and then for everybody. Please make the battle shorter or give the test its own limit.
 - From E: I call `ai.deploy` before the battle and `think(view)` once while `tick` is 0, so the commander can give first orders.
 - From E: several `style` names with one line of description each would help me: careful, bold, stubborn and so on. Export them from `src/ai/index.ts` as a list if you like.
 
