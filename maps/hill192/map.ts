@@ -93,6 +93,8 @@ export const plan: MapPlan = {
     { at: [528, 440], use: 'pasture', whole: true },
     { at: [490, 205], use: 'wheat' },
     { at: [470, 270], use: 'pasture' },
+    { at: [300, 262], use: 'meadow' }, { at: [330, 300], use: 'pasture' }, { at: [270, 312], use: 'meadow' }, { at: [140, 330], use: 'pasture' }, { at: [40, 330], use: 'oldOrchard' }, { at: [40, 364], use: 'meadow' },
+    { at: [160, 460], use: 'pasture' }, { at: [230, 530], use: 'pasture' }, { at: [230, 570], use: 'cutHay' },
     { at: [440, 230], use: 'pasture', whole: true },
   ],
   woods: [
@@ -179,7 +181,7 @@ export const plan: MapPlan = {
     ['calvary', 101, 392, 200], ['cart', 140, 402, 60], ['well', 127, 401], ['dungHeap', 178, 402], ['trough', 184, 412, 90], ['rubblePile', 151, 392], ['rubblePile', 141, 397], ['rubblePile', 216, 396], ['rubblePile', 187, 374],
     ['washingLine', 118, 364, 100], ['ciderPress', 154, 362, 0], ['deadCow', 262, 540, 40], ['deadCow', 271, 533, 160], ['deadCow', 420, 560, 200], ['deadCow', 296, 330, 80],
     ['well', 566, 430], ['cart', 550, 428, 130], ['woodpile', 574, 422, 0], ['dungHeap', 572, 437],
-    ['haystack', 24, 738], ['haystack', 520, 262], ['hayWagon', 232, 636, 80], ['haystack', 226, 646], ['cart', 182, 724, 30], ['trough', 196, 706, 0], ['woodpile', 170, 742, 90], ['well', 192, 726],
+    ['haystack', 24, 738], ['haystack', 700, 738], ['haystack', 16, 14], ['haystack', 520, 262], ['hayWagon', 232, 636, 80], ['haystack', 226, 646], ['cart', 182, 724, 30], ['trough', 196, 706, 0], ['woodpile', 170, 742, 90], ['well', 192, 726],
     ['crate', 178, 708, 10], ['crate', 180, 709, 40], ['grave', 160, 700, 90], ['grave', 160, 702.4, 90], ['grave', 160, 704.8, 90],
     ['cart', 699, 664, 250], ['dungHeap', 703, 652], ['grave', 514, 178, 0], ['grave', 516.5, 178, 0], ['signpost', 97, 377, 45], ['signpost', 606, 516, 200],
     ['roller', 330, 180, 30], ['ladder', 300, 700, 0], ['sandbags', 556, 260, 0], ['calvary', 551.5, 212, 270],

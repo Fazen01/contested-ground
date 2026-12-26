@@ -1,6 +1,6 @@
 import type { Building, Rng, Vec2 } from '../shared/index.ts';
-import { dist } from '../shared/index.ts';
-import { rectangle, vec } from './geometry.ts';
+
+import { dist, rectangle, vec } from './geometry.ts';
 import type { BuildingPlan } from './plan.ts';
 
 /** Normal looks of each kind of house in Normandy. */

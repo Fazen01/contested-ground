@@ -1,7 +1,7 @@
 import type { BattleMap, LineFeature, Vec2 } from '../shared/index.ts';
-import { SURFACES, dist } from '../shared/index.ts';
+import { SURFACES } from '../shared/index.ts';
 import type { Composed } from './compose.ts';
-import { inside, length, nearest, pointAt, toEdge, vec, vecs } from './geometry.ts';
+import { dist, inside, length, nearest, pointAt, toEdge, vec, vecs } from './geometry.ts';
 import type { MapPlan } from './plan.ts';
 import { createSight } from './sight.ts';
 import type { Sight } from './sight.ts';
@@ -226,6 +226,9 @@ function cover(map: BattleMap, walk: Uint8Array, r: Report): void {
   for (const c of map.before?.craters ?? []) if (c.radius > 1) put(c.at);
   for (const p of map.props) if (p.solid) put(p.at);
   for (const t of map.trees) if (t.kind !== 'bush' && t.kind !== 'apple') put(t.at);
+  // Beyond the edge the country goes on.
+  for (let x = 0; x < W; x++) far[x] = far[(H - 1) * W + x] = Math.min(25, far[x]!);
+  for (let y = 0; y < H; y++) far[y * W] = far[y * W + W - 1] = Math.min(25, far[y * W]!);
   // Two sweeps give the distance to the nearest cover, close enough.
   const go = (i: number, j: number, d: number): void => { if (far[j]! + d < far[i]!) far[i] = far[j]! + d; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -262,7 +265,8 @@ function cover(map: BattleMap, walk: Uint8Array, r: Report): void {
 function ways(plan: MapPlan, map: BattleMap, sight: Sight, walk: Uint8Array, r: Report): void {
   if (plan.approaches.length < 3) r.faults.push(`Only ${plan.approaches.length} ways to attack are described, at least three are needed`);
   const eyes = plan.longViews.flatMap((v) => (v.eye ? [{ name: v.name, at: vec(v.from), eye: v.eye }] : []));
-  for (const p of map.places) eyes.push({ name: p.name, at: p.at, eye: 1.6 });
+  const held = map.zones.filter((z) => z.role === 'defender');
+  for (const p of map.places) if (held.some((z) => inside(z.outline, p.at))) eyes.push({ name: p.name, at: p.at, eye: 1.6 });
   for (const a of plan.approaches) {
     if (!a.drawback) r.faults.push(`"${a.name}" has no drawback`);
     const line = vecs(a.path);

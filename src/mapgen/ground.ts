@@ -77,3 +77,32 @@ export function level(g: Ground, shape: readonly Vec2[], soft: number): void {
     }
   }
 }
+
+/** Cuts a river into the ground: water at one level, banks that rise to the fields. `beyond` gives the metres from the water's edge, negative in it. */
+export function carveRiver(g: Ground, beyond: (x: number, y: number) => number, water: number, bank: number): void {
+  for (let r = 0; r < g.rows; r++) {
+    for (let c = 0; c < g.cols; c++) {
+      const d = beyond(c * g.cell, r * g.cell);
+      if (d > 45) continue;
+      const i = r * g.cols + c;
+      if (d <= 0.5) g.h[i] = water;
+      // Steep at the water, rounded at the top.
+      else if (d < bank) g.h[i] = water + 0.25 + (Math.max(g.h[i]!, water + 0.6) - water - 0.25) * Math.sin((d / bank) * (Math.PI / 2)) ** 0.8;
+      else if (g.h[i]! < water + 0.6) g.h[i] = water + 0.6;
+    }
+  }
+}
+
+/** Raises a deck between two points. */
+export function raiseDeck(g: Ground, a: Vec2, b: Vec2, width: number, ends: [number, number], rise: number): void {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  for (let r = 0; r < g.rows; r++) {
+    for (let c = 0; c < g.cols; c++) {
+      const p = { x: c * g.cell, y: r * g.cell };
+      const n = nearest([a, b], p);
+      if (n.d > width / 2 + 0.8 || n.along <= 0.01 || n.along >= len - 0.01) continue;
+      const t = n.along / len;
+      g.h[r * g.cols + c] = ends[0] + (ends[1] - ends[0]) * t + rise * Math.sin(Math.PI * t);
+    }
+  }
+}

@@ -1,8 +1,14 @@
 import type { Vec2 } from '../shared/index.ts';
-import { dist } from '../shared/index.ts';
 
 /** Points in map descriptions are written short: [x, y] in metres. */
 export type P = readonly [number, number];
+
+/** Math.hypot is many times slower, and not guaranteed to round the same in every browser. */
+export function dist(a: Vec2, b: Vec2): number {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
 
 export const vec = (p: P): Vec2 => ({ x: p[0], y: p[1] });
 export const vecs = (ps: readonly P[]): Vec2[] => ps.map(vec);

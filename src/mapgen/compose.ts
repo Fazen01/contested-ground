@@ -1,10 +1,11 @@
-import type { BattleMap, LineFeature, LineKind, MapScars, Prop, RoadLine, Surface, Tree, Vec2 } from '../shared/index.ts';
-import { SURFACES, clamp, createRng, dist } from '../shared/index.ts';
+import type { BattleMap, LineFeature, LineKind, MapScars, Prop, Rng, RoadLine, Surface, Tree, Vec2 } from '../shared/index.ts';
+import { SURFACES, clamp, createRng } from '../shared/index.ts';
 import { raiseBuilding } from './buildings.ts';
-import { bounds, closed, curve, inside, layers, length, nearest, noise2, offset, pointAt, rectangle, resample, slice, toEdge, vec, vecs } from './geometry.ts';
-import { buildGround, level } from './ground.ts';
+import { dist, bounds, closed, curve, inside, layers, length, nearest, noise2, offset, pointAt, rectangle, resample, slice, toEdge, vec, vecs } from './geometry.ts';
+import { buildGround, carveRiver, heightAt, level, raiseDeck } from './ground.ts';
 import type { FieldPlan, FieldUse, MapPlan } from './plan.ts';
 import { SOLID } from './plan.ts';
+import { buildStreets } from './village.ts';
 
 const code = Object.fromEntries(SURFACES.map((s, i) => [s, i])) as Record<Surface, number>;
 
@@ -30,6 +31,9 @@ const LINE = 1;
 const ROAD = 2;
 const WOOD = 3;
 const YARD = 4;
+const WATER = 5;
+/** Splits fields like a hedge, but anyone can step over it. */
+const DITCH = 6;
 const FIRST_FIELD = 10;
 
 const GREEN: LineKind[] = ['bocage', 'hedge'];
@@ -47,9 +51,10 @@ export function compose(plan: MapPlan): BattleMap {
 }
 
 /** The map and the working parts that the checker needs. */
-export function composeAll(plan: MapPlan): Composed {
-  const { width: W, height: H, seed } = plan;
+export function composeAll(written: MapPlan): Composed {
+  const { width: W, height: H, seed } = written;
   const root = createRng(seed);
+  const plan = buildStreets(written, root.fork('streets'));
   const ground = buildGround(plan.ground, W, H, seed);
   const within = (p: Vec2, m = 0): boolean => p.x >= m && p.y >= m && p.x <= W - m && p.y <= H - m;
   const cell = (p: Vec2): number => clamp(Math.floor(p.y), 0, H - 1) * W + clamp(Math.floor(p.x), 0, W - 1);
@@ -58,6 +63,37 @@ export function composeAll(plan: MapPlan): Composed {
   /** 0 = untouched, 1 = shelled for weeks. */
   const battered = (p: Vec2): number =>
     clamp(shells.reduce((m, s) => m + ((s.craters * 260) / (s.radius * s.radius)) * clamp(1.3 - dist(s.c, p) / s.radius, 0, 1), 0), 0, 1);
+
+  // ------------------------------------------------------------ rivers and bridges
+  const rivers = (plan.rivers ?? []).map((r, k) => ({
+    ...r, line: curve(vecs(r.points), 5), half: (along: number): number => (r.width / 2) * (1 + 0.14 * noise2(along / 31, k * 5.3, seed + 91)),
+  }));
+  const base = plan.ground.base ?? 0;
+  /** Metres from the water's edge for every square metre, negative in the river. Only filled near rivers. */
+  const shore = new Float32Array(rivers.length ? W * H : 0).fill(1e3);
+  for (const r of rivers) {
+    for (let s = 0, total = length(r.line); s <= total; s += 1) {
+      const { at } = pointAt(r.line, s);
+      const half = r.half(s);
+      const reach = half + 28;
+      for (let y = Math.max(0, Math.floor(at.y - reach)); y <= Math.min(H - 1, at.y + reach); y++) {
+        for (let x = Math.max(0, Math.floor(at.x - reach)); x <= Math.min(W - 1, at.x + reach); x++) {
+          const d = Math.hypot(x + 0.5 - at.x, y + 0.5 - at.y) - half;
+          if (d < shore[y * W + x]!) shore[y * W + x] = d;
+        }
+      }
+    }
+  }
+  const beyond = (x: number, y: number): number => (rivers.length ? shore[clamp(Math.floor(y), 0, H - 1) * W + clamp(Math.floor(x), 0, W - 1)]! : 1e3);
+  const wet = (p: Vec2, more = 0): boolean => beyond(p.x, p.y) < more;
+  const bridges = (plan.bridges ?? []).map((b) => ({ ...b, a: vec(b.from), b: vec(b.to) }));
+  const deckEnds = bridges.map((b): [number, number] => [heightAt(ground, b.a.x, b.a.y), heightAt(ground, b.b.x, b.b.y)]);
+  for (const r of rivers) carveRiver(ground, beyond, r.level - base, r.bank);
+  bridges.forEach((b, i) => {
+    const low = Math.max(...rivers.map((r) => r.level - base)) + 0.5;
+    if (b.kind === 'stone') raiseDeck(ground, b.a, b.b, b.width, deckEnds[i]!, b.rise ?? 0.8);
+    else raiseDeck(ground, b.a, b.b, b.width, [low, low], 0);
+  });
 
   // ------------------------------------------------------------ roads and lines
   const roads: Road[] = plan.roads.map((r) => ({
@@ -81,8 +117,9 @@ export function composeAll(plan: MapPlan): Composed {
 
   const villages = (plan.villages ?? []).map(vecs);
   const pieces: Piece[] = [];
-  const styleRng = root.fork('style');
-  const shaped = (kind: LineKind, style: { width?: number; height?: number; trees?: number }): Pick<Piece, 'width' | 'height' | 'trees'> => {
+  /** Every line, field and gate draws its own numbers from its name or place, so that a change in one corner leaves the rest alone. */
+  const shaped = (id: string, kind: LineKind, style: { width?: number; height?: number; trees?: number }): Pick<Piece, 'width' | 'height' | 'trees'> => {
+    const styleRng = root.fork(`style ${id}`);
     const s = SHAPE[kind];
     const vary = GREEN.includes(kind);
     return {
@@ -98,7 +135,7 @@ export function composeAll(plan: MapPlan): Composed {
     const total = length(p.points);
     const clear = (s: number): boolean => {
       const { at } = pointAt(p.points, s);
-      if (!within(at)) return false;
+      if (!within(at) || (p.kind !== 'stream' && wet(at, p.width / 2))) return false;
       if (skipRoads) return true;
       if (p.road && villages.some((v) => inside(v, at))) return false;
       return roads.every((r) => {
@@ -149,11 +186,17 @@ export function composeAll(plan: MapPlan): Composed {
     const road = roads[i]!;
     const sides = r.hedges === 'both' ? [1, -1] : r.hedges === 'left' ? [1] : r.hedges === 'right' ? [-1] : [];
     for (const side of sides) {
-      const s = shaped('bocage', r.hedge ?? {});
+      const s = shaped(`${r.id}${side}`, 'bocage', r.hedge ?? {});
       const line = offset(road.line, side * (road.width / 2 + 0.8 + s.width / 2));
       pieces.push(...cut({ id: `${r.id}-${side > 0 ? 'left' : 'right'}`, kind: 'bocage', points: natural(line, 0.35, i * 2 + side), ...s, gaps: [], road: r.id }, false));
     }
   });
+  for (const b of bridges) {
+    if (b.kind !== 'stone') continue;
+    for (const side of [1, -1]) {
+      pieces.push({ id: `${b.id}-wall${side}`, kind: 'stoneWall', points: offset([b.a, b.b], side * (b.width / 2 + 0.1)), width: 0.5, height: 1, trees: 0, gaps: [] });
+    }
+  }
   plan.lines.forEach((l, i) => {
     const kind = l.kind ?? 'bocage';
     const wild = !l.straight && (GREEN.includes(kind) || kind === 'stream' || kind === 'ditch');
@@ -161,7 +204,7 @@ export function composeAll(plan: MapPlan): Composed {
     if (GREEN.includes(kind) || kind === 'stoneWall' || kind === 'fence') pts = join(pts);
     if (l.curved) pts = curve(pts, 5);
     pts = wild ? natural(pts, 1.1, 40 + i) : pts;
-    pieces.push(...cut({ id: l.id ?? `line${i + 1}`, kind, points: pts, ...shaped(kind, l), gaps: [] }, l.overRoads ?? false));
+    pieces.push(...cut({ id: l.id ?? `line${i + 1}`, kind, points: pts, ...shaped(l.id ?? `line${i + 1}`, kind, l), gaps: [] }, l.overRoads ?? false));
   });
 
   // ------------------------------------------------------------ closed areas
@@ -190,8 +233,11 @@ export function composeAll(plan: MapPlan): Composed {
   for (const w of woods) fillShape(w.shape, (i) => { area[i] = WOOD; });
   for (const p of patches) if (p.surface === 'courtyard' || p.surface === 'garden') fillShape(p.shape, (i) => { area[i] = YARD; });
   for (const b of plan.buildings) fillShape(rectangle(vec(b.at), b.size[0], b.size[1], (b.front * Math.PI) / 180), (i) => { area[i] = YARD; }, 3);
+  for (let i = 0; i < shore.length; i++) if (shore[i]! < 0.5) area[i] = WATER;
   for (const r of roads) stamp(r.line, r.width / 2 + 0.8, ROAD);
+  for (const b of bridges) stamp([b.a, b.b], b.width / 2, ROAD);
   const closes = (k: LineKind): boolean => GREEN.includes(k) || k === 'stoneWall' || k === 'fence';
+  for (const p of pieces) if (p.kind === 'ditch' || p.kind === 'stream') stamp(p.points, Math.max(0.9, p.width / 2), DITCH);
   for (const p of pieces) if (closes(p.kind)) stamp(p.points, Math.max(1, p.width / 2), LINE);
 
   const fields: Field[] = [];
@@ -235,15 +281,15 @@ export function composeAll(plan: MapPlan): Composed {
   const described = plan.fields.map((f) => ({ ...f, i: cell(vec(f.at)) }));
   const wantFor = (cells: Set<number>): FieldPlan | undefined => described.find((f) => cells.has(f.i));
 
-  const divideRng = root.fork('divide');
+  const openGround = (plan.open ?? []).map(vecs);
   let nextId = FIRST_FIELD;
-  let autoLines = 0;
   const settle = (from: number): void => {
     const id = nextId++;
     const cells = flood(from, area[from]!, id);
     const m = measure(cells);
+    const divideRng = root.fork(`divide ${Math.round(m.centre.x / 12)} ${Math.round(m.centre.y / 12)}`);
     const wishes = described.filter((f) => area[f.i] === id);
-    const whole = wishes.length === 1 && wishes[0]!.whole;
+    const whole = (wishes.length === 1 && wishes[0]!.whole) || openGround.some((o) => inside(o, m.centre));
     const limit = plan.divide.largest * divideRng.range(0.8, 1.15);
     const tooBig = plan.divide.largest > 0 && !whole && (cells.length > limit || (m.ratio > 2.9 && cells.length > plan.divide.smallest * 2));
     if (tooBig && cells.length > plan.divide.smallest * 1.9) {
@@ -289,7 +335,8 @@ export function composeAll(plan: MapPlan): Composed {
         const total = dist(best.a, best.b);
         const back = (p: Vec2): number => ([ROAD, YARD].includes(area[cell(p)]!) ? 1.6 : 0);
         const ends = slice([best.a, best.b], back(best.a), total - back(best.b));
-        const piece: Piece = { id: `field${++autoLines}`, kind, points: natural(ends, 1.3, 300 + autoLines), ...shaped(kind, {}), gaps: [] };
+        const id2 = `field-${Math.round((best.a.x + best.b.x) / 2)}-${Math.round((best.a.y + best.b.y) / 2)}`;
+        const piece: Piece = { id: id2, kind, points: natural(ends, 1.3, Math.round(best.a.x + best.a.y * 3)), ...shaped(id2, kind, {}), gaps: [] };
         pieces.push(piece);
         stamp(piece.points, Math.max(1, piece.width / 2), LINE);
         const parts = cells.filter((i) => area[i] === id);
@@ -304,7 +351,6 @@ export function composeAll(plan: MapPlan): Composed {
   for (let i = 0; i < area.length; i++) if (area[i] === FREE) settle(i);
 
   // Fields nobody described get a use from the mix, never the same as a neighbour if it can be helped.
-  const mixRng = root.fork('mix');
   const mix = Object.entries(plan.mix) as [FieldUse, number][];
   const neighbours = new Map<number, Set<number>>();
   const sidesOf = (p: Piece, visit: (along: number, left: number, right: number) => void): void => {
@@ -316,7 +362,7 @@ export function composeAll(plan: MapPlan): Composed {
           const q = { x: at.x - dir.y * sign * (p.width / 2 + extra), y: at.y + dir.x * sign * (p.width / 2 + extra) };
           if (!within(q)) return -1;
           const v = area[cell(q)]!;
-          if (v !== LINE) return v;
+          if (v !== LINE && v !== DITCH) return v;
         }
         return LINE;
       };
@@ -338,6 +384,7 @@ export function composeAll(plan: MapPlan): Composed {
       f.use = 'wood';
       continue;
     }
+    const mixRng = root.fork(`mix ${Math.round(f.centre.x / 15)} ${Math.round(f.centre.y / 15)}`);
     const around = [...(neighbours.get(f.id) ?? [])].map((n) => byId.get(n)?.use);
     let best: FieldUse = 'pasture';
     let score = -1;
@@ -349,7 +396,6 @@ export function composeAll(plan: MapPlan): Composed {
   }
 
   // ------------------------------------------------------------ gates
-  const gateRng = root.fork('gates');
   const open = (p: Piece, along: number, w: number, kind: 'gate' | 'hole' | 'ford'): boolean => {
     const total = length(p.points);
     if (total < w + 1) return false;
@@ -396,8 +442,11 @@ export function composeAll(plan: MapPlan): Composed {
   };
   const link = (a: number, b: number): void => { if (a > 0 && b > 0) group.set(find(a), find(b)); };
   for (const b of borders) for (const g of b.p.gaps) if (g.from >= b.from - 2 && g.to <= b.to + 2) link(b.l, b.r);
+  for (const p of pieces) if (p.kind === 'ditch' || p.kind === 'stream') sidesOf(p, (_s, l, r) => link(l, r));
   const outdoors = (v: number): boolean => v >= FIRST_FIELD || v === ROAD || v === YARD || v === WOOD;
+  const rngOf = (b: Border): Rng => root.fork(`gate ${b.p.id} ${Math.round(b.from / 8)}`);
   const gateIn = (b: Border): void => {
+    const gateRng = rngOf(b).fork('in');
     const span = b.to - b.from;
     // Farmers put gates near corners.
     const near = Math.min(span / 2, gateRng.range(5, 11));
@@ -406,7 +455,7 @@ export function composeAll(plan: MapPlan): Composed {
   };
   const candidates = borders.filter((b) => outdoors(b.l) && outdoors(b.r) && b.l !== b.r && b.to - b.from > 9);
   // Gates to a road first, then between fields, until everything hangs together.
-  const order = candidates.map((b) => ({ b, key: gateRng.next() + (b.l === ROAD || b.r === ROAD ? 0 : b.l === WOOD || b.r === WOOD ? 2 : 1) }))
+  const order = candidates.map((b) => ({ b, key: rngOf(b).next() + (b.l === ROAD || b.r === ROAD ? 0 : b.l === WOOD || b.r === WOOD ? 2 : 1) }))
     .sort((a, b) => a.key - b.key).map((x) => x.b);
   for (const b of order) {
     const f = b.l >= FIRST_FIELD ? b.l : b.r;
@@ -451,12 +500,14 @@ export function composeAll(plan: MapPlan): Composed {
   }
   // Now and then a second way: a gap where cows broke through, wide enough for one man.
   for (const b of candidates) {
+    const gateRng = rngOf(b).fork('second');
     if (b.to - b.from > 22 && gateRng.chance(0.22)) open(b.p, b.from + (b.to - b.from) * gateRng.range(0.2, 0.8), +gateRng.range(2.4, 2.9).toFixed(1), 'hole');
   }
 
   // Weeks of shelling: hedges are cut down to the bank in places, and torn open.
   for (const p of pieces) {
     if (!GREEN.includes(p.kind)) continue;
+    const gateRng = root.fork(`torn ${p.id}`);
     const total = length(p.points);
     let sum = 0;
     let n = 0;
@@ -561,10 +612,10 @@ export function composeAll(plan: MapPlan): Composed {
       }
     }
   }
-  const pathRng = root.fork('paths');
   const grazed = (s: number): boolean => s === code.grass || s === code.tallGrass || s === code.orchardFloor || s === code.stubble;
   for (const f of fields) {
     const gates = gatesOf.get(f.id) ?? [];
+    const pathRng = root.fork(`path ${Math.round(f.centre.x / 6)} ${Math.round(f.centre.y / 6)}`);
     for (let k = 0; k + 1 < Math.min(3, gates.length); k++) {
       if (!pathRng.chance(0.75)) continue;
       const [a, b] = [gates[k]!, gates[k + 1]!];
@@ -580,6 +631,23 @@ export function composeAll(plan: MapPlan): Composed {
   for (const r of roads) {
     brush(r.line, r.width / 2 + 1, 'tallGrass', 0.3, (s) => s !== code.courtyard && s !== code.mud);
     brush(r.line, r.width / 2, r.surface, r.surface === 'pavedRoad' ? 0.12 : 0.3);
+  }
+  if (rivers.length) {
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const d = shore[i]!;
+        if (d < 0) surface[i] = code.deepWater;
+        else if (d < 9 && worn(surface[i]!) && surface[i] !== code.dirtRoad && surface[i] !== code.track) {
+          if (d < 1) surface[i] = code.mud;
+          else if (d < rivers[0]!.bank * 0.8 + 1.3 * noise2(x / 5, y / 5, seed + 93)) surface[i] = code.tallGrass;
+        }
+      }
+    }
+    for (const b of bridges) {
+      const roadway = roads.find((r) => nearest(r.line, b.a).d < 6 && nearest(r.line, b.b).d < 6);
+      brush([b.a, b.b], b.width / 2, b.kind === 'stone' ? (roadway?.surface ?? 'pavedRoad') : b.kind === 'wreck' ? 'shallowWater' : 'track', 0);
+    }
   }
   for (const p of pieces) if (p.kind === 'stream') brush(p.points, p.width / 2, 'shallowWater', 0.4);
 
@@ -598,16 +666,17 @@ export function composeAll(plan: MapPlan): Composed {
 
   // ------------------------------------------------------------ trees
   const trees: Tree[] = [];
-  const treeRng = root.fork('trees');
+  let treeRng = root.fork('trees');
   const clearOf = (p: Vec2, room: number): boolean =>
-    within(p, 1) && buildings.every((b) => toEdge(b.outline, p) > room + 0.6) && roads.every((r) => {
+    within(p, 1) && !wet(p, 0.6) && bridges.every((b) => nearest([b.a, b.b], p).d > b.width / 2 + 1.5) && buildings.every((b) => toEdge(b.outline, p) > room + 0.6) && roads.every((r) => {
       const b = bounds(r.line, 6);
       return p.x < b.x0 || p.x > b.x1 || p.y < b.y0 || p.y > b.y1 || nearest(r.line, p).d > r.width / 2 + 0.9;
     });
   const plant = (at: Vec2, kind: Tree['kind'], crown: number, tall: number, room = 0.5, frail = 1): void => {
     if (!clearOf(at, room)) return;
     let k = kind;
-    if (kind !== 'bush' && treeRng.chance(battered(at) * 0.45 * frail)) k = treeRng.chance(0.4) ? 'stump' : 'deadTree';
+    const luck = root.fork(`tree ${Math.round(at.x * 3)} ${Math.round(at.y * 3)}`);
+    if (kind !== 'bush' && luck.chance(battered(at) * 0.45 * frail)) k = luck.chance(0.4) ? 'stump' : 'deadTree';
     trees.push({ at: { x: +at.x.toFixed(2), y: +at.y.toFixed(2) }, kind: k, crown: +(k === 'stump' ? 0.5 : crown).toFixed(2), height: +(k === 'stump' ? 1.4 : tall).toFixed(2) });
   };
   const HEDGE_TREES: [Tree['kind'], number, number, number, number][] = [
@@ -615,6 +684,7 @@ export function composeAll(plan: MapPlan): Composed {
   ];
   for (const p of pieces) {
     if (!GREEN.includes(p.kind) || p.trees <= 0) continue;
+    treeRng = root.fork(`trees ${p.id}`);
     const total = length(p.points);
     for (let s = treeRng.range(0, 14); s < total; s += Math.max(2.5, -Math.log(1 - treeRng.next() * 0.97) * (100 / p.trees))) {
       if (p.gaps.some((g) => s > g.from - 1.5 && s < g.to + 1.5)) continue;
@@ -627,6 +697,7 @@ export function composeAll(plan: MapPlan): Composed {
   }
   const taken = (at: Vec2, room: number): boolean => trees.some((t) => Math.abs(t.at.x - at.x) < room && Math.abs(t.at.y - at.y) < room && dist(t.at, at) < room);
   for (const w of woods) {
+    treeRng = root.fork(`wood ${w.shape[0]!.x} ${w.shape[0]!.y}`);
     const b = bounds(w.shape);
     const tries = Math.round(((b.x1 - b.x0) * (b.y1 - b.y0) * 3.5) / (w.spacing * w.spacing));
     for (let k = 0; k < tries; k++) {
@@ -648,7 +719,22 @@ export function composeAll(plan: MapPlan): Composed {
       if (inside(w.shape, at) && noise2(at.x / 9, at.y / 9, seed + 52) > -0.2) plant(at, 'bush', treeRng.range(0.6, 1.3), treeRng.range(0.8, 1.9));
     }
   }
+  for (const r of rivers) {
+    if (!r.trees) continue;
+    treeRng = root.fork(`bank ${r.id}`);
+    for (const side of [1, -1]) {
+      for (let s = treeRng.range(0, 12), total = length(r.line); s < total; s += Math.max(2.5, -Math.log(1 - treeRng.next() * 0.97) * (100 / r.trees))) {
+        const { at, dir } = pointAt(r.line, s);
+        const d = side * (r.half(s) + treeRng.range(1.2, 4));
+        const size = treeRng.next();
+        const kind = treeRng.pick(r.kinds ?? (['willow', 'willow', 'poplar', 'bush'] as const));
+        const [crown, tall] = kind === 'poplar' ? [1.5 + size * 0.7, 13 + size * 7] : kind === 'bush' ? [0.8 + size, 1 + size * 1.4] : [2 + size * 1.6, 5 + size * 4];
+        plant({ x: at.x - dir.y * d, y: at.y + dir.x * d }, kind, crown, tall);
+      }
+    }
+  }
   for (const f of fields) {
+    treeRng = root.fork(`planted ${Math.round(f.centre.x / 6)} ${Math.round(f.centre.y / 6)}`);
     const has = new Set(f.cells);
     const inField = (p: Vec2, room: number): boolean =>
       [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].every(([dx, dy]) => within({ x: p.x + dx!, y: p.y + dy! }) && has.has(cell({ x: p.x + dx!, y: p.y + dy! })));
@@ -695,15 +781,15 @@ export function composeAll(plan: MapPlan): Composed {
     at: { x, y }, heading: ((heading ?? 0) * Math.PI) / 180, kind, ...(SOLID[kind] ? { solid: SOLID[kind] } : {}),
   }));
   const craters: MapScars['craters'] = [...(plan.before?.craters ?? [])];
-  const shellRng = root.fork('shells');
   for (const s of shells) {
+    const shellRng = root.fork(`shells ${s.at.join(' ')}`);
     for (let k = 0; k < s.craters; k++) {
       const a = shellRng.range(0, Math.PI * 2);
       const r = s.radius * Math.sqrt(shellRng.next()) * shellRng.range(0.55, 1);
       const at = { x: +(s.c.x + Math.cos(a) * r).toFixed(1), y: +(s.c.y + Math.sin(a) * r).toFixed(1) };
       // Mostly mortar and light shells, now and then a heavy one.
       const radius = +(shellRng.chance(0.12) ? shellRng.range(2.2, 3.6) : shellRng.range(0.7, 1.7)).toFixed(2);
-      if (within(at, 3) && buildings.every((b) => toEdge(b.outline, at) > radius)) craters.push({ at, radius });
+      if (within(at, 3) && !wet(at, radius) && buildings.every((b) => toEdge(b.outline, at) > radius)) craters.push({ at, radius });
     }
   }
   const lines: LineFeature[] = [];

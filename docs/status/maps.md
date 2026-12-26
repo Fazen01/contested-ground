@@ -4,22 +4,42 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Done
 
-- Simple version in place so the game runs
-- Hill 192: place researched, notes in `maps/hill192/NOTES.md`
+- Map tools in `src/mapgen`: a map is a readable description (`plan.ts`) that `compose.ts` turns into a full map. Fields divide themselves the
+  way farmers would, every field gets a gate, lanes sink, rivers cut banks, streets get houses with yards and gardens
+- Checker (`check.ts`, `tests/maps`): blocked roads, closed fields, houses in hedges, empty ground, unplanned long views, how much of each way to
+  attack the enemy can see
+- **Hill 192** (`hill192`): finished to the standard as far as Maps can judge it. Self-play balance not measured yet
+- **Saint-Fromond bridge** (`fromond`): first full version
+
+## Map ids
+
+`hill192`, `fromond` (Saint-Fromond), next `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert). Then `daye`, `dezert`, `cavigny`, `hautsvents`,
+`villiers`, `martinville`, `hill122`, `dollee`, `madeleine`, `stlo`.
 
 ## Weak right now
 
-- Only the practice ground exists
+- No battles played on the real maps yet, so balance (20 battles, nobody above 65%) is open
+- Props are only names until Look has models for them
 
 ## Next, in this order
 
-1. Tools that turn a readable description (roads, fields, hedges, farms, heights) into a complete `BattleMap`: natural field shapes, sunken lanes, ditches, gates, orchards, farmyards, worn ground where people walk.
-2. A checker for the list in PLAN.md section 6: reachable places, vehicle roads, lengths of sight, empty areas, several ways to attack.
-3. Research Hill 192 in the US Army history of Saint-Lô (ibiblio.org/hyperwar/USA/USA-A-StLo) and other sources. Write `maps/hill192/NOTES.md`: what the ground was like, who fought where, our one clear idea.
-4. Build Hill 192 to the full standard. Look at it from far, normal and close. Ask the Look area for what is missing.
-5. Then Saint-Fromond bridge, Saint-Georges-d'Elle and Pont-Hébert for the small campaign.
-6. Then the other maps of campaign 1, one at a time, each finished before the next.
-7. Go back to the weakest finished map after every third new one.
+1. Saint-Fromond: look at it close up in the real game, fix the weakest things.
+2. Saint-Georges-d'Elle and Pont-Hébert for the small campaign.
+3. Self-play on all finished maps as soon as the battle rules are in place, and fix lopsided ones.
+4. The other maps of campaign 1, one at a time, each finished before the next.
+5. Go back to the weakest finished map after every third new one.
+
+## How to work
+
+| Command | Does |
+|---|---|
+| `node maps/tools/report.ts <map>` | The checker with all numbers and notes |
+| `node maps/tools/preview.ts <map> out.png --plan` | Drawing from above in two seconds, with zones and places |
+| `node maps/tools/preview.ts <map> out.png 150 390 170` | The same, zoomed: middle x, y and width |
+| `node maps/tools/preview.ts <map> out.png --seen 552,452,6.6` | What can be seen from x, y with the eyes at this height |
+
+Every line and field draws its random numbers from its own name or place, so a change in one corner leaves the rest of the map alone.
+The machine cannot open web pages, only search. Real heights come from Terrain Tiles on AWS, real roads from Overture Maps on AWS (see CREDITS).
 
 ## Wishes from others
 
@@ -30,4 +50,5 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Notes for whoever continues
 
-(none yet)
+- Look for the idea first, then test it with `--seen`. On Hill 192 the first draft failed, because from a rounded top nobody sees over the
+  hedges. The view comes from the shoulder of a hill.

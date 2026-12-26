@@ -20,9 +20,16 @@ export interface MapPlan {
   /** How closed areas larger than this are divided by themselves (square metres). 0 = never. */
   divide: { largest: number; smallest: number; kind?: LineKind };
   fields: FieldPlan[];
+  /** Open ground (flood meadows, commons) that is never divided by hedges, whatever its size. */
+  open?: P[][];
   /** Used for fields that are not described, in this mix. */
   mix: Partial<Record<FieldUse, number>>;
   woods?: WoodPlan[];
+  rivers?: RiverPlan[];
+  /** Ways over water. The ground is raised to a deck between the two ends. */
+  bridges?: BridgePlan[];
+  /** Rows of houses along a street, with their plots behind them. */
+  streets?: StreetPlan[];
   /** Built-up places: no hedge banks along the roads here, houses and walls stand at the street. */
   villages?: P[][];
   /** Surfaces painted by hand: yards, gardens, mud, rubble. */
@@ -80,6 +87,50 @@ export interface RoadPlan {
   hedge?: Partial<HedgeStyle>;
   /** Tanks must be able to use it. Default true. */
   vehicles?: boolean;
+}
+
+export interface RiverPlan {
+  id: string;
+  points: P[];
+  width: number;
+  /** Height of the water in the same numbers as the ground heights. */
+  level: number;
+  /** Metres over which the bank falls to the water. */
+  bank: number;
+  /** Trees along the banks per 100 metres and side. */
+  trees?: number;
+  kinds?: Tree['kind'][];
+}
+
+export interface BridgePlan {
+  id: string;
+  from: P;
+  to: P;
+  width: number;
+  /** Stone bridges have walls at the side that give cover. A footbridge lies just above the water. */
+  kind: 'stone' | 'footbridge' | 'wreck';
+  /** How much higher the middle is than the ends. */
+  rise?: number;
+}
+
+export interface StreetPlan {
+  id: string;
+  /** Along the house fronts, in the order of the numbers. */
+  line: P[];
+  /** The houses stand on this side of the line and look back at it. */
+  side: 'left' | 'right';
+  /** Width of house fronts. */
+  front: [number, number];
+  /** Depth of houses. */
+  deep: [number, number];
+  /** Metres between houses. 0 = wall to wall. */
+  between: [number, number];
+  /** Chance that a house is missing (a yard entrance, a bomb gap). */
+  empty?: number;
+  damage: [number, number];
+  /** Depth of the plots behind. 0 = none. */
+  plot?: number;
+  kinds?: Building['kind'][];
 }
 
 export interface HedgeStyle {
@@ -143,5 +194,6 @@ export const SOLID: Record<string, NonNullable<Prop['solid']>> = {
   well: { radius: 0.9, height: 1 }, trough: { radius: 0.8, height: 0.7 }, woodpile: { radius: 1.3, height: 1.4 },
   ciderPress: { radius: 1.6, height: 1.2 }, dungHeap: { radius: 2, height: 1.1 }, logPile: { radius: 1.4, height: 1.1 },
   calvary: { radius: 0.6, height: 3.2 }, deadCow: { radius: 0.9, height: 0.7 }, rubblePile: { radius: 1.8, height: 1.1 },
+  barrel: { radius: 0.4, height: 0.9 }, boat: { radius: 1.2, height: 0.7 }, pump: { radius: 0.4, height: 1.2 }, planks: { radius: 1.2, height: 0.8 },
   sandbags: { radius: 0.9, height: 0.9 }, henhouse: { radius: 1.2, height: 1.6 }, roller: { radius: 0.8, height: 0.9 },
 };
