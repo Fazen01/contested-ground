@@ -1,0 +1,124 @@
+import type { BattleEvent, BattleMap, BattleScene, Side, SideView, Vec2 } from '../../shared/index.ts';
+import { h } from '../parts/dom.ts';
+import { GUESS_WORDS } from '../parts/icons.ts';
+import { clock, other, teamLabel } from '../game/words.ts';
+
+/** What reaches the player: few and important, placed on the map where it happened. */
+export interface Note { tick: number; at: Vec2; title: string; text: string; tone: 'own' | 'enemy' | 'loss' | 'plain'; weight: 1 | 2 | 3; key: string }
+
+const SHOWN = 4;
+const SECONDS = { 1: 4, 2: 7, 3: 11 } as const;
+
+export class Messages {
+  readonly layer = h('div.slips');
+  readonly log = h('ol.log.scroll');
+  readonly notes: Note[] = [];
+  private live: { note: Note; el: HTMLElement; left: number }[] = [];
+  private last = new Map<string, number>();
+  private losses = new Map<string, { note: Note; n: number }>();
+  private map: BattleMap;
+  private side: Side;
+  private go: (at: Vec2) => void;
+
+  constructor(map: BattleMap, side: Side, go: (at: Vec2) => void) {
+    this.map = map;
+    this.side = side;
+    this.go = go;
+  }
+
+  /** Turns events into notes. Returns the greatest weight among them. */
+  read(events: BattleEvent[], view: SideView): 0 | 1 | 2 | 3 {
+    let top: 0 | 1 | 2 | 3 = 0;
+    const say = (n: Note, quietFor: number) => {
+      const before = this.last.get(n.key);
+      if (before !== undefined && n.tick - before < quietFor * 10) return;
+      this.last.set(n.key, n.tick);
+      this.add(n, view);
+      if (n.weight > top) top = n.weight;
+    };
+    for (const e of events) {
+      const team = 'team' in e ? view.own.find((t) => t.id === e.team) : undefined;
+      if (e.type === 'casualty' && e.side === this.side && team) {
+        const man = team.soldiers.find((s) => s.id === e.soldier);
+        const word = e.health === 'dead' ? 'killed' : e.health === 'down' ? 'badly hurt' : 'wounded';
+        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${man?.name ?? 'A man'} ${word}`, tone: 'loss', weight: e.health === 'wounded' ? 2 : 3, key: `loss-${e.soldier}` }, 1e9);
+      } else if (e.type === 'nerve' && e.side === this.side && team && e.to !== 'steady') {
+        const word = { shaken: 'is shaken', frozen: 'has frozen', fleeing: 'is running', surrendered: 'has given up' }[e.to];
+        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${word[0]!.toUpperCase()}${word.slice(1)}: ${e.because}`, tone: 'loss', weight: e.to === 'shaken' ? 1 : 3, key: `nerve-${e.team}-${e.to}` }, 60);
+      } else if (e.type === 'shout' && e.side === this.side && team) {
+        if (e.importance > 1) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: e.text, tone: 'own', weight: e.importance, key: `shout-${e.team}-${e.text}` }, 30);
+      } else if (e.type === 'contact' && e.side === this.side) {
+        const c = view.contacts.find((x) => x.id === e.contact);
+        if (!c || e.level === 'sound') {
+          if (c) say({ tick: e.tick, at: c.at, title: GUESS_WORDS[c.guess], text: 'Heard somewhere here', tone: 'enemy', weight: 2, key: `c-${e.contact}-sound` }, 90);
+          continue;
+        }
+        const text = e.level === 'suspected' ? 'Probably here' : e.level === 'seen' ? 'Seen here' : 'Clearly seen';
+        say({ tick: e.tick, at: c.at, title: GUESS_WORDS[c.guess], text, tone: 'enemy', weight: e.level === 'identified' ? 3 : 2, key: `c-${e.contact}` }, 45);
+      } else if (e.type === 'placeTaken') {
+        const p = this.map.places.find((x) => x.id === e.place);
+        if (p) say({ tick: e.tick, at: p.at, title: p.name, text: e.by === this.side ? 'Is ours' : 'Is lost', tone: e.by === this.side ? 'own' : 'loss', weight: 3, key: `place-${e.place}-${e.by}` }, 20);
+      } else if (e.type === 'vehicleHit') {
+        const word = { bounce: 'Hit, and it bounced off', penetrate: 'Penetrated', track: 'Track broken', burn: 'Burning' }[e.result];
+        const mine = view.own.find((t) => t.id === e.vehicle);
+        say({ tick: e.tick, at: e.at, title: mine ? teamLabel(mine) : 'Enemy vehicle', text: word, tone: mine ? 'loss' : 'own', weight: e.result === 'bounce' ? 2 : 3, key: `veh-${e.vehicle}-${e.result}` }, 8);
+      } else if (e.type === 'withdrawal') {
+        say({ tick: e.tick, at: e.at, title: e.side === this.side ? 'We are pulling out' : 'The enemy is pulling out', text: 'Orders have been given', tone: 'plain', weight: 3, key: `wd-${e.side}` }, 1e9);
+      } else if (e.type === 'truce' && e.by === other(this.side) && e.state === 'offered') {
+        say({ tick: e.tick, at: e.at, title: 'White flag', text: 'They ask for a truce', tone: 'plain', weight: 3, key: 'truce' }, 60);
+      }
+    }
+    return top;
+  }
+
+  private add(n: Note, view: SideView): void {
+    this.notes.push(n);
+    // Several losses in one team become one slip.
+    const same = n.tone === 'loss' ? this.losses.get(n.title) : undefined;
+    const running = same && this.live.find((l) => l.note === same.note);
+    if (same && running && n.key.startsWith('loss-') && n.tick - same.note.tick < 80) {
+      same.n++;
+      same.note.tick = n.tick;
+      running.left = SECONDS[3];
+      running.el.querySelector('span')!.textContent = `${same.n} men hit`;
+    } else {
+      if (n.key.startsWith('loss-')) this.losses.set(n.title, { note: n, n: 1 });
+      const el = h('button.slip', { type: 'button', 'data-tone': n.tone, onclick: () => { this.go(n.at); this.drop(el); } }, h('b', null, n.title), h('span', null, n.text));
+      this.layer.append(el);
+      this.live.push({ note: n, el, left: SECONDS[n.weight] });
+      if (this.live.length > SHOWN) {
+        const weakest = this.live.slice(0, -1).reduce((a, b) => (b.note.weight < a.note.weight ? b : a));
+        this.drop(weakest.el);
+      }
+    }
+    this.log.prepend(h('li', { 'data-tone': n.tone }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at) }, h('b', null, n.title), ' ', n.text)));
+    while (this.log.children.length > 60) this.log.lastElementChild!.remove();
+  }
+  private drop(el: HTMLElement): void {
+    this.live = this.live.filter((l) => l.el !== el);
+    el.remove();
+  }
+
+  /** Keeps the slips beside their place, and inside the free part of the screen. */
+  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }): void {
+    const used: { x: number; y: number; w: number; h: number }[] = [];
+    for (const l of [...this.live]) {
+      l.left -= dt;
+      if (l.left <= 0) { this.drop(l.el); continue; }
+      const p = scene.toScreen(l.note.at);
+      const w = l.el.offsetWidth;
+      const hgt = l.el.offsetHeight;
+      let x = p.x + 18;
+      let y = p.y - hgt - 34;
+      const off = p.x < free.left || p.x > free.right || p.y < free.top || p.y > free.bottom;
+      x = Math.max(free.left + 6, Math.min(x, free.right - w - 6));
+      y = Math.max(free.top + 6, Math.min(y, free.bottom - hgt - 6));
+      for (const u of used) if (x < u.x + u.w && x + w > u.x && y < u.y + u.h && y + hgt > u.y) y = u.y + u.h + 4;
+      used.push({ x, y, w, h: hgt });
+      l.el.classList.toggle('off', off);
+      l.el.style.setProperty('--turn', `${Math.atan2(p.y - (y + hgt / 2), p.x - (x + w / 2))}rad`);
+      l.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      l.el.style.opacity = String(Math.min(1, l.left));
+    }
+  }
+}

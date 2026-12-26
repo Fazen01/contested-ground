@@ -1,0 +1,41 @@
+import type { Quality } from '../../shared/index.ts';
+
+/** What the player has chosen for this computer. Kept in the browser, separate from saved games. */
+export interface Settings {
+  quality: Quality;
+  scale: number;
+  volume: { master: number; battle: number; voices: number; ambient: number; ui: number };
+  /** Go back to normal speed when something important happens. */
+  slowDown: boolean;
+  /** Pause as soon as the enemy is first seen. */
+  pauseOnContact: boolean;
+  edgeScroll: boolean;
+  /** Always show the names of own teams on the map. */
+  names: boolean;
+  lessonDone: boolean;
+}
+const KEY = 'contested-ground.settings';
+const DEFAULTS: Settings = {
+  quality: 'medium', scale: 1, volume: { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.7, ui: 0.5 },
+  slowDown: true, pauseOnContact: true, edgeScroll: false, names: true, lessonDone: false,
+};
+
+function read(): Settings {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
+    return { ...DEFAULTS, ...saved, volume: { ...DEFAULTS.volume, ...saved.volume } };
+  } catch {
+    return structuredClone(DEFAULTS);
+  }
+}
+export const settings: Settings = read();
+
+export function saveSettings(): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(settings));
+  } catch { /* A browser that refuses storage still plays. */ }
+  applySettings();
+}
+export function applySettings(): void {
+  document.documentElement.style.setProperty('--scale', String(settings.scale));
+}

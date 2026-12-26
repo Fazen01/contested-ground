@@ -1,0 +1,94 @@
+import type {
+  BattleResult, Experience, Health, Nation, Nerve, OrderKind, Role, Side, SoldierRecord, SoldierView, TeamKind, TeamView, Weather,
+} from '../../shared/index.ts';
+import { sim } from '../../sim/index.ts';
+import type { IconName } from '../parts/icons.ts';
+
+/** Every word the player reads for a game value lives here, so that the same thing always has the same name. */
+export const SIDE_NAME: Record<Side, string> = { allied: 'American', axis: 'German' };
+export const NATION_NAME: Record<Nation, string> = { us: 'United States', de: 'Germany', su: 'Soviet Union' };
+export const other = (s: Side): Side => (s === 'allied' ? 'axis' : 'allied');
+
+export const WEATHER: Record<Weather, { name: string; icon: IconName; note: string }> = {
+  clear: { name: 'Clear', icon: 'sun', note: 'Long sight. Movement in the open is noticed.' },
+  overcast: { name: 'Overcast', icon: 'cloud', note: 'Flat light, no shadows to hide in.' },
+  rain: { name: 'Rain', icon: 'rain', note: 'Short sight, soft ground, and sounds are drowned.' },
+  fog: { name: 'Fog', icon: 'fog', note: 'You see them when it is almost too late.' },
+  snow: { name: 'Snow', icon: 'snow', note: 'Tracks show, and men tire quickly.' },
+};
+
+export const KIND_NAME: Record<TeamKind, string> = {
+  companyHq: 'Company command', platoonHq: 'Platoon command', rifle: 'Rifle team', machineGun: 'Machine gun', mortar: 'Mortar',
+  antiTank: 'Anti-tank team', gun: 'Gun', engineer: 'Engineers', scout: 'Scouts', sniper: 'Sniper', medic: 'Medics', vehicle: 'Vehicle',
+};
+export const ROLE_NAME: Record<Role, string> = {
+  leader: 'Leader', assistant: 'Second', rifleman: 'Rifleman', gunner: 'Gunner', loader: 'Loader', ammoBearer: 'Ammo bearer', medic: 'Medic',
+  engineer: 'Engineer', radioman: 'Radio', marksman: 'Marksman', driver: 'Driver', vehicleCommander: 'Commander', hullGunner: 'Hull gunner',
+};
+export const EXPERIENCE: Record<Experience, string> = { green: 'Green', trained: 'Trained', experienced: 'Experienced', veteran: 'Veteran', elite: 'Elite' };
+export const HEALTH: Record<Health, string> = { fit: 'Fit', wounded: 'Wounded', down: 'Badly hurt', dead: 'Dead' };
+export const NERVE: Record<Nerve, string> = { steady: 'Steady', shaken: 'Shaken', frozen: 'Frozen', fleeing: 'Running', surrendered: 'Surrendered' };
+export const RECORD_HEALTH: Record<SoldierRecord['health'], string> = {
+  fit: 'Unhurt', lightWound: 'Lightly wounded', evacuated: 'Wounded, evacuated', dead: 'Killed', captured: 'Captured', missing: 'Missing',
+};
+
+export const ORDERS: Record<OrderKind, { name: string; key: string; does: string }> = {
+  move: { name: 'Move', key: 'M', does: 'Walks carefully and uses cover.' },
+  fast: { name: 'Fast', key: 'R', does: 'Runs. Tiring, and easy to hit.' },
+  sneak: { name: 'Sneak', key: 'C', does: 'Crawls. Slow, and hard to spot.' },
+  advance: { name: 'Advance', key: 'V', does: 'Half the team fires while the other half moves, then they switch.' },
+  fire: { name: 'Fire', key: 'F', does: 'Shoots at an enemy or at a place, to kill or to pin.' },
+  smoke: { name: 'Smoke', key: 'T', does: 'Hides a move or blinds an enemy.' },
+  hold: { name: 'Hold', key: 'H', does: 'Defends towards the side you choose.' },
+  ambush: { name: 'Ambush', key: 'B', does: 'Holds fire until the enemy is as close as you decide.' },
+  assault: { name: 'Assault', key: 'G', does: 'Grenades and close combat into a building, trench or hedge.' },
+  fallBack: { name: 'Fall back', key: 'X', does: 'Leaves in order, using smoke and cover.' },
+  cancel: { name: 'Stop', key: 'Z', does: 'Forgets the current order and stays here.' },
+};
+export const ORDER_ROW: OrderKind[] = ['move', 'fast', 'sneak', 'advance', 'fire', 'smoke', 'assault', 'hold', 'ambush', 'fallBack', 'cancel'];
+
+export const clock = (hour: number): string => {
+  const minutes = Math.floor((((hour % 24) + 24) % 24) * 60 + 1e-6);
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+};
+export const stopwatch = (ticks: number): string => `${Math.floor(ticks / 600)}:${String(Math.floor(ticks / 10) % 60).padStart(2, '0')}`;
+export const seconds = (s: number): string => (s < 55 ? `${Math.max(5, Math.round(s / 5) * 5)} s` : s < 570 ? `${Math.floor(Math.round(s / 10) * 10 / 60)} min ${String((Math.round(s / 10) * 10) % 60).padStart(2, '0')} s` : `${Math.round(s / 60)} min`);
+export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+export const kindOf = (t: Pick<TeamView, 'template' | 'kind'> | { template: string }): TeamKind => ('kind' in t && t.kind) || sim.templates[t.template]?.kind || 'rifle';
+export const weaponName = (id: string): string => sim.weapons[id]?.name ?? id;
+export const shortName = (name: string): string => name.split(' ').at(-1) ?? name;
+export const standing = (s: Pick<SoldierView, 'health' | 'nerve'>): boolean => (s.health === 'fit' || s.health === 'wounded') && s.nerve !== 'surrendered';
+
+/** The one word that matters most about a man right now. */
+export function manState(s: SoldierView): { text: string; tone: 'calm' | 'busy' | 'trouble' | 'lost' } {
+  if (s.health === 'dead') return { text: 'Dead', tone: 'lost' };
+  if (s.health === 'down') return { text: 'Badly hurt', tone: 'lost' };
+  if (s.nerve === 'surrendered') return { text: 'Surrendered', tone: 'lost' };
+  if (s.nerve === 'fleeing') return { text: 'Running', tone: 'trouble' };
+  if (s.nerve === 'frozen') return { text: 'Frozen', tone: 'trouble' };
+  if (s.pinned > 0.65) return { text: 'Pinned', tone: 'trouble' };
+  if (s.health === 'wounded') return { text: 'Wounded', tone: 'trouble' };
+  if (s.nerve === 'shaken') return { text: 'Shaken', tone: 'trouble' };
+  const doing: Partial<Record<SoldierView['action'], string>> = {
+    fire: 'Firing', aim: 'Aiming', reload: 'Reloading', throw: 'Throwing', setup: 'Setting up', help: 'Helping', walk: 'Moving', run: 'Running', crawl: 'Crawling', hide: 'Taking cover',
+  };
+  if (s.tired > 0.75) return { text: 'Exhausted', tone: 'busy' };
+  return { text: doing[s.action] ?? 'Ready', tone: s.action === 'idle' || s.action === 'aim' ? 'calm' : 'busy' };
+}
+
+export function moraleWord(v: number): string {
+  return v > 0.75 ? 'Confident' : v > 0.55 ? 'Steady' : v > 0.38 ? 'Uneasy' : v > 0.22 ? 'Wavering' : 'Breaking';
+}
+export const ENEMY_MOOD = { unknown: 'Unknown', firm: 'Firm', wavering: 'Wavering', breaking: 'Breaking' } as const;
+
+export const HOW: Record<BattleResult['how'], string> = {
+  withdrawal: 'Withdrawal', surrender: 'Surrender', groundTaken: 'Ground taken', truce: 'Truce', exhausted: 'Both sides exhausted', destroyed: 'Destroyed',
+};
+
+/** Teams of one type share a name, so the leader's name tells them apart, as it did for the men. */
+export function leaderOf(t: Pick<TeamView, 'soldiers'>): string {
+  const lead = t.soldiers.find((s) => (s.role === 'leader' || s.role === 'vehicleCommander') && standing(s)) ?? t.soldiers.find((s) => s.role === 'leader') ?? t.soldiers.find(standing) ?? t.soldiers[0];
+  return lead ? shortName(lead.name) : '';
+}
+export const teamLabel = (t: TeamView): string => `${t.name} ${leaderOf(t)}`.trim();

@@ -1,0 +1,416 @@
+import type { BattleMap, BattleScene, Contact, OrderKind, SideView, TeamView, Vec2 } from '../../shared/index.ts';
+import { clamp, dist } from '../../shared/index.ts';
+import { GUESS_KIND, GUESS_WORDS, paintOrderGlyph, paintTeamGlyph } from '../parts/icons.ts';
+import { clock, kindOf, seconds, standing, teamLabel } from '../game/words.ts';
+
+/** Pencil colours for marks on top of the ground. Bright enough for grass, soft enough for a long evening. */
+export const INKS = { own: '#a9cdf5', ownFill: '#245089', enemy: '#ff8f74', enemyFill: '#9c2e20', pick: '#f3cd5c', chalk: '#f1f2e4', dark: 'rgb(13 17 15 / .62)' };
+const DANGER = [{ below: 0.25, colour: '#cfe0c0' }, { below: 0.6, colour: '#f3c650' }, { below: 9, colour: '#ff7a5c' }];
+
+export interface Preview {
+  kind: OrderKind;
+  lines: { from: Vec2; points: Vec2[]; danger: number[] }[];
+  note: string;
+  /** For hold and ambush. */
+  arc?: { at: Vec2; facing: number; radius: number }[];
+  rings?: { at: Vec2; good: number; max: number };
+  spot?: { at: Vec2; radius: number };
+}
+/** `clear` = how much of the way can be seen, 0 to 1. */
+export interface SightLine { from: Vec2; to: Vec2; clear: number; note: string }
+export interface MarkState {
+  view: SideView;
+  selected: Set<string>;
+  hover: string | null;
+  preview: Preview | null;
+  sight: SightLine | null;
+  names: boolean;
+  /** Own men are being placed: no clutter. */
+  quiet: boolean;
+  zones: Vec2[][];
+}
+
+/** A wax pencil: solid but with small holes where the paper's grain shows. */
+const patterns = new Map<string, CanvasPattern>();
+function wax(ctx: CanvasRenderingContext2D, colour: string): CanvasPattern | string {
+  let p = patterns.get(colour);
+  if (!p) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 48;
+    const g = c.getContext('2d')!;
+    g.fillStyle = colour;
+    g.fillRect(0, 0, 48, 48);
+    g.globalCompositeOperation = 'destination-out';
+    let n = 7;
+    for (let i = 0; i < 420; i++) {
+      n = (n * 1103515245 + 12345) & 0x7fffffff;
+      const x = n % 48;
+      const y = (n >> 8) % 48;
+      g.fillStyle = `rgb(0 0 0 / ${0.15 + ((n >> 16) % 50) / 120})`;
+      g.fillRect(x, y, 1 + ((n >> 5) % 2), 1);
+    }
+    p = ctx.createPattern(c, 'repeat') ?? undefined;
+    if (!p) return colour;
+    patterns.set(colour, p);
+  }
+  return p;
+}
+
+export class Marks {
+  private ctx: CanvasRenderingContext2D;
+  private canvas: HTMLCanvasElement;
+  private scene: BattleScene;
+  private map: BattleMap;
+  private rem = 16;
+  private dpr = 1;
+  /** Where team tags were drawn last, for clicking on them. */
+  tags: { id: string; x: number; y: number; w: number; h: number }[] = [];
+
+  constructor(canvas: HTMLCanvasElement, scene: BattleScene, map: BattleMap) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d')!;
+    this.scene = scene;
+    this.map = map;
+    this.resize();
+  }
+  resize(): void {
+    this.dpr = Math.min(devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(this.canvas.clientWidth * this.dpr);
+    this.canvas.height = Math.round(this.canvas.clientHeight * this.dpr);
+    this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  }
+  private px(at: Vec2, lift = 0): Vec2 {
+    return this.scene.toScreen(at, lift);
+  }
+  /** Pixels per metre near the middle of the screen. */
+  get zoom(): number {
+    return this.canvas.clientWidth / this.scene.camera.width;
+  }
+
+  draw(s: MarkState): void {
+    const { ctx } = this;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const z of s.zones) this.line([...z, z[0]!].map((p) => this.px(p)), INKS.own, 3, [16, 7]);
+    this.places(s.view);
+    for (const t of s.view.own) if (t.path.length && t.order !== 'none' && t.order !== 'cancel') this.order(t, s.selected.has(t.id));
+    if (s.preview) this.preview(s.preview);
+    if (s.sight) this.sight(s.sight);
+    for (const c of s.view.contacts) this.contact(c, s.view.tick);
+    this.tags = [];
+    const own = [...s.view.own].sort((a, b) => Number(s.selected.has(a.id)) - Number(s.selected.has(b.id)));
+    for (const t of own) this.team(t, s);
+  }
+
+  // ---------------------------------------------------------------- lines
+
+  private line(points: Vec2[], colour: string, width: number, dash: number[] = [], alpha = 1): void {
+    const { ctx } = this;
+    if (points.length < 2) return;
+    ctx.beginPath();
+    points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.globalAlpha = alpha;
+    ctx.setLineDash(dash);
+    ctx.strokeStyle = INKS.dark;
+    ctx.lineWidth = width + 2.2;
+    ctx.stroke();
+    ctx.strokeStyle = wax(ctx, colour);
+    ctx.lineWidth = width;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+  private arrow(from: Vec2, to: Vec2, colour: string, size: number, width: number): void {
+    const a = Math.atan2(to.y - from.y, to.x - from.x);
+    const wing = (d: number) => ({ x: to.x - Math.cos(a + d) * size, y: to.y - Math.sin(a + d) * size });
+    this.line([wing(0.5), to, wing(-0.5)], colour, width);
+  }
+  private text(text: string, x: number, y: number, o: { size?: number; weight?: number; colour?: string; align?: CanvasTextAlign; font?: string; italic?: boolean } = {}): number {
+    const { ctx } = this;
+    const size = (o.size ?? 0.88) * this.rem;
+    ctx.font = `${o.italic ? 'italic ' : ''}${o.weight ?? 600} ${size}px ${o.font ?? 'Overpass, sans-serif'}`;
+    ctx.textAlign = o.align ?? 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgb(13 17 15 / .72)';
+    ctx.lineWidth = size * 0.24;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = o.colour ?? INKS.chalk;
+    ctx.fillText(text, x, y);
+    return ctx.measureText(text).width;
+  }
+  private ring(at: Vec2, radius: number, colour: string, width: number, dash: number[] = [], from = 0, to = Math.PI * 2, alpha = 1): void {
+    const n = Math.max(12, Math.ceil(((to - from) / (Math.PI * 2)) * 64));
+    const pts: Vec2[] = [];
+    for (let i = 0; i <= n; i++) {
+      const a = from + ((to - from) * i) / n;
+      pts.push(this.px({ x: clamp(at.x + Math.sin(a) * radius, 0, this.map.width), y: clamp(at.y + Math.cos(a) * radius, 0, this.map.height) }));
+    }
+    this.line(pts, colour, width, dash, alpha);
+  }
+
+  // ---------------------------------------------------------------- things on the map
+
+  private places(view: SideView): void {
+    const { ctx } = this;
+    for (const p of this.map.places) {
+      const at = this.px(p.at);
+      if (at.x < -200 || at.y < -60 || at.x > this.canvas.clientWidth + 200 || at.y > this.canvas.clientHeight + 60) continue;
+      const holder = view.places.find((x) => x.id === p.id)?.holder ?? 'none';
+      const colour = holder === view.side ? INKS.own : holder === 'none' ? INKS.chalk : holder === 'disputed' ? INKS.pick : INKS.enemy;
+      const width = this.text(p.name, at.x, at.y, { size: 1.15 + p.value * 0.16, weight: 400, italic: true, font: "'Old Standard', serif" });
+      const x = at.x - width / 2 - this.rem * 0.95;
+      const h = this.rem * 1.05;
+      ctx.fillStyle = colour;
+      ctx.strokeStyle = INKS.dark;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x, at.y + h * 0.55);
+      ctx.lineTo(x, at.y - h * 0.55);
+      ctx.lineTo(x + h * 0.72, at.y - h * 0.25);
+      ctx.lineTo(x + 1.6, at.y + h * 0.05);
+      ctx.lineTo(x + 1.6, at.y + h * 0.55);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+    }
+  }
+
+  private order(t: TeamView, chosen: boolean): void {
+    const pts = [t.at, ...t.path].map((p) => this.px(p));
+    const colour = chosen ? INKS.pick : INKS.own;
+    const alpha = chosen ? 1 : 0.72;
+    if (t.order === 'fire' || t.order === 'smoke') {
+      this.line(pts, colour, chosen ? 2.4 : 1.7, [2, 7], alpha);
+      this.badge(pts.at(-1)!, t.order, colour, chosen);
+      return;
+    }
+    if (t.order === 'hold' || t.order === 'ambush' || t.order === 'none') return;
+    this.line(pts, colour, chosen ? 3 : 2, t.order === 'sneak' ? [3, 6] : t.order === 'fallBack' ? [11, 6] : [], alpha);
+    const end = pts.at(-1)!;
+    this.arrow(pts.at(-2)!, end, colour, 11, chosen ? 3 : 2);
+    if (t.order !== 'move' && Math.hypot(end.x - pts[0]!.x, end.y - pts[0]!.y) > this.rem * 4) this.badge({ x: end.x, y: end.y - this.rem * 1.35 }, t.order, colour, chosen);
+  }
+  private badge(at: Vec2, kind: OrderKind, colour: string, chosen = false): void {
+    const { ctx } = this;
+    const r = this.rem * 0.82;
+    ctx.beginPath();
+    ctx.arc(at.x, at.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgb(18 24 21 / .82)';
+    ctx.fill();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = chosen ? 2 : 1.3;
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.fillStyle = colour;
+    paintOrderGlyph(ctx, kind, at.x, at.y, r * 1.45);
+  }
+
+  private preview(p: Preview): void {
+    const { ctx } = this;
+    if (p.rings) {
+      this.ring(p.rings.at, p.rings.good, INKS.chalk, 1.6, [], 0, Math.PI * 2, 0.75);
+      this.ring(p.rings.at, p.rings.max, INKS.chalk, 1.2, [3, 8], 0, Math.PI * 2, 0.5);
+      const top = this.px({ x: p.rings.at.x, y: p.rings.at.y + p.rings.good });
+      this.text(`Good to ${Math.round(p.rings.good)} m`, top.x, top.y - this.rem * 0.7, { size: 0.8, weight: 500 });
+    }
+    for (const a of p.arc ?? []) {
+      const c = this.px(a.at);
+      const edge = (d: number) => this.px({ x: a.at.x + Math.sin(a.facing + d) * a.radius, y: a.at.y + Math.cos(a.facing + d) * a.radius });
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+      for (let i = -8; i <= 8; i++) { const e = edge((i / 8) * 0.8); ctx.lineTo(e.x, e.y); }
+      ctx.closePath();
+      ctx.fillStyle = 'rgb(243 205 92 / .13)';
+      ctx.fill();
+      this.ring(a.at, a.radius, INKS.pick, 2.6, [], a.facing - 0.8, a.facing + 0.8);
+      this.line([c, edge(-0.8)], INKS.pick, 1.2, [3, 7], 0.8);
+      this.line([c, edge(0.8)], INKS.pick, 1.2, [3, 7], 0.8);
+      if (p.kind === 'ambush') { const e = edge(0); this.text(`Fire at ${Math.round(a.radius)} m`, e.x, e.y - this.rem * 0.9, { size: 0.9, colour: INKS.pick }); }
+    }
+    for (const l of p.lines) {
+      const pts = [l.from, ...l.points];
+      if (p.kind === 'fire' || p.kind === 'smoke') {
+        this.line(pts.map((q) => this.px(q)), INKS.pick, 2.4, [2, 7]);
+        this.badge(this.px(pts.at(-1)!), p.kind, INKS.pick, true);
+        continue;
+      }
+      // Cut into short pieces so that each takes the colour of its danger.
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) total += dist(pts[i - 1]!, pts[i]!);
+      const steps = clamp(Math.ceil(total / 3), 1, 160);
+      const at = (f: number): Vec2 => {
+        let left = f * total;
+        for (let i = 1; i < pts.length; i++) {
+          const d = dist(pts[i - 1]!, pts[i]!);
+          if (left <= d || i === pts.length - 1) {
+            const k = d > 0 ? clamp(left / d, 0, 1) : 0;
+            return { x: pts[i - 1]!.x + (pts[i]!.x - pts[i - 1]!.x) * k, y: pts[i - 1]!.y + (pts[i]!.y - pts[i - 1]!.y) * k };
+          }
+          left -= d;
+        }
+        return pts.at(-1)!;
+      };
+      const tone = (f: number) => DANGER.find((d) => (l.danger[Math.min(l.danger.length - 1, Math.floor(f * l.danger.length))] ?? 0) < d.below)!.colour;
+      let run: Vec2[] = [this.px(at(0))];
+      let colour = tone(0);
+      for (let i = 1; i <= steps; i++) {
+        const q = this.px(at(i / steps));
+        run.push(q);
+        const next = tone(Math.min(1, (i + 0.5) / steps));
+        if (next !== colour || i === steps) {
+          this.line(run, colour, colour === DANGER[0]!.colour ? 2.6 : 3.8, p.kind === 'sneak' ? [3, 6] : []);
+          run = [q];
+          colour = next;
+        }
+      }
+      const end = this.px(pts.at(-1)!);
+      this.arrow(this.px(at(0.97)), end, colour, 13, 3.4);
+      for (const w of l.points.slice(0, -1)) {
+        const q = this.px(w);
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = INKS.pick;
+        ctx.fill();
+      }
+    }
+    if (p.note && p.lines.length) {
+      const end = this.px(p.lines[0]!.points.at(-1)!);
+      this.text(p.note, end.x, end.y - this.rem * 1.5, { size: 0.9, colour: INKS.pick });
+    }
+    if (p.spot) this.ring(p.spot.at, p.spot.radius, INKS.pick, 2.4, [9, 6]);
+  }
+
+  private sight(s: SightLine): void {
+    const total = dist(s.from, s.to);
+    const k = clamp(s.clear, 0, 1);
+    const cut = { x: s.from.x + (s.to.x - s.from.x) * k, y: s.from.y + (s.to.y - s.from.y) * k };
+    const [a, b, c] = [this.px(s.from, 1), this.px(cut), this.px(s.to)];
+    this.line([a, b], INKS.chalk, 2.2);
+    if (k < 0.99) {
+      this.line([b, c], INKS.enemy, 2.2, [3, 7]);
+      this.ring(cut, 1.2, INKS.enemy, 2.4);
+    }
+    this.text(`${Math.round(total)} m`, c.x, c.y + this.rem * 1.5, { size: 0.92 });
+    this.text(s.note, c.x, c.y + this.rem * 2.6, { size: 0.84, weight: 500, colour: k < 0.99 ? INKS.enemy : INKS.chalk });
+  }
+
+  // ---------------------------------------------------------------- enemies
+
+  private contact(c: Contact, tick: number): void {
+    const { ctx } = this;
+    const at = this.px(c.at);
+    const age = (tick - c.lastSeenTick) / 10;
+    const alpha = clamp(1 - age / 240, 0.38, 1);
+    const kind = c.team ? kindOf(c.team) : GUESS_KIND[c.guess];
+    const size = this.rem * (c.level === 'identified' ? 0.98 : 0.86);
+    if (c.level === 'identified' && c.team) at.y -= this.lift();
+    ctx.globalAlpha = alpha;
+    if (c.uncertainty > 3) {
+      this.ring(c.at, c.uncertainty, INKS.enemy, c.level === 'sound' ? 1.6 : 2, c.level === 'sound' ? [2, 9] : [10, 7], 0, Math.PI * 2, alpha);
+      if (c.level === 'sound') this.ring(c.at, c.uncertainty * 0.6, INKS.enemy, 1.3, [2, 9], 0, Math.PI * 2, alpha * 0.7);
+    }
+    // A diamond, so that own and enemy differ in shape and not only in colour.
+    ctx.beginPath();
+    ctx.moveTo(at.x, at.y - size);
+    ctx.lineTo(at.x + size, at.y);
+    ctx.lineTo(at.x, at.y + size);
+    ctx.lineTo(at.x - size, at.y);
+    ctx.closePath();
+    ctx.fillStyle = c.level === 'identified' ? INKS.enemyFill : 'rgb(40 20 16 / .72)';
+    ctx.globalAlpha = alpha;
+    ctx.fill();
+    ctx.setLineDash(c.level === 'identified' || c.level === 'seen' ? [] : [3, 3]);
+    ctx.strokeStyle = c.level === 'identified' ? '#ffd9cd' : INKS.enemy;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = ctx.fillStyle = c.level === 'identified' ? '#fff' : INKS.enemy;
+    ctx.lineWidth = 1.9;
+    // The infantry cross would vanish against the diamond's edges, so glyphs are drawn small.
+    paintTeamGlyph(ctx, kind === 'rifle' && c.level === 'sound' ? 'unknown' : kind, at.x, at.y, size * 0.92);
+    ctx.globalAlpha = 1;
+    if (this.zoom > 4 || c.level !== 'identified') {
+      const old = age > 20 ? `, ${seconds(age)} ago` : '';
+      const word = c.level === 'sound' ? `${GUESS_WORDS[c.guess]}, heard${old}` : c.level === 'suspected' ? `${GUESS_WORDS[c.guess]}?${old}` : `${GUESS_WORDS[c.guess]}${old}`;
+      if (this.zoom > 2.2 || age < 25) this.text(word, at.x, at.y + size + this.rem * 0.75, { size: 0.8, weight: 500, colour: '#ffc4b4' });
+    }
+  }
+
+  // ---------------------------------------------------------------- own teams
+
+  /** Tags float above the men when close, and stand on them when far away. */
+  private lift(): number {
+    return clamp((this.zoom - 1.6) * 5.2, 0, 1) * this.rem * 2.1;
+  }
+  private team(t: TeamView, s: MarkState): void {
+    const { ctx } = this;
+    const up = t.soldiers.filter(standing).length;
+    const foot = this.px(t.at);
+    if (foot.x < -60 || foot.y < -60 || foot.x > this.canvas.clientWidth + 60 || foot.y > this.canvas.clientHeight + 60) return;
+    const chosen = s.selected.has(t.id);
+    const near = s.hover === t.id;
+    const lost = up === 0 && !t.vehicle;
+    const lift = this.lift();
+    const w = this.rem * (chosen ? 1.95 : 1.7);
+    const h = w * 0.66;
+    const x = foot.x;
+    const y = foot.y - lift;
+    this.tags.push({ id: t.id, x: x - w / 2, y: y - h / 2, w, h });
+    ctx.globalAlpha = lost ? 0.5 : 1;
+    if (lift > h) {
+      ctx.strokeStyle = chosen ? INKS.pick : INKS.own;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x, y + h / 2);
+      ctx.lineTo(x, foot.y - this.rem * 0.35);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgb(13 17 15 / .5)';
+    ctx.fillRect(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 4);
+    ctx.fillStyle = chosen ? '#f1efdd' : INKS.ownFill;
+    ctx.fillRect(x - w / 2, y - h / 2, w, h);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x - w / 2, y - h / 2, w, h);
+    ctx.clip();
+    ctx.strokeStyle = ctx.fillStyle = chosen ? '#20261f' : '#e8f1fb';
+    ctx.lineWidth = 1.9;
+    paintTeamGlyph(ctx, kindOf(t), x, y, w);
+    ctx.restore();
+    ctx.strokeStyle = chosen ? INKS.pick : near ? '#fff' : INKS.own;
+    ctx.lineWidth = chosen ? 2.6 : 1.3;
+    ctx.strokeRect(x - w / 2, y - h / 2, w, h);
+    // Men still standing, as small strokes under the tag.
+    const n = t.soldiers.length;
+    const gap = Math.min(5, w / Math.max(1, n));
+    t.soldiers.forEach((m, i) => {
+      ctx.fillStyle = m.health === 'fit' ? INKS.chalk : m.health === 'wounded' ? INKS.pick : 'rgb(240 140 120 / .9)';
+      const mx = x + (i - (n - 1) / 2) * gap - 1.2;
+      const tall = standing(m) ? 6 : 2;
+      ctx.fillStyle = standing(m) ? ctx.fillStyle : 'rgb(255 143 116 / .9)';
+      ctx.fillRect(mx, y + h / 2 + 3 + (6 - tall), 2.4, tall);
+    });
+    ctx.globalAlpha = 1;
+    if (s.quiet) return;
+    if (t.status.tone === 'trouble') {
+      ctx.fillStyle = INKS.enemy;
+      ctx.strokeStyle = 'rgb(13 17 15 / .8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y - h / 2, this.rem * 0.36, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fill();
+      ctx.fillStyle = '#2a0f09';
+      ctx.fillRect(x + w / 2 - 1, y - h / 2 - this.rem * 0.22, 2, this.rem * 0.24);
+      ctx.fillRect(x + w / 2 - 1, y - h / 2 + this.rem * 0.1, 2, 2);
+    }
+    if (chosen || near || (s.names && this.zoom > 6)) this.text(teamLabel(t), x, y - h / 2 - this.rem * 0.72, { size: 0.86, colour: chosen ? INKS.pick : INKS.chalk });
+    if (t.order === 'hold' || t.order === 'ambush') {
+      if (chosen) this.badge({ x: x + w / 2 + this.rem * 1.1, y }, t.order, INKS.pick, true);
+    }
+  }
+}
+
+export const viewClock = (view: SideView): string => clock(view.hour);

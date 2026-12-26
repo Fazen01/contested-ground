@@ -1,0 +1,93 @@
+import type { BattleEvent, BattleResult, BattleSetup, Battle, Commander, Order, OrderReply, Placement, Side, SideView } from '../../shared/index.ts';
+import { TICKS_PER_SECOND, createRng } from '../../shared/index.ts';
+import { ai } from '../../ai/index.ts';
+import { sim } from '../../sim/index.ts';
+import { Recorder } from './recorder.ts';
+import { other } from './words.ts';
+
+/** A battle the player is about to fight, wherever it came from: quick battle, campaign or the first lesson. */
+export interface BattlePlan {
+  setup: BattleSetup;
+  player: Side;
+  title: string;
+  /** Short sentences for the briefing. */
+  briefing: { ground: string; goal: string; enemy: string };
+  style?: string | undefined;
+  lesson?: boolean;
+  /** What the result changed, shown last on the result screen. Runs once. */
+  finish?: (result: BattleResult) => { lines: string[]; label: string; next: () => void } | null;
+}
+
+/** One battle with its enemy commander, a log of all orders and a recording for the review afterwards. */
+export class BattleRun {
+  readonly plan: BattlePlan;
+  readonly player: Side;
+  battle!: Battle;
+  readonly log: { tick: number; side: Side; order: Order }[] = [];
+  recorder!: Recorder;
+  /** Set when officers fight for the player: screenshots, tests, and "let them fight it". */
+  auto: boolean;
+  private commanders: { side: Side; mind: Commander }[] = [];
+  private cached: { tick: number; side: Side; view: SideView } | null = null;
+
+  constructor(plan: BattlePlan, auto = false) {
+    this.plan = plan;
+    this.player = plan.player;
+    this.auto = auto;
+    const { setup } = plan;
+    const enemy = other(plan.player);
+    for (const side of auto ? [enemy, plan.player] : [enemy]) {
+      const force = setup.forces[side];
+      if (!force.placement && ai.deploy) {
+        force.placement = ai.deploy(side, setup, force.teams, sim.templates, createRng(setup.seed + (side === enemy ? 11 : 12)), side === enemy ? plan.style : undefined);
+      }
+    }
+    this.rebuild();
+  }
+  /** Starts again from the setup. Used while placing teams, before the first step. */
+  rebuild(): void {
+    const { setup } = this.plan;
+    this.battle = sim.createBattle(setup);
+    this.cached = null;
+    const enemy = other(this.player);
+    this.commanders = (this.auto ? [enemy, this.player] : [enemy]).map((side) => ({
+      side, mind: ai.createCommander(side, setup, createRng(setup.seed + (side === enemy ? 1 : 2)), side === enemy ? this.plan.style : undefined),
+    }));
+    for (const o of this.log) this.battle.order(o.side, o.order);
+    this.recorder = new Recorder(this.battle);
+  }
+  place(team: string, at: Placement): void {
+    const force = this.plan.setup.forces[this.player];
+    force.placement = { ...force.placement, [team]: at };
+    this.rebuild();
+  }
+  view(): SideView {
+    if (!this.cached || this.cached.tick !== this.battle.tick) this.cached = { tick: this.battle.tick, side: this.player, view: this.battle.view(this.player) };
+    return this.cached.view;
+  }
+  order(order: Order): OrderReply {
+    const reply = this.battle.order(this.player, order);
+    if (reply.ok) this.log.push({ tick: this.battle.tick, side: this.player, order });
+    this.cached = null;
+    return reply;
+  }
+  step(): void {
+    if (this.battle.result()) return;
+    if (this.battle.tick % TICKS_PER_SECOND === 0) {
+      for (const { side, mind } of this.commanders) {
+        for (const order of mind.think(this.battle.view(side))) {
+          if (this.battle.order(side, order).ok) this.log.push({ tick: this.battle.tick, side, order });
+        }
+      }
+    }
+    this.battle.step();
+    this.recorder.note(this.battle);
+  }
+  /** New events the player's men could notice. */
+  events(): BattleEvent[] {
+    return this.battle.events(this.player);
+  }
+  explain(): ReturnType<Commander['explain']> | undefined {
+    return this.commanders[0]?.mind.explain();
+  }
+}

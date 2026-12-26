@@ -1,0 +1,138 @@
+import type { SideView, SoldierView, TeamView } from '../../shared/index.ts';
+import { sim } from '../../sim/index.ts';
+import { h, setAttr, setClass, setText, setVar } from '../parts/dom.ts';
+import { orderIcon, teamSymbol } from '../parts/icons.ts';
+import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, standing, teamLabel, weaponName } from '../game/words.ts';
+
+/** The company down the left side: one line per team, always in the same order, so that a glance is enough. */
+export class Roster {
+  readonly el = h('nav.roster.slate', { 'aria-label': 'Your teams' });
+  private rows = new Map<string, { row: HTMLElement; text: HTMLElement; men: HTMLElement; ammo: HTMLElement; order: HTMLElement; orderKind: string }>();
+  private pick: (id: string, add: boolean) => void;
+  private hover: (id: string | null) => void;
+  private goTo: (id: string) => void;
+
+  constructor(pick: (id: string, add: boolean) => void, hover: (id: string | null) => void, goTo: (id: string) => void) {
+    this.pick = pick;
+    this.hover = hover;
+    this.goTo = goTo;
+  }
+  update(view: SideView, selected: Set<string>, hovered: string | null): void {
+    for (const t of view.own) {
+      let r = this.rows.get(t.id);
+      if (!r) {
+        const text = h('span.what');
+        const men = h('span.men');
+        const ammo = h('span.ammo', { title: '' });
+        const order = h('span.doing');
+        const row = h('button.team', {
+          type: 'button',
+          onclick: (e: MouseEvent) => this.pick(t.id, e.shiftKey || e.ctrlKey),
+          ondblclick: () => this.goTo(t.id),
+          onpointerenter: () => this.hover(t.id),
+          onpointerleave: () => this.hover(null),
+        }, h('span.mark', null, teamSymbol(kindOf(t))), h('span.who', null, h('span', null, h('b', null, t.name), h('em', null, leaderOf(t))), text), h('span.state', null, men, ammo), order);
+        r = { row, text, men, ammo, order, orderKind: '' };
+        this.rows.set(t.id, r);
+        this.el.append(row);
+      }
+      const up = t.soldiers.filter(standing).length;
+      setText(r.text, t.status.text);
+      setAttr(r.row, 'data-tone', up === 0 && !t.vehicle ? 'lost' : t.status.tone);
+      setClass(r.row, 'on', selected.has(t.id));
+      setClass(r.row, 'near', hovered === t.id);
+      const pips = t.soldiers.map((s) => (standing(s) ? (s.health === 'wounded' ? 'w' : s.pinned > 0.65 || s.nerve === 'frozen' || s.nerve === 'fleeing' ? 'p' : 'f') : 'x')).join('');
+      if (r.men.dataset['v'] !== pips) {
+        r.men.dataset['v'] = pips;
+        r.men.replaceChildren(...[...pips].map((p) => h(`i.${p}`)));
+        r.men.title = `${up} of ${t.soldiers.length} standing`;
+      }
+      setVar(r.ammo, '--v', String(Math.round(t.ammo * 20) / 20));
+      setClass(r.ammo, 'low', t.ammo < 0.25);
+      if (r.orderKind !== t.order) {
+        r.orderKind = t.order;
+        r.order.replaceChildren(...(t.order === 'none' || t.order === 'cancel' ? [] : [orderIcon(t.order)]));
+      }
+    }
+  }
+}
+
+/** The notebook page of the chosen team: every man, what he carries and how he is. */
+export class TeamPage {
+  readonly el = h('section.team-page.paper', { hidden: true });
+  private shown = '';
+  private men = new Map<string, { row: HTMLElement; state: HTMLElement; rounds: HTMLElement; press: HTMLElement }>();
+  private status = h('p.status');
+  private command = h('span.command');
+
+  update(teams: TeamView[], names: Map<string, { rank: string }>): void {
+    const key = teams.map((t) => t.id).join();
+    if (!teams.length) {
+      if (!this.el.hidden) this.el.hidden = true;
+      this.shown = '';
+      return;
+    }
+    if (this.shown !== key) {
+      this.shown = key;
+      this.el.hidden = false;
+      this.men.clear();
+      if (teams.length > 1) {
+        this.el.replaceChildren(h('header', null, h('h2.head', null, count(teams.length, 'team'))),
+          h('p.quiet', null, 'They get the same order, and keep their places beside each other.'),
+          h('ul.many', null, teams.map((t) => h('li', null, teamSymbol(kindOf(t)), h('span', null, teamLabel(t))))));
+      } else {
+        const t = teams[0]!;
+        const def = sim.templates[t.template];
+        this.el.replaceChildren(
+          h('header', null, teamSymbol(kindOf(t)), h('h2.head', null, teamLabel(t)), this.command),
+          this.status,
+          h('div.men-table', { role: 'table' }, t.soldiers.map((s) => this.man(s, names.get(s.id)?.rank))),
+          ...(def ? [h('footer.small.quiet', null, `${def.strength}. ${def.weakness}.`.replace(/\.\./g, '.'))] : []),
+        );
+      }
+    }
+    if (teams.length !== 1) return;
+    const t = teams[0]!;
+    setText(this.status, t.status.text);
+    setAttr(this.status, 'data-tone', t.status.tone);
+    setText(this.command, t.inCommand ? '' : 'Out of touch with command');
+    for (const s of t.soldiers) {
+      const m = this.men.get(s.id);
+      if (!m) continue;
+      const state = manState(s);
+      setText(m.state, state.text);
+      setAttr(m.row, 'data-tone', state.tone);
+      setText(m.rounds, standing(s) ? String(s.rounds) : '');
+      setVar(m.press, '--p', String(Math.round(s.pinned * 20) / 20));
+      setVar(m.press, '--t', String(Math.round(s.tired * 20) / 20));
+    }
+  }
+  private man(s: SoldierView, rank: string | undefined): HTMLElement {
+    const state = h('span.now');
+    const rounds = h('span.rounds');
+    const press = h('span.press', { title: 'Upper bar: how pinned he is. Lower bar: how tired he is.' });
+    const row = h('div.man', { role: 'row' },
+      h('span.name', null, h('b', null, s.name), h('small', null, [rank, ROLE_NAME[s.role]].filter(Boolean).join(', '))),
+      h('span.gun', null, weaponName(s.weapon)), rounds, press, state);
+    this.men.set(s.id, { row, state, rounds, press });
+    return row;
+  }
+}
+
+/** The orders, in a row that never changes place. */
+export class OrderBar {
+  readonly el: HTMLElement;
+  private buttons = new Map<string, HTMLElement>();
+  constructor(kinds: readonly (keyof typeof ORDERS)[], pick: (kind: keyof typeof ORDERS) => void) {
+    this.el = h('div.order-bar.slate', { role: 'toolbar', 'aria-label': 'Orders', hidden: true }, kinds.map((k) => {
+      const b = h('button.order', { type: 'button', onclick: () => pick(k), tip: () => [h('b', null, ORDERS[k].name), h('br'), ORDERS[k].does] },
+        orderIcon(k), h('span', null, ORDERS[k].name), h('kbd', null, ORDERS[k].key));
+      this.buttons.set(k, b);
+      return b;
+    }));
+  }
+  update(visible: boolean, active: string | null): void {
+    if (this.el.hidden === visible) this.el.hidden = !visible;
+    for (const [k, b] of this.buttons) setClass(b, 'on', k === active);
+  }
+}

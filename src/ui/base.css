@@ -1,4 +1,100 @@
-:root { color-scheme: dark; }
-html, body, #app { margin: 0; height: 100%; overflow: hidden; background: #1b1d17; color: #e9e4d4; font: 15px/1.4 system-ui, sans-serif; }
-.battlefield { display: block; width: 100%; height: 100%; }
-.readout { position: absolute; left: 14px; top: 12px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; pointer-events: none; }
+/*
+ * One idea runs through every screen: what you are reading right now is PAPER, what waits on the table is DARK.
+ * Three pencils: blue = own, red = enemy, yellow = your choice right now. Nothing else is coloured.
+ */
+@font-face { font-family: Overpass; src: url('/fonts/overpass-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
+@font-face { font-family: Overpass; src: url('/fonts/overpass-latin-wght-italic.woff2') format('woff2'); font-weight: 100 900; font-style: italic; font-display: block; }
+@font-face { font-family: Overpass; src: url('/fonts/overpass-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap;
+  unicode-range: U+100-130, U+132-151, U+154-2BA, U+2190-2193, U+2212, U+2260-2265, U+25A0-25FF; }
+@font-face { font-family: 'Old Standard'; src: url('/fonts/old-standard-tt-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Old Standard'; src: url('/fonts/old-standard-tt-latin-ext-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+100-130, U+132-151, U+154-2AF; }
+@font-face { font-family: 'Old Standard'; src: url('/fonts/old-standard-tt-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: block; }
+@font-face { font-family: 'Old Standard'; src: url('/fonts/old-standard-tt-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: Hand; src: url('/fonts/la-belle-aurore-latin-400-normal.woff2') format('woff2'); font-display: block; }
+
+:root {
+  color-scheme: dark;
+  --ink: #20261f; --ink-2: #4b5348; --ink-3: #747a6c;
+  --paper: #e3e3d3; --paper-2: #d6d7c4; --paper-3: #c3c5af; --rule: rgb(32 38 31 / .2); --rule-2: rgb(32 38 31 / .42);
+  --night: #111614; --slate: #1a211e; --slate-2: #252e2a; --slate-3: #33403a; --line: rgb(222 228 208 / .13); --line-2: rgb(222 228 208 / .3);
+  --chalk: #e7e9da; --chalk-2: #b1b8a7; --chalk-3: #868e7f;
+  --blue: #29599c; --blue-l: #8dbbec; --red: #ae3526; --red-l: #f2927a; --yellow: #edc452; --yellow-d: #8f6708; --green: #4f7038; --green-l: #a5c583;
+  --ui: Overpass, 'Segoe UI', sans-serif; --map: 'Old Standard', Georgia, serif; --hand: Hand, cursive;
+  --scale: 1;
+}
+/* Everything is sized in rem, so the whole interface keeps its proportions like a printed sheet. 17px at 1920x1200. */
+html { font-size: calc(clamp(12.5px, min(.885vw, 1.417vh), 26px) * var(--scale)); }
+html, body, #app { margin: 0; height: 100%; overflow: hidden; background: var(--night); }
+body { color: var(--chalk); font: 400 1rem/1.4 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; list-style: none; font-weight: inherit; }
+button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus { outline: none; }
+:focus-visible { outline: .14rem solid var(--yellow); outline-offset: .14rem; }
+svg { display: block; }
+::selection { background: var(--yellow); color: var(--ink); }
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.paper .scroll, .paper.scroll { scrollbar-color: var(--rule-2) transparent; }
+
+.screen { position: absolute; inset: 0; animation: arrive .22s ease-out; }
+@keyframes arrive { from { opacity: 0; } }
+.table { background: var(--night) var(--tex-cloth); }
+.paper { background: var(--paper) var(--tex-paper); color: var(--ink); }
+.slate { background: rgb(22 28 25 / .93); color: var(--chalk); }
+
+.map-title { font: 400 2.6rem/1.05 var(--map); letter-spacing: -.005em; }
+.head { font: 400 1.65rem/1.15 var(--map); }
+.small { font-size: .84rem; line-height: 1.35; }
+.quiet { color: var(--chalk-2); }
+.paper .quiet { color: var(--ink-2); }
+.hand { font: 400 1.35rem/1.25 var(--hand); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Buttons are printed blocks and ruled boxes. Hover always answers with the yellow pencil. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 2.5rem; padding: .3rem 1.15rem .2rem; border-radius: .12rem;
+  font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 0 .07rem var(--line-2); transition: background .1s, box-shadow .1s; }
+.btn:hover:not(:disabled) { box-shadow: inset 0 0 0 .07rem var(--yellow), inset 0 -.2rem 0 var(--yellow); }
+.btn:active:not(:disabled) { transform: translateY(.06rem); }
+.btn:disabled { opacity: .42; }
+.paper .btn { box-shadow: inset 0 0 0 .07rem var(--rule-2); }
+.paper .btn:hover:not(:disabled) { box-shadow: inset 0 0 0 .07rem var(--ink), inset 0 -.2rem 0 var(--yellow); }
+.btn.main, .paper .slate .btn.main { background: var(--paper); color: var(--ink); box-shadow: none; }
+.paper .btn.main { background: var(--ink); color: var(--paper); box-shadow: none; }
+.btn.main:hover:not(:disabled) { box-shadow: inset 0 -.24rem 0 var(--yellow); }
+.btn.big { min-height: 3.3rem; padding: .45rem 1.9rem .3rem; font-size: 1.15rem; }
+.btn svg { width: 1.25em; height: 1.25em; margin-top: -.1em; }
+.link { font-weight: 600; border-bottom: .07rem solid var(--line-2); padding-bottom: .05rem; }
+.paper .link { border-color: var(--rule-2); }
+.link:hover { border-bottom: .14rem solid var(--yellow); margin-bottom: -.07rem; }
+.paper .link:hover { border-color: var(--yellow-d); }
+
+/* A row of choices, one of which is marked. */
+.choice { display: inline-flex; box-shadow: inset 0 0 0 .07rem var(--line-2); border-radius: .12rem; }
+.choice button { padding: .5rem .95rem .38rem; font-weight: 500; color: var(--chalk-2); position: relative; }
+.choice button + button { box-shadow: inset .07rem 0 0 var(--line); }
+.choice button:hover { color: var(--chalk); }
+.choice button[aria-pressed=true] { background: var(--paper); color: var(--ink); font-weight: 650; }
+.paper .choice { box-shadow: inset 0 0 0 .07rem var(--rule-2); }
+.paper .choice button { color: var(--ink-2); }
+.paper .choice button + button { box-shadow: inset .07rem 0 0 var(--rule); }
+.paper .choice button:hover { color: var(--ink); }
+.paper .choice button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+
+kbd { display: inline-block; min-width: 1.45em; padding: .12em .38em 0; border-radius: .16em; text-align: center; font: 600 .74rem/1.35 var(--ui); color: var(--chalk-2); box-shadow: inset 0 0 0 .07rem var(--line-2); }
+.paper kbd { color: var(--ink-2); box-shadow: inset 0 0 0 .07rem var(--rule-2); }
+
+/* Sliders: a ruled line and a pencil mark. */
+input[type=range] { appearance: none; background: none; height: 1.6rem; width: 100%; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: .14rem; background: linear-gradient(to right, currentColor var(--fill, 50%), var(--rule-2) 0); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: .55rem; height: 1.3rem; margin-top: -.58rem; background: currentColor; border-radius: .1rem; }
+input[type=range]:hover::-webkit-slider-thumb { background: var(--yellow-d); }
+input[type=text] { background: none; border: 0; border-bottom: .07rem solid var(--rule-2); padding: .3rem 0 .2rem; user-select: text; }
+input[type=text]:focus { outline: none; border-color: var(--yellow-d); box-shadow: 0 .07rem 0 var(--yellow-d); }
+
+/* Hover notes. */
+.tip { position: fixed; z-index: 90; max-width: 21rem; padding: .65rem .85rem .55rem; pointer-events: none; font-size: .92rem; line-height: 1.38; box-shadow: 0 .4rem 1.4rem rgb(0 0 0 / .45); }
+.tip b { font-weight: 650; }
+.veil { position: absolute; inset: 0; z-index: 50; background: rgb(12 16 14 / .72); display: grid; place-items: center; animation: arrive .14s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }

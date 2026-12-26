@@ -1,0 +1,823 @@
+import type { BattleScene, Contact, Order, OrderKind, Quality, TeamOrder, TeamView, Vec2 } from '../../shared/index.ts';
+import { TICKS_PER_SECOND, clamp, dist, headingTo } from '../../shared/index.ts';
+import { audio } from '../../audio/index.ts';
+import { render } from '../../render/index.ts';
+import { sim } from '../../sim/index.ts';
+import type { Screen } from '../app.ts';
+import { choice, everyFrame, h, hideTip, setClass, setText, svg } from '../parts/dom.ts';
+import { icon, orderIcon } from '../parts/icons.ts';
+import { SheetView } from '../parts/sheet.ts';
+import type { BattlePlan } from '../game/run.ts';
+import { BattleRun } from '../game/run.ts';
+import { settings } from '../game/settings.ts';
+import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, moraleWord, seconds, standing, stopwatch } from '../game/words.ts';
+import { Marks } from './marks.ts';
+import type { Preview, SightLine } from './marks.ts';
+import { Messages } from './messages.ts';
+import { OrderBar, Roster, TeamPage } from './panels.ts';
+import './battle.css';
+
+type Tool = OrderKind | 'sight' | 'support';
+/** Around the pointer when the right button is held. Fixed places, so the hand learns them. */
+const WHEEL: OrderKind[] = ['advance', 'assault', 'fire', 'smoke', 'fallBack', 'sneak', 'move', 'fast'];
+const PACE: Partial<Record<OrderKind, number>> = { move: 1.2, fast: 3.2, sneak: 0.45, advance: 0.7, assault: 1.8, fallBack: 1.6 };
+const ON_GROUND: OrderKind[] = ['move', 'fast', 'sneak', 'advance', 'assault', 'fallBack'];
+
+export interface BattleOptions {
+  auto?: boolean;
+  /** Skip placing and run this many ticks first. For screenshots and tests. */
+  ticks?: number;
+  still?: boolean;
+  view?: string | undefined;
+  quality?: Quality;
+  leave: () => void;
+  over: (run: BattleRun) => void;
+}
+
+export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<Screen> {
+  const run = new BattleRun(plan, o.auto);
+  const { map } = plan.setup;
+  const canvas = h<HTMLCanvasElement>('canvas.battlefield');
+  const top = h<HTMLCanvasElement>('canvas.marks');
+  const el = h('main.screen.battle', { tabindex: '-1' }, canvas, top);
+  // The scene needs the size of its canvas, so the page must be in place first.
+  document.body.append(el);
+  const scene = await render.createBattleScene(canvas, map, o.quality ?? settings.quality);
+  const screen = new BattleScreen(run, o, el, canvas, top, scene);
+  return { el, dispose: () => screen.dispose() };
+}
+
+class BattleScreen {
+  private run: BattleRun;
+  private o: BattleOptions;
+  private el: HTMLElement;
+  private canvas: HTMLCanvasElement;
+  private scene: BattleScene;
+  private marks: Marks;
+  private messages: Messages;
+  private roster: Roster;
+  private page = new TeamPage();
+  private bar: OrderBar;
+  private phase: 'placing' | 'fighting' | 'over' = 'fighting';
+  private speed = 0;
+  private lastSpeed = 1;
+  private owed = 0;
+  private selected = new Set<string>();
+  private hover: string | null = null;
+  private tool: Tool | null = null;
+  private supportAsset: string | null = null;
+  private path: Vec2[] = [];
+  private signal: 0 | 1 | 2 | 3 = 0;
+  private pointer: { x: number; y: number; inside: boolean } = { x: 0, y: 0, inside: false };
+  private ground: { at: Vec2; team?: string; contact?: string } | null = null;
+  private pointerMoved = true;
+  private keys = new Set<string>();
+  private press: { button: number; x: number; y: number; at: number; moved: boolean; kind: 'pan' | 'box' | 'wheel' | 'team'; team?: string } | null = null;
+  private camera: { centre: Vec2; width: number; tilt: number };
+  private preview: Preview | null = null;
+  private sight: SightLine | null = null;
+  private stop: () => void;
+  private off: (() => void)[] = [];
+  private names = new Map<string, { rank: string }>();
+  private sheet: SheetView;
+  private lastPanel = -1;
+  private parts: {
+    time: HTMLElement; left: HTMLElement; speeds: HTMLElement[]; why: HTMLElement; places: HTMLElement; own: HTMLElement; foe: HTMLElement; hint: HTMLElement; box: HTMLElement;
+    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement;
+  };
+
+  constructor(run: BattleRun, o: BattleOptions, el: HTMLElement, canvas: HTMLCanvasElement, top: HTMLCanvasElement, scene: BattleScene) {
+    this.run = run;
+    this.o = o;
+    this.el = el;
+    this.canvas = canvas;
+    this.scene = scene;
+    const { map, forces } = run.plan.setup;
+    this.marks = new Marks(top, scene, map);
+    this.messages = new Messages(map, run.player, (at) => this.lookAt(at));
+    this.roster = new Roster((id, add) => this.select(id, add), (id) => { this.hover = id; }, (id) => this.goToTeam(id));
+    this.bar = new OrderBar(ORDER_ROW, (k) => this.choose(k));
+    for (const t of forces[run.player].teams) for (const s of t.soldiers) this.names.set(s.id, { rank: s.rank });
+    const start = map.views.find((v) => v.name === (o.view ?? 'normal')) ?? map.views[0];
+    this.camera = { centre: start ? { ...start.at } : { x: map.width / 2, y: map.height / 2 }, width: start?.width ?? 160, tilt: 15 };
+    this.sheet = new SheetView(map, { scars: run.plan.setup.scars, names: false });
+    this.parts = this.build();
+    for (let i = 0; i < (o.ticks ?? 0); i++) run.step();
+    if (o.ticks !== undefined || o.auto) this.fight(o.still ? 0 : 1);
+    else this.startPlacing();
+    this.listen();
+    Object.assign(this.scene.camera, { centre: { ...this.camera.centre }, width: this.camera.width, tilt: this.camera.tilt });
+    this.stop = everyFrame((dt) => this.frame(dt));
+  }
+
+  // ---------------------------------------------------------------- the page
+
+  private build(): BattleScreen['parts'] {
+    const { plan } = this.run;
+    const time = h('b.time');
+    const left = h('span.left-time.quiet');
+    const why = h('span.why');
+    const speedNames: [number, 'pause' | 'play' | 'play2' | 'play4', string][] = [[0, 'pause', 'Pause. Space'], [1, 'play', 'Normal speed. 1'], [2, 'play2', 'Twice as fast. 2'], [4, 'play4', 'Four times as fast. 3']];
+    const speeds = speedNames.map(([v, i, t]) => h('button', { type: 'button', 'aria-label': t, tip: t, 'data-v': v, onclick: () => this.setSpeed(v) }, icon(i)));
+    const places = h('div.places');
+    const own = h('b');
+    const foe = h('b');
+    const weather = WEATHER[plan.setup.weather];
+    const strip = h('header.strip.slate', null,
+      h('div.name', null, h('span.head', null, plan.title), h('span.quiet', { tip: weather.note }, icon(weather.icon), weather.name)),
+      h('div.pace', null, time, h('div.speeds', { role: 'group', 'aria-label': 'Speed' }, speeds), left, why),
+      h('div.stand', null, places,
+        h('span', { tip: 'How much more our men will take.' }, 'Our men: ', own), h('span', { tip: 'Only an impression, from what your men can see.' }, 'The enemy: ', foe),
+        h('button.icon-btn', { type: 'button', 'aria-label': 'Menu', tip: 'Menu. Esc', onclick: () => this.menu() }, icon('menu'))));
+    const signals = [1, 2, 3].map((n) => h('button.signal', {
+      type: 'button', tip: () => this.waiting(n) ? `Send signal ${n}: everyone who waits for it starts now.` : `With an order chosen: let the teams wait for signal ${n}. Then start them together.`,
+      onclick: () => this.signalButton(n as 1 | 2 | 3),
+    }, icon('flare'), h('b', null, String(n)), h('span')));
+    const support = h('div.support');
+    const hint = h('p.hint.slate', { hidden: true });
+    const refuse = h('p.refuse.paper', { hidden: true, role: 'status' });
+    const box = h('div.box', { hidden: true });
+    const wheel = h('div.wheel', { hidden: true }, WHEEL.map((k, i) => h('span.spoke', { style: `--a:${i * 45}deg`, 'data-k': k }, orderIcon(k), h('b', null, ORDERS[k].name))));
+    const side = h('aside.side');
+    this.sheet.marks = (ctx, view) => this.paintSheet(ctx, view);
+    const mini = h('div.mini.paper', { tip: 'Click to look there.' }, this.sheet.el);
+    const jump = (e: PointerEvent) => { if (e.buttons & 1) this.lookAt(this.sheet.from(e)); };
+    this.sheet.el.addEventListener('pointerdown', jump);
+    this.sheet.el.addEventListener('pointermove', jump);
+    const bottom = h('div.bottom', null, this.page.el, h('div.command-row', null, h('div.notes', null, h('div.signals.slate', null, signals), hint), h('div.tools', null, this.bar.el, support)));
+    this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, h('div.corner', null, this.messages.log, mini), refuse, box, wheel);
+    return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse };
+  }
+
+  private startPlacing(): void {
+    this.phase = 'placing';
+    this.el.dataset['phase'] = 'placing';
+    const { plan, player } = this.run;
+    const zone = this.zone();
+    if (zone.length) {
+      const xs = zone.flatMap((z) => z.outline.map((p) => p.x));
+      const ys = zone.flatMap((z) => z.outline.map((p) => p.y));
+      this.camera.centre = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+      this.camera.width = clamp((Math.max(...xs) - Math.min(...xs)) * 1.5, 120, plan.setup.map.width * 1.3);
+    }
+    this.scene.overlay.zones = plan.setup.map.zones.map((z) => ({ outline: z.outline, tone: (z.role === 'attacker') === (plan.setup.attacker === player) ? 'own' : 'enemy' }));
+    const attack = plan.setup.attacker === player;
+    this.parts.side.replaceChildren(h('section.brief.paper', null,
+      h('p.when', null, clock(plan.setup.startHour), ', ', WEATHER[plan.setup.weather].name.toLowerCase()),
+      h('h1.map-title', null, plan.title),
+      h('dl', null, h('dt', null, 'The ground'), h('dd', null, plan.briefing.ground), h('dt', null, 'Our task'), h('dd', null, plan.briefing.goal), h('dt', null, 'The enemy'), h('dd', null, plan.briefing.enemy)),
+      h('div.how', null, h('p', null, h('b', null, 'Place your men. '), attack ? 'Drag teams inside the blue line. ' : 'Drag teams inside the blue line. They dig in where you put them. ', 'Hold ', h('kbd', null, 'L'), ' and move the mouse to see what a man could see from there.'),
+        h('p', null, 'You can give first orders now. They start when you do.')),
+      h('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('confirm'); this.fight(1); } }, attack ? 'Begin the attack' : 'Wait for them')));
+  }
+  private fight(speed: number): void {
+    this.phase = 'fighting';
+    this.el.dataset['phase'] = 'fighting';
+    this.parts.side.replaceChildren();
+    this.scene.overlay.zones = [];
+    this.scene.overlay.sight = undefined;
+    this.setSpeed(speed);
+    void audio.start();
+  }
+  private zone() {
+    const { setup } = this.run.plan;
+    const role = setup.attacker === this.run.player ? 'attacker' : 'defender';
+    return setup.map.zones.filter((z) => z.role === role);
+  }
+
+  // ---------------------------------------------------------------- time
+
+  private setSpeed(v: number, why = ''): void {
+    if (this.phase === 'placing') return;
+    if (v === 0 && this.speed === 0) v = this.lastSpeed;
+    if (v) this.lastSpeed = v;
+    this.speed = v;
+    for (const b of this.parts.speeds) setClass(b, 'on', Number(b.dataset['v']) === v);
+    setText(this.parts.why, why);
+    setClass(this.el, 'paused', v === 0);
+  }
+
+  private frame(dt: number): void {
+    const { run } = this;
+    let top = 0;
+    if (this.speed && this.phase === 'fighting' && !this.parts.veil) {
+      this.owed = Math.min(this.owed + dt * this.speed * TICKS_PER_SECOND, 6);
+      const until = performance.now() + 26;
+      while (this.owed >= 1 && performance.now() < until) {
+        run.step();
+        this.owed--;
+      }
+    }
+    const view = run.view();
+    const events = run.events();
+    if (events.length) {
+      this.scene.play(events);
+      audio.play(events, { at: this.camera.centre, width: this.camera.width });
+      top = this.messages.read(events, view);
+      if (this.speed && !run.auto) {
+        const met = settings.pauseOnContact && events.some((e) => e.type === 'contact' && e.side === run.player && e.level !== 'sound') && !this.met;
+        if (met) { this.met = true; this.setSpeed(0, 'First contact'); }
+        else if (top === 3 && settings.slowDown && this.speed > 1) this.setSpeed(1, 'Slowed down: something happened');
+      }
+    }
+    this.moveCamera(dt);
+    this.pointing();
+    this.scene.overlay.selected = [...this.selected];
+    this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
+    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [] });
+    const strip = this.roster.el.getBoundingClientRect();
+    this.messages.frame(this.scene, dt, { left: strip.right, top: 60, right: innerWidth - 12, bottom: innerHeight - 170 });
+    // Panels follow four times a second, that is all an eye needs.
+    const now = Math.floor(performance.now() / 250);
+    if (now !== this.lastPanel) {
+      this.lastPanel = now;
+      this.refresh();
+      document.body.dataset['ready'] = 'yes';
+    }
+    if (this.phase === 'fighting' && run.battle.result()) this.end();
+  }
+  private met = false;
+
+  private end(): void {
+    this.phase = 'over';
+    this.setTool(null);
+    this.setSpeed(this.speed || 1);
+    if (this.o.still) return;
+    const r = this.run.battle.result()!;
+    const won = r.winner === this.run.player;
+    this.parts.side.replaceChildren(h('section.brief.paper.ending', null,
+      h('p.when', null, clock(this.run.view().hour)),
+      h('h1.map-title', null, r.winner === 'none' ? 'Nobody won' : won ? 'The ground is ours' : 'We have lost the ground'),
+      h('p', null, r.summary),
+      h('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('page'); this.o.over(this.run); } }, 'Count the men')));
+  }
+
+  private refresh(): void {
+    const { run, parts } = this;
+    const view = run.view();
+    const { setup } = run.plan;
+    for (const id of this.selected) if (!view.own.some((t) => t.id === id)) this.selected.delete(id);
+    this.roster.update(view, this.selected, this.hover);
+    this.page.update(view.own.filter((t) => this.selected.has(t.id)), this.names);
+    this.bar.update(this.selected.size > 0 && this.phase !== 'over', this.tool);
+    setText(parts.time, clock(view.hour));
+    const left = setup.minutes * 600 - view.tick;
+    setText(parts.left, left > 0 ? `${stopwatch(left)} left` : 'Past the time limit');
+    setText(parts.own, moraleWord(view.ownMorale).toLowerCase());
+    setText(parts.foe, ENEMY_MOOD[view.enemyMood].toLowerCase());
+    const holders = view.places.map((p) => p.holder).join();
+    if (parts.places.dataset['v'] !== holders) {
+      parts.places.dataset['v'] = holders;
+      parts.places.replaceChildren(...view.places.map((p) => {
+        const place = setup.map.places.find((x) => x.id === p.id)!;
+        const who = p.holder === run.player ? 'own' : p.holder === 'none' ? 'none' : p.holder === 'disputed' ? 'both' : 'foe';
+        const word = { own: 'Held by us', none: 'Held by nobody', both: 'Fought over', foe: 'Held by the enemy' }[who];
+        return h('button.place', { type: 'button', 'data-by': who, tip: `${place.name}. ${word}.${place.value === 3 ? ' It decides the battle.' : ''}`, onclick: () => this.lookAt(place.at) },
+          svg('<path fill="currentColor" d="M3 1h1.600v1h9l-3 3.500 3 3.500h-9v8H3z"/>', '0 0 15 18'));
+      }));
+    }
+    const waiting = [1, 2, 3].map((n) => this.waiting(n));
+    const signals = parts.signals[0]!.parentElement!;
+    signals.hidden = this.phase === 'over' || (!this.selected.size && !waiting.some(Boolean));
+    parts.signals.forEach((b, i) => {
+      setClass(b, 'on', this.signal === i + 1);
+      setClass(b, 'ready', waiting[i]! > 0);
+      setText(b.lastElementChild!, waiting[i] ? `${count(waiting[i]!, 'team')} waiting` : this.tool ? 'wait for it' : '');
+    });
+    const assets = view.support.map((s) => `${s.asset.id}:${s.state}:${s.asset.missions}`).join() + this.supportAsset;
+    if (parts.support.dataset['v'] !== assets) {
+      parts.support.dataset['v'] = assets;
+      parts.support.replaceChildren(...view.support.map((s) => h('button.order.slate', {
+        type: 'button', disabled: s.state === 'used', class: s.asset.id === this.supportAsset ? 'on' : '', onclick: () => this.chooseSupport(s.asset.id),
+        tip: () => [h('b', null, SUPPORT_NAME[s.asset.kind]), h('br'), `${count(s.asset.missions, 'mission')} left. First shell after about ${seconds(s.asset.delaySeconds)}. Someone must see the target.`],
+      }, icon(s.asset.kind === 'flares' ? 'flare' : 'shells'), h('span', null, SUPPORT_NAME[s.asset.kind]), h('kbd', null, s.state === 'coming' ? 'On its way' : String(s.asset.missions)))));
+    }
+    const hint = this.hintText();
+    if (parts.hint.hidden === Boolean(hint)) parts.hint.hidden = !hint;
+    if (hint) setText(parts.hint, hint);
+    this.sheet.draw();
+    if (view.truceOffered && !this.truceShown) this.showTruce();
+    if (!view.truceOffered) this.truceShown = false;
+  }
+  private truceShown = false;
+  private showTruce(): void {
+    this.truceShown = true;
+    this.setSpeed(0, 'They ask for a truce');
+    const answer = (accept: boolean) => { this.run.order({ type: 'answerTruce', accept }); this.parts.side.replaceChildren(); this.setSpeed(1); };
+    this.parts.side.replaceChildren(h('section.brief.paper', null, h('h1.map-title', null, 'They ask for a truce'),
+      h('p', null, 'Both sides stop, collect their wounded and leave the ground as it is. If you refuse, the fight goes on.'),
+      h('div.row', null, h('button.btn.main', { type: 'button', onclick: () => answer(true) }, 'Accept'), h('button.btn', { type: 'button', onclick: () => answer(false) }, 'Refuse'))));
+  }
+
+  private hintText(): string {
+    if (this.phase === 'over') return '';
+    if (this.tool === 'sight') return 'What can be seen from here. Move the mouse. Esc when done.';
+    if (this.tool === 'support') return 'Click where the shells should fall. Esc to change your mind.';
+    if (!this.selected.size) return this.phase === 'placing' ? '' : '';
+    const wait = this.signal ? `, on signal ${this.signal}` : '';
+    if (this.tool === 'fire') return `Click an enemy or a place to shoot at${wait}.`;
+    if (this.tool === 'smoke') return `Click where the smoke should be${wait}.`;
+    if (this.tool === 'hold') return 'Click in the direction they should defend.';
+    if (this.tool === 'ambush') return 'Click in the direction, and as far away as they should let the enemy come.';
+    if (this.tool) return `${ORDERS[this.tool].name}${wait}: click where to. Shift adds a point on the way.`;
+    return 'Right-click: go there. Hold the right button for more orders.';
+  }
+
+  // ---------------------------------------------------------------- choosing teams and orders
+
+  private select(id: string | null, add = false): void {
+    if (!add) this.selected.clear();
+    if (id) {
+      if (add && this.selected.has(id)) this.selected.delete(id);
+      else this.selected.add(id);
+      audio.ui('click');
+    }
+    this.path = [];
+    this.pointerMoved = true;
+    if (!this.selected.size && this.tool !== 'sight') this.setTool(null);
+    this.lastPanel = -1;
+  }
+  private setTool(t: Tool | null): void {
+    this.tool = t;
+    this.path = [];
+    this.preview = null;
+    if (t !== 'support') this.supportAsset = null;
+    if (!t) { this.signal = 0; this.sight = null; this.scene.overlay.sight = undefined; }
+    this.pointerMoved = true;
+    this.lastPanel = -1;
+    this.el.dataset['tool'] = t ?? '';
+  }
+  private choose(kind: OrderKind): void {
+    if (!this.selected.size || this.phase === 'over') return;
+    if (kind === 'cancel') {
+      this.send([...this.selected].map((id) => ({ type: 'team', teams: [id], order: 'cancel' })));
+      this.setTool(null);
+      return;
+    }
+    audio.ui('click');
+    this.setTool(this.tool === kind ? null : kind);
+  }
+  private chooseSupport(id: string): void {
+    const same = this.supportAsset === id;
+    this.setTool(same ? null : 'support');
+    this.supportAsset = same ? null : id;
+  }
+  private waiting(n: number): number {
+    return this.given.filter((g) => g.signal === n).length;
+  }
+  /** Teams that were told to wait for a signal that has not been sent. */
+  private given: { team: string; signal: number }[] = [];
+  private signalButton(n: 1 | 2 | 3): void {
+    if (this.tool && this.tool !== 'sight') { this.signal = this.signal === n ? 0 : n; this.lastPanel = -1; audio.ui('click'); return; }
+    if (!this.waiting(n)) { this.say('Nobody waits for that signal. Choose an order first, then the signal.'); return; }
+    this.given = this.given.filter((g) => g.signal !== n);
+    this.send([{ type: 'signal', signal: n }]);
+  }
+
+  private teams(): TeamView[] {
+    return this.run.view().own.filter((t) => this.selected.has(t.id) && (t.vehicle || t.soldiers.some(standing)));
+  }
+  /** Where each chosen team goes when several get the same order: side by side, in the order they already stand. */
+  private spread(teams: TeamView[], target: Vec2): Map<string, Vec2> {
+    const out = new Map<string, Vec2>();
+    if (teams.length < 2) { for (const t of teams) out.set(t.id, target); return out; }
+    const mid = { x: teams.reduce((s, t) => s + t.at.x, 0) / teams.length, y: teams.reduce((s, t) => s + t.at.y, 0) / teams.length };
+    const a = headingTo(mid, target);
+    const right = { x: Math.cos(a), y: -Math.sin(a) };
+    const across = (t: TeamView) => (t.at.x - mid.x) * right.x + (t.at.y - mid.y) * right.y;
+    const line = [...teams].sort((p, q) => across(p) - across(q));
+    const { map } = this.run.plan.setup;
+    line.forEach((t, i) => {
+      const s = (i - (line.length - 1) / 2) * 16;
+      out.set(t.id, { x: clamp(target.x + right.x * s, 1, map.width - 1), y: clamp(target.y + right.y * s, 1, map.height - 1) });
+    });
+    return out;
+  }
+  private orders(kind: OrderKind, at: Vec2, contact?: Contact, queue = false): TeamOrder[] {
+    const teams = this.teams();
+    const signal = this.signal ? { signal: this.signal } : {};
+    if (kind === 'fire' || kind === 'smoke') {
+      return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, path: [contact?.at ?? at], ...(contact?.team && kind === 'fire' ? { targetTeam: contact.team.id } : {}), ...signal, queue }));
+    }
+    if (kind === 'hold' || kind === 'ambush') {
+      return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, facing: headingTo(t.at, at), ...(kind === 'ambush' ? { openFireAt: Math.round(Math.max(10, dist(t.at, at))) } : {}), ...signal, queue }));
+    }
+    const ends = this.spread(teams, at);
+    return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, path: [...this.path, ends.get(t.id)!], ...signal, queue }));
+  }
+  private send(orders: Order[]): boolean {
+    let ok = 0;
+    let first = '';
+    for (const order of orders) {
+      const reply = this.run.order(order);
+      if (reply.ok) {
+        ok++;
+        if (order.type === 'team') {
+          this.given = this.given.filter((g) => !order.teams.includes(g.team));
+          if (order.signal) for (const team of order.teams) this.given.push({ team, signal: order.signal });
+        }
+        if (reply.warnings.length && !first) first = reply.warnings[0]!;
+      } else if (!first || ok === 0) {
+        const name = order.type === 'team' && orders.length > 1 ? `${this.run.view().own.find((t) => t.id === order.teams[0])?.name ?? 'Team'}: ` : '';
+        first = name + reply.reason;
+      }
+    }
+    audio.ui(ok ? 'confirm' : 'refuse');
+    if (first) this.say(first);
+    this.lastPanel = -1;
+    return ok > 0;
+  }
+  private sayTimer = 0;
+  /** A reason in plain words, beside the pointer. */
+  private say(text: string): void {
+    const { refuse } = this.parts;
+    refuse.textContent = text;
+    refuse.hidden = false;
+    refuse.style.left = `${clamp(this.pointer.x + 18, 12, innerWidth - 340)}px`;
+    refuse.style.top = `${clamp(this.pointer.y + 14, 60, innerHeight - 90)}px`;
+    clearTimeout(this.sayTimer);
+    this.sayTimer = window.setTimeout(() => { refuse.hidden = true; }, 3600);
+  }
+
+  private give(kind: Tool, shift: boolean): void {
+    const g = this.ground;
+    if (!g) return;
+    if (kind === 'support') {
+      const spotter = this.teams()[0] ?? this.run.view().own.filter((t) => t.soldiers.some(standing)).sort((a, b) => dist(a.at, g.at) - dist(b.at, g.at))[0];
+      if (spotter && this.supportAsset && this.send([{ type: 'support', asset: this.supportAsset, at: g.at, spotter: spotter.id, radius: 25 }])) this.setTool(null);
+      return;
+    }
+    if (kind === 'sight') return;
+    if (shift && ON_GROUND.includes(kind)) { this.path.push(g.at); this.pointerMoved = true; return; }
+    const contact = this.run.view().contacts.find((c) => c.id === g.contact);
+    if (this.send(this.orders(kind, g.at, contact))) this.setTool(null);
+    this.path = [];
+  }
+
+  // ---------------------------------------------------------------- what the pointer is over
+
+  private pointing(): void {
+    if (!this.pointerMoved && this.speed === 0) return;
+    if (!this.pointer.inside || this.press?.kind === 'pan') { this.preview = null; return; }
+    const moved = this.pointerMoved;
+    this.pointerMoved = false;
+    const { run } = this;
+    if (moved || !this.ground) {
+      const tag = this.marks.tags.findLast((t) => this.pointer.x >= t.x - 4 && this.pointer.x <= t.x + t.w + 4 && this.pointer.y >= t.y - 4 && this.pointer.y <= t.y + t.h + 12);
+      const hit = this.scene.pick(this.pointer.x, this.pointer.y);
+      this.ground = hit ? { at: hit.at, ...((tag?.id ?? hit.team) ? { team: tag?.id ?? hit.team! } : {}), ...(hit.contact ? { contact: hit.contact } : {}) } : null;
+      if (this.ground) {
+        const { map } = run.plan.setup;
+        this.ground.at = { x: clamp(this.ground.at.x, 0.5, map.width - 0.5), y: clamp(this.ground.at.y, 0.5, map.height - 0.5) };
+        if (!this.ground.contact) {
+          const near = run.view().contacts.find((c) => { const p = this.scene.toScreen(c.at); return Math.hypot(p.x - this.pointer.x, p.y - this.pointer.y) < 22; });
+          if (near) this.ground.contact = near.id;
+        }
+      }
+      if (this.press?.kind !== 'team') this.hover = this.ground?.team ?? null;
+    }
+    const g = this.ground;
+    if (!g) { this.preview = this.sight = null; return; }
+    const teams = this.teams();
+    const looking = this.tool === 'sight' || this.keys.has('KeyL') || this.press?.kind === 'team';
+    if (looking) {
+      const from = this.press?.kind === 'team' || !teams.length ? null : teams[0]!.at;
+      if (from) this.sight = this.sightLine(from, g.at);
+      else {
+        // No team chosen: light up what a man could see from the pointer.
+        this.sight = null;
+        const at = { ...g.at };
+        this.scene.overlay.sight = { from: at, eyeHeight: 1.6, clear: (to) => run.battle.sight(at, 1.6, to).clear };
+      }
+      this.preview = null;
+      return;
+    }
+    if (this.sight) this.sight = null;
+    if (this.scene.overlay.sight) this.scene.overlay.sight = undefined;
+    if (!teams.length || (this.tool === null && this.hover && this.hover !== teams[0]!.id)) { this.preview = null; return; }
+    const kind = this.tool === 'support' || this.tool === 'sight' ? null : this.tool;
+    if (this.tool === 'support') { this.preview = { kind: 'fire', lines: [], note: '', spot: { at: g.at, radius: 25 } }; return; }
+    if (!kind) { this.preview = null; return; }
+    this.preview = this.previewFor(kind, teams, g);
+  }
+  private previewFor(kind: OrderKind, teams: TeamView[], g: NonNullable<BattleScreen['ground']>): Preview {
+    const contact = this.run.view().contacts.find((c) => c.id === g.contact);
+    if (kind === 'fire' || kind === 'smoke') {
+      const target = contact?.at ?? g.at;
+      const best = Math.max(0, ...teams[0]!.soldiers.filter(standing).map((s) => sim.weapons[s.weapon]?.range.effective ?? 0));
+      const max = Math.max(0, ...teams[0]!.soldiers.filter(standing).map((s) => sim.weapons[s.weapon]?.range.max ?? 0));
+      return { kind, note: '', lines: teams.map((t) => ({ from: t.at, points: [target], danger: [] })), ...(kind === 'fire' && best ? { rings: { at: teams[0]!.at, good: best, max } } : {}) };
+    }
+    if (kind === 'hold' || kind === 'ambush') {
+      return { kind, note: '', lines: [], arc: teams.map((t) => ({ at: t.at, facing: headingTo(t.at, g.at), radius: kind === 'ambush' ? Math.max(10, dist(t.at, g.at)) : clamp(dist(t.at, g.at), 25, 80) })) };
+    }
+    const ends = this.spread(teams, g.at);
+    const lines = teams.map((t) => {
+      const points = [...this.path, ends.get(t.id)!];
+      return { from: t.at, points, danger: this.run.battle.danger(this.run.player, [t.at, ...points]) };
+    });
+    let far = 0;
+    for (const l of lines) far = Math.max(far, [l.from, ...l.points].reduce((s, p, i, a) => (i ? s + dist(a[i - 1]!, p) : 0), 0));
+    return { kind, lines, note: `${Math.round(far)} m, about ${seconds(far / (PACE[kind] ?? 1.2))}` };
+  }
+  private sightLine(from: Vec2, to: Vec2): SightLine {
+    const { battle } = this.run;
+    const end = battle.sight(from, 1.6, to);
+    if (end.clear > 0.5) return { from, to, clear: 1, note: end.clear > 0.9 ? 'In clear sight' : 'Partly hidden' };
+    let lo = 0;
+    let hi = 1;
+    let by = end.blockedBy;
+    for (let i = 0; i < 7; i++) {
+      const mid = (lo + hi) / 2;
+      const s = battle.sight(from, 1.6, { x: from.x + (to.x - from.x) * mid, y: from.y + (to.y - from.y) * mid });
+      if (s.clear > 0.5) lo = mid;
+      else { hi = mid; by = s.blockedBy ?? by; }
+    }
+    return { from, to, clear: lo, note: by ? `Hidden by ${by}` : 'Hidden' };
+  }
+
+  // ---------------------------------------------------------------- camera
+
+  private lookAt(at: Vec2): void {
+    this.camera.centre = { ...at };
+  }
+  private goToTeam(id: string): void {
+    const t = this.run.view().own.find((x) => x.id === id);
+    if (t) { this.lookAt(t.at); this.camera.width = Math.min(this.camera.width, 130); }
+  }
+  private moveCamera(dt: number): void {
+    const { camera: c } = this;
+    const { map } = this.run.plan.setup;
+    const speed = c.width * 0.75 * dt;
+    const k = (code: string) => (this.keys.has(code) ? 1 : 0);
+    let dx = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft');
+    let dy = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown');
+    if (settings.edgeScroll && this.pointer.inside && !this.press && document.hasFocus()) {
+      dx += this.pointer.x > innerWidth - 4 ? 1 : this.pointer.x < 4 ? -1 : 0;
+      dy += this.pointer.y < 4 ? 1 : this.pointer.y > innerHeight - 4 ? -1 : 0;
+    }
+    if (dx || dy) { c.centre.x += dx * speed; c.centre.y += dy * speed; this.pointerMoved = true; }
+    // The ground fills the free part of the screen: panels may cover the edge, darkness should not.
+    const tall = (c.width * this.canvas.clientHeight) / this.canvas.clientWidth;
+    const inside = (v: number, view: number, size: number, before: number, after: number) => (view * (1 - before - after) > size
+      ? size / 2 - (view * (before - after)) / 2 : clamp(v, view * (0.5 - before), size - view * (0.5 - after)));
+    c.centre.x = inside(c.centre.x, c.width, map.width, 0.18, this.phase === 'placing' ? 0.25 : 0.04);
+    c.centre.y = inside(c.centre.y, tall, map.height, 0.17, 0.06);
+    const s = this.scene.camera;
+    const f = 1 - Math.exp(-dt * 13);
+    const before = s.width + s.centre.x + s.centre.y;
+    s.centre.x += (c.centre.x - s.centre.x) * f;
+    s.centre.y += (c.centre.y - s.centre.y) * f;
+    s.width += (c.width - s.width) * f;
+    s.tilt += (c.tilt - s.tilt) * f;
+    if (Math.abs(before - (s.width + s.centre.x + s.centre.y)) > 0.02) this.pointerMoved = true;
+  }
+
+  // ---------------------------------------------------------------- mouse and keys
+
+  private listen(): void {
+    const on = <K extends keyof WindowEventMap>(target: Window | HTMLElement, type: K, run: (e: WindowEventMap[K]) => void, options?: AddEventListenerOptions) => {
+      target.addEventListener(type, run as EventListener, options);
+      this.off.push(() => target.removeEventListener(type, run as EventListener, options));
+    };
+    on(window, 'resize', () => { this.scene.resize(); this.marks.resize(); });
+    on(this.el, 'contextmenu', (e) => e.preventDefault());
+    on(this.canvas, 'pointerenter', () => { this.pointer.inside = true; });
+    on(this.canvas, 'pointerleave', () => { if (!this.press) this.pointer.inside = false; });
+    on(this.canvas, 'pointermove', (e) => this.moved(e));
+    on(this.canvas, 'pointerdown', (e) => this.down(e));
+    on(this.canvas, 'pointerup', (e) => this.up(e));
+    on(this.canvas, 'pointercancel', () => this.endPress());
+    on(this.canvas, 'wheel', (e) => {
+      e.preventDefault();
+      const { map } = this.run.plan.setup;
+      const g = this.scene.pick(e.offsetX, e.offsetY)?.at;
+      const old = this.camera.width;
+      this.camera.width = clamp(old * Math.exp(clamp(e.deltaY, -240, 240) * 0.0014), 60, Math.max(map.width, map.height) * 1.35);
+      // Zoom towards the pointer when going in.
+      if (g && this.camera.width < old) {
+        const f = 1 - this.camera.width / old;
+        this.camera.centre.x += (g.x - this.camera.centre.x) * f;
+        this.camera.centre.y += (g.y - this.camera.centre.y) * f;
+      }
+    }, { passive: false });
+    on(window, 'keydown', (e) => this.key(e));
+    on(window, 'keyup', (e) => { this.keys.delete(e.code); if (e.code === 'KeyL') this.pointerMoved = true; });
+    on(window, 'blur', () => this.keys.clear());
+  }
+  private down(e: PointerEvent): void {
+    hideTip();
+    this.moved(e);
+    this.pointing();
+    this.canvas.setPointerCapture(e.pointerId);
+    const base = { button: e.button, x: e.offsetX, y: e.offsetY, at: performance.now(), moved: false };
+    if (e.button === 1) { e.preventDefault(); this.press = { ...base, kind: 'pan' }; return; }
+    if (e.button === 2) { this.press = { ...base, kind: 'wheel' }; return; }
+    if (e.button !== 0) return;
+    const g = this.ground;
+    if (this.tool && this.tool !== 'sight') { this.press = null; this.give(this.tool, e.shiftKey); return; }
+    if (this.phase === 'placing' && g?.team) {
+      this.select(g.team, e.shiftKey);
+      this.press = { ...base, kind: 'team', team: g.team };
+      return;
+    }
+    this.press = { ...base, kind: 'box' };
+  }
+  private moved(e: PointerEvent): void {
+    this.pointer = { x: e.offsetX, y: e.offsetY, inside: true };
+    this.pointerMoved = true;
+    const p = this.press;
+    if (!p) return;
+    if (!p.moved && Math.hypot(e.offsetX - p.x, e.offsetY - p.y) > 6) p.moved = true;
+    if (!p.moved) return;
+    if (p.kind === 'pan') {
+      const per = this.scene.camera.width / this.canvas.clientWidth;
+      this.camera.centre.x -= e.movementX * per;
+      this.camera.centre.y += e.movementY * per;
+      this.scene.camera.centre = { ...this.camera.centre };
+    } else if (p.kind === 'box') {
+      const { box } = this.parts;
+      box.hidden = false;
+      Object.assign(box.style, { left: `${Math.min(p.x, e.offsetX)}px`, top: `${Math.min(p.y, e.offsetY)}px`, width: `${Math.abs(e.offsetX - p.x)}px`, height: `${Math.abs(e.offsetY - p.y)}px` });
+    } else if (p.kind === 'wheel' && this.selected.size) this.showWheel(p, e);
+  }
+  private spoke(p: { x: number; y: number }, x: number, y: number): OrderKind | null {
+    const dx = x - p.x;
+    const dy = y - p.y;
+    if (Math.hypot(dx, dy) < 26) return null;
+    return WHEEL[Math.round(((Math.atan2(dx, -dy) / (Math.PI * 2)) * 8 + 8)) % 8]!;
+  }
+  private showWheel(p: { x: number; y: number }, e: { offsetX: number; offsetY: number }): void {
+    const { wheel } = this.parts;
+    wheel.hidden = false;
+    wheel.style.left = `${p.x}px`;
+    wheel.style.top = `${p.y}px`;
+    const pick = this.spoke(p, e.offsetX, e.offsetY);
+    for (const s of wheel.children) setClass(s, 'on', (s as HTMLElement).dataset['k'] === pick);
+  }
+  private up(e: PointerEvent): void {
+    const p = this.press;
+    if (!p) return;
+    this.endPress();
+    if (p.kind === 'box') {
+      if (!p.moved) {
+        const g = this.ground;
+        this.select(g?.team ?? null, e.shiftKey || e.ctrlKey);
+        return;
+      }
+      const [x0, x1] = [Math.min(p.x, e.offsetX), Math.max(p.x, e.offsetX)];
+      const [y0, y1] = [Math.min(p.y, e.offsetY), Math.max(p.y, e.offsetY)];
+      if (!e.shiftKey) this.selected.clear();
+      for (const t of this.run.view().own) {
+        const men = t.soldiers.some((s) => { const q = this.scene.toScreen(s.at); return standing(s) && q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1; });
+        const tag = this.marks.tags.find((q) => q.id === t.id);
+        if (men || (tag && tag.x + tag.w / 2 > x0 && tag.x + tag.w / 2 < x1 && tag.y > y0 && tag.y < y1)) this.selected.add(t.id);
+      }
+      if (this.selected.size) audio.ui('click');
+      this.lastPanel = -1;
+    } else if (p.kind === 'wheel') {
+      if (this.tool) { this.setTool(null); return; }
+      if (!this.selected.size) return;
+      const spoke = p.moved ? this.spoke(p, e.offsetX, e.offsetY) : null;
+      if (p.moved && !spoke) return;
+      // The order is meant for the place where the button went down, not where the hand ended.
+      this.pointer = { x: p.x, y: p.y, inside: true };
+      this.ground = null;
+      this.pointerMoved = true;
+      this.pointing();
+      const kind: OrderKind = spoke ?? (this.ground && (this.ground as { contact?: string }).contact ? 'fire' : 'move');
+      this.give(kind, false);
+      this.pointer = { x: e.offsetX, y: e.offsetY, inside: true };
+      this.pointerMoved = true;
+    } else if (p.kind === 'team' && p.moved && p.team && this.ground) {
+      this.dropTeam(p.team, this.ground.at);
+    }
+  }
+  private endPress(): void {
+    this.press = null;
+    this.parts.box.hidden = true;
+    this.parts.wheel.hidden = true;
+    this.pointerMoved = true;
+  }
+  private dropTeam(id: string, at: Vec2): void {
+    const inside = (outline: Vec2[]) => outline.reduce((yes, a, i) => {
+      const b = outline[(i + 1) % outline.length]!;
+      return a.y > at.y !== b.y > at.y && at.x < ((b.x - a.x) * (at.y - a.y)) / (b.y - a.y) + a.x ? !yes : yes;
+    }, false);
+    if (!this.zone().some((z) => inside(z.outline))) { this.say('Outside our area. Stay inside the blue line.'); audio.ui('refuse'); return; }
+    const { map } = this.run.plan.setup;
+    const goal = map.places.reduce((a, b) => (b.value > a.value ? b : a), map.places[0]!);
+    const attack = this.run.plan.setup.attacker === this.run.player;
+    const foe = map.zones.filter((z) => z.role === (attack ? 'defender' : 'attacker')).flatMap((z) => z.outline);
+    const away = foe.length ? { x: foe.reduce((s, q) => s + q.x, 0) / foe.length, y: foe.reduce((s, q) => s + q.y, 0) / foe.length } : goal.at;
+    this.run.place(id, { at, facing: headingTo(at, away) });
+    audio.ui('confirm');
+  }
+
+  private key(e: KeyboardEvent): void {
+    if (e.target instanceof HTMLInputElement || this.parts.veil) { if (e.code === 'Escape' && this.parts.veil) this.menu(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(Key[WASDL]|Arrow)/.test(e.code)) { this.keys.add(e.code); if (e.code === 'KeyL') this.pointerMoved = true; if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
+    if (e.repeat) return;
+    if (e.code === 'Space') { e.preventDefault(); this.setSpeed(0); return; }
+    if (/^Digit[123]$/.test(e.code)) { this.setSpeed([1, 2, 4][Number(e.code[5]) - 1]!); return; }
+    if (/^F[123]$/.test(e.code)) { e.preventDefault(); this.signalButton(Number(e.code[1]) as 1 | 2 | 3); return; }
+    if (e.code === 'Escape') {
+      if (this.tool) this.setTool(null);
+      else if (this.selected.size) this.select(null);
+      else this.menu();
+      return;
+    }
+    if (e.code === 'Tab') {
+      e.preventDefault();
+      const own = this.run.view().own.filter((t) => t.soldiers.some(standing));
+      const i = own.findIndex((t) => this.selected.has(t.id));
+      const next = own[(i + (e.shiftKey ? own.length - 1 : 1) + own.length) % own.length];
+      if (next) { this.select(next.id); this.goToTeam(next.id); }
+      return;
+    }
+    const order = (Object.keys(ORDERS) as OrderKind[]).find((k) => `Key${ORDERS[k].key}` === e.code);
+    if (order) this.choose(order);
+  }
+
+  // ---------------------------------------------------------------- the small map and the menu
+
+  private paintSheet(ctx: CanvasRenderingContext2D, sheet: SheetView): void {
+    const view = this.run.view();
+    const box = (at: Vec2, colour: string, size: number, diamond = false) => {
+      const p = sheet.to(at);
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      if (diamond) { ctx.moveTo(p.x, p.y - size); ctx.lineTo(p.x + size, p.y); ctx.lineTo(p.x, p.y + size); ctx.lineTo(p.x - size, p.y); }
+      else ctx.rect(p.x - size, p.y - size * 0.7, size * 2, size * 1.4);
+      ctx.fill();
+    };
+    if (this.phase === 'placing') {
+      ctx.strokeStyle = '#29599c';
+      ctx.lineWidth = 2;
+      for (const z of this.zone()) {
+        ctx.beginPath();
+        z.outline.forEach((q, i) => { const p = sheet.to(q); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+    for (const p of this.run.plan.setup.map.places) {
+      const q = sheet.to(p.at);
+      ctx.strokeStyle = '#20261f';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, 2 + p.value * 1.6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const c of view.contacts) box(c.at, `rgb(174 53 38 / ${c.level === 'identified' ? 1 : 0.6})`, 4, true);
+    for (const t of view.own) if (t.vehicle || t.soldiers.some(standing)) box(t.at, this.selected.has(t.id) ? '#c98f00' : '#29599c', this.selected.has(t.id) ? 4.4 : 3.4);
+    const { centre, width } = this.scene.camera;
+    const tall = (width * this.canvas.clientHeight) / this.canvas.clientWidth;
+    const a = sheet.to({ x: centre.x - width / 2, y: centre.y + tall / 2 });
+    ctx.strokeStyle = '#20261f';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(a.x, a.y, width * sheet.scale, tall * sheet.scale);
+  }
+
+  private menu(): void {
+    if (this.parts.veil) {
+      this.parts.veil.remove();
+      this.parts.veil = null;
+      return;
+    }
+    const close = () => this.menu();
+    const fighting = this.phase === 'fighting';
+    const leave = h('div.menu-list');
+    const main = () => leave.replaceChildren(
+      h('button.btn.main', { type: 'button', onclick: close }, fighting ? 'Back to the battle' : 'Back'),
+      h('button.btn', { type: 'button', disabled: !fighting, onclick: () => confirm('Withdraw the company?', 'Everyone leaves in order. You lose the ground, but keep the men who get out.', 'Withdraw', () => { close(); this.send([{ type: 'withdraw' }]); }) }, 'Withdraw'),
+      h('button.btn', { type: 'button', disabled: !fighting, onclick: () => { close(); this.send([{ type: 'offerTruce' }]); } }, 'Offer a truce'),
+      h('button.btn', { type: 'button', onclick: () => confirm('Leave this battle?', 'It is not saved. You go back to the main menu.', 'Leave', this.o.leave) }, 'Leave for the main menu'));
+    const confirm = (title: string, text: string, word: string, yes: () => void) => leave.replaceChildren(h('h3.head', null, title), h('p', null, text), h('button.btn.main', { type: 'button', onclick: yes }, word), h('button.btn', { type: 'button', onclick: main }, 'No'));
+    main();
+    this.parts.veil = h('div.veil', { onpointerdown: (e: Event) => { if (e.target === this.parts.veil) close(); } }, h('section.pause.paper', { role: 'dialog', 'aria-label': 'Menu' },
+      h('h2.map-title', null, 'Pause'), leave,
+      h('div.pause-settings', null,
+        h('label', null, h('span', null, 'Slow down when something happens'), choice([{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], settings.slowDown ? 'y' : 'n', (v) => { settings.slowDown = v === 'y'; })),
+        h('label', null, h('span', null, 'Names on the map'), choice([{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], settings.names ? 'y' : 'n', (v) => { settings.names = v === 'y'; }))),
+      h('dl.keys', null, KEYS.map(([k, t]) => [h('dt', null, k.map((x) => h('kbd', null, x))), h('dd', null, t)]))));
+    this.el.append(this.parts.veil);
+  }
+
+  dispose(): void {
+    this.stop();
+    this.off.forEach((f) => f());
+    this.sheet.dispose();
+    this.scene.dispose();
+    hideTip();
+    this.el.remove();
+  }
+}
+
+const SUPPORT_NAME = { mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', airStrike: 'Aircraft', smokeBarrage: 'Smoke shells', flares: 'Flares' } as const;
+const KEYS: [string[], string][] = [
+  [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
+  [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy'], [['Hold right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'],
+  [['Tab'], 'Next team'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['Esc'], 'Step back'],
+];
