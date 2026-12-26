@@ -169,7 +169,11 @@ export class Attack {
     // The pinning group shows itself on another way, best where the enemy expects the attack.
     const mid = (c: Course) => m.t.centre(c.way[c.way.length >> 1]!);
     const second = courses.slice(1).filter((c) => dist(mid(c), mid(best)) > 45).sort((a, b) => a.time - b.time)[0] ?? courses[1] ?? best;
-    if (this.pin.teams.length > 0) this.followOwn(m, this.pin, second);
+    if (this.pin.teams.length > 0) {
+      this.followOwn(m, this.pin, second);
+      // After a failure they stay in contact where they are instead of marching around.
+      if (this.failures > 0) this.pin.haltAt = this.pin.at;
+    }
     this.scouts.follow(m, best);
     this.reserve.follow(m, best);
     this.plan = `Main body ${best.words}${this.pin.teams.length > 0 ? `; pin ${second.words.split(',')[0]}` : ''}`;
@@ -240,26 +244,33 @@ export class Attack {
   }
 
   private failed(m: Mind): void {
-    const { main, reserve, pin } = this;
+    const { main, reserve, pin, scouts } = this;
     this.failures++;
-    const spot = main.where(m);
-    if (spot && main.leg.length > 0 && main.phase !== 'closed') m.beliefs.markKilling(m.t.centre(main.leg[main.leg.length >> 1]!), 0.8);
+    if (main.leg.length > 0 && main.phase !== 'closed') m.beliefs.markKilling(m.t.centre(main.leg[main.leg.length >> 1]!), 0.8);
     m.notes.push(`Attack stopped, number ${this.failures}`);
-    // Those who are stuck keep the enemy busy. The reserve takes over, somewhere else.
-    if (reserve.units(m).length > 0 && this.failures <= 2) {
-      const fresh = [...reserve.teams, ...pin.teams.filter((id) => (m.units.get(id)?.pinned ?? 1) < 0.3)];
-      const tired = main.teams;
-      this.reserve = new Mover('Reserve', []);
-      this.main = new Mover('Main body', fresh);
-      this.pin = new Mover('Pinning group', [...tired, ...pin.teams.filter((id) => !fresh.includes(id))]);
-    }
     if (this.failures > 3) {
       this.plan = 'No way through. Holding what we have';
       this.to(m, 'done');
       return;
     }
+    // Those who are stuck keep the enemy busy. Fresh teams that stand together try somewhere else.
+    const all = [main, reserve, pin, scouts].flatMap((g) => g.units(m));
+    const fresh = all.filter((u) => u.pinned < 0.35 && !u.shaken && u.strength > 0.5);
+    const waiting = reserve.units(m).filter((u) => fresh.includes(u));
+    const seed = waiting[0] ?? fresh.sort((a, b) => this.company(fresh, b) - this.company(fresh, a) || a.id.localeCompare(b.id))[0];
+    if (seed && fresh.length >= 2) {
+      const next = fresh.filter((u) => dist(u.at, seed.at) < 130).sort((a, b) => dist(a.at, seed.at) - dist(b.at, seed.at));
+      const spare = next.length >= 5 ? next.splice(next.length - 1) : [];
+      this.main = new Mover('Main body', next.map((u) => u.id));
+      this.reserve = new Mover('Reserve', spare.map((u) => u.id));
+      this.pin = new Mover('Pinning group', all.filter((u) => !next.includes(u) && !spare.includes(u)).map((u) => u.id));
+      this.scouts = new Mover('Scouts', []);
+    }
     this.to(m, 'advance');
     this.replan(m, 'Trying another way');
+  }
+  private company(all: Unit[], u: Unit): number {
+    return all.filter((o) => dist(o.at, u.at) < 130).length;
   }
 
   /** The goal is ours. Get into cover around it before they hit back, and bring up the rest. */

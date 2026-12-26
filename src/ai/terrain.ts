@@ -54,11 +54,11 @@ export class Terrain {
   readonly building: Int16Array;
   /** 1 = hedge, wall, ditch, trench or lane: a line men can hold or follow. */
   readonly line: Uint8Array;
-  /** Smoke in the air right now, share of sight lost per cell. */
-  private smoke: Float32Array;
+  private smoke: { x: number; y: number; r: number; d: number }[] = [];
   private smokeKey = '';
   private scarKey = '';
   private views = new Map<number, Uint8Array>();
+  private dimmed = new Map<number, Uint8Array>();
 
   constructor(map: BattleMap, scars?: MapScars) {
     this.map = map;
@@ -66,7 +66,7 @@ export class Terrain {
     this.rows = Math.ceil(map.height / CELL);
     this.size = this.cols * this.rows;
     const f = () => new Float32Array(this.size);
-    this.h = f(); this.block = f(); this.veil = f(); this.cover = f(); this.hide = f(); this.walk = f(); this.drive = f(); this.smoke = f();
+    this.h = f(); this.block = f(); this.veil = f(); this.cover = f(); this.hide = f(); this.walk = f(); this.drive = f();
     this.building = new Int16Array(this.size);
     this.line = new Uint8Array(this.size);
     this.read(scars);
@@ -108,17 +108,9 @@ export class Terrain {
     const sk = view.smoke.map((c) => `${Math.round(c.at.x / 4)},${Math.round(c.at.y / 4)},${Math.round(c.radius / 2)},${c.density.toFixed(1)}`).join();
     if (sk !== this.smokeKey) {
       this.smokeKey = sk;
-      this.smoke.fill(0);
-      for (const c of view.smoke) {
-        this.around(c.at, c.radius, (i, d) => {
-          this.smoke[i] = Math.max(this.smoke[i]!, clamp(c.density, 0, 1) * 0.75 * (1 - 0.6 * (d / Math.max(c.radius, 1))));
-        });
-      }
-      this.views.clear();
+      this.smoke = view.smoke.filter((c) => c.density > 0.05).map((c) => ({ x: c.at.x, y: c.at.y, r: c.radius, d: clamp(c.density, 0, 1) }));
+      this.dimmed.clear();
     }
-  }
-  smokeAt(i: number): number {
-    return this.smoke[i]!;
   }
 
   /** Share of a crouching man seen from a point, 0 to 255 for every cell. Keep the result read-only. */
@@ -126,51 +118,93 @@ export class Terrain {
     const lift = this.building[from]! >= 0 ? this.upper(this.building[from]!) : 0;
     const height = eye + lift;
     const key = from * 64 + Math.min(63, Math.round(height * 4));
-    const known = this.views.get(key);
-    if (known) return known;
-    if (this.views.size > 500) this.views.clear();
+    let known = this.views.get(key);
+    if (!known) {
+      if (this.views.size > 700) this.views.clear();
+      known = this.cast(from, height);
+      this.views.set(key, known);
+    }
+    if (this.smoke.length === 0) return known;
+    let dim = this.dimmed.get(key);
+    if (!dim) {
+      dim = this.throughSmoke(known, this.centre(from));
+      this.dimmed.set(key, dim);
+    }
+    return dim;
+  }
+
+  /** Rays to every cell on the edge of the map. */
+  private cast(from: number, height: number): Uint8Array {
+    const { cols, rows, h, block, veil } = this;
     const out = new Uint8Array(this.size);
-    const c0 = from % this.cols;
-    const r0 = Math.floor(from / this.cols);
-    const z = this.h[from]! + height;
+    const c0 = from % cols;
+    const r0 = (from - c0) / cols;
+    const z = h[from]! + height;
     out[from] = 255;
     const reach = Math.ceil(520 / CELL);
-    const cast = (tc: number, tr: number): void => {
+    const rim = 2 * (cols + rows) - 4;
+    for (let e = 0; e < rim; e++) {
+      const tc = e < cols ? e : e < 2 * cols ? e - cols : e < 2 * cols + rows - 2 ? 0 : cols - 1;
+      const tr = e < cols ? 0 : e < 2 * cols ? rows - 1 : e < 2 * cols + rows - 2 ? e - 2 * cols + 1 : e - 2 * cols - rows + 3;
       const n = Math.max(Math.abs(tc - c0), Math.abs(tr - r0));
+      if (n === 0) continue;
       const dc = (tc - c0) / n;
       const dr = (tr - r0) / n;
-      const metre = Math.hypot(dc, dr) * CELL;
-      let slope = -Infinity;
+      const metre = Math.sqrt(dc * dc + dr * dr) * CELL;
+      const steps = n < reach ? n : reach;
+      let slope = -1e9;
       let clear = 1;
-      const steps = Math.min(n, reach);
+      let x = c0 + 0.5;
+      let y = r0 + 0.5;
+      let d = 0;
       for (let k = 1; k <= steps; k++) {
-        const c = Math.round(c0 + dc * k);
-        const r = Math.round(r0 + dr * k);
-        const i = r * this.cols + c;
-        const d = metre * k;
-        const g = this.h[i]!;
+        x += dc;
+        y += dr;
+        d += metre;
+        const i = (y | 0) * cols + (x | 0);
+        const g = h[i]!;
         // A man in a hedge or a house shows himself at its edge, so only what lies before him hides him.
-        const s = (g + TOP - z) / d;
-        if (s >= slope && clear > 0.04) {
-          const v = Math.round(clear * 255);
+        if ((g + TOP - z) / d >= slope) {
+          const v = (clear * 255 + 0.5) | 0;
           if (v > out[i]!) out[i] = v;
         }
-        slope = Math.max(slope, (g + this.block[i]! - z) / d);
-        const line = z + slope * d;
-        clear *= 1 - (line - g > 2.4 && this.smoke[i]! === 0 ? this.veil[i]! * 0.3 : this.veil[i]!);
-        clear *= 1 - this.smoke[i]!;
-        if (clear <= 0.04) break;
+        const s = (g + block[i]! - z) / d;
+        if (s > slope) slope = s;
+        const w = veil[i]!;
+        if (w > 0) {
+          clear *= 1 - (z + slope * d - g > 2.4 ? w * 0.3 : w);
+          if (clear <= 0.04) break;
+        }
+        // Nothing that stands behind such a wall can still be seen.
+        if (slope > 0.6) break;
       }
-    };
-    for (let c = 0; c < this.cols; c++) {
-      if (r0 > 0) cast(c, 0);
-      if (r0 < this.rows - 1) cast(c, this.rows - 1);
     }
-    for (let r = 1; r < this.rows - 1; r++) {
-      if (c0 > 0) cast(0, r);
-      if (c0 < this.cols - 1) cast(this.cols - 1, r);
+    return out;
+  }
+
+  private throughSmoke(clear: Uint8Array, o: Vec2): Uint8Array {
+    const out = new Uint8Array(clear);
+    const { cols } = this;
+    for (let i = 0; i < out.length; i++) {
+      if (out[i] === 0) continue;
+      const c = i % cols;
+      const px = (c + 0.5) * CELL - o.x;
+      const py = ((i - c) / cols + 0.5) * CELL - o.y;
+      const len = Math.sqrt(px * px + py * py);
+      if (len < 1) continue;
+      let lost = 0;
+      for (const s of this.smoke) {
+        const sx = s.x - o.x;
+        const sy = s.y - o.y;
+        const along = (sx * px + sy * py) / len;
+        const off = sx * sx + sy * sy - along * along;
+        if (off >= s.r * s.r) continue;
+        const half = Math.sqrt(s.r * s.r - off);
+        const inside = Math.min(len, along + half) - Math.max(0, along - half);
+        if (inside > 0) lost += inside * s.d;
+      }
+      if (lost > 0) out[i] = out[i]! * Math.exp(-lost / 6);
     }
-    this.views.set(key, out);
     return out;
   }
   /** 0 = hidden, 1 = in full view. */
@@ -186,6 +220,7 @@ export class Terrain {
   private read(scars?: MapScars): void {
     const { map } = this;
     this.views.clear();
+    this.dimmed.clear();
     for (let i = 0; i < this.size; i++) {
       const p = this.centre(i);
       this.h[i] = groundAt(map, p);

@@ -14,7 +14,7 @@ const option = (name: string, or: string): string => {
   const i = args.indexOf(`--${name}`);
   return i < 0 ? or : (args[i + 1] ?? or);
 };
-const plain = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1]?.startsWith('--') && args[i - 1] !== '--explain' && args[i - 1] !== '--child'));
+const plain = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1]?.startsWith('--') && args[i - 1] !== '--explain'));
 const [id = 'testfield', count = '20', first = '1'] = plain;
 const jobs = Math.min(Number(option('jobs', '4')), Number(count));
 const SIDES: Side[] = ['allied', 'axis'];

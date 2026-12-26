@@ -13,8 +13,11 @@ export interface Site {
   facing: number;
   /** How much of the likely ways in it can shoot at, within useful range. */
   kill: number;
-  /** Seen from far away, where tanks and observers sit. Low is good: behind a crest or a hedge. */
-  far: number;
+  /**
+   * Cover from which attackers can shoot at it without coming close. Low is good: behind a crest or a hedge, whoever
+   * wants to fight this post must first step into the open.
+   */
+  answer: number;
   cover: number;
   /** Seconds of walking from here to the main objective. Negative numbers do not occur. */
   depth: number;
@@ -148,6 +151,11 @@ function findSites(t: Terrain, a: Appraisal, start: Vec2): Site[] {
   }
   const goal = a.places[0]!.at;
   const reach = dist(start, goal);
+  const shelter: { i: number; w: number }[] = [];
+  for (let i = 0; i < t.size; i++) {
+    const w = t.cover[i]! + t.hide[i]! * 0.3 - 0.25;
+    if (w > 0 && Number.isFinite(t.walk[i]!)) shelter.push({ i, w });
+  }
   const sites: Site[] = [];
   const near = picks
     .filter((i) => dist(t.centre(i), goal) < Math.max(140, reach * 0.85) && dist(t.centre(i), start) > 60)
@@ -157,7 +165,7 @@ function findSites(t: Terrain, a: Appraisal, start: Vec2): Site[] {
     const at = t.centre(cell);
     const view = t.viewFrom(cell);
     let kill = 0;
-    let far = 0;
+    let answer = 0;
     let sx = 0;
     let sy = 0;
     let along = 0;
@@ -173,10 +181,7 @@ function findSites(t: Terrain, a: Appraisal, start: Vec2): Site[] {
         // Only what lies towards the attackers counts.
         const ahead = a.fromStart.cost[i]! < a.fromStart.cost[cell]! + 25;
         if (!ahead) continue;
-        if (d > 230) {
-          far += v / 255;
-          continue;
-        }
+        if (d > 230) continue;
         const w = (a.traffic[i]! + 0.04) * (v / 255) * (d < 130 ? 1 : 1 - (d - 130) / 160);
         kill += w;
         sx += ((p.x - at.x) / d) * w;
@@ -187,13 +192,19 @@ function findSites(t: Terrain, a: Appraisal, start: Vec2): Site[] {
       }
     }
     if (kill < 1) continue;
+    for (const x of shelter) {
+      const v = view[x.i]!;
+      if (v < 40 || a.fromStart.cost[x.i]! > a.fromStart.cost[cell]! + 25) continue;
+      const d = t.gap(cell, x.i);
+      if (d > 60 && d < 420) answer += (v / 255) * x.w * (d < 300 ? 1 : 0.5);
+    }
     const facing = Math.atan2(sx, sy);
     const depth = a.toGoal.cost[cell]!;
     const flank = along / kill;
     const cover = t.cover[cell]!;
     const depthFit = Math.exp(-(((depth - 60) / 130) ** 2));
-    const score = Math.sqrt(kill) * (0.4 + cover) * (0.55 + 0.45 * depthFit) * (0.8 + 0.5 * flank) / (1 + far / 500);
-    sites.push({ cell, at, facing, kill, far, cover, depth, flank, score, covers });
+    const score = Math.sqrt(kill) * (0.4 + cover) * (0.55 + 0.45 * depthFit) * (0.8 + 0.5 * flank) / (1 + answer / 40);
+    sites.push({ cell, at, facing, kill, answer, cover, depth, flank, score, covers });
   }
   const top = Math.max(0.001, ...sites.map((s) => s.score));
   for (const s of sites) s.score = clamp(s.score / top, 0, 1);

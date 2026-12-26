@@ -6,7 +6,8 @@ import { WORTH, isRear } from './forces.ts';
 import type { Post } from './layout.ts';
 import { layOut } from './layout.ts';
 import type { Mind } from './mind.ts';
-import { carefully, driving, pickSpots, seconds, threatsTo } from './mind.ts';
+import { carefully, driving, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
+import { route } from './paths.ts';
 import { centre } from './sites.ts';
 import { Support } from './support.ts';
 
@@ -144,6 +145,12 @@ export class Defence {
     if (!m.desk.firing(u)) m.desk.hold(u, p.facing, p.openFireAt, this.firstFire.has(u.id) && inReach.length > 0 ? 'hold' : 'ambush');
   }
 
+  /** Can this team get there without running through the enemy's fire? */
+  private safeWay(m: Mind, u: Unit, cell: number): boolean {
+    const way = route(m.t, m.t.index(u.at), cell, carefully(m));
+    return !!way && legRisk(m, way) < 5 * m.style.risk;
+  }
+
   private changePlace(m: Mind, p: Post, u: Unit): boolean {
     const others = this.posts.filter((q) => q !== p).map((q) => q.at);
     const now = m.ground.sites.find((s) => dist(s.at, p.at) < 14);
@@ -151,7 +158,10 @@ export class Defence {
       const d = dist(x.at, p.at);
       return d > 25 && d < 95 && x.score > (now?.score ?? 0.5) * 0.6 && !others.some((o) => dist(o, x.at) < 16) && m.beliefs.known[x.cell]! < 0.5;
     }).sort((a, b) => b.score - a.score)[0];
-    if (!s) return false;
+    if (!s || !this.safeWay(m, u, s.cell)) {
+      this.lastMove.set(u.id, seconds(m) - 80);
+      return false;
+    }
     p.cell = s.cell;
     p.at = s.at;
     p.facing = s.facing;
@@ -264,10 +274,11 @@ export class Defence {
     // Never strip a side completely: someone must still watch it.
     if (idle.length < 2) return;
     const { p, u } = idle.sort((a, b) => dist(a.u.at, middle) - dist(b.u.at, middle))[0]!;
-    const ahead = m.ground.sites.filter((s) => dist(s.at, middle) < 170 && dist(s.at, middle) > 45 && !this.posts.some((q) => dist(q.at, s.at) < 16) && m.beliefs.known[s.cell]! < 0.6)
+    const deepest = Math.max(...this.posts.filter((q) => q.duty === 'line').map((q) => m.ground.toGoal.cost[q.cell]!));
+    const ahead = m.ground.sites.filter((s) => s.depth < deepest + 10 && dist(s.at, middle) < 170 && dist(s.at, middle) > 45 && !this.posts.some((q) => dist(q.at, s.at) < 16) && m.beliefs.known[s.cell]! < 0.6)
       .map((s) => ({ s, v: s.score * (0.3 + m.t.sees(s.at, middle)) - dist(s.at, u.at) * 0.002 })).sort((a, b) => b.v - a.v)[0];
     this.lastShift = now;
-    if (!ahead) return;
+    if (!ahead || !this.safeWay(m, u, ahead.s.cell)) return;
     p.cell = ahead.s.cell;
     p.at = ahead.s.at;
     p.facing = headingTo(ahead.s.at, middle);

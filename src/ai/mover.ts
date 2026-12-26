@@ -102,11 +102,17 @@ export class Mover {
   }
 
   think(m: Mind): void {
-    const us = this.units(m);
+    const all = this.units(m);
     const c = this.course;
     const dt = clamp(seconds(m) - this.last, 0, 5);
     this.last = seconds(m);
-    if (us.length === 0 || !c) return;
+    if (all.length === 0 || !c) return;
+    // Nobody waits for a team that is far behind. It catches up by itself.
+    const stop = m.t.centre(c.way[Math.max(this.at, this.phase === 'trail' ? this.next : 0)]!);
+    let us = all.filter((u) => dist(u.at, stop) < 125);
+    if (us.length === 0) us = all;
+    const late = all.filter((u) => !us.includes(u));
+    if (late.length > 0 && this.phase !== 'stuck' && this.phase !== 'closed') this.settle(m, late, this.at, 'move');
     switch (this.phase) {
       case 'gather': {
         this.settle(m, us, this.at, 'move');
