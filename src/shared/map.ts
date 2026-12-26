@@ -14,6 +14,8 @@ export interface BattleMap {
   ground: { cell: number; cols: number; rows: number; h: Float32Array };
   /** Surface code per square metre, row by row from the south-west: index = floor(y) * width + floor(x). */
   surface: Uint8Array;
+  /** Centre lines of roads and tracks, when known. Only for looks (ruts, verges, camber): the ground itself is in `surface`. */
+  roads?: RoadLine[];
   lines: LineFeature[];
   buildings: Building[];
   trees: Tree[];
@@ -31,6 +33,15 @@ export const SURFACES = [
   'deepSnow', 'ice', 'garden', 'marsh', 'stubble', 'crops',
 ] as const;
 export type Surface = (typeof SURFACES)[number];
+
+export interface RoadLine {
+  points: Vec2[];
+  /** Metres between the edges of the worn part. */
+  width: number;
+  surface: Surface;
+  /** 0 = a cart now and then, 1 = heavy army traffic. */
+  traffic?: number;
+}
 
 export type LineKind =
   | 'bocage' | 'hedge' | 'stoneWall' | 'fence' | 'wire' | 'ditch' | 'sunkenLane' | 'stream' | 'trench' | 'railway';

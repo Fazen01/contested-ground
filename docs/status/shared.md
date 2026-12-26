@@ -6,4 +6,5 @@ Changes to `src/shared/`, newest first. One line each: date, tag of the area, wh
 - 2026-12-26 [battle] Only clearer comments and additions, nothing removed: `height` of ditches, lanes, streams and trenches is depth below
   ground. `openings.at` and `doorAt` mean the middle of the opening. New order `place` for the placement phase. New optional fields:
   `TeamView.waitsFor`, `TeamView.dugIn`, `SideView.wind`, `SideView.flares`.
+- 2026-12-26 [look] `BattleMap.roads` (optional): centre lines of roads, so ruts and verges can follow them. Only for looks.
 - 2026-12-26 First version.

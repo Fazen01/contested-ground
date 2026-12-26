@@ -22,7 +22,10 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-(none yet)
+- From Look: please keep the centre lines of all roads and tracks in the new optional `BattleMap.roads` (points, width, surface,
+  traffic). Wheel ruts, grass strips and verges are drawn along them. Close points on bends (every 3 to 5 m) look best.
+- From Look: crops, meadows, ploughed land and gardens get their own colour and row direction for each closed area of one surface,
+  so give neighbouring fields different surfaces, or a line (hedge, fence, ditch) or a road between them.
 
 ## Notes for whoever continues
 
