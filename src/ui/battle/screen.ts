@@ -95,7 +95,7 @@ class BattleScreen {
     const { map, forces } = run.plan.setup;
     this.marks = new Marks(top, scene, map);
     this.messages = new Messages(map, run.player, (at) => this.lookAt(at));
-    this.roster = new Roster((id, add) => this.select(id, add), (id) => { this.hover = id; }, (id) => this.goToTeam(id));
+    this.roster = new Roster(run.plan.platoons, (id, add) => this.select(id, add), (ids) => { this.select(null); ids.forEach((i) => this.selected.add(i)); audio.ui('click'); }, (id) => { this.hover = id; }, (id) => this.goToTeam(id));
     this.bar = new OrderBar(ORDER_ROW, (k) => this.choose(k));
     for (const t of forces[run.player].teams) for (const s of t.soldiers) this.names.set(s.id, { rank: s.rank });
     const start = map.views.find((v) => v.name === (o.view ?? 'normal')) ?? map.views[0];

@@ -6,6 +6,8 @@ import type { Screen } from './app.ts';
 import { battleScreen } from './battle/screen.ts';
 import type { BattleOptions } from './battle/screen.ts';
 import { NATION, raise, suggestForce } from './game/forces.ts';
+import { armyScreen, arrange } from './screens/army.ts';
+import type { ArmyChoice } from './screens/army.ts';
 import { placeText } from './game/places.ts';
 import { keepChoice, lastChoice, quickPlan } from './game/quick.ts';
 import type { BattlePlan } from './game/run.ts';
@@ -24,7 +26,7 @@ import { soundsScreen } from './screens/sounds.ts';
  *   ?map=<id>&view=<name>&seed=1&ticks=600&still   a computer battle without panels, for judging the look
  *   &hud                                           the same with the player's interface
  *   ?sounds                                        every sound, to listen to
- *   ?go=quick | battle | result                    straight to a screen, with the last choices (&seed= &map=)
+ *   ?go=quick | army | battle | result             straight to a screen, with the last choices (&seed= &map= &side=german &defend)
  */
 export const ui: UiModule = {
   async startApp(root) {
@@ -54,6 +56,7 @@ class App {
     if (q.has('sounds')) this.show(soundsScreen());
     else if (q.has('map') && !q.has('go')) return this.lookOnly();
     else if (q.get('go') === 'quick') this.quick();
+    else if (q.get('go') === 'army') await this.army();
     else if (q.get('go') === 'battle' || q.get('go') === 'result') return this.quickBattle(q.get('go') === 'result');
     else await this.menu();
     document.body.dataset['ready'] = 'yes';
@@ -82,14 +85,32 @@ class App {
     if (this.query.get('map')) c.map = this.query.get('map')!;
     this.show(quickScreen(c, this.maps, {
       back: () => void this.menu(),
-      next: () => { c.seed = Math.floor(Math.random() * 1e9); keepChoice(c); void this.quickBattle(); },
+      next: () => { c.seed = Math.floor(Math.random() * 1e9); keepChoice(c); void this.army(); },
     }));
   }
-  private async quickBattle(finish = false): Promise<void> {
+  private async army(): Promise<void> {
+    const c = this.choice();
+    const map = await this.map(c.map);
+    this.show(armyScreen({
+      title: placeText(c.map, map.name).title, nation: NATION[c.player], map, attack: c.attack, budget: c.points, pool: 'free', money: 'points', seed: c.seed,
+      start: arrange(raise(suggestForce(NATION[c.player], c.attack, c.points), 'o', c.seed)),
+      back: () => this.quick(), next: (company) => void this.quickBattle(false, company),
+    }));
+  }
+  private choice(): ReturnType<typeof lastChoice> {
     const c = lastChoice();
-    if (this.query.get('map')) c.map = this.query.get('map')!;
-    if (this.query.get('seed')) c.seed = Number(this.query.get('seed'));
-    const plan = await quickPlan(c, raise(suggestForce(NATION[c.player], c.attack, c.points), 'o', c.seed));
+    const q = this.query;
+    if (q.get('map')) c.map = q.get('map')!;
+    if (q.get('seed')) c.seed = Number(q.get('seed'));
+    if (q.get('side') === 'german') c.player = 'axis';
+    if (q.has('defend')) c.attack = false;
+    return c;
+  }
+  private async quickBattle(finish = false, company?: ArmyChoice[]): Promise<void> {
+    const c = this.choice();
+    const teams = company ? [...company].sort((a, b) => a.platoon - b.platoon).map((x) => x.team) : raise(suggestForce(NATION[c.player], c.attack, c.points), 'o', c.seed);
+    const plan = await quickPlan(c, teams);
+    if (company) plan.platoons = Object.fromEntries(company.map((x) => [x.team.id, x.platoon]));
     if (!finish) return this.battle(plan);
     const run = new BattleRun(plan, true);
     while (!run.battle.result() && run.battle.tick < 30000) run.step();

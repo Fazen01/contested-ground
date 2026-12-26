@@ -110,7 +110,7 @@ function paintGround(map: BattleMap, ctx: CanvasRenderingContext2D, w: number, h
         soft[y * mw + x] = sum / n;
       }
     }
-    const half = (group.edgeWidth ?? 0) * Math.max(0.8, ppm / 1.6);
+    const half = (group.edgeWidth ?? 0) * clamp(ppm / 1.6, 0.8, 1.7);
     const cos = group.hatch ? Math.cos(group.hatch.angle) : 0;
     const sin = group.hatch ? Math.sin(group.hatch.angle) : 0;
     for (let y = 0; y < hgt; y++) {
@@ -161,7 +161,7 @@ function paintGround(map: BattleMap, ctx: CanvasRenderingContext2D, w: number, h
         const n = Math.round(v);
         const away = (Math.abs(v - n) * step) / slope;
         const strong = n % 5 === 0;
-        ink = clamp((strong ? 1.15 : 0.72) * Math.max(1, ppm / 2) - away + 0.4, 0, 1) * (strong ? 0.8 : 0.5) * clamp(slope / 0.004, 0, 1);
+        ink = clamp((strong ? 1.15 : 0.72) * clamp(ppm / 2, 1, 1.5) - away + 0.4, 0, 1) * (strong ? 0.8 : 0.5) * clamp(slope / 0.004, 0, 1);
       }
       const noise = (grain.next() - 0.5) * 5;
       px[i * 4] = rgb[i * 3]! + (158 - rgb[i * 3]!) * ink + noise;

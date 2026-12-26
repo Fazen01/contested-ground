@@ -109,7 +109,7 @@ export function everyFrame(run: (dt: number, now: number) => void): () => void {
   let last = performance.now();
   let id = requestAnimationFrame(function loop(now) {
     id = requestAnimationFrame(loop);
-    run(Math.min((now - last) / 1000, 0.1), now);
+    run(Math.max(0, Math.min((now - last) / 1000, 0.1)), now);
     last = now;
   });
   return () => cancelAnimationFrame(id);

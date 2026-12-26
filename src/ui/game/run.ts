@@ -14,6 +14,8 @@ export interface BattlePlan {
   briefing: { ground: string; goal: string; enemy: string };
   style?: string | undefined;
   lesson?: boolean;
+  /** Team id to platoon (0 to 2, 3 = support), from the army screen. */
+  platoons?: Record<string, number>;
   /** What the result changed, shown last on the result screen. Runs once. */
   finish?: (result: BattleResult) => { lines: string[]; label: string; next: () => void } | null;
 }

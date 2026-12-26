@@ -1,0 +1,312 @@
+import type { BattleMap, MapScars, Nation, SoldierRecord, TeamRecord, TeamTemplate, WeaponDef } from '../../shared/index.ts';
+import { createRng } from '../../shared/index.ts';
+import { audio } from '../../audio/index.ts';
+import { sim } from '../../sim/index.ts';
+import type { Screen } from '../app.ts';
+import { h, hideTip, setText } from '../parts/dom.ts';
+import type { Child } from '../parts/dom.ts';
+import { icon, teamSymbol } from '../parts/icons.ts';
+import { plate } from '../parts/plates.ts';
+import { SheetView } from '../parts/sheet.ts';
+import { MAX_TEAMS, templatesOf } from '../game/forces.ts';
+import { EXPERIENCE, ROLE_NAME, count, shortName, shortTeam } from '../game/words.ts';
+import { paintZones } from './quick.ts';
+import './army.css';
+
+export interface ArmyChoice { team: TeamRecord; platoon: number }
+export interface ArmyOptions {
+  title: string;
+  nation: Nation;
+  map: BattleMap;
+  scars?: MapScars | undefined;
+  attack: boolean;
+  budget: number;
+  /** Quick battle: anything can be raised. Campaign: only these real teams. */
+  pool: 'free' | TeamRecord[];
+  start: ArmyChoice[];
+  seed: number;
+  /** What a point is called: points in a quick battle, supply in the campaign. */
+  money: string;
+  back: () => void;
+  next: (company: ArmyChoice[]) => void;
+}
+const PLATOONS = ['1st platoon', '2nd platoon', '3rd platoon', 'Support'];
+const GROUPS: { name: string; kinds: TeamTemplate['kind'][] }[] = [
+  { name: 'Command', kinds: ['companyHq', 'platoonHq'] }, { name: 'Infantry', kinds: ['rifle', 'scout', 'sniper', 'medic'] },
+  { name: 'Machine guns and mortars', kinds: ['machineGun', 'mortar'] }, { name: 'Against tanks and walls', kinds: ['antiTank', 'gun', 'engineer'] }, { name: 'Vehicles', kinds: ['vehicle'] },
+];
+const def = (t: { template: string }): TeamTemplate => sim.templates[t.template]!;
+const LEVEL = { green: 1, trained: 2, experienced: 3, veteran: 4, elite: 5 } as const;
+
+/** Splits a list of teams over the platoons the way a company would: riflemen evenly, heavy things in support. */
+export function arrange(teams: TeamRecord[]): ArmyChoice[] {
+  let n = 0;
+  const line = teams.filter((t) => ['rifle', 'platoonHq', 'scout', 'engineer'].includes(def(t).kind)).length;
+  const platoons = line > 8 ? 3 : line > 4 ? 2 : 1;
+  const hq = { n: 0 };
+  return teams.map((team) => {
+    const { kind } = def(team);
+    if (kind === 'platoonHq') return { team, platoon: Math.min(hq.n++, 2) };
+    if (['rifle', 'scout', 'engineer'].includes(kind)) return { team, platoon: n++ % platoons };
+    return { team, platoon: 3 };
+  });
+}
+
+export function armyScreen(o: ArmyOptions): Screen {
+  let company: ArmyChoice[] = [...o.start];
+  let shown: TeamRecord | null = company[0]?.team ?? null;
+  let man = 0;
+  let gun: string | null = null;
+  let raised = o.seed;
+  let next = 1000;
+
+  const spent = () => company.reduce((n, c) => n + def(c.team).cost, 0);
+  const has = (t: TeamRecord | null) => Boolean(t && company.some((c) => c.team.id === t.id));
+  const waiting = () => (o.pool === 'free' ? [] : o.pool.filter((t) => !has(t)));
+
+  const raise = (template: string): TeamRecord => {
+    const taken = new Set(company.map((c) => shortName(c.team.soldiers[0]!.name)));
+    let team: TeamRecord;
+    do team = sim.raiseTeam(template, `o${++next}`, createRng(++raised)); while (taken.has(shortName(team.soldiers[0]!.name)) && raised < o.seed + 5000);
+    return team;
+  };
+  /** A reason when the team cannot join, otherwise null. */
+  const obstacle = (t: { template: string }): string | null =>
+    company.length >= MAX_TEAMS ? `${MAX_TEAMS} teams is all one man can lead.` : spent() + def(t).cost > o.budget ? `Costs ${def(t).cost}, and only ${o.budget - spent()} ${o.money} are left.` : null;
+  const join = (t: TeamRecord, platoon?: number) => {
+    const no = obstacle(t);
+    if (no) { audio.ui('refuse'); say(no); return; }
+    const p = platoon ?? arrange([t])[0]!.platoon;
+    // Riflemen go to the platoon with the fewest teams.
+    const best = platoon ?? (p === 3 ? 3 : [0, 1, 2].filter((i) => i < 2 || company.some((c) => c.platoon === 2)).sort((a, b) => company.filter((c) => c.platoon === a).length - company.filter((c) => c.platoon === b).length)[0]!);
+    company.push({ team: t, platoon: best });
+    audio.ui('confirm');
+    draw();
+  };
+  const leave = (id: string) => {
+    company = company.filter((c) => c.team.id !== id);
+    audio.ui('page');
+    draw();
+  };
+  const look = (t: TeamRecord) => { shown = t; man = 0; gun = null; audio.ui('click'); draw(); };
+
+  // ---------------------------------------------------------------- parts of the screen
+  const sheet = new SheetView(o.map, { scars: o.scars ?? o.map.before, names: false });
+  sheet.marks = (ctx, v) => paintZones(ctx, v, o.map, { attack: o.attack });
+  const list = h('div.company-list.scroll');
+  const gaps = h('ul.gaps');
+  const money = h('div.money');
+  const spare = h('b.num');
+  const center = h('section.shown');
+  const side = h('aside.weapon.paper.scroll');
+  const pool = h('div.pool.scroll');
+  const go = h<HTMLButtonElement>('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('page'); o.next(company); } }, 'To the ground');
+  const word = h('p.word', { hidden: true, role: 'status' });
+  let wordTimer = 0;
+  const say = (text: string) => { word.textContent = text; word.hidden = false; clearTimeout(wordTimer); wordTimer = window.setTimeout(() => { word.hidden = true; }, 3500); };
+
+  const el = h('main.screen.table.army', null,
+    h('header.army-head', null, h('button.icon-btn', { type: 'button', 'aria-label': 'Back', tip: 'Back', onclick: () => { audio.ui('page'); o.back(); } }, icon('back')), h('h1.map-title', null, 'Your men'), h('p.quiet', null, `for ${o.title}`), word, h('div.budget', null, h('span', null, spare, ` of ${o.budget} ${o.money} left`), money), go),
+    h('section.company.paper', null, h('header', null, h('h2.head', null, 'The company'), h('span.quiet.teams')), list, gaps),
+    center, side, pool);
+
+  // ---------------------------------------------------------------- drawing
+  const row = (c: ArmyChoice) => {
+    const d = def(c.team);
+    const r = h('button.row', { type: 'button', 'aria-pressed': String(shown?.id === c.team.id), onclick: () => look(c.team), ondblclick: () => leave(c.team.id) },
+      teamSymbol(d.kind), h('span', null, h('b', null, shortTeam(d.name)), ' ', shortName(c.team.soldiers[0]!.name)), h('i.num', null, d.cost));
+    drag(r, () => c.team, true);
+    return r;
+  };
+  function draw(): void {
+    hideTip();
+    list.replaceChildren(...PLATOONS.map((name, p) => {
+      const own = company.filter((c) => c.platoon === p);
+      const box = h('section.platoon', { 'data-platoon': p }, h('h3', null, name, h('span', null, own.length ? count(own.reduce((n, c) => n + c.team.soldiers.length, 0), 'man', 'men') : '')), own.length ? own.map(row) : h('p.empty', null, 'Drag teams here'));
+      return box;
+    }));
+    setText(el.querySelector('.teams')!, `${company.length} of ${MAX_TEAMS} teams`);
+    const left = o.budget - spent();
+    setText(spare, String(left));
+    money.style.setProperty('--v', String(Math.min(1, spent() / o.budget)));
+    gaps.replaceChildren(...findGaps(company.map((c) => c.team), o).map((g) => h('li', { 'data-tone': g.tone }, icon(g.tone === 'good' ? 'star' : 'warning'), g.text)));
+    go.disabled = company.length === 0;
+    drawPool();
+    drawTeam();
+    drawWeapon();
+  }
+  function drawPool(): void {
+    const at = pool.scrollLeft;
+    const card = (d: TeamTemplate, team?: TeamRecord) => {
+      const no = obstacle({ template: d.id });
+      const n = company.filter((c) => c.team.template === d.id).length;
+      const make = () => team ?? raise(d.id);
+      const b = h('button.card', { type: 'button', 'data-off': no ? '' : undefined, 'aria-pressed': String(shown?.template === d.id && !has(shown)), onclick: () => look(make()),
+        ondblclick: () => { if (shown && !has(shown)) join(shown); }, tip: () => [h('b', null, team ? `${d.name} ${shortName(team.soldiers[0]!.name)}` : d.name), h('br'), `${d.strength}. ${d.weakness}.`, no ? [h('br'), h('em', null, no)] : null] },
+      h('span.top', null, teamSymbol(d.kind), h('i.num', null, d.cost)), h('b', null, shortTeam(d.name)), h('small', null, team ? shortName(team.soldiers[0]!.name) : count(d.crew.length, 'man', 'men')), n && !team ? h('em.have', null, `${n}`) : null);
+      drag(b, make, false);
+      return b;
+    };
+    const types = templatesOf(o.nation);
+    pool.replaceChildren(...GROUPS.map((g) => {
+      const cards = o.pool === 'free' ? types.filter((t) => g.kinds.includes(t.kind)).map((t) => card(t)) : waiting().filter((t) => g.kinds.includes(def(t).kind)).map((t) => card(def(t), t));
+      return cards.length ? h('section', null, h('h3', null, g.name), h('div', null, cards)) : h('section', { hidden: true });
+    }));
+    pool.scrollLeft = at;
+  }
+  function drawTeam(): void {
+    if (!shown) { center.replaceChildren(h('div.nobody', null, h('h2.map-title', null, 'Nobody yet'), h('p.quiet', null, 'Choose a team from the row below, look at the men, and take them with you.'))); return; }
+    const t = shown;
+    const d = def(t);
+    const inside = has(t);
+    const no = inside ? null : obstacle(t);
+    center.replaceChildren(
+      h('header.paper', null, teamSymbol(d.kind), h('div', null, h('h2.map-title', null, d.name, ' ', h('em', null, shortName(t.soldiers[0]!.name))), h('p', null, h('b', null, `${d.strength}.`), ` ${d.weakness}.`)),
+        h('div.act', null,
+          !inside && o.pool === 'free' ? h('button.btn', { type: 'button', tip: 'The same kind of team with other men.', onclick: () => look(raise(t.template)) }, 'Other men') : null,
+          inside ? h('button.btn', { type: 'button', onclick: () => leave(t.id) }, 'Leave them behind') : h('button.btn.main', { type: 'button', disabled: Boolean(no), onclick: () => join(t) }, 'Take them with you'),
+          no ? h('p.small.no', null, no) : null)),
+      h('div.lineup', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i))),
+      record(t, t.soldiers[man]!));
+  }
+  function manCard(s: SoldierRecord, i: number): HTMLElement {
+    return h('button.man-card.paper', { type: 'button', 'aria-pressed': String(i === man), 'data-health': s.health, onclick: () => { man = i; gun = s.weapon; audio.ui('click'); drawTeam(); drawWeapon(); } },
+      h('span.role', null, ROLE_NAME[s.role]), h('span.gun-plate', null, standing(s.weapon)), h('b', null, s.name), h('small', null, s.rank),
+      h('span.level', { title: EXPERIENCE[s.experience] }, [1, 2, 3, 4, 5].map((n) => h(LEVEL[s.experience] >= n ? 'i.full' : 'i'))));
+  }
+  /** What is known about one man, written as in a notebook. */
+  function record(t: TeamRecord, s: SoldierRecord): HTMLElement {
+    const trait = (v: number, low: string, mid: string, high: string) => (v < 0.4 ? low : v > 0.66 ? high : mid);
+    const lines = [
+      trait(s.traits.nerve, 'Easily shaken.', 'Keeps his head most of the time.', 'Does not scare easily.'), trait(s.traits.aim, 'A poor shot.', 'Shoots well enough.', 'An excellent shot.'),
+      trait(s.traits.fitness, 'Tires quickly.', 'Fit.', 'Can run all day.'), s.role === 'leader' || s.role === 'vehicleCommander' ? trait(s.traits.leadership, 'Not yet used to giving orders.', 'His men follow him.', 'His men would follow him anywhere.') : trait(s.traits.initiative, 'Waits to be told.', '', 'Acts without being told.'),
+    ].filter(Boolean).join(' ');
+    return h('section.record.paper', null,
+      h('div', null, h('h3.head', null, s.name), h('p.quiet', null, `${s.rank}, ${s.age} years, from ${s.home}`)),
+      h('p.hand', null, lines),
+      h('dl', null, h('dt', null, 'Role'), h('dd', null, ROLE_NAME[s.role]), h('dt', null, 'Experience'), h('dd', null, `${EXPERIENCE[s.experience]}, ${s.battles ? count(s.battles, 'battle') : 'first battle'}`),
+        h('dt', null, 'The team'), h('dd', null, t.fatigue > 0.6 ? 'Worn out' : t.fatigue > 0.3 ? 'Tired' : 'Rested', t.cohesion > 0.65 ? ', knows each other well' : t.cohesion > 0.4 ? ', knows each other' : ', new to each other')),
+      s.history.length ? h('ul.scroll', null, s.history.slice(-4).map((e) => h('li', null, h('b', null, `${e.day}, ${e.place}. `), e.text))) : null);
+  }
+  function drawWeapon(): void {
+    if (!shown) { side.replaceChildren(ground()); return; }
+    const t = shown;
+    const d = def(t);
+    const arms = [...new Set([...t.soldiers.map((s) => s.weapon), ...t.soldiers.flatMap((s) => (s.sidearm ? [s.sidearm] : [])), ...Object.keys(d.carried), ...(d.vehicle ? sim.vehicles[d.vehicle]?.guns ?? [] : [])])].filter((id) => sim.weapons[id]);
+    const strongest = [...arms].sort((a, b) => weight(sim.weapons[b]!) - weight(sim.weapons[a]!))[0];
+    const id = gun && arms.includes(gun) ? gun : strongest;
+    const w = id ? sim.weapons[id] : undefined;
+    side.replaceChildren(
+      ...(w ? [weaponPage(w, t.ammo[w.id] ?? d.carried[w.id] ?? 0)] : []),
+      h('div.arms', null, h('h3', null, 'They carry'), arms.map((a) => h('button', { type: 'button', 'aria-pressed': String(a === id), onclick: () => { gun = a; audio.ui('click'); drawWeapon(); } },
+        h('span', null, sim.weapons[a]!.name), h('i.num', null, amount(sim.weapons[a]!, t.ammo[a] ?? d.carried[a] ?? 0))))),
+      ground());
+  }
+  const ground = (): HTMLElement => h('div.beside', null, h('h3', null, o.title), sheet.el);
+
+  // ---------------------------------------------------------------- dragging
+  let ghost: HTMLElement | null = null;
+  const off: (() => void)[] = [];
+  function drag(source: HTMLElement, make: () => TeamRecord, inside: boolean): void {
+    source.addEventListener('pointerdown', (down) => {
+      if (down.button !== 0) return;
+      let team: TeamRecord | null = null;
+      const over = (e: PointerEvent) => (document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.platoon') ?? null);
+      const move = (e: PointerEvent) => {
+        if (!team) {
+          if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 7) return;
+          team = make();
+          hideTip();
+          ghost = h('div.ghost.paper', null, teamSymbol(def(team).kind), h('b', null, shortTeam(def(team).name)));
+          document.body.append(ghost);
+          el.classList.add('dragging');
+        }
+        ghost!.style.transform = `translate(${e.clientX + 10}px, ${e.clientY + 8}px)`;
+        const p = over(e);
+        el.querySelectorAll('.platoon').forEach((x) => x.classList.toggle('over', x === p));
+      };
+      const up = (e: PointerEvent) => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        ghost?.remove();
+        ghost = null;
+        el.classList.remove('dragging');
+        if (!team) return;
+        // The click that follows a drag must not choose something.
+        source.addEventListener('click', (c) => { c.stopImmediatePropagation(); }, { capture: true, once: true });
+        const p = over(e);
+        const t = team;
+        if (p) {
+          const platoon = Number(p.dataset['platoon']);
+          shown = t;
+          if (inside) { company = company.map((c) => (c.team.id === t.id ? { ...c, platoon } : c)); audio.ui('confirm'); draw(); } else join(t, platoon);
+        } else if (inside && !document.elementFromPoint(e.clientX, e.clientY)?.closest('.company')) leave(t.id);
+        else draw();
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      off.push(() => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); });
+    });
+  }
+  // The row scrolls sideways with an ordinary wheel.
+  pool.addEventListener('wheel', (e) => { if (!e.deltaX) { pool.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  draw();
+  return { el, dispose: () => { sheet.dispose(); off.forEach((f) => f()); ghost?.remove(); } };
+}
+
+/** Long weapons stand upright beside each other at their true size. */
+function standing(id: string): SVGSVGElement {
+  const p = plate(id);
+  const [, , w, hgt] = p.getAttribute('viewBox')!.split(' ').map(Number) as [number, number, number, number];
+  if (w > hgt * 2.05) { p.classList.add('long'); p.style.setProperty('--len', String(w)); }
+  return p;
+}
+const weight = (w: WeaponDef): number => ({ tankGun: 90, atGun: 90, mortar: 80, rocket: 70, mmg: 60, lmg: 58, flamethrower: 55, autoRifle: 50, sniper: 45, smg: 30, semiRifle: 28, rifle: 27 } as Partial<Record<WeaponDef['kind'], number>>)[w.kind] ?? 5;
+const single = (w: WeaponDef): boolean => ['grenade', 'smokeGrenade', 'rifleGrenade', 'demolition', 'rocket', 'mortar', 'atGun', 'tankGun', 'infantryGun'].includes(w.kind);
+const amount = (w: WeaponDef, n: number): string => (n ? (single(w) ? `${n}` : `${n} rounds`) : '');
+
+/** One weapon as a page in a manual: drawing, reach, what it can stop. */
+function weaponPage(w: WeaponDef, rounds: number): HTMLElement {
+  const top = [150, 400, 1000, 3000].find((m) => w.range.max <= m) ?? 3000;
+  const pc = (m: number) => `${Math.min(100, (m / top) * 100)}%`;
+  const reach = h('div.reach', { style: `--min:${pc(w.range.min)};--good:${pc(w.range.effective)};--max:${pc(w.range.max)}` }, h('i.possible'), h('i.good'), [0, 0.25, 0.5, 0.75, 1].map((f) => h('span', { style: `left:${f * 100}%` }, `${Math.round(top * f)}${f === 1 ? ' m' : ''}`)));
+  const what: Child[] = [
+    [h('dt', null, 'Good to'), h('dd', null, `${w.range.effective} m`)],
+    w.range.min ? [h('dt', null, 'Not closer than'), h('dd', null, `${w.range.min} m`)] : null,
+    [h('dt', null, single(w) ? 'Shots a minute' : w.roundsPerBurst > 1 ? 'Bursts a minute' : 'Aimed shots a minute'), h('dd', null, w.practicalRate)],
+    w.setupSeconds > 1 ? [h('dt', null, 'Ready after'), h('dd', null, `${w.setupSeconds} s`)] : null,
+    w.blast ? [h('dt', null, 'Dangerous within'), h('dd', null, `${w.blast.radius} m`)] : null,
+    rounds ? [h('dt', null, 'The team has'), h('dd', null, amount(w, rounds))] : null,
+  ];
+  const best = Math.max(0, ...w.penetration.map((p) => p.mm));
+  return h('div.weapon-page', null, h('h2.head', null, w.name), h('div.drawing', null, plate(w.id)),
+    h('h3', null, 'Reach'), reach, h('p.legend', null, h('span.k1', null, 'good'), h('span.k2', null, 'possible'), h('span.k3', null, 'wasted')),
+    h('dl', null, what),
+    best ? h('div.armour', null, h('h3', null, 'Goes through armour'), w.penetration.slice(0, 4).map((p) => h('p', null, h('span', null, `${p.at} m`), h('i', { style: `width:${Math.min(100, p.mm / 1.9)}%` }), h('b.num', null, `${p.mm} mm`))),
+      h('p.quiet.small', null, stops(best))) : h('p.quiet.small', null, ['lmg', 'mmg', 'autoRifle', 'smg'].includes(w.kind) ? 'Pins men. Useless against tanks.' : ['mortar'].includes(w.kind) ? 'Reaches behind hedges. Cannot stop a tank.' : ['smokeGrenade'].includes(w.kind) ? 'Hides a move for a minute or two.' : 'Useless against tanks.'));
+}
+/** In words, against the tanks of July 1944. */
+function stops(mm: number): string {
+  if (mm > 160) return 'Goes through the front of every tank here at normal distance.';
+  if (mm > 110) return 'Stops a Sherman or Panzer IV from the front. A Panther only from the side.';
+  if (mm > 80) return 'Stops most tanks from the side, and lighter ones from the front.';
+  if (mm > 40) return 'Only from the side or the rear, and close.';
+  return 'Half-tracks and armoured cars, nothing heavier.';
+}
+
+/** What this force cannot do, in plain words. Never more than three at a time. */
+function findGaps(teams: TeamRecord[], o: { attack: boolean; map: BattleMap }): { text: string; tone: 'bad' | 'good' }[] {
+  if (!teams.length) return [];
+  const kinds = teams.map((t) => def(t).kind);
+  const n = (...k: string[]) => kinds.filter((x) => k.includes(x)).length;
+  const arms = teams.flatMap((t) => { const d = def(t); return [...d.crew.map((c) => c.weapon), ...(d.vehicle ? sim.vehicles[d.vehicle]?.guns ?? [] : [])]; }).map((id) => sim.weapons[id]).filter((w): w is WeaponDef => Boolean(w));
+  const out: string[] = [];
+  if (!arms.some((w) => ['rocket', 'atGun', 'tankGun'].includes(w.kind) && w.penetration.some((p) => p.mm > 70))) out.push('Nothing here can stop a tank.');
+  if (!n('companyHq', 'platoonHq')) out.push('No command team. Shaken men recover slowly, and nobody can call for shells.');
+  if (!arms.some((w) => ['lmg', 'mmg'].includes(w.kind))) out.push('No machine gun to keep their heads down while you move.');
+  if (n('rifle') < 3) out.push('Too few riflemen to take ground and keep it.');
+  if (n('vehicle') && !n('engineer') && !teams.some((t) => { const v = def(t).vehicle; return v && sim.vehicles[v]?.hedgeCutter; }) && o.map.lines.filter((l) => l.kind === 'bocage').length > 20) out.push('The tanks have nobody to blow a way through the hedges.');
+  if (o.attack && !n('mortar') && !n('vehicle')) out.push('Nothing that reaches behind a hedge.');
+  if (!out.length) return [{ text: 'A force that can handle most things.', tone: 'good' }];
+  return out.slice(0, 3).map((text) => ({ text, tone: 'bad' }));
+}
