@@ -163,12 +163,12 @@ add({ name: 'ui-stamp', group: 'Interface', channel: 'ui', like: 'A rubber stamp
 
 export const SOUNDS: readonly SoundDef[] = list;
 
-/** Which sound a weapon has, how fast it really fires, and how many shots belong to one event. */
-export const WEAPON_SOUND: Record<string, { sound: string; perSecond?: number }> = {
-  m1: { sound: 'm1' }, m1903a4: { sound: 'kar98k' }, m1Carbine: { sound: 'carbine' }, thompson: { sound: 'thompson', perSecond: 11.5 }, bar: { sound: 'bar', perSecond: 8 },
-  m1919a4: { sound: 'browning', perSecond: 7.5 }, m1917a1: { sound: 'browning', perSecond: 8 }, m1919tank: { sound: 'browning', perSecond: 7.5 }, m2hb: { sound: 'fifty', perSecond: 8 },
-  colt45: { sound: 'pistol' }, p38: { sound: 'pistol' }, kar98k: { sound: 'kar98k' }, k98sniper: { sound: 'kar98k' }, g43: { sound: 'm1' }, mp40: { sound: 'mp40', perSecond: 8.5 },
-  fg42: { sound: 'bar', perSecond: 13 }, mg42: { sound: 'mg42', perSecond: 20 }, mg42heavy: { sound: 'mg42', perSecond: 20 }, mg34tank: { sound: 'mg34', perSecond: 14 },
+/** Which sound a weapon has, how fast it really fires, and how many shots belong to one event of the battle. */
+export const WEAPON_SOUND: Record<string, { sound: string; perSecond?: number; burst?: number }> = {
+  m1: { sound: 'm1' }, m1903a4: { sound: 'kar98k' }, m1Carbine: { sound: 'carbine' }, thompson: { sound: 'thompson', perSecond: 11.5, burst: 4 }, bar: { sound: 'bar', perSecond: 8, burst: 3 },
+  m1919a4: { sound: 'browning', perSecond: 7.5, burst: 6 }, m1917a1: { sound: 'browning', perSecond: 8, burst: 8 }, m1919tank: { sound: 'browning', perSecond: 7.5, burst: 8 }, m2hb: { sound: 'fifty', perSecond: 8, burst: 5 },
+  colt45: { sound: 'pistol' }, p38: { sound: 'pistol' }, kar98k: { sound: 'kar98k' }, k98sniper: { sound: 'kar98k' }, g43: { sound: 'm1' }, mp40: { sound: 'mp40', perSecond: 8.5, burst: 4 },
+  fg42: { sound: 'bar', perSecond: 13, burst: 3 }, mg42: { sound: 'mg42', perSecond: 20, burst: 7 }, mg42heavy: { sound: 'mg42', perSecond: 20, burst: 9 }, mg34tank: { sound: 'mg34', perSecond: 14, burst: 7 },
   mk2: { sound: 'grenade-throw' }, stielhandgranate: { sound: 'grenade-throw' }, m15wp: { sound: 'grenade-throw' }, m8smoke: { sound: 'grenade-throw' }, nebelhandgranate: { sound: 'grenade-throw' },
   satchel: { sound: 'grenade-throw' }, geballte: { sound: 'grenade-throw' }, m9a1: { sound: 'rifle-grenade' }, gewehrgranate: { sound: 'rifle-grenade' },
   bazooka: { sound: 'rocket' }, panzerfaust: { sound: 'rocket' }, panzerschreck: { sound: 'rocket' }, m2mortar: { sound: 'mortar-launch' }, m1mortar: { sound: 'mortar-launch' }, grw34: { sound: 'mortar-launch' },

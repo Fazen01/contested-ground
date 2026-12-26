@@ -1,4 +1,4 @@
-import type { BattleMap, BattleScene, Contact, OrderKind, SideView, TeamView, Vec2 } from '../../shared/index.ts';
+import type { BattleMap, BattleScene, Contact, OrderKind, SideView, TeamKind, TeamView, Vec2 } from '../../shared/index.ts';
 import { clamp, dist } from '../../shared/index.ts';
 import { GUESS_KIND, GUESS_WORDS, paintOrderGlyph, paintTeamGlyph } from '../parts/icons.ts';
 import { KIND_NAME, ago, clock, kindOf, standing, teamLabel } from '../game/words.ts';
@@ -28,6 +28,8 @@ export interface MarkState {
   /** Own men are being placed: no clutter. */
   quiet: boolean;
   zones: Vec2[][];
+  /** A team that is being dragged to a new place. */
+  ghost?: { kind: TeamKind; at: Vec2; allowed: boolean } | undefined;
   /** A place the lesson points at. */
   spot?: { at: Vec2; radius: number } | undefined;
 }
@@ -108,6 +110,7 @@ export class Marks {
     this.tags = [];
     const own = [...s.view.own].sort((a, b) => Number(s.selected.has(a.id)) - Number(s.selected.has(b.id)));
     for (const t of own) this.team(t, s);
+    if (s.ghost) this.ghost(s.ghost);
   }
 
   // ---------------------------------------------------------------- lines
@@ -350,6 +353,27 @@ export class Marks {
   /** Tags float above the men when close, and stand on them when far away. */
   private lift(): number {
     return clamp((this.zoom - 1.6) * 5.2, 0, 1) * this.rem * 2.1;
+  }
+  private ghost(g: NonNullable<MarkState['ghost']>): void {
+    const { ctx } = this;
+    const p = this.px(g.at);
+    const w = this.rem * 2.3;
+    ctx.strokeStyle = ctx.fillStyle = g.allowed ? '#f1efdd' : '#5a1a10';
+    ctx.globalAlpha = 0.94;
+    ctx.fillRect(p.x - w / 2, p.y - w * 0.33, w, w * 0.66);
+    ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(p.x - w / 2, p.y - w * 0.33, w, w * 0.66);
+    ctx.clip();
+    ctx.strokeStyle = ctx.fillStyle = g.allowed ? '#20261f' : '#ffb7a3';
+    ctx.lineWidth = 1.9;
+    paintTeamGlyph(ctx, g.kind, p.x, p.y, w);
+    ctx.restore();
+    ctx.strokeStyle = g.allowed ? INKS.pick : INKS.enemy;
+    ctx.lineWidth = 2.6;
+    ctx.strokeRect(p.x - w / 2, p.y - w * 0.33, w, w * 0.66);
+    if (!g.allowed) this.text('Outside our area', p.x, p.y + w * 0.7, { size: 0.86, colour: INKS.enemy });
   }
   private team(t: TeamView, s: MarkState): void {
     const { ctx } = this;

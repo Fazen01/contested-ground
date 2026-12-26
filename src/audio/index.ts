@@ -28,7 +28,7 @@ class Sound implements AudioModule {
   /** Close explosions press everything else down for a moment. */
   private shock!: BiquadFilterNode;
   private echo!: GainNode;
-  private volume = { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.7, ui: 0.5 };
+  private volume = { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.55, ui: 0.5 };
   private buffers = new Map<string, AudioBuffer[]>();
   private loading = new Set<string>();
   private lastVariant = new Map<string, number>();
@@ -138,24 +138,26 @@ class Sound implements AudioModule {
 
   play(events: BattleEvent[], listener: Listener): void {
     if (!this.ctx || this.ctx.state !== 'running') return;
-    const bursts = new Map<string, number>();
     for (const e of events) {
       if (e.type === 'shot') {
         const w = WEAPON_SOUND[e.weapon] ?? { sound: 'kar98k' };
-        const key = `${e.shooter}-${e.tick}`;
-        const n = bursts.get(key) ?? 0;
-        bursts.set(key, n + 1);
         const base = Math.random() * 0.045;
-        const delay = base + (w.perSecond ? n / w.perSecond : 0);
-        const loud = ['grenade-throw', 'rifle-grenade'].includes(w.sound);
-        if (loud) this.emit(w.sound, { at: e.from, listener, delay });
-        else this.spatial(w.sound, e.from, listener, delay);
+        const soft = w.sound === 'grenade-throw' || w.sound === 'rifle-grenade';
+        // One event is one burst. No finger lets go after exactly the same number of rounds.
+        const rounds = w.burst ? Math.max(2, Math.round(w.burst * (0.7 + Math.random() * 0.6))) : 1;
+        for (let n = 0; n < rounds; n++) {
+          const delay = base + (w.perSecond ? (n / w.perSecond) * (1 + (Math.random() - 0.5) * 0.06) : 0);
+          if (soft) this.emit(w.sound, { at: e.from, listener, delay });
+          else this.spatial(w.sound, e.from, listener, delay);
+        }
+        const delay = base;
         if (w.sound === 'm1' && Math.random() < 0.12) this.emit('garand-ping', { at: e.from, listener, delay: delay + 0.12 });
         this.lastNoise = this.ctx.currentTime;
-        if (!loud && Math.hypot(e.to.x - listener.at.x, e.to.y - listener.at.y) < listener.width * 0.55 && Math.random() < 0.5) {
+        if (!soft && Math.hypot(e.to.x - listener.at.x, e.to.y - listener.at.y) < listener.width * 0.55 && Math.random() < 0.5) {
           const flight = Math.hypot(e.to.x - e.from.x, e.to.y - e.from.y) / 760;
           const r = Math.random();
-          this.emit(r < 0.45 ? 'crack' : r < 0.62 ? 'whiz' : r < 0.8 ? 'hit-earth' : r < 0.95 ? 'hit-leaves' : 'ricochet', { at: e.to, listener, delay: base + flight });
+          const pass = r < 0.45 ? 'crack' : r < 0.62 ? 'whiz' : r < 0.8 ? 'hit-earth' : r < 0.95 ? 'hit-leaves' : 'ricochet';
+          for (let n = 0; n < Math.min(3, rounds); n++) this.emit(pass, { at: e.to, listener, delay: base + flight + (w.perSecond ? n / w.perSecond : 0) });
         }
       } else if (e.type === 'explosion') {
         this.spatial(`blast-${e.size}`, e.at, listener);
@@ -170,7 +172,8 @@ class Sound implements AudioModule {
         const line = { steady: null, shaken: 'pinned', frozen: 'pinned', fleeing: 'panic', surrendered: 'surrender' }[e.to];
         if (line) this.voice(e.side, line, e.at, listener, 12);
       } else if (e.type === 'shout') {
-        this.voice(e.side, lineFor(e.text), e.at, listener, 7);
+        const line = lineFor(e.text);
+        if (line) this.voice(e.side, line, e.at, listener, 7);
       } else if (e.type === 'vehicleHit') {
         this.emit({ bounce: 'armour-bounce', penetrate: 'armour-hit', track: 'track-break', burn: 'armour-hit' }[e.result], { at: e.at, listener, keep: true });
       } else if (e.type === 'buildingDamaged') {
@@ -307,14 +310,18 @@ class Sound implements AudioModule {
   }
 }
 
-/** Which shout fits a line of text from the battle. */
-function lineFor(text: string): string {
-  const t = text.toLowerCase();
-  const pairs: [RegExp, string][] = [
-    [/tank|armou?r|panzer/, 'tank'], [/machine gun|\bmg\b/, 'mg'], [/ammo|ammunition/, 'ammo'], [/grenade/, 'grenade'], [/smoke|exposed|can't|cannot|no way|refus|too /, 'no'], [/pinned|heads down/, 'pinned'],
-    [/fall(ing)? back|pull(ing)? (back|out)|withdraw/, 'back'], [/surrender|give up/, 'surrender'], [/assault|go in|charge/, 'assault'], [/cover(ing)?/, 'cover'], [/hit|down|wounded|medic/, 'hit'], [/see|contact|enemy|movement/, 'contact'],
+/** Which shout fits a line of text from the battle. Orders of the checks matter: the first that fits wins. null = nobody shouts that. */
+function lineFor(text: string): string | null {
+  const pairs: [RegExp, string | null][] = [
+    [/nothing moves|saving|holding fire|mission done|smoke is down|smoke on the way|called$/i, null],
+    [/is hit|takes over|wounded|medic/i, 'hit'], [/ runs$|running away/i, 'panic'], [/surrender|give up|hands up/i, 'surrender'],
+    [/no shells|out of ammunition|ammo|ammunition/i, 'ammo'], [/tank|armou?r|panzer/i, 'tank'], [/grenade/i, 'grenade'],
+    [/pinned|under fire|taking cover|heads down/i, 'pinned'], [/cannot|can't|need|exposed|no way|will not|refus/i, 'no'],
+    [/machine gun|\bmg\b/i, 'mg'], [/open fire|for effect|covering/i, 'cover'], [/going in|assault|charge/i, 'assault'],
+    [/fall(ing)? back|pull(ing)? (back|out)|withdraw/i, 'back'], [/see|enemy|movement/i, 'contact'], [/we are in|we have it/i, 'won'],
   ];
-  return pairs.find(([re]) => re.test(t))?.[1] ?? 'yes';
+  const hit = pairs.find(([re]) => re.test(text));
+  return hit ? hit[1] : 'yes';
 }
 
 export const audio: Sound = new Sound();

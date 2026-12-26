@@ -1,4 +1,4 @@
-import type { BattleScene, Contact, Order, OrderKind, Quality, TeamOrder, TeamView, Vec2 } from '../../shared/index.ts';
+import type { BattleScene, Contact, Order, OrderKind, Quality, SideView, TeamKind, TeamOrder, TeamView, Vec2 } from '../../shared/index.ts';
 import { TICKS_PER_SECOND, clamp, dist, headingTo, startZones } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
@@ -12,7 +12,7 @@ import { BattleRun } from '../game/run.ts';
 import type { SavedBattle } from '../game/saves.ts';
 import { settings } from '../game/settings.ts';
 import { settingsPage } from '../screens/settings.ts';
-import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, moraleWord, seconds, standing, stopwatch, verdict } from '../game/words.ts';
+import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, verdict } from '../game/words.ts';
 import { Guide } from './guide.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
@@ -239,7 +239,7 @@ class BattleScreen {
     this.pointing();
     this.scene.overlay.selected = [...this.selected];
     this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
-    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], spot: this.guide?.spot });
+    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], spot: this.guide?.spot, ghost: this.ghost(view) });
     const strip = this.roster.el.getBoundingClientRect();
     const corner = this.parts.corner.getBoundingClientRect();
     this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner);
@@ -258,6 +258,18 @@ class BattleScreen {
   private autosave(): void {
     this.keptAt = this.run.battle.tick;
     void this.o.save?.(this.run, true).catch(() => undefined);
+  }
+  /** The team in the player's hand while placing. */
+  private ghost(view: SideView): { kind: TeamKind; at: Vec2; allowed: boolean } | undefined {
+    const p = this.press;
+    if (p?.kind !== 'team' || !p.moved || !this.ground) return undefined;
+    const team = view.own.find((t) => t.id === p.team);
+    const at = this.ground.at;
+    const inside = (outline: Vec2[]) => outline.reduce((yes, a, i) => {
+      const b = outline[(i + 1) % outline.length]!;
+      return a.y > at.y !== b.y > at.y && at.x < ((b.x - a.x) * (at.y - a.y)) / (b.y - a.y) + a.x ? !yes : yes;
+    }, false);
+    return team && { kind: kindOf(team), at, allowed: this.zone().some((z) => inside(z.outline)) };
   }
   private met = false;
   private guide: Guide | null = null;

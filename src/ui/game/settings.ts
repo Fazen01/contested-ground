@@ -16,7 +16,7 @@ export interface Settings {
 }
 const KEY = 'contested-ground.settings';
 const DEFAULTS: Settings = {
-  quality: 'medium', scale: 1, volume: { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.7, ui: 0.5 },
+  quality: 'medium', scale: 1, volume: { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.55, ui: 0.5 },
   slowDown: true, pauseOnContact: true, edgeScroll: false, names: true, lessonDone: false,
 };
 

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { SOUNDS } from '../src/audio/sounds.ts';
 
 const dir = 'public/sounds';
-const files = existsSync(dir) ? readdirSync(dir) : [];
+const files = existsSync(dir) ? readdirSync(dir).filter((f) => !f.endsWith('.txt')) : [];
 const have = (name: string) => files.filter((f) => new RegExp(`^${name}(-\\d+)?\\.(ogg|mp3|wav|m4a|webm|opus)$`).test(f)).length;
 const groups = [...new Set(SOUNDS.map((s) => s.group))];
 const total = SOUNDS.reduce((n, s) => n + s.variants, 0);
