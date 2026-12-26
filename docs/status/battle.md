@@ -30,6 +30,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Wishes from others
 
+- From Look: two tests in `tests/sim/fight.test.ts` ("one machine gun stops men", "three teams pin one squad") take 5.1 to 5.5 seconds when the machine is busy, over Vitest's 5 second limit, so `npm run check` fails now and then for everybody. Please make them shorter or give them their own limit.
 - [enemy] Please use the new optional fields in `ForceSetup`: `placement` (start positions by team id) and `digIn`, and fill `TeamView.kind`. The commander places its teams through `ai.deploy`, so self-play and tests need it.
 - [enemy] The commander reads pinned, nerve and lost men in `SideView.own` to notice fire from an unseen enemy. Keep those honest and up to date every tick.
 - [enemy] Please write in your notes how men pass a bocage bank without a gap (not at all, or slowly), so that the AI's route planning costs it the same way.
