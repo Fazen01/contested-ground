@@ -1,5 +1,6 @@
 import type { OrderKind, OrderReply, Side, TeamOrder, Vec2 } from '../shared/index.ts';
 import { clamp, dist, headingTo } from '../shared/index.ts';
+import { weapons } from './data/weapons.ts';
 import { throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
 import { claim, dangerAt, drop, homeOf, leaveSlot, reaches, send, takeCover } from './men.ts';
@@ -36,7 +37,7 @@ export function giveTeamOrder(b: State, side: Side, o: TeamOrder): OrderReply {
     } else {
       refused ||= r.reason;
       if (o.teams.length > 1) warnings.push(`${t.tpl.name}: ${r.reason}`);
-      if (b.tick > 0) b.shout(t, r.reason, 2, 8);
+      if (b.tick > 0 && t.men.some(able)) b.shout(t, r.reason, 2, 15);
     }
   });
   return taken ? { ok: true, warnings } : { ok: false, reason: refused || 'No team was given' };
@@ -308,7 +309,7 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
         const d = dist(g, s);
         if (d < 4.2) v -= (4.2 - d) * (feeds ? 0.12 : 0.4);
       }
-      for (const o of others) if (dist(o.centre, s) < 9) v -= 0.5;
+      for (const o of others) v -= Math.max(0, 17 - dist(o.centre, s)) / 12;
       if (s.house >= 0 && m.weapon.kind === 'mortar') v = -9;
       // The nearer one is taken by the nearer man.
       v -= Math.hypot(s.x - m.x, s.y - m.y) / 45;
@@ -439,6 +440,7 @@ export function runTeam(b: State, t: Team): void {
     begin(b, t, t.queue.shift()!);
     return;
   }
+  if (t.shelled.length && leaveBarrage(b, t)) return;
   const o = t.order;
   if (!o) {
     idle(b, t);
@@ -911,6 +913,31 @@ function screen(b: State, t: Team): void {
 
 // ---------------------------------------------------------------- without being told
 
+/** Shell after shell on the same hedge: whoever has no hole and no order to stay gets out of there. */
+function leaveBarrage(b: State, t: Team): boolean {
+  t.shelled = t.shelled.filter((x) => b.tick - x < 250);
+  const bursts = new Set(t.shelled).size;
+  if (bursts < 3 || t.dig > 0.25 || t.order || b.tick - (t.told['barrage'] ?? -9999) < 600 || teamState(t).pinned > 0.75) return false;
+  t.told['barrage'] = b.tick;
+  const home = headingTo(t.centre, homeOf(b, t.side));
+  let best: Vec2 | null = null;
+  let top = -Infinity;
+  for (let k = 0; k < 12; k++) {
+    const a = home + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 7;
+    const p = b.nav.free({ x: clamp(t.centre.x + Math.sin(a) * 45, 3, b.world.W - 3), y: clamp(t.centre.y + Math.cos(a) * 45, 3, b.world.H - 3) }, 6);
+    if (!p) continue;
+    const v = -dangerAt(b, t.side, p.x, p.y) * 2 + (b.world.lee[b.world.index(p.x, p.y)] ? 0.8 : 0) - k * 0.06 - (b.teams.some((o) => o !== t && o.side === t.side && !o.gone && dist(o.centre, p) < 18) ? 0.8 : 0);
+    if (v > top) {
+      top = v;
+      best = p;
+    }
+  }
+  if (!best) return false;
+  b.shout(t, 'They have the range! Out of here', 2, 60);
+  begin(b, t, { kind: 'fast', path: [best], own: true });
+  return true;
+}
+
 /** Standing somewhere: shoot back, turn to a new danger, straggling men come in. */
 function idle(b: State, t: Team): void {
   if (t.phase !== 'rest') {
@@ -950,24 +977,27 @@ function mind(b: State, t: Team, pinned: number): void {
   const limit = t.order?.kind === 'hold' && t.order.openFireAt ? t.order.openFireAt : Infinity;
   const share = t.start['total'] ? Object.entries(t.ammo).reduce((a, [, n]) => a + n, 0) / t.start['total'] : 1;
   if (share < 0.3) return;
+  const hit = b.tick - t.lastFire < 250;
   let best: Known | null = null;
   let top = 0;
   for (const k of b.known[t.side]) {
-    if (k.unc > 22 || k.lastSign < 0 || k.team.vehicle) continue;
+    if (k.unc > (hit ? 32 : 22) || k.lastSign < 0 || k.team.vehicle) continue;
+    // Men who are shot at fire back at the hedge it came from, even if they see nobody. That is what wins time.
+    const gun = k.guess === 'machineGun';
     const quiet = b.tick - Math.max(k.lastFire, k.lastSeen);
-    if (quiet > 120) continue;
+    if (quiet > (hit ? (gun ? 350 : 250) : gun ? 200 : 120)) continue;
     const d = dist(k, t.centre);
-    if (d > Math.min(limit, 420)) continue;
-    const v = (k.guess === 'machineGun' ? 1.6 : 1) * (100 / (d + 50)) * (1 - k.unc / 40) * (b.tick - t.lastFire < 80 ? 1.5 : 1);
+    if (d > Math.min(limit, 450)) continue;
+    const v = (gun ? 1.7 : 1) * (110 / (d + 60)) * (1 - k.unc / 55) * (hit ? 1.6 : 1) * (1 - quiet / 700);
     if (v > top) {
       top = v;
       best = k;
     }
   }
-  // Without a clear reason they keep quiet and save ammunition.
-  if (!best || (top < 0.55 && b.tick - t.lastFire > 100)) return;
+  // Without a reason they keep quiet and save ammunition.
+  if (!best || top < 0.42) return;
   const spot = likelySpot(b, best, t.centre);
-  t.fireAt = { x: spot.x, y: spot.y, z: spot.z, spread: clamp(best.unc * 0.6, 2, 8), until: b.tick + 60, contact: best.id };
+  t.fireAt = { x: spot.x, y: spot.y, z: spot.z, spread: clamp(best.unc * 0.6, 2, 9), until: b.tick + 90, contact: best.id };
 }
 
 /** The machine gun must not fall silent because one man fell. */
@@ -1083,7 +1113,9 @@ function describe(b: State, t: Team, s: { able: number; left: number; nerve: num
 export function share(t: Team): number {
   let have = 0;
   let had = 0;
-  for (const id of new Set(t.tpl.crew.map((c) => c.weapon))) {
+  // For a mortar, a gun or a tank only the shells count.
+  const main = t.vehicle ? [t.vehicle.def.guns[0]!] : t.tpl.crew.map((c) => c.weapon).filter((id) => ['mortar', 'atGun', 'rocket'].includes(weapons[id]!.kind));
+  for (const id of new Set(main.length ? main : t.tpl.crew.map((c) => c.weapon))) {
     const n = t.start[id];
     if (!n) continue;
     had += 1;

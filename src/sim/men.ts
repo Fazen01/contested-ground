@@ -328,7 +328,8 @@ function tendWeapon(b: State, m: Man): boolean {
   if (m.mag <= 0 || (m.mag < w.magazine * 0.4 && w.magazine > 5 && b.tick - m.team.lastFired > 150 && b.tick - m.lastNearMiss > 100)) {
     const have = m.team.ammo[w.id] ?? 0;
     if (have <= 0) {
-      if (m.mag > 0) return false;
+      // Nobody throws a mortar or a gun away. More shells may come.
+      if (m.mag > 0 || w.kind === 'mortar' || w.kind === 'atGun') return false;
       return changeWeapon(b, m);
     }
     m.act = 'reload';

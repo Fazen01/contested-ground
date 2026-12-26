@@ -119,9 +119,9 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
   }
   for (const n of near) {
     if (n.s > stop + 2.5 || n.m === struck) continue;
-    frighten(b, n.m, 0.2 * fright * (1 - n.miss / 8) ** 2.6, ax, ay);
+    frighten(b, n.m, 0.24 * fright * (1 - n.miss / 8) ** 2.6, ax, ay);
   }
-  if (struck) wound(b, struck, by, ax, ay, bodyArea(struck) < 0.2);
+  if (struck) wound(b, struck, by, ax, ay, bodyArea(struck) < 0.2, w?.id);
   return { x: ax + ux * stop, y: ay + uy * stop, z: az + slope * stop, hit: struck !== null };
 }
 
@@ -150,8 +150,13 @@ export function frighten(b: State, m: Man, amount: number, fx: number, fy: numbe
   }
 }
 
-export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, head: boolean): void {
+export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, head: boolean, cause = by?.weapon.id ?? 'shell'): void {
   if (m.health === 'dead' || m.gone) return;
+  if (m.health !== 'down') {
+    const key = `${m.side} by ${cause}`;
+    b.causes[key] = (b.causes[key] ?? 0) + 1;
+    (b.ranges[cause] ??= []).push(Math.hypot(m.x - fx, m.y - fy));
+  }
   if (m.health === 'down') {
     if (b.rngFire.chance(0.3)) m.health = 'dead';
     return;
@@ -263,15 +268,16 @@ export function burst(b: State, s: Shell): void {
     const flat = m.pose === 'prone' && !m.inSlot ? 1 - 0.5 * w.fold(m.x, m.y) : 1;
     const body = m.inSlot && m.up ? 0.3 : m.inSlot ? 0.17 : m.pose === 'stand' ? 0.7 : m.pose === 'crouch' ? 0.45 : 0.24;
     if (d < s.radius && s.fragments > 0) {
-      const expected = ((s.fragments * 6.5 * body * open * low * flat) / (4 * Math.PI * real * real)) * (1 - d / s.radius);
+      const expected = ((s.fragments * 3.3 * body * open * low * flat) / (4 * Math.PI * real * real)) * (1 - d / s.radius);
       if (b.rngFire.chance(1 - Math.exp(-expected))) {
-        wound(b, m, s.by, x, y, real < 2.5);
+        wound(b, m, s.by, x, y, real < 2.5, s.weapon || s.size);
         continue;
       }
     }
     const bang = s.size === 'grenade' ? 0.75 : s.size === 'mortar' ? 0.9 : 1.1;
     const near = 1 - d / reach;
     frighten(b, m, bang * near * (open < 0.2 ? 0.6 : 1), x, y);
+    if (s.size !== 'grenade' && d < 45) m.team.shelled.push(b.tick);
     if (near > 0.3) shake(b, m, 0.035 * near * (s.size === 'heavy' ? 2 : 1), 'shelled');
   }
   for (const v of b.vehicles) {

@@ -31,8 +31,8 @@ const rows: Record<string, Short> = {
   m8smoke: ['M8 smoke grenade', 'us', 'smokeGrenade', 4, 22, 30, 6, 1, 1, 2, 0, 0, 0.7], // [know] burns 2 to 3.5 minutes
   m9a1: ['M9A1 rifle grenade', 'us', 'rifleGrenade', 15, 75, 250, 4, 1, 1, 6, 0, 3, 0.6], // [know] hollow charge, about 100 mm
   bazooka: ['M9 bazooka', 'us', 'rocket', 10, 90, 350, 5, 1, 1, 9, 2, 5, 7.2], // [know] M6A3 rocket, about 100 mm
-  m2mortar: ['60 mm mortar M2', 'us', 'mortar', 90, 900, 1800, 15, 1, 1, 0, 25, 6, 19], // [know] FM 23-85: 18 a minute, 1.4 kg shell
-  m1mortar: ['81 mm mortar M1', 'us', 'mortar', 90, 1800, 3000, 12, 1, 1, 0, 45, 9, 62], // [know] FM 23-90: 18 a minute, 3.1 kg shell
+  m2mortar: ['60 mm mortar M2', 'us', 'mortar', 90, 900, 1800, 11, 1, 1, 0, 25, 6, 19], // [know] FM 23-85: 18 a minute, 1.4 kg shell
+  m1mortar: ['81 mm mortar M1', 'us', 'mortar', 90, 1800, 3000, 9, 1, 1, 0, 45, 9, 62], // [know] FM 23-90: 18 a minute, 3.1 kg shell
   satchel: ['Satchel charge', 'us', 'demolition', 0, 3, 8, 1, 1, 1, 6, 0, 10, 9], // [know] FM 5-25
   m1at57: ['57 mm gun M1', 'us', 'atGun', 0, 700, 1800, 10, 1, 1, 4, 30, 6, 1140], // [know] British 6-pounder
   m3_75: ['75 mm gun M3', 'us', 'tankGun', 0, 900, 2500, 8, 1, 1, 6, 0, 9, 400], // [75M3]
@@ -54,7 +54,7 @@ const rows: Record<string, Short> = {
   gewehrgranate: ['Rifle grenade 30', 'de', 'rifleGrenade', 20, 90, 240, 4, 1, 1, 6, 0, 3, 0.3], // [know] fired from a cup on the rifle
   panzerfaust: ['Panzerfaust 30', 'de', 'rocket', 5, 30, 45, 3, 1, 1, 4, 0, 6, 5.1], // [know] 30 m, one shot each, about 200 mm
   panzerschreck: ['Panzerschreck', 'de', 'rocket', 10, 110, 180, 4, 1, 1, 10, 2, 6, 11], // [know] 150 m, about 160 mm
-  grw34: ['8 cm mortar 34', 'de', 'mortar', 60, 1500, 2400, 13, 1, 1, 0, 45, 9, 62], // [know] 15-25 a minute, 3.5 kg shell
+  grw34: ['8 cm mortar 34', 'de', 'mortar', 60, 1500, 2400, 9, 1, 1, 0, 45, 9, 62], // [know] 15-25 a minute, 3.5 kg shell
   geballte: ['3 kg charge', 'de', 'demolition', 0, 3, 8, 1, 1, 1, 6, 0, 8, 3], // [know]
   pak40: ['7.5 cm PaK 40', 'de', 'atGun', 0, 1000, 2500, 9, 1, 1, 5, 45, 9, 1425], // [PzB]
   kwk40: ['7.5 cm KwK 40', 'de', 'tankGun', 0, 1000, 2500, 8, 1, 1, 6, 0, 9, 750], // [PzB]
@@ -78,11 +78,11 @@ const armourPiercing: Record<string, [at: number, mm: number][]> = {
 
 /**
  * radius: beyond this a man in the open is almost certainly safe. fragments: expected dangerous fragments, sets the chance of a wound.
- * [play] Set so that a man lying in the open is hit half the time at about: hand grenade 2 m, 60 mm 4 m, 81 mm 6 m, 75 mm 5 m, 105 mm 9 m.
+ * [play] Set so that a man lying in the open is hit half the time at about: hand grenade 2 m, 60 mm 3 m, 81 mm 4 m, 75 mm 4 m, 105 mm 7 m.
  * A standing man is hit half the time at nearly twice that. Banks, holes and folds in the ground protect far better.
  */
 const blasts: Record<string, [radius: number, fragments: number]> = {
-  mk2: [14, 45], stielhandgranate: [10, 32], m9a1: [8, 22], gewehrgranate: [9, 26], bazooka: [8, 24], panzerfaust: [8, 24], panzerschreck: [9, 28],
+  mk2: [14, 60], stielhandgranate: [10, 44], m9a1: [8, 22], gewehrgranate: [9, 26], bazooka: [8, 24], panzerfaust: [8, 24], panzerschreck: [9, 28],
   m15wp: [8, 14], m2mortar: [22, 130], m1mortar: [30, 270], grw34: [30, 270], satchel: [14, 90], geballte: [10, 55],
   m1at57: [9, 28], m3_75: [28, 220], m7_76: [24, 160], m6_37: [7, 18], pak40: [28, 220], kwk40: [28, 220], kwk42: [28, 220],
 };

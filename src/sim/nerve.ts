@@ -42,7 +42,7 @@ export function shockFriends(b: State, hit: Man): void {
     const same = m.team === hit.team;
     if (!same && d > 22) continue;
     const near = 1 - d / 50;
-    shake(b, m, (same ? 0.075 : 0.03) * near * (leader && same ? 1.7 : 1) * (hit.health === 'wounded' ? 0.4 : 1), 'friend');
+    shake(b, m, (same ? 0.125 : 0.045) * near * (leader && same ? 1.7 : 1) * (hit.health === 'wounded' ? 0.4 : 1), 'friend');
   }
   if (leader && hit.health !== 'wounded') {
     const t = hit.team;
@@ -86,7 +86,7 @@ export function feel(b: State, m: Man): void {
   const underFire = b.tick - m.lastNearMiss < 60;
   const covered = (m.inSlot && m.slot!.h > 0.5) || m.hole > 0;
 
-  if (m.pinned > 0.65) m.nerve -= 0.0035 * (1.2 - m.rec.traits.nerve);
+  if (m.pinned > 0.65) m.nerve -= 0.006 * (1.2 - m.rec.traits.nerve);
   if (friends === 0 && underFire) m.nerve -= 0.004;
   // Fire from the side or from behind is the worst there is.
   if (underFire && m.fireFrom && m.inSlot && m.slot && (m.slot.nx || m.slot.ny)) {
@@ -105,7 +105,7 @@ export function feel(b: State, m: Man): void {
     }
   }
   if (!underFire) {
-    const rest = 0.0012 + 0.003 * lead + (covered ? 0.0012 : 0) + (friends > 1 ? 0.0008 : 0);
+    const rest = 0.0006 + 0.0026 * lead + (covered ? 0.0008 : 0) + (friends > 1 ? 0.0005 : 0);
     const ceiling = m.base * (m.hurt ? 0.8 : 1);
     if (m.nerve < ceiling) m.nerve = Math.min(ceiling, m.nerve + rest);
   } else if (lead > 0.4 && m.nerve < m.base * 0.7) m.nerve += 0.0015 * lead;

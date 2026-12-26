@@ -98,7 +98,7 @@ export function mortarOrder(b: State, t: Team, o: ActiveOrder): OrderReply {
   t.phase = 'rest';
   t.phaseSince = b.tick;
   list.push({
-    side: t.side, team: t, asset: null, spotter, at, radius: o.kind === 'smoke' ? 14 : 7, smoke: o.kind === 'smoke', ex: Math.sin(angle) * error, ey: Math.cos(angle) * error,
+    side: t.side, team: t, asset: null, spotter, at, radius: o.kind === 'smoke' ? 14 : 11, smoke: o.kind === 'smoke', ex: Math.sin(angle) * error, ey: Math.cos(angle) * error,
     phase: 'ranging', next: b.tick + (t.inCommand ? 40 : 90), left: o.kind === 'smoke' ? 5 : 10, ranged: known ? 2 : 0, contact: o.contact,
   });
   return { ok: true, warnings };
@@ -130,7 +130,7 @@ function runMortar(b: State, m: Mission): boolean {
     list.push({ ...m.at });
     measured.set(t, list);
   }
-  const scatter = Math.max(4, d * 0.018);
+  const scatter = Math.max(5, d * 0.022);
   const spread = m.phase === 'effect' ? m.radius : 0;
   const g = () => gauss(b.rngFire.next(), b.rngFire.next());
   const flight = Math.round(110 + d * 0.12);

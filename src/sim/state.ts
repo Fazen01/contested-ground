@@ -168,6 +168,8 @@ export interface Team {
   /** Where the half that is moving now stops, as a position on the way. */
   boundTo: number;
   asked: number;
+  /** When shells fell close by, newest last. */
+  shelled: number[];
   /** Contact with the enemy has begun for this team. */
   inFight: boolean;
 }
@@ -304,6 +306,9 @@ export class State {
   moments: (BattleResult['highlights'][number] & { weight: number })[] = [];
   /** Since when the attacker holds the ground that decides, or 0. */
   heldSince = 0;
+  /** Who was hit by what, for tuning: side, then weapon or shell. */
+  readonly causes: Record<string, number> = {};
+  readonly ranges: Record<string, number[]> = {};
   lastShotTick = -9999;
   wind: Vec2;
   /** 0 (night) to 1 (day). */
