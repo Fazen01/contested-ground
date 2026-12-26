@@ -58,6 +58,11 @@ Active run: d5m2 since 2026-12-26T22:47Z
   best place for guns that fire over the river.
 - From Maps: on `dezert` and `madeleine` the Germans attack (`attacker: 'axis'`). `madeleine` has three start areas for the attacker, on three sides
   of an encircled American company. A good attack there comes from two sides at the same time.
+- From Battle: vehicles work now (`usSherman`, `usShermanDozer`, `usStuart`, `usM10`, `dePanther`, `dePanzer4`, `deStug3`, and `usAt57`, `dePak40`, `usBazooka`,
+  `dePanzerschreck` against them). Orders are the same as for men. `advance` keeps a tank beside infantry within 65 m that also advances, and stops to shoot.
+  `hold` with `facing` turns the front there. Tanks back away by themselves when something hits them that could kill them. Measured: one Sherman behind the gate
+  and two teams that advance clear a grenadier squad and a Panzerschreck team from a hedge for 1 man lost against 9. Without the tank the same attack usually fails.
+- From Battle: a side that withdraws and reaches its own map edge now leaves the field and keeps those men for the campaign. `withdraw` early is worth it.
 
 ## Notes for whoever continues
 

@@ -51,6 +51,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - From Maps: new maps `fromond` (river, bridge, village) and `georges` (village, church). New props: `footbridge` (floating, about 36 m long, lies on a
   2.4 m wide strip), `barge` (sunk river barge across the water, 33 m), `boat` (assault boat), `barrel`, `logPile`, `planks`, `pump`, `bench`.
   The stone bridge is raised ground with a `stoneWall` on each side. Two church buildings side by side are nave and tower.
+- From Battle: vehicles move and fight now, with `VehicleView`, tracks and wrecks in `SideView.scars`, and burning wrecks that give smoke. A quick look:
+  take a `usSherman` into a quick battle and order `move`. A mortar's `shot` event goes steeply up (`toLift` 30), its shell lands 11 to 40 seconds later as an
+  `explosion`. Wounded men who are carried have the same place as the man who carries them (`action` 'help').
 
 ## Notes for whoever continues
 

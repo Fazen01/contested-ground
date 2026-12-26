@@ -291,6 +291,9 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
   const others = b.teams.filter((o) => o !== t && o.side === t.side && !o.gone);
   const all = b.slots.near(at, reach).filter((s) => !s.owner || t.men.some((m) => m.rec.id === s.owner));
   const scored = all.map((s) => ({ s, quick: b.slots.score(s, at, fx, fy, 0) })).filter((x) => x.quick > -5).sort((p, q) => q.quick - p.quick).slice(0, 44);
+  // Holding a house means holding all of it: the other windows are better than the grass outside.
+  const inside = b.world.houseAt(at.x, at.y);
+  if (inside >= 0) for (const s of all) if (s.house === inside && !scored.some((x) => x.s === s)) scored.push({ s, quick: 0 });
   const given: Vec2[] = [];
   const taken = new Set<Slot>();
   for (const o of t.men) if (!men.includes(o) && fit(o)) given.push(o.slot ?? o);
@@ -304,6 +307,7 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
     for (const { s } of scored) {
       if (taken.has(s)) continue;
       let v = b.slots.score(s, feeds && gun ? gun : at, fx, fy, want);
+      if (v < 0.9 && inside >= 0 && s.house === inside) v = 1.1 + (s.nx * fx + s.ny * fy) * 0.4;
       if (feeds && gun) v -= Math.max(0, dist(gun, s) - 3) / 4;
       for (const g of given) {
         const d = dist(g, s);
