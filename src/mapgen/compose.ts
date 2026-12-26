@@ -92,6 +92,8 @@ export function composeAll(written: MapPlan): Composed {
   bridges.forEach((b, i) => {
     const low = Math.max(...rivers.map((r) => r.level - base)) + 0.5;
     if (b.kind === 'stone') raiseDeck(ground, b.a, b.b, b.width, deckEnds[i]!, b.rise ?? 0.8);
+    // The fallen arch: the deck sags down to the water in the middle.
+    else if (b.kind === 'ruined') raiseDeck(ground, b.a, b.b, b.width, deckEnds[i]!, low - (deckEnds[i]![0] + deckEnds[i]![1]) / 2);
     else raiseDeck(ground, b.a, b.b, b.width, [low, low], 0);
   });
 
@@ -116,6 +118,7 @@ export function composeAll(written: MapPlan): Composed {
   };
 
   const villages = (plan.villages ?? []).map(vecs);
+  const houses = plan.buildings.map((b) => rectangle(vec(b.at), b.size[0], b.size[1], (b.front * Math.PI) / 180)).map((shape) => ({ shape, box: bounds(shape, 3) }));
   const pieces: Piece[] = [];
   /** Every line, field and gate draws its own numbers from its name or place, so that a change in one corner leaves the rest alone. */
   const shaped = (id: string, kind: LineKind, style: { width?: number; height?: number; trees?: number }): Pick<Piece, 'width' | 'height' | 'trees'> => {
@@ -138,6 +141,8 @@ export function composeAll(written: MapPlan): Composed {
       if (!within(at) || (p.kind !== 'stream' && wet(at, p.width / 2))) return false;
       if (skipRoads) return true;
       if (p.road && villages.some((v) => inside(v, at))) return false;
+      // Hedges end where a house stands.
+      if (GREEN.includes(p.kind) && houses.some(({ shape, box }) => at.x > box.x0 && at.x < box.x1 && at.y > box.y0 && at.y < box.y1 && toEdge(shape, at) < p.width / 2 + 0.4)) return false;
       return roads.every((r) => {
         const own = r.id === p.road;
         const room = r.width / 2 + p.width / 2 + (own ? 0.1 : 0.7);
@@ -192,9 +197,12 @@ export function composeAll(written: MapPlan): Composed {
     }
   });
   for (const b of bridges) {
-    if (b.kind !== 'stone') continue;
+    if (b.kind !== 'stone' && b.kind !== 'ruined') continue;
+    const long = dist(b.a, b.b);
     for (const side of [1, -1]) {
-      pieces.push({ id: `${b.id}-wall${side}`, kind: 'stoneWall', points: offset([b.a, b.b], side * (b.width / 2 + 0.1)), width: 0.5, height: 1, trees: 0, gaps: [] });
+      // Of the ruined one only the stumps at both banks still have their walls.
+      const gone: LineFeature['gaps'] = b.kind === 'ruined' ? [{ from: +(long * 0.24).toFixed(1), to: +(long * (side > 0 ? 0.7 : 0.8)).toFixed(1), kind: 'hole' }] : [];
+      pieces.push({ id: `${b.id}-wall${side}`, kind: 'stoneWall', points: offset([b.a, b.b], side * (b.width / 2 + 0.1)), width: 0.5, height: 1, trees: 0, gaps: gone });
     }
   }
   plan.lines.forEach((l, i) => {
@@ -653,7 +661,7 @@ export function composeAll(written: MapPlan): Composed {
     }
     for (const b of bridges) {
       const roadway = roads.find((r) => nearest(r.line, b.a).d < 6 && nearest(r.line, b.b).d < 6);
-      brush([b.a, b.b], b.width / 2, b.kind === 'stone' ? (roadway?.surface ?? 'pavedRoad') : b.kind === 'wreck' ? 'shallowWater' : 'track', 0);
+      brush([b.a, b.b], b.width / 2, b.kind === 'ruined' ? 'rubble' : b.kind === 'stone' ? (roadway?.surface ?? 'pavedRoad') : b.kind === 'wreck' ? 'shallowWater' : 'track', 0);
     }
   }
   for (const p of pieces) if (p.kind === 'stream') brush(p.points, p.width / 2, 'shallowWater', 0.4);

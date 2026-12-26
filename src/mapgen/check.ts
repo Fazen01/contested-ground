@@ -27,7 +27,7 @@ export function check(plan: MapPlan, made: Composed): Report {
   shape(map, r);
   const walk = walkable(map);
   reach(plan, made, walk, r);
-  drive(map, roads, r);
+  drive(plan, map, roads, r);
   views(plan, map, sight, walk, r);
   cover(map, walk, r);
   ways(plan, map, sight, walk, r);
@@ -138,7 +138,7 @@ function reach(plan: MapPlan, made: Composed, walk: Uint8Array, r: Report): void
 }
 
 /** Tanks fit on every road that is meant for them, and roads hang together. */
-function drive(map: BattleMap, roads: Composed['roads'], r: Report): void {
+function drive(plan: MapPlan, map: BattleMap, roads: Composed['roads'], r: Report): void {
   const half = 1.65;
   const linked = roads.map((_, i) => i);
   const find = (i: number): number => (linked[i] === i ? i : (linked[i] = find(linked[i]!)));
@@ -170,7 +170,9 @@ function drive(map: BattleMap, roads: Composed['roads'], r: Report): void {
     }
   });
   const groups = new Set(roads.map((x, i) => [x, i] as const).filter(([x]) => x.vehicles).map(([, i]) => find(i)));
-  if (groups.size > 1) r.faults.push(`Roads fall into ${groups.size} separate nets: ${[...groups].map((g) => roads[g]!.id).join(', ')}`);
+  // A ruined bridge parts the roads of the two banks.
+  const parted = 1 + (plan.bridges ?? []).filter((b) => b.kind === 'ruined').length;
+  if (groups.size > parted) r.faults.push(`Roads fall into ${groups.size} separate nets: ${[...groups].map((g) => roads[g]!.id).join(', ')}`);
 }
 
 /** Long views exist only where the description says so. */

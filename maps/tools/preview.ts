@@ -54,7 +54,7 @@ for (let Y = 0; Y < N; Y++) {
     if (x < 0 || y < 0 || x >= map.width || y >= map.height) continue;
     const v = map.surface[Math.floor(y) * map.width + Math.floor(x)]!;
     const slope = (heightAt(map.ground, x + 2, y) - heightAt(map.ground, x - 2, y)) * 0.7 - (heightAt(map.ground, x, y + 2) - heightAt(map.ground, x, y - 2)) * 0.7;
-    const light = 0.9 + slope * 0.45 + 0.07 * noise2(x / 2.3, y / 2.3, 9) + 0.07 * noise2(x / 21, y / 21, 8);
+    const light = 0.9 + Math.max(-0.55, Math.min(0.45, slope * 0.45)) + 0.07 * noise2(x / 2.3, y / 2.3, 9) + 0.07 * noise2(x / 21, y / 21, 8);
     const c = COLOURS[v] ?? 0xff00ff;
     const i = (Y * N + X) * 3;
     rgb[i] = Math.min(255, (c >> 16) * light);

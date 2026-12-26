@@ -107,8 +107,8 @@ export interface BridgePlan {
   from: P;
   to: P;
   width: number;
-  /** Stone bridges have walls at the side that give cover. A footbridge lies just above the water. */
-  kind: 'stone' | 'footbridge' | 'wreck';
+  /** Stone bridges have walls at the side that give cover. A footbridge lies just above the water. A ruined one hangs in the river: men only. */
+  kind: 'stone' | 'footbridge' | 'wreck' | 'ruined';
   /** How much higher the middle is than the ends. */
   rise?: number;
 }

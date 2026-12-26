@@ -1,7 +1,28 @@
-import type { Rng } from '../shared/index.ts';
+import type { Rng, Vec2 } from '../shared/index.ts';
 import { length, pointAt, rectangle, vec, vecs } from './geometry.ts';
 import type { P } from './geometry.ts';
 import type { BuildingPlan, LinePlan, MapPlan } from './plan.ts';
+
+/** Do two rectangles overlap? They do not if any side of either one parts them. */
+function touch(a: Vec2[], b: Vec2[]): boolean {
+  for (const shape of [a, b]) {
+    for (let i = 0; i < 2; i++) {
+      const p = shape[i]!;
+      const q = shape[i + 1]!;
+      const nx = q.y - p.y;
+      const ny = p.x - q.x;
+      const range = (o: Vec2[]): [number, number] => {
+        const v = o.map((k) => k.x * nx + k.y * ny);
+        return [Math.min(...v), Math.max(...v)];
+      };
+      const [a0, a1] = range(a);
+      const [b0, b1] = range(b);
+      const slack = 0.05 * Math.hypot(nx, ny);
+      if (a1 <= b0 + slack || b1 <= a0 + slack) return false;
+    }
+  }
+  return true;
+}
 
 /** Turns streets into houses, plot walls and gardens. The result is a plan like one written by hand. */
 export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
@@ -30,11 +51,14 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
       const at = { x: mid.at.x + back.x * (deep / 2 + setback), y: mid.at.y + back.y * (deep / 2 + setback) };
       // Heading of the front: away from the plot, towards the street.
       const look = (Math.atan2(-back.x, -back.y) * 180) / Math.PI;
-      const free = (shape: { x: number; y: number }[]): boolean => plan.buildings.every((b) => {
-        const o = rectangle(vec(b.at), b.size[0] + 1, b.size[1] + 1, (b.front * Math.PI) / 180);
-        return Math.min(...shape.map((q) => Math.min(...o.map((k) => Math.hypot(k.x - q.x, k.y - q.y))))) > 2 && Math.hypot(b.at[0] - at.x, b.at[1] - at.y) > (b.size[0] + front) / 2;
-      });
-      if (house && free(rectangle(at, front, deep, (look * Math.PI) / 180))) {
+      const mine = rectangle(at, front, deep, (look * Math.PI) / 180);
+      const crowded = buildings.some((b) => touch(mine, rectangle(vec(b.at), b.size[0], b.size[1], (b.front * Math.PI) / 180)));
+      if (crowded && house) {
+        // On the inside of a bend the corners would run into each other: move on a little.
+        along += 1.5;
+        continue;
+      }
+      if (house) {
         n++;
         const size = r.next();
         buildings.push({
