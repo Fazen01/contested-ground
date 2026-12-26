@@ -95,7 +95,7 @@ class BattleScreen {
   private lastPanel = -1;
   private parts: {
     time: HTMLElement; left: HTMLElement; speeds: HTMLElement[]; why: HTMLElement; places: HTMLElement; own: HTMLElement; foe: HTMLElement; hint: HTMLElement; box: HTMLElement;
-    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement;
+    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement; corner: HTMLElement;
   };
 
   constructor(run: BattleRun, o: BattleOptions, el: HTMLElement, canvas: HTMLCanvasElement, top: HTMLCanvasElement, scene: BattleScene) {
@@ -156,9 +156,10 @@ class BattleScreen {
     const jump = (e: PointerEvent) => { if (e.buttons & 1) this.lookAt(this.sheet.from(e)); };
     this.sheet.el.addEventListener('pointerdown', jump);
     this.sheet.el.addEventListener('pointermove', jump);
+    const corner = h('div.corner', null, this.messages.log, mini);
     const bottom = h('div.bottom', null, this.page.el, h('div.command-row', null, h('div.notes', null, h('div.signals.slate', null, signals), hint), this.bar.el));
-    this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, h('div.corner', null, this.messages.log, mini), refuse, box, wheel);
-    return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse };
+    this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, corner, refuse, box, wheel);
+    return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, corner };
   }
 
   private startPlacing(): void {
@@ -240,7 +241,8 @@ class BattleScreen {
     this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
     this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], spot: this.guide?.spot });
     const strip = this.roster.el.getBoundingClientRect();
-    this.messages.frame(this.scene, dt, { left: strip.right, top: 60, right: innerWidth - 12, bottom: innerHeight - 170 });
+    const corner = this.parts.corner.getBoundingClientRect();
+    this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner);
     // Panels follow four times a second, that is all an eye needs.
     const now = Math.floor(performance.now() / 250);
     if (now !== this.lastPanel) {

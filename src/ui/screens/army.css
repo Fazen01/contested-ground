@@ -41,9 +41,9 @@
 .lineup { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: .5rem; min-height: 0; align-items: stretch; }
 .man-card { display: grid; grid-template-rows: auto 1fr auto auto auto; justify-items: center; text-align: center; padding: .8rem .5rem .75rem; min-width: 0; transition: transform .12s; }
 .man-card .role { font: italic 400 1.02rem/1.2 var(--map); color: var(--ink-2); }
-.man-card .gun-plate { align-self: center; width: 100%; height: 100%; position: relative; display: grid; place-items: center; overflow: hidden; }
-.man-card .plate { width: 100%; max-height: 14rem; }
-.man-card .plate.long { width: calc(var(--len) * .0205rem); max-height: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
+.man-card .gun-plate { container-type: size; align-self: center; width: 100%; height: 100%; position: relative; display: grid; place-items: center; overflow: hidden; }
+.man-card .plate { width: 100%; max-height: min(14rem, 100cqh); }
+.man-card .plate.long { width: min(calc(var(--len) * .0205rem), 97cqh); max-height: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
 .man-card b { font-weight: 650; line-height: 1.2; }
 .man-card small { font-size: .84rem; color: var(--ink-2); }
 .man-card .level { display: flex; gap: .18rem; margin-top: .45rem; }

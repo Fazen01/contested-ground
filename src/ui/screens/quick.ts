@@ -12,6 +12,7 @@ import { WEATHER } from '../game/words.ts';
 import { scaleBar } from './menu.ts';
 import './sheets.css';
 
+const HOURS = [{ id: 3.5, label: 'Night' }, { id: 4.75, label: 'First light' }, { id: 6.25, label: 'Morning' }, { id: 13, label: 'Midday' }, { id: 19.5, label: 'Evening' }];
 const STYLES = [
   { id: '', label: 'Any', note: 'You find out who he is when you meet him.' },
   { id: 'careful', label: 'Careful', note: 'Scouts long, shells first, and gives up in good time.' },
@@ -44,12 +45,21 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
     const text = placeText(id, m.name);
     figure.replaceChildren(v.el, h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), scaleBar(() => v.scale), h('span', null, c.attack ? 'You start inside the blue line.' : 'You hold inside the blue line.')));
   };
+  const taskChoice = () => choice([{ id: 'a', label: 'Attack' }, { id: 'd', label: 'Defend' }], c.attack ? 'a' : 'd', (v) => { c.attack = v === 'a'; redraw(); });
+  const hourChoice = () => choice(HOURS, c.hour, (v) => { c.hour = v; audio.ui('click'); });
+  const task = h('div', null, taskChoice());
+  const hour = h('div', null, hourChoice());
   const places = mapgen.mapIds().map((id) => {
     const text = placeText(id);
     return h('button', {
       type: 'button', 'aria-pressed': String(id === c.map), onclick: () => {
         c.map = id;
+        // Start from what really happened there.
+        c.attack = text.attacker === c.player;
+        c.hour = HOURS.reduce((a, b) => (Math.abs(b.id - text.hour) < Math.abs(a.id - text.hour) ? b : a)).id;
         audio.ui('page');
+        task.replaceChildren(taskChoice());
+        hour.replaceChildren(hourChoice());
         places.forEach((b, i) => b.setAttribute('aria-pressed', String(mapgen.mapIds()[i] === id)));
         void show();
       },
@@ -63,9 +73,9 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
       h('div.fields', null,
         field('Where', h('div.places-list', null, places)),
         field('You lead', choice([{ id: 'allied', label: 'Americans' }, { id: 'axis', label: 'Germans' }], c.player, (v) => { c.player = v as QuickChoice['player']; redraw(); })),
-        field('Your task', choice([{ id: 'a', label: 'Attack' }, { id: 'd', label: 'Defend' }], c.attack ? 'a' : 'd', (v) => { c.attack = v === 'a'; redraw(); })),
+        field('Your task', task),
         field('Forces', choice(SIZES.map((s) => ({ id: s.id, label: s.label })), c.points as (typeof SIZES)[number]['id'], (v) => { c.points = v; audio.ui('click'); })),
-        field('Hour', choice([{ id: 4.75, label: 'First light' }, { id: 6.25, label: 'Morning' }, { id: 13, label: 'Midday' }, { id: 19.5, label: 'Evening' }], c.hour, (v) => { c.hour = v; audio.ui('click'); })),
+        field('Hour', hour),
         field('Weather', choice((['clear', 'overcast', 'rain', 'fog'] as Weather[]).map((w) => ({ id: w, label: WEATHER[w].name })), c.weather, (v) => { c.weather = v; weatherNote.textContent = WEATHER[v].note; audio.ui('click'); }), weatherNote),
         field('Enemy commander', choice(STYLES, c.style, (v) => { c.style = v; styleNote.textContent = STYLES.find((s) => s.id === v)!.note; audio.ui('click'); }), styleNote)),
       h('div.actions', null, h('button.btn.big', { type: 'button', onclick: o.back }, 'Back'), h('button.btn.big.main', { type: 'button', onclick: o.next }, 'Choose your men'))),

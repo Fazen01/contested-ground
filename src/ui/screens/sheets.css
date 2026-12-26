@@ -26,14 +26,14 @@
 .margin footer { display: flex; gap: 1.8rem; }
 
 /* Setting up a quick battle */
-.margin.form { padding-top: 2.4rem; gap: 1.5rem; }
+.margin.form { padding-top: 2.4rem; padding-bottom: 1.8rem; gap: 1.2rem; }
 .margin.form .map-title { font-size: 3.2rem; }
-.form .fields { display: grid; gap: 1.15rem; align-content: start; }
+.form .fields { display: grid; gap: 1.05rem; align-content: start; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; margin-right: -.8rem; padding-right: .8rem; }
 .form .field > span { display: block; font: italic 400 1.1rem/1.2 var(--map); color: var(--ink-2); margin-bottom: .32rem; }
 .form .choice { display: flex; }
 .form .choice button { flex: 1; text-align: center; padding-left: .3rem; padding-right: .3rem; white-space: nowrap; }
 .form .note { font-size: .92rem; color: var(--ink-2); margin-top: .35rem; min-height: 1.3em; }
-.form .places-list { display: grid; }
+.form .places-list { display: grid; max-height: 15.5rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
 .form .places-list button { display: flex; justify-content: space-between; align-items: baseline; padding: .42rem .5rem .3rem; border-top: .07rem solid var(--rule); }
 .form .places-list button b { font: 400 1.35rem/1.2 var(--map); }
 .form .places-list button span { font-size: .88rem; color: var(--ink-2); }

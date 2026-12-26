@@ -100,7 +100,7 @@ export class Messages {
   }
 
   /** Keeps the slips beside their place, and inside the free part of the screen. */
-  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }): void {
+  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }, corner: { left: number; top: number }): void {
     const used: { x: number; y: number; w: number; h: number }[] = [];
     for (const l of [...this.live]) {
       l.left -= dt;
@@ -113,6 +113,8 @@ export class Messages {
       const off = p.x < free.left || p.x > free.right || p.y < free.top || p.y > free.bottom;
       x = Math.max(free.left + 6, Math.min(x, free.right - w - 6));
       y = Math.max(free.top + 6, Math.min(y, free.bottom - hgt - 6));
+      // The staff map in the corner is not covered, and does not cover.
+      if (x + w > corner.left - 6 && y + hgt > corner.top - 6) y = corner.top - hgt - 8;
       for (const u of used) if (x < u.x + u.w && x + w > u.x && y < u.y + u.h && y + hgt > u.y) y = u.y + u.h + 4;
       used.push({ x, y, w, h: hgt });
       l.el.classList.toggle('off', off);

@@ -86,5 +86,21 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'The 119th Infantry. They have been stuck above the town for four days, and they are angry about it.',
     },
   },
+  dezert: {
+    title: 'Le Dézert', where: 'North-west of Saint-Lô', when: '11 July 1944', hour: 4, attacker: 'axis',
+    ground: 'A village square, a church, and three lanes that lead to it between high hedges. Everything we eat and shoot comes down the road behind the church.',
+    attack: {
+      allied: 'Win back the square and push them down the lanes they came by.',
+      axis: 'Come through the lanes before it is light, take the square, and cut the road behind the church.',
+    },
+    defend: {
+      allied: 'Hold the square, and do not let them get behind you. Two guns are up. There are three lanes.',
+      axis: 'Hold the square until the tanks have turned round.',
+    },
+    enemy: {
+      allied: 'Tracks, many of them, somewhere in the south. Nobody can say how many, or on which road.',
+      axis: 'The 39th Infantry around the church, with a gap of a thousand yards beside them.',
+    },
+  },
 };
-export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id, ground: '' };
+export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id.charAt(0).toUpperCase() + id.slice(1), ground: '' };
