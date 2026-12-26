@@ -1,10 +1,14 @@
 import type { Rng, TeamKind, Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
 import { isInfantry } from './forces.ts';
+import { addFire } from './fields.ts';
 import { pickSpots } from './mind.ts';
+import { spread, trace } from './paths.ts';
 import type { Appraisal, Site } from './sites.ts';
-import { zoneCells } from './sites.ts';
+import { open, zoneCells } from './sites.ts';
 import type { Style } from './styles.ts';
+import { STYLES } from './styles.ts';
+import { CELL } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
 
 export type Duty = 'outpost' | 'line' | 'reserve' | 'rear';
@@ -87,6 +91,7 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
     cover(s, 0.6);
     add(u.id, u.kind, 'line', s.cell, s.facing, style.openFire);
   }
+  closeTheHoles(t, g, posts, sites, taken);
   const lineDepth = posts.reduce((a, p) => a + g.toGoal.cost[p.cell]!, 0) / Math.max(1, posts.length);
   for (const u of outposts) {
     // Far enough in front to warn, with a hidden way back.
@@ -139,6 +144,61 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
     }
   }
   return posts;
+}
+
+/**
+ * Look at the finished line with the attacker's eyes: which way would he take now? If that way is hardly under fire, the
+ * post that matters least moves to where it closes it.
+ */
+function closeTheHoles(t: Terrain, g: Appraisal, posts: Post[], sites: Site[], taken: Vec2[]): void {
+  const start = zoneCells(t, 'attacker');
+  const goal = open(t, g.places[0]!.at);
+  const moved = new Set<Post>();
+  for (let round = 0; round < 3; round++) {
+    const fire = new Float32Array(t.size);
+    for (const p of posts) addFire(t, fire, p.cell, p.kind === 'machineGun' ? 'machineGun' : 'infantry', 1);
+    const danger = (i: number) => fire[i]! * (1 - 0.75 * t.cover[i]!);
+    const f = spread(t, start, (i) => t.walk[i]! * t.rim[i]! * (1.25 - 0.25 * t.hide[i]! + 5 * danger(i)));
+    const way = trace(f, goal);
+    if (!way) return;
+    // The last steps are always under fire. What counts is the way up to there.
+    const exposed = way.filter((c) => g.toGoal.cost[c]! > 45);
+    const risk = exposed.reduce((a, c) => a + danger(c) * CELL * Math.min(6, t.walk[c]!), 0);
+    if (risk > 16) return;
+    const weakest = posts.filter((p) => !moved.has(p) && p.kind !== 'machineGun').map((p) => {
+      const v = t.viewFrom(p.cell);
+      let use = 0;
+      for (let i = 0; i < t.size; i += 5) if (v[i]! > 60 && g.traffic[i]! > 0.3 && t.gap(i, p.cell) < 200) use += g.traffic[i]!;
+      return { p, use };
+    }).sort((a, b) => a.use - b.use || a.p.id.localeCompare(b.p.id))[0]?.p;
+    if (!weakest) return;
+    let best: Site | undefined;
+    let top = 0;
+    for (const s of sites) {
+      if (taken.some((q) => q !== weakest.at && dist(q, s.at) < 18)) continue;
+      const v = t.viewFrom(s.cell);
+      let sees = 0;
+      for (const c of exposed) if (v[c]! > 60 && t.gap(c, s.cell) < 190 && t.gap(c, s.cell) > 15) sees++;
+      const w = Math.min(sees, 25) * (s.cover + 0.2) * Math.exp(-(((s.depth - 70) / 110) ** 2)) / (1 + s.answer / 60);
+      if (w > top) {
+        top = w;
+        best = s;
+      }
+    }
+    if (!best) return;
+    moved.add(weakest);
+    taken.splice(taken.indexOf(weakest.at), 1, best.at);
+    weakest.cell = best.cell;
+    weakest.at = best.at;
+    weakest.facing = best.facing;
+  }
+}
+
+/** How the other side may have set up, for a commander who has seen nothing yet. */
+export function imagine(t: Terrain, g: Appraisal, count: number, rng: Rng): Post[] {
+  const kinds: TeamKind[] = ['rifle', 'machineGun', 'rifle', 'rifle', 'platoonHq', 'rifle', 'rifle', 'scout', 'machineGun', 'rifle', 'mortar', 'rifle', 'rifle'];
+  const teams = Array.from({ length: Math.max(4, Math.round(count)) }, (_, i) => ({ id: `x${i}`, kind: kinds[i % kinds.length]! }));
+  return layOut(t, g, teams, { ...STYLES.steady!, whim: 0.45 }, rng);
 }
 
 /** 0 to 1 per cell: how much of the attackers' start area and way in looks at it. */

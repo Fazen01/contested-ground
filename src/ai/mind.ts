@@ -34,7 +34,7 @@ export function carefully(m: Mind, fear = 1): (i: number) => number {
   return (i) => {
     const w = t.walk[i]!;
     if (!Number.isFinite(w)) return w;
-    let p = w * (1.25 - 0.25 * t.hide[i]! + 6 * fear * b.danger(i));
+    let p = w * t.rim[i]! * (1.25 - 0.25 * t.hide[i]! + 6 * fear * b.danger(i));
     if (bad.length > 0) p *= 1 + 5 * b.killingAt(i);
     return p;
   };

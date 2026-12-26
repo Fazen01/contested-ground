@@ -1,5 +1,5 @@
 import type { BattleSetup, Commander, Order, Placement, Rng, Side, SideView, TeamRecord, TeamTemplate, Vec2 } from '../shared/index.ts';
-import { clamp } from '../shared/index.ts';
+import { clamp, createRng } from '../shared/index.ts';
 import { Attack, shareOut } from './attack.ts';
 import { Beliefs } from './beliefs.ts';
 import { Defence } from './defend.ts';
@@ -17,6 +17,9 @@ import { habits, nationOf, pickStyle } from './styles.ts';
 import { Terrain } from './terrain.ts';
 
 type Setup = Omit<BattleSetup, 'forces'>;
+
+/** The officer who places the teams is the same one who leads them afterwards: same style, same hunches, same plan. */
+const head = (setup: Setup, side: Side, what: string): Rng => createRng(setup.seed).fork(`${side} ${what}`);
 
 /** The officer on the other side. Sees only what his men see, and decides like one. */
 export class Officer implements Commander {
@@ -38,7 +41,7 @@ export class Officer implements Commander {
     this.setup = setup;
     this.rng = rng;
     this.attacking = setup.attacker === side;
-    this.style = pickStyle(rng, style);
+    this.style = pickStyle(head(setup, side, 'style'), style);
   }
 
   private start(view: SideView): Mind {
@@ -46,7 +49,7 @@ export class Officer implements Commander {
     const t = new Terrain(view.map, view.scars);
     const ground = appraise(t);
     const expected = view.own.length * (this.attacking ? 0.7 : 1.3);
-    return { t, ground, beliefs: new Beliefs(t, ground, !this.attacking, expected), desk: new Desk(t), style: this.style, rng: this.rng.fork('plan'),
+    return { t, ground, beliefs: new Beliefs(t, ground, !this.attacking, expected, head(this.setup, this.side, 'hunches')), desk: new Desk(t), style: this.style, rng: head(this.setup, this.side, 'plan'),
       setup: this.setup, view, units: new Map(), notes: [] };
   }
 
@@ -151,15 +154,15 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   const list = teams.map((x) => ({ id: x.id, kind: templates[x.template]?.kind ?? ('rifle' as const) }));
   const out: Record<string, Placement> = {};
   if (setup.attacker !== side) {
-    const s = pickStyle(rng, style);
+    const s = pickStyle(head(setup, side, 'style'), style);
     for (const p of layOut(t, ground, list, s, rng.fork('posts'))) out[p.id] = { at: p.at, facing: p.facing };
     return out;
   }
   // Plan first, then line up for the plan: the main body where its way begins, the others where theirs do.
-  const officer = pickStyle(rng, style);
-  const beliefs = new Beliefs(t, ground, false, teams.length * 0.7);
+  const officer = pickStyle(head(setup, side, 'style'), style);
+  const beliefs = new Beliefs(t, ground, false, teams.length * 0.7, head(setup, side, 'hunches'));
   beliefs.assess(true);
-  const m: Mind = { t, ground, beliefs, desk: new Desk(t), style: officer, rng: rng.fork('line'), setup, view: null as unknown as SideView, units: new Map(), notes: [] };
+  const m: Mind = { t, ground, beliefs, desk: new Desk(t), style: officer, rng: head(setup, side, 'plan'), setup, view: null as unknown as SideView, units: new Map(), notes: [] };
   const zone = zoneCells(t, 'attacker');
   const planner = new Planner(m, ground.places[0]!, zone.filter((_, k) => k % 7 === 0).map((c) => t.centre(c)), '', 5);
   let courses: Course[] | null = null;

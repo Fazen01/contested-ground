@@ -57,6 +57,11 @@ export class Terrain {
   readonly building: Int16Array;
   /** 1 = hedge, wall, ditch, trench or lane: a line men can hold or follow. */
   readonly line: Uint8Array;
+  /**
+   * Above 1 near the edge of the map. That ground belongs to the neighbours, nobody knows who watches it from outside,
+   * and a commander who always creeps along the edge would be playing the map and not the battle.
+   */
+  readonly rim: Float32Array;
   private smoke: { x: number; y: number; r: number; d: number }[] = [];
   private smokeKey = '';
   private scarKey = '';
@@ -72,6 +77,12 @@ export class Terrain {
     this.h = f(); this.block = f(); this.veil = f(); this.cover = f(); this.hide = f(); this.walk = f(); this.drive = f();
     this.building = new Int16Array(this.size);
     this.line = new Uint8Array(this.size);
+    this.rim = Float32Array.from({ length: this.size }, (_, i) => {
+      const c = i % this.cols;
+      const r = Math.floor(i / this.cols);
+      const d = Math.min(c, this.cols - 1 - c, r, this.rows - 1 - r) * CELL;
+      return d < 44 ? 1 + 0.8 * (1 - d / 44) : 1;
+    });
     this.read(scars);
   }
 

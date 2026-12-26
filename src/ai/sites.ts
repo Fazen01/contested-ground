@@ -46,10 +46,11 @@ export function mainPlaces(map: BattleMap): Place[] {
   return [...map.places].sort((a, b) => b.value - a.value || a.id.localeCompare(b.id));
 }
 
+/** The main start area of a side. The first zone of each role is the main one, others are for reserves that come later. */
 export function zoneCells(t: Terrain, role: 'attacker' | 'defender'): number[] {
   const cells: number[] = [];
-  for (const z of t.map.zones) {
-    if (z.role !== role) continue;
+  const z = t.map.zones.find((x) => x.role === role);
+  if (z) {
     const b = bounds(z.outline);
     for (let y = b.y0 + CELL / 2; y < b.y1; y += CELL) {
       for (let x = b.x0 + CELL / 2; x < b.x1; x += CELL) {
@@ -111,7 +112,7 @@ function likelyWays(t: Terrain, start: number[], places: Place[]): Float32Array 
     const goal = open(t, p.at);
     for (let n = 0; n < 4; n++) {
       // Attackers like covered ways, so hidden ground is cheaper.
-      const f = spread(t, start, (i) => t.walk[i]! * (1.5 - t.hide[i]!) * (1 + used[i]!));
+      const f = spread(t, start, (i) => t.walk[i]! * t.rim[i]! * (1.5 - t.hide[i]!) * (1 + used[i]!));
       const way = trace(f, goal);
       if (!way) break;
       const w = (p.value / 3) * (1 - n * 0.18);

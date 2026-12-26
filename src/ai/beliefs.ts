@@ -1,10 +1,11 @@
-import type { Contact, SideView, Vec2 } from '../shared/index.ts';
-import { TICKS_PER_SECOND, clamp, dist } from '../shared/index.ts';
+import type { Contact, Rng, SideView, Vec2 } from '../shared/index.ts';
+import { TICKS_PER_SECOND, clamp, createRng, dist } from '../shared/index.ts';
 import type { Unit } from './forces.ts';
-import { canFight, firepower, kindOf } from './forces.ts';
+import { addFire } from './fields.ts';
+import { canFight, kindOf } from './forces.ts';
+import { imagine } from './layout.ts';
 import type { Appraisal } from './sites.ts';
 import { centre, zoneCells } from './sites.ts';
-import { CELL } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
 
 /** An enemy team that someone has noticed, kept in mind after it is out of sight. */
@@ -64,7 +65,7 @@ export class Beliefs {
   private dangerKey = '';
   private driftTick = 0;
 
-  constructor(t: Terrain, ground: Appraisal, defending: boolean, expected: number) {
+  constructor(t: Terrain, ground: Appraisal, defending: boolean, expected: number, rng?: Rng) {
     this.t = t;
     this.ground = ground;
     this.defending = defending;
@@ -94,7 +95,7 @@ export class Beliefs {
     }
     this.sx = Float32Array.from(this.spot, (c) => t.centre(c).x);
     this.sy = Float32Array.from(this.spot, (c) => t.centre(c).y);
-    this.assume();
+    this.assume(rng);
   }
 
   square(p: Vec2): number {
@@ -102,8 +103,8 @@ export class Beliefs {
     return Math.floor(Math.floor(i / this.t.cols) / SQUARE) * this.cols + Math.floor((i % this.t.cols) / SQUARE);
   }
 
-  /** Before the first contact: where would a sensible enemy be? */
-  private assume(): void {
+  /** Before the first contact: where would a sensible enemy be? Two officers never quite agree about that. */
+  private assume(rng?: Rng): void {
     if (this.defending) {
       const cells = zoneCells(this.t, 'attacker');
       for (const c of cells) {
@@ -112,10 +113,20 @@ export class Beliefs {
       }
       return;
     }
-    const zone = new Set(zoneCells(this.t, 'defender').map((c) => this.square(this.t.centre(c))));
+    // He would place his men much as we would. Imagine it a few times, and spread the doubt around each guess.
+    const guesses = rng ? 3 : 1;
+    for (let n = 0; n < guesses; n++) {
+      for (const p of imagine(this.t, this.ground, this.expected, rng ?? createRng(n + 1))) {
+        const w = p.duty === 'rear' ? 0.3 : p.duty === 'reserve' ? 0.6 : 1;
+        for (let s = 0; s < this.unseen.length; s++) {
+          const d = Math.hypot(this.sx[s]! - p.at.x, this.sy[s]! - p.at.y);
+          if (d < 60) this.unseen[s] = this.unseen[s]! + w * Math.exp(-((d / 24) ** 2)) * (0.15 + this.t.cover[this.spot[s]!]!);
+        }
+      }
+    }
     for (const site of this.ground.sites) {
       const s = this.square(site.at);
-      this.unseen[s] = Math.max(this.unseen[s]!, site.score ** 3 * (zone.has(s) ? 1 : 0.25));
+      this.unseen[s] = Math.max(this.unseen[s]!, site.score ** 3 * 0.25);
     }
     this.normalise(this.expected);
   }
@@ -361,18 +372,7 @@ export class Beliefs {
         }
       });
     }
-    const v = this.t.viewFrom(cell);
-    const { cols, rows } = this.t;
-    const c0 = cell % cols;
-    const r0 = (cell - c0) / cols;
-    const power = powerTable(kind);
-    for (let r = 0, i = 0; r < rows; r++) {
-      const dy = (r - r0) * (r - r0);
-      for (let c = 0; c < cols; c++, i++) {
-        const s = v[i]!;
-        if (s >= 20) out[i] = out[i]! + (weight * power[Math.sqrt(dy + (c - c0) * (c - c0)) | 0]! * s) / 255;
-      }
-    }
+    addFire(this.t, out, cell, kind, weight);
   }
 
   /** Expected danger in a cell, with the cover there taken into account. */
@@ -410,17 +410,6 @@ export class Beliefs {
     const sure = this.tracks.filter((x) => x.sure > 0.3 && !x.beaten);
     return sure.length > 0 ? centre(sure.map((x) => x.at)) : null;
   }
-}
-
-/** Firepower by distance in cells, so that whole maps can be summed quickly. */
-const tables = new Map<string, Float32Array>();
-function powerTable(kind: Contact['guess']): Float32Array {
-  let t = tables.get(kind);
-  if (!t) {
-    t = Float32Array.from({ length: 400 }, (_, k) => firepower(kind, k * CELL));
-    tables.set(kind, t);
-  }
-  return t;
 }
 
 const guessOf = (k: ReturnType<typeof kindOf>): Contact['guess'] =>

@@ -64,7 +64,7 @@ export class Planner {
   }
   private rank(m: Mind): Course[] {
     for (const c of this.found) {
-      c.score = -c.risk / (9 * m.style.risk) - c.time / 420 - c.enemies * 0.35 + m.rng.range(-1, 1) * m.style.whim * 1.2;
+      c.score = -c.risk / (9 * m.style.risk) - c.time / 420 - c.enemies * 0.35 + m.rng.range(-1, 1) * m.style.whim * 4;
       const mid = m.t.centre(c.way[c.way.length >> 1]!);
       const line = headingTo(this.middle, this.goal.at);
       const off = (mid.x - this.middle.x) * Math.cos(line) - (mid.y - this.middle.y) * Math.sin(line);
