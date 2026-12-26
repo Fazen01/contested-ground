@@ -97,15 +97,26 @@ export interface CampaignModule {
   campaigns: Record<string, CampaignDef>;
   start(def: string, player: Side, seed: number): CampaignState;
   allowed(state: CampaignState, side: Side): CampaignOrder[];
-  /** Resolves one phase and returns the battles to fight. */
+  /** Why this order cannot be given now, in plain words. null = it can. */
+  explain?(state: CampaignState, order: CampaignOrder): string | null;
+  /** What the computer would order for this side. `advance` already does it for the side that is not the player. */
+  plan?(state: CampaignState, side: Side): CampaignOrder[];
+  /** A quick result without playing, for battles the player leaves to his officers and for tests. */
+  settle?(state: CampaignState, battle: PendingBattle): BattleResult;
+  /** How supply reaches a group: the regions on the way from the base, or null if it is cut off. */
+  supplyLine?(state: CampaignState, group: string): string[] | null;
+  /** Resolves one phase and returns the battles to fight. Without battles the clock moves on at once. */
   advance(state: CampaignState, orders: CampaignOrder[]): { state: CampaignState; battles: PendingBattle[] };
-  /** Puts a finished battle back into the campaign. */
+  /** Puts a finished battle back into the campaign. After the last one the phase ends: supply, rest, digging in, weather. */
   finish(state: CampaignState, battle: PendingBattle, result: BattleResult): CampaignState;
 }
 export interface PendingBattle {
   region: string;
   groups: Record<Side, string[]>;
   setup: BattleSetup;
+  /** Every team that could be sent, and the points they may cost together. setup.forces holds a sensible first choice. */
+  pool?: Record<Side, TeamRecord[]>;
+  points?: Record<Side, number>;
 }
 
 /** src/audio */

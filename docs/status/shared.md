@@ -5,6 +5,8 @@ Changes to `src/shared/`, newest first. One line each: date, tag of the area, wh
 - 2026-12-26 [maps] `DeployZone.use` (optional) and `startZones(map, role)`: some maps have two start areas for one side (men cut off, men across
   the river). The first zone is always one, others only with `use: 'start'`. All other zones are for reserves.
 - 2026-12-26 [screens] Optional `Battle.route(team, order, path)`: the way a team would really take, for the preview line while the player points. Without it the screen draws straight lines.
+- 2026-12-26 [enemy] For the campaign, all optional: `Region.base`, `Battlegroup.target` and `story`, `CampaignState.pending`, `assigned`, `hospital`, `coming`,
+  `fallen`, `outcome`, `ForceSetup.scouted`, `PendingBattle.pool` and `points`, and `explain`, `plan`, `settle`, `supplyLine` in `CampaignModule`.
 - 2026-12-26 [maps] `BattleMap.before` (optional `MapScars`): shell holes, wrecks and broken hedges from before the first battle. Use it when
   `BattleSetup.scars` is missing: `setup.scars ?? setup.map.before`.
 - 2026-12-26 [enemy] Added optional `ForceSetup.placement` and `Placement` (start positions, from the placement screen or the AI), `ForceSetup.digIn` (from the campaign), `TeamView.kind`, and `AiModule.deploy` (the computer places its teams before the battle).
