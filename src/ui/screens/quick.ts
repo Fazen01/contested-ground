@@ -75,7 +75,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
 
 /** Where both sides start, hatched with pencil. */
 export function paintZones(ctx: CanvasRenderingContext2D, v: SheetView, map: BattleMap, c: { attack: boolean }): void {
-  for (const z of map.zones) {
+  for (const z of map.zones.filter((q, i) => map.zones.findIndex((o) => o.role === q.role) === i)) {
     const own = (z.role === 'attacker') === c.attack;
     ctx.save();
     ctx.beginPath();

@@ -111,7 +111,7 @@ class BattleScreen {
     for (const t of forces[run.player].teams) for (const s of t.soldiers) this.names.set(s.id, { rank: s.rank });
     const start = map.views.find((v) => v.name === (o.view ?? 'normal')) ?? map.views[0];
     this.camera = { centre: start ? { ...start.at } : { x: map.width / 2, y: map.height / 2 }, width: start?.width ?? 160, tilt: 15 };
-    this.sheet = new SheetView(map, { scars: run.plan.setup.scars, names: false });
+    this.sheet = new SheetView(map, { scars: run.plan.setup.scars ?? map.before, names: false });
     this.parts = this.build();
     for (let i = 0; i < (o.ticks ?? 0); i++) run.step();
     if (o.resume && run.battle.tick > 0) { this.fight(0); this.met = true; } else if (o.ticks !== undefined || o.auto) this.fight(o.still ? 0 : 1);
@@ -171,7 +171,7 @@ class BattleScreen {
       this.camera.centre = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
       this.camera.width = clamp((Math.max(...xs) - Math.min(...xs)) * 1.5, 120, plan.setup.map.width * 1.3);
     }
-    this.scene.overlay.zones = plan.setup.map.zones.map((z) => ({ outline: z.outline, tone: (z.role === 'attacker') === (plan.setup.attacker === player) ? 'own' : 'enemy' }));
+    this.scene.overlay.zones = zone.map((z) => ({ outline: z.outline, tone: 'own' }));
     const attack = plan.setup.attacker === player;
     this.parts.side.replaceChildren(h('section.brief.paper', null,
       h('p.when', null, clock(plan.setup.startHour), ', ', WEATHER[plan.setup.weather].name.toLowerCase()),
@@ -193,7 +193,8 @@ class BattleScreen {
   private zone() {
     const { setup } = this.run.plan;
     const role = setup.attacker === this.run.player ? 'attacker' : 'defender';
-    return setup.map.zones.filter((z) => z.role === role);
+    // The first zone of a role is the main one, the others are for reserves that arrive later.
+    return setup.map.zones.filter((z) => z.role === role).slice(0, 1);
   }
 
   // ---------------------------------------------------------------- time
@@ -415,7 +416,7 @@ class BattleScreen {
     const teams = this.teams();
     const signal = this.signal ? { signal: this.signal } : {};
     if (kind === 'fire' || kind === 'smoke') {
-      return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, path: [contact?.at ?? at], ...(contact?.team && kind === 'fire' ? { targetTeam: contact.team.id } : {}), ...signal, queue }));
+      return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, path: [contact?.at ?? at], ...(contact && kind === 'fire' ? { targetTeam: contact.id } : {}), ...signal, queue }));
     }
     if (kind === 'hold' || kind === 'ambush') {
       return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, facing: headingTo(t.at, at), ...(kind === 'ambush' ? { openFireAt: Math.round(Math.max(10, dist(t.at, at))) } : {}), ...signal, queue }));
