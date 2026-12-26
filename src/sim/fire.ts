@@ -20,7 +20,7 @@ export function spreadOf(b: State, m: Man, w: WeaponDef): number {
   const hurry = m.aimed < 8 ? 1.5 : m.aimed < 18 ? 1.15 : 1;
   const mounted = !m.ready && w.setupSeconds > 3 ? 2 : 1;
   return spreadMils[w.kind] * COMBAT * Math.max(0.6, skill) * rest * mood * hurry * mounted * (1 + 2.8 * m.pinned) * (1 + 0.6 * m.tired) * (m.hurt ? 1.35 : 1) *
-    (b.light < 0.4 ? 1.5 : 1);
+    (b.lightAt(m.x, m.y) < 0.4 ? 1.5 : 1);
 }
 
 /** Rough chance that one aimed bullet hits this man. Used to choose targets and to decide if firing is worth it. */
@@ -230,6 +230,13 @@ export function burst(b: State, s: Shell): void {
     if (s.fragments <= 0) return;
   }
   const house = w.houseAt(x, y);
+  if (s.opens) {
+    const gap = w.breach({ x, y }, 3, s.opens);
+    if (gap) {
+      b.tell({ type: 'lineBroken', at: { x, y }, line: gap.line.id, from: gap.from, to: gap.to });
+      b.groundChanged();
+    }
+  }
   // A shell on a roof goes off up there. Men on the ground floor are fairly safe from it.
   const roof = house >= 0 && s.size !== 'grenade' && s.size !== 'charge';
   const h = house >= 0 ? w.houses[house]! : null;
@@ -284,14 +291,15 @@ export function burst(b: State, s: Shell): void {
 export function hurtHouse(b: State, index: number, amount: number): void {
   const h = b.world.houses[index]!;
   const before = h.damage;
+  const version = b.world.version;
   const after = b.world.damageHouse(index, amount * (h.src.walls === 'timber' || h.src.walls === 'clay' ? 1.6 : 1));
   if (after === before) return;
   const mark = b.scars.buildings.find((x) => x.id === h.src.id);
   if (mark) mark.damage = after;
   else b.scars.buildings.push({ id: h.src.id, damage: after });
   b.tell({ type: 'buildingDamaged', at: { x: h.cx, y: h.cy }, building: h.src.id, damage: after });
+  if (b.world.version !== version) b.groundChanged();
   if (before < 0.75 && after >= 0.75) {
-    b.slots.refresh();
     for (const m of b.men) {
       if (m.house !== index || !fit(m) || m.inside) continue;
       if (b.rngFire.chance(0.45)) wound(b, m, null, h.cx, h.cy, false);

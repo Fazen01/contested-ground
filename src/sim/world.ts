@@ -465,9 +465,10 @@ export class World {
   lineOf(id: string): number {
     return this.lineIndex.get(id) ?? -1;
   }
-  /** Opens a hedge, wall or fence around a point. Returns the stretch that was opened, or null if there is nothing to open. */
-  breach(at: Vec2, reach: number, width: number): { line: LineFeature; index: number; from: number; to: number } | null {
-    let best: { line: number; along: number; d: number } | null = null;
+  /** The nearest hedge, wall or fence within reach that is not open there already. */
+  lineNear(at: Vec2, reach: number): { x: number; y: number; line: number; along: number } | null {
+    let best: { x: number; y: number; line: number; along: number } | null = null;
+    let bestD = reach;
     this.map.lines.forEach((l, line) => {
       if (l.kind !== 'bocage' && l.kind !== 'hedge' && l.kind !== 'stoneWall' && l.kind !== 'fence' && l.kind !== 'wire') return;
       let done = 0;
@@ -476,20 +477,31 @@ export class World {
         const b = l.points[k + 1]!;
         const len = Math.hypot(b.x - a.x, b.y - a.y);
         const t = len ? clamp(((at.x - a.x) * (b.x - a.x) + (at.y - a.y) * (b.y - a.y)) / (len * len), 0, 1) : 0;
-        const d = Math.hypot(at.x - a.x - (b.x - a.x) * t, at.y - a.y - (b.y - a.y) * t);
-        if (d <= reach && (!best || d < best.d)) best = { line, along: done + t * len, d };
+        const x = a.x + (b.x - a.x) * t;
+        const y = a.y + (b.y - a.y) * t;
+        const d = Math.hypot(at.x - x, at.y - y);
+        const along = done + t * len;
         done += len;
+        if (d > bestD || this.gapAt(line, along)) continue;
+        best = { x, y, line, along };
+        bestD = d;
       }
     });
-    const found = best as { line: number; along: number; d: number } | null;
+    return best;
+  }
+  private gapAt(line: number, along: number): boolean {
+    const l = this.map.lines[line]!;
+    return l.gaps.some((g) => along >= g.from && along <= g.to) || this.newGaps.some((g) => g.line === line && along >= g.from && along <= g.to);
+  }
+  /** Opens a hedge, wall or fence around a point. Returns the stretch that was opened, or null if there is nothing to open. */
+  breach(at: Vec2, reach: number, width: number): { line: LineFeature; from: number; to: number } | null {
+    const found = this.lineNear(at, reach);
     if (!found) return null;
-    const line = this.map.lines[found.line]!;
     const from = Math.max(0, found.along - width / 2);
     const to = found.along + width / 2;
-    if ([...line.gaps, ...this.newGaps.filter((g) => g.line === found.line)].some((g) => g.from <= from + 0.3 && g.to >= to - 0.3)) return null;
     this.newGaps.push({ line: found.line, from, to });
     this.rebuild();
-    return { line, index: found.line, from, to };
+    return { line: this.map.lines[found.line]!, from, to };
   }
 
   damageHouse(index: number, amount: number): number {

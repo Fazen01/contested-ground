@@ -10,7 +10,7 @@ import { forget, hearEngines, lookAround, updateDanger, visibleNow } from './see
 import { insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
 import { SIDES, State, able, enemyOf, fit } from './state.ts';
-import { callSupport, runSupport } from './support.ts';
+import { callSupport, runCharges, runSupport } from './support.ts';
 import { dropDig, giveSignal, giveTeamOrder, guide, runTeam, share, stopHere } from './teams.ts';
 import { runVehicles } from './vehicles.ts';
 
@@ -55,6 +55,7 @@ export class RealBattle implements Battle {
     if (n % 5 === 0) drift(b);
     updateDanger(b, n % 2 ? 'allied' : 'axis');
     runSupport(b);
+    if (b.charges.length) runCharges(b);
     if (n % 10 === 9) {
       for (const m of b.men) if (m.health === 'down' && m.bleedOut > 0 && m.bleedOut < n) m.health = 'dead';
       checkEnd(b);
@@ -113,6 +114,7 @@ export class RealBattle implements Battle {
       scars: b.scars,
       smoke: smokeView(b),
       wind: b.wind,
+      flares: b.flares.map((f) => ({ at: { x: f.x, y: f.y }, radius: f.radius, secondsLeft: (f.until - b.tick) / 10 })),
     };
     this.cache[side] = view;
     return view;

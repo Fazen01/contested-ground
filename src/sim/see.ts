@@ -42,7 +42,7 @@ function scanFromVehicle(b: State, v: State['vehicles'][number]): void {
 function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, attention: number, steady: number): void {
   const w = b.world;
   const other = enemyOf(side);
-  const far = b.sightRange;
+  const far = b.flares.length ? Math.max(b.sightRange, 450) : b.sightRange;
   for (const t of b.teams) {
     if (t.side !== other || t.gone) continue;
     const d = Math.hypot(t.centre.x - x, t.centre.y - y);
@@ -57,7 +57,7 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     const dx = e.x - x;
     const dy = e.y - y;
     const dist = Math.max(3, Math.hypot(dx, dy));
-    if (dist > far) continue;
+    if (dist > far || (dist > b.sightRange && b.lightAt(e.x, e.y) < 0.3)) continue;
     const top = topOf(b, e);
     const clear = w.clear(x, y, eye, e.x, e.y, e.z + top - Math.min(0.12, top * 0.3), house, e.house);
     if (clear < 0.02) continue;
@@ -68,7 +68,7 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     // Dark corners: inside a room, under a hedge.
     const shade = e.house >= 0 ? 0.35 : e.inSlot && e.slot!.kind === 'bank' ? 0.5 : 1;
     const known = e.known >= SEEN ? 4 : 1;
-    const gain = 2.4 * bodyArea(e) * (100 / dist) ** 2 * clear * looking * move * shade * attention * (0.25 + 0.75 * b.light) * known * alive.length * (1 + 0.3 * steady);
+    const gain = 2.4 * bodyArea(e) * (100 / dist) ** 2 * clear * looking * move * shade * attention * (0.25 + 0.75 * b.lightAt(e.x, e.y)) * known * alive.length * (1 + 0.3 * steady);
     if (gain < 0.004) continue;
     const before = e.known;
     e.known = Math.min(3, e.known + Math.min(1.2, gain) * b.rngSee.range(0.5, 1.5));
@@ -91,7 +91,7 @@ function lookAtVehicle(b: State, side: Side, t: Team, x: number, y: number, eye:
   if (dist > b.sightRange) return;
   const clear = b.world.clear(x, y, eye, v.x, v.y, v.z + v.def.size.height * 0.8, house, -1);
   if (clear < 0.03) return;
-  const gain = 9 * (100 / dist) ** 2 * clear * attention * (Math.abs(v.speed) > 0.3 ? 2.5 : 0.7) * (0.25 + 0.75 * b.light) * (b.tick - t.lastFired < 15 ? 4 : 1);
+  const gain = 9 * (100 / dist) ** 2 * clear * attention * (Math.abs(v.speed) > 0.3 ? 2.5 : 0.7) * (0.25 + 0.75 * b.lightAt(v.x, v.y)) * (b.tick - t.lastFired < 15 ? 4 : 1);
   if (gain < 0.01) return;
   v.known = Math.min(3, v.known + Math.min(1.5, gain));
   if (v.known >= SEEN) v.knownAt = b.tick;

@@ -214,6 +214,17 @@ export interface Shell {
   side: Side;
   weapon: string;
   pen: number;
+  /** Opens a gap this wide in a hedge or wall. */
+  opens?: number;
+}
+
+export interface Charge {
+  man: Man;
+  x: number;
+  y: number;
+  weapon: WeaponDef;
+  state: 'carried' | 'laid';
+  until: number;
 }
 
 export interface LoggedEvent {
@@ -246,6 +257,8 @@ export class State {
   dangerCols: number;
   dangerRows: number;
   shells: Shell[] = [];
+  charges: Charge[] = [];
+  flares: { x: number; y: number; radius: number; until: number }[] = [];
   log: LoggedEvent[] = [];
   nextContact: Record<Side, number> = { allied: 1, axis: 1 };
   scars: MapScars;
@@ -294,6 +307,29 @@ export class State {
   /** Remember an event. Without a side it can be noticed by both. */
   tell(e: BattleEventInput, only?: Side): void {
     this.log.push({ e: { ...e, tick: this.tick } as BattleEvent, allied: !only || only === 'allied', axis: !only || only === 'axis' });
+  }
+
+  /** After walls or hedges changed: the men keep their places if these still exist. */
+  groundChanged(): void {
+    this.slots.refresh();
+    const mine = new Map<string, Slot>();
+    for (const s of this.slots.all) if (s.owner) mine.set(s.owner, s);
+    for (const m of this.men) {
+      if (!m.slot) continue;
+      const s = mine.get(m.rec.id) ?? null;
+      m.slot = s;
+      if (!s) m.inSlot = false;
+    }
+  }
+
+  /** Daylight, or the light of a flare. */
+  lightAt(x: number, y: number): number {
+    let l = this.light;
+    for (const f of this.flares) {
+      const d = Math.hypot(f.x - x, f.y - y);
+      if (d < f.radius) l = Math.max(l, 0.75 * (1 - (d / f.radius) ** 2));
+    }
+    return l;
   }
 
   shout(t: Team, text: string, importance: 1 | 2 | 3, everySeconds = 25): void {

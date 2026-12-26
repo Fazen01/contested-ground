@@ -1,0 +1,33 @@
+import type { BattleMap, BattleSetup, ForceSetup, Side, SupportAsset, Vec2 } from '../../src/shared/index.ts';
+import { createRng } from '../../src/shared/index.ts';
+import { RealBattle } from '../../src/sim/battle.ts';
+import { sim } from '../../src/sim/index.ts';
+import type { State, Team } from '../../src/sim/state.ts';
+import { box } from './ground.ts';
+
+export type Who = [template: string, at: Vec2, facing?: number];
+
+/** A small fight with teams exactly where the test wants them. Allied teams are us1, us2..., German teams de1, de2... */
+export function duel(map: BattleMap, seed: number, us: Who[], de: Who[], more: Partial<BattleSetup> & { support?: SupportAsset[]; digIn?: number } = {}): { battle: RealBattle; b: State; team: (id: string) => Team } {
+  const all = box(0, 0, map.width, map.height);
+  map.zones = [{ role: 'attacker', name: 'all', outline: all }, { role: 'defender', name: 'all', outline: all }];
+  const rng = createRng(seed);
+  const { support, digIn, ...rest } = more;
+  const force = (list: Who[], p: string): ForceSetup => ({
+    teams: list.map((x, i) => sim.raiseTeam(x[0], `${p}${i + 1}`, rng.fork(`${p}${i}`))), reserves: [], support: p === 'us' ? support ?? [] : [], morale: 0.8,
+    placement: Object.fromEntries(list.map((x, i) => [`${p}${i + 1}`, { at: x[1], facing: x[2] ?? (p === 'us' ? 0 : Math.PI) }])), ...(p === 'de' && digIn ? { digIn } : {}),
+  });
+  const battle = new RealBattle({ seed, map, startHour: 9, weather: 'clear', minutes: 60, attacker: 'allied', forces: { allied: force(us, 'us'), axis: force(de, 'de') }, ...rest });
+  const b = battle.state;
+  return { battle, b, team: (id) => b.teams.find((t) => t.id === id)! };
+}
+
+export const lost = (b: State, side: Side): number => b.men.filter((m) => m.side === side && (m.health === 'dead' || m.health === 'down')).length;
+
+export function run(battle: RealBattle, seconds: number, each?: (tick: number) => void): void {
+  for (let i = 0; i < seconds * 10 && !battle.result(); i++) {
+    battle.step();
+    each?.(battle.tick);
+  }
+}
+export const mean = (n: number[]): number => n.reduce((a, x) => a + x, 0) / Math.max(1, n.length);

@@ -1,15 +1,356 @@
-import type { Order, OrderReply, Side, Vec2 } from '../shared/index.ts';
-import type { ActiveOrder, State, Team } from './state.ts';
+import type { Order, OrderReply, Side, SupportAsset, Vec2 } from '../shared/index.ts';
+import { clamp, dist } from '../shared/index.ts';
+import { shells as KINDS, weapons } from './data/weapons.ts';
+import { gauss } from './fire.ts';
+import { leaveSlot, send, takeCover } from './men.ts';
+import { hearShot } from './see.ts';
+import type { ActiveOrder, Man, State, Team } from './state.ts';
+import { able, eyeOf, leaderOf } from './state.ts';
+
 export type SupportOrder = Extract<Order, { type: 'support' }>;
 
-export function mortarOrder(_b: State, _t: Team, _o: ActiveOrder): OrderReply {
-  return { ok: false, reason: 'Not possible yet' };
+/** Shells that come from high up: mortars on the map, batteries behind it. Somebody must see where they fall. */
+
+export interface Mission {
+  side: Side;
+  /** Mortar team on the map, or null for a battery behind the lines. */
+  team: Team | null;
+  asset: State['support'][Side][number] | null;
+  spotter: Team | null;
+  at: Vec2;
+  radius: number;
+  smoke: boolean;
+  /** Where the shells go now, compared with where they should. */
+  ex: number;
+  ey: number;
+  phase: 'waiting' | 'ranging' | 'effect';
+  next: number;
+  left: number;
+  ranged: number;
+  contact?: string | undefined;
 }
-export function blowGap(_b: State, _t: Team, _goal: Vec2): boolean {
+
+const missions = new WeakMap<State, Mission[]>();
+export const missionsOf = (b: State): Mission[] => {
+  let m = missions.get(b);
+  if (!m) missions.set(b, (m = []));
+  return m;
+};
+/** Where each mortar has shot before. It hits there at once the next time. */
+const measured = new WeakMap<Team, Vec2[]>();
+
+const no = (reason: string): OrderReply => ({ ok: false, reason });
+
+/** Can somebody in this team see that place, or the air just above it where the smoke of a shell rises? */
+export function overlooks(b: State, t: Team, at: Vec2): boolean {
+  const g = b.world.ground(at.x, at.y);
+  for (const m of t.men) {
+    if (!able(m) || m.pinned > 0.75) continue;
+    const eye = m.z + Math.max(eyeOf(b, m), m.inSlot ? 0 : 1.2);
+    for (const h of [1.2, 2.5]) if (b.world.clear(m.x, m.y, eye, at.x, at.y, g + h, m.house, b.world.houseAt(at.x, at.y)) > 0.05) return true;
+  }
   return false;
 }
 
-export function callSupport(_b: State, _side: Side, _o: SupportOrder): OrderReply {
-  return { ok: false, reason: 'Not possible yet' };
+function findSpotter(b: State, side: Side, at: Vec2, not: Team | null): Team | null {
+  let best: Team | null = null;
+  let top = -Infinity;
+  for (const t of b.teams) {
+    if (t.side !== side || t.gone || t === not || t.broken) continue;
+    const command = t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq';
+    // Runners and wires: a team without a commander close by cannot pass on what it sees.
+    if (!command && !t.inCommand) continue;
+    const v = (command ? 1 : 0) - dist(t.centre, at) / 400;
+    if (v > top && overlooks(b, t, at)) {
+      top = v;
+      best = t;
+    }
+  }
+  return best;
 }
-export function runSupport(_b: State): void {}
+
+// ---------------------------------------------------------------- mortars on the map
+
+export function mortarOrder(b: State, t: Team, o: ActiveOrder): OrderReply {
+  const at = o.target!;
+  const tube = t.men.find((m) => able(m) && m.weapon.kind === 'mortar');
+  if (!tube) return no('Nobody can work the mortar any more');
+  const w = tube.weapon;
+  const d = dist(tube, at);
+  if (d < w.range.min) return no(`Too close. The mortar cannot hit anything nearer than ${w.range.min} metres`);
+  if (d > w.range.max) return no('Out of range');
+  if ((t.ammo[w.id] ?? 0) + tube.mag <= 0) return no('No shells left');
+  if (tube.house >= 0) return no('The mortar cannot fire from inside a house');
+  const warnings: string[] = [];
+  const spotter = overlooks(b, t, at) ? t : findSpotter(b, t.side, at, t);
+  if (!spotter) warnings.push('Nobody can see where the shells land. They will fall blind');
+  const near = b.men.some((m) => m.side === t.side && able(m) && dist(m, at) < 35);
+  if (near && o.kind === 'fire') warnings.push('Own men are very close to the target');
+  const list = missionsOf(b);
+  for (let i = list.length - 1; i >= 0; i--) if (list[i]!.team === t) list.splice(i, 1);
+  const known = (measured.get(t) ?? []).some((p) => dist(p, at) < 45);
+  // Defenders have measured their own fields in advance.
+  const prepared = b.setup.attacker !== t.side;
+  const error = known ? 7 : prepared ? 14 : clamp(d * 0.12, 24, 50);
+  const angle = b.rngFire.range(0, Math.PI * 2);
+  t.order = o;
+  t.queue = [];
+  t.phase = 'rest';
+  t.phaseSince = b.tick;
+  list.push({
+    side: t.side, team: t, asset: null, spotter, at, radius: o.kind === 'smoke' ? 14 : 7, smoke: o.kind === 'smoke', ex: Math.sin(angle) * error, ey: Math.cos(angle) * error,
+    phase: 'ranging', next: b.tick + (t.inCommand ? 40 : 90), left: o.kind === 'smoke' ? 5 : 10, ranged: known ? 2 : 0, contact: o.contact,
+  });
+  return { ok: true, warnings };
+}
+
+function runMortar(b: State, m: Mission): boolean {
+  const t = m.team!;
+  if (t.gone || !t.order || (t.order.kind !== 'fire' && t.order.kind !== 'smoke')) return false;
+  const tube = t.men.find((x) => able(x) && x.weapon.kind === 'mortar');
+  if (!tube) return t.men.some((x) => able(x));
+  if (tube.way.length || tube.busy > 0 || !tube.ready || tube.pinned > 0.6 || b.tick < m.next) return true;
+  const w = tube.weapon;
+  if ((t.ammo[w.id] ?? 0) + tube.mag <= 0) {
+    b.shout(t, 'No shells left', 3, 120);
+    t.order = null;
+    return false;
+  }
+  const d = dist(tube, m.at);
+  const sees = m.spotter && !m.spotter.gone && overlooks(b, m.spotter, m.at);
+  if (!sees && (b.tick & 31) === 0) m.spotter = findSpotter(b, t.side, m.at, null);
+  if (m.contact && m.phase === 'effect') {
+    const k = b.known[t.side].find((x) => x.id === m.contact);
+    if (k && k.unc < 20 && dist(k, m.at) < 60) m.at = { x: k.x, y: k.y };
+  }
+  if (m.phase === 'ranging' && m.ranged >= 2) {
+    m.phase = 'effect';
+    b.shout(t, m.smoke ? 'Smoke on the way' : 'On target. Firing for effect', 1, 20);
+    const list = measured.get(t) ?? [];
+    list.push({ ...m.at });
+    measured.set(t, list);
+  }
+  const scatter = Math.max(4, d * 0.018);
+  const spread = m.phase === 'effect' ? m.radius : 0;
+  const g = () => gauss(b.rngFire.next(), b.rngFire.next());
+  const flight = Math.round(110 + d * 0.12);
+  b.shells.push({
+    tick: b.tick + flight, x: m.at.x + m.ex + g() * scatter + g() * spread * 0.7, y: m.at.y + m.ey + g() * scatter + g() * spread * 0.7, up: 0, radius: m.smoke ? 8 : w.blast!.radius,
+    fragments: m.smoke ? 8 : w.blast!.fragments, size: 'mortar', smoke: m.smoke ? 1 : 0, by: tube, side: t.side, weapon: w.id, pen: 0,
+  });
+  if (tube.mag > 0) tube.mag--;
+  else t.ammo[w.id]!--;
+  tube.shots++;
+  tube.lastShot = b.tick;
+  t.lastFired = b.tick;
+  b.lastShotTick = b.tick;
+  const u = { x: (m.at.x - tube.x) / d, y: (m.at.y - tube.y) / d };
+  tube.heading = Math.atan2(u.x, u.y);
+  tube.act = 'fire';
+  b.tell({ type: 'shot', at: { x: tube.x, y: tube.y }, weapon: w.id, from: { x: tube.x, y: tube.y }, to: { x: tube.x + u.x * 8, y: tube.y + u.y * 8 }, fromLift: 1, toLift: 30, hit: false, shooter: tube.rec.id });
+  hearShot(b, tube, t, tube.x, tube.y, tube.z + 1, 'mortar', -1);
+  if (m.phase === 'ranging') {
+    // Wait for the splash, then correct.
+    m.next = b.tick + flight + 45;
+    m.ranged++;
+    if (sees) {
+      m.ex *= 0.42;
+      m.ey *= 0.42;
+    }
+    return true;
+  }
+  if (sees) {
+    m.ex *= 0.85;
+    m.ey *= 0.85;
+  }
+  m.left--;
+  const helpers = t.men.filter((x) => able(x) && x !== tube && dist(x, tube) < 8).length;
+  m.next = b.tick + Math.round((600 / w.practicalRate) * (helpers >= 2 ? 1 : helpers ? 1.4 : 2.2) * (1 + tube.pinned));
+  if (m.left <= 0) {
+    b.shout(t, m.smoke ? 'Smoke is down' : 'Fire mission done', 1, 5);
+    t.order = null;
+    return false;
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------- batteries and aircraft behind the lines
+
+const PLAN: Record<SupportAsset['kind'], { rounds: number; seconds: number; error: number; ranging: number; name: string }> = {
+  mortarBattery: { rounds: 24, seconds: 38, error: 55, ranging: 2, name: 'Mortar battery' },
+  howitzerBattery: { rounds: 20, seconds: 45, error: 85, ranging: 2, name: 'Artillery' },
+  smokeBarrage: { rounds: 12, seconds: 40, error: 50, ranging: 1, name: 'Smoke' },
+  airStrike: { rounds: 2, seconds: 2, error: 22, ranging: 0, name: 'Fighter-bombers' },
+  flares: { rounds: 3, seconds: 80, error: 20, ranging: 0, name: 'Flares' },
+};
+
+export function callSupport(b: State, side: Side, o: SupportOrder): OrderReply {
+  const a = b.support[side].find((s) => s.asset.id === o.asset);
+  if (!a) return no('We do not have that');
+  if (a.state === 'coming') return no('Already on the way');
+  if (a.missions <= 0) return no('Nothing left there');
+  const spotter = b.teams.find((t) => t.id === o.spotter && t.side === side);
+  if (!spotter || spotter.gone || spotter.broken || !leaderOf(spotter)) return no('No one there can direct the fire');
+  const at = { x: clamp(o.at.x, 0, b.world.W), y: clamp(o.at.y, 0, b.world.H) };
+  const plan = PLAN[a.asset.kind];
+  if (a.asset.kind === 'airStrike' && (b.light < 0.55 || b.setup.weather === 'rain' || b.setup.weather === 'fog' || b.setup.weather === 'snow')) return no('No aircraft in this weather');
+  if (a.asset.kind !== 'flares' && !overlooks(b, spotter, at)) return no('They cannot see that place from where they are. Choose a team with a view of it');
+  const warnings: string[] = [];
+  const safe = a.asset.kind === 'howitzerBattery' ? 110 : a.asset.kind === 'airStrike' ? 130 : a.asset.kind === 'mortarBattery' ? 65 : 0;
+  if (b.men.some((m) => m.side === side && able(m) && dist(m, at) < safe)) warnings.push('Own men are close enough to be hit');
+  const hq = spotter.tpl.kind === 'platoonHq' || spotter.tpl.kind === 'companyHq';
+  if (!hq) warnings.push('Without an officer it takes longer and the first shells fall wider');
+  a.state = 'coming';
+  a.missions--;
+  const angle = b.rngFire.range(0, Math.PI * 2);
+  const error = plan.error * (hq ? 1 : 1.5) * b.rngFire.range(0.6, 1.2);
+  missionsOf(b).push({
+    side, team: null, asset: a, spotter, at, radius: clamp(o.radius || 30, 15, 70), smoke: a.asset.kind === 'smokeBarrage', ex: Math.sin(angle) * error, ey: Math.cos(angle) * error,
+    phase: 'waiting', next: b.tick + Math.round(a.asset.delaySeconds * 10 * (hq ? 1 : 1.5)), left: plan.rounds, ranged: 0,
+  });
+  b.shout(spotter, `${plan.name} called`, 1, 5);
+  return { ok: true, warnings };
+}
+
+function runBattery(b: State, m: Mission): boolean {
+  if (b.tick < m.next) return true;
+  const a = m.asset!;
+  const kind = a.asset.kind;
+  const plan = PLAN[kind];
+  const done = (): false => {
+    a.state = a.missions > 0 ? 'ready' : 'used';
+    return false;
+  };
+  const g = () => gauss(b.rngFire.next(), b.rngFire.next());
+  if (kind === 'flares') {
+    b.flares.push({ x: m.at.x + m.ex + g() * 10, y: m.at.y + m.ey + g() * 10, radius: 110, until: b.tick + 420 });
+    b.tell({ type: 'flare', at: { ...m.at }, seconds: 42 });
+    m.next = b.tick + 300;
+    return --m.left > 0 ? true : done();
+  }
+  if (kind === 'airStrike') {
+    for (let i = 0; i < 2; i++) fall(b, m, m.at.x + m.ex + g() * 9, m.at.y + m.ey + g() * 9, 30 + i * 6, KINDS.bomb, 'heavy');
+    return done();
+  }
+  const shell = kind === 'howitzerBattery' ? KINDS.howitzer : KINDS.mortar;
+  const size = kind === 'howitzerBattery' ? 'heavy' : 'mortar';
+  if (m.phase !== 'effect' && m.ranged < plan.ranging) {
+    m.phase = 'ranging';
+    fall(b, m, m.at.x + m.ex + g() * 6, m.at.y + m.ey + g() * 6, 20, shell, size);
+    m.ranged++;
+    m.next = b.tick + 230;
+    // The spotter must see the shell land to correct it. If he cannot, the error stays.
+    if (m.spotter && !m.spotter.gone && overlooks(b, m.spotter, m.at)) {
+      m.ex *= 0.3;
+      m.ey *= 0.3;
+    } else if (m.spotter) b.shout(m.spotter, 'I cannot see where they land', 3, 40);
+    return true;
+  }
+  if (m.phase !== 'effect') {
+    m.phase = 'effect';
+    if (m.spotter && !m.spotter.gone) b.shout(m.spotter, 'Fire for effect', 2, 5);
+  }
+  fall(b, m, m.at.x + m.ex + g() * m.radius * 0.6, m.at.y + m.ey + g() * m.radius * 0.6, 12, shell, size);
+  m.next = b.tick + Math.max(2, Math.round((plan.seconds * 10) / plan.rounds * b.rngFire.range(0.4, 1.6)));
+  return --m.left > 0 ? true : done();
+}
+
+function fall(b: State, m: Mission, x: number, y: number, after: number, shell: { radius: number; fragments: number }, size: 'mortar' | 'heavy'): void {
+  b.shells.push({ tick: b.tick + after, x, y, up: 0, radius: m.smoke ? 8 : shell.radius, fragments: m.smoke ? 8 : shell.fragments, size, smoke: m.smoke ? 1 : 0, by: null, side: m.side, weapon: '', pen: 0 });
+}
+
+export function runSupport(b: State): void {
+  const list = missionsOf(b);
+  for (let i = list.length - 1; i >= 0; i--) {
+    const m = list[i]!;
+    if (!(m.team ? runMortar(b, m) : runBattery(b, m))) list.splice(i, 1);
+  }
+  if (b.flares.length && b.tick % 10 === 0) b.flares = b.flares.filter((f) => f.until > b.tick);
+}
+
+// ---------------------------------------------------------------- charges
+
+/** An engineer runs forward, lays the charge and runs back. False if there is nothing here to blow up, or nothing to do it with. */
+export function blowGap(b: State, t: Team, goal: Vec2): boolean {
+  const id = ['satchel', 'geballte'].find((x) => (t.ammo[x] ?? 0) > 0);
+  if (!id) return false;
+  const house = nearHouse(b, goal);
+  const line = b.world.lineNear(goal, 6);
+  if (!house && !line) return false;
+  // With the enemy right there it is an assault, not a demolition.
+  if (b.known[t.side].some((k) => dist(k, goal) < 14 && k.level !== 'sound')) return false;
+  let best: Man | null = null;
+  for (const m of t.men) if (able(m) && m.busy === 0 && m.pinned < 0.5 && !m.leads && (!best || dist(m, goal) < dist(best, goal))) best = m;
+  best ??= t.men.find((m) => able(m)) ?? null;
+  if (!best) return false;
+  const man = best;
+  const spot = house ?? line!;
+  const d = dist(man, spot) || 1;
+  const stand = b.nav.free({ x: spot.x + ((man.x - spot.x) / d) * 1.4, y: spot.y + ((man.y - spot.y) / d) * 1.4 }, 4);
+  if (!stand) return false;
+  leaveSlot(man);
+  if (!send(b, man, stand.x, stand.y, 0, 'run')) return false;
+  man.dash = true;
+  t.ammo[id]!--;
+  const w = weapons[id]!;
+  b.charges.push({ man, x: spot.x, y: spot.y, weapon: w, state: 'carried', until: b.tick + 900 });
+  b.shout(t, 'Laying a charge', 2, 10);
+  return true;
+}
+
+function nearHouse(b: State, p: Vec2): Vec2 | null {
+  let best: Vec2 | null = null;
+  let bestD = 4;
+  for (const h of b.world.houses) {
+    if (h.damage > 0.7) continue;
+    const o = h.src.outline;
+    o.forEach((a, i) => {
+      const q = o[(i + 1) % o.length]!;
+      const l2 = (q.x - a.x) ** 2 + (q.y - a.y) ** 2 || 1;
+      const s = clamp(((p.x - a.x) * (q.x - a.x) + (p.y - a.y) * (q.y - a.y)) / l2, 0.1, 0.9);
+      const e = { x: a.x + (q.x - a.x) * s, y: a.y + (q.y - a.y) * s };
+      const d = dist(e, p);
+      if (d < bestD) {
+        bestD = d;
+        best = e;
+      }
+    });
+  }
+  return best;
+}
+
+export function runCharges(b: State): void {
+  for (let i = b.charges.length - 1; i >= 0; i--) {
+    const c = b.charges[i]!;
+    const m = c.man;
+    if (c.state === 'carried') {
+      if (!able(m) || b.tick > c.until) {
+        // He fell on the way. The charge lies beside him, and the team has one less.
+        b.charges.splice(i, 1);
+        continue;
+      }
+      if (m.way.length || m.busy > 0) continue;
+      if (dist(m, c) > 4) {
+        if (!send(b, m, c.x, c.y, 0, 'run')) b.charges.splice(i, 1);
+        continue;
+      }
+      m.act = 'setup';
+      m.busy = 35;
+      c.state = 'laid';
+      c.until = b.tick + 35 + 70;
+      m.then = () => {
+        const t = m.team;
+        const away = Math.atan2(m.x - c.x, m.y - c.y);
+        const back = b.nav.free({ x: clamp(m.x + Math.sin(away) * 17, 1, b.world.W - 1), y: clamp(m.y + Math.cos(away) * 17, 1, b.world.H - 1) }, 4);
+        if (back) send(b, m, back.x, back.y, 0, 'run');
+        else takeCover(b, m, 15, null, 0);
+        m.dash = true;
+        t.phaseSince = b.tick;
+      };
+      continue;
+    }
+    if (b.tick < c.until) continue;
+    b.charges.splice(i, 1);
+    b.shells.push({ tick: b.tick, x: c.x, y: c.y, up: 0.3, radius: c.weapon.blast!.radius, fragments: c.weapon.blast!.fragments, size: 'charge', smoke: 0.4, by: m, side: m.side, weapon: c.weapon.id, pen: 60, opens: 4.5 });
+  }
+}
