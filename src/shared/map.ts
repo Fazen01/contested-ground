@@ -41,6 +41,10 @@ export interface LineFeature {
   points: Vec2[];
   /** Metres. For bocage: total width of the bank with its bushes. */
   width: number;
+  /**
+   * Metres above the ground. Bocage: top of the bushes, the earth bank inside is about 40% of it, at most 1.5 m.
+   * For ditch, sunkenLane, stream and trench: depth BELOW the surrounding ground. The ground grid does not contain it.
+   */
   height: number;
   /** Openings, as distance along the line. */
   gaps: { from: number; to: number; kind: 'gate' | 'hole' | 'ford' }[];
@@ -55,9 +59,12 @@ export interface Building {
   storeyHeight: number;
   walls: 'stone' | 'brick' | 'timber' | 'concrete' | 'clay';
   roof: 'slate' | 'tile' | 'thatch' | 'tin' | 'none';
-  /** Which outline edge, how far along it (metres), and on which storey (0 = ground). */
+  /**
+   * Which outline edge (edge 0 goes from corner 0 to corner 1), how far along it to the MIDDLE of the opening (metres),
+   * and on which storey (0 = ground). Doors start at the floor and are 2.1 m high. Windows go from 0.9 to 2.1 m.
+   */
   openings: { edge: number; at: number; width: number; storey: number; kind: 'door' | 'window' | 'breach' }[];
-  /** Inner walls on the ground plan. */
+  /** Inner walls on the ground plan, the same on every storey. doorAt: metres from a to the middle of a 1 m door. */
   innerWalls: { a: Vec2; b: Vec2; doorAt?: number }[];
   /** 0 = whole, 1 = heap of rubble. */
   damage: number;

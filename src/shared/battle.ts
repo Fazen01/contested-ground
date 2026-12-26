@@ -68,6 +68,8 @@ export interface TeamOrder {
 }
 export type Order =
   | TeamOrder
+  /** Placement. Only before the first step, and only inside an own zone. */
+  | { type: 'place'; team: string; at: Vec2; facing?: number }
   | { type: 'signal'; signal: 1 | 2 | 3 }
   | { type: 'support'; asset: string; at: Vec2; spotter: string; radius: number }
   | { type: 'withdraw' }
@@ -120,8 +122,13 @@ export interface TeamView {
   path: Vec2[];
   /** What they do right now and why, in plain words. Shown to the player. */
   status: { text: string; tone: 'calm' | 'busy' | 'trouble' | 'lost' };
+  /** 0 to 1 of what they started with. */
   ammo: number;
   inCommand: boolean;
+  /** Set while the team waits for this signal. */
+  waitsFor?: 1 | 2 | 3;
+  /** 0 = nothing, 0.3 = scrape, 0.6 = foxholes, 1 = trench with cover overhead. */
+  dugIn?: number;
 }
 
 export interface VehicleView {
@@ -164,6 +171,10 @@ export interface SideView {
   truceOffered: boolean;
   scars: MapScars;
   smoke: { at: Vec2; radius: number; density: number }[];
+  /** Metres per second that smoke drifts. */
+  wind?: Vec2;
+  /** Burning flares over the field right now. */
+  flares?: { at: Vec2; radius: number; secondsLeft: number }[];
 }
 
 // ---------------------------------------------------------------- events and result
