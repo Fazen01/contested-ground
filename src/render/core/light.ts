@@ -53,7 +53,7 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   const golden = 1 - smooth(4, 30, deg);
   // The picture we want is low sun. The clock still turns the shadows, but noon is pulled down and dawn is lifted a little,
   // otherwise every hedge would cover its whole field in shadow.
-  const elev = ((day > 0.02 ? 19 + Math.max(0, deg) * 0.42 : 38) * Math.PI) / 180;
+  const elev = ((day > 0.02 ? 23 + Math.max(0, deg) * 0.38 : 38) * Math.PI) / 180;
   const azim = day > 0.02 ? real.azimuth : (215 * Math.PI) / 180;
   env.uSunDir.value.set(Math.sin(azim) * Math.cos(elev), Math.sin(elev), -Math.cos(azim) * Math.cos(elev));
 

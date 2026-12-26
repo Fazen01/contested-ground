@@ -4,11 +4,15 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Done
 
-- Simple version in place so the game runs
+- Renderer core (`src/render/core`): sun by date and hour, one light and film tone for every material, two shadow pictures (still things
+  kept, moving things every frame).
+- Ground (`src/render/ground`): every surface painted by shaders into kept pictures (whole map, and a finer window that follows the camera).
+  Heights give furrows, ruts, craters and standing corn their own small shadows. `addMarks()` paints craters, burns, paths and tracks.
+- Trees, orchards and hedges (`src/render/plants`): leaf cards, three levels of detail, wind, leaves draw back above men.
 
 ## Weak right now
 
-- Everything. It looks like coloured blocks
+- Men and buildings are still simple shapes (`src/render/stopgap.ts`)
 
 ## Next, in this order
 

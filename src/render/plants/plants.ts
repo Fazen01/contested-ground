@@ -1,0 +1,312 @@
+import * as THREE from 'three';
+import type { BattleMap, Vec2 } from '../../shared/index.ts';
+import { SURFACES, clamp, createRng } from '../../shared/index.ts';
+import { groundHeight, walk } from '../core/height.ts';
+import type { Env } from '../core/light.ts';
+import { litMaterial } from '../core/light.ts';
+import { noise01 } from '../core/noise.ts';
+import type { Shadows } from '../core/shadows.ts';
+import { depthMaterial } from '../core/shadows.ts';
+import { solidParts } from '../ground/bake.ts';
+import type { Plant } from './crowns.ts';
+import { LOOKS, buildCrown } from './crowns.ts';
+
+/** Where the ground is: x, height, y. Crown: radius, half height, middle above ground. */
+interface Placed { x: number; h: number; y: number; turn: number; rx: number; ry: number; rz: number; up: number; tone: number; warm: number }
+
+const PLACE_GLSL = /* glsl */ `
+in vec3 off;
+in vec4 data;
+in vec4 aAt;    // x, height, z, turn
+in vec4 aBall;  // radius along x, half height, radius along z, middle above ground
+in vec2 aTone;
+uniform sampler2D uOpen;
+uniform vec4 uOpenBox;
+uniform float uCard;
+vec3 place(out vec3 n, out float ao, float open) {
+  float c = cos(aAt.w), s = sin(aAt.w);
+  mat3 r = mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
+  vec3 p;
+  float size = uCard * (0.42 + 0.145 * max(aBall.x, aBall.z)) * (1.0 - open * 0.94);
+  if (data.w < 0.5) p = position * aBall.xyz * (1.0 + open * 0.12) + vec3(0.0, aBall.w, 0.0) + off * size;
+  else if (data.w < 1.5) p = vec3(position.x * aBall.x, position.y * aBall.w, position.z * aBall.z) + off * aBall.x;
+  else p = (position + off) * aBall.xyz + vec3(0.0, aBall.w, 0.0);
+  n = r * normalize(normal / max(aBall.xyz, vec3(0.3)));
+  ao = data.x / 255.0;
+  return r * p;
+}`;
+
+const VERTEX = /* glsl */ `
+${PLACE_GLSL}
+out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vData;
+flat out vec2 vTone;
+void main() {
+  vec2 q = (aAt.xz - uOpenBox.xy) * uOpenBox.zw;
+  vec3 n; float ao;
+  float open = texture(uOpen, q + position.xz * aBall.xz * uOpenBox.zw).r * step(data.w, 0.5);
+  vec3 p = place(n, ao, open);
+  // Wind: the whole crown leans, single branches answer in their own time.
+  float flex = data.z / 255.0, rnd = data.y / 255.0;
+  float gust = 0.55 + 0.45 * sin(uTime * 0.7 + aAt.x * 0.045 + aAt.z * 0.03);
+  float beat = sin(uTime * (1.5 + rnd) + aAt.x * 1.3 + rnd * 17.0);
+  p.xz += uWind * flex * gust * (0.018 + 0.016 * beat) * min(aBall.y, 3.0);
+  p.y += flex * gust * sin(uTime * 2.3 + rnd * 40.0) * 0.012;
+  vW = p + aAt.xyz; vN = n; vUv = uv; vTone = aTone;
+  vData = vec4(ao, rnd, data.w, clamp(p.y / max(aBall.w + aBall.y, 0.1), 0.0, 1.0));
+  gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+}`;
+
+const FRAGMENT = /* glsl */ `
+in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vData;
+flat in vec2 vTone;
+uniform sampler2D uLeaves;
+uniform vec3 uDark, uLight;
+uniform float uSnow;
+layout(location = 0) out vec4 o;
+void main() {
+  vec4 t = texture(uLeaves, vUv);
+  bool wood = vData.z > 0.5;
+  // Keeps leaves crisp at every distance.
+  float a = wood ? 1.0 : clamp((t.a - 0.42) / max(fwidth(t.a), 0.08) + 0.5, 0.0, 1.0);
+  if (a < 0.3) discard;
+  vec3 dpx = dFdx(vW), dpy = dFdy(vW);
+  vec2 dux = dFdx(vUv), duy = dFdy(vUv);
+  float det = dux.x * duy.y - dux.y * duy.x;
+  vec3 tu = (dpx * duy.y - dpy * dux.y) * sign(det), tv = (dpy * dux.x - dpx * duy.x) * sign(det);
+  vec3 n = normalize(vN);
+  vec2 leaf = t.gb * 2.0 - 1.0;
+  n = normalize(n + (tu / max(length(tu), 1e-5) * leaf.x + tv / max(length(tv), 1e-5) * leaf.y) * 0.62);
+  float ao = vData.x;
+  vec3 c;
+  if (wood) c = mix(vec3(0.055, 0.042, 0.03), vec3(0.19, 0.155, 0.115), t.r) * (0.7 + vData.y * 0.6);
+  else {
+    float b = clamp(t.r * 1.25 + (vData.y - 0.5) * 0.34, 0.0, 1.0);
+    c = mix(uDark, uLight, b * (0.45 + 0.55 * ao));
+    c *= vec3(1.0 + vTone.y * 0.12, 1.0 + vTone.y * 0.02, 1.0 - vTone.y * 0.12) * (1.0 + vTone.x * 0.2);
+  }
+  if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (wood ? 0.5 : 0.55));
+  float sun = sunlit(vW, normalize(vN));
+  float d = dot(n, uSunDir);
+  vec3 l = uSunCol * cloudShade(vW) * sun * (clamp(d * 0.8 + 0.2, 0.0, 1.0) * (0.3 + 0.7 * ao));
+  // Light through the leaves.
+  if (!wood) l += uSunCol * vec3(0.85, 1.0, 0.35) * sun * clamp(-d + 0.15, 0.0, 1.0) * 0.26 * ao;
+  l += uSkyCol * (n.y * 0.4 + 0.6) * ao * ao * 0.95 + uBounce * ao * 0.6;
+  if (uFlares > 0.0) l += flareLight(vW, n) * ao;
+  o = vec4(develop(c * l, vW), a);
+}`;
+
+const photo = (c: [number, number, number]) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2));
+
+/** All plants of one kind and shape. Each frame only those near the screen are handed to the graphics card. */
+class Bed {
+  readonly plant: Plant;
+  items: Placed[] = [];
+  private seen: Drawn[] = [];
+  private shade: Drawn;
+  constructor(plant: Plant, variant: number, bare: boolean, material: THREE.Material, dark: THREE.Material, scene: THREE.Scene, shadeScene: THREE.Scene, items: Placed[]) {
+    this.plant = plant;
+    this.items = items;
+    const shapes = ([0, 1, 2] as const).map((d) => buildCrown(plant, variant, d, bare));
+    this.seen = shapes.map((g) => new Drawn(g, items.length, material, scene));
+    this.shade = new Drawn(shapes[1]!, items.length, dark, shadeScene);
+  }
+  show(level: 0 | 1 | 2, box: Box, pad: number): void {
+    this.seen.forEach((d, i) => (i === level ? d.fill(this.items, box, pad) : d.clear()));
+  }
+  shadow(box: Box): void {
+    this.shade.fill(this.items, box, 6);
+  }
+}
+class Drawn {
+  private mesh: THREE.Mesh;
+  private geometry = new THREE.InstancedBufferGeometry();
+  private at: THREE.InstancedBufferAttribute;
+  private ball: THREE.InstancedBufferAttribute;
+  private tone: THREE.InstancedBufferAttribute;
+  constructor(shape: THREE.BufferGeometry, max: number, material: THREE.Material, scene: THREE.Scene) {
+    this.geometry.index = shape.index;
+    for (const name of Object.keys(shape.attributes)) this.geometry.setAttribute(name, shape.getAttribute(name));
+    this.at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
+    this.ball = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
+    this.tone = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2);
+    for (const a of [this.at, this.ball, this.tone]) a.setUsage(THREE.DynamicDrawUsage);
+    this.geometry.setAttribute('aAt', this.at);
+    this.geometry.setAttribute('aBall', this.ball);
+    this.geometry.setAttribute('aTone', this.tone);
+    this.mesh = new THREE.Mesh(this.geometry, material);
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+    this.mesh.matrixAutoUpdate = false;
+    scene.add(this.mesh);
+  }
+  clear(): void {
+    this.mesh.visible = false;
+  }
+  fill(items: Placed[], box: Box, pad: number): void {
+    let n = 0;
+    for (const p of items) {
+      const r = Math.max(p.rx, p.rz) + pad + p.up * 0.35;
+      if (p.x + r < box.x0 || p.x - r > box.x1 || p.y + r < box.y0 || p.y - r > box.y1) continue;
+      this.at.setXYZW(n, p.x, p.h, -p.y, p.turn);
+      this.ball.setXYZW(n, p.rx, p.ry, p.rz, p.up);
+      this.tone.setXY(n, p.tone, p.warm);
+      n++;
+    }
+    this.geometry.instanceCount = n;
+    this.mesh.visible = n > 0;
+    for (const [a, size] of [[this.at, 4], [this.ball, 4], [this.tone, 2]] as const) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, n * size);
+      a.needsUpdate = true;
+    }
+  }
+}
+export interface Box { x0: number; y0: number; x1: number; y1: number }
+
+/** Leaves draw back above these spots, so that men below stay visible. */
+class Openings {
+  readonly texture: THREE.DataTexture;
+  readonly box = new THREE.Vector4(0, 0, 1, 1);
+  private data: Uint8Array;
+  private goal: Float32Array;
+  private now: Float32Array;
+  private readonly w = 128;
+  private readonly h = 128;
+  constructor() {
+    this.data = new Uint8Array(this.w * this.h);
+    this.goal = new Float32Array(this.w * this.h);
+    this.now = new Float32Array(this.w * this.h);
+    this.texture = new THREE.DataTexture(this.data, this.w, this.h, THREE.RedFormat);
+    this.texture.minFilter = this.texture.magFilter = THREE.LinearFilter;
+  }
+  update(spots: Vec2[], map: BattleMap, dt: number): void {
+    const cx = map.width / this.w;
+    const cy = map.height / this.h;
+    this.box.set(0, -map.height, 1 / map.width, 1 / map.height);
+    this.goal.fill(0);
+    for (const s of spots) {
+      const r = 2.6 + Math.max(cx, cy) * 0.5;
+      for (let y = Math.max(0, Math.floor((s.y - r) / cy)); y <= Math.min(this.h - 1, (s.y + r) / cy); y++) {
+        for (let x = Math.max(0, Math.floor((s.x - r) / cx)); x <= Math.min(this.w - 1, (s.x + r) / cx); x++) {
+          const d = Math.hypot((x + 0.5) * cx - s.x, (y + 0.5) * cy - s.y);
+          const v = clamp((r - d) / 1.4, 0, 1);
+          const i = (this.h - 1 - y) * this.w + x;
+          if (v > this.goal[i]!) this.goal[i] = v;
+        }
+      }
+    }
+    const k = dt > 0 ? Math.min(1, dt * 3) : 1;
+    for (let i = 0; i < this.now.length; i++) {
+      this.now[i]! += (this.goal[i]! - this.now[i]!) * k;
+      this.data[i] = this.now[i]! * 255;
+    }
+    this.texture.needsUpdate = true;
+  }
+}
+
+export class Plants {
+  private beds: Bed[] = [];
+  private openings = new Openings();
+  private lastView = '';
+  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture) {
+    const winter = map.season === 'winter' || map.season === 'thaw';
+    const lists = new Map<string, Placed[]>();
+    const rng = createRng(map.seed).fork('plants');
+    const add = (plant: Plant, p: Omit<Placed, 'turn' | 'tone' | 'warm' | 'h'> & { turn?: number; h?: number; warm?: number }, variants = 3) => {
+      const key = `${plant}:${rng.int(0, variants - 1)}`;
+      const list = lists.get(key) ?? [];
+      lists.set(key, list);
+      list.push({
+        ...p, h: p.h ?? groundHeight(map, p.x, p.y), turn: p.turn ?? rng.range(0, 6.283),
+        tone: rng.range(-1, 1) * 0.6 + (noise01(p.x / 40, p.y / 40, 3) - 0.5), warm: p.warm ?? rng.range(-0.8, 1),
+      });
+    };
+    for (const t of map.trees) {
+      const tall = t.kind === 'poplar' ? t.height * 0.45 : t.kind === 'pine' || t.kind === 'birch' ? Math.min(t.height * 0.42, t.crown * 1.7) : Math.min(t.height * 0.42, t.crown * 0.85);
+      const at = { x: t.at.x, y: t.at.y };
+      if (t.kind === 'stump') add('stump', { ...at, rx: t.crown, rz: t.crown, ry: 0.1, up: Math.max(0.35, t.height) });
+      else add(t.kind, { ...at, rx: t.crown, rz: t.crown * rng.range(0.9, 1.1), ry: tall, up: t.kind === 'bush' ? tall * 0.7 : t.height - tall });
+    }
+    for (const line of map.lines) {
+      if (line.kind !== 'bocage' && line.kind !== 'hedge') continue;
+      const wild = line.kind === 'bocage';
+      const bank = wild ? Math.min(1.5, line.height * 0.4) : 0;
+      const step = wild ? 1.35 : 1.05;
+      for (const part of solidParts(line)) {
+        for (const p of walk(part.points, step)) {
+          const along = part.from + p.along;
+          const n = noise01(along / 7 + line.points[0]!.x, along / 23, 1);
+          const high = (line.height - bank) * (wild ? 0.62 + n * 0.62 + rng.range(-0.14, 0.2) : 0.95 + rng.range(-0.07, 0.07));
+          const wide = line.width * (wild ? 0.5 + n * 0.16 + rng.range(-0.06, 0.08) : 0.5);
+          const side = wild ? rng.range(-0.2, 0.2) * line.width : 0;
+          const x = p.x - p.dy * side;
+          const y = p.y + p.dx * side;
+          // The rotation turns the long side of the clump along the line.
+          add('hedge', {
+            x, y, h: groundHeight(map, x, y) + bank * 0.75, turn: -Math.atan2(p.dy, p.dx) + rng.range(-0.3, 0.3) + (rng.chance(0.5) ? Math.PI : 0),
+            rx: step * rng.range(0.85, 1.15), rz: wide, ry: high * 0.5, up: high * 0.48, warm: (noise01(along / 11, line.points[0]!.y, 7) - 0.4) * 1.8 + rng.range(-0.4, 0.4),
+          }, 4);
+          if (wild && rng.chance(0.62)) {
+            const s = rng.chance(0.5) ? 1 : -1;
+            const d = line.width * 0.5 + rng.range(-0.1, 0.65);
+            const bx = p.x - p.dy * d * s;
+            const by = p.y + p.dx * d * s;
+            add('bramble', { x: bx, y: by, rx: rng.range(0.6, 1.2), rz: rng.range(0.5, 0.8), ry: rng.range(0.35, 0.75), up: 0.3 });
+          }
+        }
+      }
+    }
+    this.scatter(map, add, winter);
+    const uniforms = { uLeaves: { value: leaves }, uOpen: { value: this.openings.texture }, uOpenBox: { value: this.openings.box } };
+    const materials = new Map<Plant, [THREE.Material, THREE.Material]>();
+    for (const [key, items] of lists) {
+      const [plant, variant] = key.split(':') as [Plant, string];
+      const look = LOOKS[plant];
+      const bare = winter && plant !== 'pine';
+      if (!materials.has(plant)) {
+        const own = {
+          ...uniforms, uCard: { value: look.card }, uSnow: { value: map.season === 'winter' ? 1 : 0 },
+          uDark: { value: photo(bare ? [62, 54, 44] : look.dark) }, uLight: { value: photo(bare ? [122, 108, 88] : look.light) },
+        };
+        materials.set(plant, [
+          litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms: own, side: THREE.DoubleSide, alphaToCoverage: true }),
+          depthMaterial(
+            `${PLACE_GLSL} out vec2 vUv; flat out float vWood; void main() { vec3 n; float ao; vec3 p = place(n, ao, 0.0) + aAt.xyz; vUv = uv; vWood = data.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+            own, 'in vec2 vUv; flat in float vWood; uniform sampler2D uLeaves; void main() { if (vWood < 0.5 && texture(uLeaves, vUv).a < 0.45) discard; }'),
+        ]);
+      }
+      const [material, dark] = materials.get(plant)!;
+      this.beds.push(new Bed(plant, Number(variant), bare, material, dark, scene, shadows.still, items));
+    }
+    shadows.onStill.push((box) => {
+      for (const b of this.beds) b.shadow(box);
+    });
+  }
+
+  /** Nettles, ferns and rough tufts in long grass, ditches and forgotten corners. */
+  private scatter(map: BattleMap, add: (plant: Plant, p: { x: number; y: number; rx: number; rz: number; ry: number; up: number }, variants?: number) => void, winter: boolean): void {
+    const rng = createRng(map.seed).fork('scatter');
+    const chance: Record<string, number> = { tallGrass: 0.02, forestFloor: 0.05, marsh: 0.08, orchardFloor: 0.003, grass: 0.0022, rubble: 0.012 };
+    const odds = SURFACES.map((s) => (chance[s] ?? 0) * (winter ? 0.3 : 1));
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        const p = odds[map.surface[y * map.width + x]!]!;
+        if (p <= 0 || !rng.chance(p * 2 * noise01(x / 9, y / 9, 5))) continue;
+        const r = rng.range(0.28, 0.6);
+        add('weed', { x: x + rng.next(), y: y + rng.next(), rx: r, rz: r, ry: r * rng.range(0.5, 0.9), up: 0.2 }, 2);
+      }
+    }
+  }
+
+  update(box: Box, metresPerPixel: number, men: Vec2[], map: BattleMap, dt: number): void {
+    this.openings.update(men, map, dt);
+    const level = metresPerPixel < 0.105 ? 0 : metresPerPixel < 0.26 ? 1 : 2;
+    const key = [box.x0, box.y0, box.x1, box.y1].map((v) => v.toFixed(2)).join() + level;
+    if (key === this.lastView) return;
+    this.lastView = key;
+    for (const b of this.beds) {
+      if (b.plant === 'weed' && level === 2) b.show(2, { x0: 1e9, x1: 1e9, y0: 1e9, y1: 1e9 }, 0);
+      else b.show(level, box, 2);
+    }
+  }
+}

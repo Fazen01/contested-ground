@@ -56,6 +56,8 @@ export class Shadows {
   private env: Env;
   private lastSun = new THREE.Vector3();
   dirty = true;
+  /** Called before the still picture is drawn, with the ground it will cover. */
+  readonly onStill: ((box: { x0: number; y0: number; x1: number; y1: number }) => void)[] = [];
   constructor(env: Env, quality: 'low' | 'medium' | 'high') {
     this.env = env;
     this.a = new SunPicture(quality === 'low' ? 2048 : 4096);
@@ -72,6 +74,8 @@ export class Shadows {
     const moved = this.a.centre.distanceTo(centre);
     if (this.dirty || moved + radius > this.a.radius - 2 || this.a.radius > wanted * 1.7 || sun.angleTo(this.lastSun) > 0.012) {
       this.a.aim(sun, centre, wanted, this.env.uShadeAM.value, this.env.uShadeAP.value);
+      const far = wanted * 1.25;
+      for (const f of this.onStill) f({ x0: centre.x - far, x1: centre.x + far, y0: -centre.z - far, y1: -centre.z + far });
       renderer.setRenderTarget(this.a.target);
       renderer.clear();
       renderer.render(this.still, this.a.camera);

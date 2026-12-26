@@ -34,8 +34,9 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
   const pos: number[] = [];
   const data: number[] = [];
   const index: number[] = [];
+  // Compared by distance to the EDGE of the line, so that a wide road wins over a narrow track inside its own width.
   const put = (x: number, y: number, d: number, along: number, s: Strip): number => {
-    pos.push(x, y, d);
+    pos.push(x, y, d - s.half + 6);
     data.push(d, along, s.half, s.value);
     return pos.length / 3 - 1;
   };
@@ -128,7 +129,7 @@ out vec2 vP;
 void main() {
   vData = data;
   vP = position.xy;
-  gl_Position = vec4((position.xy - uTile.xy) / uTile.zw * 2.0 - 1.0, position.z / ${REACH.toFixed(1)} * 2.0 - 1.0, 1.0);
+  gl_Position = vec4((position.xy - uTile.xy) / uTile.zw * 2.0 - 1.0, position.z / ${(REACH + 7).toFixed(1)} * 2.0 - 1.0, 1.0);
 }`;
 
 const MARK_VERTEX = /* glsl */ `

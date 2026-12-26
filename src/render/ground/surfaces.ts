@@ -22,8 +22,8 @@ float flow(vec2 p) { return gnoise(p / 5.5 + 3.7) * 2.4 + gnoise(p / 1.7) * 0.9;
 
 Mat grass(vec2 p, vec4 f, float lushness) {
   float dry = 0.36 + gBig * 0.85 + gMid * 0.62 + (f.z - 0.5) * 0.7 - lushness;
-  vec3 c = mix(K(72.0, 88.0, 43.0), K(100.0, 109.0, 58.0), smoothstep(0.0, 0.45, dry));
-  c = mix(c, K(141.0, 134.0, 84.0), smoothstep(0.5, 1.15, dry));
+  vec3 c = mix(K(70.0, 81.0, 44.0), K(98.0, 102.0, 61.0), smoothstep(0.0, 0.45, dry));
+  c = mix(c, K(137.0, 128.0, 86.0), smoothstep(0.5, 1.1, dry));
   c = mix(c, c * vec3(0.9, 1.04, 0.86), f.w);
   // Tussocks that the cows leave: in patches, of very different size.
   float rough = smoothstep(-0.12, 0.35, gnoise(p / 7.5 + 12.0) + gSm * 0.25 + f.w * 0.3 - 0.15);
@@ -36,9 +36,13 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   c = mix(c, K(62.0, 82.0, 36.0), ring * 0.65);
   h += ring * 0.08;
   float s = strands(p, flow(p), 0.035, 0.22);
-  float m = gnoise(p * 6.3) * vis(0.16) * 0.5 + gnoise(p * 3.1 + 5.0) * vis(0.32) * 0.5;
-  c *= 1.0 + s * 0.42 + m * 0.34;
-  h += s * 0.022 + m * 0.035;
+  float m = gnoise(p * 6.3) * vis(0.16) * 0.6 + gnoise(p * 3.1 + 5.0) * vis(0.32) * 0.6 + gnoise(p * 1.45 + 25.0) * vis(0.7) * 0.4;
+  float speck = noise(p * 15.0) - 0.5;
+  c *= 1.0 + s * 0.62 + m * 0.5 + speck * 0.3 * vis(0.08);
+  // Bare, trodden spots and yellowed grass.
+  float thin = smoothstep(0.42, 0.75, gnoise(p / 1.3 + 33.0) + gMid * 0.7 + m * 0.35);
+  c = mix(c, K(132.0, 114.0, 82.0) * (1.0 + s * 0.4), thin * 0.42);
+  h += s * 0.03 + m * 0.055 - thin * 0.03;
   // Clover, daisies and buttercups.
   float fl = smoothstep(0.93, 0.98, noise(p * 13.0)) * smoothstep(0.05, 0.4, gnoise(p / 3.8 + 60.0)) * vis(0.09);
   c = mix(c, mix(K(222.0, 218.0, 200.0), K(205.0, 176.0, 62.0), step(0.62, f.w + gBig * 0.5)), fl * 0.75);

@@ -5,6 +5,7 @@ import { groundHeight } from './core/height.ts';
 import { createEnv, setLight } from './core/light.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { createGround } from './ground/ground.ts';
+import { Plants } from './plants/plants.ts';
 import { createStopgap } from './stopgap.ts';
 
 export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMap, quality: Quality): Promise<BattleScene> {
@@ -26,6 +27,10 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   const groundShade = depthMaterial('void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }');
   for (const g of ground.geometries) shadows.still.add(new THREE.Mesh(g, groundShade));
 
+  const leaves = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/leaves.png`);
+  leaves.colorSpace = THREE.NoColorSpace;
+  leaves.anisotropy = 4;
+  const plants = new Plants(map, env, scene, shadows, leaves);
   const stopgap = createStopgap(map, env, scene, shadows);
 
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
@@ -101,6 +106,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       const box = visible();
       const perPixel = cam.width / renderer.domElement.width;
       ground.bake.update(renderer, box, perPixel, first ? 'all' : 2, dt || 0.016);
+      plants.update(box, perPixel, stopgap.spots, map, first ? 0 : dt);
       const h = groundHeight(map, cam.centre.x, cam.centre.y);
       const centre = new THREE.Vector3((box.x0 + box.x1) / 2, h, -(box.y0 + box.y1) / 2);
       shadows.update(renderer, centre, Math.hypot(box.x1 - box.x0, box.y1 - box.y0) / 2);
