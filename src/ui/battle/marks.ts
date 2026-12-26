@@ -119,8 +119,8 @@ export class Marks {
     points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.globalAlpha = alpha;
     ctx.setLineDash(dash);
-    ctx.strokeStyle = INKS.dark;
-    ctx.lineWidth = width + 2.2;
+    ctx.strokeStyle = 'rgb(13 17 15 / .78)';
+    ctx.lineWidth = width + 3;
     ctx.stroke();
     ctx.strokeStyle = wax(ctx, colour);
     ctx.lineWidth = width;
@@ -266,7 +266,7 @@ export class Marks {
         run.push(q);
         const next = tone(Math.min(1, (i + 0.5) / steps));
         if (next !== colour || i === steps) {
-          this.line(run, colour, colour === DANGER[0]!.colour ? 2.6 : 3.8, p.kind === 'sneak' ? [3, 6] : []);
+          this.line(run, colour, colour === DANGER[0]!.colour ? 3.2 : 4.4, p.kind === 'sneak' ? [3, 6] : []);
           run = [q];
           colour = next;
         }

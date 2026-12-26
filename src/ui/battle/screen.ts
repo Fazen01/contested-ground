@@ -12,7 +12,7 @@ import { BattleRun } from '../game/run.ts';
 import type { SavedBattle } from '../game/saves.ts';
 import { settings } from '../game/settings.ts';
 import { settingsPage } from '../screens/settings.ts';
-import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, moraleWord, seconds, standing, stopwatch } from '../game/words.ts';
+import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, moraleWord, seconds, standing, stopwatch, verdict } from '../game/words.ts';
 import { Guide } from './guide.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
@@ -268,10 +268,9 @@ class BattleScreen {
     this.setTool(null);
     this.setSpeed(this.speed || 1);
     const r = this.run.battle.result()!;
-    const won = r.winner === this.run.player;
     this.parts.side.replaceChildren(h('section.brief.paper.ending', null,
       h('p.when', null, clock(this.run.view().hour)),
-      h('h1.map-title', null, r.winner === 'none' ? 'Nobody won' : won ? 'The ground is ours' : 'We have lost the ground'),
+      h('h1.map-title', null, verdict(r.winner, this.run.player, this.run.plan.setup.attacker)),
       h('p', null, r.summary),
       h('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('page'); this.o.over(this.run); } }, 'Count the men')));
   }

@@ -11,7 +11,9 @@ const NERVES = ['steady', 'shaken', 'frozen', 'fleeing', 'surrendered'] as const
 const ACTIONS = ['idle', 'walk', 'run', 'crawl', 'aim', 'fire', 'reload', 'throw', 'setup', 'help', 'hide', 'fall'] as const;
 
 interface Man { team: string; side: Side; fixed: SoldierView }
-interface Frame { tick: number; men: Uint16Array; vehicles: { team: string; v: VehicleView }[]; holders: SideView['places'] }
+interface Frame { tick: number; men: Uint16Array; vehicles: { team: string; v: VehicleView }[]; holders: SideView['places']; smoke: SideView['smoke'];
+  /** How many holes, gaps and wrecks there were. The lists only grow. */
+  marks: [craters: number, gaps: number, wrecks: number] }
 
 export class Recorder {
   readonly frames: Frame[] = [];
@@ -52,7 +54,7 @@ export class Recorder {
         }
       }
     }
-    this.frames.push({ tick: battle.tick, men: data, vehicles, holders: views[0]!.places });
+    this.frames.push({ tick: battle.tick, men: data, vehicles, holders: views[0]!.places, smoke: views[0]!.smoke, marks: [views[0]!.scars.craters.length, views[0]!.scars.gaps.length, views[0]!.scars.wrecks.length] });
   }
   get length(): number {
     return this.frames.at(-1)?.tick ?? 0;
@@ -93,6 +95,6 @@ export class Recorder {
       if (t.side === base.side) own.push(t);
       else contacts.push({ id: `r-${t.id}`, at: t.at, uncertainty: 0, level: 'identified', guess: t.vehicle ? 'tank' : 'infantry', lastSeenTick: a.tick, team: t });
     }
-    return { ...base, tick: a.tick, hour: base.hour + (a.tick - base.tick) / 36000, own, contacts, places: a.holders, smoke: [] };
+    return { ...base, tick: Math.round(tick), hour: base.hour + (tick - base.tick) / 36000, own, contacts, places: a.holders, smoke: a.smoke, scars: { ...base.scars, craters: base.scars.craters.slice(0, a.marks[0]), gaps: base.scars.gaps.slice(0, a.marks[1]), wrecks: base.scars.wrecks.slice(0, a.marks[2]) } };
   }
 }

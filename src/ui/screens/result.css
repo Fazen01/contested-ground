@@ -41,6 +41,7 @@
 .graph { flex: 1; height: 3.4rem; min-width: 0; cursor: pointer; }
 .review .what { min-height: 1.5em; font-weight: 600; padding-left: .3rem; }
 .moments { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; }
-.moments button { width: 100%; height: 100%; display: grid; align-content: start; padding: .5rem .6rem .4rem; border-top: .2rem solid #c98f00; background: var(--paper-2); font-size: .88rem; line-height: 1.3; }
-.moments button:hover { background: var(--paper-3); }
+.moments li { display: grid; grid-template-rows: 1fr auto; justify-items: start; gap: .35rem; }
+.moments li > button:first-child { width: 100%; display: grid; align-content: start; padding: .5rem .6rem .4rem; border-top: .2rem solid #c98f00; background: var(--paper-2); font-size: .88rem; line-height: 1.3; }
+.moments li > button:first-child:hover { background: var(--paper-3); }
 .moments time { color: var(--ink-2); } .moments b { font-weight: 650; } .moments span { color: var(--ink-2); }

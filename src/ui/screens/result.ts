@@ -1,4 +1,4 @@
-import type { BattleEvent, Side, SoldierRecord, TeamRecord, Vec2 } from '../../shared/index.ts';
+import type { BattleEvent, Side, SoldierRecord, TeamRecord } from '../../shared/index.ts';
 import { clamp } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { sim } from '../../sim/index.ts';
@@ -7,15 +7,17 @@ import { everyFrame, h, setText } from '../parts/dom.ts';
 import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattleRun } from '../game/run.ts';
-import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, SIDE_NAME, clock, count, other, shortName, shortTeam, stopwatch } from '../game/words.ts';
+import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, SIDE_NAME, clock, count, other, shortName, shortTeam, stopwatch, verdict } from '../game/words.ts';
+import type { Moment } from './replay.ts';
 import './result.css';
 
 const BLUE = '#29599c';
 const RED = '#ae3526';
-interface Moment { tick: number; at: Vec2; title: string; text: string }
+
+type Change = { lines: string[]; label: string; next: () => void } | null;
 
 /** After the battle: what happened, who lived, and the whole fight drawn again on the map. */
-export function resultScreen(run: BattleRun, o: { menu: () => void; again: () => void }): Screen {
+export function resultScreen(run: BattleRun, change: Change, o: { menu: () => void; again: () => void; watch: (m: Moment) => void }): Screen {
   const r = run.battle.result()!;
   const { setup, title } = run.plan;
   const me = run.player;
@@ -23,8 +25,6 @@ export function resultScreen(run: BattleRun, o: { menu: () => void; again: () =>
   const view = run.view();
   const own = r.teams[me];
   const before = setup.forces[me].teams;
-  const won = r.winner === me;
-  const change = run.plan.finish?.(r) ?? null;
   const men = own.flatMap((t) => t.soldiers);
   const lost = men.filter((m) => m.health !== 'fit' && m.health !== 'lightWound').length;
 
@@ -38,7 +38,7 @@ export function resultScreen(run: BattleRun, o: { menu: () => void; again: () =>
   const held = r.places.map((p) => ({ name: setup.map.places.find((x) => x.id === p.id)?.name ?? p.id, by: p.holder }));
   const margin = h('div.margin.outcome', null,
     h('p.head', { style: 'font-style:italic' }, `${title}, ${clock(setup.startHour)} to ${clock(setup.startHour + r.durationTicks / 36000)}`),
-    h('h1.map-title', null, r.winner === 'none' ? 'Nobody won the ground' : won ? 'The ground is ours' : 'The ground is lost'),
+    h('h1.map-title', null, verdict(r.winner, me, setup.attacker)),
     h('p.lead', null, r.summary), h('p.quiet', null, `${HOW[r.how]}. ${lost === 0 ? 'Everyone came back.' : `${count(lost, 'man', 'men')} of ${men.length} did not come back to the line.`}`),
     table,
     held.length ? h('ul.held', null, held.map((p) => h('li', { 'data-by': p.by === me ? 'own' : p.by === 'none' ? 'none' : 'foe' }, h('b', null, p.name), p.by === me ? 'ours' : p.by === 'none' ? 'nobody' : 'theirs'))) : null,
@@ -75,7 +75,7 @@ export function resultScreen(run: BattleRun, o: { menu: () => void; again: () =>
   const seek = (e: PointerEvent) => { if (e.buttons & 1) { at = clamp((e.offsetX / graph.clientWidth) * last, 0, last); playing = false; } };
   graph.addEventListener('pointerdown', seek);
   graph.addEventListener('pointermove', seek);
-  const list = h('ol.moments', null, moments.map((m, i) => h('li', null, h('button', { type: 'button', onclick: () => { at = Math.max(0, m.tick - 60); playing = true; chosen = i; audio.ui('click'); } }, h('time', null, clock(setup.startHour + m.tick / 36000)), h('b', null, m.title), h('span', null, m.text)))));
+  const list = h('ol.moments', null, moments.map((m, i) => h('li', null, h('button', { type: 'button', onclick: () => { at = Math.max(0, m.tick - 60); playing = true; chosen = i; audio.ui('click'); } }, h('time', null, clock(setup.startHour + m.tick / 36000)), h('b', null, m.title), h('span', null, m.text)), h('button.link.small', { type: 'button', onclick: () => { audio.ui('page'); o.watch(m); } }, 'See it on the ground'))));
   let chosen = -1;
   const shots = rec.events.filter((e) => e.type === 'shot');
   const bangs = rec.events.filter((e) => e.type === 'explosion');

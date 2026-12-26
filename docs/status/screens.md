@@ -11,11 +11,14 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Battle controls: click or box to choose, right-click to go or fire, hold right for the order wheel, keys on every order button, path coloured by danger, sight line with L, signals, support, speeds, slow-down, first contact pauses
 - Settings, saved games (a battle is kept as its start and the player's orders), export and import as a file, a copy every 30 seconds of play
 - `The first hedge`: a battle that teaches, `src/ui/battle/guide.ts` and `src/ui/game/lesson.ts`
+- Area map of the campaign (`src/ui/area/`): real ground around Saint-Lô from `public/area/saint-lo.json`, front line, battlegroups, orders as pencil arrows, supply, diary. `flow.ts` leads from orders to
+  battles, the army screen with the real teams, the result and back. Everything reads `src/campaign` through the contract and appears in the menu as soon as `campaign.campaigns` has an entry
+- Key moments of a battle can be watched again on the ground with both sides visible (`src/ui/screens/replay.ts`, from `game/recorder.ts`)
 - Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
 
 ## Weak right now
 
-- No campaign screens yet
+- The campaign screens are only tried with a stand-in campaign, because the rules for it do not exist yet
 - The army screen has no 3D team yet (waits for `TeamStage` from Look)
 
 ## Next, in this order

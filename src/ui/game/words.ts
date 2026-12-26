@@ -99,3 +99,10 @@ export const ago = (s: number): string => (s < 75 ? `${Math.max(10, Math.round(s
 export const shortTeam = (name: string): string => name.replace(/ (team|squad|tank|light tank|assault gun|tank destroyer)$/, '').replace('Company command', 'Company HQ').replace('Platoon command', 'Platoon HQ')
   .replace(/ machine gun/i, ' MG').replace('anti-tank gun', 'AT gun').replace('Sherman with dozer blade', 'Sherman dozer').replace(/^Rifle$/, 'Rifles').replace(/^(Grenadier|Paratroop|Engineer|Pioneer|Scout)$/, '$1s').replace('Grenadier rifle', 'Grenadiers');
 export const teamLabel = (t: TeamView): string => `${shortTeam(t.name)} ${leaderOf(t)}`.trim();
+
+/** The headline of a battle that is over, from the player's side. */
+export function verdict(winner: Side | 'none', player: Side, attacker: Side): string {
+  if (winner === 'none') return attacker === player ? 'The attack has stopped' : 'The line still stands';
+  if (winner === player) return attacker === player ? 'The ground is ours' : 'We have held';
+  return attacker === player ? 'The attack has failed' : 'The ground is lost';
+}

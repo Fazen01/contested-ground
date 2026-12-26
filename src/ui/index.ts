@@ -26,6 +26,7 @@ import { menuScreen } from './screens/menu.ts';
 import type { QuickChoice } from './game/quick.ts';
 import { clock } from './game/words.ts';
 import { quickScreen } from './screens/quick.ts';
+import { replayScreen } from './screens/replay.ts';
 import { resultScreen } from './screens/result.ts';
 import { paperPage, savesPage } from './screens/saves.ts';
 import { settingsPage } from './screens/settings.ts';
@@ -186,7 +187,12 @@ class App {
   private result(run: BattleRun, plan: BattlePlan): void {
     // A finished quick battle has nothing to continue. A campaign keeps itself.
     if (!plan.finish) void removeSave(AUTO).catch(() => undefined);
-    this.show(resultScreen(run, { menu: () => void this.menu(), again: () => void this.battle({ ...plan, setup: { ...plan.setup, seed: plan.setup.seed + 1 } }) }));
+    const change = plan.finish?.(run.battle.result()!) ?? null;
+    const report = () => this.show(resultScreen(run, change, {
+      menu: () => void this.menu(), again: () => void this.battle({ ...plan, setup: { ...plan.setup, seed: plan.setup.seed + 1 } }),
+      watch: (m) => { this.show(loadingScreen(plan)); setTimeout(() => void replayScreen(run, m, report).then((s) => this.show(s)), 60); },
+    }));
+    report();
     document.body.dataset['ready'] = 'yes';
   }
 
