@@ -1,0 +1,372 @@
+import type { WeaponDef } from '../shared/index.ts';
+import { clamp } from '../shared/index.ts';
+import { spreadMils, weapons } from './data/weapons.ts';
+import { hearShot } from './see.ts';
+import type { Man, Shell, State, Team } from './state.ts';
+import { bodyArea, eyeOf, fit, topOf } from './state.ts';
+import { shockFriends, shake } from './nerve.ts';
+import { strikeVehicle, vehicleNearLine } from './vehicles.ts';
+
+/** Everything that flies: bullets, grenades, shells and fragments, and what they do to men. */
+
+/** A calm man on the range is not a frightened man in a hedge. [play] Tuned so that long-range fire mostly pins. */
+const COMBAT = 2.2;
+
+/** Spread of this man's fire in thousandths of the distance, right now. */
+export function spreadOf(b: State, m: Man, w: WeaponDef): number {
+  const skill = 1.45 - 0.7 * m.rec.traits.aim - 0.08 * m.level;
+  const rest = (m.inSlot && m.slot && m.slot.h > 0.5) || m.hole > 0 || m.pose === 'prone' ? 1 : m.pose === 'crouch' ? 1.2 : 1.5;
+  const mood = m.mood === 'shaken' ? 1.35 : 1;
+  const hurry = m.aimed < 8 ? 1.5 : m.aimed < 18 ? 1.15 : 1;
+  const mounted = !m.ready && w.setupSeconds > 3 ? 2 : 1;
+  return spreadMils[w.kind] * COMBAT * Math.max(0.6, skill) * rest * mood * hurry * mounted * (1 + 2.8 * m.pinned) * (1 + 0.6 * m.tired) * (m.hurt ? 1.35 : 1) *
+    (b.light < 0.4 ? 1.5 : 1);
+}
+
+/** Rough chance that one aimed bullet hits this man. Used to choose targets and to decide if firing is worth it. */
+export function hitChance(b: State, m: Man, e: Man, d: number): number {
+  const s = (spreadOf(b, m, m.weapon) * d) / 1000 + (b.tick - e.lastMoved < 5 ? (e.gait === 'run' ? 0.5 : 0.2) * (d / 150) : 0);
+  const wide = Math.min(1, 0.4 / Math.max(0.05, s));
+  const tall = Math.min(1, (0.8 * Math.sqrt(bodyArea(e))) / Math.max(0.05, s));
+  return wide * tall * (e.pose === 'prone' && !e.inSlot ? 1 - b.world.fold(e.x, e.y) : 1);
+}
+
+/** Is a friend in the way of a shot at this point? */
+export function friendInWay(b: State, m: Man, x: number, y: number, z: number): boolean {
+  const dx = x - m.x;
+  const dy = y - m.y;
+  const d = Math.hypot(dx, dy);
+  if (d < 1) return false;
+  const eye = m.z + eyeOf(b, m);
+  for (const f of b.men) {
+    if (f.side !== m.side || f === m || !fit(f) || f.inside) continue;
+    const s = ((f.x - m.x) * dx + (f.y - m.y) * dy) / d;
+    if (s < 1 || s > d - 1) continue;
+    const off = Math.abs((f.x - m.x) * dy - (f.y - m.y) * dx) / d;
+    if (off > 0.5 + s * 0.012) continue;
+    const at = eye + ((z - eye) * s) / d;
+    if (at < f.z + topOf(b, f) + 0.35 && at > f.z - 0.3) return true;
+  }
+  return false;
+}
+
+/** One pull of the trigger: a single round or a burst. */
+export function shoot(b: State, m: Man, x: number, y: number, z: number, rounds: number): void {
+  const w = m.weapon;
+  const spread = spreadOf(b, m, w) / 1000;
+  const eye = m.z + eyeOf(b, m) - 0.04;
+  const d0 = Math.max(1, Math.hypot(x - m.x, y - m.y));
+  const rng = b.rngFire;
+  // The whole burst starts a little off, the single rounds scatter around that.
+  const gunTurn = gauss(rng.next(), rng.next()) * spread * 0.75;
+  const gunRise = gauss(rng.next(), rng.next()) * spread * 0.75;
+  const heading = Math.atan2(x - m.x, y - m.y) + gunTurn;
+  const slope = (z - eye) / d0 + gunRise;
+  let anyHit = false;
+  let last = { x, y, z };
+  for (let i = 0; i < rounds; i++) {
+    const a = heading + gauss(rng.next(), rng.next()) * spread * 0.7;
+    const s = slope + gauss(rng.next(), rng.next()) * spread * 0.7;
+    const end = bullet(b, m, m.x, m.y, eye, Math.sin(a), Math.cos(a), s, Math.min(w.range.max, d0 + 220), m.house, w.suppression, w);
+    if (end.hit) anyHit = true;
+    last = end;
+  }
+  m.mag -= rounds;
+  m.shots += rounds;
+  m.lastShot = b.tick;
+  m.team.lastFired = b.tick;
+  b.lastShotTick = b.tick;
+  b.tell({
+    type: 'shot', at: { x: m.x, y: m.y }, weapon: w.id, from: { x: m.x, y: m.y }, to: { x: last.x, y: last.y }, fromLift: eye - b.world.ground(m.x, m.y),
+    toLift: Math.max(0, last.z - b.world.ground(last.x, last.y)), hit: anyHit, shooter: m.rec.id,
+  });
+  hearShot(b, m, m.team, m.x, m.y, eye, w.kind, m.house);
+}
+
+interface End { x: number; y: number; z: number; hit: boolean }
+
+/** One bullet through the world. Everybody close to its path notices. */
+export function bullet(b: State, by: Man | null, ax: number, ay: number, az: number, ux: number, uy: number, slope: number, max: number, house: number,
+  fright: number, w: WeaponDef | null): End {
+  let stop = b.world.fly(ax, ay, az, ux, uy, slope, max, house, b.rngFire.next());
+  let struck: Man | null = null;
+  const near: { m: Man; s: number; miss: number }[] = [];
+  for (const e of b.men) {
+    if (e === by || e.gone || e.inside || e.health === 'dead') continue;
+    const px = e.x - ax;
+    const py = e.y - ay;
+    const s = px * ux + py * uy;
+    if (s < 0.8 || s > stop + 2.5) continue;
+    const off = Math.abs(px * uy - py * ux);
+    if (off > 8) continue;
+    const z = az + slope * Math.min(s, stop) - e.z;
+    const top = topOf(b, e);
+    if (off < 0.25 && s < stop && z < top && z > 0 && (!struck || s < stop) && !luckyFold(b, e) && !(e.side === by?.side && s < 4)) {
+      struck = e;
+      stop = s;
+    }
+    const high = z > top ? z - top : 0;
+    const miss = Math.hypot(off, high);
+    if (miss < 8) near.push({ m: e, s, miss });
+  }
+  if (b.vehicles.length) {
+    const v = vehicleNearLine(b, ax, ay, az, ux, uy, slope, stop, by?.team.vehicle ?? null);
+    if (v) {
+      stop = v.s;
+      struck = null;
+      if (w) strikeVehicle(b, v.v, by, w, Math.atan2(ux, uy), v.s, v.high);
+    }
+  }
+  for (const n of near) {
+    if (n.s > stop + 2.5 || n.m === struck) continue;
+    frighten(b, n.m, 0.2 * fright * (1 - n.miss / 8) ** 2.6, ax, ay);
+  }
+  if (struck) wound(b, struck, by, ax, ay, bodyArea(struck) < 0.2);
+  return { x: ax + ux * stop, y: ay + uy * stop, z: az + slope * stop, hit: struck !== null };
+}
+
+/** Lying flat, a dip in the ground sometimes saves a man. */
+function luckyFold(b: State, e: Man): boolean {
+  // Behind cover only the helmet and the shoulders show, and much of that is earth thrown up in front.
+  if (e.inSlot || e.house >= 0) return b.rngFire.chance(e.up ? 0.35 + 0.25 * e.team.dig : 0.2 + 0.7 * e.team.dig);
+  if (e.pose !== 'prone') return false;
+  return b.rngFire.chance(b.world.fold(e.x, e.y) * (e.up ? 0.7 : 1) + (e.hole > 0 && !e.up ? 0.4 : 0));
+}
+
+/** A near miss. from = where it came from. */
+export function frighten(b: State, m: Man, amount: number, fx: number, fy: number): void {
+  if (!fit(m) || m.inside) return;
+  const safe = m.inSlot || m.hole > 0 ? (m.up ? 0.85 : 0.5) : 1.15;
+  const steel = 1.35 - 0.13 * m.level - 0.4 * m.rec.traits.nerve;
+  const add = amount * safe * steel;
+  m.pinned = Math.min(1, m.pinned + add * (1 - m.pinned * 0.7));
+  m.lastNearMiss = b.tick;
+  m.fireFrom = { x: fx, y: fy };
+  m.team.lastFire = b.tick;
+  m.team.fireFrom = m.fireFrom;
+  if (m.up && !m.dash && m.pinned > 0.25 && b.rngFire.chance(clamp(m.pinned * 0.8 + add * 2, 0, 0.9))) {
+    m.up = false;
+    m.duckUntil = b.tick + 8 + Math.floor(m.pinned * b.rngFire.range(15, 45));
+  }
+}
+
+export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, head: boolean): void {
+  if (m.health === 'dead' || m.gone) return;
+  if (m.health === 'down') {
+    if (b.rngFire.chance(0.4)) m.health = 'dead';
+    return;
+  }
+  const roll = b.rngFire.next();
+  const dead = head ? 0.42 : 0.26;
+  const down = head ? 0.4 : 0.42;
+  m.health = roll < dead ? 'dead' : roll < dead + down || m.hurt ? 'down' : 'wounded';
+  m.hurt = true;
+  m.pinned = Math.min(1, m.pinned + 0.6);
+  m.fireFrom = { x: fx, y: fy };
+  m.lastNearMiss = b.tick;
+  m.team.lastFire = b.tick;
+  m.team.fireFrom = m.fireFrom;
+  if (by && by.side !== m.side) by.kills++;
+  if (m.health === 'wounded') {
+    shake(b, m, 0.14, 'wounded');
+    m.up = false;
+    m.duckUntil = b.tick + 60;
+  } else fall(b, m);
+  b.tell({ type: 'casualty', at: { x: m.x, y: m.y }, soldier: m.rec.id, team: m.team.id, side: m.side, health: m.health });
+  shockFriends(b, m);
+}
+
+/** He is out of the fight. */
+export function fall(b: State, m: Man): void {
+  m.up = false;
+  m.pose = 'prone';
+  m.way = [];
+  m.dash = false;
+  m.busy = 0;
+  m.then = null;
+  m.target = null;
+  m.spot = null;
+  m.act = 'fall';
+  if (m.slot) {
+    m.slot.owner = '';
+    m.slot = null;
+    m.inSlot = false;
+  }
+  if (m.health === 'down') m.bleedOut = b.tick + b.rngFire.int(1800, 12000);
+}
+
+// ---------------------------------------------------------------- grenades and shells
+
+export function throwGrenade(b: State, m: Man, id: string, x: number, y: number): void {
+  const w = weapons[id]!;
+  const d = Math.hypot(x - m.x, y - m.y);
+  const rng = b.rngFire;
+  const error = 0.8 + d * 0.07 * (1 + m.pinned) * (1.3 - 0.5 * m.rec.traits.aim);
+  const smoke = w.kind === 'smokeGrenade' ? 1 : 0;
+  b.shells.push({
+    tick: b.tick + 25 + Math.floor(rng.range(0, 18)), x: x + gauss(rng.next(), rng.next()) * error, y: y + gauss(rng.next(), rng.next()) * error, up: 0.2,
+    radius: w.blast?.radius ?? 0, fragments: w.blast?.fragments ?? 0, size: 'grenade', smoke, by: m, side: m.side, weapon: id, pen: 0,
+  });
+  m.shots++;
+}
+
+/** Shells and grenades that arrive this tick. */
+export function land(b: State): void {
+  if (!b.shells.length) return;
+  const due = b.shells.filter((s) => s.tick <= b.tick);
+  if (!due.length) return;
+  b.shells = b.shells.filter((s) => s.tick > b.tick);
+  for (const s of due) burst(b, s);
+}
+
+export function burst(b: State, s: Shell): void {
+  const w = b.world;
+  const x = clamp(s.x, 0.5, w.W - 0.5);
+  const y = clamp(s.y, 0.5, w.H - 0.5);
+  if (s.smoke > 0) {
+    // A smoke grenade burns for about two minutes. A mortar shell makes a big cloud at once that lasts a minute.
+    addSmoke(b, x, y, s.size === 'grenade' ? 0.55 : s.size === 'mortar' ? 0.9 : 1.5, s.size === 'grenade' ? 1100 : 550);
+    b.tell({ type: 'smoke', at: { x, y }, radius: s.size === 'grenade' ? 8 : 14 });
+    if (s.fragments <= 0) return;
+  }
+  const house = w.houseAt(x, y);
+  // A shell on a roof goes off up there. Men on the ground floor are fairly safe from it.
+  const roof = house >= 0 && s.size !== 'grenade' && s.size !== 'charge';
+  const h = house >= 0 ? w.houses[house]! : null;
+  const z = roof ? h!.base + h!.src.storeys * h!.src.storeyHeight - 0.5 : w.ground(x, y) + Math.max(0.25, s.up);
+  b.tell({ type: 'explosion', at: { x, y }, size: s.size });
+  const reach = s.radius * 1.7;
+  for (const m of b.men) {
+    if (m.gone || m.inside || m.health === 'dead') continue;
+    const d = Math.hypot(m.x - x, m.y - y);
+    if (d > reach) continue;
+    const middle = m.z + topOf(b, m) * 0.6;
+    const real = Math.max(0.8, Math.hypot(d, (middle - z) * 0.6));
+    let open = 1;
+    if (house !== m.house) open = house >= 0 || m.house >= 0 ? 0.12 : 1;
+    else if (house >= 0 && w.storeyOf(house, z) !== m.floor) open = 0.08;
+    if (d > 1.2 && open === 1) {
+      const ux = (m.x - x) / d;
+      const uy = (m.y - y) / d;
+      if (w.fly(x, y, z, ux, uy, (middle - z) / d, d - 0.4, house, 1) < d - 0.6) open = 0.05;
+    }
+    const low = m.hole > 0 || m.team.dig > 0 ? 1 - 0.88 * Math.max(m.team.dig, m.hole > 0 ? 0.6 : 0) * (m.up ? 0.6 : 1) : 1;
+    const flat = m.pose === 'prone' && !m.inSlot ? 1 - 0.5 * w.fold(m.x, m.y) : 1;
+    const body = m.inSlot && m.up ? 0.4 : m.inSlot ? 0.3 : m.pose === 'stand' ? 0.7 : m.pose === 'crouch' ? 0.45 : 0.24;
+    if (d < s.radius && s.fragments > 0) {
+      const expected = (s.fragments * 14.8 * body * open * low * flat) / (4 * Math.PI * real * real);
+      if (b.rngFire.chance(1 - Math.exp(-expected))) {
+        wound(b, m, s.by, x, y, real < 2.5);
+        continue;
+      }
+    }
+    const bang = s.size === 'grenade' ? 0.75 : s.size === 'mortar' ? 0.9 : 1.1;
+    const near = 1 - d / reach;
+    frighten(b, m, bang * near * (open < 0.2 ? 0.6 : 1), x, y);
+    if (near > 0.3) shake(b, m, 0.035 * near * (s.size === 'heavy' ? 2 : 1), 'shelled');
+  }
+  for (const v of b.vehicles) {
+    const d = Math.hypot(v.x - x, v.y - y);
+    if (d < 6 && s.size !== 'grenade') strikeVehicle(b, v, s.by, null, 0, d, 0, s);
+  }
+  if (s.size !== 'grenade') {
+    if (house < 0) b.scars.craters.push({ at: { x, y }, radius: s.size === 'mortar' ? 0.7 : s.size === 'shell' ? 1 : s.size === 'heavy' ? 1.7 : 1.4 });
+    const power = s.size === 'mortar' ? 0.035 : s.size === 'shell' ? 0.07 : s.size === 'heavy' ? 0.16 : 0.22;
+    for (let i = 0; i < w.houses.length; i++) {
+      const o = w.houses[i]!;
+      if (i !== house && Math.hypot(o.cx - x, o.cy - y) > o.radius + 1.5) continue;
+      const share = i === house ? 1 : 0.4;
+      hurtHouse(b, i, (power * share * 9) / Math.max(5, o.radius));
+    }
+  }
+}
+
+export function hurtHouse(b: State, index: number, amount: number): void {
+  const h = b.world.houses[index]!;
+  const before = h.damage;
+  const after = b.world.damageHouse(index, amount * (h.src.walls === 'timber' || h.src.walls === 'clay' ? 1.6 : 1));
+  if (after === before) return;
+  const mark = b.scars.buildings.find((x) => x.id === h.src.id);
+  if (mark) mark.damage = after;
+  else b.scars.buildings.push({ id: h.src.id, damage: after });
+  b.tell({ type: 'buildingDamaged', at: { x: h.cx, y: h.cy }, building: h.src.id, damage: after });
+  if (before < 0.75 && after >= 0.75) {
+    b.slots.refresh();
+    for (const m of b.men) {
+      if (m.house !== index || !fit(m) || m.inside) continue;
+      if (b.rngFire.chance(0.45)) wound(b, m, null, h.cx, h.cy, false);
+      m.floor = 0;
+      m.z = h.base;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- smoke
+
+const SMOKE = 4;
+
+export interface SmokeSource { x: number; y: number; strength: number; until: number }
+const sources = new WeakMap<State, SmokeSource[]>();
+export const smokeSources = (b: State): SmokeSource[] => {
+  let s = sources.get(b);
+  if (!s) sources.set(b, (s = []));
+  return s;
+};
+
+export function addSmoke(b: State, x: number, y: number, strength: number, ticks: number): void {
+  smokeSources(b).push({ x, y, strength, until: b.tick + ticks });
+}
+
+/** Twice a second: smoke pours out, drifts with the wind, spreads and thins. */
+export function drift(b: State): void {
+  const w = b.world;
+  const list = smokeSources(b);
+  if (!w.smokeAny && !list.length) return;
+  const { smoke, sw, sh } = w;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const s = list[i]!;
+    if (s.until < b.tick) {
+      list.splice(i, 1);
+      continue;
+    }
+    const c = clamp(Math.floor(s.x / SMOKE), 1, sw - 2);
+    const r = clamp(Math.floor(s.y / SMOKE), 1, sh - 2);
+    smoke[r * sw + c]! += 0.17 * s.strength;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) smoke[(r + dy) * sw + c + dx]! += 0.07 * s.strength;
+  }
+  const dt = 0.5;
+  const mx = (b.wind.x * dt) / SMOKE;
+  const my = (b.wind.y * dt) / SMOKE;
+  const spread = 0.035;
+  const next = new Float32Array(smoke.length);
+  let any = false;
+  for (let r = 0; r < sh; r++) {
+    for (let c = 0; c < sw; c++) {
+      const v = smoke[r * sw + c]!;
+      if (v < 0.004) continue;
+      any = true;
+      const keep = v * 0.988;
+      const give = (cc: number, rr: number, q: number) => {
+        if (cc >= 0 && rr >= 0 && cc < sw && rr < sh) next[rr * sw + cc]! += q;
+      };
+      give(c, r, keep * (1 - Math.abs(mx) - Math.abs(my) - spread * 4));
+      give(c + (mx > 0 ? 1 : -1), r, keep * (Math.abs(mx) + spread));
+      give(c - (mx > 0 ? 1 : -1), r, keep * spread);
+      give(c, r + (my > 0 ? 1 : -1), keep * (Math.abs(my) + spread));
+      give(c, r - (my > 0 ? 1 : -1), keep * spread);
+    }
+  }
+  smoke.set(next);
+  w.smokeAny = any || list.length > 0;
+}
+
+/** Two evenly spread numbers in, one normally spread number out. */
+export function gauss(a: number, c: number): number {
+  return Math.sqrt(-2 * Math.log(1 - a)) * Math.cos(2 * Math.PI * c);
+}
+
+export function nearestEnemy(b: State, t: Team): number {
+  let best = Infinity;
+  for (const m of b.men) if (m.side !== t.side && fit(m)) best = Math.min(best, Math.hypot(m.x - t.centre.x, m.y - t.centre.y));
+  return best;
+}

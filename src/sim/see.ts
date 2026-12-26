@@ -1,0 +1,342 @@
+import type { Contact, Side, Vec2 } from '../shared/index.ts';
+import { clamp } from '../shared/index.ts';
+import { loudness } from './data/weapons.ts';
+import { DANGER_CELL } from './nav.ts';
+import type { Known, Man, State, Team } from './state.ts';
+import { SIDES, bodyArea, enemyOf, eyeOf, fit, teamCentre, topOf } from './state.ts';
+
+/**
+ * Finding the enemy. Every man looks around once a second. What he notices adds up slowly for a man lying still behind a hedge
+ * and at once for a man running over a field. Sound gives a direction and a rough distance long before anybody is seen.
+ */
+const SEEN = 1;
+const RECOGNISED = 2;
+const RANK: Record<Contact['level'], number> = { sound: 0, suspected: 1, seen: 2, identified: 3 };
+
+/** Can this enemy be aimed at right now, as far as the whole side knows? */
+export const visibleNow = (b: State, m: Man): boolean => m.known >= SEEN && b.tick - m.knownAt < 25;
+
+export function lookAround(b: State): void {
+  for (const m of b.men) {
+    if ((m.id + b.tick) % 10 !== 0 || !fit(m) || m.inside || m.mood === 'fleeing') continue;
+    scan(b, m);
+  }
+  for (const v of b.vehicles) if ((v.team.men[0]!.id + b.tick) % 10 === 0) scanFromVehicle(b, v);
+}
+
+function scan(b: State, m: Man): void {
+  // A man who hugs the ground sees nothing. A man who shoots sees little beside his target.
+  const attention = (m.up ? 1 : 0.08) * (1 - 0.85 * m.pinned) * (m.busy > 0 ? 0.4 : 1) * (0.7 + 0.15 * m.level + 0.3 * m.rec.traits.initiative) *
+    (m.team.tpl.kind === 'scout' || m.team.tpl.kind === 'sniper' ? 1.5 : 1) * (b.tick - m.lastMoved < 5 ? (m.gait === 'run' ? 0.25 : 0.65) : 1);
+  if (attention < 0.05) return;
+  look(b, m.side, m.x, m.y, m.z + eyeOf(b, m), m.house, m.heading, attention, m.inSlot ? 1 : 0);
+}
+
+function scanFromVehicle(b: State, v: State['vehicles'][number]): void {
+  if (v.state === 'knockedOut' || v.state === 'burning' || v.state === 'abandoned') return;
+  // Through slits. The commander with his head out sees far better, but only when nobody shoots at him.
+  const open = b.tick - v.team.lastFire > 150;
+  look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, open ? 0.9 : 0.35, 0);
+}
+
+function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, attention: number, steady: number): void {
+  const w = b.world;
+  const other = enemyOf(side);
+  const far = b.sightRange;
+  for (const t of b.teams) {
+    if (t.side !== other || t.gone) continue;
+    const d = Math.hypot(t.centre.x - x, t.centre.y - y);
+    if (d > far + 40) continue;
+    if (t.vehicle) {
+      lookAtVehicle(b, side, t, x, y, eye, house, attention);
+      if (t.men.every((m) => m.inside)) continue;
+    }
+    const alive = t.men.filter((m) => fit(m) && !m.inside);
+    if (!alive.length) continue;
+    const e = alive[b.rngSee.int(0, alive.length - 1)]!;
+    const dx = e.x - x;
+    const dy = e.y - y;
+    const dist = Math.max(3, Math.hypot(dx, dy));
+    if (dist > far) continue;
+    const top = topOf(b, e);
+    const clear = w.clear(x, y, eye, e.x, e.y, e.z + top - Math.min(0.12, top * 0.3), house, e.house);
+    if (clear < 0.02) continue;
+    const off = Math.abs(turnBetween(heading, Math.atan2(dx, dy)));
+    const looking = off < 0.9 ? 1 : off < 1.7 ? 0.45 : 0.12;
+    const quiet = b.tick - e.lastMoved > 8;
+    const move = b.tick - e.lastShot < 12 ? 5 : quiet ? 0.3 : e.gait === 'run' ? 2.6 : e.gait === 'walk' ? 1.5 : 0.6;
+    // Dark corners: inside a room, under a hedge.
+    const shade = e.house >= 0 ? 0.35 : e.inSlot && e.slot!.kind === 'bank' ? 0.5 : 1;
+    const known = e.known >= SEEN ? 4 : 1;
+    const gain = 2.4 * bodyArea(e) * (100 / dist) ** 2 * clear * looking * move * shade * attention * (0.25 + 0.75 * b.light) * known * alive.length * (1 + 0.3 * steady);
+    if (gain < 0.004) continue;
+    const before = e.known;
+    e.known = Math.min(3, e.known + Math.min(1.2, gain) * b.rngSee.range(0.5, 1.5));
+    if (e.known >= SEEN) {
+      e.knownAt = b.tick;
+      if (before < SEEN) spread(b, side, e);
+    }
+    note(b, side, t, e.x, e.y, e.known >= SEEN ? 3 : clamp(dist * 0.06, 4, 18), e.known >= RECOGNISED ? 'identified' : e.known >= SEEN ? 'seen' : e.known > 0.35 ? 'suspected' : null, true);
+  }
+}
+
+/** When one man is found, his neighbours are soon found too. */
+function spread(b: State, _side: Side, e: Man): void {
+  for (const n of e.team.men) if (n !== e && fit(n) && Math.hypot(n.x - e.x, n.y - e.y) < 8) n.known = Math.max(n.known, Math.min(0.6, n.known + 0.3));
+}
+
+function lookAtVehicle(b: State, side: Side, t: Team, x: number, y: number, eye: number, house: number, attention: number): void {
+  const v = t.vehicle!;
+  const dist = Math.max(5, Math.hypot(v.x - x, v.y - y));
+  if (dist > b.sightRange) return;
+  const clear = b.world.clear(x, y, eye, v.x, v.y, v.z + v.def.size.height * 0.8, house, -1);
+  if (clear < 0.03) return;
+  const gain = 9 * (100 / dist) ** 2 * clear * attention * (Math.abs(v.speed) > 0.3 ? 2.5 : 0.7) * (0.25 + 0.75 * b.light) * (b.tick - t.lastFired < 15 ? 4 : 1);
+  if (gain < 0.01) return;
+  v.known = Math.min(3, v.known + Math.min(1.5, gain));
+  if (v.known >= SEEN) v.knownAt = b.tick;
+  note(b, side, t, v.x, v.y, v.known >= SEEN ? 2 : 12, v.known >= RECOGNISED ? 'identified' : v.known >= SEEN ? 'seen' : 'suspected', true);
+}
+
+/** A new sign of the enemy: where, how exact, and how sure. */
+export function note(b: State, side: Side, t: Team, x: number, y: number, unc: number, level: Contact['level'] | null, seen: boolean): Known | null {
+  if (!level) return null;
+  const list = b.known[side];
+  let k = list.find((c) => c.team === t && c.lastSign >= 0);
+  if (k) {
+    // Far from where they were last known to be: nobody can tell that it is the same team.
+    const jump = Math.hypot(k.x - x, k.y - y);
+    if (jump > k.unc + unc + 18 && b.tick - k.lastSign > 150) {
+      k.lastSign = -Math.max(1, b.tick);
+      k = undefined;
+    }
+  }
+  if (!k) {
+    const angle = b.rngSee.range(0, Math.PI * 2);
+    const r = Math.sqrt(b.rngSee.next()) * 0.9;
+    k = {
+      id: `${side === 'allied' ? 'a' : 'x'}${b.nextContact[side]++}`, side, team: t, x, y, unc: 999, ex: Math.sin(angle) * r, ey: Math.cos(angle) * r, level: 'sound',
+      guess: 'unknown', lastSeen: -9999, lastSign: b.tick, lastFire: -9999, bursts: 0, field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: null,
+    };
+    list.push(k);
+  }
+  k.lastSign = b.tick;
+  if (seen) k.lastSeen = b.tick;
+  if (unc <= k.unc || Math.hypot(k.x - x, k.y - y) > k.unc) {
+    k.unc = Math.min(unc, 80);
+    // Seen teams are shown at their middle, not at the one man who happened to be spotted.
+    const c = level === 'identified' || level === 'seen' ? seenMiddle(b, t) ?? { x, y } : { x, y };
+    k.x = clamp(c.x + k.ex * k.unc, 0, b.world.W);
+    k.y = clamp(c.y + k.ey * k.unc, 0, b.world.H);
+  }
+  if (RANK[level] > RANK[k.level]) k.level = level;
+  if (level === 'identified' || (level === 'seen' && k.guess === 'unknown')) k.guess = nature(t, level === 'identified');
+  if (!k.announced || RANK[k.level] > RANK[k.announced]) {
+    k.announced = k.level;
+    b.tell({ type: 'contact', at: { x: k.x, y: k.y }, side, contact: k.id, level: k.level }, side);
+  }
+  return k;
+}
+
+function seenMiddle(b: State, t: Team): Vec2 | null {
+  if (t.vehicle) return { x: t.vehicle.x, y: t.vehicle.y };
+  let x = 0;
+  let y = 0;
+  let n = 0;
+  for (const m of t.men) {
+    if (!fit(m) || !visibleNow(b, m)) continue;
+    x += m.x;
+    y += m.y;
+    n++;
+  }
+  return n ? { x: x / n, y: y / n } : null;
+}
+
+function nature(t: Team, sure: boolean): Contact['guess'] {
+  if (t.vehicle) return !sure ? 'vehicle' : t.vehicle.def.kind === 'halftrack' || t.vehicle.def.kind === 'truck' || t.vehicle.def.kind === 'armouredCar' ? 'vehicle' : 'tank';
+  if (!sure) return 'infantry';
+  if (t.tpl.kind === 'gun') return 'gun';
+  if (t.tpl.kind === 'mortar') return 'mortar';
+  if (t.men.some((m) => fit(m) && (m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg') && hasFired(m))) return 'machineGun';
+  return 'infantry';
+}
+const hasFired = (m: Man): boolean => m.shots > 0 || m.weapon.kind === 'mmg';
+
+/** Somebody fired. The other side hears it, and may see the flash. */
+export function hearShot(b: State, m: Man | null, t: Team, x: number, y: number, z: number, kind: keyof typeof loudness, house: number): void {
+  const side = enemyOf(t.side);
+  const reach = loudness[kind];
+  let best = Infinity;
+  let flash = false;
+  for (const o of b.teams) {
+    if (o.side !== side || o.gone) continue;
+    const d = Math.hypot(o.centre.x - x, o.centre.y - y);
+    if (d > reach || d > best + 60) continue;
+    if (d < best) best = d;
+    if (!flash && d < b.sightRange) {
+      const eye = o.men.find((q) => fit(q) && q.up && !q.inside && q.pinned < 0.7 && (q.id + b.tick) % 3 === 0);
+      if (eye && b.world.clear(eye.x, eye.y, eye.z + eyeOf(b, eye), x, y, z, eye.house, house) > 0.06) flash = true;
+    }
+  }
+  if (best === Infinity) return;
+  const old = b.known[side].find((k) => k.team === t && k.lastSign >= 0);
+  const bursts = (old?.bursts ?? 0) + 1;
+  // The more often it fires, the better they know. A flash or smoke says much more than the noise.
+  const learn = Math.pow(0.9, Math.min(bursts, 14));
+  const unc = flash ? clamp(best * 0.07 * learn, 3, 16) : clamp(best * 0.2 * learn, 9, 70);
+  const k = note(b, side, t, x, y, unc, flash && unc < 14 ? 'suspected' : 'sound', false);
+  if (!k) return;
+  k.bursts = bursts;
+  k.lastFire = b.tick;
+  if (RANK[k.level] < 3) {
+    if (kind === 'lmg' || kind === 'mmg') k.guess = 'machineGun';
+    else if (kind === 'atGun' || kind === 'infantryGun') k.guess = 'gun';
+    else if (kind === 'tankGun') k.guess = 'tank';
+    else if (kind === 'mortar') k.guess = 'mortar';
+    else if (k.guess === 'unknown') k.guess = 'infantry';
+  }
+  if (m && flash) m.known = Math.min(3, m.known + 0.12);
+}
+
+/** Engines are heard long before they are seen. */
+export function hearEngines(b: State): void {
+  for (const v of b.vehicles) {
+    if (v.state !== 'ok' && v.state !== 'gunDisabled') continue;
+    if (Math.abs(v.speed) < 0.3 || (b.tick + v.team.men[0]!.id * 7) % 40 !== 0) continue;
+    const side = enemyOf(v.team.side);
+    let best = Infinity;
+    for (const o of b.teams) if (o.side === side && !o.gone) best = Math.min(best, Math.hypot(o.centre.x - v.x, o.centre.y - v.y));
+    const reach = v.def.kind === 'tank' || v.def.kind === 'assaultGun' || v.def.kind === 'tankDestroyer' ? 450 : 300;
+    if (best > reach) continue;
+    const k = note(b, side, v.team, v.x, v.y, clamp(best * 0.25, 15, 80), 'sound', false);
+    if (k && k.guess === 'unknown') k.guess = 'vehicle';
+  }
+}
+
+/** Once a second: knowledge gets old. */
+export function forget(b: State): void {
+  for (const m of b.men) {
+    if (b.tick - m.knownAt > 30 && m.known > 0) m.known = Math.max(0, m.known * (m.known > 1 ? 0.8 : 0.965) - 0.004);
+  }
+  for (const v of b.vehicles) if (b.tick - v.knownAt > 40 && v.known > 0) v.known = Math.max(0, v.known * 0.9 - 0.01);
+  for (const side of SIDES) {
+    b.known[side] = b.known[side].filter((k) => {
+      const lost = k.lastSign < 0 || k.team.gone || !k.team.men.some((m) => fit(m));
+      const old = b.tick - Math.abs(k.lastSign);
+      if (k.team.vehicle && ['knockedOut', 'burning', 'abandoned'].includes(k.team.vehicle.state)) return old < 50;
+      if (lost) return old < 200;
+      const inSight = k.team.vehicle ? k.team.vehicle.known >= SEEN && b.tick - k.team.vehicle.knownAt < 30 : k.team.men.some((m) => fit(m) && visibleNow(b, m));
+      if (inSight) {
+        const c = seenMiddle(b, k.team);
+        if (c) {
+          k.unc = Math.min(k.unc, 3);
+          k.x = c.x;
+          k.y = c.y;
+        }
+        const sure = k.team.vehicle ? k.team.vehicle.known >= RECOGNISED : k.team.men.some((m) => fit(m) && m.known >= RECOGNISED);
+        k.level = sure ? 'identified' : 'seen';
+        return true;
+      }
+      // Out of sight: they may have moved, and nobody is sure any more.
+      if (k.level === 'identified' || k.level === 'seen') {
+        if (b.tick - k.lastSeen > 40) {
+          k.level = 'suspected';
+          k.announced = 'seen';
+        }
+      }
+      if (old > 80) k.unc = Math.min(70, k.unc + 0.12);
+      return old < (k.level === 'sound' ? 900 : 2400);
+    });
+  }
+}
+
+/** What the enemy could hit from where we believe he is. One contact is worked out per call, the rest is added up. */
+export function updateDanger(b: State, side: Side): void {
+  let work: Known | null = null;
+  let changed = false;
+  for (const k of b.known[side]) {
+    if (k.level === 'sound' && k.unc > 35) continue;
+    const moved = Math.hypot(k.fieldAt.x - k.x, k.fieldAt.y - k.y);
+    if (!k.field || moved > Math.max(6, k.unc * 0.5) || b.tick - k.fieldAt.tick > 1200) {
+      if (!work || !k.field) work = k;
+    }
+  }
+  if (work) {
+    work.field = fieldOf(b, work);
+    work.fieldAt = { x: work.x, y: work.y, tick: b.tick };
+    changed = true;
+  }
+  if (!changed && b.tick % 50 !== 0) return;
+  const grid = b.danger[side];
+  grid.fill(0);
+  for (const k of b.known[side]) {
+    if (!k.field) continue;
+    const age = b.tick - Math.abs(k.lastSign);
+    const fresh = clamp(1.2 - age / 1800, 0.2, 1);
+    const w = fresh * (k.guess === 'machineGun' || k.guess === 'tank' ? 1 : k.guess === 'gun' || k.guess === 'vehicle' ? 0.7 : k.guess === 'mortar' ? 0.15 : 0.5);
+    for (let i = 0; i < grid.length; i++) if (k.field[i]! > 0) grid[i] = 1 - (1 - grid[i]!) * (1 - w * k.field[i]!);
+  }
+}
+
+/** The likeliest spot of a contact: men hide at hedges, windows and walls. */
+export function likelySpot(b: State, k: Known, towards: Vec2): { x: number; y: number; z: number; house: number } {
+  const d = Math.hypot(towards.x - k.x, towards.y - k.y) || 1;
+  const fx = (towards.x - k.x) / d;
+  const fy = (towards.y - k.y) / d;
+  let best: { x: number; y: number; z: number; house: number } | null = null;
+  let score = -Infinity;
+  if (k.guess !== 'tank' && k.guess !== 'vehicle') {
+    for (const s of b.slots.near(k, Math.max(4, Math.min(k.unc + 2, 22)))) {
+      const v = b.slots.score(s, k, fx, fy, 0);
+      if (v > score) {
+        score = v;
+        best = { x: s.x, y: s.y, z: b.slots.floorHeight(s) + b.slots.eye(s), house: s.house };
+      }
+    }
+  }
+  return best ?? { x: k.x, y: k.y, z: b.world.ground(k.x, k.y) + 1.2, house: b.world.houseAt(k.x, k.y) };
+}
+
+function fieldOf(b: State, k: Known): Float32Array {
+  const { dangerCols: cols, dangerRows: rows, world: w } = b;
+  const out = new Float32Array(cols * rows);
+  const own = nearestTeam(b, k);
+  const from = likelySpot(b, k, own ?? { x: w.W / 2, y: w.H / 2 });
+  const reach = k.guess === 'machineGun' || k.guess === 'tank' || k.guess === 'gun' ? 420 : 260;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = Math.min(w.W - 0.5, (c + 0.5) * DANGER_CELL);
+      const y = Math.min(w.H - 0.5, (r + 0.5) * DANGER_CELL);
+      const d = Math.hypot(x - from.x, y - from.y);
+      if (d > reach) continue;
+      const seen = d < 6 ? 1 : w.clear(from.x, from.y, from.z, x, y, w.ground(x, y) + 1.1, from.house, w.houseAt(x, y));
+      if (seen > 0.12) out[r * cols + c] = Math.min(1, seen * 1.3) * (1 - 0.6 * (d / reach));
+    }
+  }
+  return out;
+}
+
+function nearestTeam(b: State, k: Known): Vec2 | null {
+  let best: Vec2 | null = null;
+  let bestD = Infinity;
+  for (const t of b.teams) {
+    if (t.side !== k.side || t.gone) continue;
+    const d = Math.hypot(t.centre.x - k.x, t.centre.y - k.y);
+    if (d < bestD) {
+      bestD = d;
+      best = t.centre;
+    }
+  }
+  return best;
+}
+
+export const turnBetween = (a: number, to: number): number => {
+  let d = (to - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+};
+
+export function refreshCentres(b: State): void {
+  for (const t of b.teams) t.centre = teamCentre(t);
+}

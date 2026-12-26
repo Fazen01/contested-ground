@@ -4,25 +4,26 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Done
 
-- Simple version in place so the game runs
+- The real battle has replaced the placeholder. Every man sees, hears, hides, shoots, is frightened and moves by himself (`src/sim/`)
+- Ground: real heights, hedge banks, walls, houses with windows and floors, crops, trees, smoke. Sight and bullets use the same ground
+- Ways on foot: gates are preferred, a hedgerow without a gap takes about ten seconds to push through
+- Orders: move, fast, sneak, advance (half covers, half moves), fire, smoke, hold, ambush, assault, fall back, signals, queue, placement
+- Pinned, nerve, tiredness, leaders, refusals with a reason, taking over a machine gun, running, freezing, giving up
+- Contacts: sound, suspected, seen, identified. Uncertainty shrinks with every burst they hear
 
 ## Weak right now
 
-- Hedges, walls and hills do not block sight or movement
-- No nerve, no pinning, only one weapon per side
+- No mortars, artillery or vehicles yet: these orders are refused with "Not possible yet"
+- Nobody helps the wounded, nobody guards prisoners
+- Highlights for the result screen are empty
 
 ## Next, in this order
 
-1. Ground, cover and sight: line of sight and line of fire through real heights, hedge banks, walls, buildings with floors and windows, smoke. Fast enough for 200 men.
-2. Moving: path finding for men that prefers cover, uses gaps, doors and stairs, keeps spacing. All orders in PLAN.md section 3.
-3. Shooting: bullets that pin, wound and kill, bursts, ammunition, reloading, machine-gun set-up, grenades. Weapon data with sources for both sides in Normandy, July 1944.
-4. The men: pinned, nerve, tired, leaders, refusing with a reason, sensible behaviour under fire (REALISM.md section 3).
-5. Contacts: sound, suspected, seen, identified, with uncertainty that shrinks.
-6. Mortars, off-map artillery with a spotter and ranging shells, smoke that drifts.
-7. Vehicles: driving that never gets stuck, armour by angle, crews that bail out, cooperation with infantry, hedge cutters.
-8. Digging in, holes in walls and hedges, fire, wounded men, prisoners, picking up ammunition.
-9. How battles end: wavering, orderly withdrawal, surrender, truce. Highlights for the result screen.
-10. Speed: one battle of 30 minutes should calculate in well under a minute, so self-play is quick.
+1. Mortars, off-map artillery with a spotter and ranging shells, smoke shells.
+2. Vehicles: driving that never gets stuck, armour by angle, crews that bail out, cooperation with infantry, hedge cutters.
+3. Engineers that blow gaps, holes in walls, fire, wounded men, prisoners, picking up ammunition.
+4. Reserves that arrive, highlights, better endings.
+5. Tests for behaviour in `tests/sim`, tuning with self-play, speed.
 
 ## Wishes from others
 
@@ -39,4 +40,10 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Notes for whoever continues
 
-(none yet)
+- Files: `world.ts` ground and lines of sight, `nav.ts` ways, `slots.ts` places to fight from, `state.ts` all data, `see.ts` finding the enemy,
+  `fire.ts` bullets, grenades, smoke, `nerve.ts` pinned and nerve, `men.ts` one man, `teams.ts` orders, `setup.ts` start positions, `ending.ts` results.
+- For the AI: crossing a bocage bank without a gap takes a man about 10 seconds (cost 9 per metre over 1.5 m), a hedge 5, a stone wall 4,
+  a fence 2. Deep water cannot be crossed. An order for a contact uses the contact's id in `targetTeam`.
+- Measured with 16 to 30 duels each: a team that walks over 140 m of open field towards one MG 42 squad loses about one man a minute and
+  stops. Three American teams at 100 m pin a grenadier squad (average 0.4) and wear it down in 5 minutes. With two teams firing, a third that
+  goes around through a lane wins 15 of 16 times and loses 2 men. Straight across the field it wins 3 of 16.

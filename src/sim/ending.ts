@@ -1,0 +1,153 @@
+import type { BattleResult, Side, TeamRecord } from '../shared/index.ts';
+import { TICKS_PER_SECOND } from '../shared/index.ts';
+import type { State } from './state.ts';
+import { SIDES, enemyOf, fit } from './state.ts';
+
+/** When it is enough, and what is left afterwards. */
+
+/** How much fight each side still has, 0 to 1. */
+export function tally(b: State): void {
+  for (const side of SIDES) {
+    let now = 0;
+    let all = 0;
+    for (const t of b.teams) {
+      if (t.side !== side) continue;
+      const worth = t.vehicle ? 2.2 : t.tpl.kind === 'companyHq' ? 1.6 : t.tpl.kind === 'platoonHq' ? 1.4 : 1;
+      for (const m of t.men) {
+        all += worth;
+        if (!fit(m) || m.mood === 'fleeing') continue;
+        now += worth * (m.mood === 'frozen' ? 0.35 : m.mood === 'shaken' ? 0.75 : 1) * (t.vehicle && !m.inside ? 0.4 : 1);
+      }
+    }
+    b.strength[side] = all ? now / all : 0;
+  }
+  for (const side of SIDES) {
+    // Losses hurt, and hurt more when the other side has lost less.
+    const own = b.strength[side];
+    const foe = b.strength[enemyOf(side)];
+    b.morale[side] = Math.max(0, Math.min(1, 1 - (1 - own) * 1.45 - Math.max(0, foe - own) * 0.25));
+  }
+}
+
+function holdPlaces(b: State): void {
+  for (const p of b.map.places) {
+    const near: Record<Side, number> = { allied: 0, axis: 0 };
+    for (const m of b.men) {
+      if (!fit(m) || m.mood === 'fleeing' || m.mood === 'frozen') continue;
+      if (Math.hypot(m.x - p.at.x, m.y - p.at.y) < p.radius) near[m.side] += m.inside ? 1.5 : 1;
+    }
+    const was = b.holders[p.id]!;
+    let now = was;
+    for (const s of SIDES) {
+      const o = enemyOf(s);
+      if (near[s] >= 2 && near[o] === 0) now = s;
+      else if (near[s] > 0 && near[o] > 0) now = 'disputed';
+    }
+    if (now === was) continue;
+    b.holders[p.id] = now;
+    if (now === 'allied' || now === 'axis') b.tell({ type: 'placeTaken', at: { ...p.at }, place: p.id, by: now });
+  }
+}
+
+const limitOf = (b: State, side: Side): number => {
+  // Every commander has his own idea of when it is enough. It is fixed for the battle, not rolled again and again.
+  const own = b.setup.forces[side].morale;
+  const roll = ((b.setup.seed * 2654435761 + (side === 'axis' ? 97 : 0)) >>> 8) % 1000 / 1000;
+  return 0.3 - own * 0.1 + roll * 0.1 + (b.setup.attacker === side ? 0.05 : 0);
+};
+
+export function checkEnd(b: State, force?: 'truce'): void {
+  tally(b);
+  holdPlaces(b);
+  if (force === 'truce') {
+    finish(b, 'none', 'truce', 'Both sides agreed to stop. The wounded are being carried away.');
+    return;
+  }
+  const minutes = b.tick / TICKS_PER_SECOND / 60;
+  const att = b.setup.attacker;
+  const def = enemyOf(att);
+  for (const side of SIDES) {
+    const foe = enemyOf(side);
+    const left = b.men.filter((m) => m.side === side && fit(m));
+    if (!left.length) {
+      const taken = b.men.filter((m) => m.side === side && m.mood === 'surrendered').length;
+      const how = taken > b.men.filter((m) => m.side === side).length * 0.3 ? 'surrender' : 'destroyed';
+      finish(b, foe, how, how === 'surrender' ? `The last ${name(side)} soldiers gave up.` : `Nobody was left to fight on the ${name(side)} side.`);
+      return;
+    }
+    if (!b.withdrawing[side] && b.morale[side] < limitOf(b, side)) {
+      b.withdrawing[side] = b.tick;
+      b.tell({ type: 'withdrawal', at: { x: b.world.W / 2, y: b.world.H / 2 }, side });
+    }
+    if (b.withdrawing[side]) {
+      const since = (b.tick - b.withdrawing[side]) / 10;
+      const close = left.some((m) => b.men.some((e) => e.side === foe && fit(e) && Math.hypot(e.x - m.x, e.y - m.y) < 60));
+      const quiet = b.tick - b.lastShotTick > 300;
+      if (since > 240 || (since > 60 && quiet && !close)) {
+        finish(b, foe, 'withdrawal', `The ${name(side)} side had lost too much and pulled out.`);
+        return;
+      }
+    }
+  }
+  const key = b.map.places.filter((p) => p.value === Math.max(...b.map.places.map((q) => q.value)));
+  const held = key.length > 0 && key.every((p) => b.holders[p.id] === att);
+  b.heldSince = held ? b.heldSince || b.tick : 0;
+  if (held && b.tick - b.heldSince > 1800 && b.morale[def] < 0.75) {
+    finish(b, att, 'groundTaken', `The ${name(att)} side took ${key.map((p) => p.name).join(' and ')} and held it.`);
+    return;
+  }
+  if (minutes >= b.setup.minutes) {
+    const contested = b.tick - b.lastShotTick < 450;
+    if (contested && minutes < b.setup.minutes * 1.25) return;
+    if (held) finish(b, att, 'groundTaken', `The ${name(att)} side holds ${key.map((p) => p.name).join(' and ')} as the day ends.`);
+    else finish(b, def, 'exhausted', `The attack ran out of strength before it reached ${key.map((p) => p.name).join(' and ') || 'its goal'}.`);
+  }
+}
+
+const name = (s: Side): string => (s === 'allied' ? 'Allied' : 'German');
+
+function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summary: string): void {
+  const teams: Record<Side, TeamRecord[]> = { allied: [], axis: [] };
+  const losses: BattleResult['losses'] = { allied: zero(), axis: zero() };
+  for (const t of b.teams) {
+    const rec = structuredClone(t.rec);
+    rec.ammo = Object.fromEntries(Object.entries(t.ammo).map(([id, n]) => [id, n + t.men.reduce((a, m) => a + (m.weapon.id === id && fit(m) ? m.mag : 0), 0)]));
+    let hurt = 0;
+    for (const s of rec.soldiers) {
+      const m = t.men.find((x) => x.rec.id === s.id);
+      if (!m) continue;
+      s.battles++;
+      const l = losses[t.side];
+      // The side that keeps the field picks up its wounded. The others are captured.
+      if (m.health === 'dead') {
+        s.health = 'dead';
+        l.dead++;
+      } else if (m.mood === 'surrendered' || (m.health === 'down' && winner === enemyOf(t.side) && b.rng.chance(0.6))) {
+        s.health = 'captured';
+        l.captured++;
+      } else if (m.health === 'down') {
+        s.health = 'evacuated';
+        l.wounded++;
+      } else if (m.health === 'wounded') {
+        s.health = 'lightWound';
+        l.wounded++;
+      }
+      if (s.health !== 'fit') hurt++;
+    }
+    rec.fatigue = Math.min(1, rec.fatigue * 0.5 + 0.3 + 0.4 * (t.men.reduce((a, m) => a + m.tired, 0) / Math.max(1, t.men.length)));
+    rec.cohesion = Math.max(0.2, Math.min(1, rec.cohesion + 0.05 - (hurt / Math.max(1, rec.soldiers.length)) * 0.3));
+    if (t.vehicle && ['knockedOut', 'burning'].includes(t.vehicle.state)) losses[t.side].vehicles++;
+    teams[t.side].push(rec);
+  }
+  b.scars.gaps = b.world.newGaps.map((g) => ({ lineId: b.map.lines[g.line]!.id, from: g.from, to: g.to }));
+  b.result = {
+    winner, how, summary, durationTicks: b.tick, teams, losses,
+    places: b.map.places.map((p) => {
+      const h = b.holders[p.id];
+      return { id: p.id, holder: h === 'allied' || h === 'axis' ? h : 'none' };
+    }),
+    scars: b.scars, highlights: b.highlights,
+  };
+}
+
+const zero = () => ({ dead: 0, wounded: 0, captured: 0, vehicles: 0 });

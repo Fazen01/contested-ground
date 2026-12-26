@@ -1,0 +1,373 @@
+import type {
+  BattleEvent, BattleMap, BattleResult, BattleSetup, Contact, Health, MapScars, Nerve, OrderKind, Posture, Rng, Side, SoldierRecord, SupportAsset,
+  TeamRecord, TeamTemplate, Vec2, VehicleDef, WeaponDef,
+} from '../shared/index.ts';
+import { createRng } from '../shared/index.ts';
+import type { Way } from './nav.ts';
+import { DANGER_CELL, Nav } from './nav.ts';
+import type { Slot } from './slots.ts';
+import { Slots } from './slots.ts';
+import { World } from './world.ts';
+
+/** Everything that changes during a battle. The other files in this folder are functions that work on it. */
+
+export type Gait = 'walk' | 'run' | 'sneak' | 'crawl';
+export type Act = 'idle' | 'walk' | 'run' | 'crawl' | 'aim' | 'fire' | 'reload' | 'throw' | 'setup' | 'help' | 'hide' | 'fall';
+
+export interface Step {
+  x: number;
+  y: number;
+  /** Floor of the house at the end of this step. */
+  floor: number;
+}
+
+export interface Man {
+  rec: SoldierRecord;
+  id: number;
+  team: Team;
+  side: Side;
+  level: number;
+  /** In charge of the team right now. */
+  leads: boolean;
+  x: number;
+  y: number;
+  house: number;
+  floor: number;
+  /** Height of the floor under his boots. */
+  z: number;
+  heading: number;
+  pose: Posture;
+  /** Head up, looking and shooting. Otherwise he makes himself small. */
+  up: boolean;
+  duckUntil: number;
+  slot: Slot | null;
+  inSlot: boolean;
+  /** Depth of the hole he has dug for himself, in metres. */
+  hole: number;
+  health: Health;
+  hurt: boolean;
+  /** Tick at which an untreated man dies, or 0. */
+  bleedOut: number;
+  pinned: number;
+  nerve: number;
+  base: number;
+  mood: Nerve;
+  moodSince: number;
+  tired: number;
+  weapon: WeaponDef;
+  mag: number;
+  /** The gun is on its legs and loaded. */
+  ready: boolean;
+  act: Act;
+  /** Ticks until the present action is done. */
+  busy: number;
+  then: (() => void) | null;
+  way: Step[];
+  gait: Gait;
+  /** Position on the way of the team, or -1 when he goes his own way. */
+  track: number;
+  /** Running for cover. He does not stop for a near miss. */
+  dash: boolean;
+  target: Man | null;
+  spot: { x: number; y: number; z: number; spread: number } | null;
+  aimed: number;
+  /** How clearly he sees his target, 0 to 1. */
+  sees: number;
+  nextShot: number;
+  lastShot: number;
+  lastMoved: number;
+  lastNearMiss: number;
+  /** Direction the latest fire came from. */
+  fireFrom: Vec2 | null;
+  /** What the other side knows about him: below 0.35 nothing, 1 seen, 2 recognised. */
+  known: number;
+  knownAt: number;
+  /** Shots fired and enemies hit, for the story afterwards. */
+  kills: number;
+  shots: number;
+  helped: number;
+  /** Stood up to fire that stopped others. */
+  brave: number;
+  /** Stopped on the way because of fire. */
+  halted: boolean;
+  /** Whose gun he has taken over or is going to fetch. */
+  fetch: Man | null;
+  taken: boolean;
+  lastCover: number;
+  /** Inside a vehicle. */
+  inside: boolean;
+  gone: boolean;
+}
+
+export interface ActiveOrder {
+  kind: OrderKind;
+  path: Vec2[];
+  target?: Vec2;
+  contact?: string;
+  facing?: number;
+  openFireAt?: number;
+  signal?: 1 | 2 | 3;
+  /** The team gave itself this order. */
+  own?: boolean;
+}
+
+export interface TrackPoint {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  left: number;
+  right: number;
+}
+
+export interface Team {
+  rec: TeamRecord;
+  id: string;
+  side: Side;
+  tpl: TeamTemplate;
+  men: Man[];
+  order: ActiveOrder | null;
+  queue: ActiveOrder[];
+  /** Ticks until they have understood the order and start. */
+  delay: number;
+  phase: 'rest' | 'moving' | 'stopped' | 'settling' | 'assault' | 'rush';
+  phaseSince: number;
+  track: TrackPoint[];
+  way: Way | null;
+  facing: number;
+  centre: Vec2;
+  openFireAt: number;
+  holdFire: boolean;
+  fireAt: { x: number; y: number; z: number; spread: number; until: number; contact?: string } | null;
+  ammo: Record<string, number>;
+  start: Record<string, number>;
+  status: { text: string; tone: 'calm' | 'busy' | 'trouble' | 'lost' };
+  inCommand: boolean;
+  lastFired: number;
+  /** Last tick with bullets close by, and where from. */
+  lastFire: number;
+  fireFrom: Vec2 | null;
+  broken: boolean;
+  dig: number;
+  half: 0 | 1;
+  halfSince: number;
+  told: Record<string, number>;
+  settledAt: number;
+  vehicle: Vehicle | null;
+  gone: boolean;
+  tries: number;
+  /** Where the half that is moving now stops, as a position on the way. */
+  boundTo: number;
+  asked: number;
+  /** Contact with the enemy has begun for this team. */
+  inFight: boolean;
+}
+
+export interface Vehicle {
+  def: VehicleDef;
+  team: Team;
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+  turret: number;
+  speed: number;
+  state: 'ok' | 'immobilised' | 'gunDisabled' | 'abandoned' | 'knockedOut' | 'burning';
+  known: number;
+  knownAt: number;
+}
+
+export interface Known {
+  id: string;
+  side: Side;
+  team: Team;
+  x: number;
+  y: number;
+  unc: number;
+  /** Fixed direction of the error, length 0 to 1. */
+  ex: number;
+  ey: number;
+  level: Contact['level'];
+  guess: Contact['guess'];
+  lastSeen: number;
+  lastSign: number;
+  /** Last time it fired, as far as this side noticed. */
+  lastFire: number;
+  bursts: number;
+  /** Danger to walk within its view, per cell of 8 m. */
+  field: Float32Array | null;
+  fieldAt: { x: number; y: number; tick: number };
+  announced: Contact['level'] | null;
+}
+
+export interface Shell {
+  tick: number;
+  x: number;
+  y: number;
+  /** Height above ground where it goes off. */
+  up: number;
+  radius: number;
+  fragments: number;
+  size: 'grenade' | 'mortar' | 'shell' | 'heavy' | 'charge';
+  smoke: number;
+  by: Man | null;
+  side: Side;
+  weapon: string;
+  pen: number;
+}
+
+export interface LoggedEvent {
+  e: BattleEvent;
+  /** Who can notice it. */
+  allied: boolean;
+  axis: boolean;
+}
+
+export const SIDES: readonly Side[] = ['allied', 'axis'];
+export const enemyOf = (s: Side): Side => (s === 'allied' ? 'axis' : 'allied');
+
+export class State {
+  tick = 0;
+  readonly setup: BattleSetup;
+  readonly map: BattleMap;
+  readonly world: World;
+  readonly nav: Nav;
+  readonly slots: Slots;
+  readonly rng: Rng;
+  readonly rngSee: Rng;
+  readonly rngFire: Rng;
+  readonly rngMen: Rng;
+  teams: Team[] = [];
+  men: Man[] = [];
+  vehicles: Vehicle[] = [];
+  known: Record<Side, Known[]> = { allied: [], axis: [] };
+  /** Danger as each side believes it, per cell of 8 m. */
+  danger: Record<Side, Float32Array>;
+  dangerCols: number;
+  dangerRows: number;
+  shells: Shell[] = [];
+  log: LoggedEvent[] = [];
+  nextContact: Record<Side, number> = { allied: 1, axis: 1 };
+  scars: MapScars;
+  support: Record<Side, { asset: SupportAsset; state: 'ready' | 'coming' | 'used'; missions: number }[]>;
+  morale: Record<Side, number> = { allied: 1, axis: 1 };
+  strength: Record<Side, number> = { allied: 0, axis: 0 };
+  withdrawing: Record<Side, number> = { allied: 0, axis: 0 };
+  truceBy: Side | null = null;
+  holders: Record<string, Side | 'none' | 'disputed'> = {};
+  result: BattleResult | null = null;
+  highlights: BattleResult['highlights'] = [];
+  /** Since when the attacker holds the ground that decides, or 0. */
+  heldSince = 0;
+  lastShotTick = -9999;
+  wind: Vec2;
+  /** 0 (night) to 1 (day). */
+  light: number;
+  /** Metres one can see at best. */
+  sightRange: number;
+
+  constructor(setup: BattleSetup) {
+    this.setup = setup;
+    this.map = setup.map;
+    this.scars = setup.scars ? structuredClone(setup.scars) : { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] };
+    this.world = new World(setup.map, setup.scars);
+    this.nav = new Nav(this.world);
+    this.slots = new Slots(this.world);
+    this.rng = createRng(setup.seed);
+    this.rngSee = this.rng.fork('see');
+    this.rngFire = this.rng.fork('fire');
+    this.rngMen = this.rng.fork('men');
+    this.dangerCols = Math.ceil(this.world.W / DANGER_CELL);
+    this.dangerRows = Math.ceil(this.world.H / DANGER_CELL);
+    this.danger = { allied: new Float32Array(this.dangerCols * this.dangerRows), axis: new Float32Array(this.dangerCols * this.dangerRows) };
+    const blow = this.rng.fork('wind');
+    const angle = blow.range(0, Math.PI * 2);
+    const force = blow.range(0.3, 1.6);
+    this.wind = { x: Math.sin(angle) * force, y: Math.cos(angle) * force };
+    this.light = daylight(setup.startHour, setup.weather);
+    this.sightRange = sightRange(this.light, setup.weather);
+    this.support = { allied: [], axis: [] };
+    for (const side of SIDES) this.support[side] = setup.forces[side].support.map((asset) => ({ asset, state: 'ready', missions: asset.missions }));
+    for (const p of setup.map.places) this.holders[p.id] = setup.attacker === 'allied' ? 'axis' : 'allied';
+  }
+
+  /** Remember an event. Without a side it can be noticed by both. */
+  tell(e: BattleEventInput, only?: Side): void {
+    this.log.push({ e: { ...e, tick: this.tick } as BattleEvent, allied: !only || only === 'allied', axis: !only || only === 'axis' });
+  }
+
+  shout(t: Team, text: string, importance: 1 | 2 | 3, everySeconds = 25): void {
+    const last = t.told[text];
+    if (last !== undefined && this.tick - last < everySeconds * 10) return;
+    t.told[text] = this.tick;
+    this.tell({ type: 'shout', at: { ...t.centre }, team: t.id, side: t.side, text, importance }, t.side);
+  }
+}
+
+type WithoutTick<T> = T extends unknown ? Omit<T, 'tick'> : never;
+export type BattleEventInput = WithoutTick<BattleEvent>;
+
+export const fit = (m: Man): boolean => (m.health === 'fit' || m.health === 'wounded') && !m.gone && m.mood !== 'surrendered';
+/** Can carry out orders. */
+export const able = (m: Man): boolean => fit(m) && (m.mood === 'steady' || m.mood === 'shaken') && !m.inside;
+
+export function daylight(hour: number, weather: BattleSetup['weather']): number {
+  const h = ((hour % 24) + 24) % 24;
+  // Normandy in July on double summer time: first light about 05:15, sunrise 06:10, sunset 22:00.
+  const up = h < 12 ? (h - 4.9) / 1.4 : (22.9 - h) / 1.4;
+  const sun = Math.min(1, Math.max(0, up));
+  const grey = weather === 'clear' ? 1 : weather === 'overcast' ? 0.9 : weather === 'rain' ? 0.75 : weather === 'fog' ? 0.7 : 0.8;
+  return Math.max(0.09, sun * grey);
+}
+
+export function sightRange(light: number, weather: BattleSetup['weather']): number {
+  const air = weather === 'fog' ? 90 : weather === 'rain' ? 450 : weather === 'snow' ? 350 : 1200;
+  return Math.min(air, 60 + 1200 * light * light);
+}
+
+/** Top of his head above the floor. */
+export function topOf(b: State, m: Man): number {
+  if (m.inSlot && m.slot) return m.up ? b.slots.eye(m.slot) + 0.13 : Math.max(0.28, Math.min(m.slot.h - 0.08, 1.05));
+  if (m.hole > 0) return m.up ? m.hole + 0.35 : m.hole - 0.05;
+  return m.pose === 'stand' ? 1.72 : m.pose === 'crouch' ? 1.15 : m.up ? 0.42 : 0.3;
+}
+export function eyeOf(b: State, m: Man): number {
+  if (m.inSlot && m.slot) return m.up ? b.slots.eye(m.slot) : Math.max(0.2, m.slot.h - 0.2);
+  if (m.hole > 0) return m.up ? m.hole + 0.25 : m.hole - 0.1;
+  const eye = m.pose === 'stand' ? 1.6 : m.pose === 'crouch' ? 1.05 : 0.33;
+  // In tall wheat a man rises just enough to look over it.
+  if (m.up && m.pose !== 'stand') {
+    const grown = b.world.growth(m.x, m.y);
+    if (grown > eye) return Math.min(1.6, grown + 0.1);
+  }
+  return eye;
+}
+/** Square metres that can be seen or hit when nothing is in the way. */
+export function bodyArea(m: Man): number {
+  if (m.inSlot && m.slot) return m.up ? (m.slot.h > 0.6 ? 0.14 : 0.22) : 0.05;
+  if (m.hole > 0) return m.up ? 0.09 : 0.01;
+  return m.pose === 'stand' ? 0.75 : m.pose === 'crouch' ? 0.45 : m.up ? 0.22 : 0.16;
+}
+
+export function teamCentre(t: Team): Vec2 {
+  let x = 0;
+  let y = 0;
+  let n = 0;
+  for (const m of t.men) {
+    if (!fit(m)) continue;
+    x += m.x;
+    y += m.y;
+    n++;
+  }
+  return n ? { x: x / n, y: y / n } : t.centre;
+}
+
+export function leaderOf(t: Team): Man | null {
+  let best: Man | null = null;
+  for (const m of t.men) {
+    if (!fit(m) || m.mood === 'frozen' || m.mood === 'fleeing') continue;
+    if (m.leads) return m;
+    if (!best || m.rec.traits.leadership > best.rec.traits.leadership) best = m;
+  }
+  return best;
+}

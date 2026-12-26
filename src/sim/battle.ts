@@ -1,0 +1,279 @@
+import type {
+  Battle, BattleEvent, BattleResult, BattleSetup, Contact, Order, OrderReply, Side, SideView, SoldierView, TeamView, Vec2,
+} from '../shared/index.ts';
+import { TICKS_PER_SECOND, clamp } from '../shared/index.ts';
+import { checkEnd, tally } from './ending.ts';
+import { drift, land, smokeSources } from './fire.ts';
+import { dangerAt, moveMan, think } from './men.ts';
+import { calmDown, feel } from './nerve.ts';
+import { forget, hearEngines, lookAround, updateDanger, visibleNow } from './see.ts';
+import { insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
+import type { Man, Team } from './state.ts';
+import { SIDES, State, able, enemyOf, fit } from './state.ts';
+import { callSupport, runSupport } from './support.ts';
+import { dropDig, giveSignal, giveTeamOrder, guide, runTeam, share, stopHere } from './teams.ts';
+import { runVehicles } from './vehicles.ts';
+
+const WORDS: Record<string, string> = {
+  ground: 'the rise', bank: 'the hedge bank', leaves: 'the leaves', crops: 'the tall crops', smoke: 'smoke', wall: 'the wall', house: 'the building', tree: 'a tree', thing: 'something solid',
+};
+
+export class RealBattle implements Battle {
+  readonly state: State;
+  private readonly read: Record<string, number> = {};
+  private readonly cache: Partial<Record<Side, SideView>> = {};
+
+  constructor(setup: BattleSetup) {
+    this.state = new State(setup);
+    raiseSides(this.state);
+    tally(this.state);
+  }
+
+  get tick(): number {
+    return this.state.tick;
+  }
+
+  step(): void {
+    const b = this.state;
+    if (b.result) return;
+    b.tick++;
+    const n = b.tick;
+    for (const m of b.men) moveMan(b, m);
+    for (const m of b.men) if ((m.id + n) % 4 === 0) think(b, m);
+    calmDown(b);
+    runVehicles(b);
+    land(b);
+    lookAround(b);
+    hearEngines(b);
+    b.teams.forEach((t, i) => {
+      if ((i + n) % 5 === 0) guide(b, t);
+      if ((i * 3 + n) % 10 === 0) runTeam(b, t);
+    });
+    for (const m of b.men) if ((m.id * 3 + n) % 10 === 0) feel(b, m);
+    if (n % 10 === 0) forget(b);
+    if (n % 10 === 5) command(b);
+    if (n % 5 === 0) drift(b);
+    updateDanger(b, n % 2 ? 'allied' : 'axis');
+    runSupport(b);
+    if (n % 10 === 9) {
+      for (const m of b.men) if (m.health === 'down' && m.bleedOut > 0 && m.bleedOut < n) m.health = 'dead';
+      checkEnd(b);
+    }
+  }
+
+  order(side: Side, o: Order): OrderReply {
+    const b = this.state;
+    if (b.result) return { ok: false, reason: 'The battle is over' };
+    delete this.cache[side];
+    switch (o.type) {
+      case 'team': return giveTeamOrder(b, side, o);
+      case 'signal': return giveSignal(b, side, o.signal);
+      case 'support': return callSupport(b, side, o);
+      case 'place': {
+        if (b.tick > 0) return { ok: false, reason: 'The battle has started' };
+        const t = b.teams.find((x) => x.id === o.team && x.side === side);
+        if (!t) return { ok: false, reason: 'No such team' };
+        const inside = insideZone(b, side, o.at);
+        putDown(b, t, pullIntoZone(b, side, o.at), o.facing ?? t.facing);
+        return { ok: true, warnings: inside ? [] : ['Outside your zone. Moved to the nearest place inside it'] };
+      }
+      case 'withdraw':
+        b.withdrawing[side] ||= b.tick;
+        return { ok: true, warnings: [] };
+      case 'offerTruce':
+        if (b.truceBy) return { ok: false, reason: 'A truce has already been offered' };
+        b.truceBy = side;
+        b.tell({ type: 'truce', at: { x: b.world.W / 2, y: b.world.H / 2 }, by: side, state: 'offered' });
+        return { ok: true, warnings: [] };
+      case 'answerTruce': {
+        if (!b.truceBy || b.truceBy === side) return { ok: false, reason: 'Nobody has offered a truce' };
+        b.tell({ type: 'truce', at: { x: b.world.W / 2, y: b.world.H / 2 }, by: side, state: o.accept ? 'accepted' : 'refused' });
+        if (o.accept) checkEnd(b, 'truce');
+        else b.truceBy = null;
+        return { ok: true, warnings: [] };
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- what one side may know
+
+  view(side: Side): SideView {
+    const b = this.state;
+    const old = this.cache[side];
+    if (old && old.tick === b.tick && b.tick > 0) return old;
+    const view: SideView = {
+      side, tick: b.tick, hour: b.setup.startHour + b.tick / TICKS_PER_SECOND / 3600, weather: b.setup.weather, map: b.map,
+      own: b.teams.filter((t) => t.side === side).map((t) => ownView(b, t)),
+      contacts: contactsOf(b, side),
+      places: b.map.places.map((p) => ({ id: p.id, holder: b.holders[p.id] ?? 'none' })),
+      support: b.support[side].map((s) => ({ asset: { ...s.asset, missions: s.missions }, state: s.state })),
+      ownMorale: b.morale[side],
+      enemyMood: b.log.length === 0 ? 'unknown' : moodOf(b, enemyOf(side)),
+      truceOffered: b.truceBy === enemyOf(side),
+      scars: b.scars,
+      smoke: smokeView(b),
+      wind: b.wind,
+    };
+    this.cache[side] = view;
+    return view;
+  }
+
+  events(side?: Side): BattleEvent[] {
+    const log = this.state.log;
+    const key = side ?? 'all';
+    const from = this.read[key] ?? 0;
+    this.read[key] = log.length;
+    const out: BattleEvent[] = [];
+    for (let i = from; i < log.length; i++) if (!side || log[i]![side]) out.push(log[i]!.e);
+    return out;
+  }
+
+  sight(from: Vec2, eyeHeight: number, to: Vec2): { clear: number; blockedBy?: string } {
+    const w = this.state.world;
+    const target = w.ground(to.x, to.y) + 1.1;
+    const a = w.houseAt(from.x, from.y);
+    const eye = (a >= 0 ? w.houses[a]!.base : w.ground(from.x, from.y)) + eyeHeight;
+    const clear = w.clear(from.x, from.y, eye, to.x, to.y, target, a, w.houseAt(to.x, to.y));
+    const word = clear < 0.5 ? WORDS[w.blockedBy] : undefined;
+    return word ? { clear, blockedBy: word } : { clear };
+  }
+
+  danger(side: Side, path: Vec2[]): number[] {
+    const b = this.state;
+    const out: number[] = [];
+    let carry = 0;
+    for (let i = 0; i + 1 < path.length; i++) {
+      const p = path[i]!;
+      const q = path[i + 1]!;
+      const len = Math.hypot(q.x - p.x, q.y - p.y);
+      for (let s = carry; s < len; s += 3) out.push(clamp(dangerAt(b, side, p.x + ((q.x - p.x) * s) / len, p.y + ((q.y - p.y) * s) / len), 0, 1));
+      carry = (carry - len) % 3;
+      if (carry < 0) carry += 3;
+    }
+    const last = path[path.length - 1];
+    if (last) out.push(clamp(dangerAt(b, side, last.x, last.y), 0, 1));
+    return out;
+  }
+
+  result(): BattleResult | null {
+    return this.state.result;
+  }
+
+  checksum(): number {
+    const b = this.state;
+    let c = b.rngFire.getState() ^ b.rngMen.getState() ^ b.rngSee.getState();
+    for (const m of b.men) c = (Math.imul(c, 31) + Math.round(m.x * 1000) + Math.round(m.y * 1000) * 7 + m.mag * 3 + Math.round(m.nerve * 1e6) + Math.round(m.pinned * 1e6)) | 0;
+    return c;
+  }
+}
+
+/** Once a second: who is within reach of a commander. */
+function command(b: State): void {
+  for (const side of SIDES) {
+    const posts = b.teams.filter((t) => t.side === side && (t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq') && t.men.some((m) => able(m) && m.leads));
+    const any = b.teams.some((t) => t.side === side && (t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq'));
+    for (const t of b.teams) {
+      if (t.side !== side) continue;
+      t.inCommand = !any || posts.some((p) => p === t || Math.hypot(p.centre.x - t.centre.x, p.centre.y - t.centre.y) < (t.vehicle ? 300 : p.tpl.kind === 'companyHq' ? 90 : 75));
+    }
+    if (b.withdrawing[side] && b.tick % 100 === 5) {
+      for (const t of b.teams) {
+        if (t.side !== side || t.gone || t.broken || t.order?.kind === 'fallBack') continue;
+        dropDig(b, t);
+        const r = giveTeamOrder(b, side, { type: 'team', teams: [t.id], order: 'fallBack' });
+        if (!r.ok) stopHere(b, t);
+      }
+    }
+  }
+}
+
+function soldierView(b: State, m: Man, own: boolean): SoldierView {
+  const lost = m.health === 'down' || m.health === 'dead';
+  const v: SoldierView = {
+    id: m.rec.id, name: own ? m.rec.name : '', role: m.leads ? 'leader' : m.rec.role, weapon: m.weapon.id, at: { x: m.x, y: m.y },
+    lift: m.house >= 0 ? m.floor * b.world.houses[m.house]!.src.storeyHeight : 0, heading: m.heading,
+    posture: lost ? 'prone' : m.pose, action: lost ? 'fall' : m.act, health: m.health, nerve: m.mood,
+    pinned: own ? m.pinned : 0, tired: own ? m.tired : 0, rounds: own ? m.mag : 0,
+  };
+  if (m.house >= 0) v.inBuilding = b.world.houses[m.house]!.src.id;
+  return v;
+}
+
+function ownView(b: State, t: Team): TeamView {
+  const v: TeamView = {
+    id: t.id, template: t.rec.template, kind: t.tpl.kind, name: t.rec.nickname ?? t.tpl.name, side: t.side, at: { ...t.centre },
+    soldiers: t.men.filter((m) => !m.gone && !m.inside).map((m) => soldierView(b, m, true)),
+    order: t.order?.kind ?? 'none', path: pathOf(t), status: t.status, ammo: share(t), inCommand: t.inCommand, dugIn: t.dig,
+  };
+  if (t.vehicle) {
+    const c = t.vehicle;
+    v.vehicle = { type: c.def.id, at: { x: c.x, y: c.y }, heading: c.heading, turretHeading: c.turret, speed: c.speed, state: c.state };
+    v.soldiers = t.men.filter((m) => !m.gone).map((m) => soldierView(b, m, true));
+  }
+  const waits = t.queue[0]?.signal;
+  if (waits) v.waitsFor = waits;
+  return v;
+}
+
+/** The rest of the way, for the line on the screen. */
+function pathOf(t: Team): Vec2[] {
+  if (!t.order) return [];
+  if (t.track.length && (t.phase === 'moving' || t.phase === 'rush' || t.phase === 'stopped')) {
+    let at = Infinity;
+    for (const m of t.men) if (able(m) && m.track >= 0) at = Math.min(at, m.track);
+    if (at === Infinity) at = 0;
+    const out: Vec2[] = [];
+    for (let i = at; i < t.track.length; i += 3) out.push({ x: t.track[i]!.x, y: t.track[i]!.y });
+    const last = t.track[t.track.length - 1]!;
+    out.push({ x: last.x, y: last.y });
+    return out;
+  }
+  return t.phase === 'rest' && t.delay <= 0 ? [] : t.order.path;
+}
+
+function contactsOf(b: State, side: Side): Contact[] {
+  const out: Contact[] = [];
+  for (const k of b.known[side]) {
+    if (k.lastSign < 0 && b.tick + k.lastSign > 150) continue;
+    const c: Contact = { id: k.id, at: { x: k.x, y: k.y }, uncertainty: k.unc, level: k.level, guess: k.guess, lastSeenTick: Math.max(0, k.lastSeen) };
+    if (k.level === 'identified') {
+      const seen = k.team.men.filter((m) => !m.gone && !m.inside && (fit(m) ? visibleNow(b, m) : m.knownAt > 0));
+      const v = k.team.vehicle && k.team.vehicle.known >= 1 ? k.team.vehicle : null;
+      if (seen.some((m) => fit(m)) || v) {
+        c.team = {
+          id: k.id, template: k.team.rec.template, kind: k.team.tpl.kind, name: k.team.tpl.name, side: k.team.side, at: { x: k.x, y: k.y },
+          soldiers: seen.map((m) => ({ ...soldierView(b, m, false), id: `${k.id}-${k.team.men.indexOf(m)}` })), order: 'none', path: [], status: { text: '', tone: 'calm' }, ammo: 1, inCommand: true,
+        };
+        if (v) c.team.vehicle = { type: v.def.id, at: { x: v.x, y: v.y }, heading: v.heading, turretHeading: v.turret, speed: v.speed, state: v.state };
+      }
+    }
+    out.push(c);
+  }
+  return out;
+}
+
+/** A rough impression from what one has seen fall and run, not the enemy's real number. */
+function moodOf(b: State, enemy: Side): SideView['enemyMood'] {
+  let seen = 0;
+  let lost = 0;
+  for (const m of b.men) {
+    if (m.side !== enemy || m.knownAt < 0) continue;
+    seen++;
+    if (!fit(m) || m.mood === 'fleeing' || m.mood === 'surrendered') lost++;
+  }
+  if (b.withdrawing[enemy] && b.tick - b.withdrawing[enemy] > 200) return 'breaking';
+  if (seen < 5) return 'unknown';
+  const p = lost / Math.max(8, seen);
+  return p > 0.55 ? 'breaking' : p > 0.3 ? 'wavering' : 'firm';
+}
+
+function smokeView(b: State): SideView['smoke'] {
+  const w = b.world;
+  if (!w.smokeAny && !smokeSources(b).length) return [];
+  const out: SideView['smoke'] = [];
+  for (let r = 0; r < w.sh; r++) for (let c = 0; c < w.sw; c++) {
+    const v = w.smoke[r * w.sw + c]!;
+    if (v > 0.03) out.push({ at: { x: (c + 0.5) * 4, y: (r + 0.5) * 4 }, radius: 4.5, density: clamp(v * 2.2, 0, 1) });
+  }
+  return out;
+}

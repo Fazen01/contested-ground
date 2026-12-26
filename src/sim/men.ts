@@ -1,0 +1,561 @@
+import type { Vec2 } from '../shared/index.ts';
+import { clamp } from '../shared/index.ts';
+import { weapons } from './data/weapons.ts';
+import { friendInWay, gauss, hitChance, shoot, throwGrenade } from './fire.ts';
+import { DANGER_CELL } from './nav.ts';
+import { turnBetween, visibleNow } from './see.ts';
+import type { Slot } from './slots.ts';
+import type { Gait, Man, State, Team } from './state.ts';
+import { able, enemyOf, eyeOf, fit, topOf } from './state.ts';
+
+/** What one man does with his body, his eyes and his weapon. The team decides where to go, he decides how to survive it. */
+
+const SPEED: Record<Gait, number> = { walk: 1.25, run: 3.5, sneak: 0.8, crawl: 0.38 };
+
+// ---------------------------------------------------------------- going somewhere
+
+export function leaveSlot(m: Man): void {
+  if (m.slot) m.slot.owner = '';
+  m.slot = null;
+  m.inSlot = false;
+}
+
+/** Sends one man somewhere on his own. False if there is no way. */
+export function send(b: State, m: Man, x: number, y: number, floor: number, gait: Gait, limit = 30000): boolean {
+  m.gait = gait;
+  m.inSlot = false;
+  const near = Math.hypot(x - m.x, y - m.y);
+  if (floor === m.floor && near < 0.3) {
+    m.way = [];
+    return true;
+  }
+  const way: { x: number; y: number; floor: number }[] = [];
+  let from: Vec2 = m;
+  let level = m.floor;
+  const goesTo = b.world.houseAt(x, y);
+  if (level > 0 && (goesTo !== m.house || floor !== level)) {
+    const stairs = b.world.houses[m.house]?.stairs ?? m;
+    way.push({ x: stairs.x, y: stairs.y, floor: level }, { x: stairs.x, y: stairs.y, floor: 0 });
+    from = stairs;
+    level = 0;
+  }
+  let to: Vec2 = { x, y };
+  if (floor > 0 && goesTo >= 0 && level !== floor) to = b.world.houses[goesTo]!.stairs;
+  if (b.nav.straight(from.x, from.y, to.x, to.y) < Math.hypot(to.x - from.x, to.y - from.y) * 2.5 + 2) way.push({ x: to.x, y: to.y, floor: level });
+  else {
+    const found = b.nav.find(from, to, { limit, danger: { grid: b.danger[m.side], cols: b.dangerCols, weight: 2 } });
+    if (!found) return false;
+    for (const p of found.points.slice(1)) way.push({ x: p.x, y: p.y, floor: level });
+  }
+  if (to.x !== x || to.y !== y || level !== floor) way.push({ x: to.x, y: to.y, floor }, { x, y, floor });
+  else way[way.length - 1] = { x, y, floor };
+  m.way = way;
+  return true;
+}
+
+export function claim(b: State, m: Man, s: Slot, gait: Gait): boolean {
+  if (m.slot !== s) leaveSlot(m);
+  m.slot = s;
+  s.owner = m.rec.id;
+  if (Math.hypot(s.x - m.x, s.y - m.y) < 0.4 && s.floor === m.floor) {
+    settleIn(b, m);
+    return true;
+  }
+  if (send(b, m, s.x, s.y, s.floor, gait)) return true;
+  leaveSlot(m);
+  return false;
+}
+
+function settleIn(b: State, m: Man): void {
+  const s = m.slot!;
+  m.x = s.x;
+  m.y = s.y;
+  m.way = [];
+  m.inSlot = true;
+  m.dash = false;
+  m.house = s.house >= 0 ? s.house : b.world.houseAt(s.x, s.y);
+  m.floor = s.floor;
+  m.z = b.slots.floorHeight(s);
+  if (s.nx || s.ny) m.heading = Math.atan2(s.nx, s.ny);
+}
+
+/** One tick of walking, running, crawling, climbing. */
+export function moveMan(b: State, m: Man): void {
+  if (m.gone || m.inside || !fit(m)) return;
+  if (m.busy > 0) {
+    m.busy--;
+    if (m.busy === 0) {
+      const then = m.then;
+      m.then = null;
+      then?.();
+    }
+    return;
+  }
+  const step = m.way[0];
+  if (!step) return;
+  if (step.floor !== m.floor && Math.hypot(step.x - m.x, step.y - m.y) < 0.6) {
+    // Stairs.
+    m.act = 'walk';
+    m.busy = 35 * Math.abs(step.floor - m.floor);
+    m.then = () => {
+      m.floor = step.floor;
+      m.z = m.house >= 0 ? b.world.houses[m.house]!.base + m.floor * b.world.houses[m.house]!.src.storeyHeight : b.world.ground(m.x, m.y);
+    };
+    m.way.shift();
+    return;
+  }
+  const w = b.world;
+  let gait = m.gait;
+  if (gait === 'run' && m.tired > 0.88) gait = 'walk';
+  const cost = Math.max(0.8, w.walk[w.index(m.x, m.y)]! || 1.5);
+  const load = 1 - Math.min(0.35, m.weapon.weightKg / 110);
+  const speed = (SPEED[gait] * (0.82 + 0.36 * m.rec.traits.fitness) * (1 - 0.35 * m.tired) * (m.hurt ? 0.75 : 1) * load) / cost / 10;
+  const dx = step.x - m.x;
+  const dy = step.y - m.y;
+  const d = Math.hypot(dx, dy);
+  if (d > 0.01) m.heading += clamp(turnBetween(m.heading, Math.atan2(dx, dy)), -0.45, 0.45);
+  if (d <= speed) {
+    m.x = step.x;
+    m.y = step.y;
+    m.way.shift();
+    if (!m.way.length) {
+      if (m.slot && !m.inSlot && Math.hypot(m.slot.x - m.x, m.slot.y - m.y) < 0.5 && m.slot.floor === m.floor) settleIn(b, m);
+      m.dash = false;
+      m.aimed = 0;
+    }
+  } else {
+    m.x += (dx / d) * speed;
+    m.y += (dy / d) * speed;
+  }
+  if (!m.inSlot) {
+    m.house = w.houseAt(m.x, m.y);
+    if (m.house < 0) m.floor = 0;
+    m.z = m.house >= 0 ? w.houses[m.house]!.base + m.floor * w.houses[m.house]!.src.storeyHeight : w.ground(m.x, m.y);
+  }
+  m.hole = 0;
+  m.ready = m.weapon.setupSeconds === 0;
+  m.lastMoved = b.tick;
+  m.up = true;
+  m.act = gait === 'run' ? 'run' : gait === 'crawl' ? 'crawl' : 'walk';
+  m.pose = gait === 'crawl' ? 'prone' : gait === 'sneak' ? 'crouch' : 'stand';
+  const effort = gait === 'run' ? 0.0011 * (1 + m.weapon.weightKg / 30) : gait === 'crawl' ? 0.0004 : gait === 'sneak' ? 0.00012 : 0.00006;
+  m.tired = Math.min(1, m.tired + (effort * Math.min(cost, 3)) / (0.55 + m.rec.traits.fitness));
+}
+
+// ---------------------------------------------------------------- cover
+
+export const dangerAt = (b: State, side: Man['side'], x: number, y: number): number => {
+  const c = clamp((x / DANGER_CELL) | 0, 0, b.dangerCols - 1);
+  const r = clamp((y / DANGER_CELL) | 0, 0, b.dangerRows - 1);
+  return b.danger[side][r * b.dangerCols + c]!;
+};
+
+/** Direction the danger comes from, as a unit vector. */
+export function threatFrom(b: State, m: Man): Vec2 {
+  const at = (b.tick - m.lastNearMiss < 150 ? m.fireFrom : null) ?? (b.tick - m.team.lastFire < 150 ? m.team.fireFrom : null);
+  if (at) {
+    const d = Math.hypot(at.x - m.x, at.y - m.y) || 1;
+    return { x: (at.x - m.x) / d, y: (at.y - m.y) / d };
+  }
+  return { x: Math.sin(m.team.facing), y: Math.cos(m.team.facing) };
+}
+
+/** Looks for a better place close by and runs there. ahead: direction he wants to go anyway. */
+export function takeCover(b: State, m: Man, reach: number, ahead: Vec2 | null, least = 0.8): boolean {
+  const f = threatFrom(b, m);
+  let best: Slot | null = null;
+  let top = least;
+  for (const s of b.slots.near(m, reach)) {
+    if (s.owner && s.owner !== m.rec.id) continue;
+    const facing = s.nx === 0 && s.ny === 0 ? 0.8 : s.nx * f.x + s.ny * f.y;
+    if (facing < 0.25 || s.h < 0.3) continue;
+    const d = Math.hypot(s.x - m.x, s.y - m.y);
+    let v = facing + Math.min(1.2, s.h) - d / 5 + (s.house >= 0 ? 0.3 : 0);
+    if (ahead && d > 1) v += ((s.x - m.x) * ahead.x + (s.y - m.y) * ahead.y) / 9;
+    if (s.floor !== m.floor) v -= 1;
+    for (const o of m.team.men) if (o !== m && o.slot && Math.hypot(o.slot.x - s.x, o.slot.y - s.y) < 2.5) v -= 0.35;
+    if (v <= top) continue;
+    if (b.nav.straight(m.x, m.y, s.x, s.y) > d * 2.6 + 2) continue;
+    top = v;
+    best = s;
+  }
+  if (!best) return false;
+  m.lastCover = b.tick;
+  if (best === m.slot && m.inSlot) return true;
+  if (!claim(b, m, best, m.pinned > 0.75 ? 'crawl' : 'run')) return false;
+  m.dash = m.way.length > 0;
+  return true;
+}
+
+/** Down on the ground where he is. */
+export function drop(b: State, m: Man): void {
+  m.way = [];
+  m.dash = false;
+  if (!m.inSlot) {
+    leaveSlot(m);
+    m.pose = 'prone';
+  }
+  m.up = m.pinned < 0.6;
+  m.duckUntil = b.tick + 10;
+}
+
+// ---------------------------------------------------------------- thinking
+
+/** Two or three times a second. */
+export function think(b: State, m: Man): void {
+  if (!fit(m) || m.inside) return;
+  if (m.mood === 'surrendered') return;
+  if (m.mood === 'fleeing') {
+    run(b, m);
+    return;
+  }
+  if (m.mood === 'frozen') {
+    m.up = false;
+    m.act = 'hide';
+    if (!m.inSlot) m.pose = 'prone';
+    return;
+  }
+  if (m.busy > 0) return;
+  if (m.way.length) {
+    walkOn(b, m);
+    return;
+  }
+  stand(b, m);
+  if (tendWeapon(b, m)) return;
+  fight(b, m);
+}
+
+/** On the way. Most near misses are ignored, serious fire is not. */
+function walkOn(b: State, m: Man): void {
+  if (m.dash) return;
+  const o = m.team.order?.kind;
+  const nerveOfSteel = 0.02 * m.level + 0.1 * m.nerve;
+  const limit = (o === 'fast' || o === 'assault' ? 0.45 : o === 'sneak' || o === 'fallBack' ? 0.35 : 0.06) + nerveOfSteel;
+  // A friend goes down beside him: nobody walks on as if nothing had happened.
+  const alarm = o !== 'fast' && o !== 'assault' && b.tick - m.team.lastFire < 8 && b.rngMen.chance(0.45);
+  if (m.pinned > limit || alarm) {
+    const next = m.way[0]!;
+    const d = Math.hypot(next.x - m.x, next.y - m.y) || 1;
+    m.halted = true;
+    m.track = m.track >= 0 ? m.track : -1;
+    if (!takeCover(b, m, 16, { x: (next.x - m.x) / d, y: (next.y - m.y) / d }, 0.2)) drop(b, m);
+    return;
+  }
+  // Suddenly face to face: shoot first, walk later.
+  if (m.gait !== 'run' && m.weapon.kind !== 'mortar') {
+    const e = closest(b, m, 45);
+    if (e && b.rngMen.chance(0.35)) {
+      m.halted = true;
+      if (!takeCover(b, m, 6, null, 0.6)) drop(b, m);
+    }
+  }
+}
+
+function closest(b: State, m: Man, reach: number): Man | null {
+  let best: Man | null = null;
+  let bestD = reach;
+  for (const e of b.men) {
+    if (e.side === m.side || !fit(e) || e.inside || !visibleNow(b, e)) continue;
+    const d = Math.hypot(e.x - m.x, e.y - m.y);
+    if (d < bestD) {
+      bestD = d;
+      best = e;
+    }
+  }
+  return best;
+}
+
+/** Posture of a man who is not walking. */
+function stand(b: State, m: Man): void {
+  const t = m.team;
+  const fighting = b.tick - t.lastFire < 300 || b.tick - t.lastFired < 200 || t.inFight;
+  if (m.inSlot && m.slot) {
+    const h = m.slot.h;
+    m.pose = h > 1.02 && m.up ? 'stand' : h > 0.55 || m.slot.house >= 0 ? 'crouch' : 'prone';
+  } else if (m.hole > 0.5) m.pose = 'crouch';
+  else m.pose = fighting || t.order?.kind === 'ambush' || t.order?.kind === 'sneak' ? 'prone' : 'crouch';
+  if (b.tick < m.duckUntil) {
+    m.up = false;
+    m.act = 'hide';
+    return;
+  }
+  // Held down: up only for a moment, more often for brave men.
+  if (m.pinned > 0.35) {
+    const dare = (1 - m.pinned) * (0.35 + 0.5 * m.nerve);
+    if (!m.up && !b.rngMen.chance(dare * 0.28)) {
+      m.act = 'hide';
+      return;
+    }
+    if (m.pinned > 0.8) {
+      m.up = false;
+      m.act = 'hide';
+      return;
+    }
+    if (!m.up && m.pinned > 0.5) m.brave += 0.2;
+  }
+  // In an ambush only the leader and one more look out.
+  if (t.holdFire && t.order?.kind === 'ambush') m.up = m.leads || m.id % 3 === 0;
+  else m.up = true;
+  m.act = 'idle';
+}
+
+/** Setting up, reloading, changing weapon. True while his hands are full. */
+function tendWeapon(b: State, m: Man): boolean {
+  const w = m.weapon;
+  if (!m.ready) {
+    if (m.pinned > 0.7) return true;
+    m.act = 'setup';
+    m.busy = Math.max(1, Math.round(w.setupSeconds * 10 * (mate(m) ? 0.8 : 1.4)));
+    m.then = () => {
+      m.ready = true;
+    };
+    return true;
+  }
+  if (m.mag <= 0 || (m.mag < w.magazine * 0.4 && w.magazine > 5 && b.tick - m.team.lastFired > 150 && b.tick - m.lastNearMiss > 100)) {
+    const have = m.team.ammo[w.id] ?? 0;
+    if (have <= 0) {
+      if (m.mag > 0) return false;
+      return changeWeapon(b, m);
+    }
+    m.act = 'reload';
+    m.up = false;
+    m.busy = Math.max(2, Math.round(w.reloadSeconds * 10 * (1 + 0.6 * m.pinned) * (w.magazine > 30 && mate(m) ? 0.65 : 1) * (1.15 - 0.06 * m.level)));
+    m.then = () => {
+      const take = Math.min(w.magazine - m.mag, m.team.ammo[w.id] ?? 0);
+      m.team.ammo[w.id] = (m.team.ammo[w.id] ?? 0) - take;
+      m.mag += take;
+      m.up = true;
+    };
+    return true;
+  }
+  return false;
+}
+
+/** Somebody who feeds the gun. */
+const mate = (m: Man): boolean => m.team.men.some((o) => o !== m && able(o) && !o.way.length && (o.rec.role === 'loader' || o.rec.role === 'ammoBearer') && Math.hypot(o.x - m.x, o.y - m.y) < 5);
+
+function changeWeapon(b: State, m: Man): boolean {
+  const t = m.team;
+  const usable = (id: string | undefined): boolean => !!id && !!weapons[id] && (t.ammo[id] ?? 0) > 0 && weapons[id]!.magazine > 1;
+  let next = usable(m.rec.sidearm) && m.rec.sidearm !== m.weapon.id ? m.rec.sidearm! : '';
+  // Or the rifle of a man who does not need it any more.
+  if (!next) next = t.men.find((o) => !fit(o) && !o.taken && o.weapon !== m.weapon && usable(o.weapon.id) && Math.hypot(o.x - m.x, o.y - m.y) < 20)?.weapon.id ?? '';
+  if (!next) {
+    b.shout(t, `${t.tpl.name}: out of ammunition`, 3, 90);
+    m.up = b.tick % 100 < 30;
+    m.act = m.up ? 'idle' : 'hide';
+    return true;
+  }
+  m.busy = 25;
+  m.act = 'reload';
+  m.then = () => {
+    m.weapon = weapons[next]!;
+    m.mag = 0;
+    m.ready = m.weapon.setupSeconds === 0;
+  };
+  return true;
+}
+
+// ---------------------------------------------------------------- shooting
+
+const INFANTRY = new Set(['rifle', 'semiRifle', 'smg', 'autoRifle', 'lmg', 'mmg', 'pistol', 'sniper']);
+
+function fight(b: State, m: Man): void {
+  const t = m.team;
+  if (!INFANTRY.has(m.weapon.kind)) return;
+  const e = chooseTarget(b, m);
+  if (e) {
+    const d = Math.hypot(e.x - m.x, e.y - m.y);
+    if (t.holdFire && !mayOpenFire(b, t, d)) {
+      m.target = null;
+      return;
+    }
+    if (tryGrenade(b, m, e.x, e.y, d, e.house)) return;
+    if (m.target !== e) {
+      m.target = e;
+      m.aimed = 0;
+      m.nextShot = Math.max(m.nextShot, b.tick + b.rngMen.int(3, 9 + Math.round(m.pinned * 20)));
+    }
+    m.heading += clamp(turnBetween(m.heading, Math.atan2(e.x - m.x, e.y - m.y)), -0.8, 0.8);
+    m.act = b.tick - m.lastShot < 4 ? 'fire' : 'aim';
+    m.aimed += 4;
+    const steady = m.weapon.kind === 'sniper' ? 30 : d < 40 ? 4 : d < 120 ? 9 : 14;
+    if (!m.up || b.tick < m.nextShot || m.aimed < steady) return;
+    const top = topOf(b, e);
+    const z = e.z + (e.inSlot && e.up ? top - 0.14 : e.pose === 'prone' ? 0.17 : top * 0.62);
+    if (friendInWay(b, m, e.x, e.y, z)) {
+      m.nextShot = b.tick + 5;
+      return;
+    }
+    // Moving men are led badly, and a shape behind leaves is only a guess.
+    const lead = b.tick - e.lastMoved < 5 ? (e.gait === 'run' ? 0.22 + 0.005 * d : 0.0018 * d) : 0;
+    const vague = (1 - Math.min(1, m.sees * 1.25)) * Math.min(1.6, 0.35 + d / 110);
+    const off = Math.hypot(lead, vague);
+    shoot(b, m, e.x + gauss(b.rngFire.next(), b.rngFire.next()) * off, e.y + gauss(b.rngFire.next(), b.rngFire.next()) * off, z + gauss(b.rngFire.next(), b.rngFire.next()) * vague * 0.3,
+      Math.min(m.mag, burstOf(m, d)));
+    m.nextShot = b.tick + pause(b, m, 1);
+    return;
+  }
+  m.target = null;
+  const f = t.fireAt;
+  if (!f || t.holdFire) return;
+  const d = Math.hypot(f.x - m.x, f.y - m.y);
+  if (d > m.weapon.range.effective * 1.6 || (m.weapon.kind === 'smg' && d > 130) || m.weapon.kind === 'pistol') return;
+  if (tryGrenade(b, m, f.x, f.y, d, b.world.houseAt(f.x, f.y))) return;
+  m.heading += clamp(turnBetween(m.heading, Math.atan2(f.x - m.x, f.y - m.y)), -0.8, 0.8);
+  m.act = b.tick - m.lastShot < 4 ? 'fire' : 'aim';
+  m.aimed += 4;
+  if (!m.up || b.tick < m.nextShot) return;
+  const a = b.rngFire.range(0, Math.PI * 2);
+  const r = Math.sqrt(b.rngFire.next()) * f.spread;
+  const x = f.x + Math.sin(a) * r;
+  const y = f.y + Math.cos(a) * r;
+  const z = f.z + b.rngFire.range(-0.45, 0.15);
+  if (!reaches(b, m, f.x, f.y, f.z) || friendInWay(b, m, x, y, z)) {
+    m.nextShot = b.tick + 12;
+    return;
+  }
+  shoot(b, m, x, y, z, Math.min(m.mag, burstOf(m, d)));
+  const gun = m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle';
+  m.nextShot = b.tick + pause(b, m, t.order?.kind === 'fire' ? (gun ? 0.9 : 1.2) : gun ? 1.25 : 2.2);
+}
+
+function burstOf(m: Man, d: number): number {
+  const w = m.weapon;
+  return w.roundsPerBurst === 1 ? 1 : d < 60 ? Math.ceil(w.roundsPerBurst * 1.3) : w.roundsPerBurst;
+}
+
+/** Ticks until the next shot. Fear, tiredness and an empty pouch slow a man down. */
+function pause(b: State, m: Man, calm: number): number {
+  const left = (m.team.ammo[m.weapon.id] ?? 0) / Math.max(1, m.team.start[m.weapon.id] ?? 1);
+  const save = left < 0.12 ? 2.2 : left < 0.3 ? 1.5 : 1;
+  return Math.round((600 / m.weapon.practicalRate) * b.rngFire.range(0.6, 1.4) * calm * save * (1 + 2.4 * m.pinned) * (1 + 0.4 * m.tired) * (1.18 - 0.07 * m.level));
+}
+
+function mayOpenFire(b: State, t: Team, d: number): boolean {
+  if (d <= t.openFireAt) {
+    t.holdFire = false;
+    b.shout(t, 'Ambush! Open fire', 2, 60);
+    return true;
+  }
+  return false;
+}
+
+/** Can his bullets get there at all? */
+export function reaches(b: State, m: Man, x: number, y: number, z: number): boolean {
+  const d = Math.hypot(x - m.x, y - m.y) || 1;
+  const eye = m.z + eyeOf(b, m) - 0.04;
+  return b.world.fly(m.x, m.y, eye, (x - m.x) / d, (y - m.y) / d, (z - eye) / d, d, m.house, 1) > d - 3.2;
+}
+
+export function canSee(b: State, m: Man, e: Man): number {
+  const top = topOf(b, e);
+  return b.world.clear(m.x, m.y, m.z + eyeOf(b, m), e.x, e.y, e.z + top - Math.min(0.12, top * 0.3), m.house, e.house);
+}
+
+function chooseTarget(b: State, m: Man): Man | null {
+  const other = enemyOf(m.side);
+  const t = m.team;
+  const w = m.weapon;
+  const far = Math.min(b.sightRange, w.kind === 'smg' ? 140 : w.kind === 'pistol' ? 45 : w.range.effective * 1.5);
+  const limit = t.order?.kind === 'hold' && t.order.openFireAt ? Math.min(far, t.order.openFireAt) : far;
+  const found: { e: Man; v: number }[] = [];
+  const ammoLow = (t.ammo[w.id] ?? 0) < (t.start[w.id] ?? 0) * 0.25;
+  for (const e of b.men) {
+    if (e.side !== other || !fit(e) || e.inside || !visibleNow(b, e)) continue;
+    const d = Math.hypot(e.x - m.x, e.y - m.y);
+    if (d > limit) continue;
+    const p = hitChance(b, m, e, Math.max(3, d));
+    if (p * w.roundsPerBurst < (ammoLow ? 0.05 : 0.012) && b.tick - t.lastFire > 100 && t.order?.kind !== 'fire') continue;
+    let v = p * (1 + 40 / (d + 20));
+    if (b.tick - e.lastShot < 80) v *= 1.5;
+    if (e.weapon.kind === 'lmg' || e.weapon.kind === 'mmg') v *= 1.5;
+    if (w.kind === 'sniper' && (e.leads || e.weapon.kind === 'mmg' || e.weapon.kind === 'lmg')) v *= 2;
+    if (e.mood === 'fleeing') v *= 0.4;
+    if (e.pinned > 0.7 && !e.up) v *= 0.5;
+    if (m.target === e) v *= 1.6;
+    if (t.fireAt && Math.hypot(e.x - t.fireAt.x, e.y - t.fireAt.y) < 15) v *= 2;
+    if (m.inSlot && m.slot && (m.slot.nx || m.slot.ny) && (m.slot.nx * (e.x - m.x) + m.slot.ny * (e.y - m.y)) / d < -0.1) v *= 0.4;
+    found.push({ e, v });
+  }
+  found.sort((p, q) => q.v - p.v);
+  for (let i = 0; i < Math.min(3, found.length); i++) {
+    m.sees = canSee(b, m, found[i]!.e);
+    if (m.sees > 0.05) return found[i]!.e;
+  }
+  return null;
+}
+
+function tryGrenade(b: State, m: Man, x: number, y: number, d: number, house: number): boolean {
+  if (d < 6 || d > 30 || m.pinned > 0.55 || !m.up) return false;
+  const id = m.team.tpl.nation === 'us' ? 'mk2' : 'stielhandgranate';
+  if ((m.team.ammo[id] ?? 0) <= 0) return false;
+  if (!b.rngMen.chance(m.team.order?.kind === 'assault' ? 0.12 : 0.05)) return false;
+  if (house >= 0 && d > 13) return false;
+  for (const f of b.men) if (f.side === m.side && fit(f) && Math.hypot(f.x - x, f.y - y) < 9) return false;
+  // Into a window: not every throw goes in.
+  let tx = x;
+  let ty = y;
+  if (house >= 0 && b.rngFire.chance(0.4)) {
+    tx = m.x + (x - m.x) * 0.8;
+    ty = m.y + (y - m.y) * 0.8;
+  }
+  m.team.ammo[id]!--;
+  m.act = 'throw';
+  m.busy = 14;
+  m.then = () => throwGrenade(b, m, id, tx, ty);
+  return true;
+}
+
+// ---------------------------------------------------------------- running away
+
+function run(b: State, m: Man): void {
+  if (m.way.length) {
+    m.gait = m.tired > 0.85 ? 'walk' : 'run';
+    return;
+  }
+  const w = b.world;
+  if (b.tick - m.moodSince > 20 && (m.x < 3 || m.y < 3 || m.x > w.W - 3 || m.y > w.H - 3)) {
+    leaveSlot(m);
+    m.gone = true;
+    return;
+  }
+  const home = homeOf(b, m.side);
+  const f = threatFrom(b, m);
+  let best: Vec2 | null = null;
+  let top = -Infinity;
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2 + b.rngMen.range(-0.2, 0.2);
+    const d = b.rngMen.range(35, 75);
+    const x = clamp(m.x + Math.sin(a) * d, 1, w.W - 1);
+    const y = clamp(m.y + Math.cos(a) * d, 1, w.H - 1);
+    const v = -(Math.sin(a) * f.x + Math.cos(a) * f.y) * 1.2 - dangerAt(b, m.side, x, y) * 2 -
+      (Math.hypot(home.x - x, home.y - y) - Math.hypot(home.x - m.x, home.y - m.y)) / 60 + (w.lee[w.index(x, y)] ? 0.3 : 0);
+    if (v > top) {
+      top = v;
+      best = { x, y };
+    }
+  }
+  if (b.tick - m.lastNearMiss > 200 && dangerAt(b, m.side, m.x, m.y) < 0.1 && b.tick - m.moodSince > 250) {
+    // Far enough. He sits down, and perhaps comes back to his senses.
+    if (!m.inSlot) takeCover(b, m, 12, null, 0);
+    m.pose = m.inSlot ? m.pose : 'crouch';
+    return;
+  }
+  leaveSlot(m);
+  m.track = -1;
+  if (best) send(b, m, best.x, best.y, 0, 'run', 15000);
+}
+
+/** Where this side came from. */
+export function homeOf(b: State, side: Man['side']): Vec2 {
+  const role = b.setup.attacker === side ? 'attacker' : 'defender';
+  const zones = b.map.zones.filter((z) => z.role === role);
+  const pts = zones.flatMap((z) => z.outline);
+  if (!pts.length) return { x: b.world.W / 2, y: side === 'allied' ? 0 : b.world.H };
+  const c = { x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length };
+  // The nearest edge behind them.
+  const mid = { x: b.world.W / 2, y: b.world.H / 2 };
+  const d = Math.hypot(c.x - mid.x, c.y - mid.y) || 1;
+  return { x: clamp(c.x + ((c.x - mid.x) / d) * 400, 0, b.world.W), y: clamp(c.y + ((c.y - mid.y) / d) * 400, 0, b.world.H) };
+}

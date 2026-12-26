@@ -1,0 +1,171 @@
+import type { Nerve } from '../shared/index.ts';
+import { clamp } from '../shared/index.ts';
+import type { Man, State, Team } from './state.ts';
+import { able, enemyOf, fit, leaderOf } from './state.ts';
+
+/**
+ * Two different things. Pinned: bullets close by hold his head down for seconds. Nerve: how much more he can take today.
+ * A man can be pinned and calm, or safe in a cellar and finished.
+ */
+
+/** Something bad happened to him. Good leaders and old hands soften it. */
+export function shake(b: State, m: Man, amount: number, _why: string): void {
+  if (!fit(m)) return;
+  const steel = 1.25 - 0.1 * m.level - 0.3 * m.rec.traits.nerve;
+  const lead = leaderNear(b, m);
+  m.nerve = Math.max(0, m.nerve - amount * steel * (1 - 0.35 * lead));
+}
+
+/** 0 to 1: how much a leader close by helps him. */
+export function leaderNear(b: State, m: Man): number {
+  let best = 0;
+  for (const t of b.teams) {
+    if (t.side !== m.side || t.gone) continue;
+    const command = t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq';
+    if (t !== m.team && !command) continue;
+    const l = t.men.find((x) => x.leads);
+    if (!l || l === m || !able(l)) continue;
+    const d = Math.hypot(l.x - m.x, l.y - m.y);
+    const reach = command ? 45 : 22;
+    if (d < reach) best = Math.max(best, (1 - d / reach) * (0.4 + 0.6 * l.rec.traits.leadership) + 0.15);
+  }
+  return Math.min(1, best);
+}
+
+/** A friend is hit. Those who see it lose heart, most of all when it is their leader. */
+export function shockFriends(b: State, hit: Man): void {
+  const leader = hit.leads;
+  for (const m of b.men) {
+    if (m === hit || m.side !== hit.side || !fit(m) || m.inside) continue;
+    const d = Math.hypot(m.x - hit.x, m.y - hit.y);
+    if (d > 40) continue;
+    const same = m.team === hit.team;
+    if (!same && d > 22) continue;
+    const near = 1 - d / 50;
+    shake(b, m, (same ? 0.075 : 0.03) * near * (leader && same ? 1.7 : 1) * (hit.health === 'wounded' ? 0.4 : 1), 'friend');
+  }
+  if (leader && hit.health !== 'wounded') {
+    const t = hit.team;
+    if (t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq') {
+      for (const m of b.men) if (m.side === hit.side && fit(m) && Math.hypot(m.x - hit.x, m.y - hit.y) < 120) shake(b, m, t.tpl.kind === 'companyHq' ? 0.06 : 0.045, 'officer');
+    }
+    const next = leaderOf(t);
+    if (next && next !== hit) {
+      hit.leads = false;
+      next.leads = true;
+      b.shout(t, `${hit.rec.name} is hit. ${next.rec.name} takes over`, 2, 5);
+    }
+  }
+  // Seeing the enemy fall gives a little courage back.
+  for (const m of b.men) {
+    if (m.side === hit.side || !fit(m) || m.inside) continue;
+    if (Math.hypot(m.x - hit.x, m.y - hit.y) < 150 && hit.known >= 1) m.nerve = Math.min(1, m.nerve + 0.012);
+  }
+}
+
+/** Ten times a second for the fast part: the head comes up again when the fire stops. */
+export function calmDown(b: State): void {
+  for (const m of b.men) {
+    if (m.pinned <= 0) continue;
+    // Half gone in about 4 seconds for an old hand and 7 for a new man.
+    const half = 88 - 8 * m.level - 18 * m.rec.traits.nerve;
+    m.pinned *= Math.pow(0.5, 1 / half);
+    if (b.tick - m.lastNearMiss > 40) m.pinned -= 0.003;
+    if (m.pinned < 0.01) m.pinned = 0;
+  }
+}
+
+/** Once a second for one man. */
+export function feel(b: State, m: Man): void {
+  if (!fit(m) || m.inside) return;
+  const t = m.team;
+  const lead = leaderNear(b, m);
+  let friends = 0;
+  for (const f of t.men) if (f !== m && fit(f) && Math.hypot(f.x - m.x, f.y - m.y) < 22) friends++;
+  if (!friends) for (const f of b.men) if (f.side === m.side && f !== m && fit(f) && Math.abs(f.x - m.x) < 20 && Math.abs(f.y - m.y) < 20) friends++;
+  const underFire = b.tick - m.lastNearMiss < 60;
+  const covered = (m.inSlot && m.slot!.h > 0.5) || m.hole > 0;
+
+  if (m.pinned > 0.65) m.nerve -= 0.0035 * (1.2 - m.rec.traits.nerve);
+  if (friends === 0 && underFire) m.nerve -= 0.004;
+  // Fire from the side or from behind is the worst there is.
+  if (underFire && m.fireFrom && m.inSlot && m.slot && (m.slot.nx || m.slot.ny)) {
+    const d = Math.hypot(m.fireFrom.x - m.x, m.fireFrom.y - m.y) || 1;
+    if ((m.slot.nx * (m.fireFrom.x - m.x) + m.slot.ny * (m.fireFrom.y - m.y)) / d < -0.1) m.nerve -= 0.007;
+  }
+  if (!underFire) {
+    const rest = 0.0012 + 0.003 * lead + (covered ? 0.0012 : 0) + (friends > 1 ? 0.0008 : 0);
+    const ceiling = m.base * (m.hurt ? 0.8 : 1);
+    if (m.nerve < ceiling) m.nerve = Math.min(ceiling, m.nerve + rest);
+  } else if (lead > 0.4 && m.nerve < m.base * 0.7) m.nerve += 0.0015 * lead;
+  m.nerve = clamp(m.nerve, 0, 1);
+
+  if (b.tick - m.lastMoved > 10) m.tired = Math.max(0, m.tired - 0.0045 * (0.6 + m.rec.traits.fitness));
+  setMood(b, m, friends, covered);
+}
+
+function setMood(b: State, m: Man, friends: number, covered: boolean): void {
+  const was = m.mood;
+  const since = b.tick - m.moodSince;
+  let to: Nerve = was;
+  if (was === 'steady' || was === 'shaken') {
+    if (m.nerve < 0.13 && (m.pinned > 0.15 || b.tick - m.lastNearMiss < 100)) to = breaking(b, m, friends, covered);
+    else to = m.nerve < 0.3 ? 'shaken' : m.nerve > 0.36 ? 'steady' : was;
+  } else if (was === 'frozen' && since > 150 && m.nerve > 0.17 && m.pinned < 0.3) to = 'shaken';
+  else if (was === 'fleeing' && since > 250 && b.tick - m.lastNearMiss > 150 && nearestFoe(b, m) > 90) {
+    m.nerve = Math.max(m.nerve, 0.2);
+    to = 'shaken';
+  }
+  if (to === was) return;
+  m.mood = to;
+  m.moodSince = b.tick;
+  if (to === 'fleeing' || to === 'frozen') {
+    m.way = [];
+    m.track = -1;
+    m.dash = false;
+    m.target = null;
+    m.spot = null;
+    if (to === 'frozen') {
+      m.up = false;
+      m.duckUntil = b.tick + 150;
+    }
+    for (const f of m.team.men) if (f !== m && fit(f) && Math.hypot(f.x - m.x, f.y - m.y) < 30) f.nerve = Math.max(0, f.nerve - (to === 'fleeing' ? 0.035 : 0.012));
+    if (to === 'fleeing') b.shout(m.team, `${m.rec.name} runs`, 2, 20);
+  }
+}
+
+/** What a man does when he cannot take any more depends on where he is. */
+function breaking(b: State, m: Man, friends: number, covered: boolean): Nerve {
+  const foe = nearestFoe(b, m);
+  if (foe < 28 && (friends === 0 || m.pinned > 0.4)) return 'surrendered';
+  // Running is only possible when his head is not held down.
+  if (m.pinned > 0.7 || (covered && b.rngMen.chance(0.55)) || b.rngMen.chance(0.25)) return 'frozen';
+  return 'fleeing';
+}
+
+export function nearestFoe(b: State, m: Man): number {
+  let best = Infinity;
+  const other = enemyOf(m.side);
+  for (const e of b.men) {
+    if (e.side !== other || !fit(e) || e.mood === 'fleeing') continue;
+    const d = Math.hypot(e.x - m.x, e.y - m.y);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/** Share of the team that can still do its job, 0 to 1, and the average nerve of those. */
+export function teamState(t: Team): { able: number; left: number; nerve: number; pinned: number } {
+  let n = 0;
+  let left = 0;
+  let nerve = 0;
+  let pinned = 0;
+  for (const m of t.men) {
+    if (!fit(m)) continue;
+    left++;
+    nerve += m.nerve;
+    pinned += m.pinned;
+    if (m.mood === 'steady' || m.mood === 'shaken') n++;
+  }
+  return { able: n, left, nerve: left ? nerve / left : 0, pinned: left ? pinned / left : 0 };
+}
