@@ -60,17 +60,17 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   const cover = { clear: 0, overcast: 0.82, rain: 0.9, fog: 0.8, snow: 0.85 }[weather];
   const sun = (day > 0.02 ? mix(0.5, 1, smooth(-5, 6, deg)) * 3.35 : 0.62) * (1 - cover * 0.86);
   if (day > 0.02) env.uSunCol.value.set(1, mix(0.915, 0.735, golden), mix(0.79, 0.475, golden)).multiplyScalar(sun);
-  else env.uSunCol.value.set(0.62, 0.78, 1).multiplyScalar(sun);
-  const sky = day > 0.02 ? mix(0.55, 1, smooth(-6, 10, deg)) : 0.3;
+  else env.uSunCol.value.set(0.50, 0.72, 1.12).multiplyScalar(sun);
+  const sky = day > 0.02 ? mix(0.55, 1, smooth(-6, 10, deg)) : 0.27;
   env.uSkyCol.value.set(mix(0.40, 0.44, golden), mix(0.52, 0.50, golden), mix(0.70, 0.66, golden)).multiplyScalar(sky);
-  env.uSkyCol.value.lerp(new THREE.Vector3(0.95, 0.99, 1.02).multiplyScalar(sky * (weather === 'rain' ? 0.95 : 1.15)), cover * 0.9);
+  env.uSkyCol.value.lerp(new THREE.Vector3(0.95, 0.99, 1.02).multiplyScalar(sky * (weather === 'rain' ? 0.78 : weather === 'fog' ? 0.95 : 1.1)), cover * 0.9);
   env.uBounce.value.set(0.34, 0.30, 0.18).multiplyScalar(day > 0.02 ? 0.55 * sky * (1 - cover * 0.4) : 0.05);
   env.uHazeCol.value.set(mix(0.60, 0.80, golden), mix(0.66, 0.66, golden), mix(0.70, 0.50, golden)).multiplyScalar(day > 0.02 ? 0.62 * sky : 0.05);
-  env.uHazeCol.value.lerp(new THREE.Vector3(0.62, 0.66, 0.68).multiplyScalar(day > 0.02 ? sky * 0.85 : 0.07), cover);
-  env.uHaze.value = { clear: 0.085, overcast: 0.11, rain: 0.24, fog: 0.62, snow: 0.3 }[weather] * mix(0.8, 1.25, golden);
+  env.uHazeCol.value.lerp(new THREE.Vector3(0.56, 0.60, 0.62).multiplyScalar(day > 0.02 ? sky * (weather === 'rain' ? 0.5 : 0.72) : 0.05), cover);
+  env.uHaze.value = { clear: 0.085, overcast: 0.11, rain: 0.13, fog: 0.3, snow: 0.22 }[weather] * mix(0.8, 1.25, golden);
   env.uNight.value = 1 - day;
-  env.uExposure.value = mix(1.32, 0.98, day) * (1 + cover * 0.28);
-  env.uSat.value = mix(0.55, 1, day) * (1 - cover * 0.22);
+  env.uExposure.value = mix(1.02, 0.98, day) * (1 + cover * (weather === 'rain' ? 0.06 : 0.2));
+  env.uSat.value = mix(0.62, 1, day) * (1 - cover * 0.22);
   env.uContrast.value = mix(1, 1.06, 1 - cover);
   env.uWet.value = weather === 'rain' ? 1 : 0;
   env.uClouds.value = weather === 'clear' ? 0.34 * day : 0;
@@ -158,7 +158,9 @@ vec3 develop(vec3 c, vec3 wp) {
   c = clamp(c, 0.0, 1.0);
   c = mix(c, c * c * (3.0 - 2.0 * c), (uContrast - 0.94));
   c = pow(c, vec3(1.0 / 2.2));
-  c += (1.0 - c) * vec3(0.012, 0.018, 0.028) * (1.0 - uNight * 0.6);
+  c += (1.0 - c) * vec3(0.012, 0.018, 0.028) * (1.0 - uNight * 0.4);
+  // Moonlight is grey, but we remember it blue.
+  c = mix(c, c * vec3(0.80, 0.95, 1.20), uNight * 0.7);
   vec2 v = gl_FragCoord.xy / uScreen - 0.5;
   c *= 1.0 - dot(v, v) * 0.34;
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 160.0;

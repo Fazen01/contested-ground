@@ -6,6 +6,7 @@ import { groundHeight } from './core/height.ts';
 import { createEnv, setLight } from './core/light.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { Effects } from './effects/effects.ts';
+import { WeatherShow } from './effects/weather.ts';
 import { createGround } from './ground/ground.ts';
 import { Men, loadMen } from './men/men.ts';
 import { Overlay } from './overlay.ts';
@@ -25,7 +26,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   env.uBounds.value.set(0, -map.height, map.width, 0);
   setLight(env, 6, 'clear', map.season);
   const shadows = new Shadows(env, quality);
-  const ground = createGround(map, env, quality === 'low' ? 4 : 8);
+  const ground = createGround(map, env, review.has('rough') ? 2 : quality === 'low' ? 4 : 8, review.has('rough') ? 0 : 5);
   scene.add(ground.mesh);
   const groundShade = depthMaterial('void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }');
   for (const g of ground.geometries) shadows.still.add(new THREE.Mesh(g, groundShade));
@@ -38,6 +39,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   const puffs = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/puffs.png`);
   puffs.colorSpace = THREE.NoColorSpace;
   const effects = new Effects(map, env, scene, puffs);
+  const weatherShow = new WeatherShow(map, env, scene, quality);
   const overlay = new Overlay(map, env, scene);
   const wishes: BattleScene['overlay'] = { selected: [], paths: [], zones: [] };
   const buildings = new Buildings(map, env, scene, shadows);
@@ -128,6 +130,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       for (const t of view.own) for (const s of t.soldiers) if (s.inBuilding && s.health !== 'dead') inside.set(s.inBuilding, Math.max(inside.get(s.inBuilding) ?? 0, s.lift));
       buildings.update(inside, view.scars, first ? 0 : dt);
       effects.update(view, blend, box);
+      weatherShow.update(weather, hour, box, perPixel);
       marks(view.scars);
       ground.bake.update(renderer, box, perPixel, first ? 'all' : 2, dt || 0.016);
       plants.update(box, perPixel, men.spots(), map, first ? 0 : dt);

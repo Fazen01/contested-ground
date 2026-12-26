@@ -30,7 +30,8 @@ export class Shape {
   }
   /** Four corners, counter-clockwise seen from outside. uv: metres on the surface for each corner. */
   quad(a: P, b: P, c: P, d: P, stuff: number, uv?: [number, number][]): void {
-    const n = normal(a, b, c);
+    // From the diagonals, because two corners may be the same point (the end of a hipped roof).
+    const n = scale(cross([c[0] - a[0], c[1] - a[1], c[2] - a[2]], [d[0] - b[0], d[1] - b[1], d[2] - b[2]]), 1);
     const w = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const h = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
     const t = uv ?? [[0, 0], [w, 0], [w, h], [0, h]];

@@ -53,7 +53,7 @@ export const LOOKS: Record<Plant, Look> = {
     lobes: (g) => [...ring(g, 5, 0.48, [0.26, 0.38], [-0.45, 0]), ...ring(g, 4, 0.34, [0.26, 0.36], [0.1, 0.4]), { x: 0, z: 0, y: 0.7, r: 0.3 }],
   },
   willow: {
-    tiles: [3], dark: [65, 79, 51], light: [125, 134, 98], cards: 402, card: 1.08, trunk: 0.1, limbs: true,
+    tiles: [3], dark: [54, 66, 42], light: [104, 112, 78], cards: 402, card: 1.08, trunk: 0.1, limbs: true,
     lobes: (g) => [...ring(g, 8, 0.66, [0.28, 0.38], [-0.35, 0.05]), ...ring(g, 4, 0.3, [0.34, 0.42], [0.25, 0.5])],
   },
   bush: {

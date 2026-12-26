@@ -135,7 +135,7 @@ export class WeatherShow {
     }
     // Mist in the early morning too, in the low ground.
     const dawn = weather === 'clear' && hour > 4 && hour < 8.5 ? Math.max(0, 1 - Math.abs(hour - 6) / 2.4) : 0;
-    this.thick.value = weather === 'fog' ? 0.8 : weather === 'rain' ? 0.24 : dawn * 0.34;
+    this.thick.value = weather === 'fog' ? 0.5 : weather === 'rain' ? 0.13 : dawn * 0.3;
     this.low.value = weather === 'fog' ? 0.05 : 0.5;
     this.mist.visible = this.thick.value > 0.02;
   }

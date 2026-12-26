@@ -499,8 +499,12 @@ export class GroundBake {
   private marks: Mark[] = [];
   private marksDirty = false;
   private clock = 0;
+  private nearOn: boolean;
 
   constructor(map: BattleMap, env: Env, wholeTiles: number, nearTiles = 5) {
+    // Without the near window everything is coarser and starts much faster: only for trying things out.
+    this.nearOn = nearTiles > 0;
+    nearTiles = Math.max(1, nearTiles);
     this.map = map;
     this.env = env;
     const { cells, fields, label } = findFields(map);
@@ -635,7 +639,7 @@ export class GroundBake {
     const span = Math.max(box.x1 - box.x0, box.y1 - box.y0);
     const need = Math.max(span / ((n - 1) * TILE), metresPerPixel * 0.8);
     const texel = 0.02 * 1.5 ** Math.ceil(Math.log(need / 0.02) / Math.log(1.5) - 1e-6);
-    const useNear = texel < this.whole.texel * 0.8;
+    const useNear = this.nearOn && texel < this.whole.texel * 0.8;
     if (useNear) {
       if (Math.abs(texel - this.near.texel) > 1e-6) {
         this.near.texel = texel;

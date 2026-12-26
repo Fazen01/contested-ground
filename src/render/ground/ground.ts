@@ -49,9 +49,10 @@ void main() {
   float wet = col.a;
   if (uWet > 0.0) {
     // Rain: everything darker, water gathers where the ground is low.
-    float pool = smoothstep(0.86, 0.6, nrm.w + gnoise(vW.xz / 1.7) * 0.12) * step(0.12, wet) * uWet;
-    wet = max(wet, max(pool, 0.3 * uWet));
-    col.rgb *= mix(1.0, 0.62, uWet * (1.0 - wet * 0.3));
+    // Only trodden earth and roads hold it: grass drinks.
+    float pool = smoothstep(0.42, 0.62, gnoise(vW.xz / 2.3) * 0.5 + 0.5 + (1.0 - nrm.w) * 0.35) * smoothstep(0.075, 0.12, wet) * smoothstep(0.93, 0.99, n.y);
+    wet = max(wet, max(pool * 0.92, 0.3) * uWet);
+    col.rgb *= mix(1.0, 0.6, uWet);
   }
   vec3 view = normalize(cameraPosition - vW);
   float sun = sunlit(vW, vec3(0.0, 1.0, 0.0)) * nrm.z;
@@ -65,7 +66,7 @@ void main() {
   float f = 0.03 + 0.97 * pow(1.0 - max(dot(n, view), 0.0), 5.0);
   float shine = wet * wet;
   c += uSunCol * sun * pow(max(dot(n, h), 0.0), mix(18.0, 420.0, shine)) * mix(0.012, 2.6, shine * shine) * shine;
-  c = mix(c, uSkyCol * 1.25, clamp(shine * (0.1 + f * 1.6) * smoothstep(0.35, 0.9, wet), 0.0, 1.0));
+  c = mix(c, uSkyCol * 0.8, clamp(shine * (0.1 + f * 1.6) * smoothstep(0.35, 0.9, wet), 0.0, 1.0));
   o = vec4(develop(c, vW), 1.0);
 }`;
 
@@ -76,8 +77,8 @@ export interface Ground {
   geometries: THREE.BufferGeometry[];
 }
 
-export function createGround(map: BattleMap, env: Env, wholeTiles: number): Ground {
-  const bake = new GroundBake(map, env, wholeTiles);
+export function createGround(map: BattleMap, env: Env, wholeTiles: number, nearTiles: number): Ground {
+  const bake = new GroundBake(map, env, wholeTiles, nearTiles);
   const material = litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms: bake.uniforms });
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];

@@ -195,17 +195,31 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng):
     const skin = b.roof === 'thatch' ? 0.34 : 0.1;
     rects.forEach((r, i) => {
       const alongX = r.x1 - r.x0 >= r.y1 - r.y0;
-      const [l0, l1, w0, w1] = alongX ? [r.x0, r.x1, r.y0, r.y1] : [r.y0, r.y1, r.x0, r.x1];
+      let [l0, l1] = alongX ? [r.x0, r.x1] : [r.y0, r.y1];
+      const [w0, w1] = alongX ? [r.y0, r.y1] : [r.x0, r.x1];
+      // A wing ends below the ridge of the main house, not at its far wall.
+      const joined = [false, false];
+      for (const m of rects.slice(0, i)) {
+        const mainX = m.x1 - m.x0 >= m.y1 - m.y0;
+        if (mainX === alongX) continue;
+        const [m0, m1] = mainX ? [m.y0, m.y1] : [m.x0, m.x1];
+        const [n0, n1] = mainX ? [m.x0, m.x1] : [m.y0, m.y1];
+        if (w0 < n0 - 0.5 || w1 > n1 + 0.5) continue;
+        if (Math.abs(l0 - m0) < 0.8) { l0 = (m0 + m1) / 2; joined[0] = true; }
+        else if (Math.abs(l1 - m1) < 0.8) { l1 = (m0 + m1) / 2; joined[1] = true; }
+      }
       const half = (w1 - w0) / 2;
       const rise = half * PITCH[b.roof];
       const mid1 = (w0 + w1) / 2;
-      const hip = b.roof === 'thatch' ? Math.min(half * 0.55, (l1 - l0) * 0.25) : b.kind === 'manor' ? half * 0.8 : 0;
+      const hips = b.roof === 'thatch' ? Math.min(half * 0.55, (l1 - l0) * 0.25) : b.kind === 'manor' ? half * 0.8 : 0;
+      const h0 = joined[0] ? 0 : hips;
+      const h1 = joined[1] ? 0 : hips;
       const pt = (l: number, w: number, h: number): P => (alongX ? world(l, h, w) : world(w, h, l));
       const flip = !alongX;
       const steps = Math.max(2, Math.round((l1 - l0) / 1.6));
       const sag = Math.min(0.16, (l1 - l0) * 0.008) * (b.roof === 'thatch' ? 1.5 : 1);
-      const e0 = l0 - (hip ? over : b.walls === 'stone' && b.roof !== 'thatch' ? 0.06 : over * 0.7);
-      const e1 = l1 + (hip ? over : b.walls === 'stone' && b.roof !== 'thatch' ? 0.06 : over * 0.7);
+      const e0 = joined[0] ? l0 : l0 - (h0 ? over : b.walls === 'stone' && b.roof !== 'thatch' ? 0.06 : over * 0.7);
+      const e1 = joined[1] ? l1 : l1 + (h1 ? over : b.walls === 'stone' && b.roof !== 'thatch' ? 0.06 : over * 0.7);
       const drop = over * PITCH[b.roof];
       const ridge = (l: number) => eaves + rise + skin - sag * Math.sin(((l - l0) / (l1 - l0)) * Math.PI) + (noise01(l * 0.7 + i * 9, b.outline[0]!.x, 3) - 0.5) * 0.07;
       const slope = Math.hypot(half + over, rise + drop);
@@ -213,8 +227,8 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng):
       for (let k = 0; k < steps; k++) {
         const a = e0 + ((e1 - e0) * k) / steps;
         const z = e0 + ((e1 - e0) * (k + 1)) / steps;
-        const ra = Math.min(Math.max(a, l0 + hip), l1 - hip);
-        const rz = Math.min(Math.max(z, l0 + hip), l1 - hip);
+        const ra = Math.min(Math.max(a, l0 + h0), l1 - h1);
+        const rz = Math.min(Math.max(z, l0 + h0), l1 - h1);
         const low = eaves - drop + skin;
         for (const side of [-1, 1]) {
           const w = mid1 + side * (half + over);
@@ -233,37 +247,33 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng):
         }
         // Rafters, seen when the roof has holes.
         const mids = (a + z) / 2;
-        if (mids > l0 + hip && mids < l1 - hip) {
+        if (mids > l0 + h0 && mids < l1 - h1) {
           shape.inside = 2;
           for (const side of [-1, 1]) shape.bar(pt(mids, mid1 + side * half, eaves - 0.05), pt(mids, mid1, ridge(mids) - skin - 0.12), 0.07, STUFF.wood);
           shape.inside = 0;
         }
       }
-      if (hip) {
-        for (const [e, l, back] of [[e0, l0 + hip, false], [e1, l1 - hip, true]] as const) {
-          const low = eaves - drop + skin;
-          const A = pt(e, mid1 + half + over, low);
-          const B = pt(e, mid1 - half - over, low);
-          const C = pt(l, mid1, ridge(l));
-          const uv: [number, number][] = [[0, 0], [w1 - w0, 0], [(w1 - w0) / 2, slope]];
-          if (back !== flip) shape.tri(B, A, C, stuff, uv);
-          else shape.tri(A, B, C, stuff, uv);
-        }
-      } else {
-        for (const [e, back] of [[l0, false], [l1, true]] as const) {
-          const A = pt(e, w1, eaves - 0.02);
-          const B = pt(e, w0, eaves - 0.02);
-          const C = pt(e, mid1, eaves + rise);
-          const uv: [number, number][] = [[w1, eaves], [w0, eaves], [mid1, eaves + rise]];
-          if (back !== flip) shape.tri(B, A, C, b.walls === 'stone' ? STUFF.stone : wall, [uv[1]!, uv[0]!, uv[2]!]);
-          else shape.tri(A, B, C, b.walls === 'stone' ? STUFF.stone : wall, uv);
-        }
+      for (const [end, back] of [[0, false], [1, true]] as const) {
+        if (joined[end]) continue;
+        const h = end ? h1 : h0;
+        const e = end ? (h ? e1 : l1) : h ? e0 : l0;
+        const low = h ? eaves - drop + skin : eaves - 0.02;
+        const wide = h ? half + over : half;
+        const A = pt(e, mid1 + wide, low);
+        const B = pt(e, mid1 - wide, low);
+        const C = h ? pt(end ? l1 - h : l0 + h, mid1, ridge(end ? l1 - h : l0 + h)) : pt(e, mid1, eaves + rise);
+        const st = h ? stuff : wall;
+        const uv: [number, number][] = h ? [[0, 0], [w1 - w0, 0], [half, slope]] : [[w1, eaves], [w0, eaves], [mid1, eaves + rise]];
+        if (back !== flip) shape.tri(B, A, C, st, [uv[1]!, uv[0]!, uv[2]!]);
+        else shape.tri(A, B, C, st, uv);
       }
       // Ridge.
       if (b.roof !== 'tin') {
         for (let k = 0; k < steps; k++) {
-          const a = Math.max(e0, l0 + hip) + ((Math.min(e1, l1 - hip) - Math.max(e0, l0 + hip)) * k) / steps;
-          const z = Math.max(e0, l0 + hip) + ((Math.min(e1, l1 - hip) - Math.max(e0, l0 + hip)) * (k + 1)) / steps;
+          const r0 = Math.max(e0, l0 + h0);
+          const r1 = Math.min(e1, l1 - h1);
+          const a = r0 + ((r1 - r0) * k) / steps;
+          const z = r0 + ((r1 - r0) * (k + 1)) / steps;
           const w = b.roof === 'thatch' ? 0.34 : 0.14;
           const d = b.roof === 'thatch' ? 0.17 : 0.05;
           for (const side of [-1, 1]) {
@@ -282,19 +292,19 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng):
       // Chimneys sit on the gables.
       const lived = b.kind === 'farmhouse' || b.kind === 'house' || b.kind === 'manor' || b.kind === 'shop';
       if (lived && i < 2) {
-        for (const e of rng.chance(0.55) && i === 0 ? [l0 + hip + 0.45, l1 - hip - 0.45] : [l1 - hip - 0.45]) {
+        for (const e of (rng.chance(0.55) && i === 0 ? [l0 + h0 + 0.45, l1 - h1 - 0.45] : [joined[1] ? l0 + h0 + 0.45 : l1 - h1 - 0.45])) {
           const o = pt(e, mid1, 0);
-          const h0 = eaves + rise - 0.8;
+          const from = eaves + rise - 0.8;
           const h = 1.75 + rng.range(0, 0.4);
           const turn = angle + (alongX ? 0 : Math.PI / 2);
-          shape.box(o[0], floor + h0, o[2], 0.3, h, 0.48, turn, b.walls === 'stone' ? STUFF.stone : STUFF.chimney);
-          shape.box(o[0], floor + h0 + h, o[2], 0.36, 0.1, 0.54, turn, STUFF.trim);
-          for (const q of [-0.2, 0.2]) shape.box(o[0] - Math.sin(turn) * q, floor + h0 + h + 0.1, o[2] - Math.cos(turn) * q, 0.1, 0.28, 0.1, turn, STUFF.tile);
-          top = Math.max(top, h0 + h + 0.5);
+          shape.box(o[0], floor + from, o[2], 0.3, h, 0.48, turn, b.walls === 'stone' ? STUFF.stone : STUFF.chimney);
+          shape.box(o[0], floor + from + h, o[2], 0.36, 0.1, 0.54, turn, STUFF.trim);
+          for (const q of [-0.2, 0.2]) shape.box(o[0] - Math.sin(turn) * q, floor + from + h + 0.1, o[2] - Math.cos(turn) * q, 0.1, 0.28, 0.1, turn, STUFF.tile);
+          top = Math.max(top, from + h + 0.5);
         }
       }
       if (b.kind === 'manor' && i === 0) {
-        for (let l = l0 + hip + 1.6; l < l1 - hip - 1; l += 3.1) dormer(shape, pt, l, mid1, half, eaves, rise, stuff, flip);
+        for (let l = l0 + h0 + 1.6; l < l1 - h1 - 1; l += 3.1) dormer(shape, pt, l, mid1, half, eaves, rise, stuff, flip);
       }
     });
     if (b.kind === 'church') top = Math.max(top, tower(shape, world, rects[0]!, floor, angle, eaves, ROOF[b.roof]));
