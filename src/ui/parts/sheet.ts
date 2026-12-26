@@ -219,7 +219,14 @@ function paintLines(map: BattleMap, ctx: CanvasRenderingContext2D, ppm: number, 
     const l = broken(raw);
     const thin = Math.max(1, ppm * 0.45);
     if (l.kind === 'bocage' || l.kind === 'hedge') {
-      const wide = Math.max(l.kind === 'bocage' ? 3.4 : 2, l.width * ppm * (l.kind === 'bocage' ? 0.85 : 0.7));
+      const wide = Math.max(l.kind === 'bocage' ? 1.7 : 1.1, l.width * ppm * (l.kind === 'bocage' ? 0.85 : 0.7));
+      if (ppm < 1.05) {
+        // Too small for bushes: one clean line.
+        ctx.strokeStyle = l.kind === 'bocage' ? '#6b8748' : '#8ba367';
+        ctx.lineWidth = wide;
+        strokeParts(l);
+        continue;
+      }
       const tufts: { p: Vec2; r: number }[] = [];
       walkLine(l, Math.max(1.2, wide / ppm / 1.9), (p, d, _a, gap) => {
         if (gap) return;
@@ -296,7 +303,7 @@ function paintThings(map: BattleMap, ctx: CanvasRenderingContext2D, ppm: number,
   }
   for (const t of map.trees) {
     const r = Math.max(1.3, t.crown * ppm * 0.82);
-    if (t.kind === 'stump' || t.kind === 'deadTree') continue;
+    if (t.kind === 'stump' || t.kind === 'deadTree' || (ppm < 1.05 && (t.kind === 'apple' || t.kind === 'bush'))) continue;
     ctx.beginPath();
     ctx.arc(X(t.at.x), Y(t.at.y), r, 0, Math.PI * 2);
     ctx.fillStyle = t.kind === 'apple' ? '#b7c990' : t.kind === 'bush' ? '#a9bd84' : '#93ae6d';

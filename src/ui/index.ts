@@ -1,42 +1,129 @@
-import type { Quality, UiModule } from '../shared/index.ts';
+import type { BattleMap, Quality, UiModule } from '../shared/index.ts';
+import { audio } from '../audio/index.ts';
 import { mapgen } from '../mapgen/index.ts';
 import { quickSetup } from '../sim/index.ts';
 import type { Screen } from './app.ts';
 import { battleScreen } from './battle/screen.ts';
-import { hideTip } from './parts/dom.ts';
+import type { BattleOptions } from './battle/screen.ts';
+import { NATION, raise, suggestForce } from './game/forces.ts';
+import { placeText } from './game/places.ts';
+import { keepChoice, lastChoice, quickPlan } from './game/quick.ts';
+import type { BattlePlan } from './game/run.ts';
+import { BattleRun } from './game/run.ts';
+import { applySettings, settings } from './game/settings.ts';
+import { h, hideTip } from './parts/dom.ts';
 import { installTextures } from './parts/textures.ts';
-import { applySettings } from './game/settings.ts';
+import { loadingScreen } from './screens/loading.ts';
+import { menuScreen } from './screens/menu.ts';
+import { quickScreen } from './screens/quick.ts';
+import { resultScreen } from './screens/result.ts';
+import { soundsScreen } from './screens/sounds.ts';
 
 /**
  * Address options used by scripts/shot.ts and by every session:
- * ?map=<id>&view=<name>&seed=1&ticks=600&still   a computer battle without panels, for judging the look
- * &hud                                           the same with the player's interface
+ *   ?map=<id>&view=<name>&seed=1&ticks=600&still   a computer battle without panels, for judging the look
+ *   &hud                                           the same with the player's interface
+ *   ?sounds                                        every sound, to listen to
+ *   ?go=quick | battle | result                    straight to a screen, with the last choices (&seed= &map=)
  */
 export const ui: UiModule = {
   async startApp(root) {
-    const query = new URLSearchParams(location.search);
-    installTextures();
-    applySettings();
-    await Promise.all(['400 16px Overpass', '700 16px Overpass', "400 16px 'Old Standard'", "italic 400 16px 'Old Standard'", '400 16px Hand'].map((f) => document.fonts.load(f))).catch(() => undefined);
-    let now: Screen | null = null;
-    const go = (next: Screen) => {
-      hideTip();
-      now?.dispose?.();
-      root.replaceChildren(next.el);
-      now = next;
-    };
-    const id = query.get('map') ?? 'testfield';
-    const map = await mapgen.loadMap(id);
-    const setup = quickSetup(map, Number(query.get('seed') ?? 1));
-    const auto = query.has('map') && !query.has('play');
-    const screen = await battleScreen({
-      setup, player: 'allied', title: map.name,
-      briefing: { ground: 'A lane, two hedges and one farm.', goal: 'Take the farm before half past six.', enemy: 'About a platoon, dug in around the farm.' },
-    }, {
-      auto, still: query.has('still'), view: query.get('view') ?? undefined, quality: (query.get('quality') as Quality | null) ?? undefined!,
-      ...(query.has('ticks') && { ticks: Number(query.get('ticks')) }), leave: () => location.reload(), over: () => location.reload(),
-    });
-    if (auto && !query.has('hud')) screen.el.classList.add('bare');
-    go(screen);
+    const app = new App(root, new URLSearchParams(location.search));
+    await app.start();
   },
 };
+
+class App {
+  private root: HTMLElement;
+  private query: URLSearchParams;
+  private now: Screen | null = null;
+  private maps = new Map<string, BattleMap>();
+
+  constructor(root: HTMLElement, query: URLSearchParams) {
+    this.root = root;
+    this.query = query;
+  }
+  async start(): Promise<void> {
+    installTextures();
+    applySettings();
+    for (const [k, v] of Object.entries(settings.volume)) audio.setVolume(k as keyof typeof settings.volume, v);
+    // Browsers only allow sound after the first click or key.
+    for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => void audio.start(), { capture: true });
+    await Promise.all(['400 16px Overpass', '700 16px Overpass', "400 16px 'Old Standard'", "italic 400 16px 'Old Standard'", '400 16px Hand'].map((f) => document.fonts.load(f))).catch(() => undefined);
+    const q = this.query;
+    if (q.has('sounds')) this.show(soundsScreen());
+    else if (q.has('map') && !q.has('go')) return this.lookOnly();
+    else if (q.get('go') === 'quick') this.quick();
+    else if (q.get('go') === 'battle' || q.get('go') === 'result') return this.quickBattle(q.get('go') === 'result');
+    else await this.menu();
+    document.body.dataset['ready'] = 'yes';
+  }
+  private show(next: Screen): void {
+    hideTip();
+    this.now?.dispose?.();
+    this.root.replaceChildren(next.el);
+    this.now = next;
+  }
+  private async map(id: string): Promise<BattleMap> {
+    let m = this.maps.get(id);
+    if (!m) this.maps.set(id, (m = await mapgen.loadMap(id)));
+    return m;
+  }
+
+  private async menu(): Promise<void> {
+    const map = await this.map(lastChoice().map);
+    this.show(menuScreen(map, [
+      { label: 'Quick battle', note: 'Choose a place, a side and your men, and fight.', go: () => this.quick() },
+      { label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true },
+    ], [{ label: 'Sounds', go: () => this.show(soundsScreen()), note: '' }]));
+  }
+  private quick(): void {
+    const c = lastChoice();
+    if (this.query.get('map')) c.map = this.query.get('map')!;
+    this.show(quickScreen(c, this.maps, {
+      back: () => void this.menu(),
+      next: () => { c.seed = Math.floor(Math.random() * 1e9); keepChoice(c); void this.quickBattle(); },
+    }));
+  }
+  private async quickBattle(finish = false): Promise<void> {
+    const c = lastChoice();
+    if (this.query.get('map')) c.map = this.query.get('map')!;
+    if (this.query.get('seed')) c.seed = Number(this.query.get('seed'));
+    const plan = await quickPlan(c, raise(suggestForce(NATION[c.player], c.attack, c.points), 'o', c.seed));
+    if (!finish) return this.battle(plan);
+    const run = new BattleRun(plan, true);
+    while (!run.battle.result() && run.battle.tick < 30000) run.step();
+    this.result(run, plan);
+  }
+  private async battle(plan: BattlePlan, extra: Partial<BattleOptions> = {}): Promise<void> {
+    this.show(loadingScreen(plan));
+    await new Promise((r) => setTimeout(r, 60));
+    const over = (run: BattleRun) => this.result(run, plan);
+    try {
+      this.show(await battleScreen(plan, { leave: () => void this.menu(), over, ...extra }));
+    } catch (error) {
+      console.error(error);
+      this.show({ el: h('main.screen.paper.sheet-screen', null, h('div.margin', null, h('h1.map-title', null, 'The ground could not be built'), h('p', { style: 'margin:1rem 0' }, error instanceof Error ? error.message : String(error)),
+        h('button.btn.main', { type: 'button', onclick: () => void this.menu() }, 'Main menu'))) });
+    }
+  }
+  private result(run: BattleRun, plan: BattlePlan): void {
+    this.show(resultScreen(run, { menu: () => void this.menu(), again: () => void this.battle({ ...plan, setup: { ...plan.setup, seed: plan.setup.seed + 1 } }) }));
+    document.body.dataset['ready'] = 'yes';
+  }
+
+  /** The battle without a player, for screenshots by every session. */
+  private async lookOnly(): Promise<void> {
+    const q = this.query;
+    const map = await this.map(q.get('map')!);
+    const text = placeText(map.id, map.name);
+    const auto = !q.has('play');
+    const setup = quickSetup(map, Number(q.get('seed') ?? 1));
+    const screen = await battleScreen({ setup, player: 'allied', title: text.title, briefing: { ground: text.ground, goal: text.attack.allied, enemy: text.enemy.allied } }, {
+      auto, still: q.has('still'), view: q.get('view') ?? undefined, quality: (q.get('quality') as Quality | null) ?? settings.quality,
+      ...((q.has('ticks') || auto) && { ticks: Number(q.get('ticks') ?? 0) }), leave: () => location.assign('?'), over: () => location.reload(),
+    });
+    if (auto && !q.has('hud')) screen.el.classList.add('bare');
+    this.show(screen);
+  }
+}

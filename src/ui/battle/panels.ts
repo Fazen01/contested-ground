@@ -2,7 +2,7 @@ import type { SideView, SoldierView, TeamView } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h, setAttr, setClass, setText, setVar } from '../parts/dom.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
-import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, standing, teamLabel, weaponName } from '../game/words.ts';
+import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortTeam, standing, teamLabel, weaponName } from '../game/words.ts';
 
 /** The company down the left side: one line per team, always in the same order, so that a glance is enough. */
 export class Roster {
@@ -31,7 +31,7 @@ export class Roster {
           ondblclick: () => this.goTo(t.id),
           onpointerenter: () => this.hover(t.id),
           onpointerleave: () => this.hover(null),
-        }, h('span.mark', null, teamSymbol(kindOf(t))), h('span.who', null, h('span', null, h('b', null, t.name), h('em', null, leaderOf(t))), text), h('span.state', null, men, ammo), order);
+        }, h('span.mark', null, teamSymbol(kindOf(t))), h('span.who', null, h('span', null, h('b', null, shortTeam(t.name)), h('em', null, leaderOf(t))), text), h('span.state', null, men, ammo), order);
         r = { row, text, men, ammo, order, orderKind: '' };
         this.rows.set(t.id, r);
         this.el.append(row);
@@ -84,7 +84,7 @@ export class TeamPage {
         const t = teams[0]!;
         const def = sim.templates[t.template];
         this.el.replaceChildren(
-          h('header', null, teamSymbol(kindOf(t)), h('h2.head', null, teamLabel(t)), this.command),
+          h('header', null, teamSymbol(kindOf(t)), h('h2.head', null, `${t.name} ${leaderOf(t)}`), this.command),
           this.status,
           h('div.men-table', { role: 'table' }, t.soldiers.map((s) => this.man(s, names.get(s.id)?.rank))),
           ...(def ? [h('footer.small.quiet', null, `${def.strength}. ${def.weakness}.`.replace(/\.\./g, '.'))] : []),

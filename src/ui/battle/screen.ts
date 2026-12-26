@@ -243,7 +243,6 @@ class BattleScreen {
     this.phase = 'over';
     this.setTool(null);
     this.setSpeed(this.speed || 1);
-    if (this.o.still) return;
     const r = this.run.battle.result()!;
     const won = r.winner === this.run.player;
     this.parts.side.replaceChildren(h('section.brief.paper.ending', null,

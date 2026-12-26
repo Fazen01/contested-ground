@@ -1,0 +1,192 @@
+import type { BattleEvent, Side, SoldierRecord, TeamRecord, Vec2 } from '../../shared/index.ts';
+import { clamp } from '../../shared/index.ts';
+import { audio } from '../../audio/index.ts';
+import { sim } from '../../sim/index.ts';
+import type { Screen } from '../app.ts';
+import { everyFrame, h, setText } from '../parts/dom.ts';
+import { icon, teamSymbol } from '../parts/icons.ts';
+import { SheetView } from '../parts/sheet.ts';
+import type { BattleRun } from '../game/run.ts';
+import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, SIDE_NAME, clock, count, other, shortName, shortTeam, stopwatch } from '../game/words.ts';
+import './result.css';
+
+const BLUE = '#29599c';
+const RED = '#ae3526';
+interface Moment { tick: number; at: Vec2; title: string; text: string }
+
+/** After the battle: what happened, who lived, and the whole fight drawn again on the map. */
+export function resultScreen(run: BattleRun, o: { menu: () => void; again: () => void }): Screen {
+  const r = run.battle.result()!;
+  const { setup, title } = run.plan;
+  const me = run.player;
+  const foe = other(me);
+  const view = run.view();
+  const own = r.teams[me];
+  const before = setup.forces[me].teams;
+  const won = r.winner === me;
+  const change = run.plan.finish?.(r) ?? null;
+  const men = own.flatMap((t) => t.soldiers);
+  const lost = men.filter((m) => m.health !== 'fit' && m.health !== 'lightWound').length;
+
+  // ---- numbers
+  const sent = (s: Side) => setup.forces[s].teams.reduce((n, t) => n + t.soldiers.length, 0);
+  const row = (label: string, a: number, b: number | string) => h('tr', null, h('th', null, label), h('td', null, a), h('td', null, b));
+  const table = h('table.count', null,
+    h('thead', null, h('tr', null, h('th'), h('th.own', null, 'Ours'), h('th.foe', null, 'Theirs'))),
+    h('tbody', null, row('Men sent', sent(me), sent(foe)), row('Killed', r.losses[me].dead, r.losses[foe].dead), row('Wounded', r.losses[me].wounded, r.losses[foe].wounded),
+      row('Captured', r.losses[me].captured, r.losses[foe].captured), r.losses[me].vehicles + r.losses[foe].vehicles ? row('Vehicles', r.losses[me].vehicles, r.losses[foe].vehicles) : null));
+  const held = r.places.map((p) => ({ name: setup.map.places.find((x) => x.id === p.id)?.name ?? p.id, by: p.holder }));
+  const margin = h('div.margin.outcome', null,
+    h('p.head', { style: 'font-style:italic' }, `${title}, ${clock(setup.startHour)} to ${clock(setup.startHour + r.durationTicks / 36000)}`),
+    h('h1.map-title', null, r.winner === 'none' ? 'Nobody won the ground' : won ? 'The ground is ours' : 'The ground is lost'),
+    h('p.lead', null, r.summary), h('p.quiet', null, `${HOW[r.how]}. ${lost === 0 ? 'Everyone came back.' : `${count(lost, 'man', 'men')} of ${men.length} did not come back to the line.`}`),
+    table,
+    held.length ? h('ul.held', null, held.map((p) => h('li', { 'data-by': p.by === me ? 'own' : p.by === 'none' ? 'none' : 'foe' }, h('b', null, p.name), p.by === me ? 'ours' : p.by === 'none' ? 'nobody' : 'theirs'))) : null,
+    change?.lines.length ? h('div.changed', null, h('h2.head', null, 'What it changed'), change.lines.map((l) => h('p', null, l))) : null,
+    h('div.actions', null, change ? h('button.btn.big.main', { type: 'button', onclick: change.next }, change.label)
+      : [h('button.btn.big', { type: 'button', onclick: o.again }, 'Fight it again'), h('button.btn.big.main', { type: 'button', onclick: o.menu }, 'Main menu')]));
+
+  // ---- the men
+  const today = (m: SoldierRecord) => m.history.slice(before.flatMap((t) => t.soldiers).find((x) => x.id === m.id)?.history.length ?? 0);
+  const deeds = own.flatMap((t) => t.soldiers.flatMap((m) => today(m).map((e) => ({ m, t, text: e.text })))).filter((d) => !/^(killed|wounded|captured|missing)/i.test(d.text));
+  const fate = (m: SoldierRecord) => ({ fit: 'ok', lightWound: 'light', evacuated: 'hurt', dead: 'dead', captured: 'gone', missing: 'gone' })[m.health];
+  const team = (t: TeamRecord) => {
+    const def = sim.templates[t.template];
+    const up = t.soldiers.filter((m) => fate(m) === 'ok' || fate(m) === 'light').length;
+    return h('section.fate', null, h('header', null, teamSymbol(def?.kind ?? 'rifle'), h('h3', null, h('b', null, shortTeam(def?.name ?? 'Team')), ' ', shortName(t.soldiers[0]?.name ?? '')), h('span.quiet', null, up === t.soldiers.length ? 'all back' : `${up} of ${t.soldiers.length} back`)),
+      h('ul', null, t.soldiers.map((m) => h('li', { 'data-fate': fate(m), tip: () => [h('b', null, m.name), h('br'), `${m.rank}, ${ROLE_NAME[m.role].toLowerCase()}, ${m.age}, from ${m.home}. ${EXPERIENCE[m.experience]}.`, h('br'), RECORD_HEALTH[m.health], '.', today(m).map((e) => [h('br'), e.text])] },
+        h('span', null, m.name), h('em', null, m.health === 'fit' ? '' : RECORD_HEALTH[m.health].toLowerCase())))));
+  };
+  const people = h('div.people.scroll', null,
+    deeds.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), deeds.slice(0, 8).map((d) => h('p', null, h('b', null, `${d.m.rank} ${d.m.name}`), ` ${d.text}`))) : null,
+    h('h2.head', null, 'The men'), own.map(team));
+
+  // ---- the battle drawn again
+  const rec = run.recorder;
+  const moments: Moment[] = r.highlights.length ? r.highlights : findMoments(rec.events, me);
+  const sheet = new SheetView(setup.map, { scars: r.scars });
+  let at = 0;
+  let playing = true;
+  const last = Math.max(1, r.durationTicks);
+  const time = h('b.num');
+  const what = h('p.what');
+  const play = h('button.play', { type: 'button', 'aria-label': 'Play', onclick: () => { playing = !playing; if (playing && at >= last) at = 0; audio.ui('click'); } });
+  const graph = h<HTMLCanvasElement>('canvas.graph');
+  const seek = (e: PointerEvent) => { if (e.buttons & 1) { at = clamp((e.offsetX / graph.clientWidth) * last, 0, last); playing = false; } };
+  graph.addEventListener('pointerdown', seek);
+  graph.addEventListener('pointermove', seek);
+  const list = h('ol.moments', null, moments.map((m, i) => h('li', null, h('button', { type: 'button', onclick: () => { at = Math.max(0, m.tick - 60); playing = true; chosen = i; audio.ui('click'); } }, h('time', null, clock(setup.startHour + m.tick / 36000)), h('b', null, m.title), h('span', null, m.text)))));
+  let chosen = -1;
+  const shots = rec.events.filter((e) => e.type === 'shot');
+  const bangs = rec.events.filter((e) => e.type === 'explosion');
+  const falls = rec.events.filter((e): e is Extract<BattleEvent, { type: 'casualty' }> => e.type === 'casualty' && e.health !== 'wounded');
+  const sideOf = new Map<string, Side>();
+  for (const s of [me, foe]) for (const t of setup.forces[s].teams) for (const m of t.soldiers) sideOf.set(m.id, s);
+  const from = (list2: BattleEvent[], tick: number) => { let lo = 0; let hi = list2.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (list2[mid]!.tick < tick) lo = mid + 1; else hi = mid; } return lo; };
+
+  sheet.marks = (ctx, v) => {
+    const s = rec.at(at, view);
+    ctx.lineCap = 'round';
+    for (let i = from(shots, at - 14); i < shots.length && shots[i]!.tick <= at; i++) {
+      const e = shots[i] as Extract<BattleEvent, { type: 'shot' }>;
+      const [a, b] = [v.to(e.from), v.to(e.to)];
+      ctx.strokeStyle = sideOf.get(e.shooter) === me ? BLUE : RED;
+      ctx.globalAlpha = 0.5 * (1 - (at - e.tick) / 14);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    for (let i = from(bangs, at - 40); i < bangs.length && bangs[i]!.tick <= at; i++) {
+      const p = v.to(bangs[i]!.at);
+      const k = (at - bangs[i]!.tick) / 40;
+      ctx.globalAlpha = 0.8 * (1 - k);
+      ctx.fillStyle = '#7a4a1e';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3 + k * 11, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.6;
+    for (const e of falls) {
+      if (e.tick > at) break;
+      const p = v.to(e.at);
+      ctx.strokeStyle = e.side === me ? BLUE : RED;
+      ctx.beginPath(); ctx.moveTo(p.x - 3.2, p.y - 3.2); ctx.lineTo(p.x + 3.2, p.y + 3.2); ctx.moveTo(p.x + 3.2, p.y - 3.2); ctx.lineTo(p.x - 3.2, p.y + 3.2); ctx.stroke();
+    }
+    for (const t of [...s.own, ...s.contacts.flatMap((c) => (c.team ? [c.team] : []))]) {
+      ctx.fillStyle = t.side === me ? BLUE : RED;
+      for (const m of t.soldiers) {
+        if (m.health === 'dead' || m.health === 'down' || t.vehicle) continue;
+        const p = v.to(m.at);
+        ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, 7); ctx.fill();
+      }
+      if (t.vehicle) {
+        const p = v.to(t.vehicle.at);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(t.vehicle.heading); ctx.fillRect(-4, -7, 8, 14); ctx.restore();
+      }
+    }
+    const m = moments[chosen];
+    if (m && Math.abs(m.tick - at) < 160) {
+      const p = v.to(m.at);
+      ctx.strokeStyle = '#c98f00';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 24, 0, 7); ctx.stroke();
+    }
+  };
+  const drawGraph = () => {
+    const w = graph.clientWidth;
+    const g = graph.clientHeight;
+    const dpr = Math.min(devicePixelRatio, 2);
+    if (!w) return;
+    if (graph.width !== Math.round(w * dpr)) { graph.width = Math.round(w * dpr); graph.height = Math.round(g * dpr); }
+    const ctx = graph.getContext('2d')!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, g);
+    const n = Math.floor(w / 4);
+    const up = new Float32Array(n);
+    const down = new Float32Array(n);
+    for (const e of shots) { const i = Math.min(n - 1, Math.floor((e.tick / last) * n)); if (sideOf.get((e as { shooter: string }).shooter) === me) up[i]!++; else down[i]!++; }
+    const top = Math.max(4, ...up, ...down);
+    for (let i = 0; i < n; i++) {
+      ctx.globalAlpha = (i / n) * last <= at ? 1 : 0.35;
+      ctx.fillStyle = BLUE;
+      const a = Math.sqrt(up[i]! / top) * (g / 2 - 4);
+      ctx.fillRect(i * 4, g / 2 - 1 - a, 3, a);
+      ctx.fillStyle = RED;
+      ctx.fillRect(i * 4, g / 2 + 1, 3, Math.sqrt(down[i]! / top) * (g / 2 - 4));
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#20261f';
+    ctx.fillRect(0, g / 2 - 0.5, w, 1);
+    for (const m of moments) { ctx.fillStyle = '#c98f00'; ctx.beginPath(); ctx.arc((m.tick / last) * w, 5, 4, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#20261f';
+    ctx.fillRect(clamp((at / last) * w - 1, 0, w - 2), 0, 2, g);
+  };
+  let icons = '';
+  const stop = everyFrame((dt) => {
+    if (playing) at = Math.min(last, at + dt * 10 * 12);
+    if (playing && at >= last) playing = false;
+    if (icons !== String(playing)) { icons = String(playing); play.replaceChildren(icon(playing ? 'pause' : 'play')); }
+    setText(time, clock(setup.startHour + at / 36000));
+    const near = moments.findLast((m) => m.tick <= at + 10);
+    setText(what, near && at - near.tick < 900 ? `${near.title}. ${near.text}` : stopwatch(at));
+    sheet.draw();
+    drawGraph();
+  });
+  const el = h('main.screen.paper.result-screen', null, margin, people,
+    h('div.review', null, h('figure.neat', null, sheet.el, h('figcaption.controls', null, play, time, graph)), what, list));
+  return { el, dispose: () => { stop(); sheet.dispose(); } };
+}
+
+/** When the rules did not choose the highlights: first sight, first loss, ground taken, the worst minute. */
+function findMoments(events: BattleEvent[], me: Side): Moment[] {
+  const out: Moment[] = [];
+  const first = <T extends BattleEvent['type']>(type: T, ok: (e: Extract<BattleEvent, { type: T }>) => boolean = () => true) => events.find((e): e is Extract<BattleEvent, { type: T }> => e.type === type && ok(e as Extract<BattleEvent, { type: T }>));
+  const shot = first('shot');
+  if (shot) out.push({ tick: shot.tick, at: shot.from, title: 'The first shot', text: 'After this nobody could pretend to be alone.' });
+  const loss = first('casualty', (e) => e.side === me);
+  if (loss) out.push({ tick: loss.tick, at: loss.at, title: 'Our first loss', text: 'A man goes down.' });
+  for (const e of events) if (e.type === 'placeTaken') out.push({ tick: e.tick, at: e.at, title: e.by === me ? 'Ground taken' : 'Ground lost', text: '' });
+  const falls = events.filter((e) => e.type === 'casualty');
+  let worst = { n: 0, i: 0 };
+  falls.forEach((e, i) => { const n = falls.filter((f) => f.tick >= e.tick && f.tick < e.tick + 600).length; if (n > worst.n) worst = { n, i }; });
+  if (worst.n > 2) out.push({ tick: falls[worst.i]!.tick, at: falls[worst.i]!.at, title: 'The worst minute', text: `${worst.n} men hit in sixty seconds.` });
+  return out.sort((a, b) => a.tick - b.tick).slice(0, 7);
+}

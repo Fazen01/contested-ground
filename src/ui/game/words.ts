@@ -91,4 +91,7 @@ export function leaderOf(t: Pick<TeamView, 'soldiers'>): string {
   const lead = t.soldiers.find((s) => (s.role === 'leader' || s.role === 'vehicleCommander') && standing(s)) ?? t.soldiers.find((s) => s.role === 'leader') ?? t.soldiers.find(standing) ?? t.soldiers[0];
   return lead ? shortName(lead.name) : '';
 }
-export const teamLabel = (t: TeamView): string => `${t.name} ${leaderOf(t)}`.trim();
+/** Fits in a narrow column and on the map. The full name stands on the team's own page. */
+export const shortTeam = (name: string): string => name.replace(/ (team|squad|tank|light tank|assault gun|tank destroyer)$/, '').replace('Company command', 'Company HQ').replace('Platoon command', 'Platoon HQ')
+  .replace(/ machine gun/i, ' MG').replace('anti-tank gun', 'AT gun').replace('Sherman with dozer blade', 'Sherman dozer').replace(/^Rifle$/, 'Rifles').replace(/^(Grenadier|Paratroop|Engineer|Pioneer|Scout)$/, '$1s').replace('Grenadier rifle', 'Grenadiers');
+export const teamLabel = (t: TeamView): string => `${shortTeam(t.name)} ${leaderOf(t)}`.trim();
