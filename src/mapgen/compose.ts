@@ -1,7 +1,6 @@
 import type { BattleMap, LineFeature, LineKind, MapScars, Prop, RoadLine, Surface, Tree, Vec2 } from '../shared/index.ts';
 import { SURFACES, clamp, createRng, dist } from '../shared/index.ts';
 import { raiseBuilding } from './buildings.ts';
-import type { P } from './geometry.ts';
 import { bounds, curve, inside, layers, length, nearest, noise2, offset, pointAt, rectangle, resample, slice, toEdge, vec, vecs } from './geometry.ts';
 import { buildGround, level } from './ground.ts';
 import type { FieldPlan, FieldUse, MapPlan } from './plan.ts';
@@ -54,6 +53,11 @@ export function composeAll(plan: MapPlan): Composed {
   const ground = buildGround(plan.ground, W, H, seed);
   const within = (p: Vec2, m = 0): boolean => p.x >= m && p.y >= m && p.x <= W - m && p.y <= H - m;
   const cell = (p: Vec2): number => clamp(Math.floor(p.y), 0, H - 1) * W + clamp(Math.floor(p.x), 0, W - 1);
+
+  const shells = (plan.shelled ?? []).map((s) => ({ ...s, c: vec(s.at) }));
+  /** 0 = untouched, 1 = shelled for weeks. */
+  const battered = (p: Vec2): number =>
+    clamp(shells.reduce((m, s) => m + ((s.craters * 260) / (s.radius * s.radius)) * clamp(1.3 - dist(s.c, p) / s.radius, 0, 1), 0), 0, 1);
 
   // ------------------------------------------------------------ roads and lines
   const roads: Road[] = plan.roads.map((r) => ({
@@ -154,7 +158,7 @@ export function composeAll(plan: MapPlan): Composed {
     if (GREEN.includes(kind) || kind === 'stoneWall' || kind === 'fence') pts = join(pts);
     if (l.curved) pts = curve(pts, 5);
     pts = wild ? natural(pts, 1.1, 40 + i) : pts;
-    pieces.push(...cut({ id: l.id ?? `line${i + 1}`, kind, points: pts, ...shaped(kind, l), gaps: [] }, l.overRoads ?? !(GREEN.includes(kind) || kind === 'stoneWall' || kind === 'fence' || kind === 'wire')));
+    pieces.push(...cut({ id: l.id ?? `line${i + 1}`, kind, points: pts, ...shaped(kind, l), gaps: [] }, l.overRoads ?? false));
   });
 
   // ------------------------------------------------------------ closed areas
@@ -182,6 +186,7 @@ export function composeAll(plan: MapPlan): Composed {
   const patches = (plan.patches ?? []).map((p) => ({ ...p, shape: vecs(p.outline) }));
   for (const w of woods) fillShape(w.shape, (i) => { area[i] = WOOD; });
   for (const p of patches) if (p.surface === 'courtyard' || p.surface === 'garden') fillShape(p.shape, (i) => { area[i] = YARD; });
+  for (const b of plan.buildings) fillShape(rectangle(vec(b.at), b.size[0], b.size[1], (b.front * Math.PI) / 180), (i) => { area[i] = YARD; }, 3);
   for (const r of roads) stamp(r.line, r.width / 2 + 0.8, ROAD);
   const closes = (k: LineKind): boolean => GREEN.includes(k) || k === 'stoneWall' || k === 'fence';
   for (const p of pieces) if (closes(p.kind)) stamp(p.points, Math.max(1, p.width / 2), LINE);
@@ -277,7 +282,11 @@ export function composeAll(plan: MapPlan): Composed {
       }
       if (best) {
         const kind = plan.divide.kind ?? 'bocage';
-        const piece: Piece = { id: `field${++autoLines}`, kind, points: natural([best.a, best.b], 1.3, 300 + autoLines), ...shaped(kind, {}), gaps: [] };
+        // Room for wheels where it meets a road or a yard.
+        const total = dist(best.a, best.b);
+        const back = (p: Vec2): number => ([ROAD, YARD].includes(area[cell(p)]!) ? 1.6 : 0);
+        const ends = slice([best.a, best.b], back(best.a), total - back(best.b));
+        const piece: Piece = { id: `field${++autoLines}`, kind, points: natural(ends, 1.3, 300 + autoLines), ...shaped(kind, {}), gaps: [] };
         pieces.push(piece);
         stamp(piece.points, Math.max(1, piece.width / 2), LINE);
         const parts = cells.filter((i) => area[i] === id);
@@ -285,6 +294,7 @@ export function composeAll(plan: MapPlan): Composed {
         return;
       }
     }
+    if (cells.length < 120) return;
     const want = wantFor(new Set(cells));
     fields.push({ id, cells, use: want?.use ?? 'leave', centre: m.centre, axis: want?.rows !== undefined ? ((90 - want.rows) * Math.PI) / 180 : m.axis });
   };
@@ -356,7 +366,7 @@ export function composeAll(plan: MapPlan): Composed {
       if (!best || n.d < best.n.d) best = { p, n };
     }
     if (best && best.n.d < 9) {
-      open(best.p, best.n.along, g.width ?? (g.kind === 'hole' ? 1.6 : 3.8), g.kind ?? 'gate');
+      open(best.p, best.n.along, g.width ?? (g.kind === 'hole' ? 2.6 : 3.8), g.kind ?? 'gate');
       wantedGaps.push({ at: best.n.at, piece: best.p });
     }
   }
@@ -399,13 +409,80 @@ export function composeAll(plan: MapPlan): Composed {
     const f = b.l >= FIRST_FIELD ? b.l : b.r;
     if (find(b.l) !== find(b.r) && f >= FIRST_FIELD) gateIn(b);
   }
+  // Proof on the ground: walk from the roads through every opening. Whatever stays closed gets a gate in its longest side.
+  const walked = (): Uint8Array => {
+    const seen = new Uint8Array(area.length);
+    const openAt = new Uint8Array(area.length);
+    for (const p of pieces) {
+      if (!closes(p.kind)) continue;
+      for (const g of p.gaps) {
+        for (let s = g.from + 1; s <= g.to - 1; s += 0.4) {
+          const { at, dir } = pointAt(p.points, s);
+          for (let k = -p.width / 2 - 1; k <= p.width / 2 + 1; k += 0.5) {
+            const q = { x: at.x - dir.y * k, y: at.y + dir.x * k };
+            if (within(q)) openAt[cell(q)] = 1;
+          }
+        }
+      }
+    }
+    const queue: number[] = [];
+    for (let i = 0; i < area.length; i++) if (area[i] === ROAD) { seen[i] = 1; queue.push(i); }
+    for (let k = 0; k < queue.length; k++) {
+      const i = queue[k]!;
+      const x = i % W;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
+        if (j >= 0 && j < area.length && !seen[j] && (area[j] !== LINE || openAt[j])) { seen[j] = 1; queue.push(j); }
+      }
+    }
+    return seen;
+  };
+  for (let round = 0; round < 6; round++) {
+    const seen = walked();
+    const shut = fields.filter((f) => f.cells.filter((i) => seen[i]).length < f.cells.length / 2);
+    if (!shut.length) break;
+    for (const f of shut) {
+      const sides = candidates.filter((b) => b.l === f.id || b.r === f.id).sort((a, b) => b.to - b.from - (a.to - a.from));
+      const b = sides[round % Math.max(1, sides.length)];
+      if (b) open(b.p, (b.from + b.to) / 2, 3.8, 'gate');
+    }
+  }
   // Now and then a second way: a gap where cows broke through, wide enough for one man.
   for (const b of candidates) {
-    if (b.to - b.from > 22 && gateRng.chance(0.22)) open(b.p, b.from + (b.to - b.from) * gateRng.range(0.2, 0.8), +gateRng.range(1.2, 2).toFixed(1), 'hole');
+    if (b.to - b.from > 22 && gateRng.chance(0.22)) open(b.p, b.from + (b.to - b.from) * gateRng.range(0.2, 0.8), +gateRng.range(2.4, 2.9).toFixed(1), 'hole');
+  }
+
+  // Weeks of shelling: hedges are cut down to the bank in places, and torn open.
+  for (const p of pieces) {
+    if (!GREEN.includes(p.kind)) continue;
+    const total = length(p.points);
+    let sum = 0;
+    let n = 0;
+    for (let s = 2; s < total; s += 4) {
+      const b = battered(pointAt(p.points, s).at);
+      sum += b;
+      n++;
+      if (gateRng.chance(b * 0.11)) open(p, s, +gateRng.range(2.4, 3.6).toFixed(1), 'hole');
+    }
+    if (n) p.height = +Math.max(1.5, p.height * (1 - 0.4 * (sum / n))).toFixed(2);
+  }
+  for (const [k, d] of (plan.dugIn ?? []).entries()) {
+    const at = vec(d.at);
+    let best: { p: Piece; d: number; along: number; at: Vec2 } | null = null;
+    for (const p of pieces) {
+      if (!closes(p.kind)) continue;
+      const near = nearest(p.points, at);
+      if (!best || near.d < best.d) best = { p, d: near.d, along: near.along, at: near.at };
+    }
+    if (!best || best.d > 15) throw new Error(`${plan.id}: no hedge near the position at ${d.at.join(', ')}`);
+    const total = length(best.p.points);
+    const line = slice(best.p.points, clamp(best.along - d.long / 2, 0, total), clamp(best.along + d.long / 2, 0, total));
+    const { dir } = pointAt(best.p.points, best.along);
+    const side = Math.sign(dir.x * (at.y - best.at.y) - dir.y * (at.x - best.at.x)) || 1;
+    pieces.push({ id: `position${k + 1}`, kind: 'trench', points: offset(line, side * (best.p.width / 2 + 0.75)), width: 0.9, height: 1.1, trees: 0, gaps: [] });
   }
 
   // ------------------------------------------------------------ the ground as seen from above
-  const surface = new Uint8Array(W * H).fill(code.grass);
+  const surface = new Uint8Array(W * H).fill(code.tallGrass);
   const FIELD_SURFACE: Record<FieldUse, Surface> = {
     pasture: 'grass', meadow: 'tallGrass', cutHay: 'stubble', orchard: 'orchardFloor', oldOrchard: 'orchardFloor', wheat: 'wheat',
     crops: 'crops', ploughed: 'ploughed', garden: 'garden', wood: 'forestFloor', yard: 'courtyard', leave: 'grass',
@@ -465,7 +542,7 @@ export function composeAll(plan: MapPlan): Composed {
   // ------------------------------------------------------------ buildings
   const buildings = plan.buildings.map((b, i) => raiseBuilding(b, b.id ?? `b${i + 1}`, root.fork(`building${i}`)));
   for (const b of buildings) {
-    level(ground, b.outline, 6);
+    level(ground, b.outline, 11);
     if (b.damage > 0.3) {
       const reach = b.damage * 4;
       fillShape(b.outline, (i, x, y) => {
@@ -477,8 +554,6 @@ export function composeAll(plan: MapPlan): Composed {
   // ------------------------------------------------------------ trees
   const trees: Tree[] = [];
   const treeRng = root.fork('trees');
-  const shells = (plan.shelled ?? []).map((s) => ({ ...s, c: vec(s.at) }));
-  const battered = (p: Vec2): number => shells.reduce((m, s) => Math.max(m, (s.craters / (s.radius * s.radius)) * 600 * Math.max(0, 1 - dist(s.c, p) / s.radius)), 0);
   const clearOf = (p: Vec2, room: number): boolean =>
     within(p, 1) && buildings.every((b) => toEdge(b.outline, p) > room + 0.6) && roads.every((r) => {
       const b = bounds(r.line, 6);
@@ -487,7 +562,7 @@ export function composeAll(plan: MapPlan): Composed {
   const plant = (at: Vec2, kind: Tree['kind'], crown: number, tall: number, room = 0.5): void => {
     if (!clearOf(at, room)) return;
     let k = kind;
-    if (kind !== 'bush' && treeRng.chance(clamp(battered(at) * 0.35, 0, 0.6))) k = treeRng.chance(0.45) ? 'stump' : 'deadTree';
+    if (kind !== 'bush' && treeRng.chance(battered(at) * 0.45)) k = treeRng.chance(0.4) ? 'stump' : 'deadTree';
     trees.push({ at: { x: +at.x.toFixed(2), y: +at.y.toFixed(2) }, kind: k, crown: +(k === 'stump' ? 0.5 : crown).toFixed(2), height: +(k === 'stump' ? 1.4 : tall).toFixed(2) });
   };
   const HEDGE_TREES: [Tree['kind'], number, number, number, number][] = [
@@ -618,5 +693,3 @@ function pointOf(i: number, W: number, dx: number, dy: number): Vec2 {
   return { x: (i % W) + dx, y: Math.floor(i / W) + dy };
 }
 
-export type { P };
-export { rectangle };

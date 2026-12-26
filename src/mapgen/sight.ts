@@ -18,6 +18,8 @@ export function createSight(map: BattleMap): Sight {
   const { width: W, height: H } = map;
   const base = new Float32Array(W * H);
   const top = new Float32Array(W * H);
+  /** Which house stands here, so that one can look out of it. */
+  const house = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) base[y * W + x] = heightAt(map.ground, x + 0.5, y + 0.5);
   const around = (at: Vec2, r: number, act: (i: number) => void): void => {
     for (let y = Math.max(0, Math.floor(at.y - r)); y <= Math.min(H - 1, at.y + r); y++) {
@@ -38,12 +40,12 @@ export function createSight(map: BattleMap): Sight {
       around(pointAt(l.points, s).at, Math.max(0.75, l.width / 2 - 0.3), (i) => { top[i] = Math.max(top[i]!, l.height); });
     }
   }
-  for (const b of map.buildings) {
+  for (const [n, b] of map.buildings.entries()) {
     const x = b.outline.map((p) => p.x);
     const y = b.outline.map((p) => p.y);
     const h = Math.max(1, (b.storeys * b.storeyHeight + 1.5) * (1 - b.damage));
     for (let yy = Math.floor(Math.min(...y)); yy <= Math.max(...y); yy++) for (let xx = Math.floor(Math.min(...x)); xx <= Math.max(...x); xx++) {
-      if (xx >= 0 && yy >= 0 && xx < W && yy < H && toEdge(b.outline, { x: xx + 0.5, y: yy + 0.5 }) < 0.3) top[yy * W + xx] = h;
+      if (xx >= 0 && yy >= 0 && xx < W && yy < H && toEdge(b.outline, { x: xx + 0.5, y: yy + 0.5 }) < 0.3) [top[yy * W + xx], house[yy * W + xx]] = [h, n + 1];
     }
   }
   const ray = (from: Vec2, eye: number, dx: number, dy: number, reach: number, target: number, all: boolean): number => {
@@ -56,6 +58,7 @@ export function createSight(map: BattleMap): Sight {
       const y = Math.floor(from.y + dy * s);
       if (x < 0 || y < 0 || x >= W || y >= H) break;
       const i = y * W + x;
+      if (house[start] && house[i] === house[start]) continue;
       const lane = Math.min(0, top[i]!);
       if ((base[i]! + lane + target - e) / s >= steepest && top[i]! < target) last = s;
       else if (all && s > last + 60) break;
@@ -77,6 +80,7 @@ export function createSight(map: BattleMap): Sight {
       const z = base[goal]! + Math.min(0, top[goal]!) + target;
       for (let s = 1.5; s < d - 0.7; s++) {
         const i = Math.floor(from.y + dy * s) * W + Math.floor(from.x + dx * s);
+        if (house[start] && house[i] === house[start]) continue;
         if (base[i]! + top[i]! > e + ((z - e) * s) / d) return false;
       }
       return true;

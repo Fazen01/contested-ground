@@ -28,6 +28,8 @@ export interface MapPlan {
   buildings: BuildingPlan[];
   /** Extra openings in the nearest hedge or wall. */
   gaps?: { at: P; width?: number; kind?: 'gate' | 'hole' | 'ford' }[];
+  /** Prepared positions: a trench this long behind the nearest hedge or wall, on the side where the point is. */
+  dugIn?: { at: P; long: number }[];
   /** Paths people and cows have walked. Only seen on the ground. */
   paths?: P[][];
   trees?: { at: P; kind: Tree['kind']; crown?: number; height?: number }[];
