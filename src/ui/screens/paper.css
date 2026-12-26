@@ -16,3 +16,4 @@
 .credits { display: grid; gap: .8rem; max-width: 44rem; }
 .credits h3 { font: 400 1.4rem/1.2 var(--map); margin-top: .6rem; }
 .pause .settings { grid-template-columns: 1fr; gap: 1.1rem; }
+.sides { display: flex; gap: .8rem; margin-top: 1rem; }

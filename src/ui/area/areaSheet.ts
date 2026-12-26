@@ -1,0 +1,268 @@
+import type { CampaignDef, Side, Vec2 } from '../../shared/index.ts';
+import { clamp, createRng } from '../../shared/index.ts';
+
+/**
+ * The area map: a staff map 1:50 000 of the real ground, printed once, with room for pencils on top.
+ * The ground comes from public/area/<id>.json. 1000 units across, y = north.
+ */
+interface AreaData {
+  heights: { n: number; less: number; data: string };
+  river: number[][];
+  water: number[][][];
+  roads: number[][][];
+  rail: number[][];
+  woods: number[][];
+  towns: [x: number, y: number, name: string, rank: 0 | 1 | 2 | 3][];
+}
+const files: Record<string, string> = {};
+/** Which ground belongs to a campaign. Without one, only paper and grid are drawn. */
+const fileFor = (def: CampaignDef): string | null => files[def.id] ?? (/l[oô]|normand/i.test(`${def.id} ${def.name}`) ? 'saint-lo' : null);
+
+export async function loadArea(def: CampaignDef): Promise<AreaData | null> {
+  const f = fileFor(def);
+  if (!f) return null;
+  const r = await fetch(`./area/${f}.json`);
+  return r.ok ? ((await r.json()) as AreaData) : null;
+}
+/** Lines are kept as steps of a quarter unit. */
+function points(flat: number[]): Vec2[] {
+  const out: Vec2[] = [];
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < flat.length; i += 2) { x += flat[i]!; y += flat[i + 1]!; out.push({ x: x / 4, y: y / 4 }); }
+  return out;
+}
+
+const INK = '#2b2f29';
+const PAPER = [231, 230, 215] as const;
+
+export function drawArea(def: CampaignDef, area: AreaData | null, size: number, rem: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const u = size / 1000;
+  const X = (x: number) => x * u;
+  const Y = (y: number) => (1000 - y) * u;
+  const path = (p: Vec2[], close = false) => {
+    ctx.beginPath();
+    p.forEach((q, i) => (i ? ctx.lineTo(X(q.x), Y(q.y)) : ctx.moveTo(X(q.x), Y(q.y))));
+    if (close) ctx.closePath();
+  };
+  ctx.fillStyle = `rgb(${PAPER.join(' ')})`;
+  ctx.fillRect(0, 0, size, size);
+  if (area) {
+    relief(ctx, area, size);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    // Woods
+    ctx.fillStyle = 'rgb(158 184 124 / .62)';
+    ctx.strokeStyle = 'rgb(96 124 70 / .7)';
+    ctx.lineWidth = 0.7 * u;
+    for (const w of area.woods) { path(points(w), true); ctx.fill(); ctx.stroke(); }
+  }
+  // Grid of one kilometre
+  ctx.strokeStyle = 'rgb(66 74 122 / .26)';
+  ctx.lineWidth = Math.max(0.8, 0.7 * u);
+  ctx.beginPath();
+  for (let k = 1; k < 17.5; k++) { const p = Math.round((k / 17.5) * size) + 0.5; ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.moveTo(0, size - p); ctx.lineTo(size, size - p); }
+  ctx.stroke();
+  if (area) {
+    ctx.strokeStyle = '#5c93ab';
+    area.water.forEach((group, k) => { ctx.lineWidth = [2.6, 1.7, 0.75][k]! * u; ctx.globalAlpha = [1, 1, 0.75][k]!; for (const l of group) { path(points(l)); ctx.stroke(); } });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#9cc4d0';
+    ctx.lineWidth = 0.8 * u;
+    for (const r of area.river) { path(points(r), true); ctx.fill(); ctx.stroke(); }
+    // Roads: small ones first, main roads with a dark edge and a red filling
+    ctx.strokeStyle = 'rgb(108 92 72 / .62)';
+    ctx.lineWidth = 0.8 * u;
+    for (const l of area.roads[2] ?? []) { path(points(l)); ctx.stroke(); }
+    const cased = (group: number[][], wide: number, fill: string) => {
+      const all = group.map(points);
+      ctx.strokeStyle = INK; ctx.lineWidth = wide * u;
+      for (const l of all) { path(l); ctx.stroke(); }
+      ctx.strokeStyle = fill; ctx.lineWidth = (wide - 1.15) * u;
+      for (const l of all) { path(l); ctx.stroke(); }
+    };
+    cased(area.roads[1] ?? [], 2.3, '#f5edcf');
+    cased(area.roads[0] ?? [], 3.3, '#cf7450');
+    for (const l of area.rail) {
+      const p = points(l);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * u; path(p); ctx.stroke();
+      ctx.lineWidth = 0.9 * u;
+      let carry = 0;
+      for (let i = 1; i < p.length; i++) {
+        const a = p[i - 1]!; const b = p[i]!;
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        for (let s = 7 - carry; s < len; s += 7) {
+          const x = a.x + ((b.x - a.x) * s) / len; const y = a.y + ((b.y - a.y) * s) / len;
+          const nx = (-(b.y - a.y) / len) * 2.5; const ny = ((b.x - a.x) / len) * 2.5;
+          ctx.beginPath(); ctx.moveTo(X(x - nx), Y(y - ny)); ctx.lineTo(X(x + nx), Y(y + ny)); ctx.stroke();
+        }
+        carry = (carry + len) % 7;
+      }
+    }
+    towns(ctx, def, area, u, rem);
+  }
+  return canvas;
+}
+
+function relief(ctx: CanvasRenderingContext2D, area: AreaData, size: number): void {
+  const { n, less, data } = area.heights;
+  const raw = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  // Satellite heights are rough. A soft blur makes the lines look drawn.
+  let h = Float32Array.from(raw, (v) => v - less);
+  for (let pass = 0; pass < 2; pass++) {
+    const b = new Float32Array(h.length);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      let s = 0; let w = 0;
+      for (let yy = Math.max(0, y - 1); yy <= Math.min(n - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(n - 1, x + 1); xx++) { const k = xx === x && yy === y ? 2 : 1; s += h[yy * n + xx]! * k; w += k; }
+      b[y * n + x] = s / w;
+    }
+    h = b;
+  }
+  const spline = (t: number): [number, number, number, number] => { const a = 1 - t; const k0 = (a * a * a) / 6; const k1 = (3 * t * t * t - 6 * t * t + 4) / 6; const k2 = (3 * a * a * a - 6 * a * a + 4) / 6; return [k0, k1, k2, 1 - k0 - k1 - k2]; };
+  const wide = new Float32Array(size * n);
+  for (let x = 0; x < size; x++) {
+    const g = (x / size) * (n - 1); const c = Math.floor(g); const k = spline(g - c);
+    for (let r = 0; r < n; r++) { let s = 0; for (let j = 0; j < 4; j++) s += h[r * n + clamp(c - 1 + j, 0, n - 1)]! * k[j]!; wide[r * size + x] = s; }
+  }
+  const z = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    const g = (1 - y / size) * (n - 1); const c = Math.floor(g); const k = spline(g - c);
+    for (let x = 0; x < size; x++) { let s = 0; for (let j = 0; j < 4; j++) s += wide[clamp(c - 1 + j, 0, n - 1) * size + x]! * k[j]!; z[y * size + x] = s; }
+  }
+  const image = ctx.createImageData(size, size);
+  const px = image.data;
+  const grain = createRng(3);
+  const per = size / 1000;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const dx = z[x < size - 1 ? i + 1 : i]! - z[x > 0 ? i - 1 : i]!;
+      const dy = z[y < size - 1 ? i + size : i]! - z[y > 0 ? i - size : i]!;
+      const light = clamp((dx + dy) * -0.55 * per, -1, 1);
+      const shade = light < 0 ? -light * 0.42 : -light * 0.1;
+      const slope = Math.hypot(dx, dy) / 2;
+      const v = z[i]! / 10;
+      const line = Math.round(v);
+      let ink = 0;
+      if (slope > 0.02 && line > 0) {
+        const strong = line % 5 === 0;
+        ink = clamp((strong ? 1.1 : 0.62) * Math.max(1, per) - (Math.abs(v - line) * 10) / slope + 0.4, 0, 1) * (strong ? 0.72 : 0.42) * clamp(slope / 0.05, 0, 1);
+      }
+      const low = clamp((14 - z[i]!) / 12, 0, 1) * 0.35;
+      const noise = (grain.next() - 0.5) * 5;
+      const mix = (paper: number, dark: number, meadow: number, brown: number) => { const a = paper + (meadow - paper) * low; const b = a + (dark - a) * shade; return b + (brown - b) * ink + noise; };
+      px[i * 4] = mix(PAPER[0], 120, 206, 160);
+      px[i * 4 + 1] = mix(PAPER[1], 126, 218, 112);
+      px[i * 4 + 2] = mix(PAPER[2], 132, 196, 70);
+      px[i * 4 + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+function towns(ctx: CanvasRenderingContext2D, def: CampaignDef, area: AreaData, u: number, rem: number): void {
+  const rng = createRng(9);
+  const X = (x: number) => x * u;
+  const Y = (y: number) => (1000 - y) * u;
+  const block = (x: number, y: number, w: number, hgt: number, turn: number) => { ctx.save(); ctx.translate(X(x), Y(y)); ctx.rotate(turn); ctx.fillRect((-w / 2) * u, (-hgt / 2) * u, w * u, hgt * u); ctx.restore(); };
+  ctx.fillStyle = INK;
+  for (const [x, y, , rank] of area.towns) {
+    const n = [1 + rng.int(0, 1), 4, 9, 64][rank]!;
+    const reach = [1.5, 4, 6.5, 21][rank]!;
+    const turn = rng.range(0, 1.5);
+    for (let i = 0; i < n; i++) {
+      const a = rng.range(0, Math.PI * 2);
+      const d = Math.sqrt(rng.next()) * reach;
+      block(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, rng.range(1.6, rank > 1 ? 4 : 2.4), rng.range(1.2, 2.2), turn + (rng.chance(0.5) ? Math.PI / 2 : 0) + rng.range(-0.15, 0.15));
+    }
+  }
+  // Names, the important ones first, none on top of another.
+  const used: { x: number; y: number; w: number; h: number }[] = def.regions.map((r) => ({ x: X(r.centre.x) - rem * 3, y: Y(r.centre.y) - rem * 1.6, w: rem * 6, h: rem * 1.5 }));
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  // The regions get their own, larger names.
+  const spoken = new Set(def.regions.map((r) => r.name));
+  for (const [x, y, name, rank] of [...area.towns].sort((a, b) => b[3] - a[3])) {
+    if (!rank || spoken.has(name)) continue;
+    const size = [0, 0.8, 0.98, 2][rank]! * rem;
+    ctx.font = `${rank === 1 ? 'italic ' : ''}${size}px 'Old Standard', serif`;
+    const w = ctx.measureText(name).width;
+    const at = [{ x: X(x) + rem * 0.7, y: Y(y) - rem * 0.55 }, { x: X(x) + rem * 0.7, y: Y(y) + rem * 0.65 }, { x: X(x) - w - rem * 0.7, y: Y(y) - rem * 0.55 }, { x: X(x) - w - rem * 0.7, y: Y(y) + rem * 0.65 }]
+      .find((p) => p.x > 4 && p.x + w < 1000 * u - 4 && !used.some((q) => p.x < q.x + q.w && p.x + w > q.x && p.y - size / 2 < q.y + q.h && p.y + size / 2 > q.y));
+    if (!at) continue;
+    used.push({ x: at.x, y: at.y - size / 2, w, h: size });
+    ctx.strokeStyle = 'rgb(233 232 218 / .85)';
+    ctx.lineWidth = size * 0.26;
+    ctx.strokeText(name, at.x, at.y);
+    ctx.fillStyle = INK;
+    ctx.fillText(name, at.x, at.y);
+  }
+}
+
+// ---------------------------------------------------------------- who holds what
+
+const CELLS = 200;
+/** Which region each small square belongs to, -1 = outside. Works with any outlines, also when neighbours do not share corners. */
+export function regionGrid(def: CampaignDef): Int16Array {
+  const grid = new Int16Array(CELLS * CELLS).fill(-1);
+  const inside = (o: Vec2[], x: number, y: number) => o.reduce((yes, a, i) => { const b = o[(i + 1) % o.length]!; return a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x ? !yes : yes; }, false);
+  for (let r = 0; r < CELLS; r++) for (let c = 0; c < CELLS; c++) {
+    const x = ((c + 0.5) / CELLS) * 1000; const y = ((r + 0.5) / CELLS) * 1000;
+    grid[r * CELLS + c] = def.regions.findIndex((g) => inside(g.outline, x, y));
+  }
+  return grid;
+}
+export const regionAt = (grid: Int16Array, p: Vec2): number => (p.x < 0 || p.y < 0 || p.x >= 1000 || p.y >= 1000 ? -1 : grid[Math.floor((p.y / 1000) * CELLS) * CELLS + Math.floor((p.x / 1000) * CELLS)]!);
+
+/** The front: smooth lines between ground held by different sides. Each piece has the allied side on its left. */
+export function frontLines(def: CampaignDef, grid: Int16Array, holders: Record<string, Side | 'none'>): Vec2[][] {
+  const N = CELLS;
+  // A soft field: 1 = allied, 0 = axis. Small holes between outlines are filled from their neighbours.
+  let f = new Float32Array(N * N).fill(-1);
+  for (let i = 0; i < f.length; i++) { const g = grid[i]!; const by = g >= 0 ? holders[def.regions[g]!.id] : undefined; if (by && by !== 'none') f[i] = by === 'allied' ? 1 : 0; }
+  const known = Float32Array.from(f);
+  for (let pass = 0; pass < 7; pass++) {
+    const b = new Float32Array(f.length).fill(-1);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let s = 0; let n = 0;
+      for (let yy = Math.max(0, y - 1); yy <= Math.min(N - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(N - 1, x + 1); xx++) { const v = f[yy * N + xx]!; if (v >= 0) { s += v; n++; } }
+      if (n) b[y * N + x] = s / n;
+    }
+    f = b;
+  }
+  const near = (x: number, y: number) => { for (let yy = Math.max(0, y - 3); yy <= Math.min(N - 1, y + 3); yy++) for (let xx = Math.max(0, x - 3); xx <= Math.min(N - 1, x + 3); xx++) if (known[yy * N + xx]! >= 0) return true; return false; };
+  // Marching squares at one half.
+  const ends = new Map<string, { to: string; a: Vec2; b: Vec2 }>();
+  type Cut = Vec2 & { key: string };
+  for (let y = 0; y < N - 1; y++) for (let x = 0; x < N - 1; x++) {
+    const v = [f[y * N + x]!, f[y * N + x + 1]!, f[(y + 1) * N + x + 1]!, f[(y + 1) * N + x]!];
+    if (v.some((q) => q < 0) || !near(x, y)) continue;
+    const code = v.reduce((s, q, i) => s | (q > 0.5 ? 1 << i : 0), 0);
+    if (code === 0 || code === 15) continue;
+    const corner = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]] as const;
+    // Named after the grid edge it lies on, so that the next square finds it again.
+    const cut = (i: number): Cut => { const j = (i + 1) % 4; const t = (0.5 - v[i]!) / (v[j]! - v[i]!); const [p, q] = [corner[i]!, corner[j]!]; return { x: p[0] + (q[0] - p[0]) * t, y: p[1] + (q[1] - p[1]) * t, key: `${p[0] + q[0]},${p[1] + q[1]}` }; };
+    const sides = [0, 1, 2, 3].filter((i) => (v[i]! > 0.5) !== (v[(i + 1) % 4]! > 0.5));
+    for (let s = 0; s + 1 < sides.length; s += 2) {
+      let a = cut(sides[s]!); let b = cut(sides[s + 1]!);
+      // Turn it so that allied ground lies on the left.
+      const up = { x: v[1]! + v[2]! - v[0]! - v[3]!, y: v[2]! + v[3]! - v[0]! - v[1]! };
+      if (-(b.y - a.y) * up.x + (b.x - a.x) * up.y < 0) [a, b] = [b, a];
+      ends.set(a.key, { to: b.key, a, b });
+    }
+  }
+  const lines: Vec2[][] = [];
+  const starts = new Set([...ends.values()].map((e) => e.to));
+  const scale = (p: Vec2): Vec2 => ({ x: ((p.x + 0.5) / N) * 1000, y: ((p.y + 0.5) / N) * 1000 });
+  for (const first of [...[...ends.keys()].filter((k) => !starts.has(k)), ...ends.keys()]) {
+    let at = ends.get(first);
+    if (!at) continue;
+    const line = [scale(at.a)];
+    let k = first;
+    while (at) { ends.delete(k); line.push(scale(at.b)); k = at.to; at = ends.get(k); }
+    if (line.length > 8) lines.push(line);
+  }
+  return lines;
+}

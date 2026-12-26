@@ -1,0 +1,162 @@
+import type { BattleMap, CampaignOrder, CampaignState, PendingBattle, Side } from '../../shared/index.ts';
+import { audio } from '../../audio/index.ts';
+import { campaign } from '../../campaign/index.ts';
+import type { Screen } from '../app.ts';
+import type { BattleOptions } from '../battle/screen.ts';
+import { MAX_TEAMS, NATION, sortTeams } from '../game/forces.ts';
+import { placeText } from '../game/places.ts';
+import { BattleRun } from '../game/run.ts';
+import type { BattlePlan } from '../game/run.ts';
+import { packBattle } from '../game/saves.ts';
+import type { SaveData, SavedBattle } from '../game/saves.ts';
+import { WEATHER, clock, count, other } from '../game/words.ts';
+import { h } from '../parts/dom.ts';
+import { SheetView } from '../parts/sheet.ts';
+import { armyScreen, arrange } from '../screens/army.ts';
+import type { ArmyChoice } from '../screens/army.ts';
+import { loadingScreen } from '../screens/loading.ts';
+import { scaleBar } from '../screens/menu.ts';
+import { paintZones } from '../screens/quick.ts';
+import { sim } from '../../sim/index.ts';
+import { campaignScreen, dateOf } from './screen.ts';
+
+/** What the campaign needs from the rest of the program. */
+export interface Host {
+  show: (s: Screen) => void;
+  fight: (plan: BattlePlan, extra?: Partial<BattleOptions>) => Promise<void>;
+  result: (run: BattleRun, plan: BattlePlan) => void;
+  menu: () => void;
+  map: (id: string) => Promise<BattleMap>;
+  save: (data: SaveData, name: string, about: string, auto: boolean) => Promise<void>;
+}
+
+/** Leads through a campaign: orders on the map, the battles they cause, and back to the map. */
+export class CampaignFlow {
+  private host: Host;
+  private state: CampaignState;
+  private queue: PendingBattle[] = [];
+
+  constructor(host: Host, state: CampaignState) {
+    this.host = host;
+    this.state = state;
+  }
+  static async resume(host: Host, data: Extract<SaveData, { kind: 'campaign' }>): Promise<void> {
+    const flow = new CampaignFlow(host, data.state);
+    flow.queue = await Promise.all(data.queue.map(async ({ map, setup, ...b }) => ({ ...b, setup: { ...setup, map: await host.map(map) } })));
+    const now = flow.queue[0];
+    if (data.battle && now) await flow.lead(now, data.battle.teams, data.battle.platoons, data.battle.run);
+    else flow.go();
+  }
+  /** The next thing to do: a battle that waits, or the map. */
+  go(): void {
+    const b = this.queue[0];
+    if (b) this.brief(b);
+    else this.overview();
+  }
+  private get def() {
+    return campaign.campaigns[this.state.def]!;
+  }
+  private regionName(id: string): string {
+    return this.def.regions.find((r) => r.id === id)?.name ?? id;
+  }
+  private keep(auto: boolean, battle?: Extract<SaveData, { kind: 'campaign' }>['battle']): Promise<void> {
+    const s = this.state;
+    const day = dateOf(this.def.startDate, s.day);
+    return this.host.save({ kind: 'campaign', state: s, queue: this.queue.map(packBattle), ...(battle && { battle }) }, `${this.def.name}, ${day}`, battle && this.queue[0] ? `In the battle at ${this.regionName(this.queue[0].region)}` : `${s.player === 'allied' ? 'American' : 'German'} side, day ${s.day}`, auto);
+  }
+
+  private overview(): void {
+    void this.keep(true).catch(() => undefined);
+    this.host.show(campaignScreen({
+      state: this.state, menu: this.host.menu, save: () => this.keep(true),
+      advance: (orders: CampaignOrder[]) => {
+        const next = campaign.advance(this.state, orders);
+        this.state = next.state;
+        this.queue = next.battles;
+        this.go();
+      },
+    }));
+  }
+
+  /** Before a battle: where, who is there, and who shall lead it. */
+  private brief(b: PendingBattle): void {
+    void this.keep(true).catch(() => undefined);
+    const { map, attacker, startHour, weather } = b.setup;
+    const me = this.state.player;
+    const text = placeText(map.id, map.name);
+    const sheet = new SheetView(map, { scars: b.setup.scars ?? map.before });
+    sheet.marks = (ctx, v) => paintZones(ctx, v, map, { attack: attacker === me });
+    const name = (id: string) => this.state.groups.find((g) => g.id === id)?.name ?? id;
+    const foe = b.groups[other(me)].filter((id) => this.state.intel[me].some((i) => i.group === id && i.region === b.region)).map(name);
+    const men = b.setup.forces[me].teams.reduce((n, t) => n + t.soldiers.length, 0);
+    const el = h('main.screen.paper.sheet-screen', null,
+      h('div.margin.form', null,
+        h('header', null, h('p.head', null, `${dateOf(this.def.startDate, this.state.day)}, ${clock(startHour)}. ${WEATHER[weather].name}.`), h('h1.map-title', null, attacker === me ? `We attack ${this.regionName(b.region)}` : `They attack ${this.regionName(b.region)}`)),
+        h('p', null, text.ground || this.def.regions.find((r) => r.id === b.region)?.note), h('p', null, h('b', null, (attacker === me ? text.attack : text.defend)[me])),
+        h('p', null, `${b.groups[me].map(name).join(' and ')}: ${count(men, 'man', 'men')}. `, foe.length ? `Against them ${foe.join(' and ')}.` : 'We do not know who is against them.'),
+        h('div.actions', { style: 'display:grid' }, h('button.btn.big.main', { type: 'button', onclick: () => { audio.ui('page'); this.muster(b); } }, 'Lead them yourself'), h('button.btn.big', { type: 'button', onclick: () => { audio.ui('page'); void this.officers(b); } }, 'Let the officers lead'))),
+      h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, text.title)), scaleBar(() => sheet.scale), h('span', null, attacker === me ? 'You start inside the blue line.' : 'You hold inside the blue line.'))));
+    this.host.show({ el, dispose: () => sheet.dispose() });
+  }
+
+  private muster(b: PendingBattle): void {
+    const me = this.state.player;
+    const force = b.setup.forces[me];
+    const pool = sortTeams(force.teams.filter((t) => t.soldiers.some((m) => m.health === 'fit' || m.health === 'lightWound')), (t) => sim.templates[t.template]!);
+    const cost = (list: typeof pool) => list.reduce((n, t) => n + sim.templates[t.template]!.cost, 0);
+    // Supply decides how many can be sent. A well supplied group sends everyone it can lead.
+    const group = this.state.groups.find((g) => b.groups[me].includes(g.id));
+    const budget = Math.max(60, Math.round(cost(pool) * Math.min(1, 0.45 + (group?.supply ?? 1) * 0.75)));
+    const start: ArmyChoice[] = [];
+    for (const c of arrange(pool)) if (start.length < MAX_TEAMS && cost([...start.map((s) => s.team), c.team]) <= budget) start.push(c);
+    this.host.show(armyScreen({
+      title: this.regionName(b.region), nation: NATION[me], map: b.setup.map, scars: b.setup.scars, attack: b.setup.attacker === me, budget, pool, start, seed: b.setup.seed, money: 'supply',
+      back: () => this.brief(b), next: (company) => void this.lead(b, company.sort((x, y) => x.platoon - y.platoon).map((c) => c.team), Object.fromEntries(company.map((c) => [c.team.id, c.platoon]))),
+    }));
+  }
+  private plan(b: PendingBattle, teams: BattlePlan['setup']['forces']['allied']['teams'], platoons?: Record<string, number>): BattlePlan {
+    const me = this.state.player;
+    const text = placeText(b.setup.map.id, b.setup.map.name);
+    const attack = b.setup.attacker === me;
+    const start = structuredClone(teams);
+    const forces = { ...b.setup.forces, [me]: { ...b.setup.forces[me], teams } } as Record<Side, typeof b.setup.forces.allied>;
+    return {
+      title: this.regionName(b.region), player: me, setup: { ...b.setup, forces }, ...(platoons && { platoons }),
+      briefing: { ground: text.ground || (this.def.regions.find((r) => r.id === b.region)?.note ?? ''), goal: (attack ? text.attack : text.defend)[me], enemy: text.enemy[me] },
+      keep: (run: SavedBattle) => ({ kind: 'campaign', state: this.state, queue: this.queue.map(packBattle), battle: { teams: start, platoons, run } }),
+      finish: (result) => {
+        const said = this.state.diary.length;
+        const held = { ...this.state.holders };
+        // Teams that stayed behind go back into the group with the others.
+        const away = b.setup.forces[me].teams.filter((t) => !teams.some((x) => x.id === t.id));
+        this.state = campaign.finish(this.state, b, { ...result, teams: { ...result.teams, [me]: [...result.teams[me], ...away] } });
+        this.queue = this.queue.filter((x) => x !== b);
+        const changed = this.def.regions.filter((r) => this.state.holders[r.id] !== held[r.id]).map((r) => (this.state.holders[r.id] === me ? `${r.name} is ours.` : this.state.holders[r.id] === 'none' ? `Nobody holds ${r.name}.` : `${r.name} is theirs.`));
+        const news = this.state.diary.slice(said).map((d) => d.text);
+        return { lines: [...changed, ...news].slice(0, 5), label: this.queue.length ? 'The next battle' : 'Back to the map', next: () => this.go() };
+      },
+    };
+  }
+  private async lead(b: PendingBattle, teams: BattlePlan['setup']['forces']['allied']['teams'], platoons?: Record<string, number>, saved?: SavedBattle): Promise<void> {
+    await this.host.fight(this.plan(b, teams, platoons), saved ? { resume: saved } : {});
+  }
+  /** The computer leads both sides. The player reads the report. */
+  private async officers(b: PendingBattle): Promise<void> {
+    const plan = this.plan(b, b.setup.forces[this.state.player].teams.slice(0, MAX_TEAMS));
+    const wait = loadingScreen(plan);
+    this.host.show(wait);
+    await new Promise((r) => setTimeout(r, 60));
+    const run = new BattleRun(plan, true);
+    const end = plan.setup.minutes * 600 * 1.5;
+    let called = false;
+    let until = performance.now() + 40;
+    while (!run.battle.result() && run.battle.tick < end * 1.5) {
+      run.step();
+      // An attack that has gone on far too long is called off.
+      if (run.battle.tick > end && !called) { called = true; run.battle.order(plan.setup.attacker, { type: 'withdraw' }); }
+      if (performance.now() > until) { wait.progress(Math.min(0.98, run.battle.tick / (plan.setup.minutes * 600))); await new Promise((r) => setTimeout(r, 0)); until = performance.now() + 40; }
+    }
+    if (!run.battle.result()) { this.brief(b); return; }
+    this.host.result(run, plan);
+  }
+}

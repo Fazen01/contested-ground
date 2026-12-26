@@ -1,4 +1,4 @@
-import type { CampaignState, Order, Placement, Side, TeamRecord } from '../../shared/index.ts';
+import type { CampaignState, Order, PendingBattle, Placement, Side, TeamRecord } from '../../shared/index.ts';
 import type { QuickChoice } from './quick.ts';
 
 /** A battle is kept as its start and the player's orders: the same start and the same orders give the same battle. */
@@ -10,7 +10,13 @@ export interface SavedBattle {
 }
 export type SaveData =
   | { kind: 'quick'; choice: QuickChoice; teams: TeamRecord[]; platoons: Record<string, number> | undefined; battle: SavedBattle }
-  | { kind: 'campaign'; state: CampaignState; battle?: { index: number; teams: TeamRecord[]; platoons: Record<string, number> | undefined; run: SavedBattle } };
+  | { kind: 'campaign'; state: CampaignState; queue: PackedBattle[]; battle?: { teams: TeamRecord[]; platoons: Record<string, number> | undefined; run: SavedBattle } };
+/** A battle of the campaign without its map, which is large and can be built again from its name. */
+export type PackedBattle = Omit<PendingBattle, 'setup'> & { map: string; setup: Omit<PendingBattle['setup'], 'map'> };
+export function packBattle(b: PendingBattle): PackedBattle {
+  const { map, ...setup } = b.setup;
+  return { ...b, map: map.id, setup };
+}
 export interface Save { id: string; name: string; when: number; about: string; data: SaveData }
 export type SaveHead = Omit<Save, 'data'> & { kind: SaveData['kind'] };
 /** The one the game keeps by itself. */

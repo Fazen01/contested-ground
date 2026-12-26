@@ -3,8 +3,11 @@ import { audio } from '../audio/index.ts';
 import { mapgen } from '../mapgen/index.ts';
 import { quickSetup } from '../sim/index.ts';
 import type { Screen } from './app.ts';
+import { campaign } from '../campaign/index.ts';
 import { battleScreen } from './battle/screen.ts';
 import type { BattleOptions } from './battle/screen.ts';
+import { CampaignFlow } from './area/flow.ts';
+import type { Host } from './area/flow.ts';
 import { NATION, pointsFor, raise, suggestForce } from './game/forces.ts';
 import { armyScreen, arrange } from './screens/army.ts';
 import type { ArmyChoice } from './screens/army.ts';
@@ -85,11 +88,13 @@ class App {
     const map = await this.map(mapgen.mapIds().find((i) => i !== 'testfield') ?? 'testfield');
     const auto = await readSave(AUTO).catch(() => undefined);
     const page = (title: string, body: HTMLElement) => this.show({ el: paperPage(title, body, () => void this.menu()) });
+    const ready = Object.values(campaign.campaigns);
     this.show(menuScreen(map, [
       ...(auto ? [{ label: 'Continue', note: `${auto.name}. ${auto.about}.`, go: () => void this.load(auto) }] : []),
       { label: 'The first hedge', note: 'Two teams, one hedge. Learn to lead in ten minutes.', go: () => void this.lesson() },
       { label: 'Quick battle', note: 'Choose a place, a side and your men, and fight.', go: () => this.quick() },
-      { label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true },
+      ...(ready.length ? ready.map((c) => ({ label: c.name, note: `${c.days} days, ${c.regions.length} places. Choose what to fight for.`, go: () => this.newCampaign(c.id) }))
+        : [{ label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true }]),
     ], [
       { label: 'Saved games', go: () => page('Saved games', savesPage((s) => void this.load(s))), note: '' },
       { label: 'Settings', go: () => page('Settings', settingsPage(false)), note: '' },
@@ -98,8 +103,20 @@ class App {
   }
   private async load(save: Save): Promise<void> {
     const { data } = save;
-    if (data.kind !== 'quick') return;
+    if (data.kind === 'campaign') return CampaignFlow.resume(this.host(), data);
     await this.battle(await this.quickPlan(data.choice, data.teams, data.platoons), { resume: data.battle });
+  }
+  private newCampaign(id: string): void {
+    const def = campaign.campaigns[id]!;
+    const begin = (side: 'allied' | 'axis') => { audio.ui('stamp'); new CampaignFlow(this.host(), campaign.start(id, side, Math.floor(Math.random() * 1e9))).go(); };
+    this.show({ el: paperPage(def.name, h('div.credits', null, def.intro.split('\n').filter(Boolean).map((t) => h('p', null, t)),
+      h('div.sides', null, h('button.btn.big.main', { type: 'button', onclick: () => begin('allied') }, 'Lead the Americans'), h('button.btn.big', { type: 'button', onclick: () => begin('axis') }, 'Lead the Germans'))), () => void this.menu()) });
+  }
+  private host(): Host {
+    return {
+      show: (s) => this.show(s), menu: () => void this.menu(), map: (id) => this.map(id), fight: (plan, extra) => this.battle(plan, extra), result: (run, plan) => this.result(run, plan),
+      save: (data, name, about, auto) => writeSave({ id: auto ? AUTO : newId(), name, about, when: Date.now(), data }),
+    };
   }
   private async lesson(): Promise<void> {
     const plan = await lessonPlan();
@@ -156,7 +173,7 @@ class App {
     const over = (run: BattleRun) => this.result(run, plan);
     const save = plan.keep && (async (run: BattleRun, auto: boolean) => {
       const at: SavedBattle = run.snapshot();
-      await writeSave({ id: auto ? AUTO : newId(), name: `${plan.title}, ${clock(run.view().hour)}`, when: Date.now(), about: plan.setup.attacker === run.player ? 'Attack' : 'Defence', data: plan.keep!(at) });
+      await writeSave({ id: auto ? AUTO : newId(), name: `${plan.title}, ${clock(run.view().hour)}`, when: Date.now(), about: plan.finish ? 'In the middle of a battle' : plan.setup.attacker === run.player ? 'Attack' : 'Defence', data: plan.keep!(at) });
     });
     try {
       this.show(await battleScreen(plan, { quality: this.quality(), leave: () => void this.menu(), over, progress: wait.progress, ...(save && { save }), ...extra }));
@@ -167,7 +184,8 @@ class App {
     }
   }
   private result(run: BattleRun, plan: BattlePlan): void {
-    void removeSave(AUTO).catch(() => undefined);
+    // A finished quick battle has nothing to continue. A campaign keeps itself.
+    if (!plan.finish) void removeSave(AUTO).catch(() => undefined);
     this.show(resultScreen(run, { menu: () => void this.menu(), again: () => void this.battle({ ...plan, setup: { ...plan.setup, seed: plan.setup.seed + 1 } }) }));
     document.body.dataset['ready'] = 'yes';
   }
