@@ -1,0 +1,24 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+.vite/
+coverage/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Reference video and other large recordings (GitHub's limit is 100 MB a file)
+*.mkv
+*.mp4
+*.webm
+*.mov
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db
