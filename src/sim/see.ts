@@ -254,10 +254,12 @@ export function forget(b: State): void {
 export function updateDanger(b: State, side: Side): void {
   let work: Known | null = null;
   let changed = false;
+  // New contacts at once, moving ones at most once a second: a whole field of view is a lot of work.
+  const calm = (b.tick >> 1) % 5 !== 0;
   for (const k of b.known[side]) {
     if (k.level === 'sound' && k.unc > 35) continue;
     const moved = Math.hypot(k.fieldAt.x - k.x, k.fieldAt.y - k.y);
-    if (!k.field || moved > Math.max(6, k.unc * 0.5) || b.tick - k.fieldAt.tick > 1200) {
+    if (!k.field || (!calm && b.tick - k.fieldAt.tick > 30 && moved > Math.max(9, k.unc * 0.6)) || b.tick - k.fieldAt.tick > 1200) {
       if (!work || !k.field) work = k;
     }
   }

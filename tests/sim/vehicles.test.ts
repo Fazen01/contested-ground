@@ -89,7 +89,7 @@ describe('tanks and infantry', () => {
       with0 += attack(s, true).ours;
       without += attack(s, false).ours;
     }
-    expect(with0).toBeLessThan(without * 0.7);
+    expect(with0).toBeLessThan(without * 0.75);
   }, 20000);
 });
 

@@ -84,7 +84,7 @@ const armourPiercing: Record<string, [at: number, mm: number][]> = {
 const blasts: Record<string, [radius: number, fragments: number]> = {
   mk2: [14, 60], stielhandgranate: [10, 44], m9a1: [8, 22], gewehrgranate: [9, 26], bazooka: [8, 24], panzerfaust: [8, 24], panzerschreck: [9, 28],
   m15wp: [8, 14], m2mortar: [22, 130], m1mortar: [30, 270], grw34: [30, 270], satchel: [14, 90], geballte: [10, 55],
-  m1at57: [9, 28], m3_75: [28, 220], m7_76: [24, 160], m6_37: [7, 18], pak40: [28, 220], kwk40: [28, 220], kwk42: [28, 220],
+  m1at57: [9, 28], m3_75: [30, 330], m7_76: [26, 220], m6_37: [8, 24], pak40: [30, 320], kwk40: [30, 320], kwk42: [30, 320],
 };
 
 export const weapons: Record<string, WeaponDef> = Object.fromEntries(Object.entries(rows).map(([id, r]) => {

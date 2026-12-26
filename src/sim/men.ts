@@ -44,7 +44,7 @@ export function send(b: State, m: Man, x: number, y: number, floor: number, gait
   if (floor > 0 && goesTo >= 0 && level !== floor) to = b.world.houses[goesTo]!.stairs;
   if (b.nav.straight(from.x, from.y, to.x, to.y) < Math.hypot(to.x - from.x, to.y - from.y) * 2.5 + 2) way.push({ x: to.x, y: to.y, floor: level });
   else {
-    const found = b.nav.find(from, to, { limit, danger: { grid: b.danger[m.side], cols: b.dangerCols, weight: 2 } });
+    const found = b.nav.find(from, to, { limit, haste: 1.3, danger: { grid: b.danger[m.side], cols: b.dangerCols, weight: 2 } });
     if (!found) return false;
     for (const p of found.points.slice(1)) way.push({ x: p.x, y: p.y, floor: level });
   }
