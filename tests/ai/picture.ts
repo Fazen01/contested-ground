@@ -1,5 +1,6 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { dirname } from 'node:path';
 import type { Battle, BattleMap, Side, Vec2 } from '../../src/shared/index.ts';
 import { SURFACES } from '../../src/shared/index.ts';
 
@@ -95,6 +96,7 @@ export class Sheet {
   }
 
   async save(file: string, title = ''): Promise<void> {
+    mkdirSync(dirname(file), { recursive: true });
     if (file.endsWith('.svg')) return writeFileSync(file, this.svg(title));
     const { chromium } = createRequire(import.meta.url)('playwright-core') as typeof import('playwright-core');
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });

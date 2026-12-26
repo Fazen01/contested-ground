@@ -1,6 +1,7 @@
 /**
  * Computer against computer.
- * npm run selfplay -- <map> <battles> [firstSeed] [--jobs 4] [--minutes 40] [--explain] [--allied bold] [--axis careful]
+ * npm run selfplay -- <map> <battles> [firstSeed] [--teams 14] [--jobs 4] [--minutes 40] [--explain] [--allied bold]
+ *                     [--axis careful] [--pictures shots]   (one after-action map per battle)
  */
 import { spawn } from 'node:child_process';
 import { ai } from '../src/ai/index.ts';
@@ -8,6 +9,7 @@ import { mapgen } from '../src/mapgen/index.ts';
 import { createRng } from '../src/shared/index.ts';
 import type { BattleResult, Side } from '../src/shared/index.ts';
 import { quickSetup, sim } from '../src/sim/index.ts';
+import { Sheet } from '../tests/ai/picture.ts';
 
 const args = process.argv.slice(2);
 const option = (name: string, or: string): string => {
@@ -24,7 +26,7 @@ interface Line { seed: number; winner: string; how: string; minutes: number; los
 async function fight(seed: number): Promise<Line> {
   const began = performance.now();
   const map = await mapgen.loadMap(id);
-  const setup = quickSetup(map, seed);
+  const setup = quickSetup(map, seed, Number(option('teams', map.width < 300 ? '4' : '14')));
   for (const side of SIDES) {
     const force = setup.forces[side];
     force.placement = ai.deploy?.(side, setup, force.teams, sim.templates, createRng(seed * 100 + SIDES.indexOf(side)), option(side, '') || undefined) ?? {};
@@ -32,12 +34,15 @@ async function fight(seed: number): Promise<Line> {
   const battle = sim.createBattle(setup);
   const officers = SIDES.map((s, i) => ai.createCommander(s, setup, createRng(seed * 10 + i), option(s, '') || undefined));
   const limit = Number(option('minutes', '60')) * 600;
+  const sheet = args.includes('--pictures') ? new Sheet(map) : null;
   while (!battle.result() && battle.tick < limit) {
+    if (sheet && battle.tick % 20 === 0) sheet.take(battle);
     if (battle.tick % 10 === 0) SIDES.forEach((s, i) => officers[i]!.think(battle.view(s)).forEach((o) => battle.order(s, o)));
     battle.step();
   }
   const r = battle.result();
   const told = officers.map((o) => o.explain());
+  await sheet?.save(`${option('pictures', 'shots')}/${id}-${seed}.png`, `${id}, seed ${seed}: ${r?.summary ?? 'no end'} ${(battle.tick / 600).toFixed(1)} min. ${told.map((t) => t.intent).join(' / ')}`);
   return {
     seed, winner: r?.winner ?? 'none', how: r?.how ?? 'no end', minutes: +(battle.tick / 600).toFixed(1), losses: r?.losses ?? null,
     styles: told.map((t) => t.intent), ms: Math.round(performance.now() - began), notes: args.includes('--explain') ? told.flatMap((t) => ['', t.intent, ...t.plan, ...t.beliefs]) : [],
