@@ -57,7 +57,7 @@ export class Messages {
         say({ tick: e.tick, at: c.at, title: GUESS_WORDS[c.guess], text, tone: 'enemy', weight: e.level === 'identified' ? 3 : 2, key: `c-${e.contact}` }, 45);
       } else if (e.type === 'placeTaken') {
         const p = this.map.places.find((x) => x.id === e.place);
-        if (p) say({ tick: e.tick, at: p.at, title: p.name, text: e.by === this.side ? 'Is ours' : 'Is lost', tone: e.by === this.side ? 'own' : 'loss', weight: 3, key: `place-${e.place}-${e.by}` }, 20);
+        if (p) say({ tick: e.tick, at: p.at, title: p.name, text: e.by === this.side ? 'Taken' : 'Lost', tone: e.by === this.side ? 'own' : 'loss', weight: 3, key: `place-${e.place}-${e.by}` }, 20);
       } else if (e.type === 'vehicleHit') {
         const word = { bounce: 'Hit, and it bounced off', penetrate: 'Penetrated', track: 'Track broken', burn: 'Burning' }[e.result];
         const mine = view.own.find((t) => t.id === e.vehicle);

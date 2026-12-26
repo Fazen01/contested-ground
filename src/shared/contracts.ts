@@ -1,5 +1,5 @@
 /** How the five areas talk to each other. Each area exports exactly these from its index.ts. */
-import type { BattleEvent, BattleResult, BattleSetup, Order, OrderReply, Placement, SideView } from './battle.ts';
+import type { BattleEvent, BattleResult, BattleSetup, Order, OrderKind, OrderReply, Placement, SideView } from './battle.ts';
 import type { CampaignDef, CampaignOrder, CampaignState } from './campaign.ts';
 import type { BattleMap } from './map.ts';
 import type { Rng, Vec2 } from './math.ts';
@@ -18,6 +18,8 @@ export interface Battle {
   sight(from: Vec2, eyeHeight: number, to: Vec2): { clear: number; blockedBy?: string };
   /** Danger along a path as this side knows it, one value (0 to 1) per few metres. */
   danger(side: Side, path: Vec2[]): number[];
+  /** The way a team would really take through gates and gaps, shown before the order is given. Changes nothing. null = no way there. */
+  route?(team: string, order: OrderKind, path: Vec2[]): { points: Vec2[]; seconds: number } | null;
   result(): BattleResult | null;
   /** Changes when anything differs. Used to prove that battles repeat exactly. */
   checksum(): number;

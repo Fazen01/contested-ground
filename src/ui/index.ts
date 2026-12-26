@@ -151,7 +151,7 @@ class App {
       await writeSave({ id: auto ? AUTO : newId(), name: `${plan.title}, ${clock(run.view().hour)}`, when: Date.now(), about: plan.setup.attacker === run.player ? 'Attack' : 'Defence', data: plan.keep!(at) });
     });
     try {
-      this.show(await battleScreen(plan, { leave: () => void this.menu(), over, progress: wait.progress, ...(save && { save }), ...extra }));
+      this.show(await battleScreen(plan, { quality: this.quality(), leave: () => void this.menu(), over, progress: wait.progress, ...(save && { save }), ...extra }));
     } catch (error) {
       console.error(error);
       this.show({ el: h('main.screen.paper.sheet-screen', null, h('div.margin', null, h('h1.map-title', null, 'The ground could not be built'), h('p', { style: 'margin:1rem 0' }, error instanceof Error ? error.message : String(error)),
@@ -164,6 +164,10 @@ class App {
     document.body.dataset['ready'] = 'yes';
   }
 
+  private quality(): Quality {
+    return (this.query.get('quality') as Quality | null) ?? settings.quality;
+  }
+
   /** The battle without a player, for screenshots by every session. */
   private async lookOnly(): Promise<void> {
     const q = this.query;
@@ -172,7 +176,7 @@ class App {
     const auto = !q.has('play');
     const setup = quickSetup(map, Number(q.get('seed') ?? 1));
     const screen = await battleScreen({ setup, player: 'allied', title: text.title, briefing: { ground: text.ground, goal: text.attack.allied, enemy: text.enemy.allied } }, {
-      auto, still: q.has('still'), view: q.get('view') ?? undefined, quality: (q.get('quality') as Quality | null) ?? settings.quality,
+      auto, still: q.has('still'), view: q.get('view') ?? undefined, quality: this.quality(),
       ...((q.has('ticks') || auto) && { ticks: Number(q.get('ticks') ?? 0) }), leave: () => location.assign('?'), over: () => location.reload(),
     });
     if (auto && !q.has('hud')) screen.el.classList.add('bare');

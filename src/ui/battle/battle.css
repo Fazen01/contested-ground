@@ -34,7 +34,7 @@
 .icon-btn:hover { background: var(--slate-3); }
 
 /* The company */
-.roster { position: absolute; left: 0; top: 3rem; width: 18.2rem; max-height: calc(100% - 3rem); overflow-y: auto; scrollbar-width: none; padding: .3rem 0; border-top: .06rem solid var(--line); }
+.roster { position: absolute; left: 0; top: 3rem; width: 20rem; max-height: calc(100% - 3rem); overflow-y: auto; scrollbar-width: none; padding: .3rem 0; border-top: .06rem solid var(--line); }
 .platoon-name { display: block; width: 100%; padding: .4rem .9rem .1rem; font: italic 400 1rem/1.2 var(--map); color: var(--chalk-2); }
 .platoon-name:hover { color: var(--yellow); }
 .team { position: relative; display: grid; grid-template-columns: 2.5rem 1fr auto 1.35rem; align-items: center; column-gap: .55rem; width: 100%; height: 2.95rem; padding: 0 .5rem 0 .9rem; }
@@ -71,13 +71,16 @@
 .team.on .ammo { background: var(--rule-2); } .team.on .ammo::after { background: var(--ink-2); } .team.on .ammo.low::after { background: var(--red); }
 
 /* Bottom: the page of the chosen team, then the orders */
-.bottom { position: absolute; left: 19.2rem; right: 19rem; bottom: .9rem; display: flex; align-items: end; gap: .9rem; pointer-events: none; }
+.bottom { position: absolute; left: 20.9rem; right: 19rem; bottom: .9rem; display: flex; align-items: end; gap: .9rem; pointer-events: none; }
 .bottom > * { pointer-events: auto; }
 .team-page { flex: 0 0 29.5rem; padding: .85rem 1rem .7rem; box-shadow: 0 .3rem 1.6rem rgb(0 0 0 / .4); }
 .team-page[hidden], .order-bar[hidden], .hint[hidden], .box[hidden], .wheel[hidden], .refuse[hidden] { display: none; }
 .team-page header { display: flex; align-items: center; gap: .7rem; }
 .team-page header .symbol { width: 2.2rem; color: var(--blue); }
-.team-page .command { margin-left: auto; font-size: .84rem; font-weight: 600; color: var(--red); }
+.stock { margin-left: auto; display: grid; justify-items: end; gap: .25rem; font-size: .8rem; color: var(--ink-2); line-height: 1; }
+.stock .ammo { width: 6rem; height: .34rem; background: var(--rule); } .stock .ammo::after { background: var(--ink-2); } .stock .ammo.low::after { background: var(--red); }
+.now-line { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.team-page .command { font-size: .84rem; font-weight: 600; color: var(--red); }
 .team-page .status { margin: .3rem 0 .45rem; font-weight: 600; }
 .team-page [data-tone=trouble].status { color: var(--red); }
 .men-table { border-top: .09rem solid var(--ink); }
@@ -98,8 +101,13 @@
 
 .command-row { flex: 1; display: grid; gap: .5rem; justify-items: start; min-width: 0; }
 .hint { padding: 0 .85rem; font-size: .92rem; line-height: 2.35rem; height: 2.2rem; white-space: nowrap; }
-.tools { display: flex; gap: .5rem; flex-wrap: wrap; }
-.order-bar, .support { display: flex; }
+.order-bar { display: flex; }
+.support { border-top: .06rem solid var(--line-2); margin-top: .2rem; }
+.support[hidden] { display: none; }
+.asset { grid-template-columns: 2.5rem 1fr auto; }
+.asset .mark { color: var(--chalk-2); padding-left: .3rem; } .asset .icon { width: 1.6rem; height: 1.6rem; }
+.asset .left { font-weight: 650; font-size: 1.1rem; padding-right: .5rem; }
+.asset.on, .asset.on .mark { background: var(--yellow); color: var(--ink); }
 .order { position: relative; width: 4rem; height: 4.5rem; display: grid; justify-items: center; align-content: center; gap: .18rem; color: var(--chalk); }
 .order .icon { width: 1.7rem; height: 1.7rem; }
 .order span { font-size: .84rem; font-weight: 600; line-height: 1; white-space: nowrap; }
@@ -109,7 +117,6 @@
 .order.on, .order.slate.on { background: var(--yellow); color: var(--ink); }
 .order.on kbd { color: var(--ink-2); }
 .order:disabled { opacity: .4; }
-.support { gap: .1rem; } .support .order { width: 5.6rem; }
 .notes { display: flex; gap: .5rem; align-items: stretch; }
 .signals { display: flex; }
 .signals[hidden] { display: none; }
@@ -143,7 +150,8 @@
 .slip[data-tone=enemy], .slip[data-tone=loss] { border-color: var(--red); } .slip[data-tone=loss] b { color: var(--red); } .slip[data-tone=own] { border-color: var(--blue); }
 .slip::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0; }
 .slip:not(.off)::after { left: -.32rem; top: 100%; width: .08rem; height: 1.5rem; background: var(--paper); transform: rotate(18deg); transform-origin: top; }
-.slip.off { outline: .1rem solid var(--yellow); }
+.slip.off { padding-right: 2.1rem; }
+.slip.off::after { left: auto; right: .55rem; top: calc(50% - .5rem); width: 1rem; height: 1rem; background: var(--ink); clip-path: polygon(0 38%, 55% 38%, 55% 8%, 100% 50%, 55% 92%, 55% 62%, 0 62%); transform: rotate(var(--turn)); }
 
 .refuse { position: fixed; max-width: 19rem; padding: .5rem .8rem .4rem; font-weight: 600; border-left: .32rem solid var(--yellow-d); box-shadow: 0 .3rem 1.2rem rgb(0 0 0 / .5); pointer-events: none; z-index: 5; }
 .box { position: absolute; border: .1rem solid var(--yellow); background: rgb(237 196 82 / .1); pointer-events: none; }

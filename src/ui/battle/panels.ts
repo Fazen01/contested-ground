@@ -2,11 +2,14 @@ import type { SideView, SoldierView, TeamView } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h, setAttr, setClass, setText, setVar } from '../parts/dom.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
-import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortTeam, standing, teamLabel, weaponName } from '../game/words.ts';
+import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortRank, shortTeam, standing, teamLabel, weaponName } from '../game/words.ts';
 
 /** The company down the left side: one line per team, always in the same order, so that a glance is enough. */
 export class Roster {
-  readonly el = h('nav.roster.slate', { 'aria-label': 'Your teams' });
+  private list = h('div');
+  /** Below the teams: artillery and other help from outside. */
+  readonly support = h('section.support', { hidden: true });
+  readonly el = h('nav.roster.slate', { 'aria-label': 'Your teams' }, this.list, this.support);
   private rows = new Map<string, { row: HTMLElement; text: HTMLElement; men: HTMLElement; ammo: HTMLElement; order: HTMLElement; orderKind: string }>();
   private pick: (id: string, add: boolean) => void;
   private hover: (id: string | null) => void;
@@ -30,7 +33,7 @@ export class Roster {
     let before = -1;
     for (const t of view.own) {
       const p = this.platoons?.[t.id];
-      if (p !== undefined && p !== before && !this.rows.has(t.id)) this.el.append(this.heading(p, view));
+      if (p !== undefined && p !== before && !this.rows.has(t.id)) this.list.append(this.heading(p, view));
       if (p !== undefined) before = p;
       let r = this.rows.get(t.id);
       if (!r) {
@@ -47,7 +50,7 @@ export class Roster {
         }, h('span.mark', null, teamSymbol(kindOf(t))), h('span.who', null, h('span', null, h('b', null, shortTeam(t.name)), h('em', null, leaderOf(t))), text), h('span.state', null, men, ammo), order);
         r = { row, text, men, ammo, order, orderKind: '' };
         this.rows.set(t.id, r);
-        this.el.append(row);
+        this.list.append(row);
       }
       const up = t.soldiers.filter(standing).length;
       setText(r.text, t.status.text);
@@ -77,6 +80,7 @@ export class TeamPage {
   private men = new Map<string, { row: HTMLElement; state: HTMLElement; rounds: HTMLElement; press: HTMLElement }>();
   private status = h('p.status');
   private command = h('span.command');
+  private ammo = h('span.ammo');
 
   update(teams: TeamView[], names: Map<string, { rank: string }>): void {
     const key = teams.map((t) => t.id).join();
@@ -97,8 +101,8 @@ export class TeamPage {
         const t = teams[0]!;
         const def = sim.templates[t.template];
         this.el.replaceChildren(
-          h('header', null, teamSymbol(kindOf(t)), h('h2.head', null, `${t.name} ${leaderOf(t)}`), this.command),
-          this.status,
+          h('header', null, teamSymbol(kindOf(t)), h('h2.head', null, `${t.name} ${leaderOf(t)}`), h('span.stock', { tip: 'Ammunition left, of what they started with.' }, 'Ammunition', this.ammo)),
+          h('div.now-line', null, this.status, this.command),
           h('div.men-table', { role: 'table' }, t.soldiers.map((s) => this.man(s, names.get(s.id)?.rank))),
           ...(def ? [h('footer.small.quiet', null, `${def.strength}. ${def.weakness}.`.replace(/\.\./g, '.'))] : []),
         );
@@ -108,6 +112,8 @@ export class TeamPage {
     const t = teams[0]!;
     setText(this.status, t.status.text);
     setAttr(this.status, 'data-tone', t.status.tone);
+    setVar(this.ammo, '--v', String(Math.round(t.ammo * 50) / 50));
+    setClass(this.ammo, 'low', t.ammo < 0.25);
     setText(this.command, t.inCommand ? '' : 'Out of touch with command');
     for (const s of t.soldiers) {
       const m = this.men.get(s.id);
@@ -122,10 +128,10 @@ export class TeamPage {
   }
   private man(s: SoldierView, rank: string | undefined): HTMLElement {
     const state = h('span.now');
-    const rounds = h('span.rounds');
+    const rounds = h('span.rounds', { title: 'Rounds in the weapon' });
     const press = h('span.press', { title: 'Upper bar: how pinned he is. Lower bar: how tired he is.' });
     const row = h('div.man', { role: 'row' },
-      h('span.name', null, h('b', null, s.name), h('small', null, [rank, ROLE_NAME[s.role]].filter(Boolean).join(', '))),
+      h('span.name', null, h('b', null, s.name), h('small', null, [rank && shortRank(rank), ROLE_NAME[s.role]].filter(Boolean).join(', '))),
       h('span.gun', null, weaponName(s.weapon)), rounds, press, state);
     this.men.set(s.id, { row, state, rounds, press });
     return row;

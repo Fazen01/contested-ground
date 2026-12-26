@@ -52,6 +52,8 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   document.body.append(el);
   const scene = await render.createBattleScene(canvas, map, o.quality ?? settings.quality);
   const screen = new BattleScreen(run, o, el, canvas, top, scene);
+  // For tests in the browser: the running battle, only on a developer's machine.
+  if (import.meta.env.DEV) (globalThis as { battleScreen?: unknown }).battleScreen = screen;
   if (!same) screen.tell('The rules of the game have changed since this was saved, so the battle went a little differently.');
   return { el, dispose: () => screen.dispose() };
 }
@@ -142,7 +144,7 @@ class BattleScreen {
       type: 'button', tip: () => this.waiting(n) ? `Send signal ${n}: everyone who waits for it starts now.` : `With an order chosen: let the teams wait for signal ${n}. Then start them together.`,
       onclick: () => this.signalButton(n as 1 | 2 | 3),
     }, icon('flare'), h('b', null, String(n)), h('span')));
-    const support = h('div.support');
+    const { support } = this.roster;
     const hint = h('p.hint.slate', { hidden: true });
     const refuse = h('p.refuse.paper', { hidden: true, role: 'status' });
     const box = h('div.box', { hidden: true });
@@ -153,7 +155,7 @@ class BattleScreen {
     const jump = (e: PointerEvent) => { if (e.buttons & 1) this.lookAt(this.sheet.from(e)); };
     this.sheet.el.addEventListener('pointerdown', jump);
     this.sheet.el.addEventListener('pointermove', jump);
-    const bottom = h('div.bottom', null, this.page.el, h('div.command-row', null, h('div.notes', null, h('div.signals.slate', null, signals), hint), h('div.tools', null, this.bar.el, support)));
+    const bottom = h('div.bottom', null, this.page.el, h('div.command-row', null, h('div.notes', null, h('div.signals.slate', null, signals), hint), this.bar.el));
     this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, h('div.corner', null, this.messages.log, mini), refuse, box, wheel);
     return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse };
   }
@@ -304,10 +306,12 @@ class BattleScreen {
     const assets = view.support.map((s) => `${s.asset.id}:${s.state}:${s.asset.missions}`).join() + this.supportAsset;
     if (parts.support.dataset['v'] !== assets) {
       parts.support.dataset['v'] = assets;
-      parts.support.replaceChildren(...view.support.map((s) => h(`button.order.slate${s.asset.id === this.supportAsset ? '.on' : ''}`, {
-        type: 'button', disabled: s.state === 'used', onclick: () => this.chooseSupport(s.asset.id),
-        tip: () => [h('b', null, SUPPORT_NAME[s.asset.kind]), h('br'), `${count(s.asset.missions, 'mission')} left. First shell after about ${seconds(s.asset.delaySeconds)}. Someone must see the target.`],
-      }, icon(s.asset.kind === 'flares' ? 'flare' : 'shells'), h('span', null, SUPPORT_NAME[s.asset.kind]), h('kbd', null, s.state === 'coming' ? 'On its way' : String(s.asset.missions)))));
+      parts.support.hidden = !view.support.length;
+      parts.support.replaceChildren(h('p.platoon-name', null, 'On call'), ...view.support.map((s) => h(`button.team.asset${s.asset.id === this.supportAsset ? '.on' : ''}`, {
+        type: 'button', disabled: s.state === 'used', 'data-tone': s.state === 'coming' ? 'busy' : s.state === 'used' ? 'lost' : 'calm', onclick: () => this.chooseSupport(s.asset.id),
+        tip: () => [h('b', null, SUPPORT_NAME[s.asset.kind]), h('br'), `First shell after about ${seconds(s.asset.delaySeconds)}. Somebody must see the target.`],
+      }, h('span.mark', null, icon(s.asset.kind === 'flares' ? 'flare' : s.asset.kind === 'smokeBarrage' ? 'cloud' : 'shells')), h('span.who', null, h('span', null, h('b', null, SUPPORT_NAME[s.asset.kind])), h('span.what', null, s.state === 'coming' ? 'On the way' : s.state === 'used' ? 'Used up' : 'Ready')),
+      h('span.left', null, s.asset.missions || ''))));
     }
     const hint = this.hintText();
     if (parts.hint.hidden === Boolean(hint)) parts.hint.hidden = !hint;
@@ -522,13 +526,18 @@ class BattleScreen {
       return { kind, note: '', lines: [], arc: teams.map((t) => ({ at: t.at, facing: headingTo(t.at, g.at), radius: kind === 'ambush' ? Math.max(10, dist(t.at, g.at)) : clamp(dist(t.at, g.at), 25, 80) })) };
     }
     const ends = this.spread(teams, g.at);
+    const { battle } = this.run;
+    let time = 0;
+    let blocked = false;
     const lines = teams.map((t) => {
-      const points = [...this.path, ends.get(t.id)!];
-      return { from: t.at, points, danger: this.run.battle.danger(this.run.player, [t.at, ...points]) };
+      let points = [...this.path, ends.get(t.id)!];
+      const way = battle.route?.(t.id, kind, points);
+      if (way) { points = way.points; time = Math.max(time, way.seconds); } else if (way === null) blocked = true;
+      return { from: t.at, points, danger: battle.danger(this.run.player, [t.at, ...points]) };
     });
     let far = 0;
     for (const l of lines) far = Math.max(far, [l.from, ...l.points].reduce((s, p, i, a) => (i ? s + dist(a[i - 1]!, p) : 0), 0));
-    return { kind, lines, note: `${Math.round(far)} m, about ${seconds(far / (PACE[kind] ?? 1.2))}` };
+    return { kind, lines, note: blocked ? 'No way there' : `${Math.round(far)} m, about ${seconds(time || far / (PACE[kind] ?? 1.2))}` };
   }
   private sightLine(from: Vec2, to: Vec2): SightLine {
     const { battle } = this.run;
@@ -715,19 +724,14 @@ class BattleScreen {
     this.pointerMoved = true;
   }
   private dropTeam(id: string, at: Vec2): void {
-    const inside = (outline: Vec2[]) => outline.reduce((yes, a, i) => {
-      const b = outline[(i + 1) % outline.length]!;
-      return a.y > at.y !== b.y > at.y && at.x < ((b.x - a.x) * (at.y - a.y)) / (b.y - a.y) + a.x ? !yes : yes;
-    }, false);
-    if (!this.zone().some((z) => inside(z.outline))) { this.say('Outside our area. Stay inside the blue line.'); audio.ui('refuse'); return; }
     const { map } = this.run.plan.setup;
     const goal = map.places.reduce((a, b) => (b.value > a.value ? b : a), map.places[0]!);
     const attack = this.run.plan.setup.attacker === this.run.player;
     const foe = map.zones.filter((z) => z.role === (attack ? 'defender' : 'attacker')).flatMap((z) => z.outline);
     const away = foe.length ? { x: foe.reduce((s, q) => s + q.x, 0) / foe.length, y: foe.reduce((s, q) => s + q.y, 0) / foe.length } : goal.at;
-    const refused = this.run.place(id, { at, facing: headingTo(at, away) });
-    if (refused) this.say(refused);
-    audio.ui(refused ? 'refuse' : 'confirm');
+    const { ok, note } = this.run.place(id, { at, facing: headingTo(at, away) });
+    if (note) this.say(note);
+    audio.ui(ok ? 'confirm' : 'refuse');
   }
 
   private key(e: KeyboardEvent): void {

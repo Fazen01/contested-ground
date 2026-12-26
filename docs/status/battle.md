@@ -43,6 +43,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
   effect should be pinning.
 - [enemy] A side that withdraws loses more men on the way back than in the whole battle (seed 27: 20 of 40 after `withdraw`). The pursuers see them walk
   in the open. Please let them go by covered ways, leave in turns, and use smoke.
+- From E: **most wanted:** the new optional `Battle.route(team, order, path)` in `contracts.ts`, built on `findWay`. The preview line now goes straight through hedges, so the player cannot see which gate the men will use. Called on mouse moves, at most once per frame per chosen team, so please keep the search limited.
+- From E: names of unseen things in `status.text` are very good. For vehicles please also set `status.text` ("Engine damaged, cannot move" and so on).
 
 ## Notes for whoever continues
 

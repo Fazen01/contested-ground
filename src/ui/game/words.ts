@@ -86,11 +86,15 @@ export const HOW: Record<BattleResult['how'], string> = {
   withdrawal: 'Withdrawal', surrender: 'Surrender', groundTaken: 'Ground taken', truce: 'Truce', exhausted: 'Both sides exhausted', destroyed: 'Destroyed',
 };
 
-/** Teams of one type share a name, so the leader's name tells them apart, as it did for the men. */
-export function leaderOf(t: Pick<TeamView, 'soldiers'>): string {
-  const lead = t.soldiers.find((s) => (s.role === 'leader' || s.role === 'vehicleCommander') && standing(s)) ?? t.soldiers.find((s) => s.role === 'leader') ?? t.soldiers.find(standing) ?? t.soldiers[0];
-  return lead ? shortName(lead.name) : '';
-}
+/** Teams of one type share a name, so the leader they started with tells them apart, also after he has fallen. */
+export const leaderOf = (t: Pick<TeamView, 'soldiers'>): string => (t.soldiers[0] ? shortName(t.soldiers[0].name) : '');
+const RANKS: Record<string, string> = {
+  'Private First Class': 'Pfc.', Private: 'Pvt.', Corporal: 'Cpl.', Sergeant: 'Sgt.', 'Staff Sergeant': 'S/Sgt.', 'Technical Sergeant': 'T/Sgt.', 'Second Lieutenant': '2nd Lt.', 'First Lieutenant': '1st Lt.', Lieutenant: 'Lt.', Captain: 'Capt.',
+  Obergefreiter: 'Ogefr.', Gefreiter: 'Gefr.', Grenadier: 'Gren.', Unteroffizier: 'Uffz.', Feldwebel: 'Fw.', Oberfeldwebel: 'Ofw.', Leutnant: 'Lt.', Oberleutnant: 'Olt.', Hauptmann: 'Hptm.', Stabsgefreiter: 'Stgefr.',
+};
+export const shortRank = (rank: string): string => RANKS[rank] ?? rank;
+/** How long ago, in the words one would use. */
+export const ago = (s: number): string => (s < 75 ? `${Math.max(10, Math.round(s / 10) * 10)} s ago` : `${Math.round(s / 60)} min ago`);
 /** Fits in a narrow column and on the map. The full name stands on the team's own page. */
 export const shortTeam = (name: string): string => name.replace(/ (team|squad|tank|light tank|assault gun|tank destroyer)$/, '').replace('Company command', 'Company HQ').replace('Platoon command', 'Platoon HQ')
   .replace(/ machine gun/i, ' MG').replace('anti-tank gun', 'AT gun').replace('Sherman with dozer blade', 'Sherman dozer').replace(/^Rifle$/, 'Rifles').replace(/^(Grenadier|Paratroop|Engineer|Pioneer|Scout)$/, '$1s').replace('Grenadier rifle', 'Grenadiers');
