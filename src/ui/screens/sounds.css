@@ -1,0 +1,6 @@
+.sound-page { padding: 2.4rem max(2rem, calc(50vw - 42rem)) 4rem; display: grid; gap: 1.6rem; align-content: start; }
+.sound-page section { padding: 1.3rem 1.5rem 1.5rem; }
+.sound-page h2 { margin-bottom: .6rem; }
+.sound { display: grid; grid-template-columns: 13rem 1fr 8rem 3rem; gap: 1.2rem; width: 100%; padding: .5rem .4rem .38rem; border-top: .06rem solid var(--rule); user-select: text; }
+.sound:hover { background: var(--paper-2); box-shadow: inset .2rem 0 0 var(--yellow-d); }
+.sound span { color: var(--ink-2); }

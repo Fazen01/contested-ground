@@ -1,0 +1,176 @@
+/**
+ * Every sound the game needs. This list is the truth: docs/SOUNDS.md is written from it (npm run sounds),
+ * the loader looks for public/sounds/<name>-<number>.<ogg|mp3|wav|m4a>, and where no file exists a simple
+ * temporary sound made with code (synth.ts) is used instead.
+ */
+export type Channel = 'battle' | 'voices' | 'ambient' | 'ui';
+/** What the temporary sound is built from. */
+export type Recipe =
+  | { of: 'shot'; body: number; crack: number; length: number; low: number }
+  | { of: 'boom'; low: number; length: number; debris: number; crack: number }
+  | { of: 'whoosh'; from: number; to: number; length: number; tone?: number }
+  | { of: 'tick'; freq: number; length: number; noise: number }
+  | { of: 'metal'; freq: number; length: number }
+  | { of: 'motor'; freq: number; rough: number }
+  | { of: 'wind'; freq: number; gust: number }
+  | { of: 'birds'; rate: number; low: number; high: number }
+  | { of: 'crickets' }
+  | { of: 'rain' }
+  | { of: 'fire' }
+  | { of: 'voice'; pitch: number; syllables: number; urgency: number }
+  | { of: 'steps'; rate: number; soft: number }
+  | { of: 'paper'; length: number };
+
+export interface SoundDef {
+  name: string;
+  group: string;
+  channel: Channel;
+  /** What it should sound like. Written so that it can be handed to a recordist or a sound generator as it is. */
+  like: string;
+  heard: 'near' | 'far' | 'anywhere';
+  seconds: string;
+  loop?: true;
+  variants: number;
+  /** 1 = the game needs it first. */
+  first: 1 | 2 | 3;
+  /** Loudness against the other sounds in the game, 0 to 1. */
+  level: number;
+  /** Random change of pitch each time, as a share. */
+  drift?: number;
+  temp: Recipe;
+}
+
+const list: SoundDef[] = [];
+const add = (d: SoundDef) => { list.push(d); };
+
+/** A weapon has a near and a far sound. The game mixes them by distance and adds echo and air by itself. */
+function gun(name: string, near: string, far: string, o: { first: 1 | 2 | 3; level: number; group?: string; variants?: number; temp: Extract<Recipe, { of: 'shot' }>; length?: string }): void {
+  const group = o.group ?? 'Small arms';
+  add({ name: `${name}-near`, group, channel: 'battle', like: near, heard: 'near', seconds: o.length ?? '0.4 to 1', variants: o.variants ?? 4, first: o.first, level: o.level, drift: 0.03, temp: o.temp });
+  add({ name: `${name}-far`, group, channel: 'battle', like: far, heard: 'far', seconds: '1 to 2.5', variants: Math.max(2, (o.variants ?? 4) - 1), first: o.first, level: o.level * 0.75, drift: 0.03,
+    temp: { ...o.temp, crack: o.temp.crack * 0.15, length: o.temp.length * 2.2, body: o.temp.body * 0.6 } });
+}
+const one = 'One single shot. The game repeats it at the real rate, so it must start at once and end quickly. ';
+
+gun('m1', 'M1 Garand rifle. Sharp, dry crack with a solid punch, and a hint of the action cycling.', 'The same rifle from 300 m across fields. A flat pop, then a soft rolling echo between hedges.', { first: 1, level: 0.7, temp: { of: 'shot', body: 190, crack: 0.9, length: 0.22, low: 0.5 } });
+gun('carbine', 'M1 carbine. Lighter and snappier than the Garand, almost a slap.', 'The carbine from far away. A thin pop.', { first: 2, level: 0.55, variants: 3, temp: { of: 'shot', body: 260, crack: 0.8, length: 0.15, low: 0.3 } });
+gun('kar98k', 'Karabiner 98k rifle. One hard, heavy crack, a little deeper than the Garand. No action noise.', 'The Karabiner from 300 m. A deep flat crack with an echo.', { first: 1, level: 0.72, temp: { of: 'shot', body: 165, crack: 1, length: 0.25, low: 0.6 } });
+gun('thompson', `Thompson submachine gun, .45. ${one}Dull and round, like a fist on a door.`, 'The Thompson from 200 m. Soft, low knocks.', { first: 1, level: 0.5, variants: 3, temp: { of: 'shot', body: 140, crack: 0.4, length: 0.12, low: 0.6 } });
+gun('mp40', `MP 40 submachine gun, 9 mm. ${one}Dry and rattling, slower than most.`, 'The MP 40 from 200 m. Hollow taps.', { first: 1, level: 0.48, variants: 3, temp: { of: 'shot', body: 210, crack: 0.5, length: 0.11, low: 0.4 } });
+gun('bar', `Browning Automatic Rifle. ${one}Like the Garand but heavier, with a mechanical clack.`, 'The BAR from 300 m. Steady heavy pops.', { first: 1, level: 0.72, variants: 3, temp: { of: 'shot', body: 170, crack: 0.9, length: 0.16, low: 0.6 } });
+gun('browning', `Browning .30 machine gun. ${one}Solid, even, workmanlike. About 8 shots a second.`, 'The Browning from 400 m. A calm, slow tapping.', { first: 1, level: 0.72, temp: { of: 'shot', body: 175, crack: 0.85, length: 0.13, low: 0.6 } });
+gun('mg42', `MG 42 machine gun. ${one}The game plays it 20 times a second, which must become the famous tearing sound, like ripping canvas. Very short, very sharp.`, 'The MG 42 from 400 m. One shot of the distant tearing sound, dull and dry.', { first: 1, level: 0.75, temp: { of: 'shot', body: 230, crack: 1, length: 0.07, low: 0.45 } });
+gun('mg34', `MG 34 in a tank. ${one}Slower and rounder than the MG 42, 14 shots a second, muffled by the vehicle.`, 'The MG 34 from far away.', { first: 3, level: 0.68, variants: 3, temp: { of: 'shot', body: 200, crack: 0.8, length: 0.09, low: 0.5 } });
+gun('fifty', `Browning .50 machine gun. ${one}Deep, slow and frightening, felt in the chest. 8 shots a second.`, 'The .50 from 500 m. Heavy slow thuds.', { first: 2, level: 0.9, variants: 3, temp: { of: 'shot', body: 95, crack: 0.9, length: 0.2, low: 1 } });
+gun('pistol', 'Army pistol. A short, flat bang without much weight.', 'A pistol far away. A small pop.', { first: 3, level: 0.4, variants: 2, temp: { of: 'shot', body: 260, crack: 0.6, length: 0.12, low: 0.3 } });
+
+add({ name: 'garand-ping', group: 'Small arms', channel: 'battle', like: 'The empty clip leaving an M1 Garand. A clear, small metal ping. Only heard very close.', heard: 'near', seconds: '0.4', variants: 2, first: 2, level: 0.16, temp: { of: 'metal', freq: 3400, length: 0.35 } });
+add({ name: 'bolt', group: 'Small arms', channel: 'battle', like: 'A rifle bolt worked quickly: up, back, forward, down. Oiled steel.', heard: 'near', seconds: '0.6', variants: 3, first: 3, level: 0.12, temp: { of: 'tick', freq: 1500, length: 0.12, noise: 0.8 } });
+add({ name: 'reload', group: 'Small arms', channel: 'battle', like: 'A magazine or belt changed in a hurry. Metal, canvas and a click.', heard: 'near', seconds: '1 to 1.5', variants: 3, first: 3, level: 0.14, temp: { of: 'tick', freq: 900, length: 0.2, noise: 1 } });
+
+gun('gun-light', '37 mm tank gun. A vicious, high crack.', 'The 37 mm gun from 500 m.', { group: 'Guns and rockets', first: 3, level: 0.9, variants: 2, length: '1 to 1.5', temp: { of: 'shot', body: 120, crack: 1, length: 0.4, low: 1 } });
+gun('gun-us', '75 mm gun of a Sherman tank, or the 57 mm anti-tank gun. A hard bang with weight, dust shaken from the ground.', 'The American gun from 600 m. A deep bang and a long roll.', { group: 'Guns and rockets', first: 2, level: 1, variants: 3, length: '1.5 to 2.5', temp: { of: 'shot', body: 75, crack: 1, length: 0.7, low: 1.2 } });
+gun('gun-de', 'Long German 75 mm gun, Panther or PaK 40. Harder and sharper than the American gun. The crack hurts.', 'The German gun from 600 m. A hard crack, then the roll.', { group: 'Guns and rockets', first: 2, level: 1, variants: 3, length: '1.5 to 2.5', temp: { of: 'shot', body: 82, crack: 1.2, length: 0.75, low: 1.2 } });
+gun('rocket', 'Bazooka or Panzerschreck. A bang mixed with a rushing roar as the rocket leaves.', 'A rocket launched far away. A cough and a hiss.', { group: 'Guns and rockets', first: 2, level: 0.8, variants: 2, length: '1 to 2', temp: { of: 'shot', body: 110, crack: 0.5, length: 0.6, low: 0.9 } });
+gun('mortar-launch', 'A mortar bomb dropped in the tube and thrown out. A hollow metallic thump.', 'A mortar firing somewhere out of sight. A soft, hollow plop. The player should learn to fear it.', { group: 'Guns and rockets', first: 1, level: 0.6, variants: 3, temp: { of: 'shot', body: 95, crack: 0.1, length: 0.25, low: 1 } });
+add({ name: 'rifle-grenade', group: 'Guns and rockets', channel: 'battle', like: 'A grenade fired from a rifle. A dull bark, softer than a normal shot.', heard: 'near', seconds: '0.6', variants: 2, first: 3, level: 0.5, temp: { of: 'shot', body: 130, crack: 0.3, length: 0.2, low: 0.8 } });
+add({ name: 'grenade-throw', group: 'Guns and rockets', channel: 'battle', like: 'A pin pulled and an arm swung. Metal click and cloth.', heard: 'near', seconds: '0.7', variants: 2, first: 3, level: 0.15, temp: { of: 'tick', freq: 2100, length: 0.09, noise: 0.7 } });
+add({ name: 'smoke-pop', group: 'Guns and rockets', channel: 'battle', like: 'A smoke grenade or shell: a small pop, then a long hiss that fades.', heard: 'near', seconds: '4 to 6', variants: 2, first: 2, level: 0.35, temp: { of: 'whoosh', from: 2600, to: 1500, length: 3 } });
+add({ name: 'flare', group: 'Guns and rockets', channel: 'battle', like: 'A flare: pop high in the air, then faint fizzing.', heard: 'far', seconds: '4', variants: 2, first: 3, level: 0.35, temp: { of: 'whoosh', from: 4200, to: 3000, length: 3 } });
+add({ name: 'flame', group: 'Guns and rockets', channel: 'battle', like: 'A flamethrower burst. A deep, wet roar.', heard: 'near', seconds: '2', variants: 2, first: 3, level: 0.7, temp: { of: 'whoosh', from: 300, to: 160, length: 1.6 } });
+
+function bang(name: string, near: string, far: string, first: 1 | 2 | 3, level: number, temp: Extract<Recipe, { of: 'boom' }>, seconds: string): void {
+  add({ name: `${name}-near`, group: 'Explosions', channel: 'battle', like: near, heard: 'near', seconds, variants: 4, first, level, drift: 0.05, temp });
+  add({ name: `${name}-far`, group: 'Explosions', channel: 'battle', like: far, heard: 'far', seconds, variants: 3, first, level: level * 0.8, drift: 0.05, temp: { ...temp, crack: 0, debris: 0, length: temp.length * 1.5, low: temp.low * 0.8 } });
+}
+bang('blast-grenade', 'Hand grenade in a field. A short hard thud, splinters singing, clods falling.', 'A grenade beyond the next hedge. A flat thud.', 1, 0.8, { of: 'boom', low: 90, length: 0.7, debris: 0.5, crack: 0.8 }, '1 to 2');
+bang('blast-mortar', 'Mortar bomb landing. A sudden hard crash with fragments, no warning. Earth and stones rain down.', 'A mortar bomb 300 m away. A dull crump.', 1, 0.95, { of: 'boom', low: 70, length: 1, debris: 0.8, crack: 0.9 }, '1.5 to 3');
+bang('blast-shell', 'Shell of 75 to 105 mm. A heavy crash that shakes the ground, long rain of earth.', 'An artillery shell half a kilometre away. A deep crump and a rolling echo.', 1, 1, { of: 'boom', low: 52, length: 1.6, debris: 1, crack: 1 }, '2 to 4');
+bang('blast-heavy', 'Shell of 155 mm or a bomb. The air itself breaks. Long, deep, terrible.', 'Heavy shells beyond the horizon. Felt more than heard.', 2, 1, { of: 'boom', low: 38, length: 2.6, debris: 1, crack: 1 }, '3 to 5');
+bang('blast-charge', 'Explosives set against a wall or hedge bank. A thick thump, then falling stones and earth.', 'A demolition charge far away.', 2, 1, { of: 'boom', low: 45, length: 1.8, debris: 1, crack: 0.6 }, '2 to 4');
+add({ name: 'debris', group: 'Explosions', channel: 'battle', like: 'Earth, gravel and twigs falling back down after an explosion.', heard: 'near', seconds: '1.5 to 3', variants: 3, first: 2, level: 0.35, temp: { of: 'steps', rate: 26, soft: 0.6 } });
+add({ name: 'collapse', group: 'Explosions', channel: 'battle', like: 'Part of a stone house falling in: a crack, sliding rubble, roof slates, dust settling.', heard: 'anywhere', seconds: '3 to 5', variants: 2, first: 2, level: 0.8, temp: { of: 'boom', low: 60, length: 2.4, debris: 1, crack: 0.2 } });
+
+add({ name: 'incoming', group: 'Passing and hitting', channel: 'battle', like: 'An artillery shell coming down near you. A rushing, falling whistle that gets louder and then stops, just before the explosion.', heard: 'anywhere', seconds: '1.2 to 2', variants: 3, first: 1, level: 0.6, temp: { of: 'whoosh', from: 1900, to: 700, length: 1.3, tone: 0.4 } });
+add({ name: 'mortar-incoming', group: 'Passing and hitting', channel: 'battle', like: 'A mortar bomb in the last half second: a short fluttering whisper.', heard: 'near', seconds: '0.5', variants: 3, first: 2, level: 0.35, temp: { of: 'whoosh', from: 2400, to: 1500, length: 0.45 } });
+add({ name: 'overhead', group: 'Passing and hitting', channel: 'battle', like: 'Shells passing high above on their way to somebody else. Like a slow train or torn silk.', heard: 'anywhere', seconds: '3 to 5', variants: 3, first: 2, level: 0.4, temp: { of: 'whoosh', from: 500, to: 260, length: 3.4 } });
+add({ name: 'crack', group: 'Passing and hitting', channel: 'battle', like: 'A bullet passing close: a sharp dry snap in the air, like a whip. No whistle.', heard: 'near', seconds: '0.15', variants: 6, first: 1, level: 0.42, drift: 0.12, temp: { of: 'tick', freq: 3800, length: 0.025, noise: 1 } });
+add({ name: 'whiz', group: 'Passing and hitting', channel: 'battle', like: 'A slower or tumbling bullet passing: a short buzz or zip.', heard: 'near', seconds: '0.4', variants: 5, first: 1, level: 0.25, drift: 0.15, temp: { of: 'whoosh', from: 4200, to: 1800, length: 0.22, tone: 0.3 } });
+add({ name: 'ricochet', group: 'Passing and hitting', channel: 'battle', like: 'A bullet glancing off stone and singing away. Not the cowboy film sound: short and ugly.', heard: 'near', seconds: '0.7', variants: 4, first: 2, level: 0.22, drift: 0.15, temp: { of: 'whoosh', from: 3000, to: 1400, length: 0.5, tone: 0.8 } });
+add({ name: 'hit-earth', group: 'Passing and hitting', channel: 'battle', like: 'A bullet hitting earth or a hedge bank. A dead slap.', heard: 'near', seconds: '0.3', variants: 5, first: 1, level: 0.3, drift: 0.12, temp: { of: 'tick', freq: 260, length: 0.05, noise: 1 } });
+add({ name: 'hit-stone', group: 'Passing and hitting', channel: 'battle', like: 'A bullet hitting a stone wall. A crack and a spray of chips.', heard: 'near', seconds: '0.4', variants: 4, first: 2, level: 0.34, drift: 0.12, temp: { of: 'tick', freq: 1700, length: 0.05, noise: 1 } });
+add({ name: 'hit-leaves', group: 'Passing and hitting', channel: 'battle', like: 'Bullets tearing through leaves and twigs.', heard: 'near', seconds: '0.4', variants: 4, first: 2, level: 0.24, drift: 0.12, temp: { of: 'tick', freq: 3000, length: 0.09, noise: 1 } });
+add({ name: 'hit-armour', group: 'Passing and hitting', channel: 'battle', like: 'Rifle bullets on a tank. Dull rings, like hail on an iron stove.', heard: 'near', seconds: '0.4', variants: 4, first: 3, level: 0.3, temp: { of: 'metal', freq: 1300, length: 0.2 } });
+add({ name: 'armour-bounce', group: 'Passing and hitting', channel: 'battle', like: 'A shell bouncing off armour. A huge ringing clang, and the shell howling away.', heard: 'anywhere', seconds: '1.5', variants: 3, first: 2, level: 0.9, temp: { of: 'metal', freq: 420, length: 1.1 } });
+add({ name: 'armour-hit', group: 'Passing and hitting', channel: 'battle', like: 'A shell going through armour. A flat, hard slam with a dull explosion inside.', heard: 'anywhere', seconds: '1.5', variants: 3, first: 2, level: 1, temp: { of: 'metal', freq: 210, length: 0.8 } });
+add({ name: 'track-break', group: 'Passing and hitting', channel: 'battle', like: 'A tank track breaking and running off its wheels. Grinding and clattering steel.', heard: 'near', seconds: '2', variants: 2, first: 3, level: 0.6, temp: { of: 'metal', freq: 640, length: 0.9 } });
+
+add({ name: 'engine-us', group: 'Vehicles', channel: 'battle', like: 'Sherman tank engine under load. A deep, even aircraft-engine roar with track squeal underneath.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 2, level: 0.6, temp: { of: 'motor', freq: 52, rough: 0.5 } });
+add({ name: 'engine-us-idle', group: 'Vehicles', channel: 'battle', like: 'The same engine idling. Uneven and slow.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 2, level: 0.35, temp: { of: 'motor', freq: 26, rough: 0.6 } });
+add({ name: 'engine-de', group: 'Vehicles', channel: 'battle', like: 'German tank engine under load. Higher and smoother than the American one, with a growl and squeaking tracks.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 2, level: 0.6, temp: { of: 'motor', freq: 68, rough: 0.35 } });
+add({ name: 'engine-de-idle', group: 'Vehicles', channel: 'battle', like: 'The same engine idling.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 2, level: 0.35, temp: { of: 'motor', freq: 34, rough: 0.4 } });
+add({ name: 'engine-light', group: 'Vehicles', channel: 'battle', like: 'Half-track or light tank driving. Lighter engine, rattling body.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 3, level: 0.5, temp: { of: 'motor', freq: 82, rough: 0.5 } });
+add({ name: 'burning', group: 'Vehicles', channel: 'battle', like: 'A burning vehicle or house. Crackling, a low roar, now and then a snap.', heard: 'near', seconds: '10 or more', loop: true, variants: 1, first: 2, level: 0.4, temp: { of: 'fire' } });
+
+add({ name: 'steps-run', group: 'Men moving', channel: 'battle', like: 'Several men running over grass with full gear. Boots, canvas, a canteen. Only heard close.', heard: 'near', seconds: '4 or more', loop: true, variants: 1, first: 2, level: 0.16, temp: { of: 'steps', rate: 9, soft: 0.8 } });
+add({ name: 'steps-walk', group: 'Men moving', channel: 'battle', like: 'Several men walking carefully through grass.', heard: 'near', seconds: '4 or more', loop: true, variants: 1, first: 3, level: 0.09, temp: { of: 'steps', rate: 5, soft: 0.95 } });
+add({ name: 'crawl', group: 'Men moving', channel: 'battle', like: 'Men crawling. Cloth dragged through grass, slow breathing.', heard: 'near', seconds: '4 or more', loop: true, variants: 1, first: 3, level: 0.08, temp: { of: 'steps', rate: 2.4, soft: 1 } });
+add({ name: 'digging', group: 'Men moving', channel: 'battle', like: 'Small shovels in hard earth, stones scraping.', heard: 'near', seconds: '6 or more', loop: true, variants: 1, first: 3, level: 0.12, temp: { of: 'steps', rate: 1.6, soft: 0.3 } });
+
+/** What men shout, with the words. American in English, German in German. */
+export const VOICE_LINES: Record<string, { when: string; us: string[]; de: string[] }> = {
+  yes: { when: 'They got an order and accept it. Short and flat.', us: ['Yes, sir!', 'On it.', 'Moving!'], de: ['Jawohl!', 'Verstanden!', 'Los!'] },
+  no: { when: 'They refuse. Tense, not disrespectful.', us: ["We can't, it's suicide!", 'Not without smoke!', 'No way across!'], de: ['Unmöglich!', 'Nicht ohne Nebel!', 'Da kommen wir nicht rüber!'] },
+  contact: { when: 'They see the enemy.', us: ['Contact front!', 'I see them, by the hedge!', 'Krauts!'], de: ['Feind voraus!', 'Da drüben, an der Hecke!', 'Amis!'] },
+  mg: { when: 'A machine gun opens fire at them.', us: ['Machine gun!', 'MG! Get down!'], de: ['MG-Feuer!', 'Deckung! MG!'] },
+  tank: { when: 'They see a tank.', us: ['Tank!', 'Armor, coming up the lane!'], de: ['Panzer!', 'Panzer von vorn!'] },
+  pinned: { when: 'Pinned down. Shouted over fire.', us: ["We're pinned!", "Can't move, need covering fire!", 'Keep your heads down!'], de: ['Wir liegen fest!', 'Feuerschutz!', 'Köpfe runter!'] },
+  cover: { when: 'The leader wants fire.', us: ['Covering fire!', 'Pour it on!', 'Keep firing!'], de: ['Feuerschutz geben!', 'Feuer frei!', 'Weiterfeuern!'] },
+  hit: { when: 'A friend is hit.', us: ["He's hit!", 'Man down!', 'Medic!'], de: ['Er ist getroffen!', 'Sanitäter!', 'Mann verwundet!'] },
+  pain: { when: 'A man is hit. No words. Short. Never comic, never long.', us: ['(a short cry)', '(a grunt, then breath)', '(a stifled groan)'], de: ['(a short cry)', '(a grunt, then breath)', '(a stifled groan)'] },
+  ammo: { when: 'Nearly out of ammunition.', us: ["I'm low!", 'Need ammo here!'], de: ['Munition!', 'Kaum noch Munition!'] },
+  grenade: { when: 'A grenade is thrown.', us: ['Grenade!', 'Fire in the hole!'], de: ['Handgranate!', 'Achtung, Handgranate!'] },
+  assault: { when: 'They go in. Angry and afraid at once.', us: ['Go, go, go!', 'Come on!'], de: ['Auf! Vorwärts!', 'Drauf!'] },
+  back: { when: 'They leave.', us: ['Fall back!', 'Get out of here!'], de: ['Zurück!', 'Absetzen!'] },
+  panic: { when: 'Nerve is gone.', us: ["I can't, I can't!", 'Let me out of here!'], de: ['Ich kann nicht mehr!', 'Weg hier!'] },
+  surrender: { when: 'They give up.', us: ["Don't shoot!", 'We give up!'], de: ['Nicht schießen!', 'Kamerad!'] },
+  won: { when: 'The enemy runs. Relief, not triumph.', us: ["They're pulling out!", 'We got it.'], de: ['Sie gehen zurück!', 'Geschafft.'] },
+};
+for (const [id, v] of Object.entries(VOICE_LINES)) {
+  for (const n of ['us', 'de'] as const) {
+    const first = ['yes', 'contact', 'pinned', 'hit', 'pain'].includes(id) ? 1 : ['mg', 'tank', 'no', 'back', 'cover'].includes(id) ? 2 : 3;
+    add({ name: `voice-${n}-${id}`, group: 'Voices', channel: 'voices', like: `${v.when} ${v[n].map((t) => (t.startsWith('(') ? t : `"${t}"`)).join(' / ')}`, heard: 'near', seconds: '0.5 to 1.5', variants: v[n].length, first, level: id === 'pain' ? 0.4 : 0.5, drift: 0.05,
+      temp: { of: 'voice', pitch: n === 'us' ? 128 : 112, syllables: id === 'pain' ? 1 : 3, urgency: ['yes', 'won', 'no'].includes(id) ? 0.4 : 1 } });
+  }
+}
+
+add({ name: 'amb-day', group: 'The place itself', channel: 'ambient', like: 'Normandy fields in July, morning. Larks high up, a blackbird, insects in the grass. Stops when the shooting starts.', heard: 'anywhere', seconds: '60 or more', loop: true, variants: 1, first: 1, level: 0.3, temp: { of: 'birds', rate: 1.5, low: 2600, high: 5200 } });
+add({ name: 'amb-dawn', group: 'The place itself', channel: 'ambient', like: 'First light. A few birds waking, far apart, damp and still.', heard: 'anywhere', seconds: '60 or more', loop: true, variants: 1, first: 2, level: 0.26, temp: { of: 'birds', rate: 0.7, low: 2200, high: 4200 } });
+add({ name: 'amb-night', group: 'The place itself', channel: 'ambient', like: 'Summer night in the country. Crickets, an owl far away, nothing else.', heard: 'anywhere', seconds: '60 or more', loop: true, variants: 1, first: 2, level: 0.22, temp: { of: 'crickets' } });
+add({ name: 'amb-wind', group: 'The place itself', channel: 'ambient', like: 'Light wind in hedges and high grass. Always there, very quiet. This is what silence sounds like.', heard: 'anywhere', seconds: '60 or more', loop: true, variants: 1, first: 1, level: 0.24, temp: { of: 'wind', freq: 520, gust: 0.5 } });
+add({ name: 'amb-wind-hard', group: 'The place itself', channel: 'ambient', like: 'Strong wind over open ground. For the bare ridge, and for winter.', heard: 'anywhere', seconds: '60 or more', loop: true, variants: 1, first: 3, level: 0.4, temp: { of: 'wind', freq: 340, gust: 0.9 } });
+add({ name: 'amb-rain', group: 'The place itself', channel: 'ambient', like: 'Steady rain on leaves and helmets.', heard: 'anywhere', seconds: '60 or more', loop: true, variants: 1, first: 2, level: 0.4, temp: { of: 'rain' } });
+add({ name: 'amb-front', group: 'The place itself', channel: 'ambient', like: 'The war beyond the hills: guns so far away that they are only a slow, uneven rumble.', heard: 'far', seconds: '60 or more', loop: true, variants: 1, first: 2, level: 0.2, temp: { of: 'wind', freq: 70, gust: 1 } });
+add({ name: 'once-cow', group: 'The place itself', channel: 'ambient', like: 'A cow somewhere, calling because nobody has milked her.', heard: 'far', seconds: '2', variants: 2, first: 3, level: 0.16, temp: { of: 'voice', pitch: 85, syllables: 1, urgency: 0.1 } });
+add({ name: 'once-dog', group: 'The place itself', channel: 'ambient', like: 'A farm dog barking two or three times, far off.', heard: 'far', seconds: '2', variants: 2, first: 3, level: 0.14, temp: { of: 'voice', pitch: 320, syllables: 3, urgency: 1 } });
+add({ name: 'once-bell', group: 'The place itself', channel: 'ambient', like: 'One stroke of a village church bell, far away.', heard: 'far', seconds: '4', variants: 1, first: 3, level: 0.16, temp: { of: 'metal', freq: 330, length: 3 } });
+
+add({ name: 'ui-click', group: 'Interface', channel: 'ui', like: 'A pencil tapped on a map board. Tiny and dry.', heard: 'anywhere', seconds: '0.05', variants: 3, first: 1, level: 0.3, drift: 0.06, temp: { of: 'tick', freq: 1900, length: 0.018, noise: 0.5 } });
+add({ name: 'ui-confirm', group: 'Interface', channel: 'ui', like: 'A quick pencil stroke on paper. An order has been written down.', heard: 'anywhere', seconds: '0.2', variants: 3, first: 1, level: 0.35, drift: 0.06, temp: { of: 'paper', length: 0.14 } });
+add({ name: 'ui-refuse', group: 'Interface', channel: 'ui', like: 'Two dull knocks on wood. Not possible.', heard: 'anywhere', seconds: '0.25', variants: 2, first: 1, level: 0.35, temp: { of: 'tick', freq: 210, length: 0.07, noise: 0.2 } });
+add({ name: 'ui-page', group: 'Interface', channel: 'ui', like: 'A stiff sheet of paper turned over.', heard: 'anywhere', seconds: '0.5', variants: 3, first: 1, level: 0.35, temp: { of: 'paper', length: 0.42 } });
+add({ name: 'ui-stamp', group: 'Interface', channel: 'ui', like: 'A rubber stamp set down on a document.', heard: 'anywhere', seconds: '0.3', variants: 1, first: 3, level: 0.4, temp: { of: 'tick', freq: 130, length: 0.09, noise: 0.5 } });
+
+export const SOUNDS: readonly SoundDef[] = list;
+
+/** Which sound a weapon has, how fast it really fires, and how many shots belong to one event. */
+export const WEAPON_SOUND: Record<string, { sound: string; perSecond?: number }> = {
+  m1: { sound: 'm1' }, m1903a4: { sound: 'kar98k' }, m1Carbine: { sound: 'carbine' }, thompson: { sound: 'thompson', perSecond: 11.5 }, bar: { sound: 'bar', perSecond: 8 },
+  m1919a4: { sound: 'browning', perSecond: 7.5 }, m1917a1: { sound: 'browning', perSecond: 8 }, m1919tank: { sound: 'browning', perSecond: 7.5 }, m2hb: { sound: 'fifty', perSecond: 8 },
+  colt45: { sound: 'pistol' }, p38: { sound: 'pistol' }, kar98k: { sound: 'kar98k' }, k98sniper: { sound: 'kar98k' }, g43: { sound: 'm1' }, mp40: { sound: 'mp40', perSecond: 8.5 },
+  fg42: { sound: 'bar', perSecond: 13 }, mg42: { sound: 'mg42', perSecond: 20 }, mg42heavy: { sound: 'mg42', perSecond: 20 }, mg34tank: { sound: 'mg34', perSecond: 14 },
+  mk2: { sound: 'grenade-throw' }, stielhandgranate: { sound: 'grenade-throw' }, m15wp: { sound: 'grenade-throw' }, m8smoke: { sound: 'grenade-throw' }, nebelhandgranate: { sound: 'grenade-throw' },
+  satchel: { sound: 'grenade-throw' }, geballte: { sound: 'grenade-throw' }, m9a1: { sound: 'rifle-grenade' }, gewehrgranate: { sound: 'rifle-grenade' },
+  bazooka: { sound: 'rocket' }, panzerfaust: { sound: 'rocket' }, panzerschreck: { sound: 'rocket' }, m2mortar: { sound: 'mortar-launch' }, m1mortar: { sound: 'mortar-launch' }, grw34: { sound: 'mortar-launch' },
+  m1at57: { sound: 'gun-us' }, m3_75: { sound: 'gun-us' }, m7_76: { sound: 'gun-us' }, m6_37: { sound: 'gun-light' }, pak40: { sound: 'gun-de' }, kwk40: { sound: 'gun-de' }, kwk42: { sound: 'gun-de' },
+};

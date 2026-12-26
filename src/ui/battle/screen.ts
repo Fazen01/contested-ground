@@ -232,6 +232,7 @@ class BattleScreen {
     if (now !== this.lastPanel) {
       this.lastPanel = now;
       this.refresh();
+      audio.follow(view, { at: this.camera.centre, width: this.camera.width }, this.speed === 0 || Boolean(this.parts.veil));
       document.body.dataset['ready'] = 'yes';
     }
     if (this.phase === 'fighting' && run.battle.result()) this.end();
@@ -363,14 +364,11 @@ class BattleScreen {
     this.supportAsset = same ? null : id;
   }
   private waiting(n: number): number {
-    return this.given.filter((g) => g.signal === n).length;
+    return this.run.view().own.filter((t) => t.waitsFor === n).length;
   }
-  /** Teams that were told to wait for a signal that has not been sent. */
-  private given: { team: string; signal: number }[] = [];
   private signalButton(n: 1 | 2 | 3): void {
     if (this.tool && this.tool !== 'sight') { this.signal = this.signal === n ? 0 : n; this.lastPanel = -1; audio.ui('click'); return; }
     if (!this.waiting(n)) { this.say('Nobody waits for that signal. Choose an order first, then the signal.'); return; }
-    this.given = this.given.filter((g) => g.signal !== n);
     this.send([{ type: 'signal', signal: n }]);
   }
 
@@ -412,10 +410,6 @@ class BattleScreen {
       const reply = this.run.order(order);
       if (reply.ok) {
         ok++;
-        if (order.type === 'team') {
-          this.given = this.given.filter((g) => !order.teams.includes(g.team));
-          if (order.signal) for (const team of order.teams) this.given.push({ team, signal: order.signal });
-        }
         if (reply.warnings.length && !first) first = reply.warnings[0]!;
       } else if (!first || ok === 0) {
         const name = order.type === 'team' && orders.length > 1 ? `${this.run.view().own.find((t) => t.id === order.teams[0])?.name ?? 'Team'}: ` : '';
@@ -710,8 +704,9 @@ class BattleScreen {
     const attack = this.run.plan.setup.attacker === this.run.player;
     const foe = map.zones.filter((z) => z.role === (attack ? 'defender' : 'attacker')).flatMap((z) => z.outline);
     const away = foe.length ? { x: foe.reduce((s, q) => s + q.x, 0) / foe.length, y: foe.reduce((s, q) => s + q.y, 0) / foe.length } : goal.at;
-    this.run.place(id, { at, facing: headingTo(at, away) });
-    audio.ui('confirm');
+    const refused = this.run.place(id, { at, facing: headingTo(at, away) });
+    if (refused) this.say(refused);
+    audio.ui(refused ? 'refuse' : 'confirm');
   }
 
   private key(e: KeyboardEvent): void {
@@ -807,6 +802,7 @@ class BattleScreen {
 
   dispose(): void {
     this.stop();
+    audio.leave();
     this.off.forEach((f) => f());
     this.sheet.dispose();
     this.scene.dispose();

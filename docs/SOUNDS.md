@@ -1,0 +1,194 @@
+# Every sound the game needs
+
+Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
+
+122 sounds, 304 files with all variants. Start with the 42 sounds marked **1** (131 files): they carry most of a battle.
+
+## How to add a sound
+
+1. Name the file `<name>-<number>.ogg`, for example `m1-near-1.ogg`, `m1-near-2.ogg`. Also fine: mp3, wav, m4a.
+2. Put it in `public/sounds/`. No code needs to change. Reload the page.
+3. Listen to it on the sound page: `npm run dev`, then http://localhost:5173/?sounds. It shows which sounds are files and which are still temporary.
+4. Write its source and licence in `docs/CREDITS.md`.
+
+As many or as few variants as you like: the game uses the numbers it finds. A sound without a file keeps its temporary version.
+
+## What every file should be like
+
+- **Starts at once.** No silence before the sound, less than 5 milliseconds.
+- **Dry.** No added echo or room. The game adds distance, echo between hedges, direction and damping. The "far" sounds may have their own natural echo.
+- **One thing only.** No music, no birds or wind behind a gunshot, no other shots.
+- **Mono** for everything except the loops under "The place itself", which may be stereo. 44.1 or 48 kHz.
+- **Loud, not clipped.** Highest peak around -1 dB. The game sets the balance between sounds.
+- **Loops** must join end to start without a click. Fade nothing.
+- **Variants** should be the same thing recorded again, not a different weapon or voice character. Small differences are what makes it real.
+- **Voices** are ordinary frightened men, 18 to 30 years old, not actors in a film. Shouted in open air. German lines by German speakers.
+
+"Near" is heard from about 10 to 80 metres. "Far" is heard from 250 metres and more. The game mixes them between.
+
+## Small arms
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| **1** | `m1-near` | M1 Garand rifle. Sharp, dry crack with a solid punch, and a hint of the action cycling. | near | 0.4 to 1 |  | 4 |  |
+| **1** | `m1-far` | The same rifle from 300 m across fields. A flat pop, then a soft rolling echo between hedges. | far | 1 to 2.5 |  | 3 |  |
+| 2 | `carbine-near` | M1 carbine. Lighter and snappier than the Garand, almost a slap. | near | 0.4 to 1 |  | 3 |  |
+| 2 | `carbine-far` | The carbine from far away. A thin pop. | far | 1 to 2.5 |  | 2 |  |
+| **1** | `kar98k-near` | Karabiner 98k rifle. One hard, heavy crack, a little deeper than the Garand. No action noise. | near | 0.4 to 1 |  | 4 |  |
+| **1** | `kar98k-far` | The Karabiner from 300 m. A deep flat crack with an echo. | far | 1 to 2.5 |  | 3 |  |
+| **1** | `thompson-near` | Thompson submachine gun, .45. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Dull and round, like a fist on a door. | near | 0.4 to 1 |  | 3 |  |
+| **1** | `thompson-far` | The Thompson from 200 m. Soft, low knocks. | far | 1 to 2.5 |  | 2 |  |
+| **1** | `mp40-near` | MP 40 submachine gun, 9 mm. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Dry and rattling, slower than most. | near | 0.4 to 1 |  | 3 |  |
+| **1** | `mp40-far` | The MP 40 from 200 m. Hollow taps. | far | 1 to 2.5 |  | 2 |  |
+| **1** | `bar-near` | Browning Automatic Rifle. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Like the Garand but heavier, with a mechanical clack. | near | 0.4 to 1 |  | 3 |  |
+| **1** | `bar-far` | The BAR from 300 m. Steady heavy pops. | far | 1 to 2.5 |  | 2 |  |
+| **1** | `browning-near` | Browning .30 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Solid, even, workmanlike. About 8 shots a second. | near | 0.4 to 1 |  | 4 |  |
+| **1** | `browning-far` | The Browning from 400 m. A calm, slow tapping. | far | 1 to 2.5 |  | 3 |  |
+| **1** | `mg42-near` | MG 42 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. The game plays it 20 times a second, which must become the famous tearing sound, like ripping canvas. Very short, very sharp. | near | 0.4 to 1 |  | 4 |  |
+| **1** | `mg42-far` | The MG 42 from 400 m. One shot of the distant tearing sound, dull and dry. | far | 1 to 2.5 |  | 3 |  |
+| 3 | `mg34-near` | MG 34 in a tank. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Slower and rounder than the MG 42, 14 shots a second, muffled by the vehicle. | near | 0.4 to 1 |  | 3 |  |
+| 3 | `mg34-far` | The MG 34 from far away. | far | 1 to 2.5 |  | 2 |  |
+| 2 | `fifty-near` | Browning .50 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Deep, slow and frightening, felt in the chest. 8 shots a second. | near | 0.4 to 1 |  | 3 |  |
+| 2 | `fifty-far` | The .50 from 500 m. Heavy slow thuds. | far | 1 to 2.5 |  | 2 |  |
+| 3 | `pistol-near` | Army pistol. A short, flat bang without much weight. | near | 0.4 to 1 |  | 2 |  |
+| 3 | `pistol-far` | A pistol far away. A small pop. | far | 1 to 2.5 |  | 2 |  |
+| 2 | `garand-ping` | The empty clip leaving an M1 Garand. A clear, small metal ping. Only heard very close. | near | 0.4 |  | 2 |  |
+| 3 | `bolt` | A rifle bolt worked quickly: up, back, forward, down. Oiled steel. | near | 0.6 |  | 3 |  |
+| 3 | `reload` | A magazine or belt changed in a hurry. Metal, canvas and a click. | near | 1 to 1.5 |  | 3 |  |
+
+## Guns and rockets
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| 3 | `gun-light-near` | 37 mm tank gun. A vicious, high crack. | near | 1 to 1.5 |  | 2 |  |
+| 3 | `gun-light-far` | The 37 mm gun from 500 m. | far | 1 to 2.5 |  | 2 |  |
+| 2 | `gun-us-near` | 75 mm gun of a Sherman tank, or the 57 mm anti-tank gun. A hard bang with weight, dust shaken from the ground. | near | 1.5 to 2.5 |  | 3 |  |
+| 2 | `gun-us-far` | The American gun from 600 m. A deep bang and a long roll. | far | 1 to 2.5 |  | 2 |  |
+| 2 | `gun-de-near` | Long German 75 mm gun, Panther or PaK 40. Harder and sharper than the American gun. The crack hurts. | near | 1.5 to 2.5 |  | 3 |  |
+| 2 | `gun-de-far` | The German gun from 600 m. A hard crack, then the roll. | far | 1 to 2.5 |  | 2 |  |
+| 2 | `rocket-near` | Bazooka or Panzerschreck. A bang mixed with a rushing roar as the rocket leaves. | near | 1 to 2 |  | 2 |  |
+| 2 | `rocket-far` | A rocket launched far away. A cough and a hiss. | far | 1 to 2.5 |  | 2 |  |
+| **1** | `mortar-launch-near` | A mortar bomb dropped in the tube and thrown out. A hollow metallic thump. | near | 0.4 to 1 |  | 3 |  |
+| **1** | `mortar-launch-far` | A mortar firing somewhere out of sight. A soft, hollow plop. The player should learn to fear it. | far | 1 to 2.5 |  | 2 |  |
+| 3 | `rifle-grenade` | A grenade fired from a rifle. A dull bark, softer than a normal shot. | near | 0.6 |  | 2 |  |
+| 3 | `grenade-throw` | A pin pulled and an arm swung. Metal click and cloth. | near | 0.7 |  | 2 |  |
+| 2 | `smoke-pop` | A smoke grenade or shell: a small pop, then a long hiss that fades. | near | 4 to 6 |  | 2 |  |
+| 3 | `flare` | A flare: pop high in the air, then faint fizzing. | far | 4 |  | 2 |  |
+| 3 | `flame` | A flamethrower burst. A deep, wet roar. | near | 2 |  | 2 |  |
+
+## Explosions
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| **1** | `blast-grenade-near` | Hand grenade in a field. A short hard thud, splinters singing, clods falling. | near | 1 to 2 |  | 4 |  |
+| **1** | `blast-grenade-far` | A grenade beyond the next hedge. A flat thud. | far | 1 to 2 |  | 3 |  |
+| **1** | `blast-mortar-near` | Mortar bomb landing. A sudden hard crash with fragments, no warning. Earth and stones rain down. | near | 1.5 to 3 |  | 4 |  |
+| **1** | `blast-mortar-far` | A mortar bomb 300 m away. A dull crump. | far | 1.5 to 3 |  | 3 |  |
+| **1** | `blast-shell-near` | Shell of 75 to 105 mm. A heavy crash that shakes the ground, long rain of earth. | near | 2 to 4 |  | 4 |  |
+| **1** | `blast-shell-far` | An artillery shell half a kilometre away. A deep crump and a rolling echo. | far | 2 to 4 |  | 3 |  |
+| 2 | `blast-heavy-near` | Shell of 155 mm or a bomb. The air itself breaks. Long, deep, terrible. | near | 3 to 5 |  | 4 |  |
+| 2 | `blast-heavy-far` | Heavy shells beyond the horizon. Felt more than heard. | far | 3 to 5 |  | 3 |  |
+| 2 | `blast-charge-near` | Explosives set against a wall or hedge bank. A thick thump, then falling stones and earth. | near | 2 to 4 |  | 4 |  |
+| 2 | `blast-charge-far` | A demolition charge far away. | far | 2 to 4 |  | 3 |  |
+| 2 | `debris` | Earth, gravel and twigs falling back down after an explosion. | near | 1.5 to 3 |  | 3 |  |
+| 2 | `collapse` | Part of a stone house falling in: a crack, sliding rubble, roof slates, dust settling. | anywhere | 3 to 5 |  | 2 |  |
+
+## Passing and hitting
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| **1** | `incoming` | An artillery shell coming down near you. A rushing, falling whistle that gets louder and then stops, just before the explosion. | anywhere | 1.2 to 2 |  | 3 |  |
+| 2 | `mortar-incoming` | A mortar bomb in the last half second: a short fluttering whisper. | near | 0.5 |  | 3 |  |
+| 2 | `overhead` | Shells passing high above on their way to somebody else. Like a slow train or torn silk. | anywhere | 3 to 5 |  | 3 |  |
+| **1** | `crack` | A bullet passing close: a sharp dry snap in the air, like a whip. No whistle. | near | 0.15 |  | 6 |  |
+| **1** | `whiz` | A slower or tumbling bullet passing: a short buzz or zip. | near | 0.4 |  | 5 |  |
+| 2 | `ricochet` | A bullet glancing off stone and singing away. Not the cowboy film sound: short and ugly. | near | 0.7 |  | 4 |  |
+| **1** | `hit-earth` | A bullet hitting earth or a hedge bank. A dead slap. | near | 0.3 |  | 5 |  |
+| 2 | `hit-stone` | A bullet hitting a stone wall. A crack and a spray of chips. | near | 0.4 |  | 4 |  |
+| 2 | `hit-leaves` | Bullets tearing through leaves and twigs. | near | 0.4 |  | 4 |  |
+| 3 | `hit-armour` | Rifle bullets on a tank. Dull rings, like hail on an iron stove. | near | 0.4 |  | 4 |  |
+| 2 | `armour-bounce` | A shell bouncing off armour. A huge ringing clang, and the shell howling away. | anywhere | 1.5 |  | 3 |  |
+| 2 | `armour-hit` | A shell going through armour. A flat, hard slam with a dull explosion inside. | anywhere | 1.5 |  | 3 |  |
+| 3 | `track-break` | A tank track breaking and running off its wheels. Grinding and clattering steel. | near | 2 |  | 2 |  |
+
+## Vehicles
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| 2 | `engine-us` | Sherman tank engine under load. A deep, even aircraft-engine roar with track squeal underneath. | anywhere | 6 or more | yes | 1 |  |
+| 2 | `engine-us-idle` | The same engine idling. Uneven and slow. | anywhere | 6 or more | yes | 1 |  |
+| 2 | `engine-de` | German tank engine under load. Higher and smoother than the American one, with a growl and squeaking tracks. | anywhere | 6 or more | yes | 1 |  |
+| 2 | `engine-de-idle` | The same engine idling. | anywhere | 6 or more | yes | 1 |  |
+| 3 | `engine-light` | Half-track or light tank driving. Lighter engine, rattling body. | anywhere | 6 or more | yes | 1 |  |
+| 2 | `burning` | A burning vehicle or house. Crackling, a low roar, now and then a snap. | near | 10 or more | yes | 1 |  |
+
+## Men moving
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| 2 | `steps-run` | Several men running over grass with full gear. Boots, canvas, a canteen. Only heard close. | near | 4 or more | yes | 1 |  |
+| 3 | `steps-walk` | Several men walking carefully through grass. | near | 4 or more | yes | 1 |  |
+| 3 | `crawl` | Men crawling. Cloth dragged through grass, slow breathing. | near | 4 or more | yes | 1 |  |
+| 3 | `digging` | Small shovels in hard earth, stones scraping. | near | 6 or more | yes | 1 |  |
+
+## Voices
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| **1** | `voice-us-yes` | They got an order and accept it. Short and flat. "Yes, sir!" / "On it." / "Moving!" | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-de-yes` | They got an order and accept it. Short and flat. "Jawohl!" / "Verstanden!" / "Los!" | near | 0.5 to 1.5 |  | 3 |  |
+| 2 | `voice-us-no` | They refuse. Tense, not disrespectful. "We can't, it's suicide!" / "Not without smoke!" / "No way across!" | near | 0.5 to 1.5 |  | 3 |  |
+| 2 | `voice-de-no` | They refuse. Tense, not disrespectful. "Unmöglich!" / "Nicht ohne Nebel!" / "Da kommen wir nicht rüber!" | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-us-contact` | They see the enemy. "Contact front!" / "I see them, by the hedge!" / "Krauts!" | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-de-contact` | They see the enemy. "Feind voraus!" / "Da drüben, an der Hecke!" / "Amis!" | near | 0.5 to 1.5 |  | 3 |  |
+| 2 | `voice-us-mg` | A machine gun opens fire at them. "Machine gun!" / "MG! Get down!" | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `voice-de-mg` | A machine gun opens fire at them. "MG-Feuer!" / "Deckung! MG!" | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `voice-us-tank` | They see a tank. "Tank!" / "Armor, coming up the lane!" | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `voice-de-tank` | They see a tank. "Panzer!" / "Panzer von vorn!" | near | 0.5 to 1.5 |  | 2 |  |
+| **1** | `voice-us-pinned` | Pinned down. Shouted over fire. "We're pinned!" / "Can't move, need covering fire!" / "Keep your heads down!" | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-de-pinned` | Pinned down. Shouted over fire. "Wir liegen fest!" / "Feuerschutz!" / "Köpfe runter!" | near | 0.5 to 1.5 |  | 3 |  |
+| 2 | `voice-us-cover` | The leader wants fire. "Covering fire!" / "Pour it on!" / "Keep firing!" | near | 0.5 to 1.5 |  | 3 |  |
+| 2 | `voice-de-cover` | The leader wants fire. "Feuerschutz geben!" / "Feuer frei!" / "Weiterfeuern!" | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-us-hit` | A friend is hit. "He's hit!" / "Man down!" / "Medic!" | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-de-hit` | A friend is hit. "Er ist getroffen!" / "Sanitäter!" / "Mann verwundet!" | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-us-pain` | A man is hit. No words. Short. Never comic, never long. (a short cry) / (a grunt, then breath) / (a stifled groan) | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-de-pain` | A man is hit. No words. Short. Never comic, never long. (a short cry) / (a grunt, then breath) / (a stifled groan) | near | 0.5 to 1.5 |  | 3 |  |
+| 3 | `voice-us-ammo` | Nearly out of ammunition. "I'm low!" / "Need ammo here!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-ammo` | Nearly out of ammunition. "Munition!" / "Kaum noch Munition!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-grenade` | A grenade is thrown. "Grenade!" / "Fire in the hole!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-grenade` | A grenade is thrown. "Handgranate!" / "Achtung, Handgranate!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-assault` | They go in. Angry and afraid at once. "Go, go, go!" / "Come on!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-assault` | They go in. Angry and afraid at once. "Auf! Vorwärts!" / "Drauf!" | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `voice-us-back` | They leave. "Fall back!" / "Get out of here!" | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `voice-de-back` | They leave. "Zurück!" / "Absetzen!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-panic` | Nerve is gone. "I can't, I can't!" / "Let me out of here!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-panic` | Nerve is gone. "Ich kann nicht mehr!" / "Weg hier!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-surrender` | They give up. "Don't shoot!" / "We give up!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-surrender` | They give up. "Nicht schießen!" / "Kamerad!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-won` | The enemy runs. Relief, not triumph. "They're pulling out!" / "We got it." | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-won` | The enemy runs. Relief, not triumph. "Sie gehen zurück!" / "Geschafft." | near | 0.5 to 1.5 |  | 2 |  |
+
+## The place itself
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| **1** | `amb-day` | Normandy fields in July, morning. Larks high up, a blackbird, insects in the grass. Stops when the shooting starts. | anywhere | 60 or more | yes | 1 |  |
+| 2 | `amb-dawn` | First light. A few birds waking, far apart, damp and still. | anywhere | 60 or more | yes | 1 |  |
+| 2 | `amb-night` | Summer night in the country. Crickets, an owl far away, nothing else. | anywhere | 60 or more | yes | 1 |  |
+| **1** | `amb-wind` | Light wind in hedges and high grass. Always there, very quiet. This is what silence sounds like. | anywhere | 60 or more | yes | 1 |  |
+| 3 | `amb-wind-hard` | Strong wind over open ground. For the bare ridge, and for winter. | anywhere | 60 or more | yes | 1 |  |
+| 2 | `amb-rain` | Steady rain on leaves and helmets. | anywhere | 60 or more | yes | 1 |  |
+| 2 | `amb-front` | The war beyond the hills: guns so far away that they are only a slow, uneven rumble. | far | 60 or more | yes | 1 |  |
+| 3 | `once-cow` | A cow somewhere, calling because nobody has milked her. | far | 2 |  | 2 |  |
+| 3 | `once-dog` | A farm dog barking two or three times, far off. | far | 2 |  | 2 |  |
+| 3 | `once-bell` | One stroke of a village church bell, far away. | far | 4 |  | 1 |  |
+
+## Interface
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| **1** | `ui-click` | A pencil tapped on a map board. Tiny and dry. | anywhere | 0.05 |  | 3 |  |
+| **1** | `ui-confirm` | A quick pencil stroke on paper. An order has been written down. | anywhere | 0.2 |  | 3 |  |
+| **1** | `ui-refuse` | Two dull knocks on wood. Not possible. | anywhere | 0.25 |  | 2 |  |
+| **1** | `ui-page` | A stiff sheet of paper turned over. | anywhere | 0.5 |  | 3 |  |
+| 3 | `ui-stamp` | A rubber stamp set down on a document. | anywhere | 0.3 |  | 1 |  |

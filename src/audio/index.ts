@@ -1,4 +1,320 @@
-import type { AudioModule } from '../shared/index.ts';
+import type { AudioModule, BattleEvent, SideView, Vec2 } from '../shared/index.ts';
+import { clamp } from '../shared/index.ts';
+import { SOUNDS, WEAPON_SOUND } from './sounds.ts';
+import type { Channel, SoundDef } from './sounds.ts';
+import { countryEcho, synth } from './synth.ts';
 
-/** PLACEHOLDER. Area E builds the sound here. Keep the export. */
-export const audio: AudioModule = { start: async () => {}, play: () => {}, ui: () => {}, setVolume: () => {} };
+export { SOUNDS, VOICE_LINES } from './sounds.ts';
+
+/**
+ * Where a sound is, how far away, what lies between, and how many at once. The sounds themselves come from
+ * public/sounds/ (see docs/SOUNDS.md). Quiet is treated as a sound too: birds stop when the shooting starts.
+ */
+const DEFS = new Map(SOUNDS.map((s) => [s.name, s]));
+const MAX_VOICES = 44;
+const SPEED_OF_SOUND = 343;
+
+interface Listener { at: Vec2; width: number }
+interface Loop { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode; low: BiquadFilterNode; name: string }
+
+/** The page lists the files that exist (see vite.config.ts), so nothing is asked for in vain. */
+const files = (): string[] => (globalThis as { SOUND_FILES?: string[] }).SOUND_FILES ?? [];
+export const filesFor = (name: string): string[] => files().filter((f) => new RegExp(`^${name}(-\\d+)?\\.(ogg|mp3|wav|m4a|webm|opus)$`).test(f));
+
+class Sound implements AudioModule {
+  private ctx: AudioContext | null = null;
+  private out!: Record<Channel, GainNode>;
+  private master!: GainNode;
+  /** Close explosions press everything else down for a moment. */
+  private shock!: BiquadFilterNode;
+  private echo!: GainNode;
+  private volume = { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.7, ui: 0.5 };
+  private buffers = new Map<string, AudioBuffer[]>();
+  private loading = new Set<string>();
+  private lastVariant = new Map<string, number>();
+  private playing = 0;
+  private recent = new Map<string, number>();
+  private lastNoise = -1e9;
+  private loops = new Map<string, Loop>();
+  private nextOnce = 0;
+  private paused = false;
+
+  async start(): Promise<void> {
+    if (!this.ctx) {
+      if (typeof AudioContext === 'undefined') return;
+      const ctx = new AudioContext({ latencyHint: 'interactive' });
+      this.ctx = ctx;
+      const limit = new DynamicsCompressorNode(ctx, { threshold: -14, knee: 8, ratio: 9, attack: 0.002, release: 0.22 });
+      this.master = new GainNode(ctx, { gain: this.volume.master });
+      this.master.connect(limit).connect(ctx.destination);
+      this.shock = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 20000, Q: 0.4 });
+      this.shock.connect(this.master);
+      const bus = (v: number, to: AudioNode) => { const g = new GainNode(ctx, { gain: v }); g.connect(to); return g; };
+      this.out = { battle: bus(this.volume.battle, this.shock), voices: bus(this.volume.voices, this.shock), ambient: bus(this.volume.ambient, this.shock), ui: bus(this.volume.ui, this.master) };
+      const room = new ConvolverNode(ctx, { buffer: countryEcho(ctx) });
+      this.echo = new GainNode(ctx, { gain: 1 });
+      this.echo.connect(room).connect(new GainNode(ctx, { gain: 0.9 })).connect(this.out.battle);
+      for (const d of SOUNDS) if (d.first === 1) this.get(d);
+    }
+    if (this.ctx.state === 'suspended') await this.ctx.resume().catch(() => undefined);
+  }
+
+  /** The variants of a sound that are ready now. Files load in the background, and the temporary sound fills in until then. */
+  private get(d: SoundDef): AudioBuffer[] {
+    const ready = this.buffers.get(d.name);
+    if (ready) return ready;
+    const ctx = this.ctx!;
+    const found = filesFor(d.name);
+    const temp = Array.from({ length: d.loop ? 1 : Math.min(3, d.variants) }, (_, i) => synth(ctx, d.temp, Boolean(d.loop), i));
+    this.buffers.set(d.name, temp);
+    if (found.length && !this.loading.has(d.name)) {
+      this.loading.add(d.name);
+      void Promise.allSettled(found.map(async (f) => ctx.decodeAudioData(await (await fetch(`./sounds/${f}`)).arrayBuffer()))).then((all) => {
+        const good = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+        if (good.length) this.buffers.set(d.name, good);
+      });
+    }
+    return temp;
+  }
+
+  /** Plays one sound now. Returns false when it was left out because too much is going on. */
+  private emit(name: string, o: { at?: Vec2; listener?: Listener; gain?: number; delay?: number; rate?: number; keep?: boolean } = {}): boolean {
+    const ctx = this.ctx;
+    const d = DEFS.get(name);
+    if (!ctx || !d || ctx.state !== 'running') return false;
+    let gain = d.level * (o.gain ?? 1);
+    let delay = o.delay ?? 0;
+    let pan = 0;
+    let cut = 20000;
+    let echo = 0;
+    if (o.at && o.listener) {
+      const dx = o.at.x - o.listener.at.x;
+      const dy = o.at.y - o.listener.at.y;
+      const ground = Math.hypot(dx, dy);
+      const far = Math.hypot(ground, o.listener.width * 0.3);
+      gain *= 1 / (1 + (far / 70) ** 1.25);
+      delay += Math.min(ground / SPEED_OF_SOUND, 2.5);
+      pan = clamp(dx / Math.max(60, o.listener.width * 0.62), -0.85, 0.85);
+      cut = clamp(19000 * Math.exp(-far / 330), 900, 20000);
+      echo = clamp(0.1 + far / 700, 0, 0.75);
+    }
+    if (gain < 0.004) return false;
+    if (this.playing > MAX_VOICES && !o.keep) return false;
+    const variants = this.get(d);
+    let i = Math.floor(Math.random() * variants.length);
+    if (variants.length > 1 && i === this.lastVariant.get(name)) i = (i + 1) % variants.length;
+    this.lastVariant.set(name, i);
+    const when = ctx.currentTime + delay;
+    const source = new AudioBufferSourceNode(ctx, { buffer: variants[i]!, playbackRate: (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (d.drift ?? 0)) });
+    const g = new GainNode(ctx, { gain: gain * (0.88 + Math.random() * 0.24) });
+    let last: AudioNode = source.connect(g);
+    if (cut < 15000) last = last.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: cut, Q: 0.2 }));
+    if (pan) last = last.connect(new StereoPannerNode(ctx, { pan }));
+    last.connect(this.out[d.channel]);
+    if (echo) last.connect(new GainNode(ctx, { gain: echo })).connect(this.echo);
+    this.playing++;
+    source.onended = () => { this.playing--; g.disconnect(); last.disconnect(); };
+    source.start(when);
+    return true;
+  }
+  /** Near and far recordings of the same thing, mixed by distance. */
+  private spatial(name: string, at: Vec2, listener: Listener, delay = 0, gain = 1): void {
+    const far = Math.hypot(at.x - listener.at.x, at.y - listener.at.y, listener.width * 0.3);
+    const f = clamp((far - 80) / 170, 0, 1);
+    if (f < 0.98) this.emit(`${name}-near`, { at, listener, delay, gain: gain * Math.cos((f * Math.PI) / 2) });
+    if (f > 0.02) this.emit(`${name}-far`, { at, listener, delay, gain: gain * Math.sin((f * Math.PI) / 2) * 1.5 });
+  }
+  /** At most once per so many seconds. Keeps shouting and small noises rare. */
+  private seldom(key: string, wait: number): boolean {
+    const now = this.ctx?.currentTime ?? 0;
+    if (now - (this.recent.get(key) ?? -1e9) < wait) return false;
+    this.recent.set(key, now);
+    return true;
+  }
+  private voice(side: string, line: string, at: Vec2, listener: Listener, wait: number, delay = 0): void {
+    if (listener.width > 420 || !this.seldom(`v-${side}-${line}`, wait) || !this.seldom(`v-${side}`, 1.1)) return;
+    this.emit(`voice-${side === 'allied' ? 'us' : 'de'}-${line}`, { at, listener, delay, keep: true });
+  }
+
+  play(events: BattleEvent[], listener: Listener): void {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const bursts = new Map<string, number>();
+    for (const e of events) {
+      if (e.type === 'shot') {
+        const w = WEAPON_SOUND[e.weapon] ?? { sound: 'kar98k' };
+        const key = `${e.shooter}-${e.tick}`;
+        const n = bursts.get(key) ?? 0;
+        bursts.set(key, n + 1);
+        const base = Math.random() * 0.045;
+        const delay = base + (w.perSecond ? n / w.perSecond : 0);
+        const loud = ['grenade-throw', 'rifle-grenade'].includes(w.sound);
+        if (loud) this.emit(w.sound, { at: e.from, listener, delay });
+        else this.spatial(w.sound, e.from, listener, delay);
+        if (w.sound === 'm1' && Math.random() < 0.12) this.emit('garand-ping', { at: e.from, listener, delay: delay + 0.12 });
+        this.lastNoise = this.ctx.currentTime;
+        if (!loud && Math.hypot(e.to.x - listener.at.x, e.to.y - listener.at.y) < listener.width * 0.55 && Math.random() < 0.5) {
+          const flight = Math.hypot(e.to.x - e.from.x, e.to.y - e.from.y) / 760;
+          const r = Math.random();
+          this.emit(r < 0.45 ? 'crack' : r < 0.62 ? 'whiz' : r < 0.8 ? 'hit-earth' : r < 0.95 ? 'hit-leaves' : 'ricochet', { at: e.to, listener, delay: base + flight });
+        }
+      } else if (e.type === 'explosion') {
+        this.spatial(`blast-${e.size}`, e.at, listener);
+        if (e.size !== 'grenade') this.emit('debris', { at: e.at, listener, delay: 0.5 });
+        this.lastNoise = this.ctx.currentTime;
+        const far = Math.hypot(e.at.x - listener.at.x, e.at.y - listener.at.y);
+        if (far < 45 && listener.width < 220 && e.size !== 'grenade') this.stun(far);
+      } else if (e.type === 'casualty') {
+        this.voice(e.side, 'pain', e.at, listener, 0.8, 0.05 + Math.random() * 0.2);
+        if (Math.random() < 0.6) this.voice(e.side, 'hit', e.at, listener, 9, 0.9 + Math.random());
+      } else if (e.type === 'nerve') {
+        const line = { steady: null, shaken: 'pinned', frozen: 'pinned', fleeing: 'panic', surrendered: 'surrender' }[e.to];
+        if (line) this.voice(e.side, line, e.at, listener, 12);
+      } else if (e.type === 'shout') {
+        this.voice(e.side, lineFor(e.text), e.at, listener, 7);
+      } else if (e.type === 'vehicleHit') {
+        this.emit({ bounce: 'armour-bounce', penetrate: 'armour-hit', track: 'track-break', burn: 'armour-hit' }[e.result], { at: e.at, listener, keep: true });
+      } else if (e.type === 'buildingDamaged') {
+        this.emit('collapse', { at: e.at, listener, gain: clamp(e.damage + 0.3, 0.3, 1) });
+      } else if (e.type === 'smoke') this.emit('smoke-pop', { at: e.at, listener });
+      else if (e.type === 'flare') this.emit('flare', { at: e.at, listener });
+      else if (e.type === 'withdrawal') this.voice(e.side === 'allied' ? 'axis' : 'allied', 'won', e.at, listener, 30, 1.5);
+    }
+  }
+  private stun(far: number): void {
+    const t = this.ctx!.currentTime;
+    const f = this.shock.frequency;
+    f.cancelScheduledValues(t);
+    f.setValueAtTime(500 + far * 60, t + 0.05);
+    f.exponentialRampToValueAtTime(19000, t + 2.6 - far * 0.03);
+  }
+
+  /** Everything that lasts: the place itself, engines, fires, footsteps. Called a few times a second. */
+  follow(view: SideView, listener: Listener, paused: boolean): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    if (paused !== this.paused) {
+      this.paused = paused;
+      this.out.battle.gain.setTargetAtTime(paused ? this.volume.battle * 0.25 : this.volume.battle, now, 0.12);
+    }
+    const want = new Map<string, { name: string; gain: number; at?: Vec2; rate?: number }>();
+    // How long it has been quiet. Birds come back slowly.
+    const quiet = clamp((now - this.lastNoise - 14) / 40, 0, 1);
+    const h = ((view.hour % 24) + 24) % 24;
+    const night = h < 4.6 || h > 22;
+    const dawn = h >= 4.6 && h < 6;
+    const wet = view.weather === 'rain';
+    const cold = view.map.season === 'winter' || view.map.season === 'thaw' || view.weather === 'snow';
+    const high = clamp(1.25 - listener.width / 900, 0.35, 1);
+    if (!wet && !cold) want.set('birds', { name: night ? 'amb-night' : dawn ? 'amb-dawn' : 'amb-day', gain: (0.06 + 0.94 * quiet) * high });
+    want.set('wind', { name: cold ? 'amb-wind-hard' : 'amb-wind', gain: 0.55 + 0.45 * (1 - high) });
+    if (wet) want.set('rain', { name: 'amb-rain', gain: 1 });
+    want.set('front', { name: 'amb-front', gain: 0.7 });
+
+    const reach = Math.max(180, listener.width);
+    const near = (at: Vec2) => Math.hypot(at.x - listener.at.x, at.y - listener.at.y);
+    const seen = view.contacts.flatMap((c) => (c.team ? [c.team] : []));
+    for (const t of [...view.own, ...seen]) {
+      if (t.vehicle && near(t.vehicle.at) < reach * 1.5) {
+        const v = t.vehicle;
+        if (v.state === 'burning') want.set(`fire-${t.id}`, { name: 'burning', gain: 1, at: v.at });
+        else if (v.state === 'ok' || v.state === 'gunDisabled' || v.state === 'immobilised') {
+          const light = /half|sdkfz|stuart/i.test(v.type);
+          const base = light ? 'engine-light' : t.side === 'allied' ? 'engine-us' : 'engine-de';
+          const drives = Math.abs(v.speed) > 0.4;
+          want.set(`engine-${t.id}`, { name: drives || light ? base : `${base}-idle`, gain: light && !drives ? 0.4 : 1, at: v.at, rate: drives ? 0.9 + clamp(Math.abs(v.speed) / 12, 0, 0.35) : 1 });
+        }
+      }
+    }
+    for (const w of view.scars.wrecks) if (w.burnt && near(w.at) < reach) want.set(`wreck-${Math.round(w.at.x)}-${Math.round(w.at.y)}`, { name: 'burning', gain: 0.7, at: w.at });
+    if (!paused && listener.width < 200) {
+      const moving = view.own.filter((t) => !t.vehicle && near(t.at) < 90).map((t) => {
+        const act = t.soldiers.filter((s) => s.health === 'fit').map((s) => s.action);
+        const kind = act.includes('run') ? 'steps-run' : act.includes('crawl') ? 'crawl' : act.includes('walk') ? 'steps-walk' : null;
+        return kind ? { t, kind } : null;
+      }).filter((x) => x !== null).sort((a, b) => near(a.t.at) - near(b.t.at)).slice(0, 3);
+      for (const m of moving) want.set(`steps-${m.t.id}`, { name: m.kind, gain: 1, at: m.t.at });
+    }
+    if (paused) for (const [k, w] of want) if (w.at && !k.startsWith('fire') && !k.startsWith('wreck')) want.delete(k);
+
+    for (const [key, w] of want) this.loop(key, w, listener);
+    for (const [key, l] of this.loops) if (want.get(key)?.name !== l.name) this.endLoop(key);
+    if (!paused && now > this.nextOnce) {
+      if (this.nextOnce && quiet > 0.8 && !cold) {
+        const pick = ['once-cow', 'once-dog', 'once-bell'][Math.floor(Math.random() * 3)]!;
+        const a = Math.random() * Math.PI * 2;
+        this.emit(pick, { at: { x: listener.at.x + Math.cos(a) * 260, y: listener.at.y + Math.sin(a) * 260 }, listener, gain: 2 });
+      }
+      this.nextOnce = now + 35 + Math.random() * 70;
+    }
+  }
+  private loop(key: string, w: { name: string; gain: number; at?: Vec2; rate?: number }, listener: Listener): void {
+    const ctx = this.ctx!;
+    const d = DEFS.get(w.name)!;
+    let l = this.loops.get(key);
+    if (l && l.name !== w.name) { this.endLoop(key); l = undefined; }
+    const buffer = this.get(d)[0]!;
+    if (l && l.source.buffer !== buffer) { this.endLoop(key); l = undefined; }
+    if (!l) {
+      const source = new AudioBufferSourceNode(ctx, { buffer, loop: true });
+      const gain = new GainNode(ctx, { gain: 0 });
+      const low = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 18000, Q: 0.2 });
+      const pan = new StereoPannerNode(ctx);
+      source.connect(gain).connect(low).connect(pan).connect(this.out[d.channel]);
+      source.start(0, Math.random() * buffer.duration);
+      l = { source, gain, low, pan, name: w.name };
+      this.loops.set(key, l);
+    }
+    let gain = d.level * w.gain;
+    if (w.at) {
+      const dx = w.at.x - listener.at.x;
+      const far = Math.hypot(dx, w.at.y - listener.at.y, listener.width * 0.3);
+      gain *= 1 / (1 + (far / 60) ** 1.4);
+      l.pan.pan.setTargetAtTime(clamp(dx / Math.max(60, listener.width * 0.62), -0.85, 0.85), ctx.currentTime, 0.15);
+      l.low.frequency.setTargetAtTime(clamp(16000 * Math.exp(-far / 260), 500, 18000), ctx.currentTime, 0.2);
+    }
+    l.gain.gain.setTargetAtTime(gain, ctx.currentTime, key === 'birds' ? 0.9 : 0.35);
+    l.source.playbackRate.setTargetAtTime(w.rate ?? 1, ctx.currentTime, 0.4);
+  }
+  private endLoop(key: string): void {
+    const l = this.loops.get(key);
+    if (!l) return;
+    this.loops.delete(key);
+    const t = this.ctx!.currentTime;
+    l.gain.gain.setTargetAtTime(0, t, 0.3);
+    l.source.stop(t + 1.8);
+    l.source.onended = () => l.pan.disconnect();
+  }
+  /** Leaves the battlefield: everything that lasts fades out. */
+  leave(): void {
+    for (const key of [...this.loops.keys()]) this.endLoop(key);
+    if (this.ctx) this.out.battle.gain.setTargetAtTime(this.volume.battle, this.ctx.currentTime, 0.1);
+    this.paused = false;
+    this.lastNoise = -1e9;
+  }
+
+  ui(sound: 'click' | 'confirm' | 'refuse' | 'page' | 'stamp'): void {
+    this.emit(`ui-${sound}`, { keep: true });
+  }
+  /** For the sound list page. */
+  test(name: string): void {
+    void this.start().then(() => this.emit(name, { keep: true, gain: 1 }));
+  }
+  setVolume(channel: 'master' | Channel, value: number): void {
+    this.volume[channel] = value;
+    if (!this.ctx) return;
+    (channel === 'master' ? this.master : this.out[channel]).gain.setTargetAtTime(value, this.ctx.currentTime, 0.05);
+  }
+}
+
+/** Which shout fits a line of text from the battle. */
+function lineFor(text: string): string {
+  const t = text.toLowerCase();
+  const pairs: [RegExp, string][] = [
+    [/tank|armou?r|panzer/, 'tank'], [/machine gun|\bmg\b/, 'mg'], [/ammo|ammunition/, 'ammo'], [/grenade/, 'grenade'], [/smoke|exposed|can't|cannot|no way|refus|too /, 'no'], [/pinned|heads down/, 'pinned'],
+    [/fall(ing)? back|pull(ing)? (back|out)|withdraw/, 'back'], [/surrender|give up/, 'surrender'], [/assault|go in|charge/, 'assault'], [/cover(ing)?/, 'cover'], [/hit|down|wounded|medic/, 'hit'], [/see|contact|enemy|movement/, 'contact'],
+  ];
+  return pairs.find(([re]) => re.test(t))?.[1] ?? 'yes';
+}
+
+export const audio: Sound = new Sound();

@@ -56,10 +56,15 @@ export class BattleRun {
     for (const o of this.log) this.battle.order(o.side, o.order);
     this.recorder = new Recorder(this.battle);
   }
-  place(team: string, at: Placement): void {
+  /** Puts a team somewhere before the battle. Returns the reason when the rules refuse. */
+  place(team: string, at: Placement): string | null {
+    const reply = this.order({ type: 'place', team, at: at.at, facing: at.facing });
+    if (reply.ok) return null;
+    if (reply.reason !== 'Not possible yet') return reply.reason;
     const force = this.plan.setup.forces[this.player];
     force.placement = { ...force.placement, [team]: at };
     this.rebuild();
+    return null;
   }
   view(): SideView {
     if (!this.cached || this.cached.tick !== this.battle.tick) this.cached = { tick: this.battle.tick, side: this.player, view: this.battle.view(this.player) };
