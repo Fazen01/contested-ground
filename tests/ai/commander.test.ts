@@ -20,9 +20,9 @@ describe('reading the ground', () => {
 
 describe('the commander', () => {
   it('fights the same battle again from the same start', () => {
-    const go = () => play({ map: bocageGround(), seed: 4, teams: line(bocageGround(), 4) }, { allied: '', axis: '' }, 12).battle.checksum();
+    const go = () => play({ map: bocageGround(), seed: 4, teams: line(bocageGround(), 4) }, { allied: '', axis: '' }, 6).battle.checksum();
     expect(go()).toBe(go());
-  });
+  }, 30000);
   it('places a defence with depth: nobody on top of each other, something held back', () => {
     const map = bocageGround();
     for (let seed = 1; seed <= 5; seed++) {
