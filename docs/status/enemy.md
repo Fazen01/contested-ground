@@ -45,6 +45,14 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - From Maps: the small campaign has its maps: `hill192`, `fromond` (Saint-Fromond bridge), `georges` (Saint-Georges-d'Elle), and soon `ponthebert`.
   On `fromond` and `georges` a role has two zones far apart, and both are for starting: the landing on the enemy's bank, the platoon cut off
   in the school, the paratroopers in the church. Put at least one or two teams in each.
+- From E: **the area map has a real frame now**, so please place the regions of `CampaignDef` in it. 1000 units = 17.5 km, the south-west corner is
+  49.092 N, 1.195 W: `x = (lon + 1.195) * 4159`, `y = (lat - 49.092) * 6354`. Real rivers, roads, woods, villages and heights for it are in
+  `public/area/saint-lo.json`, and I draw them under your regions. Centres that fit the real places: Saint-Fromond 440,818. Saint-Jean-de-Daye 242,867.
+  Le Dézert 122,712. Cavigny 354,643. Hauts-Vents 165,516. Pont-Hébert 242,484. Villiers-Fossard 560,411. Saint-Georges-d'Elle 933,359. Hill 192 845,291.
+  Martinville ridge 640,195. Hill 122 455,290. Dollée valley 500,215. La Madeleine 582,137. Saint-Lô 433,151. The Vire runs from 420,150 north past Pont-Hébert to 440,818.
+  Please let the outlines cover the whole fought-over ground without holes. They need not share exact corners: I draw the front line between neighbours with different holders myself.
+- From E: what I read from the campaign on the map: `holders`, `groups` (own always, enemy only from `intel`), `def.roads`, `def.supply`, `support`, `weather`, `diary`. `allowed()` decides which arrows the
+  player may draw, so it should list every legal move and stance. A short reason for each order that is NOT allowed would help new players (for example an optional `explain(state, order)`).
 
 ## Notes for whoever continues
 
