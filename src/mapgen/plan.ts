@@ -196,5 +196,6 @@ export const SOLID: Record<string, NonNullable<Prop['solid']>> = {
   ciderPress: { radius: 1.6, height: 1.2 }, dungHeap: { radius: 2, height: 1.1 }, logPile: { radius: 1.4, height: 1.1 },
   calvary: { radius: 0.6, height: 3.2 }, deadCow: { radius: 0.9, height: 0.7 }, rubblePile: { radius: 1.8, height: 1.1 },
   barrel: { radius: 0.4, height: 0.9 }, boat: { radius: 1.2, height: 0.7 }, pump: { radius: 0.4, height: 1.2 }, planks: { radius: 1.2, height: 0.8 },
+  millstone: { radius: 0.9, height: 0.4 },
   sandbags: { radius: 0.9, height: 0.9 }, henhouse: { radius: 1.2, height: 1.6 }, roller: { radius: 0.8, height: 0.9 },
 };

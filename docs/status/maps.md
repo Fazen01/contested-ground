@@ -13,11 +13,12 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Saint-Georges-d'Elle** (`georges`): full version
 - **Pont-Hébert** (`ponthebert`): full version. With it the small campaign has its four maps
 - **Le Dézert** (`dezert`): full version. The Germans attack here (`attacker: 'axis'`), with tanks
+- **Les Hauts-Vents** (`hautsvents`): full version. Easy to take, hard to hold
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine). Then `daye`, `cavigny`, `hautsvents`,
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents). Then `daye`, `cavigny`,
 `villiers`, `martinville`, `hill122`, `dollee`, `stlo`.
 
 ## Weak right now
