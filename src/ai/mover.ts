@@ -146,14 +146,16 @@ export class Mover {
     if (this.risk <= limit) return this.go(m, us, c, false);
     // Too dangerous at a walk. Running behind smoke or covering fire may do.
     const dash = legRisk(m, this.leg, 2.4);
-    const helped = this.waited(m) > 12 || this.leg.length * CELL < 25;
+    const helped = this.waited(m) > 12 || this.leg.length * CELL < 25 || dash < limit * 0.6;
     if (dash <= limit * (this.forced ? 2.2 : 1) && helped) return this.go(m, us, c, true);
     this.want = dash > limit * 1.6 ? 'smoke' : 'fire';
     if (this.waited(m) > m.style.patience * 2) this.enter(m, 'closed');
   }
 
   private go(m: Mind, us: Unit[], c: Course, run: boolean): void {
-    const order = [...us].sort((a, b) => b.strength - b.pinned - (a.strength - a.pinned) || a.id.localeCompare(b.id));
+    // The platoon leader follows, he does not go first.
+    const fit = (u: Unit) => u.strength - u.pinned - (u.kind === 'platoonHq' ? 1 : 0);
+    const order = [...us].sort((a, b) => fit(b) - fit(a) || a.id.localeCompare(b.id));
     const calm = this.risk < 1.5 && !run;
     this.lead = (calm || us.length === 1 ? order : order.slice(0, Math.ceil(us.length / 2))).map((u) => u.id);
     this.menAtStart = us.reduce((a, u) => a + u.men, 0);
@@ -168,8 +170,9 @@ export class Mover {
     if (this.next >= c.way.length - 3 && close) return 'assault';
     if (run) return 'fast';
     if (this.sneaking) return m.beliefs.guess[c.way[this.next]!]! > 0.15 ? 'sneak' : 'move';
-    const seen = Math.max(0, ...this.leg.map((i) => m.beliefs.known[i]!));
-    return seen > 0.12 ? 'advance' : 'move';
+    // Past a gate or over a road at a run. Over a wide field in turns, one half firing.
+    const seen = this.leg.filter((i) => m.beliefs.known[i]! > 0.12 && m.t.cover[i]! < 0.5).length * CELL;
+    return seen === 0 ? 'move' : seen <= 32 ? 'fast' : 'advance';
   }
 
   private bound(m: Mind, us: Unit[], dt: number): void {
@@ -239,7 +242,7 @@ export class Mover {
       const taken = mine.filter((s) => dist(m.t.centre(s), p) < 42).map((s) => m.t.centre(s));
       const found = pickSpots(m.t, p, 38, missing.length, (i, d) => {
         const front = base - c.field.cost[i]!;
-        return m.t.cover[i]! + 0.35 * m.t.hide[i]! - m.beliefs.danger(i) - m.beliefs.killingAt(m.t.centre(i)) * 0.5 - d * 0.012
+        return this.refuge(m, i) - m.beliefs.killingAt(i) * 0.5 - d * 0.012
           - (front > 6 ? (front - 6) * 0.03 : 0) - (front < -25 ? 0.4 : 0);
       }, 13, taken);
       const left = [...missing];
@@ -271,10 +274,15 @@ export class Mover {
     }
     return last - best < 6 ? last : best;
   }
+  /** Good cover, or simply out of everybody's sight. */
+  private refuge(m: Mind, i: number): number {
+    const seen = m.beliefs.known[i]! + m.beliefs.guess[i]! * 0.6;
+    return Math.max(m.t.cover[i]! + 0.35 * m.t.hide[i]!, seen < 0.04 ? 0.7 : 0) - clamp(m.beliefs.danger(i) + 0.5 * m.beliefs.known[i]!, 0, 1.2);
+  }
   private shelter(m: Mind, cell: number): number {
     const best = [0, 0, 0];
     m.t.around(m.t.centre(cell), 14, (i) => {
-      const v = (m.t.cover[i]! + 0.35 * m.t.hide[i]!) * (1 - clamp(m.beliefs.danger(i), 0, 0.9));
+      const v = this.refuge(m, i);
       if (v > best[0]!) {
         best[2] = best[1]!;
         best[1] = best[0]!;
@@ -284,6 +292,7 @@ export class Mover {
         best[1] = v;
       } else if (v > best[2]!) best[2] = v;
     });
-    return (best[0]! + best[1]! + best[2]!) / 3;
+    // The stop itself must not lie in a line of fire, however good the hedge beside it is.
+    return (best[0]! + best[1]! + best[2]!) / 3 - Math.min(0.5, m.beliefs.danger(cell) * 0.5);
   }
 }

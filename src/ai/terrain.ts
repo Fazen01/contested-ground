@@ -35,6 +35,9 @@ const LINE: Record<LineFeature['kind'], { cross: number; vehicle: boolean; cover
   railway: { cross: 2, vehicle: true, cover: 0.3, hide: 0.1, blocks: false },
 };
 
+/** Sight maps of undamaged ground, shared by everyone who looks at the same map. */
+const pristine = new WeakMap<BattleMap, Map<number, Uint8Array>>();
+
 export class Terrain {
   readonly map: BattleMap;
   readonly cols: number;
@@ -120,7 +123,7 @@ export class Terrain {
     const key = from * 64 + Math.min(63, Math.round(height * 4));
     let known = this.views.get(key);
     if (!known) {
-      if (this.views.size > 700) this.views.clear();
+      if (this.views.size > 1500) this.views.clear();
       known = this.cast(from, height);
       this.views.set(key, known);
     }
@@ -219,7 +222,12 @@ export class Terrain {
 
   private read(scars?: MapScars): void {
     const { map } = this;
-    this.views.clear();
+    const damaged = scars !== undefined && (scars.gaps.length > 0 || scars.buildings.length > 0 || scars.trenches.length > 0 || scars.wrecks.length > 0);
+    if (damaged) this.views = new Map();
+    else {
+      this.views = pristine.get(map) ?? new Map<number, Uint8Array>();
+      pristine.set(map, this.views);
+    }
     this.dimmed.clear();
     for (let i = 0; i < this.size; i++) {
       const p = this.centre(i);

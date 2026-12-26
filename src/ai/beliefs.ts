@@ -4,6 +4,7 @@ import type { Unit } from './forces.ts';
 import { canFight, firepower, kindOf } from './forces.ts';
 import type { Appraisal } from './sites.ts';
 import { centre, zoneCells } from './sites.ts';
+import { CELL } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
 
 /** An enemy team that someone has noticed, kept in mind after it is out of sight. */
@@ -42,6 +43,8 @@ export class Beliefs {
   readonly rows: number;
   /** The most likely hiding place in every square. */
   readonly spot: Int32Array;
+  private readonly sx: Float32Array;
+  private readonly sy: Float32Array;
   killing: KillingGround[] = [];
   /** Danger from enemies that someone has noticed, per cell. 1 = in front of a machine gun. */
   readonly known: Float32Array;
@@ -84,6 +87,8 @@ export class Beliefs {
         this.spot[r * this.cols + c] = best;
       }
     }
+    this.sx = Float32Array.from(this.spot, (c) => t.centre(c).x);
+    this.sy = Float32Array.from(this.spot, (c) => t.centre(c).y);
     this.assume();
   }
 
@@ -242,8 +247,10 @@ export class Beliefs {
       for (let s = 0; s < this.unseen.length; s++) {
         if (this.unseen[s]! < 0.004) continue;
         const cell = this.spot[s]!;
-        const d = dist(this.t.centre(cell), u.at);
-        if (d > 350) continue;
+        const dx = this.sx[s]! - u.at.x;
+        const dy = this.sy[s]! - u.at.y;
+        if (dx * dx + dy * dy > 350 * 350) continue;
+        const d = Math.sqrt(dx * dx + dy * dy);
         const seen = d < 12 ? 1 : v[cell]! / 255;
         if (seen < 0.1) continue;
         const rate = d < 25 ? 0.2 : 0.035 * Math.exp(-d / 130) * (1 - 0.65 * this.t.hide[cell]!);
@@ -326,12 +333,16 @@ export class Beliefs {
       });
     }
     const v = this.t.viewFrom(cell);
-    const p = this.t.centre(cell);
-    for (let i = 0; i < v.length; i++) {
-      if (v[i]! < 20) continue;
-      const c = i % this.t.cols;
-      const d = Math.hypot((c + 0.5) * 4 - p.x, ((i - c) / this.t.cols + 0.5) * 4 - p.y);
-      out[i] = out[i]! + weight * firepower(kind, d) * (v[i]! / 255);
+    const { cols, rows } = this.t;
+    const c0 = cell % cols;
+    const r0 = (cell - c0) / cols;
+    const power = powerTable(kind);
+    for (let r = 0, i = 0; r < rows; r++) {
+      const dy = (r - r0) * (r - r0);
+      for (let c = 0; c < cols; c++, i++) {
+        const s = v[i]!;
+        if (s >= 20) out[i] = out[i]! + (weight * power[Math.sqrt(dy + (c - c0) * (c - c0)) | 0]! * s) / 255;
+      }
     }
   }
 
@@ -339,13 +350,21 @@ export class Beliefs {
   danger(i: number): number {
     return (this.known[i]! + this.guess[i]! * 0.6) * (1 - 0.75 * this.t.cover[i]!);
   }
-  killingAt(p: Vec2): number {
+  /**
+   * How badly own men fared here. Dead ground a few steps away is not part of it: only cells that somebody could
+   * still see count, so that a company is not afraid of the spot behind the hedge where a man was hit in the gate.
+   */
+  killingAt(i: number): number {
+    if (this.killing.length === 0) return 0;
+    const open = Math.min(1, (this.known[i]! + this.guess[i]!) * 3);
+    if (open < 0.05) return 0;
     let w = 0;
+    const p = this.t.centre(i);
     for (const k of this.killing) {
       const d = dist(k.at, p);
       if (d < k.radius) w = Math.max(w, k.weight * (1 - (0.5 * d) / k.radius));
     }
-    return w;
+    return w * open;
   }
 
   /** Enemy teams reckoned to be within the radius, seen and unseen. */
@@ -353,7 +372,7 @@ export class Beliefs {
     let sum = 0;
     for (const tr of this.tracks) if (!tr.beaten && dist(tr.at, at) < radius + tr.loose * 0.5) sum += tr.sure * (0.4 + 0.6 * tr.strength);
     for (let s = 0; s < this.unseen.length; s++) {
-      if (this.unseen[s]! > 0.01 && dist(this.t.centre(this.spot[s]!), at) < radius) sum += this.unseen[s]!;
+      if (this.unseen[s]! > 0.01 && Math.abs(this.sx[s]! - at.x) < radius && Math.hypot(this.sx[s]! - at.x, this.sy[s]! - at.y) < radius) sum += this.unseen[s]!;
     }
     return sum;
   }
@@ -362,6 +381,17 @@ export class Beliefs {
     const sure = this.tracks.filter((x) => x.sure > 0.3 && !x.beaten);
     return sure.length > 0 ? centre(sure.map((x) => x.at)) : null;
   }
+}
+
+/** Firepower by distance in cells, so that whole maps can be summed quickly. */
+const tables = new Map<string, Float32Array>();
+function powerTable(kind: Contact['guess']): Float32Array {
+  let t = tables.get(kind);
+  if (!t) {
+    t = Float32Array.from({ length: 400 }, (_, k) => firepower(kind, k * CELL));
+    tables.set(kind, t);
+  }
+  return t;
 }
 
 const guessOf = (k: ReturnType<typeof kindOf>): Contact['guess'] =>

@@ -6,6 +6,8 @@ import type { Terrain } from './terrain.ts';
 
 interface Job { key: string; kind: OrderKind; to: Vec2 | null; aim?: Vec2; tick: number; tries: number; then?: { facing: number; openFireAt?: number } }
 
+const URGENT: Partial<Record<OrderKind, number>> = { sneak: 0, move: 1, advance: 2, fast: 3, fallBack: 3, assault: 4 };
+
 /** Writes the orders. Never gives the same order twice, and notices when a team did not carry it out. */
 export class Desk {
   orders: Order[] = [];
@@ -56,7 +58,7 @@ export class Desk {
   }
 
   /** Move to a cell along the cheapest way. Returns false if there is none. */
-  go(u: Unit, cell: number, pace: OrderKind, price: (i: number) => number, facing?: number, openFireAt?: number): boolean {
+  go(u: Unit, cell: number, pace: OrderKind, price: (i: number) => number, facing?: number, openFireAt?: number, now = false): boolean {
     const to = this.t.centre(cell);
     const key = `go:${cell}`;
     const j = this.jobs.get(u.id);
@@ -64,8 +66,8 @@ export class Desk {
       if (dist(u.at, to) < 7) return true;
       const age = this.tick - j.tick;
       if (u.moving || age < 60) {
-        // Same goal, other pace: only worth a new order when it matters.
-        if (j.kind === pace || age < 80) return true;
+        // Same goal, other pace: only a more urgent one is worth a new order.
+        if (URGENT[pace]! <= URGENT[j.kind]! || (age < 80 && !now)) return true;
       } else if (age < 60 * (1 + j.tries)) return true;
     }
     const cells = route(this.t, this.t.index(u.at), cell, price);
@@ -79,6 +81,13 @@ export class Desk {
     const before = path.length > 1 ? path[path.length - 2]! : u.at;
     this.jobs.get(u.id)!.then = { facing: facing ?? headingTo(before, last), ...(openFireAt === undefined ? {} : { openFireAt }) };
     return true;
+  }
+
+  /** Caught in the open on the march: get through it at a run, by the best way as things look now. */
+  hurry(u: Unit, price: (i: number) => number): void {
+    const j = this.jobs.get(u.id);
+    if (!j?.to || (j.kind !== 'move' && j.kind !== 'advance')) return;
+    this.go(u, this.t.index(j.to), 'fast', price, j.then?.facing, j.then?.openFireAt, true);
   }
 
   /** Fire on a spot, seen or only suspected. */

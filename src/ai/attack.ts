@@ -3,75 +3,14 @@ import { dist, headingTo } from '../shared/index.ts';
 import type { Unit } from './forces.ts';
 import { WORTH, isInfantry, isRear } from './forces.ts';
 import type { Mind } from './mind.ts';
-import { carefully, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
+import { carefully, pickSpots, seconds, threatsTo } from './mind.ts';
 import type { Course } from './mover.ts';
 import { Mover } from './mover.ts';
-import { spread, trace } from './paths.ts';
+import { trace } from './paths.ts';
+import { Planner, secondCourse } from './planner.ts';
 import { open } from './sites.ts';
 import { Support } from './support.ts';
 import type { Interest } from './support.ts';
-import { CELL } from './terrain.ts';
-
-/** Works out several ways to the goal, one per call, so that the game never stutters while the commander thinks. */
-class Planner {
-  readonly goal: Place;
-  readonly why: string;
-  private readonly from: Vec2;
-  private readonly count: number;
-  private readonly used: Float32Array;
-  private readonly found: Course[] = [];
-
-  constructor(m: Mind, goal: Place, from: Vec2, why: string, count = 6) {
-    this.goal = goal;
-    this.from = from;
-    this.why = why;
-    this.count = count;
-    this.used = new Float32Array(m.t.size);
-  }
-  /** Returns the courses when all are done. */
-  step(m: Mind): Course[] | null {
-    const { t, beliefs: b } = m;
-    const n = this.found.length;
-    const price = carefully(m, 0.6 + 0.3 * (n % 3));
-    const field = spread(t, [open(t, this.goal.at)], (i) => price(i) * (1 + this.used[i]!));
-    const back = trace(field, open(t, this.from));
-    if (!back) return this.found.length > 0 ? this.rank(m) : [];
-    const way = back.reverse();
-    way.forEach((c, k) => {
-      if (k % 3 !== 0 || k * CELL < 35 || (way.length - k) * CELL < 45) return;
-      t.around(t.centre(c), 52, (i, d) => {
-        this.used[i] = Math.max(this.used[i]!, 1.8 * (1 - d / 70));
-      });
-    });
-    let time = 0;
-    for (const c of way) time += CELL * Math.min(8, t.walk[c]!);
-    const risk = legRisk(m, way, 1.4);
-    let enemies = 0;
-    const seen = new Set<number>();
-    for (let k = 0; k < way.length - 8; k += 4) {
-      t.around(t.centre(way[k]!), 40, (i) => {
-        const s = b.square(t.centre(i));
-        if (!seen.has(s)) {
-          seen.add(s);
-          enemies += b.unseen[s]!;
-        }
-      });
-    }
-    for (const tr of b.tracks) if (!tr.beaten && way.some((c) => dist(t.centre(c), tr.at) < 45)) enemies += tr.sure;
-    this.found.push({ id: n, way, field, risk, time, enemies, score: 0, words: '' });
-    return this.found.length >= this.count ? this.rank(m) : null;
-  }
-  private rank(m: Mind): Course[] {
-    for (const c of this.found) {
-      c.score = -c.risk / (9 * m.style.risk) - c.time / 420 - c.enemies * 0.35 + m.rng.range(-1, 1) * m.style.whim * 1.2;
-      const mid = m.t.centre(c.way[c.way.length >> 1]!);
-      const line = headingTo(this.from, this.goal.at);
-      const off = (mid.x - this.from.x) * Math.cos(line) - (mid.y - this.from.y) * Math.sin(line);
-      c.words = `${off < -35 ? 'left' : off > 35 ? 'right' : 'centre'}, danger ${c.risk.toFixed(0)}, ${Math.round(c.time / 60)} min`;
-    }
-    return this.found.sort((a, b) => b.score - a.score);
-  }
-}
 
 /** Attack: look first, pin in front, go around with the main body, keep a reserve, stop what fails. */
 export class Attack {
@@ -98,31 +37,16 @@ export class Attack {
     this.goal = m.ground.places[0]!;
   }
 
-  private group(m: Mind): void {
+  /** Who does what, by where they stand: nobody marches across the front to take his place. */
+  private group(m: Mind, best: Course, second: Course): void {
     const all = [...m.units.values()].filter((u) => u.men > 0 && !u.broken);
-    const foot = all.filter((u) => isInfantry(u.kind) || u.kind === 'platoonHq');
-    const rifles = foot.filter((u) => u.kind !== 'scout' && u.kind !== 'platoonHq');
-    const heads = foot.filter((u) => u.kind === 'platoonHq');
-    let scouts = foot.filter((u) => u.kind === 'scout');
-    if (scouts.length === 0 && rifles.length >= 4) scouts = [rifles.shift()!];
-    // Teams that stand next to each other fight together.
-    const mid = this.goal.at;
-    const line = headingTo(all[0]?.at ?? mid, mid);
-    const side = (u: Unit) => u.at.x * Math.cos(line) - u.at.y * Math.sin(line);
-    rifles.sort((a, b) => side(a) - side(b) || a.id.localeCompare(b.id));
-    const n = rifles.length;
-    const back = n >= 4 ? Math.max(1, Math.round(n * m.style.reserve)) : 0;
-    const hold = n - back >= 4 ? Math.max(1, Math.round(n * 0.25)) : 0;
-    if (m.rng.chance(0.5)) rifles.reverse();
-    this.pin.teams = rifles.slice(0, hold).map((u) => u.id);
-    this.reserve.teams = rifles.slice(hold, hold + back).map((u) => u.id);
-    this.main.teams = rifles.slice(hold + back).map((u) => u.id);
-    if (heads[0]) this.main.teams.push(heads[0].id);
-    if (heads[1]) (back > 0 ? this.reserve : this.main).teams.push(heads[1].id);
-    for (const h of heads.slice(2)) this.pin.teams.push(h.id);
-    this.scouts.teams = scouts.map((u) => u.id);
+    const roles = shareOut(all.map((u) => ({ id: u.id, kind: u.kind, at: u.at })), m, best, second);
+    this.main.teams = roles.main;
+    this.pin.teams = roles.pin;
+    this.reserve.teams = roles.reserve;
+    this.scouts.teams = roles.scouts;
     this.scouts.sneaking = true;
-    this.base = all.filter((u) => !foot.includes(u) && !isRear(u.kind)).map((u) => u.id);
+    this.base = roles.base;
     this.grouped = true;
   }
 
@@ -132,9 +56,8 @@ export class Attack {
   }
 
   think(m: Mind): void {
-    if (!this.grouped) this.group(m);
     // Reinforcements join the reserve.
-    for (const u of m.units.values()) {
+    for (const u of this.grouped ? m.units.values() : []) {
       const all = [this.main, this.pin, this.reserve, this.scouts].flatMap((g) => g.teams).concat(this.base);
       if (all.includes(u.id) || u.men === 0 || isRear(u.kind)) continue;
       if (isInfantry(u.kind) || u.kind === 'platoonHq') this.reserve.teams.push(u.id);
@@ -157,18 +80,19 @@ export class Attack {
   }
 
   private replan(m: Mind, why: string): void {
-    const at = this.main.where(m) ?? this.reserve.where(m) ?? m.units.values().next().value!.at;
-    this.planner = new Planner(m, this.goal, at, why);
+    const here = this.main.where(m) ?? this.reserve.where(m);
+    const all = [...m.units.values()].filter((u) => u.men > 0 && !u.broken);
+    const foot = all.filter((u) => isInfantry(u.kind));
+    this.planner = new Planner(m, this.goal, here ? [here] : (foot.length > 0 ? foot : all).map((u) => u.at), why);
     m.notes.push(why);
   }
 
   private decide(m: Mind, courses: Course[]): void {
     const best = courses[0];
     if (!best) return;
+    const second = secondCourse(m, courses);
+    if (!this.grouped) this.group(m, best, second);
     this.main.follow(m, best);
-    // The pinning group shows itself on another way, best where the enemy expects the attack.
-    const mid = (c: Course) => m.t.centre(c.way[c.way.length >> 1]!);
-    const second = courses.slice(1).filter((c) => dist(mid(c), mid(best)) > 45).sort((a, b) => a.time - b.time)[0] ?? courses[1] ?? best;
     if (this.pin.teams.length > 0) {
       this.followOwn(m, this.pin, second);
       // After a failure they stay in contact where they are instead of marching around.
@@ -231,7 +155,10 @@ export class Attack {
       reserve.think(m);
     }
     const alive = main.units(m).length;
-    if (alive > 0) main.think(m);
+    // The main body does not overtake its scouts, but it does not wait for ever either.
+    const led = scouts.units(m).length > 0 && scouts.course && (scouts.phase === 'lead' || scouts.phase === 'trail' || scouts.phase === 'look' || scouts.phase === 'gather');
+    const wait = led && main.phase === 'look' && scouts.at < main.at + 10 && main.at < scouts.haltAt - 10 && main.waited(m) < 45;
+    if (alive > 0 && !wait) main.think(m);
     if (main.phase === 'arrived') return this.to(m, 'hold');
     if (alive === 0 || main.phase === 'closed' || (main.phase === 'stuck' && main.waited(m) > 30)) return this.failed(m);
     // Something new in the way, found before the run: is there a better way now?
@@ -321,7 +248,7 @@ export class Attack {
       const u = m.units.get(id);
       if (!u || u.men === 0 || u.broken) continue;
       // Guns and tanks stay level with the infantry or behind it.
-      if (!u.moving && !(m.desk.firing(u) && crossing)) this.support.place(m, u, interests, (i) => course.field.cost[i]! > front - (u.kind === 'vehicle' ? 5 : 20));
+      if (!u.moving && !(m.desk.firing(u) && crossing)) this.support.place(m, u, interests, (i) => course.field.cost[i]! > front - (u.kind === 'vehicle' ? 5 : 20), this.stage === 'scout' ? null : main.where(m));
     }
     const targets = threats.map((x) => ({ at: x.at, cell: x.cell, w: x.weight + (x.track ? 0.3 : 0), sure: !!x.track }));
     for (const tr of m.beliefs.tracks) {
@@ -342,4 +269,32 @@ export class Attack {
     for (const u of m.units.values()) s += u.broken ? 0 : WORTH[u.kind] * u.strength;
     return s;
   }
+}
+
+export interface Roles { main: string[]; pin: string[]; reserve: string[]; scouts: string[]; base: string[]; rear: string[] }
+/** Divides a company for an attack. Used for the placement before the battle and again when it starts. */
+export function shareOut(teams: { id: string; kind: Unit['kind']; at?: Vec2 }[], m: Mind, best: Course, second: Course): Roles {
+  const rifles = teams.filter((u) => u.kind === 'rifle' || u.kind === 'engineer');
+  const heads = teams.filter((u) => u.kind === 'platoonHq');
+  const scouts = teams.filter((u) => u.kind === 'scout');
+  const off = (u: { at?: Vec2 }, c: Course): number => {
+    const at = u.at;
+    return at ? Math.min(...c.way.slice(0, 24).map((x, k) => dist(m.t.centre(x), at) + k * 2)) : 0;
+  };
+  rifles.sort((a, b) => off(a, best) - off(b, best) || a.id.localeCompare(b.id));
+  if (scouts.length === 0 && rifles.length >= 4) scouts.push(rifles.shift()!);
+  const n = rifles.length;
+  const back = n >= 4 ? Math.max(1, Math.round(n * m.style.reserve)) : 0;
+  const hold = n - back >= 4 ? Math.max(1, Math.round(n * 0.25)) : 0;
+  const pin = [...rifles].sort((a, b) => off(a, second) - off(a, best) - (off(b, second) - off(b, best)) || b.id.localeCompare(a.id)).slice(0, hold);
+  const rest = rifles.filter((u) => !pin.includes(u));
+  const reserve = back > 0 ? rest.splice(rest.length - back) : [];
+  const ids = (l: { id: string }[]) => l.map((u) => u.id);
+  const foot = [...rifles, ...heads, ...scouts];
+  const rear = teams.filter((u) => isRear(u.kind));
+  return {
+    main: [...ids(rest), ...ids(heads.slice(0, 1))], pin: [...ids(pin), ...ids(heads.slice(2))],
+    reserve: [...ids(reserve), ...ids(heads.slice(1, 2))], scouts: ids(scouts), rear: ids(rear),
+    base: ids(teams.filter((u) => !foot.includes(u) && !rear.includes(u))),
+  };
 }

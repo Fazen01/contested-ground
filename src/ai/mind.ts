@@ -35,7 +35,7 @@ export function carefully(m: Mind, fear = 1): (i: number) => number {
     const w = t.walk[i]!;
     if (!Number.isFinite(w)) return w;
     let p = w * (1.25 - 0.25 * t.hide[i]! + 6 * fear * b.danger(i));
-    if (bad.length > 0) p *= 1 + 5 * b.killingAt(t.centre(i));
+    if (bad.length > 0) p *= 1 + 5 * b.killingAt(i);
     return p;
   };
 }
@@ -45,7 +45,7 @@ export function driving(m: Mind): (i: number) => number {
   return (i) => {
     const w = t.drive[i]!;
     if (!Number.isFinite(w)) return w;
-    return w * (1 + 2 * b.known[i]!) * (1 + 3 * b.killingAt(t.centre(i)));
+    return w * (1 + 2 * b.known[i]!) * (1 + 3 * b.killingAt(i));
   };
 }
 
@@ -94,13 +94,19 @@ export function threatsTo(m: Mind, cells: number[]): Threat[] {
   return out.sort((x, y) => y.weight - x.weight);
 }
 
-/** Expected trouble on a stretch: seconds in front of a machine gun. */
+/**
+ * Expected trouble on a stretch: seconds in front of a machine gun. The first moments in view count little,
+ * because the gunner must notice, turn and aim. A dash past a gate is not the same as a walk over a field.
+ */
 export function legRisk(m: Mind, cells: number[], haste = 1): number {
   const { t, beliefs: b } = m;
   let sum = 0;
+  let shown = 0;
   for (const c of cells) {
     const time = (CELL * Math.min(t.walk[c]!, 6)) / haste;
-    sum += b.danger(c) * time + b.killingAt(t.centre(c)) * 1.5;
+    const d = b.danger(c);
+    shown = d > 0.07 ? shown + time : Math.max(0, shown - time * 2);
+    sum += d * time * Math.min(1, shown / 7) + b.killingAt(c);
   }
   return sum;
 }

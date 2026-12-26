@@ -21,10 +21,9 @@ export class Support {
    * Finds a firing position for a machine gun or a tank: it sees what matters, has cover, and can be reached unseen.
    * They only move when it is clearly better, because a gun on the move does not shoot.
    */
-  place(m: Mind, u: Unit, interests: Interest[], limit: (cell: number) => boolean, radius = 150): void {
+  place(m: Mind, u: Unit, interests: Interest[], limit: (cell: number) => boolean, follow: Vec2 | null, radius = 150): void {
     const { t, beliefs: b, desk } = m;
-    if (interests.length === 0) return;
-    if (seconds(m) - (this.moved.get(u.id) ?? -1e9) < 45) return;
+    if (seconds(m) - (this.moved.get(u.id) ?? -1e9) < 60) return;
     const tank = u.kind === 'vehicle';
     const views = interests.slice(0, 8).map((x) => ({ ...x, v: t.viewFrom(x.cell) }));
     const worth = (i: number): number => {
@@ -35,7 +34,7 @@ export class Support {
         if (d < 35) s -= x.w * 0.6;
         s += x.w * (x.v[i]! / 255) * firepower(tank ? 'tank' : 'machineGun', d) * (d < 60 ? 0.5 : 1);
       }
-      return Math.min(s, 2.5) + (tank ? 0 : t.cover[i]! * 0.9 + t.hide[i]! * 0.3) - b.killingAt(p) * 0.6 - Math.min(1, b.known[i]!) * 0.25;
+      return Math.min(s, 2.5) + (tank ? 0 : t.cover[i]! * 0.9 + t.hide[i]! * 0.3) - b.killingAt(i) * 0.6 - Math.min(1, b.known[i]!) * 0.25;
     };
     const now = worth(t.index(u.at));
     const price = tank ? driving(m) : carefully(m, 0.7);
@@ -47,8 +46,16 @@ export class Support {
       return worth(i) - c * 0.0035;
     }, 13, taken)[0];
     this.moved.set(u.id, seconds(m));
-    if (best === undefined || worth(best) - reach.cost[best]! * 0.0035 < now + 0.35) return;
+    if (best === undefined || worth(best) - reach.cost[best]! * 0.0035 < now + 0.35) {
+      // Nothing to shoot at from anywhere near: come along behind the main body instead of being left behind.
+      if (now > 1.6 || !follow || dist(follow, u.at) < 60) return;
+      const cell = pickSpots(t, follow, 45, 1, (i) => (tank ? (t.drive[i]! < 2 ? t.hide[i]! : -Infinity) : t.cover[i]! + t.hide[i]! * 0.3)
+        - b.known[i]! - (limit(i) ? 0 : 0.6) - t.gap(i, t.index(u.at)) * 0.002, 13, taken)[0];
+      if (cell !== undefined) desk.go(u, cell, 'move', tank ? driving(m) : carefully(m), headingTo(t.centre(cell), interests[0]?.at ?? m.ground.places[0]!.at));
+      return;
+    }
     const aim = views.reduce((a, x) => (x.w * x.v[best]! > a.w * a.v[best]! ? x : a));
+    this.moved.set(u.id, seconds(m) + 60);
     desk.go(u, best, 'move', price, headingTo(t.centre(best), aim.at));
   }
 

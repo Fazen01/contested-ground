@@ -94,11 +94,13 @@ export class Drill implements Battle {
       return;
     }
     if (p.kind === 'mortar' || p.kind === 'machineGun') p.setup = 8;
-    if (p.pinned > 0.65 && p.order !== 'fallBack') return;
     const i = this.t.index(p.at);
+    const down = p.pinned > 0.65 && p.order !== 'fallBack';
+    // Men in the open do not stay there: they crawl on. Men in cover stay down.
+    if (down && this.t.cover[i]! > 0.3) return;
     const price = (p.kind === 'vehicle' ? this.t.drive[i]! : this.t.walk[i]!);
     const slow = Number.isFinite(price) ? clamp(price * (p.kind === 'vehicle' ? 3 : 1.3), 0.5, 6) : 5;
-    let left = ((SPEED[p.order as TeamOrder['order']] ?? 1.2) * (p.kind === 'vehicle' ? 2 : 1) * (p.kind === 'machineGun' || p.kind === 'mortar' ? 0.8 : 1) * dt) / slow;
+    let left = ((SPEED[p.order as TeamOrder['order']] ?? 1.2) * (p.kind === 'vehicle' ? 2 : 1) * (p.kind === 'machineGun' || p.kind === 'mortar' ? 0.8 : 1) * (down ? 0.35 : 1) * dt) / slow;
     p.moved = this.tick;
     while (left > 0 && p.path.length > 0) {
       const g = p.path[0]!;
@@ -136,7 +138,7 @@ export class Drill implements Battle {
           continue;
         }
         const moving = this.tick - e.moved < 10;
-        const plain = (1 - this.t.hide[i]! * (firing || moving ? 0.45 : 0.93)) * (e.order === 'sneak' ? 0.3 : 1);
+        const plain = (1 - this.t.hide[i]! * (firing ? 0.45 : moving ? 0.8 : 0.93)) * (e.order === 'sneak' ? 0.3 : 1);
         gain = Math.max(gain, v * plain * Math.exp(-d / 160) * (firing ? 1.6 : moving ? 0.9 : 0.25) * (1 - p.pinned * 0.7));
       }
       const eye = known.get(e.id) ?? { level: 0, at: { ...e.at }, loose: 60, seen: -1 };
@@ -313,7 +315,7 @@ export class Drill implements Battle {
     return {
       side, tick: this.tick, hour: this.setup.hour ?? 9, weather: 'clear', map: this.setup.map, own: mine.map((p) => this.teamView(p)), contacts,
       places: this.setup.map.places.map((p) => ({ id: p.id, holder: 'none' })), support: [],
-      ownMorale: mine.reduce((a, p) => a + p.nerve, 0) / Math.max(1, mine.length), enemyMood: 'unknown', truceOffered: false, scars: NOTHING,
+      ownMorale: mine.reduce((a, p) => a + (p.men > 0 ? Math.max(0, p.nerve) : 0), 0) / Math.max(1, mine.length), enemyMood: 'unknown', truceOffered: false, scars: NOTHING,
       smoke: this.smoke.map((s) => ({ at: s.at, radius: s.radius, density: s.density })),
     };
   }

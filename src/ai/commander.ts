@@ -1,5 +1,6 @@
-import type { BattleSetup, Commander, Order, Placement, Rng, Side, SideView, TeamRecord, TeamTemplate } from '../shared/index.ts';
-import { Attack } from './attack.ts';
+import type { BattleSetup, Commander, Order, Placement, Rng, Side, SideView, TeamRecord, TeamTemplate, Vec2 } from '../shared/index.ts';
+import { clamp } from '../shared/index.ts';
+import { Attack, shareOut } from './attack.ts';
 import { Beliefs } from './beliefs.ts';
 import { Defence } from './defend.ts';
 import { Desk } from './desk.ts';
@@ -7,7 +8,9 @@ import type { Unit } from './forces.ts';
 import { canFight, readUnit } from './forces.ts';
 import { layOut } from './layout.ts';
 import type { Mind } from './mind.ts';
-import { minutes } from './mind.ts';
+import { carefully, minutes, pickSpots } from './mind.ts';
+import type { Course } from './mover.ts';
+import { Planner, secondCourse } from './planner.ts';
 import { appraise, zoneCells } from './sites.ts';
 import type { Style } from './styles.ts';
 import { habits, nationOf, pickStyle } from './styles.ts';
@@ -71,8 +74,23 @@ export class Officer implements Commander {
       }
       this.defence.think(m);
     }
+    this.caught(m);
     this.keep(m);
     return m.desk.orders;
+  }
+
+  /** Teams on the march that walk into somebody's line of fire. */
+  private caught(m: Mind): void {
+    const { t, beliefs: b, desk } = m;
+    for (const u of m.units.values()) {
+      const j = desk.job(u.id);
+      if (!u.moving || u.kind === 'vehicle' || u.broken || !j?.to || (j.kind !== 'move' && j.kind !== 'advance')) continue;
+      const here = t.index(u.at);
+      const next = u.view.path[0];
+      const ahead = next ? t.index({ x: u.at.x + clamp(next.x - u.at.x, -9, 9), y: u.at.y + clamp(next.y - u.at.y, -9, 9) }) : here;
+      const hot = Math.max(b.known[here]! * (1 - t.cover[here]!), b.known[ahead]! * (1 - t.cover[ahead]!));
+      if (hot > 0.35 && (j.kind === 'move' || u.pinned > 0.3)) desk.hurry(u, carefully(m));
+    }
   }
 
   private muster(view: SideView): Map<string, Unit> {
@@ -137,15 +155,40 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
     for (const p of layOut(t, ground, list, s, rng.fork('posts'))) out[p.id] = { at: p.at, facing: p.facing };
     return out;
   }
+  // Plan first, then line up for the plan: the main body where its way begins, the others where theirs do.
+  const officer = pickStyle(rng, style);
+  const beliefs = new Beliefs(t, ground, false, teams.length * 0.7);
+  beliefs.assess(true);
+  const m: Mind = { t, ground, beliefs, desk: new Desk(t), style: officer, rng: rng.fork('line'), setup, view: null as unknown as SideView, units: new Map(), notes: [] };
   const zone = zoneCells(t, 'attacker');
-  const ways = zone.map((i) => ({ i, v: ground.traffic[i]! + t.cover[i]! * 0.6 + t.hide[i]! * 0.5 - ground.toGoal.cost[i]! * 0.004 + rng.range(0, 0.25) }));
-  ways.sort((a, b) => b.v - a.v || a.i - b.i);
-  const taken: number[] = [];
-  for (const x of list) {
-    const c = ways.find((w) => !taken.some((o) => t.gap(o, w.i) < 14));
-    if (!c) break;
-    taken.push(c.i);
-    out[x.id] = { at: t.centre(c.i), facing: ground.axis };
-  }
+  const planner = new Planner(m, ground.places[0]!, zone.filter((_, k) => k % 7 === 0).map((c) => t.centre(c)), '', 5);
+  let courses: Course[] | null = null;
+  while (!courses) courses = planner.step(m);
+  const best = courses[0];
+  if (!best) return out;
+  const second = secondCourse(m, courses);
+  const roles = shareOut(list, m, best, second);
+  const free = new Set(zone);
+  const seen = (i: number) => beliefs.guess[i]! * 1.5;
+  const taken: Vec2[] = [];
+  const line = (ids: string[], c: Course, far: number, radius: number): void => {
+    const p = t.centre(c.way[0]!);
+    const at = { x: p.x - Math.sin(ground.axis) * far, y: p.y - Math.cos(ground.axis) * far };
+    for (const r of [radius, radius * 2, 1500]) {
+      const left = ids.filter((id) => !out[id]);
+      if (left.length === 0) return;
+      const cells = pickSpots(t, at, r, left.length, (i, d) => (free.has(i) ? t.cover[i]! * 0.3 + t.hide[i]! * 0.3 - seen(i) - d * 0.012 : -Infinity), 13, taken);
+      cells.forEach((cell, k) => {
+        taken.push(t.centre(cell));
+        out[left[k]!] = { at: t.centre(cell), facing: ground.axis };
+      });
+    }
+  };
+  line(roles.scouts, best, 0, 30);
+  line(roles.main, best, 8, 45);
+  line(roles.pin, second, 5, 40);
+  line(roles.base, best, 10, 80);
+  line(roles.reserve, best, 45, 60);
+  line(roles.rear, best, 70, 90);
   return out;
 }
