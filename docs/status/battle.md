@@ -1,6 +1,6 @@
 # A. Battle rules
 
-Active run: none
+Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Done
 
