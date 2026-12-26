@@ -172,7 +172,7 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   const second = secondCourse(m, courses);
   const roles = shareOut(list, m, best, second);
   const free = new Set(zone);
-  const seen = (i: number) => beliefs.guess[i]! * 1.5;
+  const seen = (i: number) => beliefs.guess[i]! * 1.5 + ground.watched[i]! * 0.8;
   const taken: Vec2[] = [];
   const line = (ids: string[], c: Course, far: number, radius: number): void => {
     const p = t.centre(c.way[0]!);

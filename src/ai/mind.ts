@@ -31,10 +31,11 @@ export const minutes = (m: Mind): number => m.view.tick / 600;
 export function carefully(m: Mind, fear = 1): (i: number) => number {
   const { t, beliefs: b } = m;
   const bad = b.killing;
+  const watched = m.view?.side === m.setup.attacker || !m.view ? m.ground.watched : null;
   return (i) => {
     const w = t.walk[i]!;
     if (!Number.isFinite(w)) return w;
-    let p = w * t.rim[i]! * (1.25 - 0.25 * t.hide[i]! + 6 * fear * b.danger(i));
+    let p = w * t.rim[i]! * (1.25 - 0.25 * t.hide[i]! + 6 * fear * b.danger(i) + (watched ? 0.5 * watched[i]! * (1 - 0.7 * t.hide[i]!) : 0));
     if (bad.length > 0) p *= 1 + 5 * b.killingAt(i);
     return p;
   };

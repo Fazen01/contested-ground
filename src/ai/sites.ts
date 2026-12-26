@@ -38,6 +38,8 @@ export interface Appraisal {
   /** Seconds of walking from the attackers' start. */
   fromStart: Field;
   sites: Site[];
+  /** 0 to 1 per cell: how well the defenders' likely observers see it. Whoever waits there gets shelled. */
+  watched: Float32Array;
   /** Direction from the attackers' start to the main objective. */
   axis: number;
 }
@@ -78,10 +80,38 @@ export function appraise(t: Terrain): Appraisal {
   const fromStart = spread(t, start, walk);
   const traffic = likelyWays(t, start, places);
   const axis = headingTo(middle, goals[0]!.at);
-  const a: Appraisal = { places, traffic, toGoal, fromStart, axis, sites: [] };
+  const a: Appraisal = { places, traffic, toGoal, fromStart, axis, sites: [], watched: new Float32Array(t.size) };
   a.sites = findSites(t, a, middle);
+  watch(t, a);
   memory.set(t.map, a);
   return a;
+}
+
+/** Lofts, crests and wood edges: the few places from which the defenders see furthest towards the attackers. */
+function watch(t: Terrain, a: Appraisal): void {
+  const own = new Set(zoneCells(t, 'defender'));
+  const start = a.fromStart.cost;
+  const seen: { cell: number; n: number }[] = [];
+  const consider = (cell: number): void => {
+    if (!own.has(cell)) return;
+    const v = t.viewFrom(cell);
+    let n = 0;
+    for (let i = 0; i < t.size; i += 7) if (v[i]! > 80 && start[i]! < a.toGoal.cost[i]! + 60) n++;
+    seen.push({ cell, n });
+  };
+  t.map.buildings.forEach((b) => consider(t.index(centre(b.outline))));
+  for (const s of a.sites) consider(s.cell);
+  seen.sort((x, y) => y.n - x.n || x.cell - y.cell);
+  const eyes: number[] = [];
+  for (const s of seen) {
+    if (eyes.length >= 7) break;
+    if (eyes.every((e) => t.gap(e, s.cell) > 50)) eyes.push(s.cell);
+  }
+  eyes.forEach((e, k) => {
+    const v = t.viewFrom(e);
+    const w = 1 - k * 0.07;
+    for (let i = 0; i < t.size; i++) a.watched[i] = Math.max(a.watched[i]!, (w * v[i]!) / 255);
+  });
 }
 
 /** The nearest cell that a man can stand in. */

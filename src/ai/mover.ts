@@ -51,6 +51,7 @@ export class Mover {
   private trouble = 0;
   private last = 0;
   private dodged = -1e9;
+  private rushed = false;
   private spots = new Map<string, number>();
 
   constructor(name: string, teams: string[]) {
@@ -168,6 +169,7 @@ export class Mover {
     this.lead = (calm || us.length === 1 ? order : order.slice(0, Math.ceil(us.length / 2))).map((u) => u.id);
     this.menAtStart = us.reduce((a, u) => a + u.men, 0);
     this.trouble = 0;
+    this.rushed = false;
     this.enter(m, 'lead');
     this.settle(m, order.filter((u) => this.lead.includes(u.id)), this.next, this.pace(m, c, run));
   }
@@ -194,7 +196,18 @@ export class Mover {
     const pace = m.desk.job(moving[0]?.id ?? '')?.kind ?? 'move';
     const there = moving.filter((u) => m.desk.there(u, 12)).length;
     if (moving.length === 0 || lost >= Math.max(2, this.menAtStart * 0.22) || this.trouble > 14) {
-      if (there < moving.length * 0.7) return this.goToGround(m, moving, lost);
+      if (there < moving.length * 0.7) {
+        // Shells, but nobody who shoots at them directly: lying down there is the worst they can do. Run on, once.
+        const shelled = moving.some((u) => m.beliefs.shelling(u.at, 25) > 0.2);
+        if (shelled && !this.rushed && !threatsTo(m, moving.map((u) => m.t.index(u.at))).some((x) => x.track && x.weight > 0.1)) {
+          this.rushed = true;
+          this.trouble = 0;
+          this.menAtStart = men;
+          this.settle(m, moving, this.next, 'fast');
+          return;
+        }
+        return this.goToGround(m, moving, lost);
+      }
     }
     if (there < moving.length * 0.75 && this.waited(m) < 60 + this.leg.length * CELL * 2.2) {
       this.settle(m, moving, this.next, pace === 'hold' ? 'move' : pace);
@@ -270,22 +283,26 @@ export class Mover {
     if (last - this.at <= 12) return last;
     let best = -1;
     let top = -Infinity;
+    // Where nobody can see them yet they take longer strides.
+    let quiet = 0;
+    while (quiet < 30 && this.at + quiet < last && m.beliefs.known[c.way[this.at + quiet]!]! + m.beliefs.guess[c.way[this.at + quiet]!]! < 0.05) quiet++;
+    const stride = clamp(quiet, 14, 26);
     for (let k = this.at + 5; k <= Math.min(last, this.at + 45); k++) {
       const q = this.shelter(m, c.way[k]!);
       const ahead = k - this.at;
-      const v = q + Math.min(ahead, 14) * 0.035 - Math.max(0, ahead - 16) * 0.05;
+      const v = q + Math.min(ahead, stride) * 0.035 - Math.max(0, ahead - stride - 2) * 0.05;
       if (v > top) {
         top = v;
         best = k;
       }
-      if (ahead >= 23 && top > 0.75) break;
+      if (ahead >= stride + 9 && top > 0.75) break;
     }
     return last - best < 6 ? last : best;
   }
   /** Good cover, or simply out of everybody's sight. */
   private refuge(m: Mind, i: number): number {
     const seen = m.beliefs.known[i]! + m.beliefs.guess[i]! * 0.6;
-    return Math.max(m.t.cover[i]! + 0.35 * m.t.hide[i]!, seen < 0.04 ? 0.7 : 0) - clamp(m.beliefs.danger(i) + 0.5 * m.beliefs.known[i]!, 0, 1.2);
+    return Math.max(m.t.cover[i]! + 0.35 * m.t.hide[i]!, seen < 0.04 ? 0.7 : 0) - clamp(m.beliefs.danger(i) + 0.5 * m.beliefs.known[i]!, 0, 1.2) - 0.4 * m.ground.watched[i]!;
   }
   private shelter(m: Mind, cell: number): number {
     const best = [0, 0, 0];

@@ -15,6 +15,7 @@ export class Desk {
   /** Teams that threw or fired smoke without any smoke appearing. */
   readonly noSmoke = new Set<string>();
   private jobs = new Map<string, Job>();
+  private deaf = new Map<string, { n: number; until: number }>();
   private readonly t: Terrain;
 
   constructor(t: Terrain) {
@@ -97,6 +98,15 @@ export class Desk {
     // A mortar needs a minute to find the range. Changing the target all the time means never hitting anything.
     if (u.kind === 'mortar' && kind === 'fire' && j?.kind === 'fire' && u.view.order === 'fire' && this.tick - j.tick < 1200) return;
     if (same && this.tick - j.tick < (kind === 'smoke' ? 250 : u.view.order === kind ? 600 : 80)) return;
+    // Told twice and still not firing: they cannot, whatever the reason is. Leave them alone for a while.
+    if (kind === 'fire') {
+      const dead = this.deaf.get(u.id) ?? { n: 0, until: 0 };
+      if (this.tick < dead.until) return;
+      if (j?.kind === 'fire' && u.view.order !== 'fire' && this.tick - j.tick < 200) dead.n++;
+      else dead.n = 0;
+      if (dead.n >= 2) dead.until = this.tick + 900;
+      this.deaf.set(u.id, dead);
+    }
     this.jobs.set(u.id, { key: `${kind}:${Math.round(at.x)}:${Math.round(at.y)}`, kind, to: null, aim: { ...at }, tick: this.tick, tries: 0 });
     this.send(u, { order: kind, path: [{ ...at }], ...(contact ? { targetTeam: contact } : {}) });
   }
