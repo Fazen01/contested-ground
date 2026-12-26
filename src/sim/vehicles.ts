@@ -56,6 +56,16 @@ export function vehicleOrder(b: State, t: Team, o: ActiveOrder, queue: boolean):
   return { ok: true, warnings };
 }
 
+export function vehicleWay(b: State, t: Team, kind: string, path: Vec2[]): { points: Vec2[]; seconds: number } | null {
+  const v = t.vehicle!;
+  if (v.state === 'immobilised') return null;
+  const points = plan(b, v, path);
+  if (!points) return null;
+  let length = 0;
+  for (let i = 0; i + 1 < points.length; i++) length += dist(points[i]!, points[i + 1]!);
+  return { points, seconds: length / (kind === 'fast' ? v.def.speed.field / 3.6 : kind === 'sneak' ? 1.2 : kind === 'advance' ? 1.2 : 2.6) + points.length * 2 };
+}
+
 function startOrder(b: State, t: Team, o: ActiveOrder): void {
   const v = t.vehicle!;
   t.order = o;
@@ -400,10 +410,17 @@ function command(b: State, v: Vehicle): void {
     if (k) Object.assign(t.fireAt, likelySpot(b, k, v));
   }
   chooseAim(b, v);
-  const text = v.state === 'immobilised' ? 'Cannot move, still fighting' : v.blocked > 20 ? 'Waiting for the way to be free' : v.back ? 'Backing away' : v.way.length ? (b.tick < v.halt ? 'Stopping to look and shoot' : 'Driving') :
+  const left = share(v);
+  const text = v.state === 'immobilised' ? 'Track broken. Cannot move, still fighting' : v.state === 'gunDisabled' ? 'Main gun out of action' : left < 0.05 ? 'No shells left for the main gun' : v.blocked > 20 ? 'Waiting for the way to be free' : v.back ? 'Backing away' : v.way.length ? (b.tick < v.halt ? 'Stopping to look and shoot' : 'Driving') :
     v.aim ? 'In a firefight' : o?.kind === 'ambush' && t.holdFire ? 'In ambush' : 'Watching';
-  t.status = { text, tone: v.state === 'immobilised' || v.back ? 'trouble' : v.aim ? 'busy' : 'calm' };
+  t.status = { text, tone: v.state !== 'ok' || v.back || left < 0.05 ? 'trouble' : v.aim ? 'busy' : 'calm' };
 }
+
+/** Shells left for the main gun, 0 to 1. */
+const share = (v: Vehicle): number => {
+  const id = v.def.guns[0]!;
+  return (v.team.ammo[id] ?? 0) / Math.max(1, v.team.start[id] ?? 1);
+};
 
 function worstThreat(b: State, v: Vehicle): Known | null {
   let best: Known | null = null;

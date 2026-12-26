@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import type { Man } from '../../src/sim/state.ts';
+import { fall } from '../../src/sim/fire.ts';
+import { duel, run } from './duel.ts';
+import { bocage, field } from './ground.ts';
+
+const hurt = (b: Parameters<typeof fall>[0], m: Man): void => {
+  m.health = 'down';
+  fall(b, m);
+  m.bleedOut = b.tick + 3000;
+};
+
+describe('the wounded', () => {
+  it('a friend helps when it is quiet', () => {
+    const { battle, b, team } = duel(field({ lines: [bocage('g', 100), bocage('far', 200)] }), 1, [['usRifle', { x: 150, y: 97 }]], [['deRifle', { x: 20, y: 290 }]]);
+    const m = team('us1').men[3]!;
+    hurt(b, m);
+    run(battle, 60);
+    expect(team('us1').men.reduce((a, x) => a + x.helped, 0)).toBe(1);
+    expect(m.health).toBe('down');
+  });
+
+  it('the medic of the company comes to a wounded man of another team', () => {
+    const { battle, b, team } = duel(field({ lines: [bocage('g', 100), bocage('far', 200)] }), 1, [['usCompanyHq', { x: 150, y: 70 }], ['usRifle', { x: 170, y: 97 }]], [['deRifle', { x: 20, y: 290 }]]);
+    hurt(b, team('us2').men[3]!);
+    run(battle, 80);
+    expect(team('us1').men.find((m) => m.rec.role === 'medic')!.helped).toBe(1);
+    expect(team('us2').men[3]!.bleedOut).toBe(0);
+  });
+
+  it('a team that falls back takes its wounded along', () => {
+    const { battle, b, team } = duel(field({ lines: [bocage('g', 100), bocage('far', 200)] }), 1, [['usRifle', { x: 150, y: 97 }]], [['deRifle', { x: 20, y: 290 }]]);
+    const m = team('us1').men[3]!;
+    hurt(b, m);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'fallBack', path: [{ x: 150, y: 40 }] });
+    run(battle, 120);
+    expect(m.y).toBeLessThan(60);
+  });
+});
+
+it('men who give up are guarded and led away', () => {
+  const { battle, team } = duel(field({ lines: [bocage('g', 100), bocage('far', 200)] }), 1, [['usRifle', { x: 150, y: 97 }], ['usBar', { x: 130, y: 97 }]], [['deRifle', { x: 150, y: 112 }], ['deRifle', { x: 20, y: 290 }], ['deRifle', { x: 280, y: 290 }]]);
+  for (const m of team('de1').men) {
+    m.mood = 'surrendered';
+    m.nerve = 0.05;
+  }
+  run(battle, 150);
+  expect(team('de1').men.filter((m) => m.captured).length).toBeGreaterThanOrEqual(4);
+  expect(team('us1').men.every((m) => m.guards === null)).toBe(true);
+});
+
+it('a team without ammunition takes some from its neighbour', () => {
+  const { battle, team } = duel(field({ lines: [bocage('g', 100), bocage('far', 200)] }), 1, [['usRifle', { x: 150, y: 97 }], ['usRifle', { x: 168, y: 97 }]], [['deRifle', { x: 20, y: 290 }]]);
+  team('us1').ammo['m1'] = 10;
+  run(battle, 40);
+  expect(team('us1').ammo['m1']!).toBeGreaterThan(60);
+});
+
+it('the same setup and orders give exactly the same battle', () => {
+  const play = () => {
+    const { battle } = duel(field({ lines: [bocage('h', 200), bocage('g', 100)] }), 5, [['usRifle', { x: 130, y: 98 }], ['usSherman', { x: 160, y: 70 }]], [['deGrenadier', { x: 150, y: 202 }], ['deMortar80', { x: 150, y: 260 }]]);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'advance', path: [{ x: 150, y: 190 }] });
+    battle.order('axis', { type: 'team', teams: ['de2'], order: 'fire', path: [{ x: 140, y: 110 }] });
+    run(battle, 80);
+    return battle.checksum();
+  };
+  expect(play()).toBe(play());
+});

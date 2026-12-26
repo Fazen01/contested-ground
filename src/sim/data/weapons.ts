@@ -78,11 +78,12 @@ const armourPiercing: Record<string, [at: number, mm: number][]> = {
 
 /**
  * radius: beyond this a man in the open is almost certainly safe. fragments: expected dangerous fragments, sets the chance of a wound.
- * [play] Set so that a man lying in the open is hit half the time at: hand grenade 4 m, 60 mm 7 m, 81 mm 10 m, 75 mm 9 m, 105 mm 15 m.
+ * [play] Set so that a man lying in the open is hit half the time at about: hand grenade 2 m, 60 mm 4 m, 81 mm 6 m, 75 mm 5 m, 105 mm 9 m.
+ * A standing man is hit half the time at nearly twice that. Banks, holes and folds in the ground protect far better.
  */
 const blasts: Record<string, [radius: number, fragments: number]> = {
   mk2: [14, 45], stielhandgranate: [10, 32], m9a1: [8, 22], gewehrgranate: [9, 26], bazooka: [8, 24], panzerfaust: [8, 24], panzerschreck: [9, 28],
-  m15wp: [8, 14], m2mortar: [22, 130], m1mortar: [32, 270], grw34: [32, 270], satchel: [14, 90], geballte: [10, 55],
+  m15wp: [8, 14], m2mortar: [22, 130], m1mortar: [30, 270], grw34: [30, 270], satchel: [14, 90], geballte: [10, 55],
   m1at57: [9, 28], m3_75: [28, 220], m7_76: [24, 160], m6_37: [7, 18], pak40: [28, 220], kwk40: [28, 220], kwk42: [28, 220],
 };
 
@@ -99,7 +100,7 @@ export const weapons: Record<string, WeaponDef> = Object.fromEntries(Object.entr
 
 /** Shells that are not carried by any team on the map. */
 export const shells = {
-  mortar: { radius: 32, fragments: 270 },
+  mortar: { radius: 30, fragments: 270 },
   howitzer: { radius: 48, fragments: 620 },
   bomb: { radius: 80, fragments: 1800 },
 } as const;

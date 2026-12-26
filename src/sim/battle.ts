@@ -1,17 +1,18 @@
 import type {
-  Battle, BattleEvent, BattleResult, BattleSetup, Contact, Order, OrderReply, Side, SideView, SoldierView, TeamView, Vec2,
+  Battle, BattleEvent, BattleResult, BattleSetup, Contact, Order, OrderKind, OrderReply, Side, SideView, SoldierView, TeamView, Vec2,
 } from '../shared/index.ts';
 import { TICKS_PER_SECOND, clamp } from '../shared/index.ts';
+import { care } from './care.ts';
 import { checkEnd, tally } from './ending.ts';
 import { drift, land, smokeSources } from './fire.ts';
 import { dangerAt, moveMan, think } from './men.ts';
 import { calmDown, feel } from './nerve.ts';
 import { forget, hearEngines, lookAround, updateDanger, visibleNow } from './see.ts';
-import { insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
+import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
 import { SIDES, State, able, enemyOf, fit } from './state.ts';
 import { callSupport, runCharges, runSupport } from './support.ts';
-import { dropDig, giveSignal, giveTeamOrder, guide, runTeam, share, stopHere } from './teams.ts';
+import { dropDig, giveSignal, giveTeamOrder, guide, preview, runTeam, share, stopHere } from './teams.ts';
 import { burnOn, runVehicles } from './vehicles.ts';
 
 const WORDS: Record<string, string> = {
@@ -52,11 +53,13 @@ export class RealBattle implements Battle {
     for (const m of b.men) if ((m.id * 3 + n) % 10 === 0) feel(b, m);
     if (n % 10 === 0) forget(b);
     if (n % 10 === 5) command(b);
+    if (n % 50 === 1) bringReserves(b);
     burnOn(b);
     if (n % 5 === 0) drift(b);
     updateDanger(b, n % 2 ? 'allied' : 'axis');
     runSupport(b);
     if (b.charges.length) runCharges(b);
+    if (n % 10 === 7) care(b);
     if (n % 10 === 9) {
       for (const m of b.men) if (m.health === 'down' && m.bleedOut > 0 && m.bleedOut < n) m.health = 'dead';
       checkEnd(b);
@@ -158,6 +161,12 @@ export class RealBattle implements Battle {
     return out;
   }
 
+  route(team: string, order: OrderKind, path: Vec2[]): { points: Vec2[]; seconds: number } | null {
+    const b = this.state;
+    const t = b.teams.find((x) => x.id === team);
+    return t ? preview(b, t, order, path.map((p) => ({ x: clamp(p.x, 1, b.world.W - 1), y: clamp(p.y, 1, b.world.H - 1) }))) : null;
+  }
+
   result(): BattleResult | null {
     return this.state.result;
   }
@@ -179,9 +188,17 @@ function command(b: State): void {
       if (t.side !== side) continue;
       t.inCommand = !any || posts.some((p) => p === t || Math.hypot(p.centre.x - t.centre.x, p.centre.y - t.centre.y) < (t.vehicle ? 300 : p.tpl.kind === 'companyHq' ? 90 : 75));
     }
-    if (b.withdrawing[side] && b.tick % 100 === 5) {
+    if (b.withdrawing[side] && b.tick % 50 === 5) {
+      const since = b.tick - b.withdrawing[side];
       for (const t of b.teams) {
         if (t.side !== side || t.gone || t.broken || t.order?.kind === 'fallBack') continue;
+        // In turns: whoever is fighting stays and shoots until the others are out, then goes himself.
+        const engaged = b.tick - Math.max(t.lastFire, t.lastFired) < 150 && !t.vehicle;
+        if (engaged && since < 450) {
+          if (t.order && t.order.kind !== 'hold' && t.order.kind !== 'fire') stopHere(b, t);
+          continue;
+        }
+        if (t.vehicle && since < 700 && b.teams.some((o) => o.side === side && !o.vehicle && !o.gone && !o.broken && Math.hypot(o.centre.x - t.centre.x, o.centre.y - t.centre.y) < 60)) continue;
         dropDig(b, t);
         const r = giveTeamOrder(b, side, { type: 'team', teams: [t.id], order: 'fallBack' });
         if (!r.ok) stopHere(b, t);

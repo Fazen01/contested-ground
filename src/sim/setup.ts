@@ -40,6 +40,7 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
       inSlot: false, hole: 0, health: 'fit', hurt: s.health === 'lightWound', bleedOut: 0, pinned: 0, nerve: base, base, mood: 'steady', moodSince: 0, tired: clamp(rec.fatigue * 0.7, 0, 0.8),
       weapon, mag: 0, ready: weapon.setupSeconds === 0, act: 'idle', busy: 0, then: null, way: [], gait: 'walk', track: -1, dash: false, target: null, spot: null, aimed: 0, sees: 0, nextShot: b.rngMen.int(0, 30),
       lastShot: -9999, lastMoved: -9999, lastNearMiss: -9999, fireFrom: null, known: 0, knownAt: -9999, kills: 0, shots: 0, helped: 0, brave: 0, halted: false, fetch: null, taken: false,
+      helps: null, carries: null, carriedBy: null, guards: null, guard: null, captured: false,
       lastCover: -9999, inside: false, gone: false,
     };
     const load = Math.min(weapon.magazine, t.ammo[weapon.id] ?? 0);
@@ -61,11 +62,16 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
 }
 
 const zonesOf = (b: State, side: Side) => b.map.zones.filter((z) => z.role === (b.setup.attacker === side ? 'attacker' : 'defender'));
-/** The first zone of each side is the main one. The others are small places at the edge where reserves arrive. */
-const mainZone = (b: State, side: Side) => zonesOf(b, side).slice(0, 1);
+const area = (p: Vec2[]): number => Math.abs(p.reduce((s, a, i) => s + a.x * p[(i + 1) % p.length]!.y - p[(i + 1) % p.length]!.x * a.y, 0)) / 2;
+/** Where a side starts. Small zones at the edge are only for reserves that come later. */
+const startZones = (b: State, side: Side) => {
+  const all = zonesOf(b, side);
+  const largest = Math.max(...all.map((z) => area(z.outline)));
+  return all.filter((z) => area(z.outline) > largest * 0.25);
+};
 
 export function insideZone(b: State, side: Side, p: Vec2): boolean {
-  const z = zonesOf(b, side);
+  const z = startZones(b, side);
   return !z.length || z.some((q) => inPolygon(q.outline, p.x, p.y));
 }
 
@@ -75,7 +81,7 @@ export function pullIntoZone(b: State, side: Side, p: Vec2): Vec2 {
   if (!insideZone(b, side, at)) {
     let best: Vec2 | null = null;
     let bestD = Infinity;
-    for (const z of zonesOf(b, side)) {
+    for (const z of startZones(b, side)) {
       const c = middle(z.outline);
       z.outline.forEach((a, i) => {
         const q = z.outline[(i + 1) % z.outline.length]!;
@@ -162,50 +168,58 @@ function prepare(b: State, t: Team, digIn: number): void {
 /** Where teams go when nobody chose: defenders in good cover with a view, attackers behind cover close to the front of their zone. */
 function autoSpots(b: State, side: Side, teams: Team[]): Map<Team, Vec2> {
   const out = new Map<Team, Vec2>();
-  const zones = mainZone(b, side);
+  const zones = startZones(b, side);
   const foe = homeOf(b, enemyOf(side));
   const defends = b.setup.attacker !== side;
-  const outline = zones.flatMap((z) => z.outline);
-  const lo = { x: Math.min(...outline.map((p) => p.x), b.world.W), y: Math.min(...outline.map((p) => p.y), b.world.H) };
-  const hi = { x: Math.max(...outline.map((p) => p.x), 0), y: Math.max(...outline.map((p) => p.y), 0) };
-  const c = middle(outline.length ? outline : [{ x: b.world.W / 2, y: b.world.H / 2 }]);
-  const f = headingTo(c, foe);
-  const fx = Math.sin(f);
-  const fy = Math.cos(f);
-  const depth = (p: Vec2): number => (p.x - c.x) * fx + (p.y - c.y) * fy;
-  const candidates: { p: Vec2; v: number; view: number; d: number }[] = [];
-  let far = -Infinity;
-  for (let y = lo.y + 6; y < hi.y; y += 11) {
-    for (let x = lo.x + 6; x < hi.x; x += 11) {
-      const p = { x, y };
-      if (x < 4 || y < 4 || x > b.world.W - 4 || y > b.world.H - 4 || !insideZone(b, side, p) || b.world.walk[b.world.index(x, y)]! <= 0) continue;
-      let best = 0;
-      let view = 0;
-      let n = 0;
-      for (const s of b.slots.near(p, 8)) {
-        const v = b.slots.score(s, p, fx, fy, 0);
-        if (v < 0.5) continue;
-        n++;
-        if (v > best) {
-          best = v;
-          if (defends) view = b.slots.viewTowards(s, fx, fy);
+  type Spot = { p: Vec2; v: number; d: number; zone: number };
+  const candidates: Spot[] = [];
+  const whole: Vec2[] = [{ x: 0, y: 0 }, { x: b.world.W, y: 0 }, { x: b.world.W, y: b.world.H }, { x: 0, y: b.world.H }];
+  const outlines = zones.length ? zones.map((z) => z.outline) : [whole];
+  const total = outlines.reduce((s, o) => s + area(o), 0);
+  outlines.forEach((outline, zone) => {
+    const c = middle(outline);
+    const f = headingTo(c, foe);
+    const fx = Math.sin(f);
+    const fy = Math.cos(f);
+    const found: Spot[] = [];
+    let far = -Infinity;
+    for (let y = Math.min(...outline.map((p) => p.y)) + 6; y < Math.max(...outline.map((p) => p.y)); y += 11) {
+      for (let x = Math.min(...outline.map((p) => p.x)) + 6; x < Math.max(...outline.map((p) => p.x)); x += 11) {
+        const p = { x, y };
+        if (x < 4 || y < 4 || x > b.world.W - 4 || y > b.world.H - 4 || !inPolygon(outline, x, y) || b.world.walk[b.world.index(x, y)]! <= 0) continue;
+        let best = 0;
+        let view = 0;
+        let n = 0;
+        for (const s of b.slots.near(p, 8)) {
+          const v = b.slots.score(s, p, fx, fy, 0);
+          if (v < 0.5) continue;
+          n++;
+          if (v > best) {
+            best = v;
+            if (defends) view = b.slots.viewTowards(s, fx, fy);
+          }
         }
+        const depth = (x - c.x) * fx + (y - c.y) * fy;
+        found.push({ p, v: Math.min(1, n / 6) * 1.2 + best * 0.3 + view * 1.6, d: depth, zone });
+        far = Math.max(far, depth);
       }
-      candidates.push({ p, v: Math.min(1, n / 6) * 1.2 + best * 0.3 + view * 1.6, view, d: depth(p) });
-      far = Math.max(far, depth(p));
     }
-  }
+    // From here on d = metres behind the front edge of the zone.
+    for (const k of found) k.d = far - k.d;
+    candidates.push(...found);
+  });
   const goals = b.map.places;
-  const given: { p: Vec2; kind: string }[] = [];
+  const given: { p: Vec2; kind: string; zone: number }[] = [];
   const order = [...teams].sort((p, q) => rank(q) - rank(p));
   for (const t of order) {
     const kind = t.tpl.kind;
     const back = kind === 'mortar' ? 110 : kind === 'companyHq' ? 70 : kind === 'platoonHq' ? 35 : kind === 'vehicle' ? 60 : defends ? 25 : 12;
-    let best: Vec2 = c;
+    let best: Spot = candidates[0] ?? { p: middle(outlines[0]!), v: 0, d: 0, zone: 0 };
     let top = -Infinity;
+    const crowd = outlines.map((o, i) => Math.max(0, given.filter((g) => g.zone === i).length + 1 - ((given.length + 1) * area(o)) / total - 0.5) * 1.6);
     for (const k of candidates) {
       let v = kind === 'mortar' || kind === 'vehicle' ? 0.3 * k.v : k.v;
-      v -= Math.abs(far - k.d - back) / (defends ? 60 : 30);
+      v -= Math.abs(k.d - back) / (defends ? 60 : 30) + (outlines.length > 1 ? crowd[k.zone]! : 0);
       if (defends) {
         const g = Math.min(...goals.map((x) => dist(x.at, k.p) / (0.6 + 0.4 * x.value)), 200);
         v -= Math.max(0, g - 40) / 90;
@@ -219,11 +233,11 @@ function autoSpots(b: State, side: Side, teams: Team[]): Map<Team, Vec2> {
       v += b.rng.range(0, 0.5);
       if (v > top) {
         top = v;
-        best = k.p;
+        best = k;
       }
     }
-    given.push({ p: best, kind });
-    out.set(t, best);
+    given.push({ p: best.p, kind, zone: best.zone });
+    out.set(t, best.p);
   }
   return out;
 }
@@ -231,3 +245,24 @@ function autoSpots(b: State, side: Side, teams: Team[]): Map<Team, Vec2> {
 const rank = (t: Team): number => ({ machineGun: 9, gun: 8, rifle: 6, antiTank: 5, platoonHq: 4, companyHq: 3 } as Record<string, number>)[t.tpl.kind] ?? 2;
 
 export const strengthOf = (t: Team): number => t.men.filter(fit).length;
+
+/** Teams that come later, at a zone on the edge of the map. */
+export function bringReserves(b: State): void {
+  for (const side of SIDES) {
+    b.setup.forces[side].reserves.forEach((r, i) => {
+      const key = `${side}${i}`;
+      if (b.arrived.has(key) || b.tick < r.afterMinutes * 600 || b.withdrawing[side]) return;
+      b.arrived.add(key);
+      const zone = b.map.zones.find((z) => z.name === r.zone) ?? startZones(b, side)[0];
+      const at = zone ? middle(zone.outline) : homeOf(b, side);
+      const facing = headingTo(at, homeOf(b, enemyOf(side)));
+      r.teams.forEach((rec, k) => {
+        const t = addTeam(b, side, rec);
+        const off = (k - (r.teams.length - 1) / 2) * 13;
+        const spot = b.nav.free({ x: clamp(at.x + Math.cos(facing) * off, 3, b.world.W - 3), y: clamp(at.y - Math.sin(facing) * off, 3, b.world.H - 3) }, 14) ?? at;
+        putDown(b, t, spot, facing);
+        if (k === 0) b.shout(t, `Reserves have arrived${zone ? `: ${zone.name}` : ''}`, 3, 1);
+      });
+    });
+  }
+}

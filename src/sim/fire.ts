@@ -153,12 +153,13 @@ export function frighten(b: State, m: Man, amount: number, fx: number, fy: numbe
 export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, head: boolean): void {
   if (m.health === 'dead' || m.gone) return;
   if (m.health === 'down') {
-    if (b.rngFire.chance(0.4)) m.health = 'dead';
+    if (b.rngFire.chance(0.3)) m.health = 'dead';
     return;
   }
   const roll = b.rngFire.next();
-  const dead = head ? 0.42 : 0.26;
-  const down = head ? 0.4 : 0.42;
+  // About one in four or five of those hit died, most of them at once.
+  const dead = head ? 0.27 : 0.15;
+  const down = head ? 0.45 : 0.49;
   m.health = roll < dead ? 'dead' : roll < dead + down || m.hurt ? 'down' : 'wounded';
   m.hurt = true;
   m.pinned = Math.min(1, m.pinned + 0.6);
@@ -192,7 +193,8 @@ export function fall(b: State, m: Man): void {
     m.slot = null;
     m.inSlot = false;
   }
-  if (m.health === 'down') m.bleedOut = b.tick + b.rngFire.int(1800, 12000);
+  // One in three dies within the battle if nobody helps him. The others hold on.
+  if (m.health === 'down') m.bleedOut = b.rngFire.chance(0.34) ? b.tick + b.rngFire.int(1800, 9000) : -1;
 }
 
 // ---------------------------------------------------------------- grenades and shells
@@ -259,9 +261,9 @@ export function burst(b: State, s: Shell): void {
     }
     const low = m.hole > 0 || m.team.dig > 0 ? 1 - 0.88 * Math.max(m.team.dig, m.hole > 0 ? 0.6 : 0) * (m.up ? 0.6 : 1) : 1;
     const flat = m.pose === 'prone' && !m.inSlot ? 1 - 0.5 * w.fold(m.x, m.y) : 1;
-    const body = m.inSlot && m.up ? 0.4 : m.inSlot ? 0.3 : m.pose === 'stand' ? 0.7 : m.pose === 'crouch' ? 0.45 : 0.24;
+    const body = m.inSlot && m.up ? 0.3 : m.inSlot ? 0.17 : m.pose === 'stand' ? 0.7 : m.pose === 'crouch' ? 0.45 : 0.24;
     if (d < s.radius && s.fragments > 0) {
-      const expected = (s.fragments * 14.8 * body * open * low * flat) / (4 * Math.PI * real * real);
+      const expected = ((s.fragments * 6.5 * body * open * low * flat) / (4 * Math.PI * real * real)) * (1 - d / s.radius);
       if (b.rngFire.chance(1 - Math.exp(-expected))) {
         wound(b, m, s.by, x, y, real < 2.5);
         continue;

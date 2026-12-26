@@ -1,6 +1,7 @@
 import type { OrderKind, OrderReply, Side, TeamOrder, Vec2 } from '../shared/index.ts';
 import { clamp, dist, headingTo } from '../shared/index.ts';
 import { throwGrenade } from './fire.ts';
+import { takeWounded } from './care.ts';
 import { claim, dangerAt, drop, homeOf, leaveSlot, reaches, send, takeCover } from './men.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
@@ -9,7 +10,7 @@ import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
 import { able, fit, leaderOf, manned, teamCentre } from './state.ts';
 import { blowGap, mortarOrder } from './support.ts';
-import { stopVehicle, vehicleOrder } from './vehicles.ts';
+import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 
 /** What a team does with an order: how it goes, when it stops, when it goes on, and what it says about it. */
 
@@ -174,6 +175,16 @@ function wishesFor(b: State, t: Team, kind: OrderKind): WayWishes {
   const w: Record<string, [number, number]> = { move: [6, 0.35], fast: [2.5, 0], sneak: [14, 0.8], advance: [4.5, 0.4], assault: [4, 0.2], fallBack: [9, 0.4], hold: [6, 0.35], ambush: [8, 0.5] };
   const [weight, open] = w[kind] ?? [5, 0.3];
   return { danger: { grid: b.danger[t.side], cols: b.dangerCols, weight }, open };
+}
+
+/** The way they would take, without giving the order. */
+export function preview(b: State, t: Team, kind: OrderKind, path: Vec2[]): Way | null {
+  if (t.gone || !path.length) return null;
+  if (manned(t)) return vehicleWay(b, t, kind, path);
+  const way = findWay(b, t, { kind, path });
+  if (!way) return null;
+  const pace: Partial<Record<OrderKind, number>> = { fast: 3.2, sneak: 0.7, advance: 0.7, assault: 1.6, fallBack: 2.2 };
+  return { points: way.points, seconds: way.seconds / (pace[kind] ?? 1.2) };
 }
 
 function findWay(b: State, t: Team, order: ActiveOrder): Way | null {
@@ -471,7 +482,10 @@ function start(b: State, t: Team): void {
   t.way = way;
   t.track = makeTrack(b, way);
   if (o.kind === 'assault') shortenForAssault(b, t, o);
-  if (o.kind === 'fallBack' && b.tick - t.lastFire < 300) screen(b, t);
+  if (o.kind === 'fallBack') {
+    if (b.tick - t.lastFire < 300) screen(b, t);
+    takeWounded(b, t);
+  }
   const contact = b.tick - t.lastFire < 400 || b.known[t.side].some((k) => b.tick - k.lastFire < 600 && dist(k, t.centre) < 300);
   t.phase = o.kind === 'advance' || (o.kind === 'fallBack' && contact) ? 'rush' : 'moving';
   t.half = 0;
@@ -904,7 +918,7 @@ function idle(b: State, t: Team): void {
     t.phaseSince = b.tick;
   }
   for (const m of t.men) {
-    if (!able(m) || m.way.length || m.busy > 0) continue;
+    if (!able(m) || m.way.length || m.busy > 0 || m.helps || m.guards) continue;
     // Hit from a side his cover does not protect: change place, but not over open ground.
     if (b.tick - m.lastNearMiss < 30 && m.fireFrom && b.tick - m.lastCover > 80 && m.pinned < 0.85) {
       const d = Math.hypot(m.fireFrom.x - m.x, m.fireFrom.y - m.y) || 1;

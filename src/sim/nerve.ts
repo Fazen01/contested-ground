@@ -130,6 +130,23 @@ function setMood(b: State, m: Man, friends: number, covered: boolean): void {
   if (to === was) return;
   m.mood = to;
   m.moodSince = b.tick;
+  if (to === 'surrendered') {
+    m.way = [];
+    m.busy = 0;
+    m.then = null;
+    m.up = false;
+    b.shout(m.team, `${m.rec.name} gives up`, 2, 10);
+    // It is easier not to be the last one.
+    for (const f of m.team.men) if (f !== m && fit(f) && f.nerve < 0.3 && Math.hypot(f.x - m.x, f.y - m.y) < 12) f.nerve = Math.min(f.nerve, 0.1);
+  }
+  if (to === 'surrendered' || to === 'fleeing' || to === 'frozen') {
+    const last = m.team.told[`nerve ${to}`] ?? -9999;
+    if (b.tick - last > 200) {
+      m.team.told[`nerve ${to}`] = b.tick;
+      const why = m.pinned > 0.6 ? 'heavy fire' : friends === 0 ? 'alone' : m.team.men.filter((x) => !fit(x)).length > m.team.men.length / 2 ? 'too many friends lost' : 'too much';
+      b.tell({ type: 'nerve', at: { x: m.x, y: m.y }, team: m.team.id, side: m.side, to, because: why }, to === 'surrendered' ? undefined : m.side);
+    }
+  }
   if (to === 'fleeing' || to === 'frozen') {
     m.way = [];
     m.track = -1;

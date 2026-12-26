@@ -122,7 +122,7 @@ function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summa
       if (m.health === 'dead') {
         s.health = 'dead';
         l.dead++;
-      } else if (m.mood === 'surrendered' || (m.health === 'down' && winner === enemyOf(t.side) && b.rng.chance(0.6))) {
+      } else if (m.captured || m.mood === 'surrendered' || (m.health === 'down' && enemyKeeps(b, m, winner))) {
         s.health = 'captured';
         l.captured++;
       } else if (m.health === 'down') {
@@ -149,6 +149,19 @@ function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summa
     scars: b.scars, highlights: [...b.moments].sort((p, q) => q.weight - p.weight || p.tick - q.tick).slice(0, 8).sort((p, q) => p.tick - q.tick)
       .map(({ tick, at, title, text }) => ({ tick, at, title, text })),
   };
+}
+
+/** Whoever has men around a wounded man at the end picks him up. */
+function enemyKeeps(b: State, m: State['men'][number], winner: Side | 'none'): boolean {
+  let own = Infinity;
+  let foe = Infinity;
+  for (const o of b.men) {
+    if (!fit(o) || o.mood === 'fleeing') continue;
+    const d = Math.hypot(o.x - m.x, o.y - m.y);
+    if (o.side === m.side) own = Math.min(own, d);
+    else foe = Math.min(foe, d);
+  }
+  return winner === enemyOf(m.side) ? foe < 150 && foe < own * 1.5 : foe < own * 0.5 && foe < 60;
 }
 
 const zero = () => ({ dead: 0, wounded: 0, captured: 0, vehicles: 0 });

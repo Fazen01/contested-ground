@@ -12,6 +12,8 @@ export interface WayWishes {
   open?: number;
   /** Give up after looking at this many squares. */
   limit?: number;
+  /** 1 = the best way. More looks straighter at the goal and is much faster, the way is a few percent worse. */
+  haste?: number;
 }
 export interface Way {
   points: Vec2[];
@@ -147,6 +149,8 @@ export class Nav {
     this.mark[s] = round;
     this.push(s, 0);
     const limit = wishes.limit ?? 400000;
+    // The open meadow is the usual ground, so its cost is a fair guess for the rest of the way.
+    const guess = 0.92 * (1 + 0.8 * (wishes.open ?? 0)) * (wishes.haste ?? 1);
     let looked = 0;
     let found = false;
     while (this.size > 0) {
@@ -180,7 +184,7 @@ export class Nav {
         this.from[j] = i;
         const dx = Math.abs(nx - gx);
         const dy = Math.abs(ny - gy);
-        this.push(j, c + 0.92 * (dx > dy ? dx + 0.4142 * dy : dy + 0.4142 * dx));
+        this.push(j, c + guess * (dx > dy ? dx + 0.4142 * dy : dy + 0.4142 * dx));
       }
     }
     if (!found) return null;

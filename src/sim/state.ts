@@ -93,6 +93,14 @@ export interface Man {
   halted: boolean;
   /** Whose gun he has taken over or is going to fetch. */
   fetch: Man | null;
+  /** A wounded friend he looks after, or carries. */
+  helps: Man | null;
+  carries: Man | null;
+  carriedBy: Man | null;
+  /** Prisoner and guard. */
+  guards: Man | null;
+  guard: Man | null;
+  captured: boolean;
   taken: boolean;
   lastCover: number;
   /** Inside a vehicle. */
@@ -289,6 +297,8 @@ export class State {
   strength: Record<Side, number> = { allied: 0, axis: 0 };
   withdrawing: Record<Side, number> = { allied: 0, axis: 0 };
   truceBy: Side | null = null;
+  /** Groups of reserves that are already here. */
+  readonly arrived = new Set<string>();
   holders: Record<string, Side | 'none' | 'disputed'> = {};
   result: BattleResult | null = null;
   moments: (BattleResult['highlights'][number] & { weight: number })[] = [];

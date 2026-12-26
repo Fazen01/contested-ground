@@ -111,7 +111,7 @@ export function moveMan(b: State, m: Man): void {
   const cost = Math.max(0.8, w.walk[w.index(m.x, m.y)]! || 1.5);
   // A gun of over a ton is pushed by the whole crew, a few steps at a time.
   const load = m.weapon.weightKg > 300 ? 0.16 : 1 - Math.min(0.35, m.weapon.weightKg / 110);
-  const speed = (SPEED[gait] * (0.82 + 0.36 * m.rec.traits.fitness) * (1 - 0.35 * m.tired) * (m.hurt ? 0.75 : 1) * load) / cost / 10;
+  const speed = (SPEED[gait] * (0.82 + 0.36 * m.rec.traits.fitness) * (1 - 0.35 * m.tired) * (m.hurt ? 0.75 : 1) * (m.carries ? 0.5 : 1) * load) / cost / 10;
   const dx = step.x - m.x;
   const dy = step.y - m.y;
   const d = Math.hypot(dx, dy);
@@ -134,6 +134,7 @@ export function moveMan(b: State, m: Man): void {
     if (m.house < 0) m.floor = 0;
     m.z = m.house >= 0 ? w.houses[m.house]!.base + m.floor * w.houses[m.house]!.src.storeyHeight : w.ground(m.x, m.y);
   }
+  if (m.carries) Object.assign(m.carries, { x: m.x, y: m.y, z: m.z, house: m.house, floor: m.floor });
   m.hole = 0;
   m.ready = m.weapon.setupSeconds === 0;
   m.lastMoved = b.tick;
@@ -206,7 +207,11 @@ export function drop(b: State, m: Man): void {
 /** Two or three times a second. */
 export function think(b: State, m: Man): void {
   if (!fit(m) || m.inside) return;
-  if (m.mood === 'surrendered') return;
+  if (m.mood === 'surrendered') {
+    m.act = 'idle';
+    m.pose = m.guard ? 'stand' : 'crouch';
+    return;
+  }
   if (m.mood === 'fleeing') {
     run(b, m);
     return;
@@ -218,6 +223,13 @@ export function think(b: State, m: Man): void {
     return;
   }
   if (m.busy > 0) return;
+  // Watching a prisoner takes a man out of the fight.
+  if (m.guards && !m.way.length) {
+    m.act = 'aim';
+    m.pose = 'stand';
+    m.heading = Math.atan2(m.guards.x - m.x, m.guards.y - m.y);
+    return;
+  }
   if (m.way.length) {
     walkOn(b, m);
     return;

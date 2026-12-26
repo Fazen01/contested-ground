@@ -13,21 +13,20 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Vehicles: ways measured for the real width, straight through gates, waiting for each other, backing away with the front to the enemy,
   armour by angle and distance, crews that are hurt and bail out, tanks that crush walls and hedges, a dozer that opens banks, tracks and wrecks.
   `tests/sim/driving.test.ts` drives on every map. A new map is tested by itself
+- Wounded men bleed, friends and medics help, a team that falls back carries them. Prisoners are guarded and led away. Teams share ammunition.
+  Reserves arrive at their zone
 - Anti-tank guns, bazooka, Panzerschreck, Panzerfaust
 - Contacts: sound, suspected, seen, identified. Uncertainty shrinks with every burst they hear
 
 ## Weak right now
 
-- Nobody helps the wounded, nobody guards prisoners
-- Highlights only know lost tanks
-- Reserves never arrive
+- Highlights only know lost tanks and prisoners
 
 ## Next, in this order
 
-1. Reserves that arrive, wounded men and medics, prisoners, picking up ammunition.
+1. Play whole battles on the real maps, find what feels wrong, tune.
 2. Highlights, better endings, history lines for the men.
-3. Play whole battles on the real maps, find what feels wrong, tune.
-4. Fire that spreads, holes in walls to go through, speed.
+3. Fire that spreads, holes in walls to go through, speed.
 
 ## Wishes from others
 
@@ -41,14 +40,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
   `setup.scars ?? setup.map.before`, and give it on in `SideView.scars`, so that men can use the shell holes and the renderer draws them.
 - From Maps: the first zone of each role is the main one. More zones of the same role are small places at the map edge, for reserves
   (`ForceSetup.reserves[].zone` = the zone's name).
-- [enemy] One 8 cm mortar decides whole battles on Hill 192. In self-play seed 27 its 72 shells caused about 45 of 53 American losses. One shell took 8
-  men at 3 to 17 m along a hedge, others hit men at 23 and 30 m. The numbers in `weapons.ts` (half of the men lying in the open at 10 m) are fine for one
-  man in the open, but men behind a bank, in a ditch or spread along a line of trees should be hit far less, and 25 m should be nearly safe. The first
-  effect should be pinning.
-- [enemy] A side that withdraws loses more men on the way back than in the whole battle (seed 27: 20 of 40 after `withdraw`). The pursuers see them walk
-  in the open. Please let them go by covered ways, leave in turns, and use smoke.
-- From E: **most wanted:** the new optional `Battle.route(team, order, path)` in `contracts.ts`, built on `findWay`. The preview line now goes straight through hedges, so the player cannot see which gate the men will use. Called on mouse moves, at most once per frame per chosen team, so please keep the search limited.
-- From E: names of unseen things in `status.text` are very good. For vehicles please also set `status.text` ("Engine damaged, cannot move" and so on).
+(done: mortar fragments, withdrawing in turns by covered ways, `Battle.route`, vehicle status texts)
 - From Maps: on `fromond` (river) and `georges` (village) a role has two zones that lie apart, and both are start zones. Teams without a placement
   should be spread over all of them by size. New props that lie on the water: `footbridge`, `barge`, `boat`. The ground under them is already
   walkable (`track` and `shallowWater` across the `deepWater`).
