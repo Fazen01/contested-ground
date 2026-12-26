@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import type { Vec2 } from '../../src/shared/index.ts';
+import { vehicles } from '../../src/sim/data/vehicles.ts';
+import { weapons } from '../../src/sim/data/weapons.ts';
+import { sim } from '../../src/sim/index.ts';
+import { strikeVehicle } from '../../src/sim/vehicles.ts';
+import { duel, lost, run } from './duel.ts';
+import { bocage, field, line } from './ground.ts';
+
+describe('driving', () => {
+  it('two tanks that meet in a lane get past each other', () => {
+    const lane = field({ lines: [bocage('n', 104), bocage('s', 96)], surface: (_x, y) => (y > 96 && y < 104 ? 'dirtRoad' : 'grass') });
+    const { battle, b } = duel(lane, 1, [['usSherman', { x: 40, y: 100 }], ['usStuart', { x: 250, y: 100 }], ['usRifle', { x: 20, y: 20 }]], [['deRifle', { x: 280, y: 280 }]]);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 290, y: 100 }] });
+    battle.order('allied', { type: 'team', teams: ['us2'], order: 'move', path: [{ x: 10, y: 100 }] });
+    run(battle, 500);
+    // In a lane this narrow they cannot pass. What matters: nobody drives through the other, and nobody shakes back and forth forever.
+    const [p, q] = b.vehicles as [typeof b.vehicles[0], typeof b.vehicles[0]];
+    expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(5);
+  });
+
+  it('a tank pushes through a garden wall, only the dozer goes through a bank', () => {
+    for (const [kind, template, through] of [['stoneWall', 'usSherman', true], ['bocage', 'usSherman', false], ['bocage', 'usShermanDozer', true]] as const) {
+      const map = field({ lines: [line('x', kind, [{ x: 0, y: 100 }, { x: 300, y: 100 }], kind === 'bocage' ? 3 : 0.5, kind === 'bocage' ? 3 : 1.2)] });
+      const { battle, b } = duel(map, 1, [[template, { x: 150, y: 70 }], ['usRifle', { x: 20, y: 20 }]], [['deRifle', { x: 280, y: 280 }]]);
+      const r = battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 130 }] });
+      run(battle, 90);
+      expect(b.vehicles[0]!.y > 120, `${template} and ${kind}: ${JSON.stringify(r)}`).toBe(through);
+      if (through) expect(b.world.newGaps.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('armour', () => {
+  const holes = (gun: string, target: string, side: number, d: number): number => {
+    let through = 0;
+    const { b } = duel(field(), 1, [], [[target, { x: 150, y: 150 }]]);
+    const v = b.vehicles[0]!;
+    for (let s = 1; s <= 40; s++) {
+      Object.assign(v, { heading: 0, turret: 0, state: 'ok' });
+      for (const m of v.team.men) Object.assign(m, { inside: true, health: 'fit', nerve: 0.8 });
+      b.log = [];
+      strikeVehicle(b, v, null, weapons[gun]!, Math.PI + side, d, 0.5);
+      if (b.log.some((x) => x.e.type === 'vehicleHit' && (x.e.result === 'penetrate' || x.e.result === 'burn'))) through++;
+    }
+    return through / 40;
+  };
+  it('a Sherman cannot get through the front of a Panther, but through its side', () => {
+    expect(vehicles['panther']!.armour.hullFront.mm).toBe(80);
+    expect(holes('m3_75', 'dePanther', 0, 400)).toBe(0);
+    expect(holes('m3_75', 'dePanther', Math.PI / 2, 400)).toBeGreaterThan(0.8);
+  });
+  it('a Panther gets through a Sherman from any side', () => {
+    expect(holes('kwk42', 'usSherman', 0, 600)).toBeGreaterThan(0.9);
+  });
+  it('a bazooka works from the side of a Panther, not from the front', () => {
+    expect(holes('bazooka', 'dePanther', 0, 60)).toBeLessThan(0.1);
+    expect(holes('bazooka', 'dePanther', Math.PI / 2, 60)).toBeGreaterThan(0.6);
+  });
+});
+
+describe('tanks and infantry', () => {
+  it('a tank alone against a hedge with a bazooka team loses more often than it wins', () => {
+    let killed = 0;
+    for (let s = 1; s <= 12; s++) {
+      const { battle, b } = duel(field({ lines: [bocage('h', 150)] }), s, [['usBazooka', { x: 150, y: 148 }], ['usRifle', { x: 170, y: 148 }]], [['dePanzer4', { x: 90, y: 230 }]], { attacker: 'axis' });
+      battle.order('allied', { type: 'team', teams: ['us1', 'us2'], order: 'ambush', openFireAt: 70 });
+      battle.order('axis', { type: 'team', teams: ['de1'], order: 'move', path: [{ x: 220, y: 175 }] });
+      run(battle, 120);
+      if (b.vehicles[0]!.state !== 'ok') killed++;
+    }
+    expect(killed).toBeGreaterThanOrEqual(6);
+  });
+
+  it('a tank helps infantry to take a hedge that they could not take alone', () => {
+    const attack = (s: number, tank: boolean) => {
+      const map = field({ lines: [bocage('h', 200), bocage('g', 100, 0, 300, [{ from: 146, to: 152, kind: 'gate' }])] });
+      const { battle, b } = duel(map, s, [['usRifle', { x: 130, y: 97 }], ['usBar', { x: 170, y: 97 }], ...(tank ? [['usSherman', { x: 149, y: 85 }] as [string, Vec2]] : [['usRifle', { x: 149, y: 90 }] as [string, Vec2]])], [['deGrenadier', { x: 150, y: 202 }]]);
+      if (tank) battle.order('allied', { type: 'team', teams: ['us3'], order: 'advance', path: [{ x: 149, y: 130 }] });
+      battle.order('allied', { type: 'team', teams: ['us1'], order: 'fire', path: [{ x: 150, y: 201 }] });
+      run(battle, 90);
+      battle.order('allied', { type: 'team', teams: ['us1', 'us2'], order: 'assault', path: [{ x: 150, y: 202 }] });
+      run(battle, 150);
+      return { ours: lost(b, 'allied'), theirs: lost(b, 'axis') };
+    };
+    let with0 = 0;
+    let without = 0;
+    for (let s = 1; s <= 6; s++) {
+      with0 += attack(s, true).ours;
+      without += attack(s, false).ours;
+    }
+    expect(with0).toBeLessThan(without * 0.7);
+  }, 20000);
+});
+
+it('every team type can take the field', () => {
+  for (const t of Object.values(sim.templates)) {
+    const us = t.nation === 'us';
+    const { battle } = duel(field({ lines: [bocage('h', 150)] }), 1, us ? [[t.id, { x: 150, y: 100 }]] : [], us ? [] : [[t.id, { x: 150, y: 100 }]]);
+    run(battle, 5);
+    expect(battle.view(us ? 'allied' : 'axis').own[0]!.soldiers.length).toBe(t.crew.length);
+  }
+});

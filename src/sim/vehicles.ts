@@ -1,14 +1,834 @@
-import type { OrderReply, WeaponDef } from '../shared/index.ts';
-import type { ActiveOrder, Man, Shell, State, Team, Vehicle } from './state.ts';
+import type { OrderReply, Vec2, WeaponDef } from '../shared/index.ts';
+import { clamp, dist, headingTo } from '../shared/index.ts';
+import { weapons } from './data/weapons.ts';
+import { bullet, burst, frighten, gauss, wound } from './fire.ts';
+import { homeOf, nearestSafe } from './men.ts';
+import { shake } from './nerve.ts';
+import { hearShot, likelySpot, turnBetween, visibleNow } from './see.ts';
+import type { ActiveOrder, Known, Man, Shell, State, Team, Vehicle } from './state.ts';
+import { enemyOf, fit, manned, topOf } from './state.ts';
 
-/** Filled in later: vehicles. */
-export function vehicleNearLine(_b: State, _ax: number, _ay: number, _az: number, _ux: number, _uy: number, _slope: number, _stop: number, _own: Vehicle | null):
-{ v: Vehicle; s: number; high: number } | null {
-  return null;
-}
-export function strikeVehicle(_b: State, _v: Vehicle, _by: Man | null, _w: WeaponDef | null, _heading: number, _d: number, _high: number, _shell?: Shell): void {}
+/**
+ * Vehicles. They follow ways that were measured for their real width, wait for each other, turn their front to the danger and back away
+ * from what can kill them. Armour counts by angle. Inside sit men who can be hurt, frightened and forced to bail out.
+ */
 
-export function vehicleOrder(_b: State, _t: Team, _o: ActiveOrder, _queue: boolean): OrderReply {
-  return { ok: false, reason: 'Not possible yet' };
+const RAD = Math.PI / 180;
+const alive = (v: Vehicle): boolean => v.state === 'ok' || v.state === 'immobilised' || v.state === 'gunDisabled';
+const crew = (v: Vehicle): Man[] => v.team.men.filter((m) => m.inside && fit(m));
+const mainGun = (v: Vehicle): WeaponDef | null => {
+  const w = weapons[v.def.guns[0]!]!;
+  return w.kind === 'tankGun' ? w : null;
+};
+const muzzle = (v: Vehicle): number => v.z + v.def.size.height * (v.def.turret ? 0.74 : 0.62);
+
+// ---------------------------------------------------------------- orders
+
+const no = (reason: string): OrderReply => ({ ok: false, reason });
+
+export function vehicleOrder(b: State, t: Team, o: ActiveOrder, queue: boolean): OrderReply {
+  const v = t.vehicle!;
+  const warnings: string[] = [];
+  const goes = o.path.length > 0 && o.kind !== 'fire' && o.kind !== 'smoke';
+  if (o.kind === 'fallBack' && !o.path.length) o.path = [homeOf(b, t.side)];
+  if (goes || o.kind === 'fallBack') {
+    if (v.state === 'immobilised') return no('The track is broken. It cannot move');
+    if (o.kind === 'assault' && o.target) o.path = [closeTo(b, v, o.target, 28)];
+    const way = plan(b, v, o.path);
+    if (!way) return no(`There is no way through for ${v.def.name}. It needs a wider gap`);
+    const end = way[way.length - 1]!;
+    if (dist(end, o.path[o.path.length - 1]!) > 9 && o.kind !== 'assault') warnings.push('It cannot get all the way there. It stops as close as it can');
+    if (o.kind !== 'fallBack' && t.vehicle!.def.kind !== 'halftrack' && !b.teams.some((x) => x.side === t.side && !x.vehicle && !x.gone && dist(x.centre, end) < 70)) warnings.push('No infantry near there to protect it');
+  }
+  if (o.kind === 'fire' && !mainGun(v) && v.def.guns.length === 0) return no('It has no gun');
+  if (o.kind === 'fire' && v.state === 'gunDisabled') return no('The gun is out of action');
+  if (o.kind === 'smoke') return no('It carries no smoke');
+  if (queue && (t.order || t.queue.length)) {
+    t.queue.push(o);
+    return { ok: true, warnings };
+  }
+  t.queue = [];
+  if (o.signal) {
+    t.queue = [o];
+    return { ok: true, warnings };
+  }
+  startOrder(b, t, o);
+  return { ok: true, warnings };
 }
-export function runVehicles(_b: State): void {}
+
+function startOrder(b: State, t: Team, o: ActiveOrder): void {
+  const v = t.vehicle!;
+  t.order = o;
+  t.phaseSince = b.tick;
+  t.fireAt = null;
+  t.holdFire = o.kind === 'ambush';
+  t.openFireAt = o.openFireAt ?? (o.kind === 'ambush' ? 120 : 400);
+  v.halt = b.tick + (b.tick === 0 ? 0 : b.rngMen.int(8, t.inCommand ? 22 : 45));
+  v.face = o.facing ?? null;
+  v.retreat = 0;
+  if (o.target && (o.kind === 'fire' || o.kind === 'assault')) {
+    const k = o.contact ? b.known[t.side].find((x) => x.id === o.contact) : undefined;
+    const s = k ? likelySpot(b, k, v) : { x: o.target.x, y: o.target.y, z: b.world.ground(o.target.x, o.target.y) + 1.1 };
+    t.fireAt = { x: s.x, y: s.y, z: s.z, spread: 4, until: b.tick + 1200, ...(o.contact ? { contact: o.contact } : {}) };
+  }
+  if (o.path.length && o.kind !== 'fire') {
+    const way = plan(b, v, o.path);
+    if (way) {
+      v.way = way.slice(1);
+      const first = v.way[0];
+      // Backing out with the front towards the enemy, if it is not far.
+      v.back = o.kind === 'fallBack' && !!first && Math.abs(turnBetween(v.heading, headingTo(v, first))) > 1.6 && wayLength(v) < 90;
+    }
+  } else if (o.kind !== 'fire') v.way = [];
+}
+
+export function stopVehicle(b: State, t: Team): void {
+  t.order = null;
+  t.fireAt = null;
+  t.holdFire = false;
+  t.phaseSince = b.tick;
+  if (t.vehicle) {
+    t.vehicle.way = [];
+    t.vehicle.back = false;
+  }
+}
+
+const wayLength = (v: Vehicle): number => {
+  let sum = 0;
+  let at: Vec2 = v;
+  for (const p of v.way) {
+    sum += dist(at, p);
+    at = p;
+  }
+  return sum;
+};
+
+const others = (b: State, v: Vehicle, all = false) => b.vehicles.filter((o) => o !== v && !o.team.men.every((m) => m.gone && o.state === 'ok') && (all || !o.way.length))
+  .map((o) => ({ x: o.x, y: o.y, r: o.def.size.length * 0.42 + v.def.size.width * 0.5 + 0.5 }));
+
+function plan(b: State, v: Vehicle, path: Vec2[], all = false): Vec2[] | null {
+  const out: Vec2[] = [];
+  let at: Vec2 = { x: v.x, y: v.y };
+  for (const p of path) {
+    const w = b.roads.find(v.def, at, p, others(b, v, all), { grid: b.danger[v.team.side], cols: b.dangerCols, weight: 0.5 });
+    if (!w) return null;
+    out.push(...(out.length ? w.slice(1) : w));
+    at = w[w.length - 1]!;
+  }
+  return out;
+}
+
+/** A place this far from the target, with a view of it. */
+function closeTo(b: State, v: Vehicle, target: Vec2, d: number): Vec2 {
+  let best: Vec2 = target;
+  let top = -Infinity;
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
+    const p = { x: target.x + Math.sin(a) * d, y: target.y + Math.cos(a) * d };
+    if (!b.roads.fits(v.def, p.x, p.y)) continue;
+    const see = b.world.clear(p.x, p.y, b.world.ground(p.x, p.y) + 2.2, target.x, target.y, b.world.ground(target.x, target.y) + 1.5, -1, b.world.houseAt(target.x, target.y));
+    const s = (see > 0.1 ? 2 : 0) - dist(p, v) / 60;
+    if (s > top) {
+      top = s;
+      best = p;
+    }
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- every tick
+
+export function runVehicles(b: State): void {
+  for (const v of b.vehicles) {
+    if (v.team.gone || !alive(v) || !manned(v.team)) continue;
+    drive(b, v);
+    turn(b, v);
+    if ((b.tick + v.team.men[0]!.id) % 5 === 0) shootAll(b, v);
+    if ((b.tick + v.team.men[0]!.id) % 10 === 0) command(b, v);
+  }
+}
+
+function topSpeed(b: State, v: Vehicle): number {
+  const o = v.team.order?.kind;
+  const m = b.roads.measure(v.def);
+  const cost = m.cost[b.world.index(v.x, v.y)]! || 3;
+  const s = b.world.surfaceAt(v.x, v.y);
+  const road = s === 'dirtRoad' || s === 'pavedRoad' || s === 'track' || s === 'courtyard';
+  const book = (road ? v.def.speed.road : v.def.speed.field) / 3.6;
+  let want = v.back ? v.def.speed.reverse / 3.6 : o === 'fast' ? book : o === 'sneak' ? 1.2 : o === 'advance' || o === 'assault' ? 1.7 : o === 'fallBack' ? book * 0.8 : Math.min(book * 0.6, road ? 5 : 2.6);
+  const shot = b.tick - v.team.lastFire < 100;
+  if (shot && o === 'move') want *= 1.2;
+  if (cost > 1.6) want = Math.min(want, (book * 0.8) / cost);
+  return Math.max(0.12, want);
+}
+
+function drive(b: State, v: Vehicle): void {
+  const p = v.way[0];
+  const dt = 0.1;
+  const driver = v.team.men.find((m) => m.inside && fit(m) && m.rec.role === 'driver');
+  if (!driver && v.driverGone === 0) v.driverGone = b.tick;
+  const canDrive = v.state !== 'immobilised' && (driver !== undefined || (b.tick - v.driverGone > 80 && crew(v).length >= 2));
+  if (!p || !canDrive || b.tick < v.halt) {
+    v.speed = Math.max(0, Math.abs(v.speed) - 2.2 * dt) * (v.back ? -1 : 1);
+    if (Math.abs(v.speed) < 0.05) v.speed = 0;
+    if (!p && canDrive && v.face !== null) spin(v, v.face, dt);
+    return;
+  }
+  const d = dist(v, p);
+  const want = headingTo(v, p) + (v.back ? Math.PI : 0);
+  const err = turnBetween(v.heading, want);
+  if (d > 0.4 && Math.abs(err) > 0.28) {
+    // Stops, turns on the spot or jockeys around, and only then goes on. So it always stays on ground where it fits.
+    v.speed *= 0.7;
+    spin(v, want, dt);
+    return;
+  }
+  v.heading += clamp(err, -0.5 * dt, 0.5 * dt);
+  if (somebodyAhead(b, v, want + (v.back ? Math.PI : 0))) {
+    v.speed *= 0.6;
+    v.blocked++;
+    if (v.blocked === 60 || v.blocked === 200) replan(b, v);
+    if (v.blocked > 320) {
+      v.blocked = 0;
+      stepAside(b, v);
+    }
+    return;
+  }
+  v.blocked = Math.max(0, v.blocked - 1);
+  const rest = v.way.length === 1 ? d : 99;
+  const limit = Math.min(topSpeed(b, v), 0.5 + rest * 0.5);
+  const now = Math.abs(v.speed);
+  const speed = now < limit ? Math.min(limit, now + 0.9 * dt) : Math.max(limit, now - 2.5 * dt);
+  v.speed = v.back ? -speed : speed;
+  const step = speed * dt;
+  if (step >= d) {
+    v.x = p.x;
+    v.y = p.y;
+    v.way.shift();
+    if (!v.way.length) {
+      v.back = false;
+      v.speed = 0;
+    }
+  } else {
+    v.x += ((p.x - v.x) / d) * step;
+    v.y += ((p.y - v.y) / d) * step;
+  }
+  v.z = b.world.ground(v.x, v.y);
+  v.team.centre = { x: v.x, y: v.y };
+  for (const m of v.team.men) if (m.inside) {
+    m.x = v.x;
+    m.y = v.y;
+    m.z = v.z;
+    m.heading = v.heading;
+  }
+  if (b.tick % 4 === 0) crush(b, v);
+  leaveTrack(b, v);
+  makeRoom(b, v);
+}
+
+function spin(v: Vehicle, to: number, dt: number): void {
+  const rate = (v.def.canPivot ? 24 : v.def.kind === 'halftrack' ? 9 : 13) * RAD;
+  const by = clamp(turnBetween(v.heading, to), -rate * dt, rate * dt);
+  v.heading += by;
+  if (v.def.turret) v.turret += by;
+}
+
+/** Another vehicle on the next few metres of the way? The one with the lower number goes first. */
+function somebodyAhead(b: State, v: Vehicle, dir: number): boolean {
+  const ux = Math.sin(dir);
+  const uy = Math.cos(dir);
+  for (const o of b.vehicles) {
+    if (o === v) continue;
+    const px = o.x - v.x;
+    const py = o.y - v.y;
+    const along = px * ux + py * uy;
+    const side = Math.abs(px * uy - py * ux);
+    const gap = (v.def.size.length + o.def.size.length) / 2 + 2 + Math.abs(v.speed) * 1.2;
+    if (along < 0.5 || along > gap || side > (v.def.size.width + o.def.size.width) / 2 + 0.7) continue;
+    // Both want to move and see each other: only one of them waits.
+    if (o.way.length && Math.abs(turnBetween(v.heading, o.heading)) > 1.2 && v.team.men[0]!.id < o.team.men[0]!.id && along > gap * 0.6) continue;
+    return true;
+  }
+  return false;
+}
+
+function replan(b: State, v: Vehicle): void {
+  const goal = v.way[v.way.length - 1];
+  if (!goal) return;
+  const way = b.roads.find(v.def, v, goal, others(b, v, true));
+  if (way) v.way = way.slice(1);
+}
+
+/** Two vehicles face each other in a lane. One of them backs into the next wide place. */
+function stepAside(b: State, v: Vehicle): void {
+  const goal = v.way[v.way.length - 1];
+  for (let r = 10; r <= 60; r += 6) {
+    for (let k = 0; k < 16; k++) {
+      const a = v.heading + Math.PI + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 8;
+      const p = { x: v.x + Math.sin(a) * r, y: v.y + Math.cos(a) * r };
+      if (b.roads.roomAt(v.def, p.x, p.y) < 4.5) continue;
+      const way = b.roads.find(v.def, v, p, others(b, v, true));
+      if (!way || way.length < 2) continue;
+      v.way = way.slice(1);
+      v.back = Math.abs(turnBetween(v.heading, headingTo(v, v.way[0]!))) > 1.6;
+      if (goal && v.team.order) v.team.queue.unshift({ ...v.team.order, path: [goal] });
+      v.team.order = { kind: 'move', path: [p], own: true };
+      return;
+    }
+  }
+}
+
+/** Fences, hedges and walls give way to a tank. The dozer opens the bank. */
+function crush(b: State, v: Vehicle): void {
+  const line = b.world.lineNear(v, 1.1);
+  if (!line) return;
+  const gap = b.world.breach(v, 1.1, v.def.size.width + 1.2);
+  if (!gap) return;
+  b.tell({ type: 'lineBroken', at: { x: v.x, y: v.y }, line: gap.line.id, from: gap.from, to: gap.to });
+  b.groundChanged();
+}
+
+function leaveTrack(b: State, v: Vehicle): void {
+  const last = v.trail[v.trail.length - 1];
+  if (last && dist(last, v) < 5) return;
+  if (!last || v.trail.length > 60) {
+    v.trail = last ? [last] : [];
+    b.scars.tracks.push(v.trail);
+  }
+  v.trail.push({ x: v.x, y: v.y });
+}
+
+/** Men step out of the way. */
+function makeRoom(b: State, v: Vehicle): void {
+  const ux = Math.sin(v.heading);
+  const uy = Math.cos(v.heading);
+  const half = v.def.size.width / 2 + 0.7;
+  const long = v.def.size.length / 2 + 1.2;
+  for (const m of b.men) {
+    if (m.inside || m.gone || Math.abs(m.x - v.x) > 6 || Math.abs(m.y - v.y) > 6) continue;
+    const px = m.x - v.x;
+    const py = m.y - v.y;
+    const along = px * ux + py * uy;
+    const side = px * uy - py * ux;
+    if (Math.abs(along) > long || Math.abs(side) > half) continue;
+    const push = (side >= 0 ? 1 : -1) * 0.25;
+    const x = m.x + uy * push;
+    const y = m.y - ux * push;
+    if (m.house >= 0 || b.nav.straight(m.x, m.y, x, y) === Infinity) continue;
+    m.x = x;
+    m.y = y;
+    m.z = b.world.ground(x, y);
+    if (m.inSlot && m.slot) {
+      m.slot.owner = '';
+      m.slot = null;
+      m.inSlot = false;
+    }
+  }
+}
+
+/** The turret follows the target, or the hull does when there is no turret. */
+function turn(b: State, v: Vehicle): void {
+  const a = v.aim;
+  const want = a ? headingTo(v, a) : v.heading;
+  if (v.def.turret) {
+    const rate = v.def.turret.degreesPerSecond * RAD * 0.1;
+    if (a || b.tick - v.team.lastFired > 80) v.turret += clamp(turnBetween(v.turret, want), -rate, rate);
+    return;
+  }
+  v.turret = v.heading + (a ? clamp(turnBetween(v.heading, want), -0.17, 0.17) : 0);
+  if (a && Math.abs(turnBetween(v.heading, want)) > 0.15 && v.state !== 'immobilised' && (!v.way.length || b.tick < v.halt)) spin(v, want, 0.1);
+}
+
+// ---------------------------------------------------------------- once a second: what the commander decides
+
+function command(b: State, v: Vehicle): void {
+  const t = v.team;
+  const o = t.order;
+  t.centre = { x: v.x, y: v.y };
+  const men = crew(v);
+  const nerve = men.reduce((a, m) => a + m.nerve, 0) / Math.max(1, men.length);
+  if (b.tick - t.lastFire < 40) t.inFight = true;
+  for (const m of men) if (b.tick - v.lastHit > 300 && m.nerve < m.base) m.nerve += 0.003;
+  if (v.state === 'immobilised' && b.tick - v.lastHit < 100 && nerve < 0.35) {
+    bail(b, v, 'abandoned');
+    return;
+  }
+  // Something out there can kill us and has found the range: back into cover, front towards it.
+  const threat = worstThreat(b, v);
+  if (b.tick - v.lastHit < 25 && v.hitFrom && v.state !== 'immobilised' && !v.retreat && o?.kind !== 'assault') {
+    v.retreat = b.tick;
+    const p = hideFrom(b, v, v.hitFrom);
+    if (p) {
+      v.way = p;
+      v.back = true;
+      t.order = { kind: 'fallBack', path: [p[p.length - 1]!], own: true };
+      v.face = headingTo(v, v.hitFrom);
+      b.shout(t, `${v.def.name} is hit and backs away`, 3, 20);
+    }
+  }
+  if (!v.way.length) {
+    if (threat && v.face === null) {
+      const dir = headingTo(v, threat);
+      if (Math.abs(turnBetween(v.heading, dir)) > 0.35) v.face = dir;
+    }
+    if (o && o.kind !== 'hold' && o.kind !== 'ambush' && o.kind !== 'fire' && b.tick > v.halt + 5 && !(o.kind === 'assault' && t.fireAt && b.tick - t.phaseSince < 600)) {
+      if (o.facing === undefined && threat) v.face = headingTo(v, threat);
+      t.order = null;
+    }
+    if (!t.order && t.queue[0] && !t.queue[0].signal) startOrder(b, t, t.queue.shift()!);
+  } else if (o?.kind === 'advance' || o?.kind === 'move') {
+    // Stay with the infantry, and stop to shoot.
+    if (v.aim && !v.back && o.kind === 'advance' && b.tick >= v.halt) v.halt = b.tick + 30;
+    else if (v.aim?.vehicle && !v.back) v.halt = b.tick + 15;
+    if (o.kind === 'advance') {
+      const next = v.way[0]!;
+      const ux = Math.sin(headingTo(v, next));
+      const uy = Math.cos(headingTo(v, next));
+      let behind = 0;
+      let near = 0;
+      for (const x of b.teams) {
+        if (x.side !== t.side || x.vehicle || x.gone || x.tpl.kind === 'mortar' || !x.order || dist(x.centre, v) > 65) continue;
+        near++;
+        if ((x.centre.x - v.x) * ux + (x.centre.y - v.y) * uy < -16) behind++;
+      }
+      if (near && behind === near) v.halt = Math.max(v.halt, b.tick + 12);
+    }
+  }
+  if (o?.kind === 'fire' && t.fireAt && t.fireAt.until < b.tick) stopVehicle(b, t);
+  if (o?.contact && t.fireAt) {
+    const k = b.known[t.side].find((x) => x.id === o.contact);
+    if (k) Object.assign(t.fireAt, likelySpot(b, k, v));
+  }
+  chooseAim(b, v);
+  const text = v.state === 'immobilised' ? 'Cannot move, still fighting' : v.blocked > 20 ? 'Waiting for the way to be free' : v.back ? 'Backing away' : v.way.length ? (b.tick < v.halt ? 'Stopping to look and shoot' : 'Driving') :
+    v.aim ? 'In a firefight' : o?.kind === 'ambush' && t.holdFire ? 'In ambush' : 'Watching';
+  t.status = { text, tone: v.state === 'immobilised' || v.back ? 'trouble' : v.aim ? 'busy' : 'calm' };
+}
+
+function worstThreat(b: State, v: Vehicle): Known | null {
+  let best: Known | null = null;
+  let top = 0;
+  for (const k of b.known[v.team.side]) {
+    const d = dist(k, v);
+    if (d > 500 || k.lastSign < 0) continue;
+    const s = (k.guess === 'tank' ? 3 : k.guess === 'gun' ? 3 : k.guess === 'vehicle' ? 1.5 : 0.4) / (1 + d / 200);
+    if (s > top) {
+      top = s;
+      best = k;
+    }
+  }
+  return best;
+}
+
+/** The nearest place behind us where the enemy cannot see us. */
+function hideFrom(b: State, v: Vehicle, from: Vec2): Vec2[] | null {
+  const away = headingTo(from, v);
+  const z = b.world.ground(from.x, from.y) + 2;
+  let fallback: Vec2[] | null = null;
+  for (const d of [15, 25, 38, 55]) {
+    for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) {
+      const p = { x: v.x + Math.sin(away + turn) * d, y: v.y + Math.cos(away + turn) * d };
+      if (!b.roads.fits(v.def, p.x, p.y)) continue;
+      const hidden = b.world.clear(from.x, from.y, z, p.x, p.y, b.world.ground(p.x, p.y) + 2) < 0.05;
+      if (!hidden && fallback) continue;
+      const way = b.roads.find(v.def, v, p, others(b, v, true));
+      if (!way || way.length < 2 || way.length > 9) continue;
+      if (hidden) return way.slice(1);
+      if (d >= 25) fallback = way.slice(1);
+    }
+  }
+  return fallback;
+}
+
+// ---------------------------------------------------------------- shooting
+
+function sees(b: State, v: Vehicle, x: number, y: number, z: number, house: number): number {
+  return b.world.clear(v.x, v.y, v.z + v.def.size.height, x, y, z, -1, house);
+}
+
+function chooseAim(b: State, v: Vehicle): void {
+  const t = v.team;
+  const gun = mainGun(v);
+  const other = enemyOf(t.side);
+  let best: Vehicle['aim'] = null;
+  let top = 0;
+  const range = Math.min(b.sightRange, 700);
+  for (const e of b.vehicles) {
+    if (e.team.side !== other || !alive(e) || e.known < 1 || b.tick - e.knownAt > 60) continue;
+    const d = dist(e, v);
+    if (d > range || sees(b, v, e.x, e.y, e.z + e.def.size.height * 0.7, -1) < 0.05) continue;
+    const s = 10 / (1 + d / 300);
+    if (gun && s > top) {
+      top = s;
+      best = { vehicle: e, man: null, x: e.x, y: e.y, z: e.z + e.def.size.height * 0.55, spot: false };
+    }
+  }
+  if (t.fireAt) {
+    const f = t.fireAt;
+    const d = dist(f, v);
+    if (d < range && 6 > top) {
+      top = 6;
+      best = { vehicle: null, man: null, x: f.x, y: f.y, z: f.z, spot: true };
+    }
+  }
+  if (top < 5) {
+    for (const e of b.men) {
+      if (e.side !== other || !fit(e) || e.inside || !visibleNow(b, e)) continue;
+      const d = Math.hypot(e.x - v.x, e.y - v.y);
+      if (d > range) continue;
+      let s = 3 / (1 + d / 150);
+      if (e.weapon.kind === 'rocket' || e.weapon.kind === 'atGun') s *= 2.6;
+      if (e.weapon.kind === 'lmg' || e.weapon.kind === 'mmg') s *= 1.6;
+      if (e.mood === 'fleeing') s *= 0.2;
+      if (v.aim?.man === e) s *= 1.5;
+      if (s <= top || sees(b, v, e.x, e.y, e.z + topOf(b, e) - 0.1, e.house) < 0.05) continue;
+      top = s;
+      best = { vehicle: null, man: e, x: e.x, y: e.y, z: e.z + topOf(b, e) * 0.7, spot: false };
+    }
+  }
+  if (!best) {
+    for (const k of b.known[t.side]) {
+      if (k.unc > 14 || k.lastSign < 0 || k.team.vehicle || b.tick - Math.max(k.lastFire, k.lastSeen) > 200) continue;
+      const d = dist(k, v);
+      if (d > range) continue;
+      const s = (k.guess === 'gun' ? 3 : k.guess === 'machineGun' ? 2 : 1) / (1 + d / 200);
+      if (s <= top) continue;
+      const p = likelySpot(b, k, v);
+      if (sees(b, v, p.x, p.y, p.z + 0.3, p.house) < 0.04) continue;
+      top = s;
+      best = { vehicle: null, man: null, x: p.x, y: p.y, z: p.z, spot: true };
+    }
+  }
+  const same = best && v.aim && best.vehicle === v.aim.vehicle && best.man === v.aim.man && Math.hypot(best.x - v.aim.x, best.y - v.aim.y) < 6;
+  if (!same) {
+    v.aimed = 0;
+    v.bracket = 0;
+  }
+  if (t.holdFire && best) {
+    if (dist(v, best) > t.openFireAt && b.tick - v.lastHit > 50) best = null;
+    else t.holdFire = false;
+  }
+  v.aim = best;
+}
+
+function shootAll(b: State, v: Vehicle): void {
+  const a = v.aim;
+  if (!a) return;
+  const t = v.team;
+  if (a.vehicle) Object.assign(a, { x: a.vehicle.x, y: a.vehicle.y });
+  if (a.man) Object.assign(a, { x: a.man.x, y: a.man.y });
+  const d = Math.max(4, dist(v, a));
+  const dir = headingTo(v, a);
+  const off = Math.abs(turnBetween(v.turret, dir));
+  const gunner = t.men.find((m) => m.inside && fit(m) && m.rec.role === 'gunner') ?? crew(v).find((m) => m.rec.role === 'vehicleCommander');
+  const gun = mainGun(v);
+  const count = crew(v).length;
+  if (gun && gunner && v.state !== 'gunDisabled' && off < 0.03 && (t.ammo[gun.id] ?? 0) > 0) {
+    v.aimed += 5;
+    const moving = Math.abs(v.speed) > 0.4;
+    const worth = a.vehicle || a.spot || (d > 25 && d < 600);
+    if (!moving && worth && b.tick >= v.loaded && v.aimed > (v.bracket ? 10 : 28 - gunner.level * 3)) {
+      const ap = !!a.vehicle;
+      const mils = 1.5 * (1.35 - 0.6 * gunner.rec.traits.aim) + (v.bracket ? 0.9 : 3.2) * (d / 500);
+      t.ammo[gun.id]!--;
+      v.bracket++;
+      v.loaded = b.tick + Math.round((600 / gun.practicalRate) * (count >= 4 ? 1 : 1.7) * b.rngFire.range(0.85, 1.25));
+      const spread = a.spot ? 1.6 : 0;
+      fireShell(b, gunner, { x: v.x, y: v.y, z: muzzle(v), house: -1 }, { x: a.x + b.rngFire.range(-spread, spread), y: a.y + b.rngFire.range(-spread, spread), z: a.z + (ap ? 0 : 0.35) }, gun, mils, ap ? 'ap' : 'he', v);
+      return;
+    }
+  }
+  // Machine guns: one beside the main gun, one in the bow with a narrow field of fire, one on the roof when nobody shoots at us.
+  v.def.guns.forEach((id, i) => {
+    if (i === 0 && gun) return;
+    const w = weapons[id]!;
+    const slot = Math.max(0, i - 1);
+    if (b.tick < (v.mgNext[slot] ?? 0) || (t.ammo[w.id] ?? 0) <= 0 || d > w.range.effective || a.vehicle) return;
+    const bow = i === 2;
+    if (bow ? Math.abs(turnBetween(v.heading, dir)) > 0.45 : off > 0.12) return;
+    const by = crew(v).find((m) => (bow ? m.rec.role === 'hullGunner' : m.rec.role !== 'driver' && m.rec.role !== 'hullGunner'));
+    if (!by) return;
+    const n = Math.min(w.roundsPerBurst, t.ammo[w.id]!);
+    t.ammo[w.id]! -= n;
+    v.mgNext[slot] = b.tick + Math.round((600 / w.practicalRate) * b.rngFire.range(0.7, 1.4) * (a.spot ? 1.3 : 1));
+    const z = v.z + v.def.size.height * (bow ? 0.55 : 0.78);
+    const spread = (Math.abs(v.speed) > 0.4 ? 14 : 6.5) / 1000;
+    const g = () => gauss(b.rngFire.next(), b.rngFire.next());
+    const wide = a.spot ? 3 : 0.4;
+    const base = Math.atan2(a.x + g() * wide - v.x, a.y + g() * wide - v.y);
+    let last = { x: a.x, y: a.y, z: a.z, hit: false };
+    let hit = false;
+    for (let k = 0; k < n; k++) {
+      const h = base + g() * spread;
+      last = bullet(b, by, v.x, v.y, z, Math.sin(h), Math.cos(h), (a.z - z) / d + g() * spread * 0.7, Math.min(w.range.max, d + 200), -1, w.suppression, w);
+      hit ||= last.hit;
+    }
+    t.lastFired = b.tick;
+    b.lastShotTick = b.tick;
+    b.tell({ type: 'shot', at: { x: v.x, y: v.y }, weapon: w.id, from: { x: v.x, y: v.y }, to: { x: last.x, y: last.y }, fromLift: z - v.z, toLift: Math.max(0, last.z - b.world.ground(last.x, last.y)), hit, shooter: by.rec.id });
+    hearShot(b, by, t, v.x, v.y, z, w.kind, -1);
+  });
+}
+
+/** One shell or rocket on a flat path: against armour, or against men and walls. */
+export function fireShell(b: State, by: Man, from: { x: number; y: number; z: number; house: number }, at: { x: number; y: number; z: number }, w: WeaponDef, mils: number, mode: 'ap' | 'he', own: Vehicle | null): void {
+  const g = () => gauss(b.rngFire.next(), b.rngFire.next());
+  const d = Math.max(1, Math.hypot(at.x - from.x, at.y - from.y));
+  const h = Math.atan2(at.x - from.x, at.y - from.y) + (g() * mils) / 1000;
+  const slope = (at.z - from.z) / d + (g() * mils * 0.8) / 1000;
+  const ux = Math.sin(h);
+  const uy = Math.cos(h);
+  const world = b.world;
+  let stop = world.fly(from.x, from.y, from.z, ux, uy, slope, Math.min(w.range.max, d + 250), from.house, 1);
+  const kind = world.hitKind;
+  const v = vehicleNearLine(b, from.x, from.y, from.z, ux, uy, slope, stop, own);
+  const hollow = w.kind === 'rocket' || w.kind === 'rifleGrenade';
+  by.shots++;
+  by.lastShot = b.tick;
+  by.team.lastFired = b.tick;
+  b.lastShotTick = b.tick;
+  if (v) stop = v.s;
+  let z = from.z + slope * stop;
+  // A shell that passes through the top of a hedge goes off in the branches, and the splinters come down behind it.
+  const goesOff = mode === 'he' || hollow;
+  if (goesOff && !v) {
+    const leaf = leavesOnTheWay(b, from.x, from.y, from.z, ux, uy, slope, Math.max(12, d - 6), Math.min(stop, d + 9));
+    if (leaf > 0 && b.rngFire.chance(0.65)) {
+      stop = leaf;
+      z = from.z + slope * stop;
+    }
+  }
+  const x = from.x + ux * stop;
+  const y = from.y + uy * stop;
+  b.tell({ type: 'shot', at: { x: from.x, y: from.y }, weapon: w.id, from: { x: from.x, y: from.y }, to: { x, y }, fromLift: from.z - world.ground(from.x, from.y), toLift: Math.max(0, z - world.ground(x, y)), hit: !!v, shooter: by.rec.id });
+  hearShot(b, by, by.team, from.x, from.y, from.z, w.kind, from.house);
+  by.known = Math.min(3, by.known + (own ? 0 : 0.8));
+  if (v) strikeVehicle(b, v.v, by, w, h, stop, v.high);
+  const blast = w.blast;
+  if (goesOff && blast) {
+    const into = kind === 'house' && !v ? 0.5 : 0;
+    burst(b, { tick: b.tick, x: x + ux * into, y: y + uy * into, up: Math.max(0.3, z - world.ground(x, y)), radius: blast.radius, fragments: blast.fragments, size: w.kind === 'tankGun' || w.kind === 'atGun' ? 'shell' : 'grenade', smoke: 0,
+      by, side: by.side, weapon: w.id, pen: 0 });
+    if (kind === 'house' && !v) {
+      const i = world.houseAt(x + ux * 0.8, y + uy * 0.8);
+      if (i >= 0 && w.kind === 'rocket') for (const m of b.men) if (fit(m) && m.house === i && Math.hypot(m.x - x, m.y - y) < 4 && b.rngFire.chance(0.4)) wound(b, m, by, from.x, from.y, false);
+    }
+  } else if (!v) {
+    for (const m of b.men) if (fit(m) && Math.hypot(m.x - x, m.y - y) < 6) frighten(b, m, 0.25, from.x, from.y);
+  }
+}
+
+function leavesOnTheWay(b: State, ax: number, ay: number, az: number, ux: number, uy: number, slope: number, lo: number, hi: number): number {
+  for (const s of b.world.segs) {
+    if (s.leaf <= 0 || s.kind === 'fence') continue;
+    const wx = s.bx - s.ax;
+    const wy = s.by - s.ay;
+    const den = ux * wy - uy * wx;
+    if (den === 0) continue;
+    const t = ((s.ax - ax) * wy - (s.ay - ay) * wx) / den;
+    if (t < lo || t > hi) continue;
+    const u = ((s.ax - ax) * uy - (s.ay - ay) * ux) / den;
+    if (u < 0 || u > 1) continue;
+    const z = az + slope * t - b.world.ground(s.ax + wx * u, s.ay + wy * u);
+    if (z > s.solid && z < s.leaf) return t;
+  }
+  return -1;
+}
+
+// ---------------------------------------------------------------- being shot at
+
+/** The first vehicle on a flight path: distance and height of the hit as a share of its height. */
+export function vehicleNearLine(b: State, ax: number, ay: number, az: number, ux: number, uy: number, slope: number, stop: number, own: Vehicle | null): { v: Vehicle; s: number; high: number } | null {
+  let best: { v: Vehicle; s: number; high: number } | null = null;
+  for (const v of b.vehicles) {
+    if (v === own || (v.x === 0 && v.y === 0)) continue;
+    const px = v.x - ax;
+    const py = v.y - ay;
+    const mid = px * ux + py * uy;
+    if (mid < 0 || mid > stop + 5 || Math.abs(px * uy - py * ux) > 5) continue;
+    // Into the frame of the vehicle: l along the hull, q across.
+    const sh = Math.sin(v.heading);
+    const ch = Math.cos(v.heading);
+    const ol = -(px * sh + py * ch);
+    const oq = -(px * ch - py * sh);
+    const dl = ux * sh + uy * ch;
+    const dq = ux * ch - uy * sh;
+    let t0 = 0;
+    let t1 = best ? best.s : stop;
+    const slab = (o: number, dd: number, half: number): void => {
+      if (Math.abs(dd) < 1e-6) {
+        if (Math.abs(o) > half) t1 = -1;
+        return;
+      }
+      const a = (-half - o) / dd;
+      const c = (half - o) / dd;
+      t0 = Math.max(t0, Math.min(a, c));
+      t1 = Math.min(t1, Math.max(a, c));
+    };
+    slab(ol, dl, v.def.size.length / 2);
+    slab(oq, dq, v.def.size.width / 2);
+    if (t0 >= t1) continue;
+    const z = az + slope * t0 - v.z;
+    if (z < 0.1 || z > v.def.size.height) continue;
+    best = { v, s: t0, high: z / v.def.size.height };
+  }
+  return best;
+}
+
+export const penetration = (w: WeaponDef, d: number): number => {
+  const p = w.penetration;
+  if (!p.length) return 0;
+  if (d <= p[0]!.at) return p[0]!.mm;
+  for (let i = 0; i + 1 < p.length; i++) {
+    const a = p[i]!;
+    const c = p[i + 1]!;
+    if (d <= c.at) return a.mm + ((c.mm - a.mm) * (d - a.at)) / (c.at - a.at);
+  }
+  return p[p.length - 1]!.mm;
+};
+
+/** heading: direction of flight. high: 0 at the ground, 1 at the roof. shell: a burst close by or on top instead of a direct hit. */
+export function strikeVehicle(b: State, v: Vehicle, by: Man | null, w: WeaponDef | null, heading: number, d: number, high: number, shell?: Shell): void {
+  const t = v.team;
+  if (!alive(v)) return;
+  t.lastFire = b.tick;
+  if (shell) {
+    const near = 1 - d / 6;
+    const big = shell.size === 'heavy' ? 1 : shell.size === 'charge' ? 1.1 : shell.size === 'shell' ? 0.35 : 0.3;
+    const chance = near * near * big;
+    for (const m of crew(v)) shake(b, m, 0.05 * near * big, 'shelled');
+    if (d < 2.2 && b.rngFire.chance(chance * 0.6) && v.def.armour.top.mm < 25) breakIn(b, v, by, 60, 0.35);
+    else if (b.rngFire.chance(chance * 0.5)) stopTrack(b, v);
+    return;
+  }
+  if (!w) return;
+  const pen = penetration(w, d) * b.rngFire.range(0.88, 1.12);
+  if (pen <= 0) return;
+  const turret = v.def.turret !== null && high > 0.62;
+  const facing = turret ? v.turret : v.heading;
+  // Angle between the front and the direction the shot comes from.
+  const from = Math.abs(turnBetween(facing, heading + Math.PI));
+  const L = turret ? v.def.size.length * 0.42 : v.def.size.length;
+  const W = v.def.size.width;
+  const seenEnd = W * Math.abs(Math.cos(from));
+  const seenSide = L * Math.abs(Math.sin(from));
+  const end = b.rngFire.next() * (seenEnd + seenSide) < seenEnd;
+  const face = end ? (from < Math.PI / 2 ? 'Front' : 'Rear') : 'Side';
+  const plate = v.def.armour[`${turret ? 'turret' : 'hull'}${face}` as keyof Vehicle['def']['armour']];
+  const across = end ? (from < Math.PI / 2 ? from : Math.PI - from) : Math.abs(Math.PI / 2 - from);
+  const angle = Math.acos(clamp(Math.cos(plate.slope * RAD) * Math.cos(across), 0.05, 1));
+  const hollow = w.kind === 'rocket' || w.kind === 'rifleGrenade';
+  const need = plate.mm / Math.pow(Math.cos(angle), hollow ? 1.05 : 1.45);
+  v.lastHit = w.kind === 'tankGun' || w.kind === 'atGun' || hollow ? b.tick : v.lastHit;
+  if (by) v.hitFrom = { x: by.x, y: by.y };
+  const low = high < 0.34 && face !== 'Rear';
+  if (pen > need && !(angle > 1.25 && b.rngFire.chance(0.6))) {
+    breakIn(b, v, by, pen - need, w.kind === 'mmg' || w.kind === 'lmg' ? 0.12 : hollow ? 0.8 : 1);
+    return;
+  }
+  b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'bounce' });
+  const heavy = w.kind === 'tankGun' || w.kind === 'atGun' || hollow;
+  if (!heavy) return;
+  if (low && b.rngFire.chance(0.3)) stopTrack(b, v);
+  for (const m of crew(v)) shake(b, m, 0.07, 'hit');
+}
+
+function stopTrack(b: State, v: Vehicle): void {
+  if (v.state === 'immobilised') return;
+  v.state = 'immobilised';
+  v.way = [];
+  v.speed = 0;
+  b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: v.team.id, result: 'track' });
+  b.shout(v.team, `${v.def.name}: track broken`, 3, 5);
+}
+
+/** The shot came through. */
+function breakIn(b: State, v: Vehicle, by: Man | null, over: number, force: number): void {
+  const t = v.team;
+  const rng = b.rngFire;
+  v.lastHit = b.tick;
+  const hurt = clamp(0.3 + over / 250, 0.2, 0.6) * force;
+  for (const m of crew(v)) if (rng.chance(hurt)) wound(b, m, by, by?.x ?? v.x, by?.y ?? v.y, false);
+  const roll = rng.next();
+  const fire = (v.def.id.startsWith('sherman') ? 0.42 : v.def.id === 'panther' ? 0.36 : 0.3) * force;
+  if (roll < fire) {
+    b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'burn' });
+    lose(b, v, 'burning', by);
+  } else if (roll < fire + 0.42 * force) {
+    b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'penetrate' });
+    lose(b, v, 'knockedOut', by);
+  } else {
+    b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'penetrate' });
+    for (const m of crew(v)) shake(b, m, 0.2 * force, 'penetrated');
+    if (rng.chance(0.35 * force)) v.state = 'gunDisabled';
+    else if (rng.chance(0.4 * force)) stopTrack(b, v);
+    const left = crew(v);
+    if (left.length < 2 || left.reduce((a, m) => a + m.nerve, 0) / left.length < 0.3) bail(b, v, 'abandoned');
+  }
+}
+
+function lose(b: State, v: Vehicle, state: 'burning' | 'knockedOut', by: Man | null): void {
+  if (by) by.kills += 1;
+  if (state === 'burning') for (const m of crew(v)) if (b.rngFire.chance(0.3)) wound(b, m, by, v.x, v.y, false);
+  bail(b, v, state);
+  b.scars.wrecks.push({ vehicle: v.def.id, at: { x: v.x, y: v.y }, heading: v.heading, burnt: state === 'burning' });
+  if (state === 'burning') b.fires.push({ x: v.x, y: v.y, until: b.tick + 6000 });
+  b.highlight(4, v, `${v.def.name} ${state === 'burning' ? 'burns' : 'knocked out'}`, by ? `${by.rec.name} of the ${by.team.tpl.name.toLowerCase()} hit it` : 'Hit by a shell');
+  // Everybody who sees it feels it.
+  for (const m of b.men) {
+    if (!fit(m) || m.inside || Math.hypot(m.x - v.x, m.y - v.y) > 150) continue;
+    if (m.side === v.team.side) shake(b, m, 0.05, 'tank lost');
+    else m.nerve = Math.min(1, m.nerve + 0.05);
+  }
+}
+
+/** Out through the hatches. */
+export function bail(b: State, v: Vehicle, state: Vehicle['state']): void {
+  const t = v.team;
+  v.state = state;
+  v.speed = 0;
+  v.way = [];
+  v.aim = null;
+  t.order = null;
+  t.queue = [];
+  t.fireAt = null;
+  const us = t.tpl.nation === 'us';
+  let k = 0;
+  for (const m of t.men) {
+    if (!m.inside) continue;
+    m.inside = false;
+    const a = v.heading + Math.PI + (k - 2) * 0.5;
+    const r = v.def.size.length / 2 + 1;
+    const p = b.nav.free({ x: v.x + Math.sin(a) * r, y: v.y + Math.cos(a) * r }, 6) ?? { x: v.x, y: v.y };
+    Object.assign(m, { x: p.x, y: p.y, z: b.world.ground(p.x, p.y), house: -1, floor: 0, pose: 'prone', up: false, pinned: Math.max(m.pinned, 0.4) });
+    const id = k === 0 ? (us ? 'thompson' : 'mp40') : us ? 'colt45' : 'p38';
+    m.weapon = weapons[id]!;
+    m.mag = m.weapon.magazine;
+    m.ready = true;
+    t.ammo[id] = Math.max(t.ammo[id] ?? 0, 30);
+    k++;
+  }
+  if (!t.men.some((m) => fit(m))) return;
+  b.shout(t, `${v.def.name}: crew bails out`, 3, 5);
+  const back = nearestSafe(b, t);
+  t.order = { kind: 'fallBack', path: [back], own: true };
+  t.delay = 10;
+}
+
+/** Smoke pours from burning wrecks. */
+export function burnOn(b: State): void {
+  if (b.tick % 20 !== 0) return;
+  for (let i = b.fires.length - 1; i >= 0; i--) {
+    const f = b.fires[i]!;
+    if (f.until < b.tick) {
+      b.fires.splice(i, 1);
+      continue;
+    }
+    const w = b.world;
+    const c = Math.floor(f.y / 4) * w.sw + Math.floor(f.x / 4);
+    if (c >= 0 && c < w.smoke.length) {
+      w.smoke[c]! += 0.16;
+      w.smokeAny = true;
+    }
+  }
+}

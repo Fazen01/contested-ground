@@ -7,9 +7,9 @@ import { teamState } from './nerve.ts';
 import { likelySpot, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
-import { able, fit, leaderOf, teamCentre } from './state.ts';
+import { able, fit, leaderOf, manned, teamCentre } from './state.ts';
 import { blowGap, mortarOrder } from './support.ts';
-import { vehicleOrder } from './vehicles.ts';
+import { stopVehicle, vehicleOrder } from './vehicles.ts';
 
 /** What a team does with an order: how it goes, when it stops, when it goes on, and what it says about it. */
 
@@ -49,10 +49,11 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
   if (s.left === 0) return no('Nobody is left');
   if (o.order === 'cancel') {
     t.queue = [];
-    stopHere(b, t);
+    if (manned(t)) stopVehicle(b, t);
+    else stopHere(b, t);
     return { ok: true, warnings: [] };
   }
-  if (t.broken || s.able === 0) return no('They have had enough. They need time and a leader near them');
+  if (!manned(t) && (t.broken || s.able === 0)) return no('They have had enough. They need time and a leader near them');
   let path = (o.path ?? []).map((p) => ({ x: clamp(p.x, 1, b.world.W - 1), y: clamp(p.y, 1, b.world.H - 1) }));
   if (place >= 0 && MOVES.has(o.order) && path.length) {
     // Several teams to one point: beside each other, not on top of each other.
@@ -74,7 +75,7 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     if (!k) return no('No target was given');
     order.target = { x: k.x, y: k.y };
   }
-  if (t.vehicle) return vehicleOrder(b, t, order, !!o.queue);
+  if (t.vehicle) return manned(t) ? vehicleOrder(b, t, order, !!o.queue) : no('Their vehicle is lost. The crew is on its way back');
   if (t.tpl.kind === 'mortar' && (o.order === 'fire' || o.order === 'smoke')) return mortarOrder(b, t, order);
 
   const warnings: string[] = [];
@@ -92,7 +93,7 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
   } else if (o.order === 'fire') {
     const c = order.target!;
     const d = dist(c, t.centre);
-    const reach = Math.max(...t.men.filter(able).map((m) => (m.weapon.kind === 'smg' ? 130 : m.weapon.range.effective * 1.6)));
+    const reach = Math.max(...t.men.filter(able).map((m) => (m.weapon.kind === 'smg' ? 130 : m.weapon.kind === 'rocket' ? 200 : m.weapon.range.effective * 1.6)));
     if (d > reach) return no('Too far away for our weapons');
     const spot = aimPoint(b, t, order);
     const see = t.men.filter((m) => able(m) && reaches(b, m, spot.x, spot.y, spot.z)).length;
@@ -392,7 +393,7 @@ const say = (t: Team, text: string, tone: Team['status']['tone']): void => {
 };
 
 export function runTeam(b: State, t: Team): void {
-  if (t.gone || t.vehicle) return;
+  if (t.gone || manned(t)) return;
   const s = teamState(t);
   if (s.left === 0) {
     t.gone = !t.men.some((m) => fit(m) || m.mood === 'surrendered');
@@ -498,7 +499,7 @@ function gaitFor(b: State, t: Team, m: Man, o: ActiveOrder): Gait {
 
 /** Twice a second: gives every walking man his next few steps. */
 export function guide(b: State, t: Team): void {
-  if (t.gone || t.vehicle || t.phase !== 'moving' || !t.order || !t.track.length || t.delay > 0) return;
+  if (t.gone || manned(t) || t.phase !== 'moving' || !t.order || !t.track.length || t.delay > 0) return;
   const end = t.track.length - 1;
   let slowest = Infinity;
   for (const m of t.men) if (able(m) && m.track >= 0 && !m.halted) slowest = Math.min(slowest, m.track);

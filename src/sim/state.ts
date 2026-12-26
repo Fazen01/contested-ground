@@ -7,6 +7,7 @@ import type { Way } from './nav.ts';
 import { DANGER_CELL, Nav } from './nav.ts';
 import type { Slot } from './slots.ts';
 import { Slots } from './slots.ts';
+import { VehicleNav } from './vnav.ts';
 import { World } from './world.ts';
 
 /** Everything that changes during a battle. The other files in this folder are functions that work on it. */
@@ -175,6 +176,25 @@ export interface Vehicle {
   state: 'ok' | 'immobilised' | 'gunDisabled' | 'abandoned' | 'knockedOut' | 'burning';
   known: number;
   knownAt: number;
+  way: Vec2[];
+  /** Drives backwards, front towards the enemy. */
+  back: boolean;
+  /** Where the hull should point when it stands. */
+  face: number | null;
+  /** Stands still until this tick: to look, to shoot, or because somebody is in the way. */
+  halt: number;
+  blocked: number;
+  aim: { vehicle: Vehicle | null; man: Man | null; x: number; y: number; z: number; spot: boolean } | null;
+  aimed: number;
+  /** Shots at the same target. The second and third are much better than the first. */
+  bracket: number;
+  loaded: number;
+  mgNext: number[];
+  driverGone: number;
+  lastHit: number;
+  hitFrom: Vec2 | null;
+  trail: Vec2[];
+  retreat: number;
 }
 
 export interface Known {
@@ -244,6 +264,7 @@ export class State {
   readonly world: World;
   readonly nav: Nav;
   readonly slots: Slots;
+  readonly roads: VehicleNav;
   readonly rng: Rng;
   readonly rngSee: Rng;
   readonly rngFire: Rng;
@@ -258,6 +279,7 @@ export class State {
   dangerRows: number;
   shells: Shell[] = [];
   charges: Charge[] = [];
+  fires: { x: number; y: number; until: number }[] = [];
   flares: { x: number; y: number; radius: number; until: number }[] = [];
   log: LoggedEvent[] = [];
   nextContact: Record<Side, number> = { allied: 1, axis: 1 };
@@ -269,7 +291,7 @@ export class State {
   truceBy: Side | null = null;
   holders: Record<string, Side | 'none' | 'disputed'> = {};
   result: BattleResult | null = null;
-  highlights: BattleResult['highlights'] = [];
+  moments: (BattleResult['highlights'][number] & { weight: number })[] = [];
   /** Since when the attacker holds the ground that decides, or 0. */
   heldSince = 0;
   lastShotTick = -9999;
@@ -282,10 +304,21 @@ export class State {
   constructor(setup: BattleSetup) {
     this.setup = setup;
     this.map = setup.map;
-    this.scars = setup.scars ? structuredClone(setup.scars) : { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] };
-    this.world = new World(setup.map, setup.scars);
+    const before = setup.scars ?? setup.map.before;
+    this.scars = before ? structuredClone(before) : { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] };
+    this.world = World.of(setup.map, before);
     this.nav = new Nav(this.world);
     this.slots = new Slots(this.world);
+    this.roads = new VehicleNav(this.world);
+    // Old shell holes and trenches give shelter, wrecks too.
+    for (const c of this.scars.craters) if (c.radius > 0.8 && this.world.houseAt(c.at.x, c.at.y) < 0) this.slots.addHole(c.at.x, c.at.y, Math.min(1, c.radius * 0.45));
+    for (const t of this.scars.trenches) {
+      for (let i = 0; i + 1 < t.length; i++) {
+        const [p, q] = [t[i]!, t[i + 1]!];
+        const n = Math.max(1, Math.round(Math.hypot(q.x - p.x, q.y - p.y) / 2.2));
+        for (let k = 0; k < n; k++) this.slots.addHole(p.x + ((q.x - p.x) * (k + 0.5)) / n, p.y + ((q.y - p.y) * (k + 0.5)) / n, 1);
+      }
+    }
     this.rng = createRng(setup.seed);
     this.rngSee = this.rng.fork('see');
     this.rngFire = this.rng.fork('fire');
@@ -307,6 +340,11 @@ export class State {
   /** Remember an event. Without a side it can be noticed by both. */
   tell(e: BattleEventInput, only?: Side): void {
     this.log.push({ e: { ...e, tick: this.tick } as BattleEvent, allied: !only || only === 'allied', axis: !only || only === 'axis' });
+  }
+
+  /** Something worth showing again afterwards. weight decides which ones stay when there are too many. */
+  highlight(weight: number, at: Vec2, title: string, text: string): void {
+    this.moments.push({ weight, tick: this.tick, at: { x: at.x, y: at.y }, title, text });
   }
 
   /** After walls or hedges changed: the men keep their places if these still exist. */
@@ -344,6 +382,8 @@ type WithoutTick<T> = T extends unknown ? Omit<T, 'tick'> : never;
 export type BattleEventInput = WithoutTick<BattleEvent>;
 
 export const fit = (m: Man): boolean => (m.health === 'fit' || m.health === 'wounded') && !m.gone && m.mood !== 'surrendered';
+/** Still sits in a vehicle that somebody can use. */
+export const manned = (t: Team): boolean => t.vehicle !== null && t.men.some((m) => m.inside && fit(m));
 /** Can carry out orders. */
 export const able = (m: Man): boolean => fit(m) && (m.mood === 'steady' || m.mood === 'shaken') && !m.inside;
 

@@ -12,7 +12,7 @@ import type { Man, Team } from './state.ts';
 import { SIDES, State, able, enemyOf, fit } from './state.ts';
 import { callSupport, runCharges, runSupport } from './support.ts';
 import { dropDig, giveSignal, giveTeamOrder, guide, runTeam, share, stopHere } from './teams.ts';
-import { runVehicles } from './vehicles.ts';
+import { burnOn, runVehicles } from './vehicles.ts';
 
 const WORDS: Record<string, string> = {
   ground: 'the rise', bank: 'the hedge bank', leaves: 'the leaves', crops: 'the tall crops', smoke: 'smoke', wall: 'the wall', house: 'the building', tree: 'a tree', thing: 'something solid',
@@ -52,6 +52,7 @@ export class RealBattle implements Battle {
     for (const m of b.men) if ((m.id * 3 + n) % 10 === 0) feel(b, m);
     if (n % 10 === 0) forget(b);
     if (n % 10 === 5) command(b);
+    burnOn(b);
     if (n % 5 === 0) drift(b);
     updateDanger(b, n % 2 ? 'allied' : 'axis');
     runSupport(b);

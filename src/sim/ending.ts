@@ -100,7 +100,7 @@ export function checkEnd(b: State, force?: 'truce'): void {
     const contested = b.tick - b.lastShotTick < 450;
     if (contested && minutes < b.setup.minutes * 1.25) return;
     if (held) finish(b, att, 'groundTaken', `The ${name(att)} side holds ${key.map((p) => p.name).join(' and ')} as the day ends.`);
-    else finish(b, def, 'exhausted', `The attack ran out of strength before it reached ${key.map((p) => p.name).join(' and ') || 'its goal'}.`);
+    else finish(b, def, 'exhausted', `${b.morale[att] > 0.75 ? 'Time ran out before the attack reached' : 'The attack ran out of strength before it reached'} ${key.map((p) => p.name).join(' and ') || 'its goal'}.`);
   }
 }
 
@@ -146,7 +146,8 @@ function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summa
       const h = b.holders[p.id];
       return { id: p.id, holder: h === 'allied' || h === 'axis' ? h : 'none' };
     }),
-    scars: b.scars, highlights: b.highlights,
+    scars: b.scars, highlights: [...b.moments].sort((p, q) => q.weight - p.weight || p.tick - q.tick).slice(0, 8).sort((p, q) => p.tick - q.tick)
+      .map(({ tick, at, title, text }) => ({ tick, at, title, text })),
   };
 }
 

@@ -9,21 +9,25 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Ways on foot: gates are preferred, a hedgerow without a gap takes about ten seconds to push through
 - Orders: move, fast, sneak, advance (half covers, half moves), fire, smoke, hold, ambush, assault, fall back, signals, queue, placement
 - Pinned, nerve, tiredness, leaders, refusals with a reason, taking over a machine gun, running, freezing, giving up
+- Mortars that need a spotter and walk their shells in, off-map mortars, artillery, smoke, flares and aircraft, engineers that blow gaps
+- Vehicles: ways measured for the real width, straight through gates, waiting for each other, backing away with the front to the enemy,
+  armour by angle and distance, crews that are hurt and bail out, tanks that crush walls and hedges, a dozer that opens banks, tracks and wrecks.
+  `tests/sim/driving.test.ts` drives on every map. A new map is tested by itself
+- Anti-tank guns, bazooka, Panzerschreck, Panzerfaust
 - Contacts: sound, suspected, seen, identified. Uncertainty shrinks with every burst they hear
 
 ## Weak right now
 
-- No mortars, artillery or vehicles yet: these orders are refused with "Not possible yet"
 - Nobody helps the wounded, nobody guards prisoners
-- Highlights for the result screen are empty
+- Highlights only know lost tanks
+- Reserves never arrive
 
 ## Next, in this order
 
-1. Mortars, off-map artillery with a spotter and ranging shells, smoke shells.
-2. Vehicles: driving that never gets stuck, armour by angle, crews that bail out, cooperation with infantry, hedge cutters.
-3. Engineers that blow gaps, holes in walls, fire, wounded men, prisoners, picking up ammunition.
-4. Reserves that arrive, highlights, better endings.
-5. Tests for behaviour in `tests/sim`, tuning with self-play, speed.
+1. Reserves that arrive, wounded men and medics, prisoners, picking up ammunition.
+2. Highlights, better endings, history lines for the men.
+3. Play whole battles on the real maps, find what feels wrong, tune.
+4. Fire that spreads, holes in walls to go through, speed.
 
 ## Wishes from others
 
@@ -51,7 +55,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Notes for whoever continues
 
-- Files: `world.ts` ground and lines of sight, `nav.ts` ways, `slots.ts` places to fight from, `state.ts` all data, `see.ts` finding the enemy,
+- Files: `vehicles.ts` and `vnav.ts` vehicles and their ways, `support.ts` mortars, batteries and charges, `world.ts` ground and lines of sight, `nav.ts` ways, `slots.ts` places to fight from, `state.ts` all data, `see.ts` finding the enemy,
   `fire.ts` bullets, grenades, smoke, `nerve.ts` pinned and nerve, `men.ts` one man, `teams.ts` orders, `setup.ts` start positions, `ending.ts` results.
 - For the AI: crossing a bocage bank without a gap takes a man about 10 seconds (cost 9 per metre over 1.5 m), a hedge 5, a stone wall 4,
   a fence 2. Deep water cannot be crossed. An order for a contact uses the contact's id in `targetTeam`.

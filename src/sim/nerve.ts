@@ -93,6 +93,17 @@ export function feel(b: State, m: Man): void {
     const d = Math.hypot(m.fireFrom.x - m.x, m.fireFrom.y - m.y) || 1;
     if ((m.slot.nx * (m.fireFrom.x - m.x) + m.slot.ny * (m.fireFrom.y - m.y)) / d < -0.1) m.nerve -= 0.007;
   }
+  // A tank close by: terror without something to stop it, comfort when it is ours.
+  for (const v of b.vehicles) {
+    if (v.state !== 'ok' && v.state !== 'immobilised' && v.state !== 'gunDisabled') continue;
+    const d = Math.hypot(v.x - m.x, v.y - m.y);
+    if (v.team.side === m.side) {
+      if (d < 40 && m.nerve < m.base) m.nerve += 0.0012;
+    } else if (d < 70 && v.known >= 1) {
+      const armed = t.men.some((o) => fit(o) && (o.weapon.kind === 'rocket' || o.weapon.kind === 'atGun')) || (t.ammo['panzerfaust'] ?? 0) > 0;
+      m.nerve -= (armed ? 0.001 : 0.005) * (1 - d / 80) * (covered ? 0.6 : 1);
+    }
+  }
   if (!underFire) {
     const rest = 0.0012 + 0.003 * lead + (covered ? 0.0012 : 0) + (friends > 1 ? 0.0008 : 0);
     const ceiling = m.base * (m.hurt ? 0.8 : 1);

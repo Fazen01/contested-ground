@@ -74,6 +74,8 @@ export function bankHeight(line: Pick<LineFeature, 'height'>): number {
   return Math.min(1.5, line.height * 0.4);
 }
 
+const pristine = new WeakMap<object, World>();
+
 export class World {
   readonly W: number;
   readonly H: number;
@@ -99,6 +101,9 @@ export class World {
   smokeAny = false;
   /** Grows when walls or hedges change, so that others know their paths are old. */
   version = 0;
+  /** Things worked out about the untouched ground, shared by all battles on it. Only valid while version is still cleanVersion. */
+  readonly shared = new Map<string, unknown>();
+  cleanVersion = 0;
 
   blockedBy: Hit | 'leaves' | 'crops' | 'smoke' = 'nothing';
   hitKind: Hit = 'nothing';
@@ -183,6 +188,31 @@ export class World {
       this.tBase[i] = this.ground(p.at.x, p.at.y);
     });
     this.rebuild();
+  }
+
+  /**
+   * A fresh copy for one battle. Working out a large map takes a tenth of a second, and the placement screen starts a new battle
+   * every time a team is moved, so the untouched ground is kept.
+   */
+  static of(map: BattleMap, scars?: MapScars): World {
+    const key = scars ?? map;
+    let clean = pristine.get(key);
+    if (!clean || clean.map !== map) {
+      pristine.set(key, (clean = new World(map, scars)));
+      clean.cleanVersion = clean.version;
+    }
+    const w = Object.assign(Object.create(World.prototype) as World, clean);
+    const own = w as { -readonly [K in keyof World]: World[K] };
+    own.g = clean.g.slice();
+    own.surface = clean.surface.slice();
+    own.walk = clean.walk.slice();
+    own.walls = clean.walls.slice();
+    own.lee = clean.lee.slice();
+    own.smoke = new Float32Array(clean.smoke.length);
+    own.newGaps = [...clean.newGaps];
+    own.houses = clean.houses.map((h) => ({ ...h }));
+    w.seen = new Int32Array(clean.seen.length);
+    return w;
   }
 
   // ---------------------------------------------------------------- reading the ground

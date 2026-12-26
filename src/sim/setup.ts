@@ -51,7 +51,8 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
   if (!t.men.some((m) => m.leads) && t.men[0]) t.men[0].leads = true;
   const def = tpl.vehicle ? vehicles[tpl.vehicle] : undefined;
   if (def) {
-    t.vehicle = { def, team: t, x: 0, y: 0, z: 0, heading: 0, turret: 0, speed: 0, state: 'ok', known: 0, knownAt: -9999 };
+    t.vehicle = { def, team: t, x: 0, y: 0, z: 0, heading: 0, turret: 0, speed: 0, state: 'ok', known: 0, knownAt: -9999, way: [], back: false, face: null, halt: 0, blocked: 0, aim: null,
+      aimed: 0, bracket: 0, loaded: 0, mgNext: def.guns.slice(1).map(() => 0), driverGone: 0, lastHit: -9999, hitFrom: null, trail: [], retreat: 0 };
     b.vehicles.push(t.vehicle);
     for (const m of t.men) m.inside = true;
   }
@@ -60,6 +61,8 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
 }
 
 const zonesOf = (b: State, side: Side) => b.map.zones.filter((z) => z.role === (b.setup.attacker === side ? 'attacker' : 'defender'));
+/** The first zone of each side is the main one. The others are small places at the edge where reserves arrive. */
+const mainZone = (b: State, side: Side) => zonesOf(b, side).slice(0, 1);
 
 export function insideZone(b: State, side: Side, p: Vec2): boolean {
   const z = zonesOf(b, side);
@@ -97,10 +100,10 @@ const middle = (p: Vec2[]): Vec2 => ({ x: p.reduce((s, q) => s + q.x, 0) / p.len
 export function deploy(b: State, side: Side): void {
   const force = b.setup.forces[side];
   const teams = b.teams.filter((t) => t.side === side);
-  const spots = autoSpots(b, side, teams);
+  const spots = teams.every((t) => force.placement?.[t.id]) ? null : autoSpots(b, side, teams);
   for (const t of teams) {
     const wish: Placement | undefined = force.placement?.[t.id];
-    const at = wish ? pullIntoZone(b, side, wish.at) : spots.get(t)!;
+    const at = wish ? pullIntoZone(b, side, wish.at) : spots!.get(t)!;
     const facing = wish?.facing ?? headingTo(at, homeOf(b, enemyOf(side)));
     putDown(b, t, at, facing);
     if ((force.digIn ?? 0) > 0 && !t.vehicle) prepare(b, t, force.digIn!);
@@ -112,6 +115,10 @@ export function putDown(b: State, t: Team, at: Vec2, facing: number): void {
   t.facing = facing;
   t.centre = at;
   if (t.vehicle) {
+    const others = b.vehicles.filter((v) => v !== t.vehicle && v.x > 0).map((v) => ({ x: v.x, y: v.y, r: 7 }));
+    // Not into a field without a gate that is wide enough: it could never leave.
+    at = b.roads.free(t.vehicle.def, at, 90, others, 'large') ?? b.roads.free(t.vehicle.def, at, 60, others) ?? at;
+    t.centre = at;
     Object.assign(t.vehicle, { x: at.x, y: at.y, z: b.world.ground(at.x, at.y), heading: facing, turret: facing });
     for (const m of t.men) Object.assign(m, { x: at.x, y: at.y, z: t.vehicle.z, heading: facing });
     return;
@@ -155,7 +162,7 @@ function prepare(b: State, t: Team, digIn: number): void {
 /** Where teams go when nobody chose: defenders in good cover with a view, attackers behind cover close to the front of their zone. */
 function autoSpots(b: State, side: Side, teams: Team[]): Map<Team, Vec2> {
   const out = new Map<Team, Vec2>();
-  const zones = zonesOf(b, side);
+  const zones = mainZone(b, side);
   const foe = homeOf(b, enemyOf(side));
   const defends = b.setup.attacker !== side;
   const outline = zones.flatMap((z) => z.outline);

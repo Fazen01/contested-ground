@@ -2,6 +2,7 @@ import type { Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { weapons } from './data/weapons.ts';
 import { friendInWay, gauss, hitChance, shoot, throwGrenade } from './fire.ts';
+import { fireShell } from './vehicles.ts';
 import { DANGER_CELL } from './nav.ts';
 import { turnBetween, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
@@ -108,7 +109,8 @@ export function moveMan(b: State, m: Man): void {
   let gait = m.gait;
   if (gait === 'run' && m.tired > 0.88) gait = 'walk';
   const cost = Math.max(0.8, w.walk[w.index(m.x, m.y)]! || 1.5);
-  const load = 1 - Math.min(0.35, m.weapon.weightKg / 110);
+  // A gun of over a ton is pushed by the whole crew, a few steps at a time.
+  const load = m.weapon.weightKg > 300 ? 0.16 : 1 - Math.min(0.35, m.weapon.weightKg / 110);
   const speed = (SPEED[gait] * (0.82 + 0.36 * m.rec.traits.fitness) * (1 - 0.35 * m.tired) * (m.hurt ? 0.75 : 1) * load) / cost / 10;
   const dx = step.x - m.x;
   const dy = step.y - m.y;
@@ -362,6 +364,11 @@ const INFANTRY = new Set(['rifle', 'semiRifle', 'smg', 'autoRifle', 'lmg', 'mmg'
 
 function fight(b: State, m: Man): void {
   const t = m.team;
+  if (b.vehicles.length && antiTank(b, m)) return;
+  if (m.weapon.kind === 'rocket' || m.weapon.kind === 'atGun') {
+    heavyFire(b, m);
+    return;
+  }
   if (!INFANTRY.has(m.weapon.kind)) return;
   const e = chooseTarget(b, m);
   if (e) {
@@ -418,6 +425,62 @@ function fight(b: State, m: Man): void {
   shoot(b, m, x, y, z, Math.min(m.mag, burstOf(m, d)));
   const gun = m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle';
   m.nextShot = b.tick + pause(b, m, t.order?.kind === 'fire' ? (gun ? 0.9 : 1.2) : gun ? 1.25 : 2.2);
+}
+
+const hitsTanks = (m: Man): boolean => m.weapon.kind === 'rocket' || m.weapon.kind === 'atGun';
+
+/** A tank in reach: the bazooka, the gun, or any brave man with a Panzerfaust. */
+function antiTank(b: State, m: Man): boolean {
+  const own = hitsTanks(m);
+  const t = m.team;
+  const faust = !own && (t.ammo['panzerfaust'] ?? 0) > 0 && m.pinned < 0.4 && (m.rec.traits.initiative > 0.45 || m.level > 1);
+  if (!own && !faust) return false;
+  const w = own ? m.weapon : weapons['panzerfaust']!;
+  const reach = w.kind === 'atGun' ? Math.min(b.sightRange, w.range.max) : w.range.effective * 1.25;
+  let best = null;
+  let top = Infinity;
+  for (const v of b.vehicles) {
+    if (v.team.side === m.side || (v.state !== 'ok' && v.state !== 'immobilised' && v.state !== 'gunDisabled') || v.known < 1 || b.tick - v.knownAt > 40) continue;
+    const d = Math.hypot(v.x - m.x, v.y - m.y);
+    if (d > reach || d < w.range.min || d > top) continue;
+    if (b.world.clear(m.x, m.y, m.z + eyeOf(b, m), v.x, v.y, v.z + v.def.size.height * 0.7, m.house, -1) < 0.06) continue;
+    top = d;
+    best = v;
+  }
+  if (!best) return false;
+  if (t.holdFire && top > Math.min(t.openFireAt, reach)) return true;
+  m.heading += clamp(turnBetween(m.heading, Math.atan2(best.x - m.x, best.y - m.y)), -0.8, 0.8);
+  m.act = b.tick - m.lastShot < 4 ? 'fire' : 'aim';
+  m.aimed += 4;
+  if (!m.up || b.tick < m.nextShot || m.aimed < (w.kind === 'atGun' ? 36 : 26) - m.level * 3 || (own && m.mag <= 0)) return true;
+  const mils = (w.kind === 'atGun' ? 1.6 : 15) * (1.4 - 0.6 * m.rec.traits.aim) * (1 + 2 * m.pinned) * (Math.abs(best.speed) > 0.5 ? 1.5 : 1);
+  if (own) m.mag--;
+  else t.ammo['panzerfaust']!--;
+  t.holdFire = false;
+  m.nextShot = b.tick + pause(b, m, 1);
+  m.aimed = 0;
+  fireShell(b, m, { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house }, { x: best.x, y: best.y, z: best.z + best.def.size.height * 0.5 }, w, mils, 'ap', null);
+  if (w.kind === 'rocket') b.shout(t, `${w.name} fired at a ${best.def.name}`, 1, 5);
+  return true;
+}
+
+/** Guns and rockets against men and walls. Rockets only on order, because there are so few. */
+function heavyFire(b: State, m: Man): void {
+  const t = m.team;
+  const w = m.weapon;
+  const e = w.kind === 'atGun' && !t.holdFire ? chooseTarget(b, m) : null;
+  const f = e ? { x: e.x, y: e.y, z: e.z + 0.7 } : t.fireAt && (w.kind === 'atGun' || t.order?.kind === 'fire' || t.order?.kind === 'assault') ? t.fireAt : null;
+  if (!f || t.holdFire) return;
+  const d = Math.hypot(f.x - m.x, f.y - m.y);
+  if (d < w.range.min + 8 || d > (w.kind === 'atGun' ? 700 : w.range.effective * 1.8)) return;
+  m.heading += clamp(turnBetween(m.heading, Math.atan2(f.x - m.x, f.y - m.y)), -0.8, 0.8);
+  m.act = 'aim';
+  m.aimed += 4;
+  if (!m.up || b.tick < m.nextShot || m.aimed < 26 || m.mag <= 0 || friendInWay(b, m, f.x, f.y, f.z)) return;
+  m.mag--;
+  m.nextShot = b.tick + pause(b, m, 1.2);
+  m.aimed = 8;
+  fireShell(b, m, { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house }, f, w, (w.kind === 'atGun' ? 2.2 : 16) * (1.4 - 0.6 * m.rec.traits.aim) * (1 + 2 * m.pinned), 'he', null);
 }
 
 function burstOf(m: Man, d: number): number {
@@ -558,4 +621,12 @@ export function homeOf(b: State, side: Man['side']): Vec2 {
   const mid = { x: b.world.W / 2, y: b.world.H / 2 };
   const d = Math.hypot(c.x - mid.x, c.y - mid.y) || 1;
   return { x: clamp(c.x + ((c.x - mid.x) / d) * 400, 0, b.world.W), y: clamp(c.y + ((c.y - mid.y) / d) * 400, 0, b.world.H) };
+}
+
+/** Where a crew without its tank, or a team that has had enough, goes: home, by the least dangerous way. */
+export function nearestSafe(b: State, t: Team): Vec2 {
+  const home = homeOf(b, t.side);
+  const d = Math.hypot(home.x - t.centre.x, home.y - t.centre.y) || 1;
+  const far = Math.min(d, 140);
+  return b.nav.free({ x: t.centre.x + ((home.x - t.centre.x) / d) * far, y: t.centre.y + ((home.y - t.centre.y) / d) * far }) ?? home;
 }
