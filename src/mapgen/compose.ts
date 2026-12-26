@@ -82,7 +82,7 @@ export function composeAll(plan: MapPlan): Composed {
     const vary = GREEN.includes(kind);
     return {
       width: +(style.width ?? s.width * (vary ? styleRng.range(0.85, 1.2) : 1)).toFixed(2),
-      height: +(style.height ?? s.height * (vary ? styleRng.range(0.85, 1.25) : 1)).toFixed(2),
+      height: +(style.height ?? s.height * (vary ? 0.68 + 0.55 * styleRng.next() ** 1.3 : 1)).toFixed(2),
       trees: style.trees ?? s.trees * (vary ? styleRng.range(0.3, 1.8) : 1),
     };
   };
@@ -239,30 +239,45 @@ export function composeAll(plan: MapPlan): Composed {
     const limit = plan.divide.largest * divideRng.range(0.8, 1.15);
     const tooBig = plan.divide.largest > 0 && !whole && (cells.length > limit || (m.ratio > 2.9 && cells.length > plan.divide.smallest * 2));
     if (tooBig && cells.length > plan.divide.smallest * 1.9) {
-      for (let attempt = 0; attempt < 14; attempt++) {
-        const long = Math.sqrt(cells.length * m.ratio);
-        const shift = divideRng.range(-0.13, 0.13) * long * (1 + attempt / 6);
+      const cast = (p: Vec2, angle: number): Vec2 | null => {
+        if (!within(p) || area[cell(p)] !== id) return null;
+        for (let s = 0; ; s += 0.5) {
+          const q = { x: p.x + Math.cos(angle) * s, y: p.y + Math.sin(angle) * s };
+          if (!within(q) || area[cell(q)] !== id) return { x: clamp(q.x, 0, W), y: clamp(q.y, 0, H) };
+        }
+      };
+      // Try many cuts and keep the one a farmer would make: short, meeting the old hedges squarely, in two fair halves.
+      const long = Math.sqrt(cells.length * m.ratio);
+      let best: { a: Vec2; b: Vec2; cost: number } | null = null;
+      for (let attempt = 0; attempt < 70; attempt++) {
+        const shift = divideRng.range(-0.2, 0.2) * long;
+        const angle = m.axis + Math.PI / 2 + divideRng.range(-0.7, 0.7);
+        const wild = divideRng.range(0, 0.22);
         const p = { x: m.centre.x + Math.cos(m.axis) * shift, y: m.centre.y + Math.sin(m.axis) * shift };
-        if (!within(p) || area[cell(p)] !== id) continue;
-        const angle = m.axis + Math.PI / 2 + divideRng.range(-0.2, 0.2);
-        const reach = (sign: number): Vec2 => {
-          for (let s = 0; ; s += 0.5) {
-            const q = { x: p.x + Math.cos(angle) * s * sign, y: p.y + Math.sin(angle) * s * sign };
-            if (!within(q) || area[cell(q)] !== id) return { x: clamp(q.x, 0, W), y: clamp(q.y, 0, H) };
-          }
+        const a = cast(p, angle + Math.PI);
+        const b2 = cast(p, angle);
+        if (!a || !b2) continue;
+        const len = dist(a, b2);
+        if (len < 14) continue;
+        const aside = { x: Math.cos(angle + Math.PI / 2) * 5, y: Math.sin(angle + Math.PI / 2) * 5 };
+        const lean = (end: Vec2, way: number): number => {
+          const l = cast({ x: p.x + aside.x, y: p.y + aside.y }, way);
+          const r = cast({ x: p.x - aside.x, y: p.y - aside.y }, way);
+          if (!l || !r) return 1;
+          return Math.min(1.5, Math.abs(dist(l, { x: p.x + aside.x, y: p.y + aside.y }) - dist(r, { x: p.x - aside.x, y: p.y - aside.y })) / 10) + Math.min(1, Math.abs(dist(l, end) - 5) / 20);
         };
-        const a = reach(-1);
-        const b = reach(1);
-        const len = dist(a, b);
-        if (len < 14 || len > long * 1.25) continue;
-        // Would both parts be big enough?
         let left = 0;
-        const nx = -(b.y - a.y);
-        const ny = b.x - a.x;
-        for (const i of cells) if (((i % W) - a.x) * nx + (Math.floor(i / W) - a.y) * ny > 0) left++;
-        if (Math.min(left, cells.length - left) < plan.divide.smallest) continue;
+        const nx = -(b2.y - a.y);
+        const ny = b2.x - a.x;
+        for (let k = 0; k < cells.length; k += 7) if (((cells[k]! % W) - a.x) * nx + (Math.floor(cells[k]! / W) - a.y) * ny > 0) left += 7;
+        const small = Math.min(left, cells.length - left);
+        if (small < plan.divide.smallest) continue;
+        const cost = len / Math.sqrt(cells.length) + 0.9 * (lean(a, angle + Math.PI) + lean(b2, angle)) + 0.8 * (0.5 - small / cells.length) + wild;
+        if (!best || cost < best.cost) best = { a, b: b2, cost };
+      }
+      if (best) {
         const kind = plan.divide.kind ?? 'bocage';
-        const piece: Piece = { id: `field${++autoLines}`, kind, points: natural([a, b], 1.3, 300 + autoLines), ...shaped(kind, {}), gaps: [] };
+        const piece: Piece = { id: `field${++autoLines}`, kind, points: natural([best.a, best.b], 1.3, 300 + autoLines), ...shaped(kind, {}), gaps: [] };
         pieces.push(piece);
         stamp(piece.points, Math.max(1, piece.width / 2), LINE);
         const parts = cells.filter((i) => area[i] === id);
