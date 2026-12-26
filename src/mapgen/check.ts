@@ -1,5 +1,5 @@
 import type { BattleMap, LineFeature, Vec2 } from '../shared/index.ts';
-import { SURFACES } from '../shared/index.ts';
+import { SURFACES, startZones } from '../shared/index.ts';
 import type { Composed } from './compose.ts';
 import { dist, inside, length, nearest, pointAt, toEdge, vec, vecs } from './geometry.ts';
 import type { MapPlan } from './plan.ts';
@@ -265,6 +265,15 @@ function cover(map: BattleMap, walk: Uint8Array, r: Report): void {
 
 /** Every way to attack: how long, and how much of it the places in enemy hands can see (up to 350 m, further away nobody notices a man). */
 function ways(plan: MapPlan, map: BattleMap, sight: Sight, walk: Uint8Array, r: Report): void {
+  const starts = (role: 'attacker' | 'defender'): Vec2[][] => startZones(map, role).map((z) => z.outline);
+  // The two main zones must leave room for a plan before the first shot.
+  const [mine] = starts('attacker');
+  const [theirs] = starts('defender');
+  let apart = Infinity;
+  if (mine && theirs) for (const p of mine) apart = Math.min(apart, Math.max(0, toEdge(theirs, p)));
+  if (mine && theirs) for (const p of theirs) apart = Math.min(apart, Math.max(0, toEdge(mine, p)));
+  r.numbers['metres between the start zones'] = Math.round(apart);
+  if (apart < 45) r.faults.push(`The start zones are only ${Math.round(apart)} m apart`);
   if (plan.approaches.length < 3) r.faults.push(`Only ${plan.approaches.length} ways to attack are described, at least three are needed`);
   const eyes = plan.longViews.flatMap((v) => (v.eye ? [{ name: v.name, at: vec(v.from), eye: v.eye }] : []));
   const held = map.zones.filter((z) => z.role === 'defender');

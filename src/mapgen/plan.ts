@@ -49,7 +49,8 @@ export interface MapPlan {
   shelled?: { at: P; radius: number; craters: number }[];
   before?: Partial<MapScars>;
   places: (Omit<Place, 'at'> & { at: P })[];
-  zones: { role: 'attacker' | 'defender'; name: string; outline: P[] }[];
+  /** The first zone of each role is the main one. `use: 'start'` lets teams start in another one too. */
+  zones: { role: 'attacker' | 'defender'; name: string; outline: P[]; use?: 'start' | 'reserves' }[];
   views: { name: string; at: P; width: number }[];
   /** Ways to attack, for the checker and for people. Each needs a real drawback. */
   approaches: { name: string; path: P[]; drawback: string; vehicles?: boolean }[];

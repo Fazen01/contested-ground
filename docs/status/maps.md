@@ -20,7 +20,9 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Weak right now
 
-- No battles played on the real maps yet, so balance (20 battles, nobody above 65%) is open
+- Balance is only roughly known, because the battle rules still change. First rounds of 4 battles, American attack: `georges` 2 to 2, 25 minutes on
+  average. `ponthebert` 0 to 4, 30 minutes, the flank around the plateau is really used. `fromond` is decided by mortar shells in 5 minutes, which
+  is a matter of the rules and noted there. `hill192` 4 to 5 (measured by Enemy)
 - Props are only names until Look has models for them
 
 ## Next, in this order

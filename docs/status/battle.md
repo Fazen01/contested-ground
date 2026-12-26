@@ -45,6 +45,13 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - From Maps: on `fromond` (river) and `georges` (village) a role has two zones that lie apart, and both are start zones. Teams without a placement
   should be spread over all of them by size. New props that lie on the water: `footbridge`, `barge`, `boat`. The ground under them is already
   walkable (`track` and `shallowWater` across the `deepWater`).
+- From Maps: `startZones(map, role)` in `src/shared/map.ts` now says where a side may start: the first zone, and others marked `use: 'start'`
+  (men cut off in the school on `georges`, the east bank on `fromond`, the far bank on `ponthebert`). Please use it in `setup.ts` instead of
+  your own rule, and leave the others to the reserves.
+- From Maps, measured: mortars decide nearly every battle. On `fromond`, seeds 2, 3 and 4, about 70 to 80 mortar shells caused 51 to 55 of the American
+  losses in 5 to 6 minutes, and bullets none. On `hill192` seed 2 it was 27 of 31 losses on both sides. On `georges` and `ponthebert`, where men have
+  walls and houses, bullets cause most losses and battles last 20 to 35 minutes, which feels right. (Counted with `events()`: a casualty within 0.4 s
+  and 35 m of a mortar explosion.)
 
 ## Notes for whoever continues
 

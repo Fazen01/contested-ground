@@ -53,6 +53,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
   Please let the outlines cover the whole fought-over ground without holes. They need not share exact corners: I draw the front line between neighbours with different holders myself.
 - From E: what I read from the campaign on the map: `holders`, `groups` (own always, enemy only from `intel`), `def.roads`, `def.supply`, `support`, `weather`, `diary`. `allowed()` decides which arrows the
   player may draw, so it should list every legal move and stance. A short reason for each order that is NOT allowed would help new players (for example an optional `explain(state, order)`).
+- From Maps: please use `startZones(map, role)` from `src/shared/map.ts` in `ai.deploy`, and put some teams in every start area: on `fromond` the
+  attack comes from the landing on the west bank, machine guns and mortars help from the east bank. On `ponthebert` the defender's far bank is the
+  best place for guns that fire over the river.
 
 ## Notes for whoever continues
 
