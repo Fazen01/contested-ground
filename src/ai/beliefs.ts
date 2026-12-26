@@ -5,7 +5,7 @@ import { addFire } from './fields.ts';
 import { canFight, kindOf } from './forces.ts';
 import { imagine } from './layout.ts';
 import type { Appraisal } from './sites.ts';
-import { centre, zoneCells } from './sites.ts';
+import { centre, startAreas } from './sites.ts';
 import type { Terrain } from './terrain.ts';
 
 /** An enemy team that someone has noticed, kept in mind after it is out of sight. */
@@ -106,10 +106,14 @@ export class Beliefs {
   /** Before the first contact: where would a sensible enemy be? Two officers never quite agree about that. */
   private assume(rng?: Rng): void {
     if (this.defending) {
-      const cells = zoneCells(this.t, 'attacker');
-      for (const c of cells) {
-        const s = this.square(this.t.centre(c));
-        this.unseen[s] = this.unseen[s]! + this.expected / cells.length;
+      // A small landing on this side of the river counts for more than its size.
+      const areas = startAreas(this.t, 'attacker');
+      const all = areas.reduce((n, c) => n + Math.sqrt(c.length), 0);
+      for (const cells of areas) {
+        for (const c of cells) {
+          const s = this.square(this.t.centre(c));
+          this.unseen[s] = this.unseen[s]! + (this.expected * Math.sqrt(cells.length)) / all / cells.length;
+        }
       }
       return;
     }

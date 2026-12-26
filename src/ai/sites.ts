@@ -1,5 +1,5 @@
 import type { BattleMap, Place, Vec2 } from '../shared/index.ts';
-import { clamp, dist, headingTo } from '../shared/index.ts';
+import { clamp, dist, headingTo, startZones } from '../shared/index.ts';
 import type { Field } from './paths.ts';
 import { spread, trace } from './paths.ts';
 import { CELL, bounds, inside } from './terrain.ts';
@@ -48,23 +48,23 @@ export function mainPlaces(map: BattleMap): Place[] {
   return [...map.places].sort((a, b) => b.value - a.value || a.id.localeCompare(b.id));
 }
 
-/** The main start area of a side. The first zone of each role is the main one, others are for reserves that come later. */
-export function zoneCells(t: Terrain, role: 'attacker' | 'defender'): number[] {
-  const cells: number[] = [];
-  const z = t.map.zones.find((x) => x.role === role);
-  if (z) {
+/** The cells of each start area of a side: usually one, sometimes several that lie far apart. */
+export function startAreas(t: Terrain, role: 'attacker' | 'defender'): number[][] {
+  const areas = startZones(t.map, role).map((z) => {
+    const cells: number[] = [];
     const b = bounds(z.outline);
     for (let y = b.y0 + CELL / 2; y < b.y1; y += CELL) {
       for (let x = b.x0 + CELL / 2; x < b.x1; x += CELL) {
-        if (inside({ x, y }, z.outline)) {
-          const i = t.index({ x, y });
-          if (Number.isFinite(t.walk[i]!)) cells.push(i);
-        }
+        if (!inside({ x, y }, z.outline)) continue;
+        const i = t.index({ x, y });
+        if (Number.isFinite(t.walk[i]!)) cells.push(i);
       }
     }
-  }
-  return cells.length > 0 ? cells : [t.index({ x: t.map.width / 2, y: role === 'attacker' ? 4 : t.map.height - 4 })];
+    return [...new Set(cells)];
+  }).filter((c) => c.length > 0);
+  return areas.length > 0 ? areas : [[t.index({ x: t.map.width / 2, y: role === 'attacker' ? 4 : t.map.height - 4 })]];
 }
+export const zoneCells = (t: Terrain, role: 'attacker' | 'defender'): number[] => startAreas(t, role).flat();
 
 const memory = new WeakMap<BattleMap, Appraisal>();
 

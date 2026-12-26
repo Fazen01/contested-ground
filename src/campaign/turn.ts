@@ -1,7 +1,7 @@
 import type {
   Battlegroup, BattleResult, BattleSetup, CampaignOrder, CampaignState, MapScars, PendingBattle, Phase, Rng, Side, SupportAsset, TeamRecord, Weather,
 } from '../shared/index.ts';
-import { clamp, createRng } from '../shared/index.ts';
+import { clamp, createRng, startZones } from '../shared/index.ts';
 import { mapgen } from '../mapgen/index.ts';
 import type { BattleMap } from '../shared/index.ts';
 import type { Board, Fight, Piece } from './board.ts';
@@ -154,7 +154,9 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
     const teams = choose(first.teams, pointsOf(first), attacks ? 16 : 14);
     pool[side].push(...first.teams.filter((t) => fitMen(t).length > 0));
     points[side] = pointsOf(first);
-    const zone = map.zones.filter((z) => z.role === (attacks ? 'attacker' : 'defender')).at(-1)!.name;
+    const role = attacks ? 'attacker' : 'defender';
+    const open = startZones(map, role);
+    const zone = (map.zones.find((z) => z.role === role && !open.includes(z)) ?? open[0]!).name;
     const late: { teams: TeamRecord[]; afterMinutes: number; zone: string }[] = [];
     // The second group and the neighbours do not all fit on one field. A few teams come up later.
     if (second) late.push({ teams: choose(second.teams, 60, 5), afterMinutes: attacks ? 12 : 9, zone });

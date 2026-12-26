@@ -1,17 +1,17 @@
 import type { BattleSetup, Commander, Order, Placement, Rng, Side, SideView, TeamRecord, TeamTemplate, Vec2 } from '../shared/index.ts';
-import { clamp, createRng } from '../shared/index.ts';
+import { clamp, createRng, dist, headingTo } from '../shared/index.ts';
 import { Attack, shareOut } from './attack.ts';
 import { Beliefs } from './beliefs.ts';
 import { Defence } from './defend.ts';
 import { Desk } from './desk.ts';
 import type { Unit } from './forces.ts';
-import { canFight, readUnit } from './forces.ts';
+import { canFight, firepower, readUnit } from './forces.ts';
 import { layOut } from './layout.ts';
 import type { Mind } from './mind.ts';
 import { carefully, minutes, pickSpots } from './mind.ts';
 import type { Course } from './mover.ts';
 import { Planner, secondCourse } from './planner.ts';
-import { appraise, zoneCells } from './sites.ts';
+import { appraise, centre, startAreas, zoneCells } from './sites.ts';
 import type { Style } from './styles.ts';
 import { habits, nationOf, pickStyle } from './styles.ts';
 import { Terrain } from './terrain.ts';
@@ -190,8 +190,35 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   line(roles.scouts, best, 0, 30);
   line(roles.main, best, 8, 45);
   line(roles.pin, second, 5, 40);
+  // Machine guns go where they see the most of what matters, also on another bank or another side of the village.
+  const eyes = [...beliefs.suspects(9, 0.1).map((x) => ({ at: x.at, w: x.p })), { at: ground.places[0]!.at, w: 0.7 }].map((x) => ({ ...x, v: t.viewFrom(t.index(x.at)) }));
+  for (const id of roles.base) {
+    const kind = list.find((x) => x.id === id)!.kind;
+    let top = 0.35;
+    let spot = -1;
+    if (kind === 'machineGun' || kind === 'gun' || kind === 'sniper') {
+      for (const i of zone) {
+        const p = t.centre(i);
+        if (t.cover[i]! < 0.4 || taken.some((q) => dist(q, p) < 15)) continue;
+        let v = t.cover[i]! * 0.5 - ground.watched[i]! * 0.2;
+        for (const e of eyes) v += e.w * (e.v[i]! / 255) * firepower(kind, dist(p, e.at));
+        if (v > top + 0.5) [top, spot] = [v - 0.5, i];
+      }
+    }
+    if (spot < 0) continue;
+    taken.push(t.centre(spot));
+    out[id] = { at: t.centre(spot), facing: headingTo(t.centre(spot), ground.places[0]!.at) };
+  }
   line(roles.base, best, 10, 80);
   line(roles.reserve, best, 45, 60);
   line(roles.rear, best, 70, 90);
+  // Men who start cut off from the others are there whether the plan needs them or not.
+  for (const area of startAreas(t, 'attacker')) {
+    const here = new Set(area);
+    if (Object.values(out).some((p) => here.has(t.index(p.at)))) continue;
+    const id = [...roles.pin, ...roles.reserve].find((x) => out[x]);
+    const cell = pickSpots(t, centre(area.map((c) => t.centre(c))), 120, 1, (i, d) => (here.has(i) ? t.cover[i]! + 0.3 * t.hide[i]! - d * 0.004 : -Infinity), 10, taken)[0];
+    if (id && cell !== undefined) out[id] = { at: t.centre(cell), facing: headingTo(t.centre(cell), ground.places[0]!.at) };
+  }
   return out;
 }

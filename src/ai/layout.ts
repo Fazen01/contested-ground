@@ -5,7 +5,7 @@ import { addFire } from './fields.ts';
 import { pickSpots } from './mind.ts';
 import { spread, trace } from './paths.ts';
 import type { Appraisal, Site } from './sites.ts';
-import { open, zoneCells } from './sites.ts';
+import { centre, open, startAreas, zoneCells } from './sites.ts';
 import type { Style } from './styles.ts';
 import { STYLES } from './styles.ts';
 import { CELL } from './terrain.ts';
@@ -75,6 +75,25 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
   const outposts = order.slice(0, nOut);
   const reserve = order.slice(order.length - nBack);
   const line = order.slice(nOut, order.length - nBack);
+
+  // A part of the zone that lies on its own, a church or the far bank, gets men of its own before the line is drawn.
+  const [, ...apart] = startAreas(t, 'defender');
+  for (const area of apart) {
+    const here = new Set(area);
+    const want = teams.length >= 9 && area.length > 60 ? 2 : 1;
+    for (let n = 0; n < want; n++) {
+      const u = n === 0 ? line.shift() ?? guns.shift() : guns.length > 1 ? guns.shift() : line.shift();
+      if (!u) break;
+      const s = best((x) => (here.has(x.cell) ? x.cover + 0.3 : 0));
+      const middle = centre(area.map((c) => t.centre(c)));
+      const cell = s?.cell ?? pickSpots(t, middle, 90, 1, (i, d) => (here.has(i) ? t.cover[i]! + 0.3 * t.hide[i]! - d * 0.003 : -Infinity), 12, taken)[0];
+      if (cell === undefined) (u.kind === 'machineGun' ? guns : line).push(u);
+      else {
+        if (s) cover(s, 0.6);
+        add(u.id, u.kind, 'line', cell, s?.facing ?? g.axis + Math.PI, style.openFire * 0.8);
+      }
+    }
+  }
 
   // Machine guns first: they are the skeleton of the line. Fire from the side is worth most.
   const depthFit = (s: Site) => Math.exp(-(((s.depth - 70) / 90) ** 2));
