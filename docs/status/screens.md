@@ -19,12 +19,13 @@ Active run: s5m2 since 2026-12-26T22:48Z
 5. The army screen from PLAN.md section 4, with the 3D team, men, weapons with range bars, and warnings about gaps.
 6. Main menu, quick battle, settings, saves with export to file.
 7. The area map: a staff map that comes alive, regions, front line, battlegroups, supply, orders.
-8. Sound: weapons near and far with echo, shells passing, voices in the right language, wind, birds, and silence. Free recordings with a clear licence where code sounds cheap.
+8. Sound system: when each sound plays, how loud, distance, echo, direction, many at once, and silence. **The final sound files are made by the player** (gunshots, explosions, engines, shouts, wind, birds). Use simple temporary sounds, don't spend time polishing them, and load every sound from `public/sounds/` by file name so that files can be swapped without touching code. Early on, write `docs/SOUNDS.md`: a table of every sound the game needs with file name, what it should sound like, near or far, length, loop or not, and how many variants.
 9. A first battle that teaches, with two teams and one hedge.
 10. Play the whole way from menu to result with a real mouse in the browser after every larger change, and report faults to the right area.
 
 ## Wishes from others
 
+- From the player: the final sounds are made outside this project. Build the sound system and `docs/SOUNDS.md`, with temporary sounds only (see the sound item in the list).
 - [enemy] When a battle starts against the computer: `ai.deploy?.(side, setup, teams, sim.templates, rng)` gives the start positions for `ForceSetup.placement`. The player's own placement goes into the same field.
 
 ## Notes for whoever continues
