@@ -1,4 +1,5 @@
 import type { BattleMap, Weather } from '../../shared/index.ts';
+import { startZones } from '../../shared/index.ts';
 import { mapgen } from '../../mapgen/index.ts';
 import { audio } from '../../audio/index.ts';
 import type { Screen } from '../app.ts';
@@ -75,7 +76,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
 
 /** Where both sides start, hatched with pencil. */
 export function paintZones(ctx: CanvasRenderingContext2D, v: SheetView, map: BattleMap, c: { attack: boolean }): void {
-  for (const z of map.zones.filter((q, i) => map.zones.findIndex((o) => o.role === q.role) === i)) {
+  for (const z of [...startZones(map, 'attacker'), ...startZones(map, 'defender')]) {
     const own = (z.role === 'attacker') === c.attack;
     ctx.save();
     ctx.beginPath();

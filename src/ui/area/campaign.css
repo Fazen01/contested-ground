@@ -37,3 +37,7 @@
 .region-page .link { justify-self: start; }
 .small-menu { width: 24rem; padding: 1.8rem 2rem 2rem; display: grid; gap: .7rem; }
 .small-menu h2 { margin-bottom: .5rem; }
+.no-way { color: var(--red); font-weight: 600; }
+.coming { font-size: .94rem; color: var(--ink-2); }
+.with-key { display: flex; justify-content: space-between; align-items: baseline; }
+.with-key small { font: 400 .84rem/1 var(--ui); color: var(--ink-2); }

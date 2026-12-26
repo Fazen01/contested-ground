@@ -70,5 +70,21 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'The 23rd Infantry, in the northern houses and in the school. They have more shells than we have men.',
     },
   },
+  ponthebert: {
+    title: 'Pont-Hébert', where: 'North-west of Saint-Lô, on the Vire', when: '14 July 1944', hour: 6.25, attacker: 'allied',
+    ground: 'The street winds down through the town to the river, and the bridge at the bottom is broken, but men can still climb across it. Guns on the other bank look into every street that points at them.',
+    attack: {
+      allied: 'Take the steps, the church and the bridge. Stay on the near side of the houses.',
+      axis: 'Push them back up the slope and open the street to the bridge again.',
+    },
+    defend: {
+      allied: 'Keep the town. Nothing may cross the river at night.',
+      axis: 'Hold the way down to the bridge. As long as it is ours, help can come across.',
+    },
+    enemy: {
+      allied: 'A German battlegroup in the houses and the church, with guns on the other bank.',
+      axis: 'The 119th Infantry. They have been stuck above the town for four days, and they are angry about it.',
+    },
+  },
 };
 export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id, ground: '' };

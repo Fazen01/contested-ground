@@ -1,4 +1,4 @@
-import type { BattleEvent, Side, SoldierRecord, TeamRecord } from '../../shared/index.ts';
+import type { BattleEvent, BattleResult, Side, SoldierRecord, TeamRecord } from '../../shared/index.ts';
 import { clamp } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { sim } from '../../sim/index.ts';
@@ -6,7 +6,7 @@ import type { Screen } from '../app.ts';
 import { everyFrame, h, setText } from '../parts/dom.ts';
 import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
-import type { BattleRun } from '../game/run.ts';
+import type { BattlePlan, BattleRun } from '../game/run.ts';
 import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, SIDE_NAME, clock, count, other, shortName, shortTeam, stopwatch, verdict } from '../game/words.ts';
 import type { Moment } from './replay.ts';
 import './result.css';
@@ -14,15 +14,16 @@ import './result.css';
 const BLUE = '#29599c';
 const RED = '#ae3526';
 
+/** A battle that was settled without being played: the numbers and the men, but nothing to watch. */
+export interface Report { plan: BattlePlan; player: Side; settled: BattleResult }
 type Change = { lines: string[]; label: string; next: () => void } | null;
 
 /** After the battle: what happened, who lived, and the whole fight drawn again on the map. */
-export function resultScreen(run: BattleRun, change: Change, o: { menu: () => void; again: () => void; watch: (m: Moment) => void }): Screen {
-  const r = run.battle.result()!;
+export function resultScreen(run: BattleRun | Report, change: Change, o: { menu: () => void; again: () => void; watch: (m: Moment) => void }): Screen {
+  const r = 'settled' in run ? run.settled : run.battle.result()!;
   const { setup, title } = run.plan;
   const me = run.player;
   const foe = other(me);
-  const view = run.view();
   const own = r.teams[me];
   const before = setup.forces[me].teams;
   const men = own.flatMap((t) => t.soldiers);
@@ -61,7 +62,13 @@ export function resultScreen(run: BattleRun, change: Change, o: { menu: () => vo
     deeds.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), deeds.slice(0, 8).map((d) => h('p', null, h('b', null, `${d.m.rank} ${d.m.name}`), ` ${d.text}`))) : null,
     h('h2.head', null, 'The men'), own.map(team));
 
+  if ('settled' in run) {
+    const sheet = new SheetView(setup.map, { scars: r.scars });
+    const el = h('main.screen.paper.result-screen', null, margin, people, h('div.review', null, h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, title)), h('span', null, 'Your officers led this battle.')))));
+    return { el, dispose: () => sheet.dispose() };
+  }
   // ---- the battle drawn again
+  const view = run.view();
   const rec = run.recorder;
   const moments: Moment[] = r.highlights.length ? r.highlights : findMoments(rec.events, me);
   const sheet = new SheetView(setup.map, { scars: r.scars });

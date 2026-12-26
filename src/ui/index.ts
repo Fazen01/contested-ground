@@ -28,6 +28,7 @@ import { clock } from './game/words.ts';
 import { quickScreen } from './screens/quick.ts';
 import { replayScreen } from './screens/replay.ts';
 import { resultScreen } from './screens/result.ts';
+import type { Report } from './screens/result.ts';
 import { paperPage, savesPage } from './screens/saves.ts';
 import { settingsPage } from './screens/settings.ts';
 import { soundsScreen } from './screens/sounds.ts';
@@ -184,13 +185,13 @@ class App {
         h('button.btn.main', { type: 'button', onclick: () => void this.menu() }, 'Main menu'))) });
     }
   }
-  private result(run: BattleRun, plan: BattlePlan): void {
+  private result(run: BattleRun | Report, plan: BattlePlan): void {
     // A finished quick battle has nothing to continue. A campaign keeps itself.
     if (!plan.finish) void removeSave(AUTO).catch(() => undefined);
-    const change = plan.finish?.(run.battle.result()!) ?? null;
+    const change = plan.finish?.('settled' in run ? run.settled : run.battle.result()!) ?? null;
     const report = () => this.show(resultScreen(run, change, {
       menu: () => void this.menu(), again: () => void this.battle({ ...plan, setup: { ...plan.setup, seed: plan.setup.seed + 1 } }),
-      watch: (m) => { this.show(loadingScreen(plan)); setTimeout(() => void replayScreen(run, m, report).then((s) => this.show(s)), 60); },
+      watch: (m) => { if ('settled' in run) return; this.show(loadingScreen(plan)); setTimeout(() => void replayScreen(run, m, report).then((s) => this.show(s)), 60); },
     }));
     report();
     document.body.dataset['ready'] = 'yes';

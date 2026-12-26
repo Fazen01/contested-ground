@@ -85,17 +85,19 @@ export function campaignScreen(o: CampaignOptions): Screen {
     return `Shells for ${region(c.region).name}`;
   };
   function drawLeft(): void {
+    const coming = (state.coming ?? []).filter((c) => c.group.side === me);
     const free = own().filter((g) => !orders.has(g.id));
     const phase = PHASE[state.phase].toLowerCase();
-    left.replaceChildren(
+    left.replaceChildren(...[
       h('header', null, h('p.head', null, def.name), h('h1.map-title', null, dateOf(def.startDate, state.day)), h('p', null, h('b', null, `${PHASE[state.phase]}, day ${state.day} of ${def.days}. `), WEATHER[state.weather].name, '.')),
-      h('section.groups', null, h('h2.head', null, 'Our battlegroups'), own().map((g) => {
+      h('section.groups', null, h('h2.head.with-key', null, 'Our battlegroups', h('small', null, 'supply, strength')), own().map((g) => {
         const order = orders.get(g.id);
         return h('button.group', { type: 'button', 'aria-pressed': String(g.id === chosen), onclick: () => choose(g.id) }, h('b', null, g.name), h('span.where', null, region(g.region).name),
           h('span.what', { 'data-set': order ? '' : undefined }, order ? words(order) : STANCE[g.stance].name), h('span.bars', null, bar('Supply', g.supply), bar('Strength', strength(g))));
       })),
+      coming.length ? h('p.coming', null, coming.map((c) => `${c.group.name} arrives on ${dateOf(def.startDate, c.day)}. `)) : null,
       h('section.diary.scroll', null, h('h2.head', null, 'Diary'), [...state.diary].reverse().slice(0, 14).map((d) => h('p', null, h('time', null, `${dateOf(def.startDate, d.day)}, ${PHASE[d.phase].toLowerCase()}`), d.text)), state.diary.length ? null : h('p', null, def.intro)),
-      h('div.actions', null, h('button.btn.big', { type: 'button', onclick: menu }, 'Menu'), h('button.btn.big.main', { type: 'button', tip: free.length ? `${count(free.length, 'battlegroup')} without a new order will do what they do now.` : 'All have their orders.', onclick: () => { audio.ui('page'); o.advance([...orders.values()]); } }, `End the ${phase}`)));
+      h('div.actions', null, h('button.btn.big', { type: 'button', onclick: menu }, 'Menu'), h('button.btn.big.main', { type: 'button', tip: free.length ? `${count(free.length, 'battlegroup')} without a new order will do what they do now.` : 'All have their orders.', onclick: () => { audio.ui('page'); o.advance([...orders.values()]); } }, `End the ${phase}`))].filter((x) => x !== null));
   }
   const strength = (g: Battlegroup): number => { const men = g.teams.flatMap((t) => t.soldiers); return men.length ? men.filter((m) => m.health === 'fit' || m.health === 'lightWound').length / men.length : 0; };
   const bar = (label: string, v: number): HTMLElement => h('i', { style: `--v:${clamp(v, 0, 1)}`, 'data-low': v < 0.35 ? '' : undefined, title: `${label} ${Math.round(v * 100)}%` }, label);
@@ -112,10 +114,11 @@ export function campaignScreen(o: CampaignOptions): Screen {
       const moves = can.filter((c) => c.type === 'move');
       const stances = can.filter((c) => c.type === 'stance');
       const men = g.teams.flatMap((t) => t.soldiers).filter((m) => m.health === 'fit' || m.health === 'lightWound').length;
+      const line = campaign.supplyLine ? campaign.supplyLine(state, g.id) : undefined;
       const kinds = new Map<string, number>();
       for (const t of g.teams) kinds.set(t.template, (kinds.get(t.template) ?? 0) + 1);
       parts.push(
-        h('header', null, h('p.quiet', null, region(g.region).name), h('h2.map-title', null, g.name), h('p', null, `${count(men, 'man', 'men')} in ${count(g.teams.length, 'team')}. ${g.digIn > 0.7 ? 'Deep in the ground. ' : g.digIn > 0.3 ? 'Dug in. ' : ''}${g.supply < 0.35 ? 'Short of everything. ' : g.supply < 0.7 ? 'Supplies are getting low. ' : 'Well supplied. '}${g.cohesion < 0.4 ? 'Close to breaking.' : g.cohesion < 0.7 ? 'Tired.' : 'In good order.'}`)),
+        h('header', null, h('p.quiet', null, region(g.region).name), h('h2.map-title', null, g.name), g.story ? h('p', { style: 'font-style:italic' }, g.story) : null, line === null ? h('p.no-way', null, 'Cut off. Nothing reaches them.') : null, h('p', null, `${count(men, 'man', 'men')} in ${count(g.teams.length, 'team')}. ${g.digIn > 0.7 ? 'Deep in the ground. ' : g.digIn > 0.3 ? 'Dug in. ' : ''}${g.supply < 0.35 ? 'Short of everything. ' : g.supply < 0.7 ? 'Supplies are getting low. ' : 'Well supplied. '}${g.cohesion < 0.4 ? 'Close to breaking.' : g.cohesion < 0.7 ? 'Tired.' : 'In good order.'}`)),
         h('section', null, h('h3', null, 'Orders'), moves.map((c) => button(c, words(c), roadWord(g.region, c.to))), stances.map((c) => button(c, words(c), STANCE[c.stance].does)), can.filter((c) => c.type === 'relieve').map((c) => button(c, words(c), 'Takes over their positions so they can go back.')),
           can.length ? null : h('p.quiet', null, state.phase === 'night' ? 'The men sleep, if they are let.' : 'No orders possible now.')),
         h('section', null, h('h3', null, 'Teams'), h('ul.kinds', null, [...kinds].map(([id, n]) => { const d = sim.templates[id]; return d ? h('li', null, teamSymbol(d.kind), h('span', null, shortTeam(d.name)), h('b', null, n)) : null; }))));
@@ -124,7 +127,9 @@ export function campaignScreen(o: CampaignOptions): Screen {
       const holder = state.holders[r.id];
       const seen = state.groups.filter((x) => x.region === r.id && x.side === foe).map((x) => ({ x, k: known(x.id) })).filter((q) => q.k);
       const shells = allowed.filter((a) => a.type === 'assignSupport' && a.region === r.id);
-      parts.push(h('header', null, h('p.quiet', null, `${TERRAIN[r.terrain]}. ${holder === me ? 'Held by us' : holder === foe ? 'Held by the enemy' : 'Held by nobody'}.`), h('h2.map-title', null, r.name), h('p', null, r.note)),
+      const go: CampaignOrder | null = g && r.id !== g.region ? { type: 'move', group: g.id, to: r.id } : null;
+      const no = go && !allowed.some((a) => orderKey(a) === orderKey(go)) ? campaign.explain?.(state, go) : null;
+      parts.push(h('header', null, h('p.quiet', null, r.base ? 'Behind the front.' : `${TERRAIN[r.terrain]}. ${holder === me ? 'Held by us' : holder === foe ? 'Held by the enemy' : 'Held by nobody'}.`), h('h2.map-title', null, r.name), h('p', null, r.note), no ? h('p.no-way', null, h('b', null, g!.name), ` cannot go there: ${no.charAt(0).toLowerCase()}${no.slice(1).replace(/\.$/, '')}.`) : null),
         h('section', null, h('h3', null, 'The enemy here'), seen.length ? seen.map((q) => h('p', null, h('b', null, q.x.name), `. ${q.k!.confidence > 0.75 ? 'Certain' : q.k!.confidence > 0.4 ? 'Probably' : 'A guess'}, from ${q.k!.day === state.day ? 'today' : dateOf(def.startDate, q.k!.day)}.`)) : h('p.quiet', null, holder === me ? 'None that we know of.' : 'We know nothing. A patrol from next door could find out.')),
         shells.length ? h('section', null, h('h3', null, 'Shells for a battle here'), shells.map((c) => { const id = c.type === 'assignSupport' ? c.asset : ''; const on = orders.get(`s-${id}`); return h('button.order-line', { type: 'button', 'aria-pressed': String(on !== undefined && orderKey(on) === orderKey(c)), onclick: () => give(`s-${id}`, c) }, h('b', null, supportWord(id)), h('span', null, 'Fires in this region until the next phase.')); })) : null,
         chosen ? h('button.link', { type: 'button', onclick: () => { lookingAt = null; draw(); } }, 'Back to the battlegroup') : null);
@@ -232,6 +237,9 @@ export function campaignScreen(o: CampaignOptions): Screen {
     ctx.lineDashOffset = -clock * 9;
     for (const [a, b] of supplyRoads(me)) { const p = at(region(a).centre); const q = at(region(b).centre); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
     ctx.setLineDash([]);
+    const mine = state.groups.find((x) => x.id === chosen);
+    const way = mine && campaign.supplyLine?.(state, mine.id);
+    if (way && way.length > 1) pencil(ctx, way.map((id) => at(region(id).centre)), BLUE, 4, 0.55);
     names(ctx);
     // What the chosen group may do, and what has been ordered.
     const g = state.groups.find((x) => x.id === chosen);
@@ -244,6 +252,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const r of def.regions) {
+      if (r.base) continue;
       const p = at(r.centre);
       ctx.font = `${r.value === 3 ? 700 : 400} ${rem * (1 + r.value * 0.13)}px 'Old Standard', serif`;
       ctx.strokeStyle = 'rgb(233 232 218 / .92)';

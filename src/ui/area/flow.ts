@@ -15,6 +15,7 @@ import { SheetView } from '../parts/sheet.ts';
 import { armyScreen, arrange } from '../screens/army.ts';
 import type { ArmyChoice } from '../screens/army.ts';
 import { loadingScreen } from '../screens/loading.ts';
+import type { Report } from '../screens/result.ts';
 import { scaleBar } from '../screens/menu.ts';
 import { paintZones } from '../screens/quick.ts';
 import { sim } from '../../sim/index.ts';
@@ -24,7 +25,7 @@ import { campaignScreen, dateOf } from './screen.ts';
 export interface Host {
   show: (s: Screen) => void;
   fight: (plan: BattlePlan, extra?: Partial<BattleOptions>) => Promise<void>;
-  result: (run: BattleRun, plan: BattlePlan) => void;
+  result: (run: BattleRun | Report, plan: BattlePlan) => void;
   menu: () => void;
   map: (id: string) => Promise<BattleMap>;
   save: (data: SaveData, name: string, about: string, auto: boolean) => Promise<void>;
@@ -51,6 +52,7 @@ export class CampaignFlow {
   go(): void {
     const b = this.queue[0];
     if (b) this.brief(b);
+    else if (this.state.outcome) this.ending();
     else this.overview();
   }
   private get def() {
@@ -63,6 +65,18 @@ export class CampaignFlow {
     const s = this.state;
     const day = dateOf(this.def.startDate, s.day);
     return this.host.save({ kind: 'campaign', state: s, queue: this.queue.map(packBattle), ...(battle && { battle }) }, `${this.def.name}, ${day}`, battle && this.queue[0] ? `In the battle at ${this.regionName(this.queue[0].region)}` : `${s.player === 'allied' ? 'American' : 'German'} side, day ${s.day}`, auto);
+  }
+
+  /** The last page: how it ended, and the names of those who did not come home. */
+  private ending(): void {
+    void this.keep(true).catch(() => undefined);
+    const end = this.state.outcome!;
+    const mine = (this.state.fallen ?? []).filter((f) => f.side === this.state.player);
+    const dead = mine.filter((f) => f.how === 'dead');
+    const column = (title: string, list: typeof mine) => (list.length ? h('section', null, h('h2.head', null, `${title}, ${list.length}`), h('ul', null, list.map((f) => h('li', null, h('b', null, `${f.rank} ${f.name}`), h('span', null, `${f.place}, ${dateOf(this.def.startDate, f.day)}`))))) : null);
+    this.host.show({ el: h('main.screen.table.page-screen.scroll', null, h('article.page.paper.roll', null, h('header', null, h('h1.map-title', null, end.title)), h('p.lead', null, end.text),
+      column('The dead', dead), column('Captured', mine.filter((f) => f.how === 'captured')), column('Sent home wounded', mine.filter((f) => f.how === 'evacuated')),
+      h('div.sides', null, h('button.btn.big.main', { type: 'button', onclick: () => { audio.ui('page'); this.host.menu(); } }, 'Main menu')))) });
   }
 
   private overview(): void {
@@ -102,13 +116,13 @@ export class CampaignFlow {
   private muster(b: PendingBattle): void {
     const me = this.state.player;
     const force = b.setup.forces[me];
-    const pool = sortTeams(force.teams.filter((t) => t.soldiers.some((m) => m.health === 'fit' || m.health === 'lightWound')), (t) => sim.templates[t.template]!);
+    const pool = sortTeams((b.pool?.[me] ?? force.teams).filter((t) => t.soldiers.some((m) => m.health === 'fit' || m.health === 'lightWound')), (t) => sim.templates[t.template]!);
     const cost = (list: typeof pool) => list.reduce((n, t) => n + sim.templates[t.template]!.cost, 0);
-    // Supply decides how many can be sent. A well supplied group sends everyone it can lead.
-    const group = this.state.groups.find((g) => b.groups[me].includes(g.id));
-    const budget = Math.max(60, Math.round(cost(pool) * Math.min(1, 0.45 + (group?.supply ?? 1) * 0.75)));
-    const start: ArmyChoice[] = [];
-    for (const c of arrange(pool)) if (start.length < MAX_TEAMS && cost([...start.map((s) => s.team), c.team]) <= budget) start.push(c);
+    const budget = b.points?.[me] ?? cost(pool);
+    // Start with what the officers would send, then fill up while supply lasts.
+    const start: ArmyChoice[] = arrange(sortTeams(force.teams, (t) => sim.templates[t.template]!)).slice(0, MAX_TEAMS);
+    if (!b.pool) start.length = 0;
+    for (const c of arrange(pool)) if (!start.some((s) => s.team.id === c.team.id) && start.length < MAX_TEAMS && cost([...start.map((s) => s.team), c.team]) <= budget) start.push(c);
     this.host.show(armyScreen({
       title: this.regionName(b.region), nation: NATION[me], map: b.setup.map, scars: b.setup.scars, attack: b.setup.attacker === me, budget, pool, start, seed: b.setup.seed, money: 'supply',
       back: () => this.brief(b), next: (company) => void this.lead(b, company.sort((x, y) => x.platoon - y.platoon).map((c) => c.team), Object.fromEntries(company.map((c) => [c.team.id, c.platoon]))),
@@ -128,7 +142,7 @@ export class CampaignFlow {
         const said = this.state.diary.length;
         const held = { ...this.state.holders };
         // Teams that stayed behind go back into the group with the others.
-        const away = b.setup.forces[me].teams.filter((t) => !teams.some((x) => x.id === t.id));
+        const away = b.pool ? [] : b.setup.forces[me].teams.filter((t) => !teams.some((x) => x.id === t.id));
         this.state = campaign.finish(this.state, b, { ...result, teams: { ...result.teams, [me]: [...result.teams[me], ...away] } });
         this.queue = this.queue.filter((x) => x !== b);
         const changed = this.def.regions.filter((r) => this.state.holders[r.id] !== held[r.id]).map((r) => (this.state.holders[r.id] === me ? `${r.name} is ours.` : this.state.holders[r.id] === 'none' ? `Nobody holds ${r.name}.` : `${r.name} is theirs.`));
@@ -143,6 +157,7 @@ export class CampaignFlow {
   /** The computer leads both sides. The player reads the report. */
   private async officers(b: PendingBattle): Promise<void> {
     const plan = this.plan(b, b.setup.forces[this.state.player].teams.slice(0, MAX_TEAMS));
+    if (campaign.settle) return this.host.result({ plan, player: this.state.player, settled: campaign.settle(this.state, b) }, plan);
     const wait = loadingScreen(plan);
     this.host.show(wait);
     await new Promise((r) => setTimeout(r, 60));

@@ -1,5 +1,5 @@
 import type { BattleScene, Contact, Order, OrderKind, Quality, TeamOrder, TeamView, Vec2 } from '../../shared/index.ts';
-import { TICKS_PER_SECOND, clamp, dist, headingTo } from '../../shared/index.ts';
+import { TICKS_PER_SECOND, clamp, dist, headingTo, startZones } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
 import { sim } from '../../sim/index.ts';
@@ -194,8 +194,7 @@ class BattleScreen {
   private zone() {
     const { setup } = this.run.plan;
     const role = setup.attacker === this.run.player ? 'attacker' : 'defender';
-    // The first zone of a role is the main one, the others are for reserves that arrive later.
-    return setup.map.zones.filter((z) => z.role === role).slice(0, 1);
+    return startZones(setup.map, role);
   }
 
   // ---------------------------------------------------------------- time
