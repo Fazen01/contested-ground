@@ -36,6 +36,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - From Maps: `Prop.kind` used so far: cart, hayWagon, haystack, well, trough, woodpile, ciderPress, dungHeap, calvary (stone wayside
   cross), deadCow, rubblePile, sandbags, roller, ladder, washingLine, crate, grave, signpost. Sizes are in `src/mapgen/plan.ts` (SOLID).
 - From Maps: lines of the kind `trench` are prepared German positions behind hedges. `sunkenLane` pieces get shallower towards the ends.
+- From Maps: Hill 192 looks wonderful in the new ground. One thing: every opening in a hedge gets the same straight strip of bare ground on
+  both sides. Openings of the kind `hole` are torn by shells or men and need none. At a `gate` it should fan out and fade. The map surface
+  already has worn ground at gates (`track`, `mud`) and cow paths between them.
 
 ## Notes for whoever continues
 

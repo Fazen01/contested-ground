@@ -1,7 +1,7 @@
 import type { BattleMap, LineFeature, LineKind, MapScars, Prop, RoadLine, Surface, Tree, Vec2 } from '../shared/index.ts';
 import { SURFACES, clamp, createRng, dist } from '../shared/index.ts';
 import { raiseBuilding } from './buildings.ts';
-import { bounds, curve, inside, layers, length, nearest, noise2, offset, pointAt, rectangle, resample, slice, toEdge, vec, vecs } from './geometry.ts';
+import { bounds, closed, curve, inside, layers, length, nearest, noise2, offset, pointAt, rectangle, resample, slice, toEdge, vec, vecs } from './geometry.ts';
 import { buildGround, level } from './ground.ts';
 import type { FieldPlan, FieldUse, MapPlan } from './plan.ts';
 import { SOLID } from './plan.ts';
@@ -464,7 +464,7 @@ export function composeAll(plan: MapPlan): Composed {
       const b = battered(pointAt(p.points, s).at);
       sum += b;
       n++;
-      if (gateRng.chance(b * 0.11)) open(p, s, +gateRng.range(2.4, 3.6).toFixed(1), 'hole');
+      if (gateRng.chance(b * 0.05)) open(p, s, +gateRng.range(2.4, 3.6).toFixed(1), 'hole');
     }
     if (n) p.height = +Math.max(1.5, p.height * (1 - 0.4 * (sum / n))).toFixed(2);
   }
@@ -502,7 +502,15 @@ export function composeAll(plan: MapPlan): Composed {
       }
     }
   }
-  for (const w of woods) fillShape(w.shape, (i) => { surface[i] = code.forestFloor; });
+  // Woods end raggedly: bays and tongues of undergrowth, then rough grass.
+  for (const w of woods) {
+    fillShape(w.shape, (i, x, y) => {
+      const e = toEdge(w.shape, { x: x + 0.5, y: y + 0.5 }) + 3.2 * layers(x / 7, y / 7, seed + 71, 3);
+      if (area[i] === LINE || area[i] === ROAD) return;
+      if (e < -0.6) surface[i] = code.forestFloor;
+      else if (e < 2.4) surface[i] = code.tallGrass;
+    }, 5);
+  }
   /** Paints around a line with an uneven edge. */
   const brush = (line: readonly Vec2[], radius: number, s: Surface, uneven: number, only?: (at: number) => boolean): void => {
     const total = length(line);
@@ -562,7 +570,11 @@ export function composeAll(plan: MapPlan): Composed {
       const [a, b] = [gates[k]!, gates[k + 1]!];
       const pull = pathRng.range(0.1, 0.45);
       const mid = { x: (a.x + b.x) / 2 + (f.centre.x - (a.x + b.x) / 2) * pull, y: (a.y + b.y) / 2 + (f.centre.y - (a.y + b.y) / 2) * pull };
-      brush(natural(curve([a, mid, b], 4), 1.4, f.id), 0.35, 'track', 0.3, grazed);
+      // Worn through in some stretches, grown over in others.
+      const way = natural(curve([a, mid, b], 4), 1.4, f.id);
+      for (let s = 0, total = length(way); s < total; s += 6) {
+        if (noise2(s / 19, f.id * 1.7, seed + 81) > -0.25) brush(slice(way, s, Math.min(total, s + 6.5)), 0.62, 'track', 0.18, grazed);
+      }
     }
   }
   for (const r of roads) {
@@ -592,10 +604,10 @@ export function composeAll(plan: MapPlan): Composed {
       const b = bounds(r.line, 6);
       return p.x < b.x0 || p.x > b.x1 || p.y < b.y0 || p.y > b.y1 || nearest(r.line, p).d > r.width / 2 + 0.9;
     });
-  const plant = (at: Vec2, kind: Tree['kind'], crown: number, tall: number, room = 0.5): void => {
+  const plant = (at: Vec2, kind: Tree['kind'], crown: number, tall: number, room = 0.5, frail = 1): void => {
     if (!clearOf(at, room)) return;
     let k = kind;
-    if (kind !== 'bush' && treeRng.chance(battered(at) * 0.45)) k = treeRng.chance(0.4) ? 'stump' : 'deadTree';
+    if (kind !== 'bush' && treeRng.chance(battered(at) * 0.45 * frail)) k = treeRng.chance(0.4) ? 'stump' : 'deadTree';
     trees.push({ at: { x: +at.x.toFixed(2), y: +at.y.toFixed(2) }, kind: k, crown: +(k === 'stump' ? 0.5 : crown).toFixed(2), height: +(k === 'stump' ? 1.4 : tall).toFixed(2) });
   };
   const HEDGE_TREES: [Tree['kind'], number, number, number, number][] = [
@@ -622,7 +634,14 @@ export function composeAll(plan: MapPlan): Composed {
       const room = w.spacing * (0.75 + 0.5 * (noise2(at.x / 14, at.y / 14, seed + 51) + 1) * 0.5);
       if (!inside(w.shape, at) || taken(at, room)) continue;
       const size = treeRng.next();
-      plant(at, treeRng.pick(w.kinds), w.spacing * (0.5 + 0.28 * size), 9 + 8 * size);
+      plant(at, treeRng.pick(w.kinds), w.spacing * (0.55 + 0.32 * size), 9 + 8 * size, 0.5, 0.35);
+    }
+    // Brambles and young growth along the edge.
+    const rim = closed(w.shape);
+    for (let s = 0, total = length(rim); s < total; s += treeRng.range(1.2, 3.4)) {
+      const { at } = pointAt(rim, s);
+      const p = { x: at.x + treeRng.range(-2.5, 2.5), y: at.y + treeRng.range(-2.5, 2.5) };
+      if (area[cell(p)] !== LINE) plant(p, 'bush', treeRng.range(0.7, 1.7), treeRng.range(1, 2.6));
     }
     for (let k = 0; k < ((b.x1 - b.x0) * (b.y1 - b.y0) * (w.bushes ?? 1.5)) / 100; k++) {
       const at = { x: treeRng.range(b.x0, b.x1), y: treeRng.range(b.y0, b.y1) };
