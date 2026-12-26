@@ -12,10 +12,11 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Saint-Fromond bridge** (`fromond`): full version, looked at in the game
 - **Saint-Georges-d'Elle** (`georges`): full version
 - **Pont-Hébert** (`ponthebert`): full version. With it the small campaign has its four maps
+- **Le Dézert** (`dezert`): full version. The Germans attack here (`attacker: 'axis'`), with tanks
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert). Then `daye`, `dezert`, `cavigny`, `hautsvents`,
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert). Then `daye`, `cavigny`, `hautsvents`,
 `villiers`, `martinville`, `hill122`, `dollee`, `madeleine`, `stlo`.
 
 ## Weak right now

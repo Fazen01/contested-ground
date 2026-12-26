@@ -81,7 +81,19 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
           patches.push({ outline: [out(a0 + 0.8, d0), out(a1 - 0.8, d0), out(a1 - 0.8, cut), out(a0 + 0.8, cut)], surface: 'courtyard', soft: 0.6 });
           if (r.chance(0.75)) patches.push({ outline: [out(a0 + 1, cut + 1), out(a1 - 1, cut + 1), out(a1 - 1, d1 - 1), out(a0 + 1, d1 - 1)], surface: 'garden', soft: 0.4 });
           const kind = r.chance(0.65) ? 'stoneWall' : 'hedge';
-          lines.push({ id: `${s.id}-side${lines.length}`, kind, straight: true, points: [out(a1 + 0.3, d0 + 0.6), out(a1 + 0.3, d1)], height: +r.range(1.1, 1.9).toFixed(1), trees: 0 });
+          // On the inside of a bend the walls run towards each other: stop before they meet.
+          let end = d0 + 0.6;
+          const gap = (d: number): number => {
+            const u = out(a0 - 1, d);
+            const v = out(a1 + 0.3, d);
+            return Math.hypot(u[0] - v[0], u[1] - v[1]);
+          };
+          while (end < d1 && gap(end) > 4.5) end += 1;
+          if (end - d0 < 5) {
+            along += front + r.range(...s.between);
+            continue;
+          }
+          lines.push({ id: `${s.id}-side${lines.length}`, kind, straight: true, points: [out(a1 + 0.3, d0 + 0.6), out(a1 + 0.3, Math.min(end, d1))], height: +r.range(1.1, 1.9).toFixed(1), trees: 0 });
         }
       }
       along += front + r.range(...s.between);

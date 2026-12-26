@@ -70,7 +70,7 @@ export const plan: MapPlan = {
     // Terrace walls below the steps.
     { id: 'terraceWall1', kind: 'stoneWall', straight: true, points: [[312, 322], [350, 318], [392, 322], [440, 316]], height: 1.6 },
     { id: 'terraceWall2', kind: 'stoneWall', straight: true, points: [[330, 342], [380, 344], [436, 342]], height: 1.4 },
-    { id: 'churchWall', kind: 'stoneWall', straight: true, points: [[410, 262], [414, 282], [436, 286], [450, 276]], height: 1.3 },
+    { id: 'churchWall', kind: 'stoneWall', straight: true, points: [[412, 268], [416, 283], [436, 286], [444, 279]], height: 1.3 },
     // The eastern bank.
     { id: 'railway', kind: 'railway', points: [[430, -2], [444, 14], [500, 86], [556, 158], [604, 236], [640, 316]], curved: true, overRoads: true, width: 4, height: 0.4 },
     { id: 'eastHedge1', points: [[534, 0], [560, 50], [596, 104]], height: 3.2 },
@@ -86,6 +86,10 @@ export const plan: MapPlan = {
     { id: 'mainUpperSouth', line: [[186, 334.5], [213, 324], [259, 295.5], [286, 284]], side: 'right', front: [7, 11], deep: [7, 8.5], between: [0, 2], empty: 0.15, damage: [0.4, 0.95], plot: 22 },
     { id: 'mainLowerNorth', line: [[300, 288.5], [317, 282.5], [343, 276.5], [370, 276.5], [388, 272]], side: 'left', front: [7, 10], deep: [7, 8.5], between: [0, 1], empty: 0.1, damage: [0.4, 0.95], plot: 20 },
     { id: 'mainLowerSouth', line: [[296, 279.5], [314, 273.5], [342, 267.5], [369, 267.5], [383, 264], [400, 251]], side: 'right', front: [7, 10], deep: [7, 8.5], between: [0, 1], empty: 0.12, damage: [0.4, 0.95], plot: 22 },
+    // Around the square between the church and the bridge.
+    { id: 'squareSouth', line: [[401, 250], [417, 232.5], [423.5, 219]], side: 'right', front: [7, 9], deep: [7, 8.5], between: [0, 1], empty: 0.1, damage: [0.45, 0.95], plot: 0 },
+    { id: 'squareEast', line: [[453, 263], [474, 296]], side: 'right', front: [7, 10], deep: [7, 8], between: [0, 1.5], empty: 0.15, damage: [0.4, 0.9], plot: 16 },
+    { id: 'squareWest', line: [[452.5, 279], [464, 297]], side: 'left', front: [7, 9], deep: [6.5, 7.5], between: [0, 1], damage: [0.4, 0.9], plot: 16 },
     { id: 'riverNorthWest', line: [[470, 306], [488, 334], [503, 360]], side: 'left', front: [8, 12], deep: [6.5, 7.5], between: [1, 6], empty: 0.2, damage: [0.3, 0.8], plot: 20 },
     { id: 'riverSouthWest', line: [[412, 203], [385, 162], [366, 132]], side: 'right', front: [8, 12], deep: [6.5, 8], between: [1, 5], empty: 0.2, damage: [0.3, 0.85], plot: 20 },
     { id: 'eastBank', line: [[484.5, 160], [497, 124], [499.5, 110]], side: 'left', front: [8, 12], deep: [7, 8.5], between: [0, 3], empty: 0.15, damage: [0.3, 0.8], plot: 0 },
@@ -99,11 +103,11 @@ export const plan: MapPlan = {
   divide: { largest: 5000, smallest: 1700 },
   mix: { pasture: 5, meadow: 2.4, orchard: 2.8, oldOrchard: 1.6, wheat: 0.9, cutHay: 1, crops: 0.9 },
   fields: [
-    { at: [560, 330], use: 'meadow' }, { at: [600, 420], use: 'pasture' }, { at: [410, 40], use: 'pasture' }, { at: [380, 300], use: 'oldOrchard' }, { at: [360, 334], use: 'oldOrchard' },
+    { at: [560, 330], use: 'meadow' }, { at: [600, 420], use: 'pasture' }, { at: [410, 40], use: 'pasture' }, { at: [380, 300], use: 'oldOrchard' }, { at: [402, 292], use: 'garden', whole: true }, { at: [360, 334], use: 'oldOrchard' },
     { at: [240, 440], use: 'pasture' }, { at: [370, 436], use: 'cutHay' }, { at: [60, 460], use: 'pasture' },
   ],
   patches: [
-    { outline: [[420, 226], [436, 224], [440, 240], [428, 248], [414, 244]], surface: 'pavedRoad', soft: 0.5 },
+    { outline: [[404, 262], [416, 252], [440, 258], [446, 262], [450, 256], [438, 244], [436, 226], [424, 228], [408, 248]], surface: 'pavedRoad', soft: 0.6 },
     { outline: [[472, 176], [486, 166], [492, 150], [478, 150]], surface: 'pavedRoad', soft: 0.5 },
     { outline: [[436, 48], [452, 56], [470, 76], [464, 86], [448, 72]], surface: 'courtyard', soft: 2 },
     { outline: [[112, 470], [128, 474], [126, 482], [110, 484]], surface: 'courtyard', soft: 1 },
@@ -143,7 +147,7 @@ export const plan: MapPlan = {
     { at: [436, 276], kind: 'elm', crown: 4.6, height: 14 }, { at: [118, 478], kind: 'elm', crown: 4.4, height: 13 }, { at: [70, 252], kind: 'oak', crown: 4.8, height: 13 }, { at: [488, 36], kind: 'elm', crown: 4, height: 12 },
   ],
   props: [
-    ['rubblePile', 436, 212], ['rubblePile', 466, 172], ['rubblePile', 424, 246], ['pump', 432, 244], ['signpost', 436, 230, 40], ['bench', 122, 478, 120],
+    ['rubblePile', 436, 212], ['rubblePile', 466, 172], ['rubblePile', 412, 258], ['pump', 429, 246], ['signpost', 436, 230, 40], ['bench', 122, 478, 120],
     ...[[416, 276], [419, 277], [422, 278], [425, 279], [443, 274]].map(([x, y]): [string, number, number, number] => ['grave', x!, y!, 0]),
     ['crate', 452, 64, 30], ['crate', 453.6, 65.4, 60], ['barrel', 447, 59], ['barrel', 446, 58], ['logPile', 460, 78, 36], ['planks', 440, 53, 120],
     ['well', 66, 250], ['cart', 72, 244, 20], ['dungHeap', 66, 240], ['well', 336, 550], ['cart', 334, 540, 90], ['dungHeap', 340, 536], ['haystack', 300, 556], ['haystack', 290, 550],
