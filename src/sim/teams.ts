@@ -234,6 +234,25 @@ function makeTrack(b: State, way: Way): TrackPoint[] {
   const prev = p[p.length - 2] ?? end;
   const l = dist(prev, end) || 1;
   put(end.x, end.y, (end.x - prev.x) / l, (end.y - prev.y) / l);
+  // A gate can lie between two points. There the files must close up before it and spread out after it.
+  const free = (a: TrackPoint, q: TrackPoint, off: number): boolean => {
+    const ax = a.x - a.dy * off;
+    const ay = a.y + a.dx * off;
+    const bx = q.x - q.dy * off;
+    const by = q.y + q.dx * off;
+    return b.nav.straight(ax, ay, bx, by) < Math.hypot(bx - ax, by - ay) * 1.7 + 0.3;
+  };
+  const less = (r: number): number => (r > 5 ? 4.5 : r > 3 ? 2.5 : r > 2 ? 1.2 : 0);
+  for (let i = 0; i + 1 < out.length; i++) {
+    const a = out[i]!;
+    const q = out[i + 1]!;
+    let r = Math.min(a.left, q.left);
+    while (r > 0 && !free(a, q, r)) r = less(r);
+    if (r < Math.min(a.left, q.left)) a.left = q.left = r;
+    r = Math.min(a.right, q.right);
+    while (r > 0 && !free(a, q, -r)) r = less(r);
+    if (r < Math.min(a.right, q.right)) a.right = q.right = r;
+  }
   return out;
 }
 
