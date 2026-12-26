@@ -32,6 +32,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 (all done so far: placement, digIn, kind, quick start and views, words for what blocks sight, `map.before`, reserve zones, several start zones, mortar
 fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time limit for the slow tests, `startZones`)
+- [enemy] New optional `ForceSetup.scouted` (0 to 1) from the campaign: a patrol has seen part of the enemy. Please give that side uncertain contacts at the start (`suspected`,
+  15 to 25 m uncertainty) for about that share of the enemy's teams, best those in the front line.
 
 ## Notes for whoever continues
 

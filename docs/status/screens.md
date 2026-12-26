@@ -39,6 +39,16 @@ Active run: s5m2 since 2026-12-26T22:48Z
   A text for the briefing is in `maps/hill192/NOTES.md` under "Briefing".
 - From Maps: `startZones(map, role)` in `src/shared/map.ts` gives all areas where the player may place teams. Usually one, on `fromond`,
   `georges` and `ponthebert` two. Please use it in `zone()` on the placement screen, so that the player can put teams on both banks.
+- [enemy] **The campaign is ready to be connected** (`src/campaign/index.ts`, tests in `tests/campaign`). Two campaigns: `firstfive` ("One River, One Hill", 6 days,
+  four maps, start here) and `saintlo` (13 days, 14 regions; regions without a finished battle map borrow a similar one). How to use it:
+  1. `await loadCampaign(id)` once, also after loading a saved game. `campaign.start(id, side, seed)`. The state is plain JSON, 0.5 MB in the short campaign, 1.3 MB in the long one.
+  2. Collect at most one order per group plus `assignSupport` for the batteries. `campaign.allowed(state, side)` lists every legal order, `campaign.explain(state, order)`
+     gives the reason for one that is not. `support` and `scout` need a `target` region.
+  3. `campaign.advance(state, orders)` moves both sides (the computer plans by itself) and returns the battles. For each: play it, or `campaign.settle(state, battle)`
+     for "let the officers do it". Then `state = campaign.finish(state, battle, result)`. The clock moves on by itself after the last one (`state.pending` is empty).
+  4. `battle.pool` and `battle.points` are for the army screen: replace `battle.setup.forces[side].teams` with the player's choice. The computer's side needs `ai.deploy` as usual.
+  5. Worth showing: `state.diary` (new lines after every step), `state.fallen`, `state.hospital`, `campaign.supplyLine(state, group)` as a line on the map, `goalsOf(id)` for the aim,
+     `story` of each group, `outcome` at the end. A battle map returns with its old damage: `setup.scars`.
 
 ## Notes for whoever continues
 

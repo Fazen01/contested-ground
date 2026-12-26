@@ -1,0 +1,150 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { advanceBoth, campaign, loadCampaign } from '../../src/campaign/index.ts';
+import { advance } from '../../src/campaign/turn.ts';
+import { sim } from '../../src/sim/index.ts';
+import type { CampaignOrder, CampaignState, Side, Vec2 } from '../../src/shared/index.ts';
+
+const ids = Object.keys(campaign.campaigns);
+const none: Record<Side, CampaignOrder[]> = { allied: [], axis: [] };
+const area = (p: Vec2[]): number => Math.abs(p.reduce((a, q, i) => a + q.x * p[(i + 1) % p.length]!.y - p[(i + 1) % p.length]!.x * q.y, 0)) / 2;
+const inside = (p: Vec2, o: Vec2[]): boolean => o.reduce((hit, a, i) => {
+  const b = o[(i + 1) % o.length]!;
+  return a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !hit : hit;
+}, false);
+
+beforeAll(async () => {
+  for (const id of ids) await loadCampaign(id);
+}, 60000);
+
+describe.each(ids)('the map of %s', (id) => {
+  const def = campaign.campaigns[id]!;
+  it('has regions around their centres that cover the ground without overlapping', () => {
+    for (const r of def.regions) expect(inside(r.centre, r.outline), r.name).toBe(true);
+    const sum = def.regions.reduce((a, r) => a + area(r.outline), 0);
+    for (let x = 100; x < 900; x += 50) for (let y = 150; y < 850; y += 50) expect(def.regions.filter((r) => inside({ x: x + 0.37, y: y + 0.21 }, r.outline)).length, `${x},${y}`).toBeLessThanOrEqual(2);
+    expect(sum).toBeGreaterThan(800000);
+  });
+  it('has roads between places that exist, and a way from every region to both supply bases', () => {
+    const known = new Set(def.regions.map((r) => r.id));
+    for (const r of def.roads) expect(known.has(r.a) && known.has(r.b), `${r.a}-${r.b}`).toBe(true);
+    for (const side of ['allied', 'axis'] as Side[]) {
+      for (const b of def.supply[side]) expect(def.regions.find((r) => r.id === b)?.base).toBe(side);
+    }
+  });
+});
+
+function check(s: CampaignState): void {
+  const def = campaign.campaigns[s.def]!;
+  const men = new Set<string>();
+  for (const r of def.regions) {
+    const here = s.groups.filter((g) => g.region === r.id);
+    expect(new Set(here.map((g) => g.side)).size, `both sides in ${r.name}`).toBeLessThanOrEqual(1);
+    if (here.length > 0 && !r.base) expect(s.holders[r.id], r.name).toBe(here[0]!.side);
+    if (!r.base) expect(here.length, r.name).toBeLessThanOrEqual(2);
+  }
+  for (const g of s.groups) {
+    expect(def.regions.some((r) => r.id === g.region)).toBe(true);
+    expect(g.supply).toBeGreaterThanOrEqual(0);
+    expect(g.supply).toBeLessThanOrEqual(1);
+    for (const t of g.teams) {
+      if (sim.templates[t.template]!.crew.some((c) => c.role === 'leader')) expect(t.soldiers.filter((m) => m.role === 'leader').length, `${t.id} has somebody in charge`).toBeGreaterThan(0);
+      for (const m of t.soldiers) {
+        expect(men.has(m.id), `${m.name} is in two places`).toBe(false);
+        men.add(m.id);
+        expect(['fit', 'lightWound']).toContain(m.health);
+      }
+    }
+  }
+  for (const h of s.hospital ?? []) expect(men.has(h.soldier.id), 'in hospital and at the front').toBe(false);
+}
+function playOut(id: string, seed: number, each?: (s: CampaignState) => void): CampaignState {
+  let s = campaign.start(id, 'allied', seed);
+  for (let i = 0; i < 60 && !s.outcome; i++) {
+    const r = advanceBoth(s);
+    s = r.state;
+    for (const b of r.battles) s = campaign.finish(s, b, campaign.settle!(s, b));
+    each?.(s);
+  }
+  return s;
+}
+
+describe('a whole campaign', () => {
+  it('comes to an end, with everybody in one place at a time', () => {
+    for (const seed of [1, 2, 3]) {
+      const s = playOut('firstfive', seed, check);
+      expect(s.outcome).toBeDefined();
+      expect(s.battles.length).toBeGreaterThan(4);
+      expect(JSON.stringify(s).length).toBeLessThan(1.5e6);
+    }
+  }, 60000);
+  it('tells the same story again from the same start', () => {
+    expect(JSON.stringify(playOut('firstfive', 7).diary)).toBe(JSON.stringify(playOut('firstfive', 7).diary));
+  }, 60000);
+});
+
+describe('what makes the choices matter', () => {
+  it('starves a group that is cut off from the road', () => {
+    let s = campaign.start('firstfive', 'allied', 1);
+    s.groups.find((g) => g.id === 'c119')!.region = 'ponthebert';
+    s.groups = s.groups.filter((g) => g.id !== 'gr914' && g.id !== 'e117');
+    s.holders.ponthebert = 'allied';
+    expect(campaign.supplyLine!(s, 'c119')).toBeNull();
+    expect(campaign.supplyLine!(s, 'g23')).toEqual(['clair']);
+    for (let i = 0; i < 3; i++) s = advance(s, none).state;
+    expect(s.groups.find((g) => g.id === 'c119')!.supply).toBeLessThan(0.75);
+    expect(s.groups.find((g) => g.id === 'g23')!.supply).toBeGreaterThan(0.9);
+  });
+  it('keeps the damage for the next battle on the same ground', () => {
+    const s = campaign.start('firstfive', 'allied', 3);
+    const first = advance(s, { allied: [{ type: 'move', group: 'e38', to: 'hill192' }], axis: [] });
+    expect(first.battles.length).toBe(1);
+    const after = campaign.finish(first.state, first.battles[0]!, campaign.settle!(first.state, first.battles[0]!));
+    expect(after.scars.hill192!.craters.length).toBeGreaterThan(20);
+    const g = after.groups.find((x) => x.id === 'g23')!;
+    const again = advance(after, { allied: after.holders.hill192 === 'allied' ? [] : [{ type: 'move', group: g.id, to: 'hill192' }], axis: after.holders.hill192 === 'allied' ? [{ type: 'move', group: 'fj5', to: 'hill192' }] : [] });
+    expect(again.battles[0]?.setup.scars?.craters.length).toBe(after.scars.hill192!.craters.length);
+  });
+  it('rewards rest, digging in and patrols', () => {
+    const s = campaign.start('firstfive', 'allied', 5);
+    for (const t of s.groups.find((g) => g.id === 'e38')!.teams) t.fatigue = 0.8;
+    const night = { ...s, phase: 'night' as const };
+    const r = advance(night, { allied: [{ type: 'stance', group: 'e38', stance: 'rest' }, { type: 'stance', group: 'g23', stance: 'scout', target: 'hill192' }], axis: [] }).state;
+    expect(Math.max(...r.groups.find((g) => g.id === 'e38')!.teams.map((t) => t.fatigue))).toBeLessThan(0.45);
+    expect(r.groups.find((g) => g.id === 'fj5')!.digIn).toBeGreaterThan(0.8);
+    expect(r.diary.some((d) => /patrol/i.test(d.text))).toBe(true);
+  });
+  it('lets a neighbour send help and a fresh group take over', () => {
+    const s = campaign.start('firstfive', 'allied', 2);
+    s.groups.find((g) => g.id === 'e38')!.region = 'georges';
+    s.groups = s.groups.filter((g) => g.id !== 'fj5');
+    s.holders.georges = 'allied';
+    const helped = advance(s, { allied: [{ type: 'stance', group: 'g23', stance: 'support', target: 'georges' }], axis: [{ type: 'move', group: 'fj9', to: 'georges' }] });
+    expect(helped.battles[0]!.setup.forces.allied.reserves.length).toBe(1);
+    const swapped = advance(s, { allied: [{ type: 'relieve', group: 'g23', other: 'e38' }], axis: [] }).state;
+    expect(swapped.groups.find((g) => g.id === 'g23')!.region).toBe('georges');
+    expect(swapped.groups.find((g) => g.id === 'e38')!.region).toBe('clair');
+  });
+  it('gives a reason for every order it refuses, and allows what it lists', () => {
+    const s = campaign.start('firstfive', 'allied', 1);
+    for (const o of campaign.allowed(s, 'allied')) expect(campaign.explain!(s, o), JSON.stringify(o)).toBeNull();
+    expect(campaign.explain!(s, { type: 'move', group: 'e117', to: 'hill192' })).toMatch(/road/);
+    expect(campaign.explain!(s, { type: 'move', group: 'heintz', to: 'airel' })).toMatch(/orders/);
+  });
+});
+
+describe('the opponent', () => {
+  it('plans only with what his patrols have told him', () => {
+    const s = campaign.start('saintlo', 'allied', 4);
+    s.intel.axis = [];
+    const moved = structuredClone(s);
+    for (const g of moved.groups) if (g.side === 'allied') g.region = g.region === 'airel' ? 'clair' : 'airel';
+    expect(JSON.stringify(campaign.plan!(moved, 'axis'))).toBe(JSON.stringify(campaign.plan!(s, 'axis')));
+  }, 30000);
+  it('gives only orders that are allowed', () => {
+    for (const side of ['allied', 'axis'] as Side[]) {
+      const s = campaign.start('firstfive', side, 6);
+      const ok = new Set(campaign.allowed(s, side).map((o) => JSON.stringify(o)));
+      for (const o of campaign.plan!(s, side)) expect(ok.has(JSON.stringify(o)) || o.type === 'assignSupport', JSON.stringify(o)).toBe(true);
+    }
+  });
+});

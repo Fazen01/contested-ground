@@ -1,0 +1,91 @@
+import type { BattleResult, CampaignState, PendingBattle, Rng, Side, SoldierRecord, TeamRecord } from '../shared/index.ts';
+import { clamp, createRng } from '../shared/index.ts';
+import { sim } from '../sim/index.ts';
+import { chance, other } from './board.ts';
+import { SIDES, planOf } from './turn.ts';
+
+const GROUND: Record<string, number> = { bocage: 1.45, village: 1.4, town: 1.55, ridge: 1.5, river: 1.5, open: 1, valley: 1.05 };
+
+function strength(teams: TeamRecord[]): number {
+  let sum = 0;
+  for (const t of teams) {
+    const tpl = sim.templates[t.template];
+    if (tpl) sum += tpl.cost * Math.min(1, t.soldiers.length / tpl.crew.length) * (1 - 0.45 * t.fatigue);
+  }
+  return sum;
+}
+
+/** A battle fought by the officers alone: no pictures, only the outcome, the losses and a sentence about it. */
+export function settle(s: CampaignState, battle: PendingBattle): BattleResult {
+  const rng = createRng(battle.setup.seed).fork('settle');
+  const a = battle.setup.attacker;
+  const d = other(a);
+  const f = battle.setup.forces;
+  const terrain = planOf(s.def).def.regions.find((r) => r.id === battle.region)!.terrain;
+  const late = (x: Side) => f[x].reserves.reduce((n, r) => n + strength(r.teams), 0) * 0.7;
+  const guns = (x: Side) => f[x].support.reduce((n, g) => n + (g.kind === 'howitzerBattery' ? 14 : 9) * Math.min(2, g.missions), 0);
+  const attack = (strength(f[a].teams) + late(a) + guns(a)) * (0.7 + 0.4 * f[a].morale) * (1 + 0.15 * (f[a].scouted ?? 0));
+  const defence = (strength(f[d].teams) + late(d) + guns(d)) * (0.7 + 0.4 * f[d].morale) * (1 + 0.45 * (f[d].digIn ?? 0)) * (GROUND[terrain] ?? 1.3) * 0.85;
+  const ratio = attack / Math.max(1, defence);
+  const wins = rng.chance(chance(ratio));
+  const winner = wins ? a : d;
+  const hard = clamp(1 - Math.abs(Math.log(ratio)) * 0.45, 0.35, 1);
+  const share: Record<Side, number> = { allied: 0, axis: 0 };
+  share[winner] = rng.range(0.14, 0.26) * hard * (winner === a ? 1.2 : 0.9);
+  share[other(winner)] = rng.range(0.26, 0.42) * (0.6 + 0.4 * hard);
+  const losses: BattleResult['losses'] = { allied: none(), axis: none() };
+  const teams = { allied: [] as TeamRecord[], axis: [] as TeamRecord[] };
+  for (const side of SIDES) {
+    for (const t of [...f[side].teams, ...f[side].reserves.flatMap((r) => r.teams)]) teams[side].push(after(t, share[side], side !== winner, losses[side], rng));
+  }
+  return {
+    winner, how: wins ? 'withdrawal' : 'exhausted',
+    summary: wins ? (ratio > 1.4 ? 'The attack went as planned.' : 'After hours of close fighting the defenders gave way.') : (ratio < 0.7 ? 'The attack never got past the first hedge.' : 'The attack came close, and stopped.'),
+    durationTicks: 18000, teams, losses, places: battle.setup.map.places.map((p) => ({ id: p.id, holder: p.value === 3 ? winner : 'none' })),
+    scars: scarred(battle, rng), highlights: [],
+  };
+}
+const none = () => ({ dead: 0, wounded: 0, captured: 0, vehicles: 0 });
+
+function after(t: TeamRecord, share: number, lost: boolean, sum: BattleResult['losses'][Side], rng: Rng): TeamRecord {
+  const out = structuredClone(t);
+  const tpl = sim.templates[t.template];
+  const front = tpl && (tpl.kind === 'mortar' || tpl.kind === 'companyHq') ? 0.35 : tpl?.kind === 'rifle' || tpl?.kind === 'engineer' ? 1.2 : 0.9;
+  for (const m of out.soldiers) {
+    m.battles++;
+    if (!rng.chance(clamp(share * front, 0, 0.8))) continue;
+    const roll = rng.next();
+    let health: SoldierRecord['health'];
+    if (roll < 0.27) [health, sum.dead] = ['dead', sum.dead + 1];
+    else if (lost && roll < 0.42) [health, sum.captured] = ['captured', sum.captured + 1];
+    else if (roll < 0.75) [health, sum.wounded] = ['evacuated', sum.wounded + 1];
+    else [health, sum.wounded] = ['lightWound', sum.wounded + 1];
+    m.health = health;
+  }
+  for (const id of Object.keys(out.ammo)) out.ammo[id] = Math.round(out.ammo[id]! * rng.range(0.3, 0.7));
+  out.fatigue = clamp(out.fatigue * 0.5 + 0.5, 0, 1);
+  return out;
+}
+
+/** Shell holes near the places that were fought over, so that the ground remembers this battle as well. */
+function scarred(battle: PendingBattle, rng: Rng): BattleResult['scars'] {
+  const map = battle.setup.map;
+  const old = battle.setup.scars ?? map.before;
+  const s = old ? structuredClone(old) : { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] };
+  for (const p of map.places) {
+    const n = rng.int(4, 14) * p.value;
+    for (let i = 0; i < n; i++) {
+      const at = { x: clamp(p.at.x + rng.range(-1, 1) * 70, 2, map.width - 2), y: clamp(p.at.y + rng.range(-1, 1) * 70, 2, map.height - 2) };
+      s.craters.push({ at, radius: rng.range(0.7, 1.7) });
+    }
+    for (const b of map.buildings) {
+      const c = b.outline[0]!;
+      if (Math.hypot(c.x - p.at.x, c.y - p.at.y) > p.radius + 25 || !rng.chance(0.4)) continue;
+      const mark = s.buildings.find((x) => x.id === b.id);
+      const more = rng.range(0.05, 0.3);
+      if (mark) mark.damage = clamp(mark.damage + more, 0, 1);
+      else s.buildings.push({ id: b.id, damage: clamp(b.damage + more, 0, 1) });
+    }
+  }
+  return s;
+}

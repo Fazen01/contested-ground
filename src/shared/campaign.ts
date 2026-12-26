@@ -46,6 +46,8 @@ export interface Battlegroup {
   stance: 'attack' | 'hold' | 'rest' | 'support' | 'scout';
   /** The region that it supports or scouts. */
   target?: string;
+  /** Took new ground on this day. It must bring up guns and ammunition overnight before it can go further into the enemy. */
+  tookDay?: number;
   /** One line on who they are, for the area map. */
   story?: string;
 }
@@ -70,6 +72,8 @@ export interface CampaignState {
   diary: { day: number; phase: Phase; text: string }[];
   /** Regions with a battle that has not been fought yet. The clock moves on when the last one is finished. */
   pending?: string[];
+  /** Groups that marched or fought in this phase. They get neither rest nor time to dig. */
+  busy?: string[];
   /** Which region each battery supports in this phase: asset id to region id. */
   assigned?: Record<string, string>;
   /** Wounded men who may come back. */
