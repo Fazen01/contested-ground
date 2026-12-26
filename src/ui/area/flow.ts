@@ -1,6 +1,6 @@
 import type { BattleMap, CampaignOrder, CampaignState, PendingBattle, Side } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
-import { campaign } from '../../campaign/index.ts';
+import { campaign, loadCampaign } from '../../campaign/index.ts';
 import type { Screen } from '../app.ts';
 import type { BattleOptions } from '../battle/screen.ts';
 import { MAX_TEAMS, NATION, sortTeams } from '../game/forces.ts';
@@ -41,7 +41,12 @@ export class CampaignFlow {
     this.host = host;
     this.state = state;
   }
+  static async begin(host: Host, id: string, side: Side): Promise<void> {
+    await loadCampaign(id);
+    new CampaignFlow(host, campaign.start(id, side, Math.floor(Math.random() * 1e9))).go();
+  }
   static async resume(host: Host, data: Extract<SaveData, { kind: 'campaign' }>): Promise<void> {
+    await loadCampaign(data.state.def);
     const flow = new CampaignFlow(host, data.state);
     flow.queue = await Promise.all(data.queue.map(async ({ map, setup, ...b }) => ({ ...b, setup: { ...setup, map: await host.map(map) } })));
     const now = flow.queue[0];

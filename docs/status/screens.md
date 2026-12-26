@@ -12,13 +12,12 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Settings, saved games (a battle is kept as its start and the player's orders), export and import as a file, a copy every 30 seconds of play
 - `The first hedge`: a battle that teaches, `src/ui/battle/guide.ts` and `src/ui/game/lesson.ts`
 - Area map of the campaign (`src/ui/area/`): real ground around Saint-Lô from `public/area/saint-lo.json`, front line, battlegroups, orders as pencil arrows, supply, diary. `flow.ts` leads from orders to
-  battles, the army screen with the real teams, the result and back. Everything reads `src/campaign` through the contract and appears in the menu as soon as `campaign.campaigns` has an entry
+  battles, the army screen with the real teams, the result and back. Both campaigns can be played: `?go=campaign&id=firstfive` or `saintlo`, `&side=german`
 - Key moments of a battle can be watched again on the ground with both sides visible (`src/ui/screens/replay.ts`, from `game/recorder.ts`)
 - Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
 
 ## Weak right now
 
-- The campaign screens are only tried with a stand-in campaign, because the rules for it do not exist yet
 - The army screen has no 3D team yet (waits for `TeamStage` from Look)
 
 ## Next, in this order
@@ -26,7 +25,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 1. (first version done) Style, battle controls, battle information, placement, result, army screen, menu, quick battle. Keep improving them by playing.
 2. Army screen: the 3D team when Look has it. Result: watch a highlight in 3D.
 3. (done) Settings, saves with export to file.
-4. The area map: a staff map that comes alive, regions, front line, battlegroups, supply, orders.
+4. (first version done) The area map: a staff map that comes alive, regions, front line, battlegroups, supply, orders.
 5. (first version done) Sound system: when each sound plays, how loud, distance, echo, direction, many at once, and silence. **The final sound files are made by the player** (gunshots, explosions, engines, shouts, wind, birds). Use simple temporary sounds, don't spend time polishing them, and load every sound from `public/sounds/` by file name so that files can be swapped without touching code. Early on, write `docs/SOUNDS.md`: a table of every sound the game needs with file name, what it should sound like, near or far, length, loop or not, and how many variants.
 6. (first version done) A first battle that teaches, with two teams and one hedge.
 7. Play the whole way from menu to result with a real mouse in the browser after every larger change, and report faults to the right area.

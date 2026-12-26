@@ -1,7 +1,7 @@
 import type { Battlegroup, CampaignOrder, CampaignState, Phase, Region, Side, Vec2 } from '../../shared/index.ts';
 import { clamp, dist } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
-import { campaign } from '../../campaign/index.ts';
+import { campaign, goalsOf } from '../../campaign/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
 import { everyFrame, h, hideTip } from '../parts/dom.ts';
@@ -50,6 +50,10 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const front = frontLines(def, grid, state.holders);
   const allowed = campaign.allowed(state, me);
   const orders = new Map<string, CampaignOrder>();
+  for (const [id, r] of Object.entries(state.assigned ?? {})) { const same = allowed.find((a) => a.type === 'assignSupport' && a.asset === id && a.region === r); if (same) orders.set(`s-${id}`, same); }
+  const goals = goalsOf(state.def);
+  /** A battery that waits for a region. */
+  let battery: string | null = null;
   let chosen: string | null = state.groups.find((g) => g.side === me && allowed.some((a) => groupOf(a) === g.id))?.id ?? null;
   let lookingAt: string | null = null;
   let hover: string | null = null;
@@ -79,7 +83,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
 
   // ---------------------------------------------------------------- left: the day and its orders
   const words = (c: CampaignOrder): string => {
-    if (c.type === 'move') { const to = region(c.to); return state.holders[c.to] === foe ? `Attacks ${to.name}` : `Moves to ${to.name}`; }
+    if (c.type === 'move') { const to = region(c.to); if (to.base) return `Goes back to ${to.name.charAt(0).toLowerCase() + to.name.slice(1)}`; return state.holders[c.to] === foe ? `Attacks ${to.name}` : `Moves to ${to.name}`; }
     if (c.type === 'stance') return `${STANCE[c.stance].name}${c.target ? `: ${region(c.target)?.name ?? c.target}` : ''}`;
     if (c.type === 'relieve') return `Relieves ${state.groups.find((g) => g.id === c.other)?.name ?? 'a group'}`;
     return `Shells for ${region(c.region).name}`;
@@ -89,14 +93,20 @@ export function campaignScreen(o: CampaignOptions): Screen {
     const free = own().filter((g) => !orders.has(g.id));
     const phase = PHASE[state.phase].toLowerCase();
     left.replaceChildren(...[
-      h('header', null, h('p.head', null, def.name), h('h1.map-title', null, dateOf(def.startDate, state.day)), h('p', null, h('b', null, `${PHASE[state.phase]}, day ${state.day} of ${def.days}. `), WEATHER[state.weather].name, '.')),
+      h('header', null, h('p.head', null, def.name), h('h1.map-title', null, dateOf(def.startDate, state.day)), h('p', null, h('b', null, `${PHASE[state.phase]}, day ${state.day} of ${def.days}. `), WEATHER[state.weather].name, '.'), h('p.aim', null, h('b', null, 'Our aim. '), goals.text[me])),
+      h('div.middle.scroll', null, ...[
       h('section.groups', null, h('h2.head.with-key', null, 'Our battlegroups', h('small', null, 'supply, strength')), own().map((g) => {
         const order = orders.get(g.id);
-        return h('button.group', { type: 'button', 'aria-pressed': String(g.id === chosen), onclick: () => choose(g.id) }, h('b', null, g.name), h('span.where', null, region(g.region).name),
-          h('span.what', { 'data-set': order ? '' : undefined }, order ? words(order) : STANCE[g.stance].name), h('span.bars', null, bar('Supply', g.supply), bar('Strength', strength(g))));
+        return h('button.group', { type: 'button', 'aria-pressed': String(g.id === chosen), onclick: () => choose(g.id) }, h('b', null, g.name), h('span.bars', null, bar('Supply', g.supply), bar('Strength', strength(g))),
+          h('span.what', { 'data-set': order ? '' : undefined }, order ? words(order) : `${STANCE[g.stance].name}, ${region(g.region).name}`));
       })),
+      state.support[me].length ? h('section.batteries', null, h('h2.head', null, 'On call'), state.support[me].map((a) => {
+        const c = orders.get(`s-${a.id}`);
+        return h('button.group', { type: 'button', disabled: a.missions === 0, 'aria-pressed': String(battery === a.id), tip: 'Click, then click the region it shall fire for.', onclick: () => { battery = battery === a.id ? null : a.id; lookingAt = null; audio.ui('click'); draw(); } },
+          h('b', null, supportWord(a.id)), h('span.what', { 'data-set': c ? '' : undefined }, battery === a.id ? 'Choose a region on the map' : c?.type === 'assignSupport' ? region(c.region).name : 'Not assigned'));
+      })) : null,
       coming.length ? h('p.coming', null, coming.map((c) => `${c.group.name} arrives on ${dateOf(def.startDate, c.day)}. `)) : null,
-      h('section.diary.scroll', null, h('h2.head', null, 'Diary'), [...state.diary].reverse().slice(0, 14).map((d) => h('p', null, h('time', null, `${dateOf(def.startDate, d.day)}, ${PHASE[d.phase].toLowerCase()}`), d.text)), state.diary.length ? null : h('p', null, def.intro)),
+      h('section.diary', null, h('h2.head', null, 'Diary'), [...state.diary].reverse().slice(0, 14).map((d) => h('p', null, h('time', null, `${dateOf(def.startDate, d.day)}, ${PHASE[d.phase].toLowerCase()}`), d.text)), state.diary.length ? null : h('p', null, def.intro))].filter((x) => x !== null)),
       h('div.actions', null, h('button.btn.big', { type: 'button', onclick: menu }, 'Menu'), h('button.btn.big.main', { type: 'button', tip: free.length ? `${count(free.length, 'battlegroup')} without a new order will do what they do now.` : 'All have their orders.', onclick: () => { audio.ui('page'); o.advance([...orders.values()]); } }, `End the ${phase}`))].filter((x) => x !== null));
   }
   const strength = (g: Battlegroup): number => { const men = g.teams.flatMap((t) => t.soldiers); return men.length ? men.filter((m) => m.health === 'fit' || m.health === 'lightWound').length / men.length : 0; };
@@ -111,6 +121,9 @@ export function campaignScreen(o: CampaignOptions): Screen {
       const can = allowed.filter((a) => groupOf(a) === g.id);
       const now = orders.get(g.id);
       const button = (c: CampaignOrder, title: string, note: string) => h('button.order-line', { type: 'button', 'aria-pressed': String(now !== undefined && orderKey(now) === orderKey(c)), onclick: () => give(g.id, c) }, h('b', null, title), h('span', null, note));
+      /** One order with several places to choose between. */
+      const chips = (title: string, note: string, list: CampaignOrder[], name: (c: CampaignOrder) => string) => (list.length ? h('div.order-line.many', { 'data-on': list.some((c) => now && orderKey(now) === orderKey(c)) ? '' : undefined }, h('b', null, title), h('span', null, note),
+        h('div.chips', null, list.map((c) => h('button', { type: 'button', 'aria-pressed': String(now !== undefined && orderKey(now) === orderKey(c)), onclick: () => give(g.id, c) }, name(c))))) : null);
       const moves = can.filter((c) => c.type === 'move');
       const stances = can.filter((c) => c.type === 'stance');
       const men = g.teams.flatMap((t) => t.soldiers).filter((m) => m.health === 'fit' || m.health === 'lightWound').length;
@@ -119,7 +132,10 @@ export function campaignScreen(o: CampaignOptions): Screen {
       for (const t of g.teams) kinds.set(t.template, (kinds.get(t.template) ?? 0) + 1);
       parts.push(
         h('header', null, h('p.quiet', null, region(g.region).name), h('h2.map-title', null, g.name), g.story ? h('p', { style: 'font-style:italic' }, g.story) : null, line === null ? h('p.no-way', null, 'Cut off. Nothing reaches them.') : null, h('p', null, `${count(men, 'man', 'men')} in ${count(g.teams.length, 'team')}. ${g.digIn > 0.7 ? 'Deep in the ground. ' : g.digIn > 0.3 ? 'Dug in. ' : ''}${g.supply < 0.35 ? 'Short of everything. ' : g.supply < 0.7 ? 'Supplies are getting low. ' : 'Well supplied. '}${g.cohesion < 0.4 ? 'Close to breaking.' : g.cohesion < 0.7 ? 'Tired.' : 'In good order.'}`)),
-        h('section', null, h('h3', null, 'Orders'), moves.map((c) => button(c, words(c), roadWord(g.region, c.to))), stances.map((c) => button(c, words(c), STANCE[c.stance].does)), can.filter((c) => c.type === 'relieve').map((c) => button(c, words(c), 'Takes over their positions so they can go back.')),
+        h('section', null, h('h3', null, 'Orders'), moves.map((c) => button(c, words(c), roadWord(g.region, c.to))),
+          (['scout', 'support'] as const).map((k) => chips(STANCE[k].name, STANCE[k].does, stances.filter((c) => c.stance === k), (c) => region(c.type === 'stance' ? c.target ?? '' : '')?.name ?? 'Here')),
+          chips('Relieve', 'Takes over their positions, so that they can go back.', can.filter((c) => c.type === 'relieve'), (c) => (c.type === 'relieve' ? state.groups.find((x) => x.id === c.other)?.name ?? '' : '')),
+          stances.filter((c) => c.stance !== 'scout' && c.stance !== 'support').map((c) => button(c, words(c), STANCE[c.stance].does)),
           can.length ? null : h('p.quiet', null, state.phase === 'night' ? 'The men sleep, if they are let.' : 'No orders possible now.')),
         h('section', null, h('h3', null, 'Teams'), h('ul.kinds', null, [...kinds].map(([id, n]) => { const d = sim.templates[id]; return d ? h('li', null, teamSymbol(d.kind), h('span', null, shortTeam(d.name)), h('b', null, n)) : null; }))));
     }
@@ -141,7 +157,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const roadWord = (a: string, b: string): string => { const r = def.roads.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a)); return r ? { main: 'Along the main road.', minor: 'By small roads, slowly.', bridge: 'Over the bridge.' }[r.kind] : 'Across country.'; };
 
   // ---------------------------------------------------------------- choosing
-  function choose(id: string): void { chosen = id; lookingAt = null; audio.ui('click'); draw(); }
+  function choose(id: string): void { battery = null; chosen = id; lookingAt = null; audio.ui('click'); draw(); }
   function give(key: string, c: CampaignOrder): void {
     const now = orders.get(key);
     if (now && orderKey(now) === orderKey(c)) { orders.delete(key); audio.ui('click'); } else { orders.set(key, c); audio.ui('confirm'); }
@@ -159,6 +175,13 @@ export function campaignScreen(o: CampaignOptions): Screen {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
     const p = pointed(e);
+    if (battery) {
+      const fire = allowed.find((a) => a.type === 'assignSupport' && a.asset === battery && a.region === p.region);
+      const id = battery;
+      if (fire) { battery = null; return give(`s-${id}`, fire); }
+      audio.ui('refuse');
+      return;
+    }
     const g = p.group ? state.groups.find((x) => x.id === p.group) : undefined;
     if (e.button === 0 && g?.side === me) return choose(g.id);
     // With a group chosen, a click on ground it can reach is the order.
@@ -223,6 +246,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
       ctx.setLineDash([]);
     }
     for (const id of [hover, lookingAt]) if (id) { outline(region(id)); ctx.fillStyle = 'rgb(237 196 82 / .2)'; ctx.fill(); ctx.strokeStyle = 'rgb(143 103 8 / .7)'; ctx.lineWidth = 1.6; ctx.stroke(); }
+    if (battery) for (const a of allowed) if (a.type === 'assignSupport' && a.asset === battery) { outline(region(a.region)); ctx.fillStyle = `rgb(237 196 82 / ${a.region === hover ? 0.42 : 0.22})`; ctx.fill(); ctx.strokeStyle = 'rgb(143 103 8 / .8)'; ctx.lineWidth = 2; ctx.stroke(); }
     // The front, two pencils side by side.
     for (const l of front) {
       const pts = l.map(at);
@@ -263,6 +287,13 @@ export function campaignScreen(o: CampaignOptions): Screen {
       ctx.strokeText(r.name, x, p.y);
       ctx.fillStyle = '#20261f';
       ctx.fillText(r.name, x, p.y);
+      if (goals.regions.includes(r.id)) {
+        // Underlined twice with the yellow pencil: this is what it is about.
+        const w = half - 4;
+        for (const [d, a] of [[0.82, 0.95], [1.02, 0.6]] as const) { ctx.beginPath(); ctx.moveTo(x - w, p.y + rem * d); ctx.quadraticCurveTo(x, p.y + rem * (d - 0.1), x + w, p.y + rem * (d + 0.03)); ctx.strokeStyle = `rgb(222 172 40 / ${a})`; ctx.lineWidth = 3.4; ctx.stroke(); }
+      }
+      const shells = [...orders.values()].filter((c) => c.type === 'assignSupport' && c.region === r.id).length;
+      for (let i = 0; i < shells; i++) { const sx = x + half + 4 + i * rem * 0.62; ctx.beginPath(); ctx.moveTo(sx - 3.4, p.y + 7); ctx.lineTo(sx - 3.4, p.y - 2); ctx.quadraticCurveTo(sx - 3, p.y - 8, sx, p.y - 11); ctx.quadraticCurveTo(sx + 3, p.y - 8, sx + 3.4, p.y - 2); ctx.lineTo(sx + 3.4, p.y + 7); ctx.closePath(); ctx.fillStyle = BLUE; ctx.fill(); ctx.strokeStyle = '#f3f1e0'; ctx.lineWidth = 1.2; ctx.stroke(); }
     }
   };
   const marker = (ctx: CanvasRenderingContext2D, g: Battlegroup) => {
@@ -323,7 +354,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
     veil = h('div.veil', { onpointerdown: (e: Event) => { if (e.target === veil) menu(); } }, h('section.paper.small-menu', { role: 'dialog' }, h('h2.map-title', null, 'Pause'), h('button.btn.main', { type: 'button', onclick: menu }, 'Back to the map'), kept, h('button.btn', { type: 'button', onclick: () => { void o.save().finally(o.menu); } }, 'Save and leave')));
     el.append(veil);
   }
-  const key = (e: KeyboardEvent) => { if (e.code === 'Escape') { if (lookingAt) { lookingAt = null; draw(); } else menu(); } };
+  const key = (e: KeyboardEvent) => { if (e.code === 'Escape') { if (battery) { battery = null; draw(); } else if (lookingAt) { lookingAt = null; draw(); } else menu(); } };
   window.addEventListener('keydown', key);
   draw();
   const stop = everyFrame(paint);

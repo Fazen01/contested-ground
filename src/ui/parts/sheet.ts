@@ -378,10 +378,18 @@ function paintLettering(map: BattleMap, ctx: CanvasRenderingContext2D, w: number
     }
   }
   if (!names) return;
-  for (const p of map.places) {
-    ctx.font = `${p.value >= 2 ? '' : 'italic '}${letter * (1.02 + p.value * 0.14)}px ${NAME}`;
+  // The important names first, each in the nearest free spot around its place.
+  const used: { x: number; y: number; w: number; h: number }[] = [];
+  for (const p of [...map.places].sort((a, b) => b.value - a.value)) {
+    const size = letter * (1.02 + p.value * 0.14);
+    ctx.font = `${p.value >= 2 ? '' : 'italic '}${size}px ${NAME}`;
     ctx.fillStyle = INK;
-    halo(p.name, clamp(p.at.x * ppm, letter * 4, w - letter * 4), clamp((map.height - p.at.y) * ppm, letter, hgt - letter), letter * 0.36);
+    const wide = ctx.measureText(p.name).width + letter * 0.5;
+    const spots = [[0, 0], [0, -1.15], [0, 1.15], [0, -2.2], [0, 2.2], [0.62, -0.6], [-0.62, 0.6], [0.62, 0.6], [-0.62, -0.6], [0, -3.3], [0, 3.3]].map(([sx, sy]) => ({
+      x: clamp(p.at.x * ppm + sx! * wide, wide / 2 + 3, w - wide / 2 - 3), y: clamp((map.height - p.at.y) * ppm + sy! * size, size, hgt - size) }));
+    const free = spots.find((q) => !used.some((u) => Math.abs(q.x - u.x) < (wide + u.w) / 2 && Math.abs(q.y - u.y) < (size + u.h) / 2)) ?? spots[0]!;
+    used.push({ x: free.x, y: free.y, w: wide, h: size });
+    halo(p.name, free.x, free.y, letter * 0.36);
   }
 }
 

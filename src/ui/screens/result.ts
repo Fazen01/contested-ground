@@ -12,7 +12,7 @@ import type { Moment } from './replay.ts';
 import './result.css';
 
 /** Lines in a man's book that tell how he was hurt. The others tell what he did. */
-const HURT = /^(badly |lightly |slightly )?(wounded|killed|hit by|captured|missing|taken prisoner|surrendered)/i;
+const HURT = /^(badly |lightly |slightly )?(wounded|killed|hit by|hit, |captured|missing|taken prisoner|surrendered)/i;
 const BLUE = '#29599c';
 const RED = '#ae3526';
 
@@ -38,7 +38,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     h('thead', null, h('tr', null, h('th'), h('th.own', null, 'Ours'), h('th.foe', null, 'Theirs'))),
     h('tbody', null, row('Men sent', sent(me), sent(foe)), row('Killed', r.losses[me].dead, r.losses[foe].dead), row('Wounded', r.losses[me].wounded, r.losses[foe].wounded),
       row('Captured', r.losses[me].captured, r.losses[foe].captured), r.losses[me].vehicles + r.losses[foe].vehicles ? row('Vehicles', r.losses[me].vehicles, r.losses[foe].vehicles) : null));
-  const held = r.places.map((p) => ({ name: setup.map.places.find((x) => x.id === p.id)?.name ?? p.id, by: p.holder }));
+  const held = r.places.filter((p) => !('settled' in run) || p.holder !== 'none').map((p) => ({ name: setup.map.places.find((x) => x.id === p.id)?.name ?? p.id, by: p.holder }));
   const margin = h('div.margin.outcome', null,
     h('p.head', { style: 'font-style:italic' }, `${title}, ${clock(setup.startHour)} to ${clock(setup.startHour + r.durationTicks / 36000)}`),
     h('h1.map-title', null, verdict(r.winner, me, setup.attacker)),
@@ -67,7 +67,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
 
   if ('settled' in run) {
     const sheet = new SheetView(setup.map, { scars: r.scars });
-    const el = h('main.screen.paper.result-screen', null, margin, people, h('div.review', null, h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, title)), h('span', null, 'Your officers led this battle.')))));
+    const el = h('main.screen.paper.result-screen', null, margin, people, h('div.review.report', null, h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, title)), h('span', null, 'Your officers led this battle.')))));
     return { el, dispose: () => sheet.dispose() };
   }
   // ---- the battle drawn again

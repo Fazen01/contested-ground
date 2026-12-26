@@ -38,7 +38,7 @@ import { soundsScreen } from './screens/sounds.ts';
  *   ?map=<id>&view=<name>&seed=1&ticks=600&still   a computer battle without panels, for judging the look
  *   &hud                                           the same with the player's interface
  *   ?sounds                                        every sound, to listen to
- *   ?go=lesson | quick | army | battle | result             straight to a screen, with the last choices (&seed= &map= &side=german &defend)
+ *   ?go=lesson | campaign | quick | army | battle | result             straight to a screen, with the last choices (&seed= &map= &side=german &defend)
  */
 export const ui: UiModule = {
   async startApp(root) {
@@ -69,6 +69,7 @@ class App {
     else if (q.has('map') && !q.has('go')) return this.lookOnly();
     else if (q.get('go') === 'quick') this.quick();
     else if (q.get('go') === 'lesson') await this.lesson();
+    else if (q.get('go') === 'campaign') await CampaignFlow.begin(this.host(), q.get('id') ?? 'firstfive', q.get('side') === 'german' ? 'axis' : 'allied');
     else if (q.get('go') === 'army') await this.army();
     else if (q.get('go') === 'battle' || q.get('go') === 'result') return this.quickBattle(q.get('go') === 'result');
     else await this.menu();
@@ -95,7 +96,7 @@ class App {
       ...(auto ? [{ label: 'Continue', note: `${auto.name}. ${auto.about}.`, go: () => void this.load(auto) }] : []),
       { label: 'The first hedge', note: 'Two teams, one hedge. Learn to lead in ten minutes.', go: () => void this.lesson() },
       { label: 'Quick battle', note: 'Choose a place, a side and your men, and fight.', go: () => this.quick() },
-      ...(ready.length ? ready.map((c) => ({ label: c.name, note: `${c.days} days, ${c.regions.length} places. Choose what to fight for.`, go: () => this.newCampaign(c.id) }))
+      ...(ready.length ? ready.map((c) => ({ label: c.name, note: `A campaign. ${c.days} days, ${c.regions.filter((r) => !r.base).length} places to fight for.`, go: () => this.newCampaign(c.id) }))
         : [{ label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true }]),
     ], [
       { label: 'Saved games', go: () => page('Saved games', savesPage((s) => void this.load(s))), note: '' },
@@ -110,7 +111,7 @@ class App {
   }
   private newCampaign(id: string): void {
     const def = campaign.campaigns[id]!;
-    const begin = (side: 'allied' | 'axis') => { audio.ui('stamp'); new CampaignFlow(this.host(), campaign.start(id, side, Math.floor(Math.random() * 1e9))).go(); };
+    const begin = (side: 'allied' | 'axis') => { audio.ui('stamp'); void CampaignFlow.begin(this.host(), id, side); };
     this.show({ el: paperPage(def.name, h('div.credits', null, def.intro.split('\n').filter(Boolean).map((t) => h('p', null, t)),
       h('div.sides', null, h('button.btn.big.main', { type: 'button', onclick: () => begin('allied') }, 'Lead the Americans'), h('button.btn.big', { type: 'button', onclick: () => begin('axis') }, 'Lead the Germans'))), () => void this.menu()) });
   }

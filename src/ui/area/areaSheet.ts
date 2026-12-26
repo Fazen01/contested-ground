@@ -14,7 +14,7 @@ interface AreaData {
   woods: number[][];
   towns: [x: number, y: number, name: string, rank: 0 | 1 | 2 | 3][];
 }
-const files: Record<string, string> = {};
+const files: Record<string, string> = { firstfive: 'saint-lo', saintlo: 'saint-lo' };
 /** Which ground belongs to a campaign. Without one, only paper and grid are drawn. */
 const fileFor = (def: CampaignDef): string | null => files[def.id] ?? (/l[oô]|normand/i.test(`${def.id} ${def.name}`) ? 'saint-lo' : null);
 
@@ -185,7 +185,7 @@ function towns(ctx: CanvasRenderingContext2D, def: CampaignDef, area: AreaData, 
   // The regions get their own, larger names.
   const spoken = new Set(def.regions.map((r) => r.name));
   for (const [x, y, name, rank] of [...area.towns].sort((a, b) => b[3] - a[3])) {
-    if (!rank || spoken.has(name)) continue;
+    if (!rank || [...spoken].some((n) => n.startsWith(name))) continue;
     const size = [0, 0.8, 0.98, 2][rank]! * rem;
     ctx.font = `${rank === 1 ? 'italic ' : ''}${size}px 'Old Standard', serif`;
     const w = ctx.measureText(name).width;

@@ -41,6 +41,7 @@
 .review .controls b { font: 600 1.1rem/1 var(--ui); margin: 0; }
 .graph { flex: 1; height: 3.4rem; min-width: 0; cursor: pointer; }
 .review .what { min-height: 1.5em; font-weight: 600; padding-left: .3rem; }
+.review.report { grid-template-columns: minmax(0, 1fr); }
 .moments { display: grid; gap: .7rem; align-content: start; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; padding-right: .5rem; }
 .moments li { display: grid; justify-items: start; gap: .3rem; padding-bottom: .55rem; border-bottom: .06rem solid var(--rule); }
 .moments li > button:first-child { width: 100%; display: grid; align-content: start; font-size: .94rem; line-height: 1.32; padding: .1rem 0 .1rem .7rem; border-left: .25rem solid #c98f00; }
