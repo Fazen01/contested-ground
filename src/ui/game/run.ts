@@ -15,7 +15,9 @@ export interface BattlePlan {
   /** Short sentences for the briefing. */
   briefing: { ground: string; goal: string; enemy: string };
   style?: string | undefined;
+  /** The first battle: notes that teach, and no enemy commander, only the orders in firstOrders. */
   lesson?: boolean;
+  firstOrders?: { side: Side; order: Order }[];
   /** Team id to platoon (0 to 2, 3 = support), from the army screen. */
   platoons?: Record<string, number>;
   /** What a saved game needs to start this battle again. Without it the battle cannot be saved. */
@@ -56,10 +58,10 @@ export class BattleRun {
     this.battle = sim.createBattle(setup);
     this.cached = null;
     const enemy = other(this.player);
-    this.commanders = (this.auto ? [enemy, this.player] : [enemy]).map((side) => ({
+    this.commanders = this.plan.lesson ? [] : (this.auto ? [enemy, this.player] : [enemy]).map((side) => ({
       side, mind: ai.createCommander(side, setup, createRng(setup.seed + (side === enemy ? 1 : 2)), side === enemy ? this.plan.style : undefined),
     }));
-    for (const o of this.log) this.battle.order(o.side, o.order);
+    for (const o of [...(this.plan.firstOrders ?? []), ...this.log]) this.battle.order(o.side, o.order);
     this.recorder = new Recorder(this.battle);
   }
   /** Puts a team somewhere before the battle. The rules may move it a little, or refuse, and say why. */

@@ -63,7 +63,7 @@ export class Messages {
         const mine = view.own.find((t) => t.id === e.vehicle);
         say({ tick: e.tick, at: e.at, title: mine ? teamLabel(mine) : 'Enemy vehicle', text: word, tone: mine ? 'loss' : 'own', weight: e.result === 'bounce' ? 2 : 3, key: `veh-${e.vehicle}-${e.result}` }, 8);
       } else if (e.type === 'withdrawal') {
-        say({ tick: e.tick, at: e.at, title: e.side === this.side ? 'We are pulling out' : 'The enemy is pulling out', text: 'Orders have been given', tone: 'plain', weight: 3, key: `wd-${e.side}` }, 1e9);
+        say({ tick: e.tick, at: e.at, title: e.side === this.side ? 'We are pulling out' : 'The enemy is pulling out', text: e.side === this.side ? 'Teams leave in turns' : 'They leave their positions', tone: 'plain', weight: 3, key: `wd-${e.side}` }, 1e9);
       } else if (e.type === 'truce' && e.by === other(this.side) && e.state === 'offered') {
         say({ tick: e.tick, at: e.at, title: 'White flag', text: 'They ask for a truce', tone: 'plain', weight: 3, key: 'truce' }, 60);
       }

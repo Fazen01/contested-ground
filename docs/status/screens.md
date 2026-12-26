@@ -9,21 +9,23 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - `src/ui/parts/plates.ts`: drawings of all weapons at true scale. `icons.ts`: team symbols and orders
 - Main menu, quick battle, army screen (drag or double-click, gaps in words, weapon pages), loading, placement, battle, result with the battle drawn again
 - Battle controls: click or box to choose, right-click to go or fire, hold right for the order wheel, keys on every order button, path coloured by danger, sight line with L, signals, support, speeds, slow-down, first contact pauses
+- Settings, saved games (a battle is kept as its start and the player's orders), export and import as a file, a copy every 30 seconds of play
+- `The first hedge`: a battle that teaches, `src/ui/battle/guide.ts` and `src/ui/game/lesson.ts`
 - Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
 
 ## Weak right now
 
-- No settings, no saves, no campaign screens, no first lesson
+- No campaign screens yet
 - The army screen has no 3D team yet (waits for `TeamStage` from Look)
 
 ## Next, in this order
 
 1. (first version done) Style, battle controls, battle information, placement, result, army screen, menu, quick battle. Keep improving them by playing.
 2. Army screen: the 3D team when Look has it. Result: watch a highlight in 3D.
-3. Settings, saves with export to file.
+3. (done) Settings, saves with export to file.
 4. The area map: a staff map that comes alive, regions, front line, battlegroups, supply, orders.
 5. (first version done) Sound system: when each sound plays, how loud, distance, echo, direction, many at once, and silence. **The final sound files are made by the player** (gunshots, explosions, engines, shouts, wind, birds). Use simple temporary sounds, don't spend time polishing them, and load every sound from `public/sounds/` by file name so that files can be swapped without touching code. Early on, write `docs/SOUNDS.md`: a table of every sound the game needs with file name, what it should sound like, near or far, length, loop or not, and how many variants.
-6. A first battle that teaches, with two teams and one hedge.
+6. (first version done) A first battle that teaches, with two teams and one hedge.
 7. Play the whole way from menu to result with a real mouse in the browser after every larger change, and report faults to the right area.
 
 ## Wishes from others
@@ -35,4 +37,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Notes for whoever continues
 
-(none yet)
+- Look at a screen quickly with the address: `?go=lesson|quick|army|battle|result&map=hill192&seed=5&quality=low`. The list is at the top of `src/ui/index.ts`.
+- In `npm run dev` the running battle is `globalThis.battleScreen`. Tests in the browser can step the rules fast with `battleScreen.run.step()` and then
+  look at the screen. Drawing without a graphics card is slow, so use `quality=low` and a window of about 1536x960 for tests of controls.
+- My part costs about 0.2 ms per frame for the marks on the map. Everything in the panels is updated four times a second.
+- `src/ui/game/words.ts` has every word for game values. Change words there, not in the screens.

@@ -28,6 +28,8 @@ export interface MarkState {
   /** Own men are being placed: no clutter. */
   quiet: boolean;
   zones: Vec2[][];
+  /** A place the lesson points at. */
+  spot?: { at: Vec2; radius: number } | undefined;
 }
 
 /** A wax pencil: solid but with small holes where the paper's grain shows. */
@@ -94,6 +96,10 @@ export class Marks {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const z of s.zones) this.line([...z, z[0]!].map((p) => this.px(p)), INKS.own, 3, [16, 7]);
+    if (s.spot) {
+      const beat = 1 + Math.sin(performance.now() / 260) * 0.07;
+      this.ring(s.spot.at, s.spot.radius * beat, INKS.pick, 3.4);
+    }
     this.places(s.view);
     for (const t of s.view.own) if (t.path.length && t.order !== 'none' && t.order !== 'cancel') this.order(t, s.selected.has(t.id));
     if (s.preview) this.preview(s.preview);

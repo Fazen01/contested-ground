@@ -13,6 +13,7 @@ import type { SavedBattle } from '../game/saves.ts';
 import { settings } from '../game/settings.ts';
 import { settingsPage } from '../screens/settings.ts';
 import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, moraleWord, seconds, standing, stopwatch } from '../game/words.ts';
+import { Guide } from './guide.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
 import { Messages } from './messages.ts';
@@ -115,7 +116,7 @@ class BattleScreen {
     this.parts = this.build();
     for (let i = 0; i < (o.ticks ?? 0); i++) run.step();
     if (o.resume && run.battle.tick > 0) { this.fight(0); this.met = true; } else if (o.ticks !== undefined || o.auto) this.fight(o.still ? 0 : 1);
-    else this.startPlacing();
+    else if (run.plan.lesson) { this.guide = new Guide(el, (at) => this.lookAt(at)); this.camera = { centre: { x: 78, y: 66 }, width: 190, tilt: 15 }; this.fight(0); this.parts.side.append(this.guide.el); } else this.startPlacing();
     this.listen();
     Object.assign(this.scene.camera, { centre: { ...this.camera.centre }, width: this.camera.width, tilt: this.camera.tilt });
     this.stop = everyFrame((dt) => this.frame(dt));
@@ -238,7 +239,7 @@ class BattleScreen {
     this.pointing();
     this.scene.overlay.selected = [...this.selected];
     this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
-    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [] });
+    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], spot: this.guide?.spot });
     const strip = this.roster.el.getBoundingClientRect();
     this.messages.frame(this.scene, dt, { left: strip.right, top: 60, right: innerWidth - 12, bottom: innerHeight - 170 });
     // Panels follow four times a second, that is all an eye needs.
@@ -258,9 +259,12 @@ class BattleScreen {
     void this.o.save?.(this.run, true).catch(() => undefined);
   }
   private met = false;
+  private guide: Guide | null = null;
 
   private end(): void {
     this.phase = 'over';
+    this.guide?.end();
+    this.guide = null;
     this.setTool(null);
     this.setSpeed(this.speed || 1);
     const r = this.run.battle.result()!;
@@ -314,6 +318,7 @@ class BattleScreen {
       }, h('span.mark', null, icon(s.asset.kind === 'flares' ? 'flare' : s.asset.kind === 'smokeBarrage' ? 'cloud' : 'shells')), h('span.who', null, h('span', null, h('b', null, SUPPORT_NAME[s.asset.kind])), h('span.what', null, s.state === 'coming' ? 'On the way' : s.state === 'used' ? 'Used up' : 'Ready')),
       h('span.left', null, s.asset.missions || ''))));
     }
+    this.guide?.update({ view, selected: this.selected, camera: this.camera, speed: this.speed });
     const hint = this.hintText();
     if (parts.hint.hidden === Boolean(hint)) parts.hint.hidden = !hint;
     if (hint) setText(parts.hint, hint);
@@ -340,8 +345,8 @@ class BattleScreen {
     if (this.tool === 'fire') return `Click an enemy or a place to shoot at${wait}.`;
     if (this.tool === 'smoke') return `Click where the smoke should be${wait}.`;
     if (this.tool === 'hold') return 'Click in the direction they should defend.';
-    if (this.tool === 'ambush') return 'Click in the direction, and as far away as they should let the enemy come.';
-    if (this.tool) return `${ORDERS[this.tool].name}${wait}: click where to. Shift adds a point on the way.`;
+    if (this.tool === 'ambush') return 'Click as far away as they should let the enemy come.';
+    if (this.tool) return `${ORDERS[this.tool].name}${wait}: click where to. Shift adds a point.`;
     return 'Right-click: go there. Hold the right button for more orders.';
   }
 

@@ -8,13 +8,14 @@ import type { BattleOptions } from './battle/screen.ts';
 import { NATION, raise, suggestForce } from './game/forces.ts';
 import { armyScreen, arrange } from './screens/army.ts';
 import type { ArmyChoice } from './screens/army.ts';
+import { lessonPlan } from './game/lesson.ts';
 import { placeText } from './game/places.ts';
 import { keepChoice, lastChoice, quickPlan } from './game/quick.ts';
 import type { BattlePlan } from './game/run.ts';
 import { BattleRun } from './game/run.ts';
 import { AUTO, newId, readSave, removeSave, writeSave } from './game/saves.ts';
 import type { Save, SavedBattle } from './game/saves.ts';
-import { applySettings, settings } from './game/settings.ts';
+import { applySettings, saveSettings, settings } from './game/settings.ts';
 import { h, hideTip } from './parts/dom.ts';
 import { installTextures } from './parts/textures.ts';
 import { loadingScreen } from './screens/loading.ts';
@@ -32,7 +33,7 @@ import { soundsScreen } from './screens/sounds.ts';
  *   ?map=<id>&view=<name>&seed=1&ticks=600&still   a computer battle without panels, for judging the look
  *   &hud                                           the same with the player's interface
  *   ?sounds                                        every sound, to listen to
- *   ?go=quick | army | battle | result             straight to a screen, with the last choices (&seed= &map= &side=german &defend)
+ *   ?go=lesson | quick | army | battle | result             straight to a screen, with the last choices (&seed= &map= &side=german &defend)
  */
 export const ui: UiModule = {
   async startApp(root) {
@@ -62,6 +63,7 @@ class App {
     if (q.has('sounds')) this.show(soundsScreen());
     else if (q.has('map') && !q.has('go')) return this.lookOnly();
     else if (q.get('go') === 'quick') this.quick();
+    else if (q.get('go') === 'lesson') await this.lesson();
     else if (q.get('go') === 'army') await this.army();
     else if (q.get('go') === 'battle' || q.get('go') === 'result') return this.quickBattle(q.get('go') === 'result');
     else await this.menu();
@@ -85,6 +87,7 @@ class App {
     const page = (title: string, body: HTMLElement) => this.show({ el: paperPage(title, body, () => void this.menu()) });
     this.show(menuScreen(map, [
       ...(auto ? [{ label: 'Continue', note: `${auto.name}. ${auto.about}.`, go: () => void this.load(auto) }] : []),
+      { label: 'The first hedge', note: 'Two teams, one hedge. Learn to lead in ten minutes.', go: () => void this.lesson() },
       { label: 'Quick battle', note: 'Choose a place, a side and your men, and fight.', go: () => this.quick() },
       { label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true },
     ], [
@@ -97,6 +100,11 @@ class App {
     const { data } = save;
     if (data.kind !== 'quick') return;
     await this.battle(await this.quickPlan(data.choice, data.teams, data.platoons), { resume: data.battle });
+  }
+  private async lesson(): Promise<void> {
+    const plan = await lessonPlan();
+    plan.finish = () => ({ lines: ['Pin him with one team, go around with the other. It works on every map, and it is never as easy as here.'], label: 'Main menu', next: () => { settings.lessonDone = true; saveSettings(); void this.menu(); } });
+    await this.battle(plan);
   }
   private quick(): void {
     const c = lastChoice();
