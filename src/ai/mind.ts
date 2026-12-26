@@ -1,0 +1,149 @@
+import type { BattleSetup, Rng, SideView, Vec2 } from '../shared/index.ts';
+import { dist } from '../shared/index.ts';
+import type { Beliefs, Track } from './beliefs.ts';
+import type { Desk } from './desk.ts';
+import type { Unit } from './forces.ts';
+import { firepower } from './forces.ts';
+import type { Appraisal } from './sites.ts';
+import type { Style } from './styles.ts';
+import { CELL } from './terrain.ts';
+import type { Terrain } from './terrain.ts';
+
+/** What all parts of the commander share. */
+export interface Mind {
+  t: Terrain;
+  ground: Appraisal;
+  beliefs: Beliefs;
+  desk: Desk;
+  style: Style;
+  rng: Rng;
+  setup: Omit<BattleSetup, 'forces'>;
+  view: SideView;
+  units: Map<string, Unit>;
+  /** Words for explain(). */
+  notes: string[];
+}
+
+export const seconds = (m: Mind): number => m.view.tick / 10;
+export const minutes = (m: Mind): number => m.view.tick / 600;
+
+/** Price per metre for infantry that wants to arrive unseen and unhurt. */
+export function carefully(m: Mind, fear = 1): (i: number) => number {
+  const { t, beliefs: b } = m;
+  const bad = b.killing;
+  return (i) => {
+    const w = t.walk[i]!;
+    if (!Number.isFinite(w)) return w;
+    let p = w * (1.25 - 0.25 * t.hide[i]! + 6 * fear * b.danger(i));
+    if (bad.length > 0) p *= 1 + 5 * b.killingAt(t.centre(i));
+    return p;
+  };
+}
+/** The same for vehicles: roads and open ground, away from hedges where men with rockets hide. */
+export function driving(m: Mind): (i: number) => number {
+  const { t, beliefs: b } = m;
+  return (i) => {
+    const w = t.drive[i]!;
+    if (!Number.isFinite(w)) return w;
+    return w * (1 + 2 * b.known[i]!) * (1 + 3 * b.killingAt(t.centre(i)));
+  };
+}
+
+/**
+ * The best cells around a point, at least `spacing` apart. value() returns -Infinity for cells that will not do.
+ * Used for firing positions, for spreading a platoon along a hedge, for everything where men stay a while.
+ */
+export function pickSpots(t: Terrain, at: Vec2, radius: number, n: number, value: (i: number, d: number) => number, spacing = 14,
+  taken: Vec2[] = []): number[] {
+  const all: { i: number; v: number; p: Vec2 }[] = [];
+  t.around(at, radius, (i, d) => {
+    if (!Number.isFinite(t.walk[i]!)) return;
+    const v = value(i, d);
+    if (v > -1e6) all.push({ i, v, p: t.centre(i) });
+  });
+  all.sort((a, b) => b.v - a.v || a.i - b.i);
+  const out: { i: number; p: Vec2 }[] = [];
+  for (const c of all) {
+    if (out.length >= n) break;
+    if (out.some((o) => dist(o.p, c.p) < spacing) || taken.some((o) => dist(o, c.p) < spacing)) continue;
+    out.push(c);
+  }
+  return out.map((o) => o.i);
+}
+
+/** Someone who could shoot at our men, known or suspected. */
+export interface Threat { at: Vec2; cell: number; weight: number; track?: Track; kind: Track['guess'] }
+
+/** Who could fire at these cells, worst first. Weight 1 = a machine gun that sees all of it from close by. */
+export function threatsTo(m: Mind, cells: number[]): Threat[] {
+  const { t, beliefs: b } = m;
+  const out: Threat[] = [];
+  if (cells.length === 0) return out;
+  const step = Math.max(1, Math.floor(cells.length / 10));
+  const sample = cells.filter((_, k) => k % step === 0);
+  const look = (at: Vec2, kind: Track['guess'], p: number, track?: Track): void => {
+    const cell = t.index(at);
+    const v = t.viewFrom(cell);
+    let sum = 0;
+    for (const c of sample) sum += (v[c]! / 255) * firepower(kind, dist(at, t.centre(c))) * (1 - 0.7 * t.cover[c]!);
+    const weight = (p * sum) / sample.length;
+    if (weight > 0.02) out.push({ at, cell, weight, kind, ...(track ? { track } : {}) });
+  };
+  for (const tr of b.tracks) if (!tr.beaten && tr.sure > 0.15) look(tr.at, tr.guess, tr.sure * (0.3 + 0.7 * tr.strength) * (1 - 0.7 * tr.pinned), tr);
+  for (const s of b.suspects(14)) look(s.at, 'machineGun', Math.min(1, s.p) * 0.6);
+  return out.sort((x, y) => y.weight - x.weight);
+}
+
+/** Expected trouble on a stretch: seconds in front of a machine gun. */
+export function legRisk(m: Mind, cells: number[], haste = 1): number {
+  const { t, beliefs: b } = m;
+  let sum = 0;
+  for (const c of cells) {
+    const time = (CELL * Math.min(t.walk[c]!, 6)) / haste;
+    sum += b.danger(c) * time + b.killingAt(t.centre(c)) * 1.5;
+  }
+  return sum;
+}
+
+/** Where smoke hides a stretch best from the threats. Within reach of the thrower if one is given. */
+export function smokePoints(m: Mind, leg: number[], threats: Threat[], count: number, thrower?: { at: Vec2; reach: number }): Vec2[] {
+  const { t } = m;
+  const step = Math.max(1, Math.floor(leg.length / 8));
+  const goals = leg.filter((_, k) => k % step === 0).map((c) => t.centre(c));
+  const pairs: { a: Vec2; b: Vec2; w: number }[] = [];
+  for (const th of threats.slice(0, 5)) {
+    const v = t.viewFrom(th.cell);
+    for (const g of goals) if (v[t.index(g)]! > 30) pairs.push({ a: th.at, b: g, w: th.weight });
+  }
+  const out: Vec2[] = [];
+  for (let n = 0; n < count && pairs.length > 0; n++) {
+    let best: Vec2 | null = null;
+    let top = 0;
+    for (const p of pairs) {
+      for (const f of [0.25, 0.4, 0.55, 0.7, 0.85]) {
+        const at = { x: p.a.x + (p.b.x - p.a.x) * f, y: p.a.y + (p.b.y - p.a.y) * f };
+        if (thrower && dist(at, thrower.at) > thrower.reach) continue;
+        let s = 0;
+        for (const q of pairs) if (offLine(at, q.a, q.b) < 10) s += q.w;
+        if (s > top) {
+          top = s;
+          best = at;
+        }
+      }
+    }
+    if (!best) break;
+    out.push(best);
+    const at = best;
+    for (let k = pairs.length - 1; k >= 0; k--) if (offLine(at, pairs[k]!.a, pairs[k]!.b) < 10) pairs.splice(k, 1);
+  }
+  return out;
+}
+
+/** Distance from a point to a stretch between two points. */
+export function offLine(p: Vec2, a: Vec2, b: Vec2): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = dx * dx + dy * dy;
+  const f = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len));
+  return Math.hypot(p.x - a.x - dx * f, p.y - a.y - dy * f);
+}

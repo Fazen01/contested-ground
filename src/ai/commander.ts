@@ -1,0 +1,151 @@
+import type { BattleSetup, Commander, Order, Placement, Rng, Side, SideView, TeamRecord, TeamTemplate } from '../shared/index.ts';
+import { Attack } from './attack.ts';
+import { Beliefs } from './beliefs.ts';
+import { Defence } from './defend.ts';
+import { Desk } from './desk.ts';
+import type { Unit } from './forces.ts';
+import { canFight, readUnit } from './forces.ts';
+import { layOut } from './layout.ts';
+import type { Mind } from './mind.ts';
+import { minutes } from './mind.ts';
+import { appraise, zoneCells } from './sites.ts';
+import type { Style } from './styles.ts';
+import { habits, nationOf, pickStyle } from './styles.ts';
+import { Terrain } from './terrain.ts';
+
+type Setup = Omit<BattleSetup, 'forces'>;
+
+/** The officer on the other side. Sees only what his men see, and decides like one. */
+export class Officer implements Commander {
+  readonly side: Side;
+  readonly attacking: boolean;
+  style: Style;
+  mind: Mind | null = null;
+  attack: Attack | null = null;
+  defence: Defence | null = null;
+  /** He has decided to leave. */
+  leaving = false;
+  private readonly setup: Setup;
+  private readonly rng: Rng;
+  private readonly full = new Map<string, number>();
+  private log: string[] = [];
+
+  constructor(side: Side, setup: Setup, rng: Rng, style?: string) {
+    this.side = side;
+    this.setup = setup;
+    this.rng = rng;
+    this.attacking = setup.attacker === side;
+    this.style = pickStyle(rng, style);
+  }
+
+  private start(view: SideView): Mind {
+    this.style = habits(this.style, nationOf(view.own));
+    const t = new Terrain(view.map, view.scars);
+    const ground = appraise(t);
+    const expected = view.own.length * (this.attacking ? 0.7 : 1.3);
+    return { t, ground, beliefs: new Beliefs(t, ground, !this.attacking, expected), desk: new Desk(t), style: this.style, rng: this.rng.fork('plan'),
+      setup: this.setup, view, units: new Map(), notes: [] };
+  }
+
+  think(view: SideView): Order[] {
+    const m = (this.mind ??= this.start(view));
+    m.view = view;
+    m.t.refresh(view);
+    m.units = this.muster(view);
+    m.desk.open(view, m.units.values());
+    if (this.leaving) return [];
+    m.beliefs.update(view, [...m.units.values()]);
+    m.beliefs.assess();
+    if (this.beaten(m)) {
+      this.leaving = true;
+      m.notes.push('Enough. We pull out');
+      this.keep(m);
+      return [{ type: 'withdraw' }];
+    }
+    if (view.truceOffered) m.desk.say({ type: 'answerTruce', accept: this.strength(m) < 0.6 });
+    if (this.attacking) (this.attack ??= new Attack(m)).think(m);
+    else {
+      if (!this.defence) {
+        this.defence = new Defence(m);
+        this.defence.adopt(m);
+      }
+      this.defence.think(m);
+    }
+    this.keep(m);
+    return m.desk.orders;
+  }
+
+  private muster(view: SideView): Map<string, Unit> {
+    const out = new Map<string, Unit>();
+    for (const t of view.own) {
+      if (!this.full.has(t.id)) this.full.set(t.id, Math.max(1, t.soldiers.filter(canFight).length));
+      out.set(t.id, readUnit(t, this.full.get(t.id)!));
+    }
+    return out;
+  }
+  private strength(m: Mind): number {
+    let now = 0;
+    let all = 0;
+    for (const [id, n] of this.full) {
+      all += n;
+      const u = m.units.get(id);
+      if (u && !u.broken) now += u.men;
+    }
+    return now / Math.max(1, all);
+  }
+
+  /** Time to save the men for tomorrow? */
+  private beaten(m: Mind): boolean {
+    const s = this.strength(m);
+    if (minutes(m) < 2) return false;
+    const close = this.attack?.stage === 'hold' || (this.attack?.main.course && this.attack.main.at > this.attack.main.course.way.length * 0.85);
+    const limit = this.style.giveUp - (close ? 0.1 : 0) - (this.attacking ? 0 : 0.06);
+    if (s < limit || m.view.ownMorale < 0.22) return true;
+    return this.attack?.stage === 'done' && (s < 0.7 || minutes(m) > this.setup.minutes * 0.8);
+  }
+
+  private keep(m: Mind): void {
+    for (const n of m.notes) this.log.push(`${Math.floor(minutes(m))}:${String(Math.floor(m.view.tick / 10) % 60).padStart(2, '0')} ${n}`);
+    m.notes.length = 0;
+    if (this.log.length > 60) this.log.splice(0, this.log.length - 60);
+  }
+
+  explain(): { intent: string; plan: string[]; beliefs: string[] } {
+    const m = this.mind;
+    if (!m) return { intent: 'Waiting', plan: [], beliefs: [] };
+    const goal = this.attack?.goal ?? m.ground.places[0]!;
+    const plan = this.attack ? [`${this.attack.stage}: ${this.attack.plan}`, `Main body: ${this.attack.main.phase}`] : [this.defence?.plan ?? ''];
+    const known = m.beliefs.tracks.filter((x) => x.sure > 0.3);
+    return {
+      intent: `${this.leaving ? 'Pull out from' : this.attacking ? 'Take' : 'Hold'} ${goal.name} (${this.style.name.toLowerCase()} commander)`,
+      plan: [...plan, ...this.log.slice(-8)],
+      beliefs: [`${known.length} enemy teams known, about ${m.beliefs.unseen.reduce((a, b) => a + b, 0).toFixed(1)} more expected`,
+        ...known.slice(0, 6).map((x) => `${x.guess} at ${Math.round(x.at.x)}, ${Math.round(x.at.y)}${x.pinned > 0.5 ? ', pinned' : ''}`),
+        ...m.beliefs.killing.map((k) => `Killing ground at ${Math.round(k.at.x)}, ${Math.round(k.at.y)}`)],
+    };
+  }
+}
+
+/** Start positions. The defender lays out his defence, the attacker lines up behind cover near the good ways in. */
+export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates: Record<string, TeamTemplate>, rng: Rng, style?: string): Record<string, Placement> {
+  const t = new Terrain(setup.map, setup.scars);
+  const ground = appraise(t);
+  const list = teams.map((x) => ({ id: x.id, kind: templates[x.template]?.kind ?? ('rifle' as const) }));
+  const out: Record<string, Placement> = {};
+  if (setup.attacker !== side) {
+    const s = pickStyle(rng, style);
+    for (const p of layOut(t, ground, list, s, rng.fork('posts'))) out[p.id] = { at: p.at, facing: p.facing };
+    return out;
+  }
+  const zone = zoneCells(t, 'attacker');
+  const ways = zone.map((i) => ({ i, v: ground.traffic[i]! + t.cover[i]! * 0.6 + t.hide[i]! * 0.5 - ground.toGoal.cost[i]! * 0.004 + rng.range(0, 0.25) }));
+  ways.sort((a, b) => b.v - a.v || a.i - b.i);
+  const taken: number[] = [];
+  for (const x of list) {
+    const c = ways.find((w) => !taken.some((o) => t.gap(o, w.i) < 14));
+    if (!c) break;
+    taken.push(c.i);
+    out[x.id] = { at: t.centre(c.i), facing: ground.axis };
+  }
+  return out;
+}

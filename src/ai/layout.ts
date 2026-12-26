@@ -1,0 +1,174 @@
+import type { Rng, TeamKind, Vec2 } from '../shared/index.ts';
+import { dist, headingTo } from '../shared/index.ts';
+import { isInfantry } from './forces.ts';
+import { pickSpots } from './mind.ts';
+import type { Appraisal, Site } from './sites.ts';
+import { zoneCells } from './sites.ts';
+import type { Style } from './styles.ts';
+import type { Terrain } from './terrain.ts';
+
+export type Duty = 'outpost' | 'line' | 'reserve' | 'rear';
+/** One team's place in the defence. */
+export interface Post {
+  id: string;
+  kind: TeamKind;
+  duty: Duty;
+  cell: number;
+  at: Vec2;
+  facing: number;
+  openFireAt: number;
+  /** Where the team goes when this post is given up. */
+  second?: number;
+}
+
+/**
+ * Defence in depth: a few men in front who warn and fall back, a main line whose fields of fire complete each other,
+ * a reserve behind the goal, mortars and staff out of sight.
+ */
+export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: TeamKind; at?: Vec2 }[], style: Style, rng: Rng): Post[] {
+  const goal = g.places[0]!.at;
+  const zone = new Set(zoneCells(t, 'defender'));
+  const taken: Vec2[] = [];
+  const posts: Post[] = [];
+  const covered = new Map<number, number>();
+  const whim = new Map<Site, number>(g.sites.map((s) => [s, 1 + rng.range(-1, 1) * style.whim]));
+  const inZone = g.sites.filter((s) => zone.has(s.cell));
+  const sites = inZone.length >= teams.length ? inZone : g.sites;
+
+  const add = (id: string, kind: TeamKind, duty: Duty, cell: number, facing: number, openFireAt: number): void => {
+    const at = t.centre(cell);
+    taken.push(at);
+    posts.push({ id, kind, duty, cell, at, facing, openFireAt });
+  };
+  /** The site that adds most to what is already covered. */
+  const best = (fit: (s: Site) => number): Site | undefined => {
+    let top = 0;
+    let found: Site | undefined;
+    for (const s of sites) {
+      const f = fit(s);
+      if (f <= 0 || taken.some((p) => dist(p, s.at) < 18)) continue;
+      let fresh = 0;
+      for (const c of s.covers) fresh += c.w * Math.exp(-(covered.get(c.cell) ?? 0) * 0.9);
+      const v = f * whim.get(s)! * (0.35 * s.score + Math.sqrt(fresh) * 0.09);
+      if (v > top) {
+        top = v;
+        found = s;
+      }
+    }
+    return found;
+  };
+  const cover = (s: Site, weight: number): void => {
+    for (const c of s.covers) covered.set(c.cell, (covered.get(c.cell) ?? 0) + (c.w > 0.2 ? weight : weight * 0.5));
+  };
+
+  const foot = teams.filter((x) => isInfantry(x.kind));
+  const guns = teams.filter((x) => x.kind === 'machineGun' || x.kind === 'sniper');
+  const armour = teams.filter((x) => x.kind === 'vehicle' || x.kind === 'gun' || x.kind === 'antiTank');
+  const rest = teams.filter((x) => !foot.includes(x) && !guns.includes(x) && !armour.includes(x));
+  const nOut = foot.length >= 5 ? Math.max(1, Math.round(foot.length * style.outposts)) : 0;
+  const nBack = foot.length >= 3 ? Math.max(1, Math.round(foot.length * style.reserve)) : 0;
+  const order = [...foot].sort((a, b) => (a.kind === 'scout' ? 0 : a.kind === 'rifle' ? 1 : 2) - (b.kind === 'scout' ? 0 : b.kind === 'rifle' ? 1 : 2) || a.id.localeCompare(b.id));
+  const outposts = order.slice(0, nOut);
+  const reserve = order.slice(order.length - nBack);
+  const line = order.slice(nOut, order.length - nBack);
+
+  // Machine guns first: they are the skeleton of the line. Fire from the side is worth most.
+  const depthFit = (s: Site) => Math.exp(-(((s.depth - 70) / 90) ** 2));
+  for (const u of guns) {
+    const s = best((x) => depthFit(x) * (0.6 + x.flank) * (x.cover + 0.3)) ?? best((x) => x.score + 0.1);
+    if (!s) continue;
+    cover(s, 1);
+    add(u.id, u.kind, 'line', s.cell, s.facing, style.openFire * 1.15);
+  }
+  for (const u of line) {
+    const guard = (x: Site) => (posts.some((p) => p.kind === 'machineGun' && dist(p.at, x.at) < 60) ? 1.15 : 1);
+    const s = best((x) => depthFit(x) * (x.cover + 0.3) * guard(x)) ?? best((x) => x.score + 0.1);
+    if (!s) continue;
+    cover(s, 0.6);
+    add(u.id, u.kind, 'line', s.cell, s.facing, style.openFire);
+  }
+  const lineDepth = posts.reduce((a, p) => a + g.toGoal.cost[p.cell]!, 0) / Math.max(1, posts.length);
+  for (const u of outposts) {
+    // Far enough in front to warn, with a hidden way back.
+    const s = best((x) => {
+      const ahead = x.depth - lineDepth;
+      return ahead < 40 || g.fromStart.cost[x.cell]! < 60 ? 0 : Math.exp(-(((ahead - 110) / 70) ** 2)) * (x.cover + 0.2);
+    });
+    if (!s) {
+      line.push(u);
+      const l = best((x) => depthFit(x) + 0.05);
+      if (l) add(u.id, u.kind, 'line', l.cell, l.facing, style.openFire);
+      continue;
+    }
+    cover(s, 0.2);
+    add(u.id, u.kind, 'outpost', s.cell, s.facing, Math.min(100, style.openFire));
+  }
+  const toEnemy = g.axis + Math.PI;
+  const behind = (d: number): Vec2 => ({ x: goal.x + Math.sin(g.axis) * d, y: goal.y + Math.cos(g.axis) * d });
+  const hidden = hiddenFromStart(t, g);
+  const inMap = (p: Vec2): Vec2 => ({ x: Math.max(10, Math.min(t.map.width - 10, p.x)), y: Math.max(10, Math.min(t.map.height - 10, p.y)) });
+  const quiet = (at: Vec2, radius: number): number | undefined =>
+    pickSpots(t, inMap(at), radius, 1, (i, d) => (zone.size > 50 && !zone.has(i) ? -Infinity : t.cover[i]! + 0.4 * t.hide[i]! - hidden[i]! * 1.2 - d * 0.004), 12, taken)[0]
+    ?? pickSpots(t, inMap(at), radius + 60, 1, (i, d) => t.cover[i]! - hidden[i]! - d * 0.004, 10, taken)[0];
+  for (const u of reserve) {
+    const c = quiet(behind(25), 60);
+    if (c !== undefined) add(u.id, u.kind, 'reserve', c, toEnemy, style.openFire);
+  }
+  for (const u of armour) {
+    if (u.kind === 'vehicle') {
+      const c = pickSpots(t, behind(10), 90, 1, (i, d) => (Number.isFinite(t.drive[i]!) && t.drive[i]! < 1 ? t.hide[i]! - hidden[i]! - d * 0.004 : -Infinity), 15, taken)[0];
+      if (c !== undefined) add(u.id, u.kind, 'reserve', c, toEnemy, 400);
+      continue;
+    }
+    const s = best((x) => depthFit(x) * (x.cover + 0.3) * nearRoad(t, x.at));
+    if (s) add(u.id, u.kind, 'line', s.cell, s.facing, u.kind === 'gun' ? 300 : 80);
+  }
+  for (const u of rest) {
+    const c = quiet(behind(u.kind === 'mortar' ? 60 : u.kind === 'platoonHq' ? 5 : 40), 60);
+    if (c !== undefined) add(u.id, u.kind, 'rear', c, toEnemy, 80);
+  }
+  // A second place for everyone in front: closer to the goal, covering the same ground.
+  for (const p of posts) {
+    if (p.duty !== 'outpost' && p.duty !== 'line') continue;
+    const mine = g.toGoal.cost[p.cell]!;
+    const back = sites.filter((s) => s.depth < mine - (p.duty === 'outpost' ? 30 : 15) && dist(s.at, p.at) < (p.duty === 'outpost' ? 190 : 120)
+      && !taken.some((q) => dist(q, s.at) < 14)).sort((a, b) => b.score * Math.exp(-dist(b.at, p.at) / 120) - a.score * Math.exp(-dist(a.at, p.at) / 120))[0];
+    if (back) {
+      p.second = back.cell;
+      taken.push(back.at);
+    }
+  }
+  return posts;
+}
+
+/** 0 to 1 per cell: how much of the attackers' start area and way in looks at it. */
+function hiddenFromStart(t: Terrain, g: Appraisal): Float32Array {
+  const out = new Float32Array(t.size);
+  const start = zoneCells(t, 'attacker');
+  const eyes = [start[start.length >> 1]!, start[Math.floor(start.length * 0.15)]!, start[Math.floor(start.length * 0.85)]!];
+  let best = -1;
+  let top = 0;
+  g.traffic.forEach((v, i) => {
+    const s = v * (g.toGoal.cost[i]! > 90 && g.toGoal.cost[i]! < 180 ? 1 : 0);
+    if (s > top) {
+      top = s;
+      best = i;
+    }
+  });
+  if (best >= 0) eyes.push(best);
+  for (const e of eyes) {
+    const v = t.viewFrom(e, 2);
+    for (let i = 0; i < out.length; i++) out[i] = Math.max(out[i]!, v[i]! / 255);
+  }
+  return out;
+}
+
+function nearRoad(t: Terrain, at: Vec2): number {
+  let found = 0.5;
+  t.around(at, 70, (i) => {
+    if (t.drive[i]! < 0.22) found = 1;
+  });
+  return found;
+}
+
+export const faceTo = (t: Terrain, cell: number, at: Vec2): number => headingTo(t.centre(cell), at);

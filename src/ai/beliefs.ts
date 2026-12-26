@@ -1,0 +1,368 @@
+import type { Contact, SideView, Vec2 } from '../shared/index.ts';
+import { TICKS_PER_SECOND, clamp, dist } from '../shared/index.ts';
+import type { Unit } from './forces.ts';
+import { canFight, firepower, kindOf } from './forces.ts';
+import type { Appraisal } from './sites.ts';
+import { centre, zoneCells } from './sites.ts';
+import type { Terrain } from './terrain.ts';
+
+/** An enemy team that someone has noticed, kept in mind after it is out of sight. */
+export interface Track {
+  id: string;
+  at: Vec2;
+  loose: number;
+  guess: Contact['guess'];
+  level: Contact['level'];
+  /** 0 to 1: is it still there? */
+  sure: number;
+  seenTick: number;
+  firstTick: number;
+  /** 0 to 1, as far as anyone can tell. */
+  strength: number;
+  pinned: number;
+  /** Running away or giving up. */
+  beaten: boolean;
+  /** Metres per second. */
+  drift: Vec2;
+}
+
+/** Ground where own men were hit. Nobody is sent there again until the reason is gone. */
+export interface KillingGround { at: Vec2; radius: number; weight: number; tick: number }
+
+/** Squares of 20 metres for thinking about enemies nobody has seen. */
+export const SQUARE = 5;
+
+export class Beliefs {
+  readonly t: Terrain;
+  readonly ground: Appraisal;
+  tracks: Track[] = [];
+  /** Expected number of unseen enemy teams per square. */
+  readonly unseen: Float32Array;
+  readonly cols: number;
+  readonly rows: number;
+  /** The most likely hiding place in every square. */
+  readonly spot: Int32Array;
+  killing: KillingGround[] = [];
+  /** Danger from enemies that someone has noticed, per cell. 1 = in front of a machine gun. */
+  readonly known: Float32Array;
+  /** Danger from enemies that only might be there. */
+  readonly guess: Float32Array;
+  tick = 0;
+  /** How many enemy teams we reckon with, seen and unseen. */
+  expected: number;
+  private readonly defending: boolean;
+  private last = new Map<string, { men: number; pinned: number; at: Vec2 }>();
+  private dangerTick = -1e9;
+  private dangerKey = '';
+  private driftTick = 0;
+
+  constructor(t: Terrain, ground: Appraisal, defending: boolean, expected: number) {
+    this.t = t;
+    this.ground = ground;
+    this.defending = defending;
+    this.expected = expected;
+    this.cols = Math.ceil(t.cols / SQUARE);
+    this.rows = Math.ceil(t.rows / SQUARE);
+    this.unseen = new Float32Array(this.cols * this.rows);
+    this.spot = new Int32Array(this.cols * this.rows);
+    this.known = new Float32Array(t.size);
+    this.guess = new Float32Array(t.size);
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        let best = -1;
+        let top = -1;
+        for (let y = r * SQUARE; y < Math.min(t.rows, (r + 1) * SQUARE); y++) {
+          for (let x = c * SQUARE; x < Math.min(t.cols, (c + 1) * SQUARE); x++) {
+            const i = y * t.cols + x;
+            const s = t.cover[i]! + t.hide[i]! * 0.5 + (Number.isFinite(t.walk[i]!) ? 0.1 : -1);
+            if (s > top) {
+              top = s;
+              best = i;
+            }
+          }
+        }
+        this.spot[r * this.cols + c] = best;
+      }
+    }
+    this.assume();
+  }
+
+  square(p: Vec2): number {
+    const i = this.t.index(p);
+    return Math.floor(Math.floor(i / this.t.cols) / SQUARE) * this.cols + Math.floor((i % this.t.cols) / SQUARE);
+  }
+
+  /** Before the first contact: where would a sensible enemy be? */
+  private assume(): void {
+    if (this.defending) {
+      const cells = zoneCells(this.t, 'attacker');
+      for (const c of cells) {
+        const s = this.square(this.t.centre(c));
+        this.unseen[s] = this.unseen[s]! + this.expected / cells.length;
+      }
+      return;
+    }
+    const zone = new Set(zoneCells(this.t, 'defender').map((c) => this.square(this.t.centre(c))));
+    for (const site of this.ground.sites) {
+      const s = this.square(site.at);
+      this.unseen[s] = Math.max(this.unseen[s]!, site.score ** 3 * (zone.has(s) ? 1 : 0.25));
+    }
+    this.normalise(this.expected);
+  }
+  private normalise(total: number): void {
+    let sum = 0;
+    for (const v of this.unseen) sum += v;
+    if (sum <= 0) return;
+    for (let i = 0; i < this.unseen.length; i++) this.unseen[i] = (this.unseen[i]! * total) / sum;
+  }
+
+  /** Call about once a second. */
+  update(view: SideView, units: Unit[]): void {
+    const dt = clamp((view.tick - this.tick) / TICKS_PER_SECOND, 0, 10);
+    this.tick = view.tick;
+    this.follow(view, dt);
+    this.feel(units);
+    this.look(units, dt);
+    if (view.tick - this.driftTick >= 10 * TICKS_PER_SECOND) {
+      this.driftTick = view.tick;
+      this.wander();
+    }
+    for (const k of this.killing) k.weight *= Math.exp(-dt / 900);
+    this.killing = this.killing.filter((k) => k.weight > 0.15);
+  }
+
+  private follow(view: SideView, dt: number): void {
+    for (const tr of this.tracks) {
+      const mobile = !this.defending ? 420 : 150;
+      const life = tr.level === 'sound' ? 60 : tr.guess === 'gun' ? 900 : mobile;
+      if (tr.seenTick < view.tick) {
+        tr.sure *= Math.exp(-dt / life);
+        tr.loose = Math.min(80, tr.loose + dt * (this.defending ? 0.25 : 0.08));
+        tr.pinned *= Math.exp(-dt / 25);
+      }
+      // Our men stand there and see nobody: he is gone.
+    }
+    for (const c of view.contacts) {
+      let tr = this.tracks.find((x) => x.id === c.id);
+      const fresh = c.lastSeenTick >= view.tick - 2 * TICKS_PER_SECOND;
+      if (!tr) {
+        if (!fresh && view.tick - c.lastSeenTick > 120 * TICKS_PER_SECOND) continue;
+        tr = { id: c.id, at: { ...c.at }, loose: c.uncertainty, guess: c.guess, level: c.level, sure: 0.9, seenTick: c.lastSeenTick,
+          firstTick: view.tick, strength: 1, pinned: 0, beaten: false, drift: { x: 0, y: 0 } };
+        this.tracks.push(tr);
+        this.absorb(c.at, Math.max(25, c.uncertainty));
+      }
+      if (c.lastSeenTick <= tr.seenTick && tr.firstTick !== view.tick) continue;
+      const gone = (c.lastSeenTick - tr.seenTick) / TICKS_PER_SECOND;
+      if (gone > 0.5 && gone < 15) {
+        const f = clamp(gone / 6, 0.1, 1);
+        tr.drift.x += ((c.at.x - tr.at.x) / gone - tr.drift.x) * f;
+        tr.drift.y += ((c.at.y - tr.at.y) / gone - tr.drift.y) * f;
+      }
+      tr.at = { ...c.at };
+      tr.loose = c.uncertainty;
+      tr.level = c.level;
+      if (c.guess !== 'unknown') tr.guess = c.guess;
+      tr.seenTick = c.lastSeenTick;
+      tr.sure = c.level === 'sound' ? 0.5 : c.level === 'suspected' ? 0.75 : 1;
+      if (c.team) {
+        const able = c.team.soldiers.filter(canFight);
+        tr.strength = c.team.vehicle && c.team.vehicle.state !== 'ok' && c.team.vehicle.state !== 'immobilised'
+          ? 0 : able.length / Math.max(1, c.team.soldiers.length);
+        tr.pinned = able.reduce((a, s) => a + s.pinned, 0) / Math.max(1, able.length);
+        tr.beaten = able.length === 0;
+        if (tr.guess === 'unknown') tr.guess = guessOf(kindOf(c.team));
+      }
+    }
+    this.tracks = this.tracks.filter((x) => x.sure > 0.08 && x.strength > 0 && !(x.beaten && x.strength < 0.2));
+  }
+
+  /** A team that was only a suspicion is now a fact: take it out of the unseen. */
+  private absorb(at: Vec2, radius: number): void {
+    let left = 1;
+    const order: { s: number; d: number }[] = [];
+    for (let s = 0; s < this.unseen.length; s++) {
+      const d = dist(this.t.centre(this.spot[s]!), at);
+      if (d < radius + 60 && this.unseen[s]! > 0) order.push({ s, d });
+    }
+    order.sort((a, b) => a.d - b.d);
+    for (const o of order) {
+      const take = Math.min(left, this.unseen[o.s]!);
+      this.unseen[o.s] = this.unseen[o.s]! - take;
+      left -= take;
+      if (left <= 0) return;
+    }
+    // Nobody expected him here. Then there are fewer left elsewhere, but never none.
+    let sum = 0;
+    for (const v of this.unseen) sum += v;
+    if (sum > 1) this.normalise(Math.max(1, sum - left * 0.7));
+  }
+
+  /** Own men are hit or pinned: remember the place, and suspect every hiding place that looks at it. */
+  private feel(units: Unit[]): void {
+    for (const u of units) {
+      const was = this.last.get(u.id);
+      this.last.set(u.id, { men: u.men, pinned: u.pinned, at: { ...u.at } });
+      if (!was) continue;
+      const lost = Math.max(0, was.men - u.men);
+      const shock = Math.max(0, u.pinned - was.pinned);
+      if (lost === 0 && shock < 0.12) continue;
+      if (lost > 0) this.markKilling(u.at, lost * 0.35);
+      const explained = this.tracks.some((tr) => tr.sure > 0.4 && dist(tr.at, u.at) < 400 && this.t.sees(tr.at, u.at) > 0.15);
+      if (explained) continue;
+      const seen = this.t.viewFrom(this.t.index(u.at));
+      const evidence = clamp(lost * 0.6 + shock, 0, 1.5);
+      let sum = 0;
+      const heat: number[] = [];
+      for (let s = 0; s < this.unseen.length; s++) {
+        const cell = this.spot[s]!;
+        const d = dist(this.t.centre(cell), u.at);
+        const v = d < 420 ? (seen[cell]! / 255) * this.t.cover[cell]! * Math.exp(-d / 200) : 0;
+        heat.push(v);
+        sum += v;
+      }
+      if (sum < 0.01) continue;
+      for (let s = 0; s < heat.length; s++) this.unseen[s] = Math.min(1.5, this.unseen[s]! * (1 + heat[s]! * evidence) + (heat[s]! / sum) * 0.35 * evidence);
+    }
+  }
+  markKilling(at: Vec2, weight: number): void {
+    const near = this.killing.find((k) => dist(k.at, at) < 30);
+    if (near) {
+      near.weight = Math.min(3, near.weight + weight);
+      near.tick = this.tick;
+      near.at = { x: (near.at.x * 2 + at.x) / 3, y: (near.at.y * 2 + at.y) / 3 };
+    } else this.killing.push({ at: { ...at }, radius: 32, weight, tick: this.tick });
+  }
+
+  /** Looking at a hedge for a while without seeing anyone makes it less suspicious, but never quite safe. */
+  private look(units: Unit[], dt: number): void {
+    for (const u of units) {
+      if (u.men === 0 || u.broken) continue;
+      const v = this.t.viewFrom(this.t.index(u.at));
+      for (let s = 0; s < this.unseen.length; s++) {
+        if (this.unseen[s]! < 0.004) continue;
+        const cell = this.spot[s]!;
+        const d = dist(this.t.centre(cell), u.at);
+        if (d > 350) continue;
+        const seen = d < 12 ? 1 : v[cell]! / 255;
+        if (seen < 0.1) continue;
+        const rate = d < 25 ? 0.2 : 0.035 * Math.exp(-d / 130) * (1 - 0.65 * this.t.hide[cell]!);
+        this.unseen[s] = this.unseen[s]! * Math.exp(-rate * seen * dt * (1 - u.pinned));
+      }
+      for (const tr of this.tracks) {
+        const d = dist(tr.at, u.at);
+        if (tr.seenTick < this.tick - 50 && d < 30 + tr.loose * 0.3 && this.t.sees(u.at, tr.at) > 0.4) tr.sure *= Math.exp(-dt / 12);
+      }
+    }
+  }
+
+  /** Unseen enemies move: attackers towards the goal, defenders hardly at all. */
+  private wander(): void {
+    const next = new Float32Array(this.unseen);
+    const { cost } = this.ground.toGoal;
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const s = r * this.cols + c;
+        const mass = this.unseen[s]!;
+        if (mass < 0.002) continue;
+        const here = cost[this.spot[s]!]!;
+        const ways: { s: number; w: number }[] = [];
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if ((dr === 0 && dc === 0) || c + dc < 0 || r + dr < 0 || c + dc >= this.cols || r + dr >= this.rows) continue;
+            const j = s + dr * this.cols + dc;
+            const cell = this.spot[j]!;
+            const gain = here - cost[cell]!;
+            if (!Number.isFinite(gain) && Number.isFinite(here)) continue;
+            const pull = this.defending ? Math.max(0.05, gain / 15) : 0.3;
+            ways.push({ s: j, w: pull * (0.3 + this.t.hide[cell]!) });
+          }
+        }
+        const sum = ways.reduce((a, w) => a + w.w, 0);
+        if (sum <= 0) continue;
+        const share = this.defending ? 0.16 : 0.012;
+        next[s] = next[s]! - mass * share;
+        for (const w of ways) next[w.s] = next[w.s]! + (mass * share * w.w) / sum;
+      }
+    }
+    this.unseen.set(next);
+  }
+
+  /** Works out both danger maps. Costly, so it is only done when something changed or time has passed. */
+  assess(force = false): void {
+    const key = this.tracks.map((x) => `${x.id}:${this.t.index(x.at)}:${Math.round(x.sure * 4)}:${Math.round(x.pinned * 3)}`).join();
+    if (!force && this.tick - this.dangerTick < (key === this.dangerKey ? 120 : 40)) return;
+    this.dangerTick = this.tick;
+    this.dangerKey = key;
+    this.known.fill(0);
+    this.guess.fill(0);
+    for (const tr of this.tracks) {
+      if (tr.beaten) continue;
+      this.shine(this.known, tr.at, tr.guess, tr.sure * (0.3 + 0.7 * tr.strength) * (1 - 0.7 * tr.pinned), tr.loose);
+    }
+    const hot = this.suspects(14);
+    for (const s of hot) this.shine(this.guess, s.at, 'machineGun', Math.min(1, s.p) * 0.8, 0);
+  }
+
+  /** The squares that most likely hide someone. */
+  suspects(count: number, least = 0.05): { at: Vec2; p: number; s: number }[] {
+    const all: { at: Vec2; p: number; s: number }[] = [];
+    for (let s = 0; s < this.unseen.length; s++) if (this.unseen[s]! > least) all.push({ at: this.t.centre(this.spot[s]!), p: this.unseen[s]!, s });
+    return all.sort((a, b) => b.p - a.p || a.s - b.s).slice(0, count);
+  }
+
+  private shine(out: Float32Array, at: Vec2, kind: Contact['guess'], weight: number, loose: number): void {
+    if (weight < 0.03) return;
+    // Someone we only heard is most likely in the best cover close by.
+    let cell = this.t.index(at);
+    if (loose > 6) {
+      let top = -1;
+      this.t.around(at, Math.min(loose, 40), (i, d) => {
+        const s = this.t.cover[i]! + this.t.hide[i]! * 0.4 - d * 0.004;
+        if (s > top) {
+          top = s;
+          cell = i;
+        }
+      });
+    }
+    const v = this.t.viewFrom(cell);
+    const p = this.t.centre(cell);
+    for (let i = 0; i < v.length; i++) {
+      if (v[i]! < 20) continue;
+      const c = i % this.t.cols;
+      const d = Math.hypot((c + 0.5) * 4 - p.x, ((i - c) / this.t.cols + 0.5) * 4 - p.y);
+      out[i] = out[i]! + weight * firepower(kind, d) * (v[i]! / 255);
+    }
+  }
+
+  /** Expected danger in a cell, with the cover there taken into account. */
+  danger(i: number): number {
+    return (this.known[i]! + this.guess[i]! * 0.6) * (1 - 0.75 * this.t.cover[i]!);
+  }
+  killingAt(p: Vec2): number {
+    let w = 0;
+    for (const k of this.killing) {
+      const d = dist(k.at, p);
+      if (d < k.radius) w = Math.max(w, k.weight * (1 - (0.5 * d) / k.radius));
+    }
+    return w;
+  }
+
+  /** Enemy teams reckoned to be within the radius, seen and unseen. */
+  enemyNear(at: Vec2, radius: number): number {
+    let sum = 0;
+    for (const tr of this.tracks) if (!tr.beaten && dist(tr.at, at) < radius + tr.loose * 0.5) sum += tr.sure * (0.4 + 0.6 * tr.strength);
+    for (let s = 0; s < this.unseen.length; s++) {
+      if (this.unseen[s]! > 0.01 && dist(this.t.centre(this.spot[s]!), at) < radius) sum += this.unseen[s]!;
+    }
+    return sum;
+  }
+  /** The middle of everything known about the enemy. */
+  weight(): Vec2 | null {
+    const sure = this.tracks.filter((x) => x.sure > 0.3 && !x.beaten);
+    return sure.length > 0 ? centre(sure.map((x) => x.at)) : null;
+  }
+}
+
+const guessOf = (k: ReturnType<typeof kindOf>): Contact['guess'] =>
+  k === 'machineGun' ? 'machineGun' : k === 'mortar' ? 'mortar' : k === 'gun' ? 'gun' : k === 'vehicle' ? 'tank' : 'infantry';

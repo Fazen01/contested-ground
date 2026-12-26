@@ -1,0 +1,179 @@
+import type { Vec2 } from '../shared/index.ts';
+import { clamp, dist, headingTo } from '../shared/index.ts';
+import type { Track } from './beliefs.ts';
+import type { Unit } from './forces.ts';
+import { firepower, isRear } from './forces.ts';
+import type { Mind, Threat } from './mind.ts';
+import { carefully, driving, pickSpots, seconds, smokePoints } from './mind.ts';
+import { spread } from './paths.ts';
+
+/** Something worth seeing and shooting at from the base of fire. */
+export interface Interest { at: Vec2; cell: number; w: number }
+
+/** Machine guns, tanks, mortars and guns behind the front: who shoots at what, and from where. */
+export class Support {
+  private moved = new Map<string, number>();
+  private asked = new Map<string, number>();
+  private smokeAt: { at: Vec2; sec: number; by: string }[] = [];
+  private shelled: { at: Vec2; sec: number }[] = [];
+
+  /**
+   * Finds a firing position for a machine gun or a tank: it sees what matters, has cover, and can be reached unseen.
+   * They only move when it is clearly better, because a gun on the move does not shoot.
+   */
+  place(m: Mind, u: Unit, interests: Interest[], limit: (cell: number) => boolean, radius = 150): void {
+    const { t, beliefs: b, desk } = m;
+    if (interests.length === 0) return;
+    if (seconds(m) - (this.moved.get(u.id) ?? -1e9) < 45) return;
+    const tank = u.kind === 'vehicle';
+    const views = interests.slice(0, 8).map((x) => ({ ...x, v: t.viewFrom(x.cell) }));
+    const worth = (i: number): number => {
+      const p = t.centre(i);
+      let s = 0;
+      for (const x of views) {
+        const d = dist(p, x.at);
+        if (d < 35) s -= x.w * 0.6;
+        s += x.w * (x.v[i]! / 255) * firepower(tank ? 'tank' : 'machineGun', d) * (d < 60 ? 0.5 : 1);
+      }
+      return Math.min(s, 2.5) + (tank ? 0 : t.cover[i]! * 0.9 + t.hide[i]! * 0.3) - b.killingAt(p) * 0.6 - Math.min(1, b.known[i]!) * 0.25;
+    };
+    const now = worth(t.index(u.at));
+    const price = tank ? driving(m) : carefully(m, 0.7);
+    const reach = spread(t, [t.index(u.at)], price, 260);
+    const taken = [...m.units.values()].filter((o) => o.id !== u.id).map((o) => desk.job(o.id)?.to ?? o.at);
+    const best = pickSpots(t, u.at, radius, 1, (i) => {
+      const c = reach.cost[i]!;
+      if (c > 260 || !limit(i) || (tank && !Number.isFinite(t.drive[i]!))) return -Infinity;
+      return worth(i) - c * 0.0035;
+    }, 13, taken)[0];
+    this.moved.set(u.id, seconds(m));
+    if (best === undefined || worth(best) - reach.cost[best]! * 0.0035 < now + 0.35) return;
+    const aim = views.reduce((a, x) => (x.w * x.v[best]! > a.w * a.v[best]! ? x : a));
+    desk.go(u, best, 'move', price, headingTo(t.centre(best), aim.at));
+  }
+
+  /** Divides the targets among everyone who stands still and can see them. */
+  shootAt(m: Mind, shooters: Unit[], targets: { at: Vec2; cell: number; w: number; sure: boolean }[], bold = false): number {
+    const load = targets.map(() => 0);
+    let firing = 0;
+    for (const u of shooters) {
+      if (u.moving || u.pinned > 0.7 || isRear(u.kind) || (m.desk.job(u.id)?.to && !m.desk.there(u, 14))) continue;
+      const v = m.t.viewFrom(m.t.index(u.at));
+      let best = -1;
+      let top = 0.04;
+      targets.forEach((x, k) => {
+        const d = dist(u.at, x.at);
+        if (!x.sure && (u.ammo < (bold ? 0.3 : 0.45) || d > 380)) return;
+        const s = (x.w * (v[x.cell]! / 255) * firepower(u.kind, d)) / (1 + load[k]!);
+        if (s > top) {
+          top = s;
+          best = k;
+        }
+      });
+      if (best >= 0) {
+        load[best] = load[best]! + firepower(u.kind, dist(u.at, targets[best]!.at));
+        m.desk.fire(u, targets[best]!.at);
+        firing++;
+      } else if (m.desk.firing(u)) m.desk.hold(u, headingTo(u.at, targets[0]?.at ?? m.ground.places[0]!.at));
+    }
+    return firing;
+  }
+
+  /** Mortars: known machine guns and guns first, then where the enemy has stayed too long, then suspicion. */
+  mortars(m: Mind, threats: Threat[]): void {
+    const tubes = [...m.units.values()].filter((u) => u.kind === 'mortar' && u.men > 0 && !u.broken && !u.moving);
+    if (tubes.length === 0) return;
+    const now = seconds(m);
+    const own = [...m.units.values()].filter((u) => u.men > 0);
+    const clear = (p: Vec2) => own.every((u) => dist(u.at, p) > 45);
+    const goals: { at: Vec2; w: number }[] = [];
+    for (const tr of m.beliefs.tracks) {
+      if (tr.beaten || tr.sure < 0.4 || tr.loose > 30 || !clear(tr.at)) continue;
+      const stayed = clamp((m.view.tick - tr.firstTick) / 1200, 0, 1);
+      goals.push({ at: tr.at, w: worthShelling(tr) * (0.5 + 0.5 * stayed) * tr.sure });
+    }
+    for (const th of threats) if (!th.track && clear(th.at)) goals.push({ at: th.at, w: th.weight * m.style.shelling });
+    goals.sort((a, b) => b.w - a.w);
+    for (const u of tubes) {
+      if (this.smokeAt.some((s) => s.by === u.id && now - s.sec < 25)) continue;
+      const g = goals.shift();
+      if (g && u.ammo > (g.w > 0.5 ? 0.1 : 0.35) && g.w > 0.12) {
+        m.desk.fire(u, g.at);
+        this.shelled.push({ at: g.at, sec: now });
+      } else if (m.desk.firing(u)) m.desk.hold(u, 0);
+    }
+  }
+
+  /** Smoke between the threats and the stretch that must be crossed. Returns true while smoke stands or is coming. */
+  smoke(m: Mind, leg: number[], threats: Threat[], near: Unit[]): boolean {
+    const now = seconds(m);
+    this.smokeAt = this.smokeAt.filter((s) => now - s.sec < 100);
+    for (const s of this.smokeAt) {
+      if (now - s.sec > 22 && now - s.sec < 24 && !m.view.smoke.some((c) => dist(c.at, s.at) < c.radius + 25)) m.desk.noSmoke.add(s.by);
+    }
+    const mid = leg[leg.length >> 1];
+    if (mid === undefined || threats.length === 0) return false;
+    const here = this.smokeAt.filter((s) => dist(s.at, m.t.centre(mid)) < 140);
+    if (here.length > 0 && now - here[here.length - 1]!.sec < 45) return true;
+    if (now - (this.asked.get('smoke') ?? -1e9) < 6) return here.length > 0;
+    this.asked.set('smoke', now);
+    const off = m.view.support.find((s) => s.asset.kind === 'smokeBarrage' && s.state === 'ready' && s.asset.missions > 0);
+    if (off) {
+      const at = smokePoints(m, leg, threats, 1)[0];
+      const spotter = near[0];
+      if (at && spotter) {
+        m.desk.say({ type: 'support', asset: off.asset.id, at, spotter: spotter.id, radius: 30 });
+        this.smokeAt.push({ at, sec: now, by: off.asset.id });
+        return true;
+      }
+    }
+    const tubes = [...m.units.values()].filter((u) => u.kind === 'mortar' && u.men > 0 && !u.broken && !u.moving && u.ammo > 0.05 && !m.desk.noSmoke.has(u.id));
+    let done = false;
+    if (tubes.length > 0) {
+      const points = smokePoints(m, leg, threats, tubes.length);
+      points.forEach((at, k) => {
+        const u = tubes[k]!;
+        m.desk.fire(u, at, 'smoke');
+        this.smokeAt.push({ at, sec: now, by: u.id });
+        done = true;
+      });
+    }
+    if (done) return true;
+    let left = 2;
+    for (const u of near) {
+      if (left === 0 || u.moving || u.pinned > 0.7 || m.desk.noSmoke.has(u.id) || u.kind === 'machineGun' || u.kind === 'vehicle') continue;
+      const at = smokePoints(m, leg, threats, 1, { at: u.at, reach: 33 })[0];
+      if (!at || dist(at, u.at) < 8 || this.smokeAt.some((s) => dist(s.at, at) < 10)) continue;
+      m.desk.fire(u, at, 'smoke');
+      this.smokeAt.push({ at, sec: now, by: u.id });
+      left--;
+      done = true;
+    }
+    return done || here.length > 0;
+  }
+
+  /** Shells from outside the map. Costly, so only on what is worth it. */
+  barrage(m: Mind, goals: { at: Vec2; w: number }[]): void {
+    const now = seconds(m);
+    if (now - (this.asked.get('barrage') ?? -1e9) < 60) return;
+    const ready = m.view.support.find((s) => s.state === 'ready' && s.asset.missions > 0 && s.asset.kind !== 'flares' && s.asset.kind !== 'smokeBarrage');
+    if (!ready) return;
+    const own = [...m.units.values()].filter((u) => u.men > 0);
+    const safe = ready.asset.kind === 'mortarBattery' ? 90 : 130;
+    const goal = goals.filter((g) => g.w > 0.4 && own.every((u) => dist(u.at, g.at) > safe)).sort((a, b) => b.w - a.w)[0];
+    const eyes = own.filter((u) => u.kind === 'companyHq' || u.kind === 'platoonHq' || u.kind === 'scout' || u.kind === 'rifle');
+    if (!goal || eyes.length === 0) return;
+    const spotter = eyes.sort((a, b) => spot(m, b, goal.at) - spot(m, a, goal.at) || a.id.localeCompare(b.id))[0]!;
+    if (spot(m, spotter, goal.at) < 0.2) return;
+    this.asked.set('barrage', now);
+    m.desk.say({ type: 'support', asset: ready.asset.id, at: { ...goal.at }, spotter: spotter.id, radius: 35 });
+    m.notes.push(`Called ${ready.asset.kind} on ${Math.round(goal.at.x)}, ${Math.round(goal.at.y)}`);
+  }
+}
+
+const spot = (m: Mind, u: Unit, at: Vec2): number => (dist(u.at, at) < 350 ? m.t.sees(u.at, at) : 0) + (u.kind === 'companyHq' || u.kind === 'platoonHq' ? 0.05 : 0);
+
+export function worthShelling(tr: Track): number {
+  return { machineGun: 1, gun: 1.1, mortar: 1, tank: 0.35, vehicle: 0.4, infantry: 0.65, unknown: 0.4 }[tr.guess];
+}
+
