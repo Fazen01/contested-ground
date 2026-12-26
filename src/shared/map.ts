@@ -117,6 +117,16 @@ export interface DeployZone {
   /** For choosing between start positions, e.g. "north road". */
   name: string;
   outline: Vec2[];
+  /**
+   * The first zone of a role is always for starting. Others are where reserves arrive, unless they say 'start':
+   * then teams may be placed there too, for example men who are cut off, or who have already crossed the river.
+   */
+  use?: 'start' | 'reserves';
+}
+
+/** Where a side may place its teams before the battle. */
+export function startZones(map: { zones: DeployZone[] }, role: DeployZone['role']): DeployZone[] {
+  return map.zones.filter((z) => z.role === role).filter((z, i) => i === 0 || z.use === 'start');
 }
 
 /** What earlier battles did to this ground. The campaign stores it and gives it to the next battle here. */
