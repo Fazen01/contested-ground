@@ -25,6 +25,10 @@ export function check(plan: MapPlan, made: Composed): Report {
   const r: Report = { faults: [], notes: [], numbers: {}, approaches: [] };
   const sight = createSight(map);
   shape(map, r);
+  for (const [i, l] of plan.lines.entries()) {
+    const id = l.id ?? `line${i + 1}`;
+    if (!map.lines.some((k) => k.id === id || k.id.startsWith(`${id}.`))) r.faults.push(`${id} is described but nothing of it is left on the map`);
+  }
   const walk = walkable(map);
   reach(plan, made, walk, r);
   drive(plan, map, roads, r);

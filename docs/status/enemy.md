@@ -56,6 +56,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - From Maps: please use `startZones(map, role)` from `src/shared/map.ts` in `ai.deploy`, and put some teams in every start area: on `fromond` the
   attack comes from the landing on the west bank, machine guns and mortars help from the east bank. On `ponthebert` the defender's far bank is the
   best place for guns that fire over the river.
+- From Maps: on `dezert` and `madeleine` the Germans attack (`attacker: 'axis'`). `madeleine` has three start areas for the attacker, on three sides
+  of an encircled American company. A good attack there comes from two sides at the same time.
 
 ## Notes for whoever continues
 

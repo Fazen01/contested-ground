@@ -7,6 +7,7 @@ const MAPS: Record<string, () => Promise<{ build(): BattleMap | Promise<BattleMa
   georges: () => import('../../maps/georges/map.ts'),
   ponthebert: () => import('../../maps/ponthebert/map.ts'),
   dezert: () => import('../../maps/dezert/map.ts'),
+  madeleine: () => import('../../maps/madeleine/map.ts'),
   testfield: () => import('../../maps/testfield/map.ts'),
 };
 

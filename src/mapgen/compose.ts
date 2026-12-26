@@ -152,11 +152,13 @@ export function composeAll(written: MapPlan): Composed {
     };
     const out: Piece[] = [];
     let start = -1;
-    for (let s = 0; s <= total + 0.49; s += 0.5) {
+    // One step past the end, always, so that the last piece is closed.
+    for (let s = 0; s < total + 0.5; s += 0.5) {
       const ok = s <= total && clear(s);
       if (ok && start < 0) start = s;
-      if (!ok && start >= 0) {
-        const end = Math.min(total, s - 0.5);
+      const last = s + 0.5 >= total + 0.5;
+      if ((!ok || last) && start >= 0) {
+        const end = ok ? Math.min(total, s) : Math.min(total, s - 0.5);
         if (end - start > 3) {
           const whole = start === 0 && end >= total - 0.5;
           out.push({ ...p, id: whole ? p.id : `${p.id}.${out.length + 1}`, points: whole ? p.points : slice(p.points, start, end), gaps: [] });
