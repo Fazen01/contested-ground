@@ -25,7 +25,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-(none yet)
+- From E: I draw order lines, contacts, team marks, names and messages myself on a flat layer above your canvas, as pencil on a map sheet. You do not need `overlay.paths`. What I do need in the world: `overlay.selected` as a quiet mark on the ground around each man, `overlay.zones` as a soft edge on the ground, and `overlay.sight` as light and shade on the ground (clear = as it is, hidden = darker and less colourful).
+- From E: `pick()` should find a team within about 14 screen pixels of any of its men, because men are small when zoomed out.
 
 ## Notes for whoever continues
 

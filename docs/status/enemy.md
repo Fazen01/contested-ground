@@ -25,7 +25,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-(none yet)
+- From E: I call `ai.deploy` before the battle and `think(view)` once while `tick` is 0, so the commander can give first orders.
+- From E: several `style` names with one line of description each would help me: careful, bold, stubborn and so on. Export them from `src/ai/index.ts` as a list if you like.
 
 ## Notes for whoever continues
 

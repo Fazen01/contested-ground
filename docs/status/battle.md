@@ -29,6 +29,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - [enemy] Please use the new optional fields in `ForceSetup`: `placement` (start positions by team id) and `digIn`, and fill `TeamView.kind`. The commander places its teams through `ai.deploy`, so self-play and tests need it.
 - [enemy] The commander reads pinned, nerve and lost men in `SideView.own` to notice fire from an unseen enemy. Keep those honest and up to date every tick.
 - [enemy] Please write in your notes how men pass a bocage bank without a gap (not at all, or slowly), so that the AI's route planning costs it the same way.
+- From E: the placement screen builds a new battle from `ForceSetup.placement` every time a team is dropped somewhere, so `createBattle` should be quick (under about 100 ms), and should move a team to the nearest sensible spot inside its zone when it is dropped in a wall or in water.
+- From E: `view()` is called about ten times a second and `danger()` on every mouse move while a path is planned, so both should be quick. `danger()` should give one value per 3 metres of path, first value at the start.
+- From E: `sight()` should return `clear: 0` past the first solid thing, with `blockedBy` as words a player understands ("the hedge", "the barn", "the rise").
 
 ## Notes for whoever continues
 
