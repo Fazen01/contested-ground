@@ -48,3 +48,29 @@ The full texts could not be opened from the machine this was written on. The fac
 - The exact positions of Kraut Corner, the four fields and Dodge Woods. They are placed where the accounts make sense on the real ground.
 - That the track to the top was sunken, the shallow fold east of Cloville, single trees, yards and gates.
 - That all this happens in one battle. In reality it was a day for two battalions.
+
+## Briefing
+
+*Hill 192, 11 July 1944, 06:00. 38th Infantry, 2nd Division.* For a month the hill has looked down on us. From its shoulder the
+Germans see every field we hold, and their mortars know the way. Paratroopers sit in dugouts under the hedges. This morning we take it.
+Three ways lead up: through the ruins of Cloville, straight over the fields, or along the hollow lane past the farm of la Taille.
+Find out who is watching you, and blind him before you cross.
+
+## Walking through it
+
+**As the attacker.** Two places watch the slope, and each sees a different half. The loft of la Taille sees the fields in the middle and
+in the east. Dodge Woods sees Cloville, the draw and the west slope.
+
+| Way | Good | Bad |
+|---|---|---|
+| The draw to Cloville | Low ground, hardly seen from the farm. A road for tanks. Stone walls as cover | Kraut Corner fires into the side of it. Rubble costs time |
+| The middle | Shortest. Tanks can follow if somebody opens the hedges | The loft sees every field. The four fields support each other |
+| The hollow lane | Nobody sees into it | One machine gun at its head closes it. Hardly a way out |
+| The wet fold (after Cloville) | Not seen from the shoulder | No vehicles. Dodge Woods looks straight down it |
+
+The hard decision: smoke is short. Blind the loft and go up the middle, or leave the loft alone and pay with time in Cloville?
+
+**As the defender.** The front is too long for the men. Holding the outpost hedge gives early warning but loses teams that would be needed
+later. Good places for the machine gun: Kraut Corner (fires along the draw), the crossing of the four fields, the head of the hollow lane,
+the edge of Dodge Woods. Behind the top nobody can see you from below: that is the place for the reserve, and from there it can hit
+back at la Taille or at Dodge Woods. The hard decision: when to give up the outposts, and which eye is worth the reserve.

@@ -32,6 +32,10 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - From E: the placement screen builds a new battle from `ForceSetup.placement` every time a team is dropped somewhere, so `createBattle` should be quick (under about 100 ms), and should move a team to the nearest sensible spot inside its zone when it is dropped in a wall or in water.
 - From E: `view()` is called about ten times a second and `danger()` on every mouse move while a path is planned, so both should be quick. `danger()` should give one value per 3 metres of path, first value at the start.
 - From E: `sight()` should return `clear: 0` past the first solid thing, with `blockedBy` as words a player understands ("the hedge", "the barn", "the rise").
+- From Maps: real maps bring their old damage in the new optional `map.before` (shell holes, broken hedges, wrecks). Please start from
+  `setup.scars ?? setup.map.before`, and give it on in `SideView.scars`, so that men can use the shell holes and the renderer draws them.
+- From Maps: the first zone of each role is the main one. More zones of the same role are small places at the map edge, for reserves
+  (`ForceSetup.reserves[].zone` = the zone's name).
 
 ## Notes for whoever continues
 

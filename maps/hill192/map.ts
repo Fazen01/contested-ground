@@ -59,7 +59,7 @@ export const plan: MapPlan = {
     { id: 'drawHedge', points: [[112, 500], [98, 452], [92, 400]], height: 3.4 },
     // Up the hill. They follow the contours, as the fields do.
     { id: 'firstHedge', points: [[70, 312], [160, 318], [232, 332]], height: 3.5 },
-    { id: 'firstHedgeEast', points: [[232, 332], [302, 352], [366, 412]], height: 2.6 },
+    { id: 'firstHedgeEast', points: [[232, 332], [302, 352], [366, 412]], height: 3.4 },
     { id: 'secondHedge', points: [[94, 215], [170, 238], [246, 262]], height: 3.5 },
     { id: 'secondHedgeEast', points: [[246, 262], [330, 312], [440, 372], [530, 398], [596, 412]], height: 2.6 },
     { id: 'fourFieldsHedge', points: [[452, 438], [440, 372], [424, 292]], height: 4 },
@@ -75,12 +75,15 @@ export const plan: MapPlan = {
     { id: 'woodSouth', points: [[590, 166], [655, 110], [720, 62]], trees: 8 },
     { id: 'eastHedge', points: [[612, 440], [660, 430], [720, 446]] },
     { id: 'eastHedge2', points: [[572, 340], [640, 330], [720, 338]] },
-    // Yards and gardens in Cloville.
-    { id: 'clovilleWall1', kind: 'stoneWall', straight: true, points: [[110, 388], [111, 424], [131, 425]], height: 1.5 },
-    { id: 'clovilleWall2', kind: 'stoneWall', straight: true, points: [[153, 393], [153, 412]], height: 1.3 },
-    { id: 'clovilleWall3', kind: 'stoneWall', straight: true, points: [[180, 430], [197, 429]], height: 1.6 },
+    // Yards and gardens in Cloville. Walls and house fronts at the street instead of hedge banks.
+    { id: 'clovilleWall1', kind: 'stoneWall', straight: true, points: [[106, 386], [105, 426], [134, 427]], height: 1.5 },
+    { id: 'clovilleWall2', kind: 'stoneWall', straight: true, points: [[153, 389], [153, 416]], height: 1.3 },
+    { id: 'clovilleWall3', kind: 'stoneWall', straight: true, points: [[108, 385], [134, 387.5]], height: 1.2 },
+    { id: 'clovilleWall4', kind: 'stoneWall', straight: true, points: [[153, 389.5], [187, 392.8]], height: 1.2 },
+    { id: 'clovilleWall5', kind: 'stoneWall', straight: true, points: [[181, 426], [198, 424], [199, 414]], height: 1.6 },
     { id: 'clovilleGarden', kind: 'hedge', points: [[104, 374], [106, 352], [131, 349]], height: 1.6, trees: 0 },
-    { id: 'clovilleWall4', kind: 'stoneWall', straight: true, points: [[190, 384], [194, 356], [176, 345]], height: 1.4 },
+    { id: 'clovilleWall6', kind: 'stoneWall', straight: true, points: [[106, 376], [133, 377.5]], height: 1.1 },
+    { id: 'clovilleWall7', kind: 'stoneWall', straight: true, points: [[187, 381], [196, 380], [194, 356], [176, 345]], height: 1.4 },
     // Water from the spring under the small wood.
     { id: 'brook', kind: 'stream', points: [[318, 274], [272, 291], [216, 325], [168, 339], [118, 341], [66, 341], [30, 346], [0, 352]], curved: true, width: 1.4, height: 0.5 },
   ],
@@ -96,11 +99,12 @@ export const plan: MapPlan = {
     { outline: [[356, 226], [392, 206], [428, 226], [420, 262], [378, 262]], spacing: 5.2, kinds: ['oak', 'oak', 'birch', 'elm'], bushes: 2 },
     { outline: [[592, 166], [650, 194], [720, 226], [720, 64], [656, 112]], spacing: 6, kinds: ['oak', 'oak', 'elm', 'birch'], bushes: 1.6 },
   ],
+  villages: [[[101, 380], [100, 432], [204, 432], [208, 396], [202, 340], [100, 340]]],
   patches: [
     // Cloville: yards, a pond, gardens.
-    { outline: [[111, 389], [152, 393], [153, 411], [132, 410], [112, 408]], surface: 'courtyard', soft: 1.5 },
-    { outline: [[154, 394], [196, 398], [194, 412], [155, 413]], surface: 'courtyard', soft: 1.5 },
-    { outline: [[146, 372], [164, 372], [162, 346], [148, 346]], surface: 'courtyard', soft: 2 },
+    { outline: [[117, 388], [151, 391], [151, 413], [132, 413], [117, 412]], surface: 'courtyard', soft: 1.5 },
+    { outline: [[156, 392], [188, 395], [188, 414], [157, 415]], surface: 'courtyard', soft: 1.5 },
+    { outline: [[146, 379], [172, 381], [164, 366], [162, 346], [148, 346]], surface: 'courtyard', soft: 2 },
     { outline: [[107, 353], [130, 351], [130, 372], [106, 372]], surface: 'garden' },
     { outline: [[172, 346], [192, 357], [189, 370], [172, 368]], surface: 'garden' },
     { outline: [[96, 336], [104, 332], [112, 336], [111, 343], [101, 345]], surface: 'shallowWater', soft: 1 },
@@ -113,14 +117,16 @@ export const plan: MapPlan = {
     { outline: [[676, 650], [706, 648], [706, 668], [680, 668]], surface: 'courtyard', soft: 3 },
   ],
   buildings: [
-    { id: 'cloville1', kind: 'farmhouse', at: [122, 415], size: [17, 7], front: 178, damage: 0.4 },
-    { id: 'cloville2', kind: 'house', at: [143, 414], size: [10, 6.5], front: 176, damage: 0.85 },
-    { id: 'cloville3', kind: 'barn', at: [167, 419], size: [19, 8], front: 174, damage: 0.5 },
-    { id: 'cloville4', kind: 'shed', at: [191, 416], size: [8, 5], front: 264, damage: 0.3 },
-    { id: 'cloville5', kind: 'house', at: [180, 377], size: [10, 6.5], front: 352, damage: 0.65 },
-    { id: 'cloville6', kind: 'barn', at: [140, 360], size: [16, 7.5], front: 90, damage: 0.7 },
-    { id: 'cloville7', kind: 'farmhouse', at: [168, 357], size: [16, 7], front: 270, damage: 0.35 },
+    { id: 'cloville1', kind: 'farmhouse', at: [124, 419], size: [17, 7], front: 178, damage: 0.4 },
+    { id: 'cloville2', kind: 'house', at: [143, 391.5], size: [10, 6.5], front: 176, damage: 0.85 },
+    { id: 'cloville3', kind: 'barn', at: [170, 421], size: [19, 8], front: 174, damage: 0.5 },
+    { id: 'cloville4', kind: 'house', at: [193, 404], size: [14, 7], front: 266, damage: 0.35 },
+    { id: 'cloville5', kind: 'house', at: [180, 378], size: [10, 6.5], front: 354, damage: 0.65 },
+    { id: 'cloville6', kind: 'barn', at: [140, 361], size: [16, 7.5], front: 90, damage: 0.7 },
+    { id: 'cloville7', kind: 'farmhouse', at: [168, 356], size: [16, 7], front: 270, damage: 0.35 },
     { id: 'cloville8', kind: 'ruin', at: [221, 402], size: [9, 6], front: 172, damage: 0.9 },
+    { id: 'cloville9', kind: 'barn', at: [111, 402], size: [13, 6.5], front: 90, damage: 0.55 },
+    { id: 'cloville10', kind: 'shed', at: [158, 401], size: [6, 4], front: 92, damage: 0.3 },
     { id: 'middleBarn', kind: 'barn', at: [369, 440], size: [13, 7], front: 280, damage: 0.55 },
     // The tall house on the shoulder: from its loft you see the whole north slope.
     { id: 'tailleHouse', kind: 'farmhouse', at: [552, 447], size: [16, 7.5], front: 184, storeys: 3, damage: 0.3 },
@@ -138,6 +144,8 @@ export const plan: MapPlan = {
     { id: 'soulaireBarn', kind: 'barn', at: [122, 46], size: [15, 7], front: 200, damage: 0.3 },
   ],
   gaps: [
+    // Gates of the yards in Cloville.
+    { at: [122, 386.5] }, { at: [172, 391.5] }, { at: [118, 377], kind: 'hole' }, { at: [153, 403], kind: 'hole' }, { at: [105, 416], kind: 'hole' }, { at: [195, 366], kind: 'hole' },
     // Ways out of the start hedge and into the outpost line.
     { at: [150, 578] }, { at: [285, 588] }, { at: [470, 603] }, { at: [575, 607], kind: 'hole' }, { at: [392, 592], kind: 'hole' },
     { at: [76, 503] }, { at: [300, 500] }, { at: [470, 529] }, { at: [560, 541], kind: 'hole' }, { at: [222, 487], kind: 'hole' },
@@ -157,18 +165,18 @@ export const plan: MapPlan = {
     { at: [470, 221], long: 16 }, { at: [430, 105], long: 16 }, { at: [560, 164], long: 14 },
   ],
   paths: [
-    [[176, 716], [186, 706], [200, 712]], [[152, 392], [150, 402], [167, 412]], [[150, 372], [160, 366]],
+    [[176, 716], [186, 706], [200, 712]], [[136, 384], [134, 398], [126, 412]], [[170, 390], [172, 402], [170, 414]], [[158, 383], [156, 370], [161, 358]],
   ],
   rows: [
     { line: [[148, 742], [142, 728]], kind: 'poplar', every: 4 },
     { line: [[219, 736], [222, 700]], kind: 'elm', every: 9 },
   ],
   trees: [
-    { at: [557, 428], kind: 'elm', crown: 4.6, height: 15 }, { at: [186, 716], kind: 'oak', crown: 5.4, height: 14 }, { at: [133, 398], kind: 'elm', crown: 4, height: 13 },
+    { at: [557, 428], kind: 'elm', crown: 4.6, height: 15 }, { at: [186, 716], kind: 'oak', crown: 5.4, height: 14 }, { at: [146, 408], kind: 'elm', crown: 4, height: 13 },
     { at: [544, 238], kind: 'oak', crown: 5, height: 13 }, { at: [104, 330], kind: 'willow' }, { at: [250, 312], kind: 'willow' }, { at: [292, 288], kind: 'willow' }, { at: [270, 285], kind: 'willow' },
   ],
   props: [
-    ['calvary', 101, 392, 200], ['cart', 146, 400, 60], ['well', 128, 402], ['dungHeap', 160, 404], ['trough', 176, 408, 90], ['rubblePile', 150, 389], ['rubblePile', 172, 391.5], ['rubblePile', 216, 396],
+    ['calvary', 101, 392, 200], ['cart', 140, 402, 60], ['well', 127, 401], ['dungHeap', 178, 402], ['trough', 184, 412, 90], ['rubblePile', 151, 392], ['rubblePile', 141, 397], ['rubblePile', 216, 396], ['rubblePile', 187, 374],
     ['washingLine', 118, 364, 100], ['ciderPress', 154, 362, 0], ['deadCow', 262, 540, 40], ['deadCow', 271, 533, 160], ['deadCow', 420, 560, 200], ['deadCow', 296, 330, 80],
     ['well', 566, 430], ['cart', 550, 428, 130], ['woodpile', 574, 422, 0], ['dungHeap', 572, 437],
     ['haystack', 24, 738], ['haystack', 520, 262], ['hayWagon', 232, 636, 80], ['haystack', 226, 646], ['cart', 182, 724, 30], ['trough', 196, 706, 0], ['woodpile', 170, 742, 90], ['well', 192, 726],
@@ -212,10 +220,10 @@ export const plan: MapPlan = {
       drawback: 'From Cloville men can climb unseen from the shoulder, but no vehicle can follow and Dodge Woods looks straight down it' },
   ],
   longViews: [
-    { name: 'The loft of la Taille over the north slope', from: [552, 447], radius: 20 },
-    { name: 'Dodge Woods over the west slope', from: [380, 262], radius: 30 },
+    { name: 'The loft of la Taille over the north slope', from: [552, 447], radius: 60, eye: 6.5 },
+    { name: 'Dodge Woods over the west slope', from: [380, 264], radius: 30, eye: 1.6 },
     { name: 'The upper west slope over Cloville', from: [290, 215], radius: 95 },
-    { name: 'The brook meadow, seen from the whole west slope', from: [14, 360], radius: 26 },
+    { name: 'The brook meadow, seen from the whole west slope', from: [20, 356], radius: 34 },
     { name: 'The road from le Soulaire into Cloville and the draw behind it', from: [92, 246], radius: 30 },
   ],
 };

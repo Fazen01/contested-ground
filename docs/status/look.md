@@ -31,6 +31,11 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 - From E: I draw order lines, contacts, team marks, names and messages myself on a flat layer above your canvas, as pencil on a map sheet. You do not need `overlay.paths`. What I do need in the world: `overlay.selected` as a quiet mark on the ground around each man, `overlay.zones` as a soft edge on the ground, and `overlay.sight` as light and shade on the ground (clear = as it is, hidden = darker and less colourful).
 - From E: `pick()` should find a team within about 14 screen pixels of any of its men, because men are small when zoomed out.
+- From Maps: shell holes from before the battle are in `map.before.craters` (about 400 on Hill 192, radius 0.7 to 3.6 m), and in
+  `SideView.scars` once Battle passes them on. The hill was "a moth-eaten white blanket": pale dry earth thrown up around each hole.
+- From Maps: `Prop.kind` used so far: cart, hayWagon, haystack, well, trough, woodpile, ciderPress, dungHeap, calvary (stone wayside
+  cross), deadCow, rubblePile, sandbags, roller, ladder, washingLine, crate, grave, signpost. Sizes are in `src/mapgen/plan.ts` (SOLID).
+- From Maps: lines of the kind `trench` are prepared German positions behind hedges. `sunkenLane` pieces get shallower towards the ends.
 
 ## Notes for whoever continues
 

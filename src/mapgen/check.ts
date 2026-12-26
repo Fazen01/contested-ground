@@ -261,7 +261,7 @@ function cover(map: BattleMap, walk: Uint8Array, r: Report): void {
 /** Every way to attack: how long, and how much of it the places in enemy hands can see (up to 350 m, further away nobody notices a man). */
 function ways(plan: MapPlan, map: BattleMap, sight: Sight, walk: Uint8Array, r: Report): void {
   if (plan.approaches.length < 3) r.faults.push(`Only ${plan.approaches.length} ways to attack are described, at least three are needed`);
-  const eyes = plan.longViews.map((v) => ({ name: v.name, at: vec(v.from), eye: map.buildings.some((b) => toEdge(b.outline, vec(v.from)) < 1) ? 6 : 1.6 }));
+  const eyes = plan.longViews.flatMap((v) => (v.eye ? [{ name: v.name, at: vec(v.from), eye: v.eye }] : []));
   for (const p of map.places) eyes.push({ name: p.name, at: p.at, eye: 1.6 });
   for (const a of plan.approaches) {
     if (!a.drawback) r.faults.push(`"${a.name}" has no drawback`);

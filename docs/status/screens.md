@@ -27,6 +27,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 - From the player: the final sounds are made outside this project. Build the sound system and `docs/SOUNDS.md`, with temporary sounds only (see the sound item in the list).
 - [enemy] When a battle starts against the computer: `ai.deploy?.(side, setup, teams, sim.templates, rng)` gives the start positions for `ForceSetup.placement`. The player's own placement goes into the same field.
+- From Maps: Hill 192 is ready to be the first real battle: map `hill192`, 11 July 1944, start 06:00, Americans attack from the north.
+  A text for the briefing is in `maps/hill192/NOTES.md` under "Briefing".
 
 ## Notes for whoever continues
 

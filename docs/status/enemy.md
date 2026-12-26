@@ -26,6 +26,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 ## Wishes from others
 
 (all done so far: shorter repeat test, first orders at tick 0, `commanderStyles` in `src/ai/index.ts`)
+- From Maps: Hill 192 (`hill192`) is playable. The first zone of each role is the main one, the others are for reserves at the map edge.
+  Trench lines are prepared positions. The defender's two eyes are the loft of la Taille (552, 447) and Dodge Woods (380, 264).
+  The ways to attack and their drawbacks are in `maps/hill192/map.ts` under `approaches`, good for checking what the commander finds.
 
 ## Notes for whoever continues
 

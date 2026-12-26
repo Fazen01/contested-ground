@@ -23,6 +23,8 @@ export interface MapPlan {
   /** Used for fields that are not described, in this mix. */
   mix: Partial<Record<FieldUse, number>>;
   woods?: WoodPlan[];
+  /** Built-up places: no hedge banks along the roads here, houses and walls stand at the street. */
+  villages?: P[][];
   /** Surfaces painted by hand: yards, gardens, mud, rubble. */
   patches?: { outline: P[]; surface: Surface; soft?: number }[];
   buildings: BuildingPlan[];
@@ -44,8 +46,11 @@ export interface MapPlan {
   views: { name: string; at: P; width: number }[];
   /** Ways to attack, for the checker and for people. Each needs a real drawback. */
   approaches: { name: string; path: P[]; drawback: string; vehicles?: boolean }[];
-  /** Long views that are there on purpose: from here you may see far. */
-  longViews: { name: string; from: P; radius: number }[];
+  /**
+   * Long views that are there on purpose: from here you may see far. With `eye` (metres above the ground) it is also a place
+   * where the defender watches from, and the checker counts how much of each way to attack it sees.
+   */
+  longViews: { name: string; from: P; radius: number; eye?: number }[];
 }
 
 export interface GroundPlan {

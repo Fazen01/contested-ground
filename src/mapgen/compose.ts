@@ -34,7 +34,7 @@ const FIRST_FIELD = 10;
 
 const GREEN: LineKind[] = ['bocage', 'hedge'];
 const SHAPE: Record<LineKind, { width: number; height: number; trees: number }> = {
-  bocage: { width: 3.2, height: 3.3, trees: 5 }, hedge: { width: 1.6, height: 1.9, trees: 1.5 }, stoneWall: { width: 0.6, height: 1.3, trees: 0 },
+  bocage: { width: 3.2, height: 3.3, trees: 7 }, hedge: { width: 1.6, height: 1.9, trees: 1.5 }, stoneWall: { width: 0.6, height: 1.3, trees: 0 },
   fence: { width: 0.3, height: 1.2, trees: 0 }, wire: { width: 1.6, height: 0.9, trees: 0 }, ditch: { width: 1.4, height: 0.7, trees: 0 },
   sunkenLane: { width: 4.5, height: 1.3, trees: 0 }, stream: { width: 1.6, height: 0.6, trees: 0 }, trench: { width: 0.9, height: 1.2, trees: 0 },
   railway: { width: 4, height: 0.4, trees: 0 },
@@ -79,6 +79,7 @@ export function composeAll(plan: MapPlan): Composed {
     });
   };
 
+  const villages = (plan.villages ?? []).map(vecs);
   const pieces: Piece[] = [];
   const styleRng = root.fork('style');
   const shaped = (kind: LineKind, style: { width?: number; height?: number; trees?: number }): Pick<Piece, 'width' | 'height' | 'trees'> => {
@@ -87,7 +88,8 @@ export function composeAll(plan: MapPlan): Composed {
     return {
       width: +(style.width ?? s.width * (vary ? styleRng.range(0.85, 1.2) : 1)).toFixed(2),
       height: +(style.height ?? s.height * (vary ? 0.68 + 0.55 * styleRng.next() ** 1.3 : 1)).toFixed(2),
-      trees: style.trees ?? s.trees * (vary ? styleRng.range(0.3, 1.8) : 1),
+      // Some hedges are bare, some are nearly a row of trees.
+      trees: style.trees ?? s.trees * (vary ? 0.15 + 2.4 * styleRng.next() ** 1.7 : 1),
     };
   };
 
@@ -98,6 +100,7 @@ export function composeAll(plan: MapPlan): Composed {
       const { at } = pointAt(p.points, s);
       if (!within(at)) return false;
       if (skipRoads) return true;
+      if (p.road && villages.some((v) => inside(v, at))) return false;
       return roads.every((r) => {
         const own = r.id === p.road;
         const room = r.width / 2 + p.width / 2 + (own ? 0.1 : 0.7);
@@ -495,7 +498,7 @@ export function composeAll(plan: MapPlan): Composed {
         // Grass the cows left standing.
         const x = i % W;
         const y = Math.floor(i / W);
-        if (layers(x / 9, y / 9, seed + f.id, 3) > (f.use === 'pasture' ? 0.42 : 0.6)) surface[i] = code.tallGrass;
+        if (layers(x / 4.5, y / 4.5, seed + f.id, 3) > (f.use === 'pasture' ? 0.5 : 0.72)) surface[i] = code.tallGrass;
       }
     }
   }
@@ -524,13 +527,42 @@ export function composeAll(plan: MapPlan): Composed {
   }
   const worn = (s: number): boolean => s !== code.pavedRoad && s !== code.courtyard;
   for (const path of plan.paths ?? []) brush(natural(curve(vecs(path), 4), 0.8, path[0]![0]), 0.55, 'track', 0.25, worn);
+  // Cows and carts all pass the gates: bare ground that frays out, and thin paths from gate to gate.
+  const gatesOf = new Map<number, Vec2[]>();
   for (const p of pieces) {
     for (const g of p.gaps) {
       const { at, dir } = pointAt(p.points, (g.from + g.to) / 2);
-      const out = { x: -dir.y, y: dir.x };
-      const reach = g.kind === 'gate' ? 5.5 : 2.5;
-      const line = [{ x: at.x - out.x * reach, y: at.y - out.y * reach }, { x: at.x + out.x * reach, y: at.y + out.y * reach }];
-      brush(line, (g.to - g.from) / 2.4, g.kind === 'gate' && noise2(at.x, at.y, seed) > 0.1 ? 'mud' : 'track', 0.7, worn);
+      const reach = g.kind === 'gate' ? 4.6 : 1.8;
+      const wet = g.kind === 'gate' && noise2(at.x, at.y, seed) > 0.35;
+      for (let y = Math.max(0, Math.floor(at.y - reach - 2)); y <= Math.min(H - 1, at.y + reach + 2); y++) {
+        for (let x = Math.max(0, Math.floor(at.x - reach - 2)); x <= Math.min(W - 1, at.x + reach + 2); x++) {
+          const dx = x + 0.5 - at.x;
+          const dy = y + 0.5 - at.y;
+          const across = Math.abs(dx * dir.x + dy * dir.y) / ((g.to - g.from) / 2 + 0.3);
+          const through = Math.abs(dy * dir.x - dx * dir.y) / reach;
+          const d = Math.hypot(across * (0.75 + through * 0.25), through) + 0.38 * layers(x / 2.6, y / 2.6, seed + 61, 2);
+          const i = y * W + x;
+          if (d < 0.95 && worn(surface[i]!)) surface[i] = d < 0.5 && wet ? code.mud : code.track;
+        }
+      }
+      if (g.kind !== 'gate') continue;
+      for (const sign of [1, -1]) {
+        const q = { x: at.x - dir.y * sign * (p.width / 2 + 2.5), y: at.y + dir.x * sign * (p.width / 2 + 2.5) };
+        const id = within(q) ? area[cell(q)]! : 0;
+        if (id >= FIRST_FIELD) (gatesOf.get(id) ?? gatesOf.set(id, []).get(id)!).push(q);
+      }
+    }
+  }
+  const pathRng = root.fork('paths');
+  const grazed = (s: number): boolean => s === code.grass || s === code.tallGrass || s === code.orchardFloor || s === code.stubble;
+  for (const f of fields) {
+    const gates = gatesOf.get(f.id) ?? [];
+    for (let k = 0; k + 1 < Math.min(3, gates.length); k++) {
+      if (!pathRng.chance(0.75)) continue;
+      const [a, b] = [gates[k]!, gates[k + 1]!];
+      const pull = pathRng.range(0.1, 0.45);
+      const mid = { x: (a.x + b.x) / 2 + (f.centre.x - (a.x + b.x) / 2) * pull, y: (a.y + b.y) / 2 + (f.centre.y - (a.y + b.y) / 2) * pull };
+      brush(natural(curve([a, mid, b], 4), 1.4, f.id), 0.35, 'track', 0.3, grazed);
     }
   }
   for (const r of roads) {
@@ -541,8 +573,9 @@ export function composeAll(plan: MapPlan): Composed {
 
   // ------------------------------------------------------------ buildings
   const buildings = plan.buildings.map((b, i) => raiseBuilding(b, b.id ?? `b${i + 1}`, root.fork(`building${i}`)));
+  for (const p of patches) if (p.surface === 'courtyard') level(ground, p.shape, 14);
   for (const b of buildings) {
-    level(ground, b.outline, 11);
+    level(ground, b.outline, 13);
     if (b.damage > 0.3) {
       const reach = b.damage * 4;
       fillShape(b.outline, (i, x, y) => {
