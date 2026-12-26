@@ -5,7 +5,7 @@ import { TICKS_PER_SECOND, clamp } from '../shared/index.ts';
 import { care } from './care.ts';
 import { checkEnd, tally } from './ending.ts';
 import { drift, land, smokeSources } from './fire.ts';
-import { dangerAt, moveMan, think } from './men.ts';
+import { dangerAt, homeOf, moveMan, think } from './men.ts';
 import { calmDown, feel } from './nerve.ts';
 import { forget, hearEngines, lookAround, updateDanger, visibleNow } from './see.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
@@ -179,6 +179,22 @@ export class RealBattle implements Battle {
   }
 }
 
+/** Over the edge of the map with everybody who can walk and everybody who is carried. */
+function leaveField(t: Team): void {
+  for (const m of t.men) {
+    if (m.gone || (!fit(m) && !m.carriedBy)) continue;
+    m.gone = true;
+    m.safe = true;
+    m.way = [];
+    if (m.slot) m.slot.owner = '';
+    m.slot = null;
+    m.inSlot = false;
+  }
+  t.gone = true;
+  t.order = null;
+  t.status = { text: 'Has left the field in good order', tone: 'calm' };
+}
+
 /** Once a second: who is within reach of a commander. */
 function command(b: State): void {
   for (const side of SIDES) {
@@ -191,7 +207,14 @@ function command(b: State): void {
     if (b.withdrawing[side] && b.tick % 50 === 5) {
       const since = b.tick - b.withdrawing[side];
       for (const t of b.teams) {
-        if (t.side !== side || t.gone || t.broken || t.order?.kind === 'fallBack') continue;
+        if (t.side !== side || t.gone) continue;
+        const home = homeOf(b, side);
+        const edge = Math.min(Math.abs(home.x - t.centre.x) + (home.x > 1 && home.x < b.world.W - 1 ? 999 : 0), Math.abs(home.y - t.centre.y) + (home.y > 1 && home.y < b.world.H - 1 ? 999 : 0));
+        if (edge < 14 && b.tick - t.lastFire > 60) {
+          leaveField(t);
+          continue;
+        }
+        if (t.broken || t.order?.kind === 'fallBack') continue;
         // In turns: whoever is fighting stays and shoots until the others are out, then goes himself.
         const engaged = b.tick - Math.max(t.lastFire, t.lastFired) < 150 && !t.vehicle;
         if (engaged && since < 450) {

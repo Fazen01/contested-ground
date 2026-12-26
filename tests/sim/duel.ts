@@ -7,7 +7,7 @@ import type { State, Team } from '../../src/sim/state.ts';
 import { box } from './ground.ts';
 
 // These tests play many small battles. On a busy machine that takes longer than the usual five seconds.
-vi.setConfig({ testTimeout: 40000 });
+if (process.env['VITEST']) vi.setConfig({ testTimeout: 40000 });
 
 export type Who = [template: string, at: Vec2, facing?: number];
 

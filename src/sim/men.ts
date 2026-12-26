@@ -606,34 +606,58 @@ function run(b: State, m: Man): void {
     const x = clamp(m.x + Math.sin(a) * d, 1, w.W - 1);
     const y = clamp(m.y + Math.cos(a) * d, 1, w.H - 1);
     const v = -(Math.sin(a) * f.x + Math.cos(a) * f.y) * 1.2 - dangerAt(b, m.side, x, y) * 2 -
-      (Math.hypot(home.x - x, home.y - y) - Math.hypot(home.x - m.x, home.y - m.y)) / 60 + (w.lee[w.index(x, y)] ? 0.3 : 0);
+      (Math.hypot(home.x - x, home.y - y) - Math.hypot(home.x - m.x, home.y - m.y)) / 60 + (w.lee[w.index(x, y)] ? 0.8 : 0);
     if (v > top) {
       top = v;
       best = { x, y };
     }
   }
   if (b.tick - m.lastNearMiss > 200 && dangerAt(b, m.side, m.x, m.y) < 0.1 && b.tick - m.moodSince > 250) {
-    // Far enough. He sits down, and perhaps comes back to his senses.
-    if (!m.inSlot) takeCover(b, m, 12, null, 0);
-    m.pose = m.inSlot ? m.pose : 'crouch';
-    return;
+    // Far enough. He crawls behind something, and perhaps comes back to his senses there.
+    if (m.inSlot || (w.lee[w.index(m.x, m.y)] && b.tick - m.lastCover < 300)) {
+      m.pose = 'crouch';
+      m.act = 'hide';
+      return;
+    }
+    m.lastCover = b.tick;
+    if (takeCover(b, m, 45, null, -9)) return;
   }
   leaveSlot(m);
   m.track = -1;
   if (best) send(b, m, best.x, best.y, 0, 'run', 15000);
 }
 
-/** Where this side came from. */
+/** Where this side came from, at the edge of the map. */
 export function homeOf(b: State, side: Man['side']): Vec2 {
-  const role = b.setup.attacker === side ? 'attacker' : 'defender';
-  const zones = b.map.zones.filter((z) => z.role === role);
-  const pts = zones.flatMap((z) => z.outline);
-  if (!pts.length) return { x: b.world.W / 2, y: side === 'allied' ? 0 : b.world.H };
-  const c = { x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length };
-  // The nearest edge behind them.
-  const mid = { x: b.world.W / 2, y: b.world.H / 2 };
-  const d = Math.hypot(c.x - mid.x, c.y - mid.y) || 1;
-  return { x: clamp(c.x + ((c.x - mid.x) / d) * 400, 0, b.world.W), y: clamp(c.y + ((c.y - mid.y) / d) * 400, 0, b.world.H) };
+  return b.home[side] ?? (b.home[side] = findHome(b, side));
+}
+
+function findHome(b: State, side: Man['side']): Vec2 {
+  const W = b.world.W;
+  const H = b.world.H;
+  const mid = { x: W / 2, y: H / 2 };
+  const middleOf = (s: Man['side']): Vec2 | null => {
+    const role = b.setup.attacker === s ? 'attacker' : 'defender';
+    const p = b.map.zones.find((z) => z.role === role)?.outline ?? [];
+    return p.length ? { x: p.reduce((a, q) => a + q.x, 0) / p.length, y: p.reduce((a, q) => a + q.y, 0) / p.length } : null;
+  };
+  const own = middleOf(side) ?? mid;
+  const foe = middleOf(enemyOf(side)) ?? mid;
+  let dx = own.x - foe.x;
+  let dy = own.y - foe.y;
+  if (Math.hypot(dx, dy) < Math.min(W, H) * 0.08) {
+    // The start areas say nothing, so look at where the men stand.
+    for (const t of b.teams) {
+      if (!t.men.length || (t.centre.x === 0 && t.centre.y === 0)) continue;
+      const sign = t.side === side ? 1 : -1;
+      const n = b.teams.filter((o) => o.side === t.side).length;
+      dx += (sign * t.centre.x) / n;
+      dy += (sign * t.centre.y) / n;
+    }
+  }
+  const d = Math.hypot(dx, dy);
+  if (d < 1) return { x: mid.x, y: side === 'allied' ? 0 : H };
+  return { x: clamp(own.x + (dx / d) * (W + H), 0, W), y: clamp(own.y + (dy / d) * (W + H), 0, H) };
 }
 
 /** Where a crew without its tank, or a team that has had enough, goes: home, by the least dangerous way. */

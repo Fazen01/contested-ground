@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import type { BattleSetup } from '../../src/shared/index.ts';
+import { duel, run } from './duel.ts';
+import { bocage, field } from './ground.ts';
+
+const small = (seed: number) => duel(field({ lines: [bocage('h', 200), bocage('g', 100)] }), seed,
+  [['usRifle', { x: 130, y: 98 }], ['usBar', { x: 150, y: 98 }], ['usRifle', { x: 170, y: 98 }], ['usPlatoonHq', { x: 150, y: 80 }]],
+  [['deGrenadier', { x: 150, y: 202 }], ['deRifle', { x: 180, y: 202 }]]);
+
+describe('how battles end', () => {
+  it('a beaten side pulls out long before the last man, and the story is told', () => {
+    const { battle, b } = small(3);
+    battle.order('allied', { type: 'team', teams: ['us1', 'us2', 'us3'], order: 'fire', path: [{ x: 150, y: 201 }] });
+    run(battle, 1500);
+    const r = battle.result()!;
+    expect(r).not.toBeNull();
+    expect(r.winner).toBe('allied');
+    expect(r.summary.length).toBeGreaterThan(20);
+    expect(b.men.filter((m) => m.side === 'axis' && m.health !== 'dead').length).toBeGreaterThan(2);
+    expect(r.highlights.length).toBeGreaterThan(1);
+    const men = [...r.teams.allied, ...r.teams.axis].flatMap((t) => t.soldiers);
+    expect(men.some((m) => m.history.length > 0)).toBe(true);
+    expect(men.filter((m) => m.health === 'dead').length).toBe(r.losses.allied.dead + r.losses.axis.dead);
+  });
+
+  it('never changes the setup it was given', () => {
+    const { battle, b } = small(4);
+    const before = JSON.stringify((b.setup as BattleSetup).forces);
+    run(battle, 60);
+    expect(JSON.stringify((b.setup as BattleSetup).forces)).toBe(before);
+  });
+
+  it('withdrawing in order brings most men home', () => {
+    let home = 0;
+    let all = 0;
+    for (let s = 1; s <= 4; s++) {
+      const { battle, b } = small(s);
+      run(battle, 40);
+      battle.order('axis', { type: 'withdraw' });
+      const men = b.men.filter((m) => m.side === 'axis' && m.health !== 'dead' && m.health !== 'down');
+      all += men.length;
+      run(battle, 240);
+      home += men.filter((m) => (m.health === 'fit' || m.health === 'wounded') && !m.captured).length;
+    }
+    expect(home / all).toBeGreaterThan(0.6);
+  });
+
+  it('a truce ends it when both agree', () => {
+    const { battle } = small(5);
+    run(battle, 20);
+    expect(battle.order('allied', { type: 'offerTruce' }).ok).toBe(true);
+    expect(battle.view('axis').truceOffered).toBe(true);
+    battle.order('axis', { type: 'answerTruce', accept: true });
+    expect(battle.result()?.how).toBe('truce');
+  });
+
+  it('reserves arrive at their zone', () => {
+    const { battle, b } = duel(field(), 1, [['usRifle', { x: 150, y: 20 }]], [['deRifle', { x: 20, y: 290 }]]);
+    b.map.zones.push({ role: 'attacker', name: 'west road', outline: [{ x: 0, y: 40 }, { x: 20, y: 40 }, { x: 20, y: 60 }, { x: 0, y: 60 }] });
+    const team = structuredClone(b.setup.forces.allied.teams[0]!);
+    team.id = 'late';
+    team.soldiers.forEach((m, i) => (m.id = `late-${i}`));
+    b.setup.forces.allied.reserves.push({ teams: [team], afterMinutes: 0.5, zone: 'west road' });
+    run(battle, 40);
+    const t = b.teams.find((x) => x.id === 'late')!;
+    expect(Math.hypot(t.centre.x - 10, t.centre.y - 50)).toBeLessThan(15);
+  });
+});

@@ -101,6 +101,12 @@ export interface Man {
   guards: Man | null;
   guard: Man | null;
   captured: boolean;
+  /** Left the field in good order. */
+  safe: boolean;
+  lastCause: string;
+  lastHitTick: number;
+  /** Things he did that are worth a line in his book. */
+  notes: string[];
   taken: boolean;
   lastCover: number;
   /** Inside a vehicle. */
@@ -299,6 +305,8 @@ export class State {
   strength: Record<Side, number> = { allied: 0, axis: 0 };
   withdrawing: Record<Side, number> = { allied: 0, axis: 0 };
   truceBy: Side | null = null;
+  /** Where each side came from. Worked out when first asked for. */
+  home: Partial<Record<Side, Vec2>> = {};
   /** Groups of reserves that are already here. */
   readonly arrived = new Set<string>();
   holders: Record<string, Side | 'none' | 'disputed'> = {};
@@ -309,6 +317,8 @@ export class State {
   /** Who was hit by what, for tuning: side, then weapon or shell. */
   readonly causes: Record<string, number> = {};
   readonly ranges: Record<string, number[]> = {};
+  /** Everybody who was put out of the fight, in order. */
+  readonly fallen: { tick: number; x: number; y: number; side: Side; cause: string; name: string; team: string }[] = [];
   lastShotTick = -9999;
   wind: Vec2;
   /** 0 (night) to 1 (day). */

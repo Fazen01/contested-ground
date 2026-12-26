@@ -141,7 +141,7 @@ function prisoners(b: State): void {
       p.guard = best;
       best.guards = p;
       p.moodSince = b.tick;
-      best.kills++;
+      best.notes.push('brought in a prisoner');
       send(b, best, p.x + 1.2, p.y, p.floor, 'walk', 8000);
       best.then = null;
       p.way = [];

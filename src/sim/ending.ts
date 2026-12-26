@@ -2,6 +2,7 @@ import type { BattleResult, Side, TeamRecord } from '../shared/index.ts';
 import { TICKS_PER_SECOND } from '../shared/index.ts';
 import type { State } from './state.ts';
 import { SIDES, enemyOf, fit } from './state.ts';
+import { learn, moments, remember } from './story.ts';
 
 /** When it is enough, and what is left afterwards. */
 
@@ -15,7 +16,7 @@ export function tally(b: State): void {
       const worth = t.vehicle ? 2.2 : t.tpl.kind === 'companyHq' ? 1.6 : t.tpl.kind === 'platoonHq' ? 1.4 : 1;
       for (const m of t.men) {
         all += worth;
-        if (!fit(m) || m.mood === 'fleeing') continue;
+        if ((!fit(m) && !m.safe) || m.mood === 'fleeing' || m.health === 'down') continue;
         now += worth * (m.mood === 'frozen' ? 0.35 : m.mood === 'shaken' ? 0.75 : 1) * (t.vehicle && !m.inside ? 0.4 : 1);
       }
     }
@@ -69,6 +70,10 @@ export function checkEnd(b: State, force?: 'truce'): void {
   for (const side of SIDES) {
     const foe = enemyOf(side);
     const left = b.men.filter((m) => m.side === side && fit(m));
+    if (!left.length && b.withdrawing[side] && b.men.some((m) => m.side === side && m.safe)) {
+      finish(b, foe, 'withdrawal', `The ${name(side)} side pulled out in good order.`);
+      return;
+    }
     if (!left.length) {
       const taken = b.men.filter((m) => m.side === side && m.mood === 'surrendered').length;
       const how = taken > b.men.filter((m) => m.side === side).length * 0.3 ? 'surrender' : 'destroyed';
@@ -90,7 +95,7 @@ export function checkEnd(b: State, force?: 'truce'): void {
     }
   }
   const key = b.map.places.filter((p) => p.value === Math.max(...b.map.places.map((q) => q.value)));
-  const held = key.length > 0 && key.every((p) => b.holders[p.id] === att);
+  const held = key.length > 0 && !b.withdrawing[att] && key.every((p) => b.holders[p.id] === att);
   b.heldSince = held ? b.heldSince || b.tick : 0;
   if (held && b.tick - b.heldSince > 1800 && b.morale[def] < 0.75) {
     finish(b, att, 'groundTaken', `The ${name(att)} side took ${key.map((p) => p.name).join(' and ')} and held it.`);
@@ -114,7 +119,8 @@ function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summa
     rec.ammo = Object.fromEntries(Object.entries(t.ammo).map(([id, n]) => [id, n + t.men.reduce((a, m) => a + (m.weapon.id === id && fit(m) ? m.mag : 0), 0)]));
     let hurt = 0;
     for (const s of rec.soldiers) {
-      const m = t.men.find((x) => x.rec.id === s.id);
+      // A man may have joined another team on the way.
+      const m = b.men.find((x) => x.rec.id === s.id);
       if (!m) continue;
       s.battles++;
       const l = losses[t.side];
@@ -122,6 +128,9 @@ function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summa
       if (m.health === 'dead') {
         s.health = 'dead';
         l.dead++;
+      } else if (m.safe) {
+        s.health = m.health === 'down' ? 'evacuated' : m.health === 'wounded' ? 'lightWound' : 'fit';
+        if (m.health !== 'fit') l.wounded++;
       } else if (m.captured || m.mood === 'surrendered' || (m.health === 'down' && enemyKeeps(b, m, winner))) {
         s.health = 'captured';
         l.captured++;
@@ -133,6 +142,8 @@ function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summa
         l.wounded++;
       }
       if (s.health !== 'fit') hurt++;
+      remember(b, m, s);
+      learn(b, m, s);
     }
     rec.fatigue = Math.min(1, rec.fatigue * 0.5 + 0.3 + 0.4 * (t.men.reduce((a, m) => a + m.tired, 0) / Math.max(1, t.men.length)));
     rec.cohesion = Math.max(0.2, Math.min(1, rec.cohesion + 0.05 - (hurt / Math.max(1, rec.soldiers.length)) * 0.3));
@@ -146,8 +157,7 @@ function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summa
       const h = b.holders[p.id];
       return { id: p.id, holder: h === 'allied' || h === 'axis' ? h : 'none' };
     }),
-    scars: b.scars, highlights: [...b.moments].sort((p, q) => q.weight - p.weight || p.tick - q.tick).slice(0, 8).sort((p, q) => p.tick - q.tick)
-      .map(({ tick, at, title, text }) => ({ tick, at, title, text })),
+    scars: b.scars, highlights: moments(b),
   };
 }
 

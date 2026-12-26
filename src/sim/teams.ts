@@ -307,7 +307,8 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
       if (feeds && gun) v -= Math.max(0, dist(gun, s) - 3) / 4;
       for (const g of given) {
         const d = dist(g, s);
-        if (d < 4.2) v -= (4.2 - d) * (feeds ? 0.12 : 0.4);
+        // One shell or one burst must not catch two men.
+        if (d < 6) v -= (6 - d) * (feeds ? 0.13 : 0.3);
       }
       for (const o of others) v -= Math.max(0, 17 - dist(o.centre, s)) / 12;
       if (s.house >= 0 && m.weapon.kind === 'mortar') v = -9;
@@ -333,7 +334,7 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
       const off = side * Math.ceil((k + tryIt) / 2) * 4.5;
       const back = feeds || m.rec.role === 'radioman' || m.rec.role === 'medic' ? 4 : 0;
       const p = b.nav.free({ x: clamp(at.x + fy * off - fx * back, 1, b.world.W - 1), y: clamp(at.y - fx * off - fy * back, 1, b.world.H - 1) }, 3);
-      if (!p || given.some((g) => dist(g, p) < 3) || b.world.walk[b.world.index(p.x, p.y)]! > 2) continue;
+      if (!p || given.some((g) => dist(g, p) < 4) || b.world.walk[b.world.index(p.x, p.y)]! > 2) continue;
       done = send(b, m, p.x, p.y, 0, gait);
       if (done) given.push(p);
     }
@@ -441,6 +442,7 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   if (t.shelled.length && leaveBarrage(b, t)) return;
+  if (joinOthers(b, t, s.left)) return;
   const o = t.order;
   if (!o) {
     idle(b, t);
@@ -489,7 +491,9 @@ function start(b: State, t: Team): void {
     takeWounded(b, t);
   }
   const contact = b.tick - t.lastFire < 400 || b.known[t.side].some((k) => b.tick - k.lastFire < 600 && dist(k, t.centre) < 300);
-  t.phase = o.kind === 'advance' || (o.kind === 'fallBack' && contact) ? 'rush' : 'moving';
+  // Falling back: behind the hedge nobody sees them, so they simply run. Only over open ground one half covers the other.
+  const watched = t.track.slice(2, 12).filter((p) => dangerAt(b, t.side, p.x, p.y) > 0.3).length >= 3;
+  t.phase = o.kind === 'advance' || (o.kind === 'fallBack' && contact && watched) ? 'rush' : 'moving';
   t.half = 0;
   t.halfSince = b.tick;
   t.boundTo = 0;
@@ -699,8 +703,9 @@ function bound(b: State, t: Team, o: ActiveOrder, men: Man[], s: { pinned: numbe
     return;
   }
   const contact = b.tick - t.lastFire < 300 || dangerAt(b, t.side, t.centre.x, t.centre.y) > 0.1;
-  const lo = Math.min(end, Math.max(back0 + 2, front + (contact ? 1 : 3)));
-  const hi = Math.min(end, front + (contact ? 4 : 9));
+  const away = o.kind === 'fallBack';
+  const lo = Math.min(end, Math.max(back0 + 2, front + (away ? 3 : contact ? 1 : 3)));
+  const hi = Math.min(end, front + (away ? 7 : contact ? 4 : 9));
   let best = hi;
   let top = -Infinity;
   for (let i = lo; i <= hi; i++) {
@@ -1044,6 +1049,7 @@ function gunner(b: State, t: Team): void {
       f.mag = 0;
       m.ready = gun.setupSeconds === 0;
       m.brave += 1;
+      if (gun.kind === 'lmg' || gun.kind === 'mmg' || gun.kind === 'autoRifle') m.notes.push('took over the gun when the gunner fell');
     };
     // The gun has the best place, so he takes that too.
     const near = b.slots.near(f, 2.5).find((x) => !x.owner);
@@ -1078,6 +1084,40 @@ export function dropDig(b: State, t: Team): void {
   }
   t.dig = 0;
   for (const m of t.men) m.hole = 0;
+}
+
+/** One or two men are no team any more. When it is quiet they join the next one. */
+function joinOthers(b: State, t: Team, left: number): boolean {
+  if (left > 1 || t.men.length < 4 || t.order || t.vehicle || t.tpl.kind === 'companyHq' || t.tpl.kind === 'platoonHq' || b.tick - t.lastFire < 200 || b.withdrawing[t.side]) return false;
+  const man = t.men.find((m) => able(m));
+  if (!man || man.weapon.kind === 'mortar' || man.weapon.kind === 'atGun' || man.guards || man.helps) return false;
+  let best: Team | null = null;
+  let bestD = 130;
+  for (const o of b.teams) {
+    if (o === t || o.side !== t.side || o.gone || o.vehicle || o.broken || !['rifle', 'machineGun', 'engineer', 'scout'].includes(o.tpl.kind) || teamState(o).able < 2) continue;
+    const d = dist(o.centre, man);
+    if (d < bestD) {
+      bestD = d;
+      best = o;
+    }
+  }
+  if (!best) return false;
+  if (bestD > 14) {
+    if (!man.way.length) send(b, man, best.centre.x, best.centre.y, 0, dangerAt(b, t.side, man.x, man.y) > 0.2 ? 'sneak' : 'run');
+    say(t, `The last man is on his way to the ${best.tpl.name.toLowerCase()}`, 'trouble');
+    return true;
+  }
+  t.men = t.men.filter((m) => m !== man);
+  best.men.push(man);
+  man.team = best;
+  man.leads = false;
+  man.track = -1;
+  man.way = [];
+  leaveSlot(man);
+  best.ammo[man.weapon.id] = (best.ammo[man.weapon.id] ?? 0) + Math.min(t.ammo[man.weapon.id] ?? 0, man.weapon.magazine * 6);
+  settle(b, best, best.centre, best.facing, 'walk', [man]);
+  b.shout(best, `${man.rec.name} joins us`, 1, 5);
+  return true;
 }
 
 // ---------------------------------------------------------------- what they tell the player

@@ -785,7 +785,10 @@ function breakIn(b: State, v: Vehicle, by: Man | null, over: number, force: numb
 }
 
 function lose(b: State, v: Vehicle, state: 'burning' | 'knockedOut', by: Man | null): void {
-  if (by) by.kills += 1;
+  if (by) {
+    by.kills += 1;
+    by.notes.push(`knocked out a ${v.def.name}`);
+  }
   if (state === 'burning') for (const m of crew(v)) if (b.rngFire.chance(0.3)) wound(b, m, by, v.x, v.y, false);
   bail(b, v, state);
   b.scars.wrecks.push({ vehicle: v.def.id, at: { x: v.x, y: v.y }, heading: v.heading, burnt: state === 'burning' });

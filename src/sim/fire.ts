@@ -172,12 +172,19 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
   m.lastNearMiss = b.tick;
   m.team.lastFire = b.tick;
   m.team.fireFrom = m.fireFrom;
-  if (by && by.side !== m.side) by.kills++;
+  m.lastCause = cause;
+  if (by && by.side !== m.side) {
+    by.kills++;
+    by.lastHitTick = b.tick;
+  }
   if (m.health === 'wounded') {
     shake(b, m, 0.14, 'wounded');
     m.up = false;
     m.duckUntil = b.tick + 60;
-  } else fall(b, m);
+  } else {
+    fall(b, m);
+    b.fallen.push({ tick: b.tick, x: m.x, y: m.y, side: m.side, cause, name: m.rec.name, team: m.team.tpl.name });
+  }
   b.tell({ type: 'casualty', at: { x: m.x, y: m.y }, soldier: m.rec.id, team: m.team.id, side: m.side, health: m.health });
   shockFriends(b, m);
 }
