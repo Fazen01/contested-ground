@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { Nav } from '../../src/sim/nav.ts';
+import { Slots } from '../../src/sim/slots.ts';
+import { World } from '../../src/sim/world.ts';
+import { bocage, field, house, line } from './ground.ts';
+
+describe('sight and bullets through the real ground', () => {
+  it('sees across an open field, but not over a hill', () => {
+    const flat = new World(field());
+    expect(flat.clear(150, 20, 1.6, 150, 220, 1.2)).toBeGreaterThan(0.9);
+    const hill = new World(field({ hill: (_x, y) => 6 * Math.exp(-((y - 120) ** 2) / 900) }));
+    expect(hill.clear(150, 20, hill.ground(150, 20) + 1.6, 150, 220, hill.ground(150, 220) + 1.2)).toBe(0);
+    expect(hill.blockedBy).toBe('ground');
+    // From the top one sees both ways.
+    expect(hill.clear(150, 120, hill.ground(150, 120) + 1.6, 150, 220, hill.ground(150, 220) + 1.2)).toBeGreaterThan(0.9);
+  });
+
+  it('a hedgerow hides the next field, but not from the man who stands at it', () => {
+    const w = new World(field({ lines: [bocage('h', 100)] }));
+    expect(w.clear(150, 60, 1.6, 150, 140, 1.2)).toBeLessThan(0.05);
+    expect(w.clear(150, 99, 1.45, 150, 180, 1.2)).toBeGreaterThan(0.5);
+    // He is hard to see in return, and completely hidden when he ducks behind the bank.
+    expect(w.clear(150, 180, 1.6, 150, 99, 1.45)).toBeLessThan(0.45);
+    expect(w.clear(150, 180, 1.6, 150, 99, 0.9)).toBe(0);
+    expect(w.blockedBy).toBe('bank');
+  });
+
+  it('a gate is an opening in the hedge', () => {
+    const w = new World(field({ lines: [bocage('h', 100, 0, 300, [{ from: 148, to: 152, kind: 'gate' }])] }));
+    expect(w.clear(150, 60, 1.6, 150, 140, 1.2)).toBeGreaterThan(0.9);
+    expect(w.clear(140, 60, 1.6, 140, 140, 1.2)).toBeLessThan(0.05);
+  });
+
+  it('bank and stone wall stop bullets, leaves do not', () => {
+    const w = new World(field({ lines: [bocage('h', 100), line('w', 'stoneWall', [{ x: 0, y: 200 }, { x: 300, y: 200 }], 0.5, 1.2)] }));
+    expect(w.fly(150, 60, 0.6, 0, 1, 0, 80, -1, 0)).toBeCloseTo(40, 0);
+    expect(w.hitKind).toBe('bank');
+    expect(w.fly(150, 60, 1.8, 0, 1, 0, 80, -1, 0)).toBe(80);
+    expect(w.fly(150, 180, 1, 0, 1, 0, 80, -1, 0)).toBeCloseTo(20, 0);
+    expect(w.hitKind).toBe('wall');
+  });
+
+  it('house walls block, windows open the view, floors divide', () => {
+    const w = new World(field({ buildings: [house('b', 145, 100)] }));
+    const base = w.houses[0]!.base;
+    expect(w.clear(150, 60, 1.6, 150, 160, 1.6)).toBe(0);
+    // Behind the window at x = 147 on both floors.
+    expect(w.clear(147, 100.6, base + 1.5, 147, 40, 1.2, 0, -1)).toBeGreaterThan(0.8);
+    expect(w.clear(147, 100.6, base + 2.8 + 1.5, 147, 40, 1.2, 0, -1)).toBeGreaterThan(0.8);
+    expect(w.clear(147, 100.6, base + 1.5, 147, 107, base + 2.8 + 1.5, 0, 0)).toBe(0);
+    // Behind the wall between the windows he sees nothing outside.
+    expect(w.clear(149.0, 104, base + 1.5, 137, 40, 1.2, 0, -1)).toBe(0);
+  });
+
+  it('smoke and tall wheat take the view away little by little', () => {
+    const w = new World(field({ surface: (_x, y) => (y > 100 && y < 200 ? 'wheat' : 'grass') }));
+    expect(w.clear(150, 90, 1.6, 150, 180, 0.4)).toBeLessThan(0.05);
+    expect(w.clear(150, 90, 1.6, 150, 180, 1.6)).toBeGreaterThan(0.9);
+    w.smoke.fill(0.2);
+    w.smokeAny = true;
+    expect(w.clear(150, 20, 1.6, 150, 60, 1.6)).toBeLessThan(0.05);
+  });
+});
+
+describe('ways on foot', () => {
+  it('uses the gate when it is close, and pushes through the hedge when it is far away', () => {
+    const near = new World(field({ lines: [bocage('h', 100, 0, 300, [{ from: 155, to: 159, kind: 'gate' }])] }));
+    const way = new Nav(near).find({ x: 150, y: 80 }, { x: 150, y: 120 })!;
+    expect(way.points.some((p) => p.x > 154 && p.x < 160 && Math.abs(p.y - 100) < 6)).toBe(true);
+    const far = new World(field({ lines: [bocage('h', 100, 0, 300, [{ from: 5, to: 9, kind: 'gate' }])] }));
+    const through = new Nav(far).find({ x: 150, y: 80 }, { x: 150, y: 120 })!;
+    expect(Math.max(...through.points.map((p) => Math.abs(p.x - 150)))).toBeLessThan(15);
+  });
+
+  it('goes into a house by the door, never through the wall', () => {
+    const w = new World(field({ buildings: [house('b', 145, 100)] }));
+    const nav = new Nav(w);
+    const way = nav.find({ x: 150, y: 140 }, { x: 150, y: 104 })!;
+    for (let i = 0; i + 1 < way.points.length; i++) {
+      const a = way.points[i]!;
+      const b = way.points[i + 1]!;
+      expect(w.wallBetween(a.x, a.y, b.x, b.y)).toBe(false);
+    }
+    expect(way.points.some((p) => p.y < 101)).toBe(true);
+  });
+});
+
+describe('fighting positions', () => {
+  it('finds places along the hedge that face the enemy side', () => {
+    const w = new World(field({ lines: [bocage('h', 100)] }));
+    const s = new Slots(w);
+    const best = s.near({ x: 150, y: 97 }, 12).sort((a, b) => s.score(b, { x: 150, y: 97 }, 0, 1, 1) - s.score(a, { x: 150, y: 97 }, 0, 1, 1))[0]!;
+    expect(best.y).toBeLessThan(100);
+    expect(best.ny).toBeCloseTo(1);
+  });
+  it('puts men at windows on both floors', () => {
+    const w = new World(field({ buildings: [house('b', 145, 100)] }));
+    const s = new Slots(w).near({ x: 150, y: 104 }, 10).filter((x) => x.kind === 'house');
+    expect(new Set(s.map((x) => x.floor))).toEqual(new Set([0, 1]));
+    expect(s.length).toBeGreaterThan(8);
+  });
+});

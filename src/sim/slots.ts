@@ -1,0 +1,216 @@
+import type { Vec2 } from '../shared/index.ts';
+import type { World } from './world.ts';
+
+/** A place where one man can fight from: behind a bank, at a window, in a ditch. */
+export interface Slot {
+  x: number;
+  y: number;
+  /** Direction it protects against and looks towards. Both 0 = all round. */
+  nx: number;
+  ny: number;
+  /** Height of the protection. Above 1.5 m one can hide there, but not shoot over it. */
+  h: number;
+  kind: 'bank' | 'wall' | 'hedge' | 'ditch' | 'trench' | 'house' | 'thing' | 'hole';
+  house: number;
+  floor: number;
+  /** How far one can see from here, 0 to 1. Worked out when first asked for. */
+  view: number;
+  /** Id of the man who has it, or empty. */
+  owner: string;
+}
+
+const WORTH: Record<Slot['kind'], number> = { trench: 2.6, house: 2.2, bank: 2, wall: 1.9, hole: 1.8, ditch: 1.4, thing: 1.2, hedge: 0.7 };
+const CELL = 10;
+const SPACING = 2.2;
+
+export class Slots {
+  all: Slot[] = [];
+  private cols = 0;
+  private rows = 0;
+  private cells: Slot[][] = [];
+  private version = -1;
+  private readonly w: World;
+  /** Holes that men dug or shells made. */
+  private holes: Slot[] = [];
+
+  constructor(world: World) {
+    this.w = world;
+    this.refresh();
+  }
+
+  /** Works everything out again when walls or hedges changed. Men keep their places, because owners are matched by position. */
+  refresh(): void {
+    const w = this.w;
+    if (this.version === w.version) return;
+    this.version = w.version;
+    const owned = this.all.filter((s) => s.owner && s.kind !== 'hole');
+    const out: Slot[] = [];
+    const add = (x: number, y: number, nx: number, ny: number, h: number, kind: Slot['kind'], house = -1, floor = 0) => {
+      if (!w.inside(x, y)) return;
+      if (house < 0 && (w.houseAt(x, y) >= 0 || w.walk[w.index(x, y)]! <= 0)) return;
+      out.push({ x, y, nx, ny, h, kind, house, floor, view: -1, owner: '' });
+    };
+    for (const s of w.segs) {
+      if (s.building >= 0 || s.kind === 'fence') continue;
+      const len = Math.hypot(s.bx - s.ax, s.by - s.ay);
+      const dx = (s.bx - s.ax) / len;
+      const dy = (s.by - s.ay) / len;
+      const off = s.kind === 'bank' ? Math.min(1.05, Math.max(0.7, s.width / 2)) : Math.max(0.65, s.width / 2 + 0.3);
+      const n = Math.max(1, Math.floor(len / SPACING));
+      for (let k = 0; k < n; k++) {
+        const at = ((k + 0.5) / n) * len;
+        for (const side of [1, -1]) {
+          add(s.ax + dx * at - dy * off * side, s.ay + dy * at + dx * off * side, dy * side, -dx * side, s.solid, s.kind === 'bank' ? 'bank' : s.kind === 'wall' ? 'wall' : 'hedge');
+        }
+      }
+    }
+    for (const l of w.map.lines) {
+      if (l.kind !== 'ditch' && l.kind !== 'sunkenLane' && l.kind !== 'trench' && l.kind !== 'stream') continue;
+      const off = l.kind === 'trench' ? 0 : Math.max(0, l.width / 2 - 0.7);
+      for (let i = 0; i + 1 < l.points.length; i++) {
+        const a = l.points[i]!;
+        const b = l.points[i + 1]!;
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        if (len < 0.5) continue;
+        const dx = (b.x - a.x) / len;
+        const dy = (b.y - a.y) / len;
+        const n = Math.max(1, Math.floor(len / SPACING));
+        for (let k = 0; k < n; k++) {
+          const at = ((k + 0.5) / n) * len;
+          const x = a.x + dx * at;
+          const y = a.y + dy * at;
+          if (l.kind === 'trench') {
+            add(x, y, 0, 0, l.height, 'trench');
+            continue;
+          }
+          for (const side of [1, -1]) {
+            const px = x - dy * off * side;
+            const py = y + dx * off * side;
+            // The lip, seen from the bottom where he stands.
+            const lip = w.ground(x - dy * (l.width / 2 + 1.2) * side, y + dx * (l.width / 2 + 1.2) * side) - w.ground(px, py);
+            if (lip > 0.3) add(px, py, -dy * side, dx * side, lip, 'ditch');
+          }
+        }
+      }
+    }
+    w.houses.forEach((h, house) => {
+      const b = h.src;
+      if (h.damage > 0.75) {
+        // A heap of rubble: good cover for a few men, all round.
+        for (let k = 0; k < Math.max(3, h.radius); k++) {
+          const a = (k / Math.max(3, h.radius)) * Math.PI * 2;
+          add(h.cx + Math.cos(a) * h.radius * 0.6, h.cy + Math.sin(a) * h.radius * 0.6, 0, 0, 0.8, 'hole', house, 0);
+        }
+        return;
+      }
+      for (const o of b.openings) {
+        if (o.kind === 'door' && b.openings.some((q) => q.kind === 'window' && q.storey === o.storey && q.edge === o.edge)) continue;
+        if (h.damage > 0.45 && o.storey > 0) continue;
+        const p = b.outline[o.edge]!;
+        const q = b.outline[(o.edge + 1) % b.outline.length]!;
+        const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+        const dx = (q.x - p.x) / len;
+        const dy = (q.y - p.y) / len;
+        const places = o.kind === 'window' ? (o.width >= 1.7 ? [-0.45, 0.45] : [0]) : [o.width / 2 - 0.15];
+        for (const shift of places) {
+          add(p.x + dx * (o.at + shift) - dy * 0.55, p.y + dy * (o.at + shift) + dx * 0.55, dy, -dx, o.kind === 'window' ? 0.9 : 0.3, 'house', house, o.storey);
+        }
+      }
+    });
+    for (const p of w.map.props) {
+      if (!p.solid || p.solid.height < 0.5) continue;
+      for (let k = 0; k < 4; k++) {
+        const a = p.heading + (k * Math.PI) / 2;
+        const r = p.solid.radius + 0.45;
+        add(p.at.x - Math.sin(a) * r, p.at.y - Math.cos(a) * r, Math.sin(a), Math.cos(a), p.solid.height, 'thing');
+      }
+    }
+    for (const s of owned) {
+      const same = out.find((o) => !o.owner && o.floor === s.floor && Math.abs(o.x - s.x) < 0.3 && Math.abs(o.y - s.y) < 0.3);
+      if (same) same.owner = s.owner;
+    }
+    this.all = [...out, ...this.holes];
+    this.sort();
+  }
+
+  addHole(x: number, y: number, depth: number, owner = ''): Slot {
+    const s: Slot = { x, y, nx: 0, ny: 0, h: depth, kind: 'hole', house: -1, floor: 0, view: -1, owner };
+    this.holes.push(s);
+    this.all.push(s);
+    this.cells[this.cell(x, y)]!.push(s);
+    return s;
+  }
+
+  private cell(x: number, y: number): number {
+    const c = Math.min(this.cols - 1, Math.max(0, (x / CELL) | 0));
+    const r = Math.min(this.rows - 1, Math.max(0, (y / CELL) | 0));
+    return r * this.cols + c;
+  }
+  private sort(): void {
+    this.cols = Math.ceil(this.w.W / CELL);
+    this.rows = Math.ceil(this.w.H / CELL);
+    this.cells = Array.from({ length: this.cols * this.rows }, () => []);
+    for (const s of this.all) this.cells[this.cell(s.x, s.y)]!.push(s);
+  }
+
+  near(at: Vec2, reach: number): Slot[] {
+    const out: Slot[] = [];
+    const r0 = Math.max(0, Math.floor((at.y - reach) / CELL));
+    const r1 = Math.min(this.rows - 1, Math.floor((at.y + reach) / CELL));
+    const c0 = Math.max(0, Math.floor((at.x - reach) / CELL));
+    const c1 = Math.min(this.cols - 1, Math.floor((at.x + reach) / CELL));
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        for (const s of this.cells[r * this.cols + c]!) if (Math.hypot(s.x - at.x, s.y - at.y) <= reach) out.push(s);
+      }
+    }
+    return out;
+  }
+
+  /** Height of the eyes of a man who fights from here, above the floor. */
+  eye(s: Slot): number {
+    return Math.min(1.6, Math.max(s.h + 0.25, s.kind === 'house' ? 1.4 : 0.4));
+  }
+  floorHeight(s: Slot): number {
+    if (s.house < 0) return this.w.ground(s.x, s.y) - (s.kind === 'hole' ? s.h : 0);
+    const h = this.w.houses[s.house]!;
+    return h.base + s.floor * h.src.storeyHeight;
+  }
+
+  /** How much ground one overlooks from here in a direction: near, middle and far, straight and to both sides. */
+  viewTowards(s: Slot, fx: number, fy: number): number {
+    if (s.h > 1.5) return 0;
+    const z = this.floorHeight(s) + this.eye(s);
+    let sum = 0;
+    for (const angle of [-0.45, 0, 0.45]) {
+      const c = Math.cos(angle);
+      const n = Math.sin(angle);
+      const dx = fx * c - fy * n;
+      const dy = fx * n + fy * c;
+      for (const d of [25, 60, 120]) {
+        const x = s.x + dx * d;
+        const y = s.y + dy * d;
+        if (!this.w.inside(x, y)) continue;
+        const seen = this.w.clear(s.x, s.y, z, x, y, this.w.ground(x, y) + 1.1, s.house, this.w.houseAt(x, y));
+        if (seen < 0.1) break;
+        sum += seen;
+      }
+    }
+    return sum / 9;
+  }
+
+  /** How good it is for a man who wants to fight in direction f, near a point. Higher is better, below 0 is worse than lying in the grass. */
+  score(s: Slot, at: Vec2, fx: number, fy: number, wantView: number): number {
+    const round = s.nx === 0 && s.ny === 0;
+    const facing = round ? 0.8 : s.nx * fx + s.ny * fy;
+    if (facing < 0.3) return -9;
+    const d = Math.hypot(s.x - at.x, s.y - at.y);
+    let v = WORTH[s.kind] + facing * 1.2 - d / 7;
+    if (s.h > 1.5) v -= 1.2;
+    if (wantView > 0) {
+      if (s.view < 0) s.view = round ? this.viewTowards(s, fx, fy) : this.viewTowards(s, s.nx, s.ny);
+      v += (s.view - 0.25) * 2.2 * wantView;
+    }
+    return v;
+  }
+}

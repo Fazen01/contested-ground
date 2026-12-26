@@ -1,0 +1,225 @@
+import type { Vec2 } from '../shared/index.ts';
+import { DIRS, World } from './world.ts';
+
+/**
+ * Finds ways on foot, one square metre at a time. The unit is seconds for a man who walks one metre a second on grass,
+ * so a detour through a gate is weighed honestly against ten seconds of pushing through a hedge.
+ */
+export interface WayWishes {
+  /** Known danger per cell of 8 m, 0 to 1, and how much to fear it. */
+  danger?: { grid: Float32Array; cols: number; weight: number };
+  /** Extra cost of walking in the open instead of along hedges and walls. */
+  open?: number;
+  /** Give up after looking at this many squares. */
+  limit?: number;
+}
+export interface Way {
+  points: Vec2[];
+  /** Walking seconds without the fear. */
+  seconds: number;
+}
+
+export const DANGER_CELL = 8;
+
+export class Nav {
+  private readonly w: World;
+  private readonly cost: Float32Array;
+  private readonly from: Int32Array;
+  private readonly mark: Int32Array;
+  private round = 0;
+  private heap: Int32Array;
+  private key: Float32Array;
+  private size = 0;
+
+  constructor(world: World) {
+    this.w = world;
+    const n = world.W * world.H;
+    this.cost = new Float32Array(n);
+    this.from = new Int32Array(n);
+    this.mark = new Int32Array(n);
+    this.heap = new Int32Array(4096);
+    this.key = new Float32Array(4096);
+  }
+
+  private push(i: number, k: number): void {
+    if (this.size === this.heap.length) {
+      const h = new Int32Array(this.size * 2);
+      const q = new Float32Array(this.size * 2);
+      h.set(this.heap);
+      q.set(this.key);
+      this.heap = h;
+      this.key = q;
+    }
+    let at = this.size++;
+    while (at > 0) {
+      const up = (at - 1) >> 1;
+      if (this.key[up]! <= k) break;
+      this.heap[at] = this.heap[up]!;
+      this.key[at] = this.key[up]!;
+      at = up;
+    }
+    this.heap[at] = i;
+    this.key[at] = k;
+  }
+  private pop(): number {
+    const out = this.heap[0]!;
+    const i = this.heap[--this.size]!;
+    const k = this.key[this.size]!;
+    let at = 0;
+    for (;;) {
+      let c = at * 2 + 1;
+      if (c >= this.size) break;
+      if (c + 1 < this.size && this.key[c + 1]! < this.key[c]!) c++;
+      if (this.key[c]! >= k) break;
+      this.heap[at] = this.heap[c]!;
+      this.key[at] = this.key[c]!;
+      at = c;
+    }
+    this.heap[at] = i;
+    this.key[at] = k;
+    return out;
+  }
+
+  /** The nearest square one can stand on. */
+  free(p: Vec2, reach = 12): Vec2 | null {
+    const w = this.w;
+    const x = Math.min(Math.max(p.x, 0.5), w.W - 0.5);
+    const y = Math.min(Math.max(p.y, 0.5), w.H - 0.5);
+    if (w.walk[w.index(x, y)]! > 0) return { x, y };
+    let best: Vec2 | null = null;
+    let bestD = Infinity;
+    for (let dy = -reach; dy <= reach; dy++) {
+      for (let dx = -reach; dx <= reach; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d >= bestD || !w.inside(x + dx, y + dy) || w.walk[w.index(x + dx, y + dy)]! <= 0) continue;
+        best = { x: Math.floor(x + dx) + 0.5, y: Math.floor(y + dy) + 0.5 };
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /** Cost of walking straight, or Infinity if something is in the way. */
+  straight(ax: number, ay: number, bx: number, by: number, wishes?: WayWishes): number {
+    const w = this.w;
+    const d = Math.hypot(bx - ax, by - ay);
+    const n = Math.max(1, Math.ceil(d / 0.5));
+    let sum = 0;
+    let nearHouse = false;
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n;
+      const x = ax + (bx - ax) * t;
+      const y = ay + (by - ay) * t;
+      if (!w.inside(x, y)) return Infinity;
+      const i = (y | 0) * w.W + (x | 0);
+      const c = w.walk[i]!;
+      if (c <= 0) return Infinity;
+      if (w.walls[i]) nearHouse = true;
+      sum += c * (1 + this.fear(i, x, y, wishes));
+    }
+    if (nearHouse && w.wallBetween(ax, ay, bx, by)) return Infinity;
+    return (sum / n) * d;
+  }
+
+  private fear(i: number, x: number, y: number, wishes?: WayWishes): number {
+    if (!wishes) return 0;
+    let f = wishes.open && !this.w.lee[i] ? wishes.open : 0;
+    const d = wishes.danger;
+    if (d) f += d.weight * d.grid[((y / DANGER_CELL) | 0) * d.cols + ((x / DANGER_CELL) | 0)]!;
+    return f;
+  }
+
+  find(start: Vec2, goal: Vec2, wishes: WayWishes = {}): Way | null {
+    const w = this.w;
+    const a = this.free(start);
+    const b = this.free(goal);
+    if (!a || !b) return null;
+    const { W, H, walk, walls } = w;
+    const s = w.index(a.x, a.y);
+    const g = w.index(b.x, b.y);
+    if (s === g) return { points: [{ ...start }, b], seconds: 0 };
+    const gx = g % W;
+    const gy = (g / W) | 0;
+    const round = ++this.round;
+    this.size = 0;
+    this.cost[s] = 0;
+    this.from[s] = -1;
+    this.mark[s] = round;
+    this.push(s, 0);
+    const limit = wishes.limit ?? 400000;
+    let looked = 0;
+    let found = false;
+    while (this.size > 0) {
+      const i = this.pop();
+      if (i === g) {
+        found = true;
+        break;
+      }
+      if (++looked > limit) break;
+      const x = i % W;
+      const y = (i / W) | 0;
+      const base = this.cost[i]!;
+      const here = walk[i]!;
+      const closed = walls[i]!;
+      for (let k = 0; k < 8; k++) {
+        if (closed & (1 << k)) continue;
+        const dir = DIRS[k]!;
+        const nx = x + dir[0];
+        const ny = y + dir[1];
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx;
+        const there = walk[j]!;
+        if (there <= 0) continue;
+        const diagonal = dir[0] !== 0 && dir[1] !== 0;
+        if (diagonal && (walk[y * W + nx]! <= 0 || walk[ny * W + x]! <= 0)) continue;
+        // Rounded like the stored value, otherwise the same way looks a tiny bit better every time it is found.
+        const c = Math.fround(base + (diagonal ? 0.7071 : 0.5) * (here + there) * (1 + this.fear(j, nx, ny, wishes)));
+        if (this.mark[j] === round && this.cost[j]! <= c) continue;
+        this.mark[j] = round;
+        this.cost[j] = c;
+        this.from[j] = i;
+        const dx = Math.abs(nx - gx);
+        const dy = Math.abs(ny - gy);
+        this.push(j, c + 0.92 * (dx > dy ? dx + 0.4142 * dy : dy + 0.4142 * dx));
+      }
+    }
+    if (!found) return null;
+    const cells: Vec2[] = [];
+    for (let i = g; i !== -1; i = this.from[i]!) cells.push({ x: (i % W) + 0.5, y: ((i / W) | 0) + 0.5 });
+    cells.reverse();
+    cells[0] = { ...start };
+    cells[cells.length - 1] = b;
+    return { points: this.pull(cells, wishes), seconds: this.cost[g]! };
+  }
+
+  /** Pulls the string tight: leaves out corners that are not needed. */
+  private pull(cells: Vec2[], wishes: WayWishes): Vec2[] {
+    const out = [cells[0]!];
+    const along: number[] = [0];
+    for (let i = 1; i < cells.length; i++) {
+      const a = cells[i - 1]!;
+      const b = cells[i]!;
+      along.push(along[i - 1]! + this.straight(a.x, a.y, b.x, b.y, wishes));
+    }
+    let i = 0;
+    while (i < cells.length - 1) {
+      let best = i + 1;
+      let step = 2;
+      // Look further and further ahead, and stop at the first failure after some successes.
+      for (let j = i + 2; j < cells.length; j += step) {
+        const c = this.straight(cells[i]!.x, cells[i]!.y, cells[j]!.x, cells[j]!.y, wishes);
+        if (c > (along[j]! - along[i]!) * 1.03 + 0.3) {
+          if (j - best > 8) break;
+          continue;
+        }
+        best = j;
+        if (step < 6) step++;
+      }
+      const last = cells.length - 1;
+      if (best < last && this.straight(cells[i]!.x, cells[i]!.y, cells[last]!.x, cells[last]!.y, wishes) <= (along[last]! - along[i]!) * 1.03) best = last;
+      out.push(cells[best]!);
+      i = best;
+    }
+    return out;
+  }
+}

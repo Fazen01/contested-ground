@@ -1,41 +1,14 @@
 import type {
-  Battle, BattleEvent, BattleMap, BattleResult, BattleSetup, Contact, ForceSetup, Order, OrderReply, Role, Rng, Side,
-  SideView, SimModule, SoldierRecord, TeamRecord, TeamTemplate, TeamView, Vec2, WeaponDef,
+  Battle, BattleEvent, BattleMap, BattleResult, BattleSetup, Contact, ForceSetup, Order, OrderReply, Rng, Side,
+  SideView, SimModule, SoldierRecord, TeamRecord, TeamView, Vec2,
 } from '../shared/index.ts';
 import { TICKS_PER_SECOND, createRng, dist, headingTo } from '../shared/index.ts';
+import { templates } from './data/templates.ts';
+import { vehicles } from './data/vehicles.ts';
+import { weapons } from './data/weapons.ts';
+import { raiseTeam } from './raise.ts';
 
-/**
- * PLACEHOLDER so that the game runs from day one. Area A replaces everything behind these exports
- * with the real battle described in docs/REALISM.md. Keep the exports.
- */
-const weapons: Record<string, WeaponDef> = {
-  m1: { id: 'm1', name: 'M1 rifle', nation: 'us', kind: 'semiRifle', range: { min: 0, effective: 300, max: 900 },
-    practicalRate: 20, roundsPerBurst: 1, magazine: 8, reloadSeconds: 4, setupSeconds: 0, suppression: 1, penetration: [], weightKg: 4.3 },
-  kar98k: { id: 'kar98k', name: 'Karabiner 98k', nation: 'de', kind: 'rifle', range: { min: 0, effective: 300, max: 900 },
-    practicalRate: 10, roundsPerBurst: 1, magazine: 5, reloadSeconds: 5, setupSeconds: 0, suppression: 1, penetration: [], weightKg: 4 },
-};
-const rifleTeam = (id: string, name: string, nation: 'us' | 'de', weapon: string): TeamTemplate => ({
-  id, name, nation, kind: 'rifle', cost: 10, carried: {},
-  crew: (['leader', 'rifleman', 'rifleman', 'rifleman', 'rifleman'] as Role[]).map((role) => ({ role, weapon })),
-  strength: 'Holds ground and moves well', weakness: 'Helpless against tanks',
-});
-const templates: Record<string, TeamTemplate> = {
-  usRifle: rifleTeam('usRifle', 'Rifle team', 'us', 'm1'),
-  deRifle: rifleTeam('deRifle', 'Grenadier team', 'de', 'kar98k'),
-};
-
-function raiseTeam(template: string, id: string, rng: Rng): TeamRecord {
-  const t = templates[template];
-  if (!t) throw new Error(`Unknown team type: ${template}`);
-  const soldiers: SoldierRecord[] = t.crew.map((c, i) => ({
-    id: `${id}-${i}`, name: `Soldier ${i + 1}`, age: rng.int(18, 32), home: 'Unknown', rank: i === 0 ? 'Sergeant' : 'Private',
-    role: c.role, weapon: c.weapon, experience: 'trained',
-    traits: { nerve: rng.range(0.3, 0.8), aim: rng.range(0.3, 0.8), fitness: rng.range(0.4, 0.9), leadership: rng.next(), initiative: rng.next() },
-    health: 'fit', battles: 0, history: [],
-  }));
-  return { id, template, soldiers, ammo: Object.fromEntries(t.crew.map((c) => [c.weapon, 80])), fatigue: 0, cohesion: 0.7 };
-}
-
+/** PLACEHOLDER battle. The data above is real, the battle itself is being replaced. */
 interface Man { rec: SoldierRecord; at: Vec2; heading: number; hp: number; rounds: number; cooldown: number; moving: boolean }
 interface Team { rec: TeamRecord; side: Side; men: Man[]; path: Vec2[]; order: TeamView['order'] }
 
@@ -211,7 +184,7 @@ class PlaceholderBattle implements Battle {
 
 export const sim: SimModule = {
   createBattle: (setup) => new PlaceholderBattle(setup),
-  weapons, vehicles: {}, templates, raiseTeam,
+  weapons, vehicles, templates, raiseTeam,
 };
 
 /** Quick battle for tests, self-play and the first screen. */
