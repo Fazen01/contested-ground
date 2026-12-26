@@ -1,0 +1,29 @@
+# C. Maps
+
+Active run: none
+
+## Done
+
+- Simple version in place so the game runs
+
+## Weak right now
+
+- Only the practice ground exists
+
+## Next, in this order
+
+1. Tools that turn a readable description (roads, fields, hedges, farms, heights) into a complete `BattleMap`: natural field shapes, sunken lanes, ditches, gates, orchards, farmyards, worn ground where people walk.
+2. A checker for the list in PLAN.md section 6: reachable places, vehicle roads, lengths of sight, empty areas, several ways to attack.
+3. Research Hill 192 in the US Army history of Saint-Lô (ibiblio.org/hyperwar/USA/USA-A-StLo) and other sources. Write `maps/hill192/NOTES.md`: what the ground was like, who fought where, our one clear idea.
+4. Build Hill 192 to the full standard. Look at it from far, normal and close. Ask the Look area for what is missing.
+5. Then Saint-Fromond bridge, Saint-Georges-d'Elle and Pont-Hébert for the small campaign.
+6. Then the other maps of campaign 1, one at a time, each finished before the next.
+7. Go back to the weakest finished map after every third new one.
+
+## Wishes from others
+
+(none yet)
+
+## Notes for whoever continues
+
+(none yet)

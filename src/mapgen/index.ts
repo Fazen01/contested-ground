@@ -1,0 +1,15 @@
+import type { BattleMap, MapModule } from '../shared/index.ts';
+
+/** Every folder in maps/ with a map.ts that exports build(). Listed by hand so that Node can load it too. */
+const MAPS: Record<string, () => Promise<{ build(): BattleMap | Promise<BattleMap> }>> = {
+  testfield: () => import('../../maps/testfield/map.ts'),
+};
+
+export const mapgen: MapModule = {
+  mapIds: () => Object.keys(MAPS),
+  async loadMap(id) {
+    const load = MAPS[id];
+    if (!load) throw new Error(`Unknown map: ${id}`);
+    return (await load()).build();
+  },
+};

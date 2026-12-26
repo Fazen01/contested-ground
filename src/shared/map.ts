@@ -1,0 +1,107 @@
+import type { Vec2 } from './math.ts';
+
+/** One battle map, ready to play. Built by src/mapgen, read by the battle rules, the renderer and the AI. */
+export interface BattleMap {
+  id: string;
+  name: string;
+  /** Metres. */
+  width: number;
+  height: number;
+  /** Fixes all decoration, so a map always looks the same. */
+  seed: number;
+  season: 'summer' | 'autumn' | 'winter' | 'thaw';
+  /** Ground height at grid corners, row by row from the south-west: (cols) x (rows) values. */
+  ground: { cell: number; cols: number; rows: number; h: Float32Array };
+  /** Surface code per square metre, row by row from the south-west: index = floor(y) * width + floor(x). */
+  surface: Uint8Array;
+  lines: LineFeature[];
+  buildings: Building[];
+  trees: Tree[];
+  props: Prop[];
+  places: Place[];
+  zones: DeployZone[];
+  /** Good camera spots for screenshots and review. */
+  views: { name: string; at: Vec2; width: number }[];
+}
+
+/** Index in this list = code in BattleMap.surface. Only add at the end. */
+export const SURFACES = [
+  'grass', 'tallGrass', 'dirtRoad', 'pavedRoad', 'track', 'ploughed', 'wheat', 'orchardFloor',
+  'forestFloor', 'mud', 'shallowWater', 'deepWater', 'rubble', 'courtyard', 'sand', 'snow',
+  'deepSnow', 'ice', 'garden', 'marsh', 'stubble', 'crops',
+] as const;
+export type Surface = (typeof SURFACES)[number];
+
+export type LineKind =
+  | 'bocage' | 'hedge' | 'stoneWall' | 'fence' | 'wire' | 'ditch' | 'sunkenLane' | 'stream' | 'trench' | 'railway';
+
+export interface LineFeature {
+  id: string;
+  kind: LineKind;
+  points: Vec2[];
+  /** Metres. For bocage: total width of the bank with its bushes. */
+  width: number;
+  height: number;
+  /** Openings, as distance along the line. */
+  gaps: { from: number; to: number; kind: 'gate' | 'hole' | 'ford' }[];
+}
+
+export interface Building {
+  id: string;
+  kind: 'farmhouse' | 'barn' | 'house' | 'shop' | 'church' | 'shed' | 'manor' | 'factory' | 'ruin' | 'bunker';
+  /** Outline, counter-clockwise. */
+  outline: Vec2[];
+  storeys: number;
+  storeyHeight: number;
+  walls: 'stone' | 'brick' | 'timber' | 'concrete' | 'clay';
+  roof: 'slate' | 'tile' | 'thatch' | 'tin' | 'none';
+  /** Which outline edge, how far along it (metres), and on which storey (0 = ground). */
+  openings: { edge: number; at: number; width: number; storey: number; kind: 'door' | 'window' | 'breach' }[];
+  /** Inner walls on the ground plan. */
+  innerWalls: { a: Vec2; b: Vec2; doorAt?: number }[];
+  /** 0 = whole, 1 = heap of rubble. */
+  damage: number;
+}
+
+export interface Tree {
+  at: Vec2;
+  kind: 'oak' | 'apple' | 'poplar' | 'elm' | 'pine' | 'birch' | 'willow' | 'bush' | 'stump' | 'deadTree';
+  /** Crown radius and total height in metres. */
+  crown: number;
+  height: number;
+}
+
+export interface Prop {
+  at: Vec2;
+  heading: number;
+  kind: string;
+  /** Blocks movement and gives cover when set. */
+  solid?: { radius: number; height: number };
+}
+
+/** A named spot worth holding. */
+export interface Place {
+  id: string;
+  name: string;
+  at: Vec2;
+  radius: number;
+  /** 1 = minor, 3 = decides the battle. */
+  value: 1 | 2 | 3;
+}
+
+export interface DeployZone {
+  role: 'attacker' | 'defender';
+  /** For choosing between start positions, e.g. "north road". */
+  name: string;
+  outline: Vec2[];
+}
+
+/** What earlier battles did to this ground. The campaign stores it and gives it to the next battle here. */
+export interface MapScars {
+  craters: { at: Vec2; radius: number }[];
+  buildings: { id: string; damage: number }[];
+  gaps: { lineId: string; from: number; to: number }[];
+  wrecks: { vehicle: string; at: Vec2; heading: number; burnt: boolean }[];
+  trenches: Vec2[][];
+  tracks: Vec2[][];
+}

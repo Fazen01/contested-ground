@@ -1,0 +1,190 @@
+import type { Vec2 } from './math.ts';
+import type { BattleMap, MapScars } from './map.ts';
+import type { Role, Side, TeamRecord } from './units.ts';
+
+export type Weather = 'clear' | 'overcast' | 'rain' | 'fog' | 'snow';
+
+/** Everything needed to start a battle. The same setup and the same orders always give the same battle. */
+export interface BattleSetup {
+  seed: number;
+  map: BattleMap;
+  scars?: MapScars;
+  /** 24-hour clock, e.g. 5.5 = 05:30. Decides light and sight. */
+  startHour: number;
+  weather: Weather;
+  /** Soft limit. When it passes, the attacker has failed to break through, the fighting does not just stop. */
+  minutes: number;
+  attacker: Side;
+  forces: Record<Side, ForceSetup>;
+}
+
+export interface ForceSetup {
+  teams: TeamRecord[];
+  /** Arrive later at a map edge. */
+  reserves: { teams: TeamRecord[]; afterMinutes: number; zone: string }[];
+  support: SupportAsset[];
+  /** 0 to 1. From the campaign: supply, rest and earlier results. */
+  morale: number;
+}
+
+export interface SupportAsset {
+  id: string;
+  kind: 'mortarBattery' | 'howitzerBattery' | 'airStrike' | 'smokeBarrage' | 'flares';
+  missions: number;
+  /** From the call until the first ranging shell. */
+  delaySeconds: number;
+}
+
+// ---------------------------------------------------------------- orders
+
+export type OrderKind =
+  | 'move' | 'fast' | 'sneak' | 'advance' | 'fire' | 'smoke' | 'hold' | 'ambush' | 'assault' | 'fallBack' | 'cancel';
+
+export interface TeamOrder {
+  type: 'team';
+  teams: string[];
+  order: OrderKind;
+  /** Way points, or the target of fire and smoke. */
+  path?: Vec2[];
+  targetTeam?: string;
+  /** For hold and ambush. */
+  facing?: number;
+  /** Ambush: open fire at this distance. Hold: do not fire further than this. */
+  openFireAt?: number;
+  /** Teams with the same signal wait until it is given. */
+  signal?: 1 | 2 | 3;
+  /** Add after the current order instead of replacing it. */
+  queue?: boolean;
+}
+export type Order =
+  | TeamOrder
+  | { type: 'signal'; signal: 1 | 2 | 3 }
+  | { type: 'support'; asset: string; at: Vec2; spotter: string; radius: number }
+  | { type: 'withdraw' }
+  | { type: 'offerTruce' }
+  | { type: 'answerTruce'; accept: boolean };
+
+export type OrderReply =
+  | { ok: true; warnings: string[] }
+  /** Always plain words for the player, e.g. "Too exposed, needs smoke". */
+  | { ok: false; reason: string };
+
+// ---------------------------------------------------------------- what can be seen
+
+export type Posture = 'stand' | 'crouch' | 'prone';
+export type Nerve = 'steady' | 'shaken' | 'frozen' | 'fleeing' | 'surrendered';
+export type Health = 'fit' | 'wounded' | 'down' | 'dead';
+
+export interface SoldierView {
+  id: string;
+  name: string;
+  role: Role;
+  weapon: string;
+  at: Vec2;
+  /** Above the ground: 0 outside, more on upper floors. */
+  lift: number;
+  heading: number;
+  posture: Posture;
+  /** Drives the animation. */
+  action: 'idle' | 'walk' | 'run' | 'crawl' | 'aim' | 'fire' | 'reload' | 'throw' | 'setup' | 'help' | 'hide' | 'fall';
+  health: Health;
+  nerve: Nerve;
+  /** 0 to 1. */
+  pinned: number;
+  tired: number;
+  rounds: number;
+  inBuilding?: string;
+}
+
+export interface TeamView {
+  id: string;
+  template: string;
+  name: string;
+  side: Side;
+  at: Vec2;
+  soldiers: SoldierView[];
+  vehicle?: VehicleView;
+  order: OrderKind | 'none';
+  path: Vec2[];
+  /** What they do right now and why, in plain words. Shown to the player. */
+  status: { text: string; tone: 'calm' | 'busy' | 'trouble' | 'lost' };
+  ammo: number;
+  inCommand: boolean;
+}
+
+export interface VehicleView {
+  type: string;
+  at: Vec2;
+  heading: number;
+  turretHeading: number;
+  speed: number;
+  state: 'ok' | 'immobilised' | 'gunDisabled' | 'abandoned' | 'knockedOut' | 'burning';
+}
+
+/** An enemy as this side knows it. Never more than its men could know. */
+export interface Contact {
+  id: string;
+  /** Best guess. */
+  at: Vec2;
+  /** Metres. The true position is somewhere inside. */
+  uncertainty: number;
+  level: 'sound' | 'suspected' | 'seen' | 'identified';
+  guess: 'infantry' | 'machineGun' | 'gun' | 'mortar' | 'vehicle' | 'tank' | 'unknown';
+  lastSeenTick: number;
+  /** Set only while level is 'identified' and in sight right now. */
+  team?: TeamView;
+}
+
+/** Everything one side is allowed to know. Both the player's screen and the enemy commander get this and nothing more. */
+export interface SideView {
+  side: Side;
+  tick: number;
+  hour: number;
+  weather: Weather;
+  map: BattleMap;
+  own: TeamView[];
+  contacts: Contact[];
+  places: { id: string; holder: Side | 'none' | 'disputed' }[];
+  support: { asset: SupportAsset; state: 'ready' | 'coming' | 'used' }[];
+  ownMorale: number;
+  /** Only a rough impression, never the real number. */
+  enemyMood: 'unknown' | 'firm' | 'wavering' | 'breaking';
+  truceOffered: boolean;
+  scars: MapScars;
+  smoke: { at: Vec2; radius: number; density: number }[];
+}
+
+// ---------------------------------------------------------------- events and result
+
+/** Things that happen. The renderer, the sound and the message list all live from these. */
+export type BattleEvent = { tick: number; at: Vec2 } & (
+  | { type: 'shot'; weapon: string; from: Vec2; to: Vec2; fromLift: number; toLift: number; hit: boolean; shooter: string }
+  | { type: 'explosion'; size: 'grenade' | 'mortar' | 'shell' | 'heavy' | 'charge' }
+  | { type: 'casualty'; soldier: string; team: string; side: Side; health: Health }
+  | { type: 'nerve'; team: string; side: Side; to: Nerve; because: string }
+  | { type: 'vehicleHit'; vehicle: string; result: 'bounce' | 'penetrate' | 'track' | 'burn' }
+  | { type: 'buildingDamaged'; building: string; damage: number }
+  | { type: 'lineBroken'; line: string; from: number; to: number }
+  | { type: 'smoke'; radius: number }
+  | { type: 'flare'; seconds: number }
+  | { type: 'placeTaken'; place: string; by: Side }
+  | { type: 'contact'; side: Side; contact: string; level: Contact['level'] }
+  | { type: 'shout'; team: string; side: Side; text: string; importance: 1 | 2 | 3 }
+  | { type: 'truce'; by: Side; state: 'offered' | 'accepted' | 'refused' }
+  | { type: 'withdrawal'; side: Side }
+);
+
+export interface BattleResult {
+  winner: Side | 'none';
+  how: 'withdrawal' | 'surrender' | 'groundTaken' | 'truce' | 'exhausted' | 'destroyed';
+  /** One sentence that explains why it ended like this. */
+  summary: string;
+  durationTicks: number;
+  /** Teams after the battle, with wounds, deaths, ammo, experience and history updated. */
+  teams: Record<Side, TeamRecord[]>;
+  losses: Record<Side, { dead: number; wounded: number; captured: number; vehicles: number }>;
+  places: { id: string; holder: Side | 'none' }[];
+  scars: MapScars;
+  /** Moments worth showing again. */
+  highlights: { tick: number; at: Vec2; title: string; text: string }[];
+}
