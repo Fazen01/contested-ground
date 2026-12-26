@@ -1,0 +1,24 @@
+import type { Quality } from '../../shared/index.ts';
+import { audio } from '../../audio/index.ts';
+import { choice, h, slider } from '../parts/dom.ts';
+import { saveSettings, settings } from '../game/settings.ts';
+import './paper.css';
+
+const yesNo = (value: boolean, set: (v: boolean) => void) => choice([{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], value ? 'y' : 'n', (v) => { set(v === 'y'); saveSettings(); audio.ui('click'); });
+const line = (label: string, control: HTMLElement, note?: string) => h('div.setting', null, h('span', null, label, note ? h('small.quiet', null, note) : null), control);
+
+/** All settings on one page. The same page is used from the menu and in the middle of a battle. */
+export function settingsPage(inBattle: boolean): HTMLElement {
+  const volumes: [keyof typeof settings.volume, string][] = [['master', 'All sound'], ['battle', 'Weapons'], ['voices', 'Voices'], ['ambient', 'Wind and birds'], ['ui', 'Paper and pencil']];
+  return h('div.settings', null,
+    h('section', null, h('h3', null, 'While you play'),
+      line('Slow down when something important happens', yesNo(settings.slowDown, (v) => { settings.slowDown = v; })),
+      line('Pause at the first sight of the enemy', yesNo(settings.pauseOnContact, (v) => { settings.pauseOnContact = v; })),
+      line('Names of teams on the map', yesNo(settings.names, (v) => { settings.names = v; })),
+      line('Move the view at the edge of the screen', yesNo(settings.edgeScroll, (v) => { settings.edgeScroll = v; }))),
+    h('section', null, h('h3', null, 'Picture'),
+      line('Detail', choice<Quality>([{ id: 'low', label: 'Low' }, { id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }], settings.quality, (v) => { settings.quality = v; saveSettings(); audio.ui('click'); }), inBattle ? 'From the next battle' : undefined),
+      line('Size of text and panels', choice([{ id: 0.88, label: 'Small' }, { id: 1, label: 'Normal' }, { id: 1.12, label: 'Large' }, { id: 1.25, label: 'Larger' }], settings.scale, (v) => { settings.scale = v; saveSettings(); audio.ui('click'); window.dispatchEvent(new Event('resize')); }))),
+    h('section', null, h('h3', null, 'Sound'),
+      volumes.map(([id, label]) => line(label, slider(settings.volume[id], (v) => { settings.volume[id] = v; audio.setVolume(id, v); saveSettings(); if (id === 'ui') audio.ui('click'); }, 0, 1, 0.01, label)))));
+}

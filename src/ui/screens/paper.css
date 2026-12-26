@@ -1,0 +1,18 @@
+/* One sheet of paper on the table. */
+.page-screen { display: grid; place-items: start center; padding: 4.5rem 2rem; }
+.page { width: min(62rem, 100%); padding: 2.4rem 2.8rem 2.8rem; box-shadow: 0 .6rem 3rem rgb(0 0 0 / .5); }
+.page > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.4rem; }
+.settings { display: grid; gap: 1.6rem; }
+.settings h3 { font: 400 1.4rem/1.2 var(--map); padding-bottom: .35rem; border-bottom: .09rem solid var(--ink); }
+.setting { display: grid; grid-template-columns: 1fr minmax(11rem, auto); align-items: center; justify-items: end; gap: 1.5rem; min-height: 3.1rem; border-bottom: .06rem solid var(--rule); }
+.setting > span { justify-self: start; } .setting small { display: block; font-size: .84rem; }
+.setting input[type=range] { width: 18rem; }
+.saves { display: grid; }
+.save { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.5rem; padding: .85rem 0 .7rem; border-top: .06rem solid var(--rule); }
+.save:first-child { border-top: .09rem solid var(--ink); }
+.save b { display: block; font: 400 1.4rem/1.25 var(--map); }
+.save .act { display: flex; align-items: center; gap: 1.2rem; }
+.bring { display: flex; align-items: center; gap: 1.2rem; padding-top: 1.3rem; border-top: .09rem solid var(--ink); }
+.credits { display: grid; gap: .8rem; max-width: 44rem; }
+.credits h3 { font: 400 1.4rem/1.2 var(--map); margin-top: .6rem; }
+.pause .settings { grid-template-columns: 1fr; gap: 1.1rem; }

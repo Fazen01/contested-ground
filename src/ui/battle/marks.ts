@@ -1,7 +1,7 @@
 import type { BattleMap, BattleScene, Contact, OrderKind, SideView, TeamView, Vec2 } from '../../shared/index.ts';
 import { clamp, dist } from '../../shared/index.ts';
 import { GUESS_KIND, GUESS_WORDS, paintOrderGlyph, paintTeamGlyph } from '../parts/icons.ts';
-import { clock, kindOf, seconds, standing, teamLabel } from '../game/words.ts';
+import { KIND_NAME, clock, kindOf, seconds, standing, teamLabel } from '../game/words.ts';
 
 /** Pencil colours for marks on top of the ground. Bright enough for grass, soft enough for a long evening. */
 export const INKS = { own: '#a9cdf5', ownFill: '#245089', enemy: '#ff8f74', enemyFill: '#9c2e20', pick: '#f3cd5c', chalk: '#f1f2e4', dark: 'rgb(13 17 15 / .62)' };
@@ -333,7 +333,8 @@ export class Marks {
     ctx.globalAlpha = 1;
     if (this.zoom > 4 || c.level !== 'identified') {
       const old = age > 20 ? `, ${seconds(age)} ago` : '';
-      const word = c.level === 'sound' ? `${GUESS_WORDS[c.guess]}, heard${old}` : c.level === 'suspected' ? `${GUESS_WORDS[c.guess]}?${old}` : `${GUESS_WORDS[c.guess]}${old}`;
+      const name = c.team ? KIND_NAME[kindOf(c.team)] : GUESS_WORDS[c.guess];
+      const word = c.level === 'sound' ? `${GUESS_WORDS[c.guess]}, heard${old}` : c.level === 'suspected' ? `${GUESS_WORDS[c.guess]}?${old}` : `${name}${old}`;
       if (this.zoom > 2.2 || age < 25) this.text(word, at.x, at.y + size + this.rem * 0.75, { size: 0.8, weight: 500, colour: '#ffc4b4' });
     }
   }

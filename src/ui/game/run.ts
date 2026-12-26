@@ -3,6 +3,8 @@ import { TICKS_PER_SECOND, createRng } from '../../shared/index.ts';
 import { ai } from '../../ai/index.ts';
 import { sim } from '../../sim/index.ts';
 import { Recorder } from './recorder.ts';
+import type { SaveData, SavedBattle } from './saves.ts';
+import { playerOrders } from './saves.ts';
 import { other } from './words.ts';
 
 /** A battle the player is about to fight, wherever it came from: quick battle, campaign or the first lesson. */
@@ -16,6 +18,8 @@ export interface BattlePlan {
   lesson?: boolean;
   /** Team id to platoon (0 to 2, 3 = support), from the army screen. */
   platoons?: Record<string, number>;
+  /** What a saved game needs to start this battle again. Without it the battle cannot be saved. */
+  keep?: (battle: SavedBattle) => SaveData;
   /** What the result changed, shown last on the result screen. Runs once. */
   finish?: (result: BattleResult) => { lines: string[]; label: string; next: () => void } | null;
 }
@@ -93,6 +97,30 @@ export class BattleRun {
   /** New events the player's men could notice. */
   events(): BattleEvent[] {
     return this.battle.events(this.player);
+  }
+  snapshot(): SavedBattle {
+    return { orders: playerOrders(this.log, this.player), placement: this.plan.setup.forces[this.player].placement, tick: this.battle.tick, checksum: this.battle.checksum() };
+  }
+  /** Fights the battle again up to where it was saved. Returns false when the rules have changed since and it went differently. */
+  async resume(saved: SavedBattle, progress: (share: number) => void): Promise<boolean> {
+    this.plan.setup.forces[this.player].placement = saved.placement ?? {};
+    this.log.length = 0;
+    this.rebuild();
+    let next = 0;
+    const give = () => { while (next < saved.orders.length && saved.orders[next]!.tick <= this.battle.tick) this.order(saved.orders[next++]!.order); };
+    let until = performance.now() + 40;
+    while (this.battle.tick < saved.tick && !this.battle.result()) {
+      give();
+      this.step();
+      if (performance.now() > until) {
+        progress(this.battle.tick / saved.tick);
+        await new Promise((r) => setTimeout(r, 0));
+        until = performance.now() + 40;
+      }
+    }
+    give();
+    this.battle.events(this.player);
+    return this.battle.checksum() === saved.checksum;
   }
   explain(): ReturnType<Commander['explain']> | undefined {
     return this.commanders[0]?.mind.explain();

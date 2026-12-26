@@ -7,7 +7,7 @@
 .neat > .sheet { min-height: 0; border: .07rem solid var(--ink); }
 .neat figcaption { display: flex; justify-content: space-between; align-items: center; gap: 2rem; padding: .75rem .7rem .3rem; font-size: .94rem; color: var(--ink-2); }
 .neat figcaption b { font: 400 1.3rem/1 var(--map); color: var(--ink); margin-right: .5rem; }
-.scale { display: flex; align-items: center; }
+.scale { display: flex; align-items: center; white-space: nowrap; }
 .scale i { width: var(--m, 20px); height: .4rem; border: .07rem solid var(--ink); border-right: 0; }
 .scale i:nth-child(odd) { background: var(--ink); }
 .scale i:nth-of-type(4) { border-right: .07rem solid var(--ink); }
@@ -48,3 +48,4 @@
 .loading .bar { height: .3rem; background: var(--rule); overflow: hidden; margin-top: 1rem; }
 .loading .bar::after { content: ''; display: block; height: 100%; width: 40%; background: var(--ink); animation: sweep 1.6s infinite ease-in-out; }
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+.loading .bar.known::after { animation: none; width: var(--share); }

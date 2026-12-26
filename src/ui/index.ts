@@ -1,4 +1,4 @@
-import type { BattleMap, Quality, UiModule } from '../shared/index.ts';
+import type { BattleMap, Quality, TeamRecord, UiModule } from '../shared/index.ts';
 import { audio } from '../audio/index.ts';
 import { mapgen } from '../mapgen/index.ts';
 import { quickSetup } from '../sim/index.ts';
@@ -12,13 +12,19 @@ import { placeText } from './game/places.ts';
 import { keepChoice, lastChoice, quickPlan } from './game/quick.ts';
 import type { BattlePlan } from './game/run.ts';
 import { BattleRun } from './game/run.ts';
+import { AUTO, newId, readSave, removeSave, writeSave } from './game/saves.ts';
+import type { Save, SavedBattle } from './game/saves.ts';
 import { applySettings, settings } from './game/settings.ts';
 import { h, hideTip } from './parts/dom.ts';
 import { installTextures } from './parts/textures.ts';
 import { loadingScreen } from './screens/loading.ts';
 import { menuScreen } from './screens/menu.ts';
+import type { QuickChoice } from './game/quick.ts';
+import { clock } from './game/words.ts';
 import { quickScreen } from './screens/quick.ts';
 import { resultScreen } from './screens/result.ts';
+import { paperPage, savesPage } from './screens/saves.ts';
+import { settingsPage } from './screens/settings.ts';
 import { soundsScreen } from './screens/sounds.ts';
 
 /**
@@ -74,11 +80,23 @@ class App {
   }
 
   private async menu(): Promise<void> {
-    const map = await this.map(lastChoice().map);
+    const map = await this.map(mapgen.mapIds().find((i) => i !== 'testfield') ?? 'testfield');
+    const auto = await readSave(AUTO).catch(() => undefined);
+    const page = (title: string, body: HTMLElement) => this.show({ el: paperPage(title, body, () => void this.menu()) });
     this.show(menuScreen(map, [
+      ...(auto ? [{ label: 'Continue', note: `${auto.name}. ${auto.about}.`, go: () => void this.load(auto) }] : []),
       { label: 'Quick battle', note: 'Choose a place, a side and your men, and fight.', go: () => this.quick() },
       { label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true },
-    ], [{ label: 'Sounds', go: () => this.show(soundsScreen()), note: '' }]));
+    ], [
+      { label: 'Saved games', go: () => page('Saved games', savesPage((s) => void this.load(s))), note: '' },
+      { label: 'Settings', go: () => page('Settings', settingsPage(false)), note: '' },
+      { label: 'Credits', go: () => page('Credits', creditsPage()), note: '' },
+    ]));
+  }
+  private async load(save: Save): Promise<void> {
+    const { data } = save;
+    if (data.kind !== 'quick') return;
+    await this.battle(await this.quickPlan(data.choice, data.teams, data.platoons), { resume: data.battle });
   }
   private quick(): void {
     const c = lastChoice();
@@ -106,22 +124,34 @@ class App {
     if (q.has('defend')) c.attack = false;
     return c;
   }
+  private async quickPlan(c: QuickChoice, teams: TeamRecord[], platoons: Record<string, number> | undefined): Promise<BattlePlan> {
+    // The battle changes nothing in these records, but the saved copy must be the men as they were at the start.
+    const start = structuredClone(teams);
+    const plan = await quickPlan(c, teams);
+    if (platoons) plan.platoons = platoons;
+    plan.keep = (battle) => ({ kind: 'quick', choice: c, teams: start, platoons, battle });
+    return plan;
+  }
   private async quickBattle(finish = false, company?: ArmyChoice[]): Promise<void> {
     const c = this.choice();
     const teams = company ? [...company].sort((a, b) => a.platoon - b.platoon).map((x) => x.team) : raise(suggestForce(NATION[c.player], c.attack, c.points), 'o', c.seed);
-    const plan = await quickPlan(c, teams);
-    if (company) plan.platoons = Object.fromEntries(company.map((x) => [x.team.id, x.platoon]));
+    const plan = await this.quickPlan(c, teams, company && Object.fromEntries(company.map((x) => [x.team.id, x.platoon])));
     if (!finish) return this.battle(plan);
     const run = new BattleRun(plan, true);
     while (!run.battle.result() && run.battle.tick < 30000) run.step();
     this.result(run, plan);
   }
   private async battle(plan: BattlePlan, extra: Partial<BattleOptions> = {}): Promise<void> {
-    this.show(loadingScreen(plan));
+    const wait = loadingScreen(plan);
+    this.show(wait);
     await new Promise((r) => setTimeout(r, 60));
     const over = (run: BattleRun) => this.result(run, plan);
+    const save = plan.keep && (async (run: BattleRun, auto: boolean) => {
+      const at: SavedBattle = run.snapshot();
+      await writeSave({ id: auto ? AUTO : newId(), name: `${plan.title}, ${clock(run.view().hour)}`, when: Date.now(), about: plan.setup.attacker === run.player ? 'Attack' : 'Defence', data: plan.keep!(at) });
+    });
     try {
-      this.show(await battleScreen(plan, { leave: () => void this.menu(), over, ...extra }));
+      this.show(await battleScreen(plan, { leave: () => void this.menu(), over, progress: wait.progress, ...(save && { save }), ...extra }));
     } catch (error) {
       console.error(error);
       this.show({ el: h('main.screen.paper.sheet-screen', null, h('div.margin', null, h('h1.map-title', null, 'The ground could not be built'), h('p', { style: 'margin:1rem 0' }, error instanceof Error ? error.message : String(error)),
@@ -129,6 +159,7 @@ class App {
     }
   }
   private result(run: BattleRun, plan: BattlePlan): void {
+    void removeSave(AUTO).catch(() => undefined);
     this.show(resultScreen(run, { menu: () => void this.menu(), again: () => void this.battle({ ...plan, setup: { ...plan.setup, seed: plan.setup.seed + 1 } }) }));
     document.body.dataset['ready'] = 'yes';
   }
@@ -147,4 +178,14 @@ class App {
     if (auto && !q.has('hud')) screen.el.classList.add('bare');
     this.show(screen);
   }
+}
+
+function creditsPage(): HTMLElement {
+  const p = (...t: string[]) => t.map((x) => h('p', null, x));
+  return h('div.credits', null,
+    ...p('Contested Ground is made with Three.js, TypeScript and Vite. The ground, the soldiers, the weapons and the map sheets are made with code.'),
+    h('h3', null, 'Type'), ...p('Overpass by the Overpass Project Authors. Old Standard by Alexey Kryukov. La Belle Aurore by Kimberly Geswein. All under the SIL Open Font License.'),
+    h('h3', null, 'Ground'), ...p('Heights from SRTM (NASA, USGS) and EU-DEM (Copernicus, funded by the European Union). Roads, woods and streams after Overture Maps and OpenStreetMap contributors.'),
+    h('h3', null, 'History'), ...p('The US Army history St-Lô (7 July to 19 July 1944) is the main source. The notes for each map say what is real and what is invented.'),
+    ...p('This game shows a war in which real people died at these places. It does not celebrate either side.'));
 }

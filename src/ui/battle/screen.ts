@@ -4,12 +4,14 @@ import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
-import { choice, everyFrame, h, hideTip, setClass, setText, svg } from '../parts/dom.ts';
+import { everyFrame, h, hideTip, setClass, setText, svg } from '../parts/dom.ts';
 import { icon, orderIcon } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { BattleRun } from '../game/run.ts';
+import type { SavedBattle } from '../game/saves.ts';
 import { settings } from '../game/settings.ts';
+import { settingsPage } from '../screens/settings.ts';
 import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, moraleWord, seconds, standing, stopwatch } from '../game/words.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
@@ -30,12 +32,18 @@ export interface BattleOptions {
   still?: boolean;
   view?: string | undefined;
   quality?: Quality;
+  /** Go on with a saved battle. */
+  resume?: SavedBattle;
+  progress?: (share: number) => void;
+  /** Keeps the battle. `auto` = the copy the game keeps by itself. */
+  save?: (run: BattleRun, auto: boolean) => Promise<void>;
   leave: () => void;
   over: (run: BattleRun) => void;
 }
 
 export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<Screen> {
   const run = new BattleRun(plan, o.auto);
+  const same = o.resume ? await run.resume(o.resume, o.progress ?? (() => undefined)) : true;
   const { map } = plan.setup;
   const canvas = h<HTMLCanvasElement>('canvas.battlefield');
   const top = h<HTMLCanvasElement>('canvas.marks');
@@ -44,6 +52,7 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   document.body.append(el);
   const scene = await render.createBattleScene(canvas, map, o.quality ?? settings.quality);
   const screen = new BattleScreen(run, o, el, canvas, top, scene);
+  if (!same) screen.tell('The rules of the game have changed since this was saved, so the battle went a little differently.');
   return { el, dispose: () => screen.dispose() };
 }
 
@@ -103,7 +112,7 @@ class BattleScreen {
     this.sheet = new SheetView(map, { scars: run.plan.setup.scars, names: false });
     this.parts = this.build();
     for (let i = 0; i < (o.ticks ?? 0); i++) run.step();
-    if (o.ticks !== undefined || o.auto) this.fight(o.still ? 0 : 1);
+    if (o.resume && run.battle.tick > 0) { this.fight(0); this.met = true; } else if (o.ticks !== undefined || o.auto) this.fight(o.still ? 0 : 1);
     else this.startPlacing();
     this.listen();
     Object.assign(this.scene.camera, { centre: { ...this.camera.centre }, width: this.camera.width, tilt: this.camera.tilt });
@@ -118,7 +127,7 @@ class BattleScreen {
     const left = h('span.left-time.quiet');
     const why = h('span.why');
     const speedNames: [number, 'pause' | 'play' | 'play2' | 'play4', string][] = [[0, 'pause', 'Pause. Space'], [1, 'play', 'Normal speed. 1'], [2, 'play2', 'Twice as fast. 2'], [4, 'play4', 'Four times as fast. 3']];
-    const speeds = speedNames.map(([v, i, t]) => h('button', { type: 'button', 'aria-label': t, tip: t, 'data-v': v, onclick: () => this.setSpeed(v) }, icon(i)));
+    const speeds = speedNames.map(([v, i, t]) => h('button', { type: 'button', 'aria-label': t, tip: t, 'data-v': v, onclick: () => (v ? this.setSpeed(v) : this.togglePause()) }, icon(i)));
     const places = h('div.places');
     const own = h('b');
     const foe = h('b');
@@ -187,9 +196,11 @@ class BattleScreen {
 
   // ---------------------------------------------------------------- time
 
+  private togglePause(): void {
+    this.setSpeed(this.speed ? 0 : this.lastSpeed);
+  }
   private setSpeed(v: number, why = ''): void {
     if (this.phase === 'placing') return;
-    if (v === 0 && this.speed === 0) v = this.lastSpeed;
     if (v) this.lastSpeed = v;
     this.speed = v;
     for (const b of this.parts.speeds) setClass(b, 'on', Number(b.dataset['v']) === v);
@@ -236,6 +247,12 @@ class BattleScreen {
       document.body.dataset['ready'] = 'yes';
     }
     if (this.phase === 'fighting' && run.battle.result()) this.end();
+    if (this.phase === 'fighting' && this.speed && run.battle.tick - this.keptAt > 300) this.autosave();
+  }
+  private keptAt = 0;
+  private autosave(): void {
+    this.keptAt = this.run.battle.tick;
+    void this.o.save?.(this.run, true).catch(() => undefined);
   }
   private met = false;
 
@@ -287,8 +304,8 @@ class BattleScreen {
     const assets = view.support.map((s) => `${s.asset.id}:${s.state}:${s.asset.missions}`).join() + this.supportAsset;
     if (parts.support.dataset['v'] !== assets) {
       parts.support.dataset['v'] = assets;
-      parts.support.replaceChildren(...view.support.map((s) => h('button.order.slate', {
-        type: 'button', disabled: s.state === 'used', class: s.asset.id === this.supportAsset ? 'on' : '', onclick: () => this.chooseSupport(s.asset.id),
+      parts.support.replaceChildren(...view.support.map((s) => h(`button.order.slate${s.asset.id === this.supportAsset ? '.on' : ''}`, {
+        type: 'button', disabled: s.state === 'used', onclick: () => this.chooseSupport(s.asset.id),
         tip: () => [h('b', null, SUPPORT_NAME[s.asset.kind]), h('br'), `${count(s.asset.missions, 'mission')} left. First shell after about ${seconds(s.asset.delaySeconds)}. Someone must see the target.`],
       }, icon(s.asset.kind === 'flares' ? 'flare' : 'shells'), h('span', null, SUPPORT_NAME[s.asset.kind]), h('kbd', null, s.state === 'coming' ? 'On its way' : String(s.asset.missions)))));
     }
@@ -686,6 +703,11 @@ class BattleScreen {
       this.dropTeam(p.team, this.ground.at);
     }
   }
+  /** Something about the game itself, not the battle. */
+  tell(text: string): void {
+    this.pointer = { x: innerWidth / 2 - 170, y: innerHeight / 3, inside: false };
+    this.say(text);
+  }
   private endPress(): void {
     this.press = null;
     this.parts.box.hidden = true;
@@ -713,7 +735,7 @@ class BattleScreen {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^(Key[WASDL]|Arrow)/.test(e.code)) { this.keys.add(e.code); if (e.code === 'KeyL') this.pointerMoved = true; if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
     if (e.repeat) return;
-    if (e.code === 'Space') { e.preventDefault(); this.setSpeed(0); return; }
+    if (e.code === 'Space') { e.preventDefault(); this.togglePause(); return; }
     if (/^Digit[123]$/.test(e.code)) { this.setSpeed([1, 2, 4][Number(e.code[5]) - 1]!); return; }
     if (/^F[123]$/.test(e.code)) { e.preventDefault(); this.signalButton(Number(e.code[1]) as 1 | 2 | 3); return; }
     if (e.code === 'Escape') {
@@ -783,18 +805,21 @@ class BattleScreen {
     const close = () => this.menu();
     const fighting = this.phase === 'fighting';
     const leave = h('div.menu-list');
-    const main = () => leave.replaceChildren(
+    const put = (...c: (HTMLElement | null)[]) => leave.replaceChildren(...c.filter((x) => x !== null));
+    const saveButton = h('button.btn', { type: 'button', disabled: this.phase === 'over', onclick: () => {
+      this.o.save!(this.run, false).then(() => { saveButton.textContent = 'Saved'; audio.ui('confirm'); }, (e: unknown) => { saveButton.textContent = 'Could not be saved'; console.error(e); });
+    } }, 'Save');
+    const main = () => put(
       h('button.btn.main', { type: 'button', onclick: close }, fighting ? 'Back to the battle' : 'Back'),
       h('button.btn', { type: 'button', disabled: !fighting, onclick: () => confirm('Withdraw the company?', 'Everyone leaves in order. You lose the ground, but keep the men who get out.', 'Withdraw', () => { close(); this.send([{ type: 'withdraw' }]); }) }, 'Withdraw'),
       h('button.btn', { type: 'button', disabled: !fighting, onclick: () => { close(); this.send([{ type: 'offerTruce' }]); } }, 'Offer a truce'),
-      h('button.btn', { type: 'button', onclick: () => confirm('Leave this battle?', 'It is not saved. You go back to the main menu.', 'Leave', this.o.leave) }, 'Leave for the main menu'));
-    const confirm = (title: string, text: string, word: string, yes: () => void) => leave.replaceChildren(h('h3.head', null, title), h('p', null, text), h('button.btn.main', { type: 'button', onclick: yes }, word), h('button.btn', { type: 'button', onclick: main }, 'No'));
+      this.o.save ? saveButton : null,
+      h('button.btn', { type: 'button', onclick: () => { if (this.o.save && this.phase !== 'over') { void this.o.save(this.run, true).then(this.o.leave, () => confirm('Leave this battle?', 'It could not be saved. You go back to the main menu.', 'Leave', this.o.leave)); } else confirm('Leave this battle?', 'It is not saved. You go back to the main menu.', 'Leave', this.o.leave); } }, this.o.save ? 'Save and leave' : 'Leave for the main menu'));
+    const confirm = (title: string, text: string, word: string, yes: () => void) => put(h('h3.head', null, title), h('p', null, text), h('button.btn.main', { type: 'button', onclick: yes }, word), h('button.btn', { type: 'button', onclick: main }, 'No'));
     main();
     this.parts.veil = h('div.veil', { onpointerdown: (e: Event) => { if (e.target === this.parts.veil) close(); } }, h('section.pause.paper', { role: 'dialog', 'aria-label': 'Menu' },
       h('h2.map-title', null, 'Pause'), leave,
-      h('div.pause-settings', null,
-        h('label', null, h('span', null, 'Slow down when something happens'), choice([{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], settings.slowDown ? 'y' : 'n', (v) => { settings.slowDown = v === 'y'; })),
-        h('label', null, h('span', null, 'Names on the map'), choice([{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], settings.names ? 'y' : 'n', (v) => { settings.names = v === 'y'; }))),
+      h('div.pause-settings.scroll', null, settingsPage(true)),
       h('dl.keys', null, KEYS.map(([k, t]) => [h('dt', null, k.map((x) => h('kbd', null, x))), h('dd', null, t)]))));
     this.el.append(this.parts.veil);
   }
