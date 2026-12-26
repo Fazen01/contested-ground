@@ -136,7 +136,7 @@ class BattleScreen {
     const foe = h('b');
     const weather = WEATHER[plan.setup.weather];
     const strip = h('header.strip.slate', null,
-      h('div.name', null, h('span.head', null, plan.title), h('span.quiet', { tip: weather.note }, icon(weather.icon), weather.name)),
+      h('div.name', null, h('span.head', null, plan.title), h('span.quiet', { tip: weather.note }, icon(plan.setup.weather === 'clear' && (plan.setup.startHour < 5 || plan.setup.startHour > 21.5) ? 'moon' : weather.icon), weather.name)),
       h('div.pace', null, time, h('div.speeds', { role: 'group', 'aria-label': 'Speed' }, speeds), left, why),
       h('div.stand', null, places,
         h('span', { tip: 'How much more our men will take.' }, 'Our men: ', own), h('span', { tip: 'Only an impression, from what your men can see.' }, 'The enemy: ', foe),

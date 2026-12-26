@@ -1,4 +1,4 @@
-.result-screen { display: grid; grid-template-columns: 27rem 25rem 1fr; }
+.result-screen { display: grid; grid-template-columns: 25.5rem 25rem minmax(0, 1fr); }
 .outcome { padding: 2.6rem 2rem 1.7rem 2.6rem; gap: 1rem; overflow: hidden; }
 .outcome .map-title { font-size: 3.4rem; line-height: 1; }
 .outcome .lead { font-size: 1.12rem; }
@@ -24,14 +24,15 @@
 .fate .symbol { width: 1.7rem; color: var(--blue); }
 .fate header .quiet { font-size: .88rem; }
 .fate li { display: flex; justify-content: space-between; gap: 1rem; padding: .16rem 0 .06rem 2.3rem; border-top: .06rem solid var(--rule); font-size: .95rem; }
+.fate li span { white-space: nowrap; }
 .fate li:hover { background: var(--paper-2); }
-.fate em { font-style: normal; }
+.fate em { font-style: normal; text-align: right; }
 .fate [data-fate=light] em { color: var(--ink-2); }
 .fate [data-fate=hurt] em, .fate [data-fate=gone] em { color: var(--red); }
 .fate [data-fate=dead] span { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: .12rem; }
 .fate [data-fate=dead] em { color: var(--red); font-weight: 650; }
 
-.review { display: grid; grid-template-rows: 1fr auto auto; min-height: 0; min-width: 0; padding: 1.7rem 1.7rem 1.4rem 0; gap: .8rem; }
+.review { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 15.5rem; min-height: 0; min-width: 0; padding: 1.7rem 1.3rem 1.2rem 0; gap: .7rem 1.2rem; }
 .review .neat { margin: 0; }
 .review .controls { padding: .6rem .3rem .2rem; gap: .9rem; }
 .review .play { width: 2.6rem; height: 2.6rem; display: grid; place-items: center; background: var(--ink); color: var(--paper); border-radius: .12rem; }
@@ -40,8 +41,9 @@
 .review .controls b { font: 600 1.1rem/1 var(--ui); margin: 0; }
 .graph { flex: 1; height: 3.4rem; min-width: 0; cursor: pointer; }
 .review .what { min-height: 1.5em; font-weight: 600; padding-left: .3rem; }
-.moments { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; }
-.moments li { display: grid; grid-template-rows: 1fr auto; justify-items: start; gap: .35rem; }
-.moments li > button:first-child { width: 100%; display: grid; align-content: start; padding: .5rem .6rem .4rem; border-top: .2rem solid #c98f00; background: var(--paper-2); font-size: .88rem; line-height: 1.3; }
-.moments li > button:first-child:hover { background: var(--paper-3); }
-.moments time { color: var(--ink-2); } .moments b { font-weight: 650; } .moments span { color: var(--ink-2); }
+.moments { display: grid; gap: .7rem; align-content: start; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; padding-right: .5rem; }
+.moments li { display: grid; justify-items: start; gap: .3rem; padding-bottom: .55rem; border-bottom: .06rem solid var(--rule); }
+.moments li > button:first-child { width: 100%; display: grid; align-content: start; font-size: .94rem; line-height: 1.32; padding: .1rem 0 .1rem .7rem; border-left: .25rem solid #c98f00; }
+.moments li > button:first-child:hover { background: var(--paper-2); }
+.moments time { color: var(--ink-2); font-size: .86rem; } .moments b { font: 400 1.2rem/1.2 var(--map); } .moments span { color: var(--ink-2); }
+.moments .link { margin-left: .95rem; }

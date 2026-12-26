@@ -7,10 +7,12 @@ import { everyFrame, h, setText } from '../parts/dom.ts';
 import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan, BattleRun } from '../game/run.ts';
-import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, SIDE_NAME, clock, count, other, shortName, shortTeam, stopwatch, verdict } from '../game/words.ts';
+import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, SIDE_NAME, clock, count, other, shortName, shortRank, shortTeam, stopwatch, verdict } from '../game/words.ts';
 import type { Moment } from './replay.ts';
 import './result.css';
 
+/** Lines in a man's book that tell how he was hurt. The others tell what he did. */
+const HURT = /^(badly |lightly |slightly )?(wounded|killed|hit by|captured|missing|taken prisoner|surrendered)/i;
 const BLUE = '#29599c';
 const RED = '#ae3526';
 
@@ -49,17 +51,18 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
 
   // ---- the men
   const today = (m: SoldierRecord) => m.history.slice(before.flatMap((t) => t.soldiers).find((x) => x.id === m.id)?.history.length ?? 0);
-  const deeds = own.flatMap((t) => t.soldiers.flatMap((m) => today(m).map((e) => ({ m, t, text: e.text })))).filter((d) => !/^(killed|wounded|captured|missing)/i.test(d.text));
+  const deeds = own.flatMap((t) => t.soldiers.flatMap((m) => today(m).map((e) => ({ m, t, text: e.text })))).filter((d) => !HURT.test(d.text));
   const fate = (m: SoldierRecord) => ({ fit: 'ok', lightWound: 'light', evacuated: 'hurt', dead: 'dead', captured: 'gone', missing: 'gone' })[m.health];
+  const how = (m: SoldierRecord) => { const line = today(m).findLast((e) => HURT.test(e.text))?.text; return line ? line.charAt(0).toLowerCase() + line.slice(1).replace(/\.$/, '') : RECORD_HEALTH[m.health].toLowerCase(); };
   const team = (t: TeamRecord) => {
     const def = sim.templates[t.template];
     const up = t.soldiers.filter((m) => fate(m) === 'ok' || fate(m) === 'light').length;
     return h('section.fate', null, h('header', null, teamSymbol(def?.kind ?? 'rifle'), h('h3', null, h('b', null, shortTeam(def?.name ?? 'Team')), ' ', shortName(t.soldiers[0]?.name ?? '')), h('span.quiet', null, up === t.soldiers.length ? 'all back' : `${up} of ${t.soldiers.length} back`)),
       h('ul', null, t.soldiers.map((m) => h('li', { 'data-fate': fate(m), tip: () => [h('b', null, m.name), h('br'), `${m.rank}, ${ROLE_NAME[m.role].toLowerCase()}, ${m.age}, from ${m.home}. ${EXPERIENCE[m.experience]}.`, h('br'), RECORD_HEALTH[m.health], '.', today(m).map((e) => [h('br'), e.text])] },
-        h('span', null, m.name), h('em', null, m.health === 'fit' ? '' : RECORD_HEALTH[m.health].toLowerCase())))));
+        h('span', null, m.name), h('em', null, m.health === 'fit' ? '' : how(m))))));
   };
   const people = h('div.people.scroll', null,
-    deeds.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), deeds.slice(0, 8).map((d) => h('p', null, h('b', null, `${d.m.rank} ${d.m.name}`), ` ${d.text}`))) : null,
+    deeds.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), deeds.slice(0, 8).map((d) => h('p', null, h('b', null, `${shortRank(d.m.rank)} ${d.m.name}. `), `${d.text.replace(/\.$/, '')}.`))) : null,
     h('h2.head', null, 'The men'), own.map(team));
 
   if ('settled' in run) {
@@ -178,7 +181,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     drawGraph();
   });
   const el = h('main.screen.paper.result-screen', null, margin, people,
-    h('div.review', null, h('figure.neat', null, sheet.el, h('figcaption.controls', null, play, time, graph)), what, list));
+    h('div.review', null, h('figure.neat', null, sheet.el, h('figcaption.controls', null, play, time, graph)), list, what));
   return { el, dispose: () => { stop(); sheet.dispose(); } };
 }
 
