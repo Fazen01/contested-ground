@@ -2,6 +2,7 @@ import type { BattleMap, MapModule } from '../shared/index.ts';
 
 /** Every folder in maps/ with a map.ts that exports build(). Listed by hand so that Node can load it too. */
 const MAPS: Record<string, () => Promise<{ build(): BattleMap | Promise<BattleMap> }>> = {
+  hill192: () => import('../../maps/hill192/map.ts'),
   testfield: () => import('../../maps/testfield/map.ts'),
 };
 

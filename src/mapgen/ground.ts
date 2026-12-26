@@ -1,0 +1,79 @@
+import type { BattleMap, Vec2 } from '../shared/index.ts';
+import { clamp } from '../shared/index.ts';
+import { layers, nearest, toEdge, vecs } from './geometry.ts';
+import type { GroundPlan } from './plan.ts';
+
+export type Ground = BattleMap['ground'];
+
+const CELL = 2;
+
+/** Cubic blend through four values, so that slopes have no visible corners. */
+function cubic(a: number, b: number, c: number, d: number, t: number): number {
+  return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+}
+
+export function buildGround(plan: GroundPlan, width: number, height: number, seed: number): Ground {
+  const cols = width / CELL + 1;
+  const rows = height / CELL + 1;
+  const h = new Float32Array(cols * rows);
+  const src = plan.heights;
+  const base = plan.base ?? 0;
+  const val = (r: number, c: number): number => {
+    const row = src[clamp(r, 0, src.length - 1)]!;
+    return row[clamp(c, 0, row.length - 1)]! - base;
+  };
+  const folds = (plan.folds ?? []).map((f) => ({ line: vecs(f.path), depth: f.depth, width: f.width }));
+  const rough = plan.rough ?? 0.25;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = c * CELL;
+      const y = r * CELL;
+      const gx = x / plan.step;
+      const gy = y / plan.step;
+      const ix = Math.floor(gx);
+      const iy = Math.floor(gy);
+      const line = (k: number): number => cubic(val(iy + k, ix - 1), val(iy + k, ix), val(iy + k, ix + 1), val(iy + k, ix + 2), gx - ix);
+      let z = cubic(line(-1), line(0), line(1), line(2), gy - iy);
+      for (const f of folds) {
+        const n = nearest(f.line, { x, y });
+        if (n.d < f.width) {
+          // Soft at the sides and at both ends.
+          const total = nearest(f.line, f.line[f.line.length - 1]!).along;
+          const ends = clamp(Math.min(n.along, total - n.along) / (f.width * 1.2), 0, 1);
+          const s = 0.5 + 0.5 * Math.cos((Math.PI * n.d) / f.width);
+          z -= f.depth * s * (0.15 + 0.85 * ends);
+        }
+      }
+      z += layers(x / 34, y / 34, seed + 11, 3) * rough;
+      h[r * cols + c] = z;
+    }
+  }
+  return { cell: CELL, cols, rows, h };
+}
+
+export function heightAt(g: Ground, x: number, y: number): number {
+  const cx = clamp(x / g.cell, 0, g.cols - 1.001);
+  const cy = clamp(y / g.cell, 0, g.rows - 1.001);
+  const c = Math.floor(cx);
+  const r = Math.floor(cy);
+  const fx = cx - c;
+  const fy = cy - r;
+  const i = r * g.cols + c;
+  return (g.h[i]! * (1 - fx) + g.h[i + 1]! * fx) * (1 - fy) + (g.h[i + g.cols]! * (1 - fx) + g.h[i + g.cols + 1]! * fx) * fy;
+}
+
+/** Levels the ground under a building or yard and blends it into the slope around. */
+export function level(g: Ground, shape: readonly Vec2[], soft: number): void {
+  const mid = shape.reduce((s, p) => ({ x: s.x + p.x / shape.length, y: s.y + p.y / shape.length }), { x: 0, y: 0 });
+  const target = shape.reduce((s, p) => s + heightAt(g, p.x, p.y), heightAt(g, mid.x, mid.y)) / (shape.length + 1);
+  const reach = Math.max(...shape.map((p) => Math.hypot(p.x - mid.x, p.y - mid.y))) + soft;
+  for (let r = Math.max(0, Math.floor((mid.y - reach) / g.cell)); r <= Math.min(g.rows - 1, Math.ceil((mid.y + reach) / g.cell)); r++) {
+    for (let c = Math.max(0, Math.floor((mid.x - reach) / g.cell)); c <= Math.min(g.cols - 1, Math.ceil((mid.x + reach) / g.cell)); c++) {
+      const d = toEdge(shape, { x: c * g.cell, y: r * g.cell }) - 1;
+      if (d >= soft) continue;
+      const k = d <= 0 ? 1 : 0.5 + 0.5 * Math.cos((Math.PI * d) / soft);
+      const i = r * g.cols + c;
+      g.h[i] = g.h[i]! + (target - g.h[i]!) * k;
+    }
+  }
+}

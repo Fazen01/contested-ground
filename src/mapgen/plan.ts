@@ -1,0 +1,140 @@
+import type { BattleMap, Building, LineKind, MapScars, Place, Prop, Surface, Tree } from '../shared/index.ts';
+import type { P } from './geometry.ts';
+
+/**
+ * A map as a person describes it. compose() in compose.ts turns it into a complete BattleMap: it bends lines the way
+ * hedges and lanes really run, joins them, divides big blocks into fields, opens gates, plants, builds and wears down.
+ * Everything that decides the battle should be placed by hand here. The rest may be filled in by itself.
+ */
+export interface MapPlan {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  seed: number;
+  season: BattleMap['season'];
+  ground: GroundPlan;
+  roads: RoadPlan[];
+  /** Hedges, walls, fences, ditches, streams, trenches. In order: a later line may end on an earlier one. */
+  lines: LinePlan[];
+  /** How closed areas larger than this are divided by themselves (square metres). 0 = never. */
+  divide: { largest: number; smallest: number; kind?: LineKind };
+  fields: FieldPlan[];
+  /** Used for fields that are not described, in this mix. */
+  mix: Partial<Record<FieldUse, number>>;
+  woods?: WoodPlan[];
+  /** Surfaces painted by hand: yards, gardens, mud, rubble. */
+  patches?: { outline: P[]; surface: Surface; soft?: number }[];
+  buildings: BuildingPlan[];
+  /** Extra openings in the nearest hedge or wall. */
+  gaps?: { at: P; width?: number; kind?: 'gate' | 'hole' | 'ford' }[];
+  /** Paths people and cows have walked. Only seen on the ground. */
+  paths?: P[][];
+  trees?: { at: P; kind: Tree['kind']; crown?: number; height?: number }[];
+  rows?: { line: P[]; kind: Tree['kind']; every: number }[];
+  /** kind, x, y, heading in degrees. */
+  props?: [kind: string, x: number, y: number, heading?: number][];
+  /** Shell holes from before the battle: how many, and where they are densest. */
+  shelled?: { at: P; radius: number; craters: number }[];
+  before?: Partial<MapScars>;
+  places: (Omit<Place, 'at'> & { at: P })[];
+  zones: { role: 'attacker' | 'defender'; name: string; outline: P[] }[];
+  views: { name: string; at: P; width: number }[];
+  /** Ways to attack, for the checker and for people. Each needs a real drawback. */
+  approaches: { name: string; path: P[]; drawback: string; vehicles?: boolean }[];
+  /** Long views that are there on purpose: from here you may see far. */
+  longViews: { name: string; from: P; radius: number }[];
+}
+
+export interface GroundPlan {
+  /** Metres between the numbers in `heights`. */
+  step: number;
+  /** First row is the south edge, west to east. */
+  heights: number[][];
+  /** Subtracted from all heights, so that numbers near zero come out. */
+  base?: number;
+  /** Folds (depth above 0) and ridges (below 0) that the coarse heights miss. */
+  folds?: { path: P[]; depth: number; width: number }[];
+  /** Small unevenness in metres. */
+  rough?: number;
+}
+
+export interface RoadPlan {
+  id: string;
+  points: P[];
+  surface: 'pavedRoad' | 'dirtRoad' | 'track' | 'mud';
+  /** Metres between the worn edges. */
+  width: number;
+  traffic?: number;
+  /** Metres below the fields beside it. */
+  sunken?: number;
+  /** Which sides have a hedge bank. Left and right in the direction of the points. */
+  hedges?: 'both' | 'left' | 'right';
+  hedge?: Partial<HedgeStyle>;
+  /** Tanks must be able to use it. Default true. */
+  vehicles?: boolean;
+}
+
+export interface HedgeStyle {
+  width: number;
+  height: number;
+  /** Trees per 100 metres. */
+  trees: number;
+}
+
+export interface LinePlan extends Partial<HedgeStyle> {
+  id?: string;
+  kind?: LineKind;
+  points: P[];
+  /** Keep it exactly straight between the points (walls, wire, trenches). Default: only hedges and streams bend. */
+  straight?: boolean;
+  /** Soft curve through the points. */
+  curved?: boolean;
+  /** Do not cut it where a road crosses. */
+  overRoads?: boolean;
+}
+
+export type FieldUse =
+  | 'pasture' | 'meadow' | 'cutHay' | 'orchard' | 'oldOrchard' | 'wheat' | 'crops' | 'ploughed' | 'garden' | 'wood' | 'yard' | 'leave';
+
+export interface FieldPlan {
+  /** Any point inside the field. */
+  at: P;
+  use: FieldUse;
+  /** Never divide this field. */
+  whole?: boolean;
+  /** Direction of tree rows, degrees. */
+  rows?: number;
+}
+
+export interface WoodPlan {
+  outline: P[];
+  /** Metres between trunks. */
+  spacing: number;
+  kinds: Tree['kind'][];
+  /** Undergrowth: bushes per 100 square metres. */
+  bushes?: number;
+}
+
+export interface BuildingPlan {
+  id?: string;
+  kind: Building['kind'];
+  at: P;
+  /** Metres along the front, and from front to back. */
+  size: [long: number, deep: number];
+  /** The way the front looks, degrees: 0 = north, 90 = east. */
+  front: number;
+  storeys?: number;
+  walls?: Building['walls'];
+  roof?: Building['roof'];
+  damage?: number;
+}
+
+/** What blocks movement and gives cover among the small things. Radius and height in metres. */
+export const SOLID: Record<string, NonNullable<Prop['solid']>> = {
+  cart: { radius: 1.2, height: 1.4 }, hayWagon: { radius: 1.6, height: 2.6 }, haystack: { radius: 2.2, height: 3 },
+  well: { radius: 0.9, height: 1 }, trough: { radius: 0.8, height: 0.7 }, woodpile: { radius: 1.3, height: 1.4 },
+  ciderPress: { radius: 1.6, height: 1.2 }, dungHeap: { radius: 2, height: 1.1 }, logPile: { radius: 1.4, height: 1.1 },
+  calvary: { radius: 0.6, height: 3.2 }, deadCow: { radius: 0.9, height: 0.7 }, rubblePile: { radius: 1.8, height: 1.1 },
+  sandbags: { radius: 0.9, height: 0.9 }, henhouse: { radius: 1.2, height: 1.6 }, roller: { radius: 0.8, height: 0.9 },
+};
