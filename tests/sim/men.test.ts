@@ -98,8 +98,11 @@ describe('shells and charges', () => {
       if (smoke) for (let x = 90; x <= 210; x += 8) b.shells.push({ tick: 1, x, y: 150, up: 0, radius: 0, fragments: 0, size: 'mortar', smoke: 1, by: null, side: 'allied', weapon: '', pen: 0 });
       battle.order('allied', { type: 'team', teams: ['us1'], order: 'fast', path: [{ x: 150, y: 135 }] });
       b.wind = { x: 0.2, y: 0 };
-      run(battle, 30);
-      return lost(b, 'allied');
+      let ticks = 0;
+      run(battle, 30, () => {
+        ticks += b.men.filter((m) => m.side === 'allied' && m.known >= 1 && b.tick - m.knownAt < 20).length;
+      });
+      return ticks;
     }));
     expect(seen(true)).toBeLessThan(seen(false) * 0.5);
   });
