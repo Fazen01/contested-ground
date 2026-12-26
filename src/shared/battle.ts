@@ -1,6 +1,6 @@
 import type { Vec2 } from './math.ts';
 import type { BattleMap, MapScars } from './map.ts';
-import type { Role, Side, TeamRecord } from './units.ts';
+import type { Role, Side, TeamKind, TeamRecord } from './units.ts';
 
 export type Weather = 'clear' | 'overcast' | 'rain' | 'fog' | 'snow';
 
@@ -25,6 +25,16 @@ export interface ForceSetup {
   support: SupportAsset[];
   /** 0 to 1. From the campaign: supply, rest and earlier results. */
   morale: number;
+  /** Where teams start, by team id. The rules place teams without an entry inside their zone. */
+  placement?: Record<string, Placement>;
+  /** 0 to 1. How well the positions are prepared: 0 = just arrived, 0.5 = foxholes, 1 = trenches with cover overhead. */
+  digIn?: number;
+}
+
+/** A start position, chosen on the placement screen or by the enemy commander. */
+export interface Placement {
+  at: Vec2;
+  facing: number;
 }
 
 export interface SupportAsset {
@@ -99,6 +109,8 @@ export interface SoldierView {
 export interface TeamView {
   id: string;
   template: string;
+  /** From the template, so that nobody has to guess it from the name. */
+  kind?: TeamKind;
   name: string;
   side: Side;
   at: Vec2;

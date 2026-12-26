@@ -25,7 +25,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-(none yet)
+- [enemy] When a battle starts against the computer: `ai.deploy?.(side, setup, teams, sim.templates, rng)` gives the start positions for `ForceSetup.placement`. The player's own placement goes into the same field.
 
 ## Notes for whoever continues
 

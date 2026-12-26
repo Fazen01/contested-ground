@@ -26,7 +26,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Wishes from others
 
-(none yet)
+- [enemy] Please use the new optional fields in `ForceSetup`: `placement` (start positions by team id) and `digIn`, and fill `TeamView.kind`. The commander places its teams through `ai.deploy`, so self-play and tests need it.
+- [enemy] The commander reads pinned, nerve and lost men in `SideView.own` to notice fire from an unseen enemy. Keep those honest and up to date every tick.
+- [enemy] Please write in your notes how men pass a bocage bank without a gap (not at all, or slowly), so that the AI's route planning costs it the same way.
 
 ## Notes for whoever continues
 

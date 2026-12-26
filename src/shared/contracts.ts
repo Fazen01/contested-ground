@@ -1,5 +1,5 @@
 /** How the five areas talk to each other. Each area exports exactly these from its index.ts. */
-import type { BattleEvent, BattleResult, BattleSetup, Order, OrderReply, SideView } from './battle.ts';
+import type { BattleEvent, BattleResult, BattleSetup, Order, OrderReply, Placement, SideView } from './battle.ts';
 import type { CampaignDef, CampaignOrder, CampaignState } from './campaign.ts';
 import type { BattleMap } from './map.ts';
 import type { Rng, Vec2 } from './math.ts';
@@ -40,6 +40,9 @@ export interface Commander {
 }
 export interface AiModule {
   createCommander(side: Side, setup: Omit<BattleSetup, 'forces'>, rng: Rng, style?: string): Commander;
+  /** Where the computer puts its teams before the battle. Goes into ForceSetup.placement. */
+  deploy?(side: Side, setup: Omit<BattleSetup, 'forces'>, teams: TeamRecord[], templates: Record<string, TeamTemplate>,
+    rng: Rng, style?: string): Record<string, Placement>;
 }
 
 /** src/mapgen: turns maps/<id>/map.ts into a BattleMap. */
