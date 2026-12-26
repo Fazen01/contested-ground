@@ -5,8 +5,10 @@ import { Buildings } from './buildings/buildings.ts';
 import { groundHeight } from './core/height.ts';
 import { createEnv, setLight } from './core/light.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
+import { Effects } from './effects/effects.ts';
 import { createGround } from './ground/ground.ts';
 import { Men, loadMen } from './men/men.ts';
+import { Overlay } from './overlay.ts';
 import { Plants } from './plants/plants.ts';
 
 export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMap, quality: Quality): Promise<BattleScene> {
@@ -33,6 +35,11 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   leaves.colorSpace = THREE.NoColorSpace;
   leaves.anisotropy = 4;
   const plants = new Plants(map, env, scene, shadows, leaves);
+  const puffs = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/puffs.png`);
+  puffs.colorSpace = THREE.NoColorSpace;
+  const effects = new Effects(map, env, scene, puffs);
+  const overlay = new Overlay(map, env, scene);
+  const wishes: BattleScene['overlay'] = { selected: [], paths: [], zones: [] };
   const buildings = new Buildings(map, env, scene, shadows);
 
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
@@ -95,7 +102,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
 
   return {
     camera: cam,
-    overlay: { selected: [], paths: [], zones: [] },
+    overlay: wishes,
     draw(view, blend, dt) {
       latest = view;
       renderer.info.reset();
@@ -120,9 +127,11 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       const inside = new Map<string, number>();
       for (const t of view.own) for (const s of t.soldiers) if (s.inBuilding && s.health !== 'dead') inside.set(s.inBuilding, Math.max(inside.get(s.inBuilding) ?? 0, s.lift));
       buildings.update(inside, view.scars, first ? 0 : dt);
+      effects.update(view, blend, box);
       marks(view.scars);
       ground.bake.update(renderer, box, perPixel, first ? 'all' : 2, dt || 0.016);
       plants.update(box, perPixel, men.spots(), map, first ? 0 : dt);
+      overlay.update(wishes, men.seen, perPixel, dt);
       const h = groundHeight(map, cam.centre.x, cam.centre.y);
       const centre = new THREE.Vector3((box.x0 + box.x1) / 2, h, -(box.y0 + box.y1) / 2);
       shadows.update(renderer, centre, Math.hypot(box.x1 - box.x0, box.y1 - box.y0) / 2);
@@ -131,7 +140,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       if (dt > 0) fps += (1 / dt - fps) * 0.05;
     },
     play(events) {
-      for (const e of events) if (e.type === 'shot') men.shot(e.shooter);
+      effects.play(events, (id) => men.shot(id));
     },
     pick(px, py) {
       const ndc = new THREE.Vector2((px / canvas.clientWidth) * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);

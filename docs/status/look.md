@@ -15,10 +15,13 @@ Active run: k3v9 since 2026-12-26T22:47Z
   `moves.ts`. Any action blends into any other. Optional parts (pack, radio, medic, map case) are switched per man.
 - Buildings, walls, fences, wire, hedge banks, gates and all props (`src/render/buildings`). Houses are cut open above own men inside. Damage 0 to 1
   makes holes in the roof, then bare rafters, broken walls and rubble.
+- Marks on the ground (`overlay.ts`): soft shade below men, ring around chosen men, zones as a chalk line, sight as light and shade.
+- Battle effects (`src/render/effects`): tracers, flashes, bullet strikes, five sizes of explosion, rockets, tank guns, falling walls, burning wrecks, flares.
+  Smoke screens follow the thickness grid of the rules. All run on battle time, so pausing freezes them.
 
 ## Weak right now
 
-- No battle effects, no vehicles, no army screen scene yet
+- No vehicles and no army screen scene yet
 
 ## Next, in this order
 
