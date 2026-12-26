@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import type { BattleMap, BattleScene, Quality, SideView } from '../shared/index.ts';
+import { clamp } from '../shared/index.ts';
+import { groundHeight } from './core/height.ts';
+import { createEnv, setLight } from './core/light.ts';
+import { Shadows, depthMaterial } from './core/shadows.ts';
+import { createGround } from './ground/ground.ts';
+import { createStopgap } from './stopgap.ts';
+
+export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMap, quality: Quality): Promise<BattleScene> {
+  // Only for reviewing pictures: ?hour=9.5&weather=rain&tilt=25&at=120,80&width=60
+  const review = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance' });
+  renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(window.devicePixelRatio, quality === 'high' ? 1.5 : 1.25));
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.info.autoReset = false;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x14150f);
+  const env = createEnv();
+  env.uBounds.value.set(0, -map.height, map.width, 0);
+  setLight(env, 6, 'clear', map.season);
+  const shadows = new Shadows(env, quality);
+  const ground = createGround(map, env, quality === 'low' ? 4 : 8);
+  scene.add(ground.mesh);
+  const groundShade = depthMaterial('void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }');
+  for (const g of ground.geometries) shadows.still.add(new THREE.Mesh(g, groundShade));
+
+  const stopgap = createStopgap(map, env, scene, shadows);
+
+  const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
+  const cam: BattleScene['camera'] = { centre: { x: map.width / 2, y: map.height / 2 }, width: 140, tilt: 15, turn: 0 };
+  const ray = new THREE.Raycaster();
+  let fps = 60;
+  let latest: SideView | null = null;
+  let first = true;
+  let light = '';
+
+  const placeCamera = () => {
+    const distance = cam.width / camera.aspect / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const tilt = THREE.MathUtils.degToRad(clamp(cam.tilt, 0, 35));
+    const h = groundHeight(map, cam.centre.x, cam.centre.y);
+    camera.position.set(
+      cam.centre.x - Math.sin(cam.turn) * Math.sin(tilt) * distance, h + Math.cos(tilt) * distance,
+      -(cam.centre.y - Math.cos(cam.turn) * Math.sin(tilt) * distance));
+    camera.up.set(Math.sin(cam.turn), 0, -Math.cos(cam.turn));
+    camera.near = Math.max(1, distance * 0.35);
+    camera.far = distance * 2.2 + 100;
+    camera.updateProjectionMatrix();
+    camera.lookAt(cam.centre.x, h, -cam.centre.y);
+    camera.updateMatrixWorld();
+  };
+  /** The piece of flat ground on the screen. */
+  const visible = () => {
+    const h = groundHeight(map, cam.centre.x, cam.centre.y);
+    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    const v = new THREE.Vector3();
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+      v.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
+      const t = (h - camera.position.y) / Math.min(v.y, -0.05);
+      const px = camera.position.x + v.x * t;
+      const py = -(camera.position.z + v.z * t);
+      box.x0 = Math.min(box.x0, px);
+      box.x1 = Math.max(box.x1, px);
+      box.y0 = Math.min(box.y0, py);
+      box.y1 = Math.max(box.y1, py);
+    }
+    return box;
+  };
+  const resize = () => {
+    const w = canvas.clientWidth || 1;
+    const h = canvas.clientHeight || 1;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    env.uScreen.value.set(renderer.domElement.width, renderer.domElement.height);
+  };
+  resize();
+
+  return {
+    camera: cam,
+    overlay: { selected: [], paths: [], zones: [] },
+    draw(view, blend, dt) {
+      latest = view;
+      renderer.info.reset();
+      const hour = Number(review.get('hour') ?? view.hour);
+      const weather = (review.get('weather') as SideView['weather'] | null) ?? view.weather;
+      const key = `${Math.round(hour * 60)}${weather}`;
+      if (key !== light) {
+        light = key;
+        setLight(env, hour, weather, map.season);
+      }
+      if (first) {
+        if (review.has('tilt')) cam.tilt = Number(review.get('tilt'));
+        if (review.has('width')) cam.width = Number(review.get('width'));
+        const at = review.get('at')?.split(',').map(Number);
+        if (at?.length === 2) cam.centre = { x: at[0]!, y: at[1]! };
+      }
+      env.uTime.value += dt;
+      stopgap.draw(view, blend);
+      placeCamera();
+      const box = visible();
+      const perPixel = cam.width / renderer.domElement.width;
+      ground.bake.update(renderer, box, perPixel, first ? 'all' : 2, dt || 0.016);
+      const h = groundHeight(map, cam.centre.x, cam.centre.y);
+      const centre = new THREE.Vector3((box.x0 + box.x1) / 2, h, -(box.y0 + box.y1) / 2);
+      shadows.update(renderer, centre, Math.hypot(box.x1 - box.x0, box.y1 - box.y0) / 2);
+      renderer.render(scene, camera);
+      first = false;
+      if (dt > 0) fps += (1 / dt - fps) * 0.05;
+    },
+    play() {},
+    pick(px, py) {
+      const ndc = new THREE.Vector2((px / canvas.clientWidth) * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObject(ground.mesh, true)[0];
+      if (!hit) return null;
+      const at = { x: hit.point.x, y: -hit.point.z };
+      const near = latest?.own.find((t) => t.soldiers.some((s) => Math.hypot(s.at.x - at.x, s.at.y - at.y) < 2.5));
+      return near ? { at, team: near.id } : { at };
+    },
+    toScreen(at, lift = 0) {
+      const v = new THREE.Vector3(at.x, groundHeight(map, at.x, at.y) + lift, -at.y).project(camera);
+      return { x: ((v.x + 1) / 2) * canvas.clientWidth, y: ((1 - v.y) / 2) * canvas.clientHeight };
+    },
+    resize,
+    stats: () => ({ fps, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
+    dispose: () => {
+      shadows.dispose();
+      ground.bake.dispose();
+      renderer.dispose();
+    },
+  };
+}

@@ -1,0 +1,281 @@
+/**
+ * What the ground is made of, seen from an aeroplane. World metres in, colour, height and wetness out.
+ * Colours are written as they look on a photo (sRGB) and turned into light values by K().
+ */
+export const SURFACES_GLSL = /* glsl */ `
+struct Mat { vec3 c; float h; float g; };
+uniform float uTexel;
+float gBig, gMid, gSm, gFine;
+
+float vis(float size) { return clamp(size / uTexel * 0.42 - 0.6, 0.0, 1.0); }
+vec3 K(float r, float g, float b) { return pow(vec3(r, g, b) / 255.0, vec3(2.2)); }
+float sq(float x) { return x * x; }
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+/** Hair-like texture: grass and straw lying in direction a. */
+float strands(vec2 p, float a, float wide, float along) {
+  float v = vis(wide * 2.2);
+  if (v <= 0.0) return 0.0;
+  vec2 q = rot(a) * p;
+  return v * (gnoise(vec2(q.x / along, q.y / wide)) * 0.65 + gnoise(vec2(q.x / along * 1.7 + 9.0, q.y / wide * 1.9)) * 0.5);
+}
+float flow(vec2 p) { return gnoise(p / 5.5 + 3.7) * 2.4 + gnoise(p / 1.7) * 0.9; }
+
+Mat grass(vec2 p, vec4 f, float lushness) {
+  float dry = 0.36 + gBig * 0.85 + gMid * 0.62 + (f.z - 0.5) * 0.7 - lushness;
+  vec3 c = mix(K(72.0, 88.0, 43.0), K(100.0, 109.0, 58.0), smoothstep(0.0, 0.45, dry));
+  c = mix(c, K(141.0, 134.0, 84.0), smoothstep(0.5, 1.15, dry));
+  c = mix(c, c * vec3(0.9, 1.04, 0.86), f.w);
+  // Tussocks that the cows leave: in patches, of very different size.
+  float rough = smoothstep(-0.12, 0.35, gnoise(p / 7.5 + 12.0) + gSm * 0.25 + f.w * 0.3 - 0.15);
+  vec4 t = cells(p * 0.9 + vec2(gSm, gFine) * 0.5, 1.0);
+  float tuft = (1.0 - smoothstep(0.0, 0.25 + t.w * 0.45, t.x + gFine * 0.12)) * smoothstep(0.35, 1.0, t.z) * vis(0.9) * rough;
+  float h = tuft * 0.09 + gSm * 0.03;
+  c = mix(c, mix(c * vec3(0.82, 0.88, 0.74), K(122.0, 122.0, 74.0), step(0.55, t.w) * 0.8), tuft * 0.55);
+  vec4 d = cells(p / 6.3 + 40.0, 0.9);
+  float ring = step(0.6, d.z) * exp(-sq(d.x * 6.3 / (0.45 + d.w * 0.5)));
+  c = mix(c, K(62.0, 82.0, 36.0), ring * 0.65);
+  h += ring * 0.08;
+  float s = strands(p, flow(p), 0.035, 0.22);
+  float m = gnoise(p * 6.3) * vis(0.16) * 0.5 + gnoise(p * 3.1 + 5.0) * vis(0.32) * 0.5;
+  c *= 1.0 + s * 0.42 + m * 0.34;
+  h += s * 0.022 + m * 0.035;
+  // Clover, daisies and buttercups.
+  float fl = smoothstep(0.93, 0.98, noise(p * 13.0)) * smoothstep(0.05, 0.4, gnoise(p / 3.8 + 60.0)) * vis(0.09);
+  c = mix(c, mix(K(222.0, 218.0, 200.0), K(205.0, 176.0, 62.0), step(0.62, f.w + gBig * 0.5)), fl * 0.75);
+  return Mat(c, h, 0.05);
+}
+Mat meadow(vec2 p, vec4 f) {
+  float n = 0.5 + gMid * 0.75 + gSm * 0.28 + (f.z - 0.5) * 0.45;
+  vec3 c = mix(K(96.0, 104.0, 54.0), K(138.0, 130.0, 78.0), smoothstep(0.15, 0.95, n));
+  c = mix(c, K(158.0, 141.0, 98.0), smoothstep(0.75, 1.25, n + gFine * 0.2) * 0.8);
+  float a = flow(p) + f.y * 3.14159;
+  float s = strands(p, a, 0.05, 0.42), m = gnoise(p * 2.2) * vis(0.45);
+  vec4 t = cells(p * 0.62 + 5.0, 1.0);
+  float weed = step(0.78, t.z) * (1.0 - smoothstep(0.12, 0.4, t.x + gFine * 0.08));
+  c *= 1.0 + s * 0.55 + m * 0.3;
+  c = mix(c, K(76.0, 90.0, 46.0), weed * 0.7);
+  return Mat(c, 0.42 + s * 0.07 + m * 0.12 + gSm * 0.1 + weed * 0.15, 0.04);
+}
+Mat wheat(vec2 p, vec4 f) {
+  float a = f.y * 3.14159;
+  vec2 q = rot(a) * p;
+  q.y += gnoise(vec2(q.x / 9.0, q.y / 30.0)) * 0.35;
+  float n = 0.5 + gBig * 0.6 + gMid * 0.7 + (f.z - 0.5) * 0.6;
+  vec3 c = mix(K(150.0, 143.0, 84.0), K(186.0, 163.0, 102.0), smoothstep(0.1, 0.75, n));
+  c = mix(c, K(201.0, 178.0, 122.0), smoothstep(0.85, 1.35, n));
+  // Drill rows and the slightly different passes of the seed drill.
+  float row = sin(q.y * 6.28318 / 0.19) * vis(0.17);
+  float pass = noise(vec2(floor(q.y / 2.1) * 7.7, 3.0)) - 0.5;
+  c *= 1.0 + row * 0.07 + pass * 0.085;
+  // Wind and rain have laid parts of it flat.
+  float w = fbm(p / 13.0 + f.zw * 30.0, 4);
+  float laid = smoothstep(0.2, 0.32, w + gSm * 0.05);
+  float swirl = strands(p, flow(p * 0.7) + a, 0.07, 0.7);
+  c = mix(c, c * (1.1 + swirl * 0.38) + 0.012, laid);
+  float ear = (noise(p * 17.0) - 0.5) * vis(0.075) + (noise(p * 8.0 + 3.0) - 0.5) * vis(0.15) * 0.8 + gnoise(p * 2.6) * vis(0.38) * 0.45;
+  c *= 1.0 + ear * mix(0.62, 0.25, laid);
+  vec4 t = cells(p * 0.8 + 11.0, 1.0);
+  float poppy = step(0.86, t.z) * (1.0 - smoothstep(0.05, 0.1, t.x)) * smoothstep(0.0, 0.3, gnoise(p / 7.0 + 21.0)) * vis(0.12);
+  c = mix(c, K(150.0, 52.0, 36.0), poppy * 0.75);
+  return Mat(c, mix(1.08, 0.42, laid) + ear * 0.16 + row * 0.02 + swirl * laid * 0.08 + gSm * 0.05, 0.03);
+}
+Mat stubble(vec2 p, vec4 f) {
+  vec2 q = rot(f.y * 3.14159) * p;
+  float row = sin(q.y * 6.28318 / 0.2 + gFine) * vis(0.18);
+  float swath = sin(q.y * 6.28318 / 3.2 + gSm);
+  float n = 0.5 + gMid * 0.6 + (f.z - 0.5) * 0.4;
+  vec3 c = mix(K(165.0, 146.0, 98.0), K(192.0, 172.0, 124.0), smoothstep(0.1, 0.9, n));
+  float straw = strands(p, noise(p * 0.7) * 6.0, 0.03, 0.3);
+  c *= 1.0 + row * 0.16 + swath * 0.07 + straw * 0.35;
+  c = mix(c, K(116.0, 116.0, 64.0), smoothstep(0.2, 0.55, gMid + gFine * 0.3) * 0.45);
+  return Mat(c, 0.08 + row * 0.05 + straw * 0.02, 0.03);
+}
+Mat soil(vec2 p, float damp) {
+  vec3 c = mix(K(141.0, 113.0, 82.0), K(99.0, 76.0, 54.0), clamp(damp, 0.0, 1.0));
+  vec4 t = cells(p * 5.2, 1.0);
+  float clod = (1.0 - smoothstep(0.1, 0.62, t.x)) * vis(0.2);
+  float fine = (noise(p * 23.0) - 0.5) * vis(0.06);
+  c *= 0.9 + clod * (0.12 + t.z * 0.24) + fine * 0.4 + gFine * 0.1;
+  return Mat(c, clod * 0.05 * (0.3 + t.z) + fine * 0.012, 0.08 + damp * 0.1);
+}
+Mat ploughed(vec2 p, vec4 f) {
+  vec2 q = rot(f.y * 3.14159) * p;
+  q.y += gnoise(vec2(q.x / 14.0, q.y / 40.0)) * 0.5;
+  Mat m = soil(p, 0.35 + gMid * 0.7 + gBig * 0.5 + (f.z - 0.5) * 0.5);
+  float u = fract(q.y / 0.36 + gFine * 0.06);
+  float ridge = smoothstep(0.0, 0.55, u) * smoothstep(1.0, 0.7, u) * vis(0.32);
+  float land = smoothstep(0.42, 0.5, abs(fract(q.y / 9.5) - 0.5));
+  m.c *= 0.88 + ridge * 0.26 - land * 0.16;
+  m.h = m.h * 1.1 + ridge * 0.13 - land * 0.12;
+  float weed = smoothstep(0.5, 0.75, noise(p * 2.7) + gMid * 0.5 - 0.16);
+  m.c = mix(m.c, K(92.0, 98.0, 54.0), weed * 0.25);
+  return m;
+}
+Mat rowCrop(vec2 p, vec4 f, float gap, vec3 leaf, float tall) {
+  vec2 q = rot(f.y * 3.14159) * p;
+  q.y += gnoise(vec2(q.x / 18.0, q.y / 40.0)) * 0.4;
+  Mat m = soil(p, 0.45 + gMid * 0.6);
+  float line = floor(q.y / gap);
+  float across = (fract(q.y / gap) - 0.5) * gap;
+  float along = q.x / (gap * 0.62) + hash1(vec2(line, 7.0)) * 9.0;
+  float id = floor(along);
+  vec3 r = hash3(vec2(id, line));
+  float d = length(vec2((fract(along) - 0.5) * gap * 0.62 + (r.x - 0.5) * 0.12, across + (r.y - 0.5) * 0.08));
+  float size = gap * (0.34 + r.z * 0.16) * smoothstep(0.02, 0.2, r.z + gMid * 0.4 + 0.3);
+  float plant = 1.0 - smoothstep(size * 0.45, size, d + gnoise(p * 9.0) * 0.05);
+  plant = mix(0.62 * smoothstep(0.42, 0.1, abs(across) / gap), plant, vis(gap * 0.8));
+  vec3 g = leaf * (0.86 + r.x * 0.32 + gnoise(p * 7.0) * 0.3 * vis(0.14) + gMid * 0.35);
+  m.c = mix(m.c * 0.86, g, plant);
+  m.h = m.h + (0.05 * (1.0 - abs(across) / gap)) + plant * tall * (0.8 + 0.3 * r.y) + gnoise(p * 9.0) * 0.05 * plant;
+  m.g = 0.07;
+  return m;
+}
+Mat garden(vec2 p, vec4 f) {
+  vec2 q = rot(f.y * 3.14159) * p;
+  vec2 size = vec2(4.6, 1.7);
+  vec2 cell = floor(q / size);
+  vec2 in2 = q - (cell + 0.5) * size;
+  vec3 r = hash3(cell + 31.0);
+  vec2 e = size * 0.5 - abs(in2) - 0.16 + gFine * 0.06;
+  float bed = smoothstep(0.0, 0.12, min(e.x, e.y));
+  Mat path = soil(p, 0.1 + gSm * 0.3);
+  path.c = mix(path.c * 1.12, K(108.0, 112.0, 66.0), 0.28 + gFine * 0.4);
+  vec3 leaf = r.x < 0.25 ? K(92.0, 118.0, 62.0) : r.x < 0.5 ? K(78.0, 102.0, 78.0) : r.x < 0.72 ? K(60.0, 84.0, 40.0) : K(116.0, 122.0, 60.0);
+  Mat m = rowCrop(p + r.xy * 3.0, f, 0.34 + r.y * 0.22, leaf, 0.14 + r.z * 0.4);
+  if (r.z < 0.16) m = soil(p, 0.75);
+  m.h += 0.07;
+  if (r.z > 0.86) { float d = step(0.7, noise(p * 9.0)) * vis(0.1); m.c = mix(m.c, r.y > 0.5 ? K(176.0, 72.0, 74.0) : K(214.0, 196.0, 168.0), d * 0.8); }
+  return Mat(mix(path.c, m.c, bed), mix(path.h, m.h, bed), 0.06);
+}
+Mat forest(vec2 p, vec4 f) {
+  vec4 t = cells(p * 6.5, 1.0);
+  vec3 c = mix(K(92.0, 70.0, 45.0), K(64.0, 52.0, 34.0), 0.5 + gMid * 0.8);
+  c *= 0.82 + (t.z - 0.3) * 0.6 * vis(0.15) + gFine * 0.12;
+  vec4 u = cells(p * 0.85 + 3.0, 1.0);
+  float fern = step(0.45, u.z) * (1.0 - smoothstep(0.15, 0.55, u.x + gFine * 0.16));
+  c = mix(c, K(70.0, 84.0, 40.0) * (0.9 + strands(p, atan(gSm, gFine) * 2.0, 0.05, 0.3) * 0.6), fern * 0.8);
+  return Mat(c, t.z * 0.03 + fern * 0.4 + gSm * 0.06, 0.06);
+}
+Mat water(vec2 p, float deep) {
+  vec3 c = mix(K(88.0, 86.0, 62.0), K(36.0, 46.0, 40.0), deep);
+  c *= 1.0 + gMid * 0.25 + gFine * 0.05;
+  return Mat(c, -0.12 - deep * 0.3, 1.0);
+}
+Mat mud(vec2 p, vec4 f) {
+  Mat m = soil(p, 0.85 + gMid * 0.4);
+  float low = gnoise(p / 1.9) * 0.6 + gnoise(p / 0.7) * 0.3 + gMid * 0.4;
+  float pool = smoothstep(0.16, 0.3, low);
+  vec4 t = cells(p * 3.4, 1.0);
+  float step1 = (1.0 - smoothstep(0.1, 0.36, t.x)) * step(0.3, t.z) * vis(0.25);
+  m.c *= 1.0 - step1 * 0.28;
+  m.h = m.h - low * 0.08 - step1 * 0.06;
+  m.g = 0.45;
+  Mat w = water(p, 0.35);
+  w.h = -0.05;
+  return Mat(mix(m.c, w.c, pool), mix(m.h, w.h, pool), mix(m.g, 1.0, pool));
+}
+Mat stones(vec2 p, float size, vec3 a, vec3 b, vec3 between) {
+  vec4 t = cells(p / size, 0.9);
+  float s = smoothstep(0.02, 0.2, t.y - t.x) * (1.0 - smoothstep(0.35, 0.62, t.x));
+  s *= vis(size);
+  vec3 c = mix(between, mix(a, b, t.z) * (0.8 + t.w * 0.4), mix(0.5, s, vis(size)));
+  return Mat(c, s * size * (0.2 + t.z * 0.3), 0.08);
+}
+Mat yard(vec2 p, vec4 f) {
+  Mat m = soil(p, 0.22 + gMid * 0.6 + gSm * 0.2);
+  m.c = mix(m.c, K(163.0, 144.0, 113.0) * (0.95 + gSm * 0.14), 0.62);
+  float cob = smoothstep(0.02, 0.3, gMid + gBig * 0.4 + (f.w - 0.45));
+  Mat s = stones(p, 0.2, K(132.0, 124.0, 108.0), K(154.0, 144.0, 124.0), K(104.0, 90.0, 68.0));
+  m = Mat(mix(m.c, s.c, cob * 0.8), mix(m.h * 0.6, s.h, cob), mix(m.g, 0.12, cob));
+  float straw = smoothstep(0.2, 0.5, gnoise(p / 2.6 + 80.0)) ;
+  m.c = mix(m.c, K(184.0, 160.0, 104.0) * (1.0 + strands(p, noise(p * 1.3) * 6.0, 0.03, 0.2) * 0.7), straw * 0.4);
+  float wet = smoothstep(0.3, 0.5, gnoise(p / 4.1 + 120.0) + gFine * 0.1);
+  m.c = mix(m.c, m.c * vec3(0.55, 0.52, 0.47), wet * 0.7);
+  m.g = mix(m.g, 0.5, wet);
+  return m;
+}
+Mat snow(vec2 p, float deep) {
+  float drift = fbm(p / 3.4 * vec2(1.0, 2.2), 3);
+  vec3 c = mix(K(224.0, 229.0, 236.0), K(240.0, 242.0, 246.0), 0.5 + drift);
+  float bare = (1.0 - deep) * smoothstep(0.24, 0.5, gMid + gFine * 0.24 + gSm * 0.18);
+  Mat g = soil(p, 0.6);
+  c *= 1.0 + (noise(p * 14.0) - 0.5) * 0.05;
+  c = mix(c, mix(g.c, K(150.0, 132.0, 92.0), 0.5), bare * 0.75);
+  return Mat(c, 0.1 + deep * 0.25 + drift * 0.09 - bare * 0.08, 0.1);
+}
+Mat ice(vec2 p) {
+  vec4 t = cells(p / 2.7, 1.0);
+  float crack = 1.0 - smoothstep(0.0, 0.03, t.y - t.x);
+  vec3 c = mix(K(150.0, 172.0, 180.0), K(196.0, 208.0, 214.0), 0.5 + gMid * 0.9);
+  float s = smoothstep(0.1, 0.45, gSm + gMid);
+  c = mix(c * (1.0 + crack * 0.35), K(232.0, 236.0, 241.0), s);
+  return Mat(c, s * 0.05, mix(0.85, 0.12, s));
+}
+/** lat = metres from the middle, along = metres along the road, half = half width. */
+Mat dirt(vec2 p, vec4 f, float lat, float along, float hw, float traffic) {
+  float rutAt = clamp(hw * 0.52, 0.72, 0.95);
+  float wob = gnoise(vec2(along / 6.0, 3.0)) * 0.13 + gnoise(p / 1.4) * 0.05;
+  float rut = exp(-sq((lat - rutAt + wob) / 0.2));
+  float rut2 = exp(-sq((lat - rutAt - 0.42 + wob * 2.0) / 0.16)) * step(1.9, hw) * 0.55;
+  float mid = 1.0 - smoothstep(0.12, 0.5, lat + gFine * 0.16);
+  float damp = 0.5 + gMid * 0.7 + gSm * 0.2;
+  Mat m = soil(p, 0.1 + damp * 0.18);
+  m.c = mix(m.c, K(170.0, 147.0, 113.0) * (1.0 + gSm * 0.1 + gFine * 0.07), 0.62);
+  Mat st = stones(p, 0.13, K(158.0, 146.0, 124.0), K(184.0, 172.0, 150.0), m.c);
+  m.c = mix(m.c, st.c, 0.34 * vis(0.13));
+  m.h = st.h * 0.45 + m.h * 0.4;
+  m.c *= 1.0 - (rut + rut2) * 0.2;
+  m.c = mix(m.c, m.c * vec3(1.08, 1.06, 1.02), smoothstep(rutAt + 0.5, hw, lat));
+  m.h -= (rut + rut2) * 0.1 - 0.04 * (1.0 - lat / hw);
+  float green = mid * (1.0 - traffic) * smoothstep(-0.35, 0.25, gMid + gnoise(vec2(along / 4.0, 9.0)) * 0.5);
+  Mat g = grass(p, f, -0.12);
+  m.c = mix(m.c, g.c * 1.03, green * 0.8);
+  m.h += green * (0.06 + g.h * 0.6);
+  float puddle = smoothstep(0.42, 0.62, rut * (0.55 + gnoise(vec2(along / 2.6, 1.0)) * 0.8) + gMid * 0.35) * smoothstep(0.35, 0.65, f.w + gBig);
+  m.c = mix(m.c, mix(m.c * 0.5, K(70.0, 66.0, 54.0), puddle), max(puddle, rut * 0.24));
+  m.g = mix(m.g, 0.97, puddle);
+  return m;
+}
+Mat paved(vec2 p, vec4 f, float lat, float along, float hw) {
+  vec3 c = K(139.0, 132.0, 119.0) * (1.0 + gMid * 0.16 + gSm * 0.07);
+  float grit = (noise(p * 26.0) - 0.5) * vis(0.05) + (noise(p * 9.0) - 0.5) * vis(0.12) * 0.6;
+  c *= 1.0 + grit * 0.34;
+  float lane = exp(-sq((lat - hw * 0.5) / 0.45));
+  c *= 1.0 - lane * 0.07;
+  // Repairs and cracks.
+  vec2 q = vec2(along, lat * sign(gBig + 0.01));
+  vec3 r = hash3(floor(q / vec2(5.5, 1.6)));
+  float patch1 = step(0.86, r.x) * smoothstep(0.0, 0.08, 0.32 - abs(fract(q.x / 5.5) - 0.5)) * smoothstep(0.0, 0.1, 0.38 - abs(fract(q.y / 1.6) - 0.5));
+  c *= 1.0 - patch1 * (0.1 + r.y * 0.2);
+  vec4 t = cells(p / 1.5 + gFine * 0.2, 1.0);
+  float crack = (1.0 - smoothstep(0.0, 0.035, t.y - t.x)) * smoothstep(0.1, 0.5, gMid + 0.25) * vis(0.05);
+  c *= 1.0 - crack * 0.45;
+  float edge = smoothstep(hw - 0.75, hw - 0.1, lat + gSm * 0.25 + gFine * 0.1);
+  Mat e = soil(p, 0.15);
+  c = mix(c, mix(e.c * 1.12, K(168.0, 152.0, 124.0), 0.45), edge * 0.85);
+  return Mat(c, 0.05 * (1.0 - sq(lat / hw)) + grit * 0.01 - crack * 0.015 + edge * e.h * 0.6, 0.14);
+}
+Mat surface(int code, vec2 p, vec4 f) {
+  if (code == 0) return grass(p, f, 0.0);
+  if (code == 1) return meadow(p, f);
+  if (code == 2 || code == 4) return dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, code == 2 ? 0.6 : 0.2);
+  if (code == 3) return paved(p, f, 1.0 + gSm, p.x + p.y, 3.0);
+  if (code == 5) return ploughed(p, f);
+  if (code == 6) return wheat(p, f);
+  if (code == 7) return grass(p, f, 0.16);
+  if (code == 8) return forest(p, f);
+  if (code == 9) return mud(p, f);
+  if (code == 10) return water(p, 0.35 + gSm * 0.2);
+  if (code == 11) return water(p, 1.0);
+  if (code == 12) return stones(p, 0.55, K(150.0, 141.0, 124.0), K(118.0, 108.0, 94.0), K(140.0, 126.0, 104.0));
+  if (code == 13) return yard(p, f);
+  if (code == 14) { Mat m = soil(p, 0.0); m.c = K(196.0, 176.0, 136.0) * (1.0 + gSm * 0.1 + gFine * 0.06); return m; }
+  if (code == 15) return snow(p, 0.0);
+  if (code == 16) return snow(p, 1.0);
+  if (code == 17) return ice(p);
+  if (code == 18) return garden(p, f);
+  if (code == 19) { Mat m = meadow(p, f); Mat w = water(p, 0.5); float k = smoothstep(0.1, 0.24, gMid + gSm * 0.4); m.c *= vec3(0.8, 0.92, 0.72); return Mat(mix(m.c, w.c, k), mix(m.h, 0.0, k), mix(0.12, 1.0, k)); }
+  if (code == 20) return stubble(p, f);
+  return rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34);
+}
+`;

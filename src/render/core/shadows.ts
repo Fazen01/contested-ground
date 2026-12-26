@@ -1,0 +1,101 @@
+import * as THREE from 'three';
+import type { Env } from './light.ts';
+
+/**
+ * Two shadow pictures seen from the sun. Things that stand still are drawn once into a large one that is kept until the camera has moved
+ * far enough. Men, vehicles and other moving things go into a small one every frame.
+ */
+class SunPicture {
+  target: THREE.WebGLRenderTarget;
+  camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 700);
+  size: number;
+  centre = new THREE.Vector3(1e9, 0, 0);
+  radius = 0;
+  constructor(size: number) {
+    this.size = size;
+    const depth = new THREE.DepthTexture(size, size, THREE.UnsignedIntType);
+    depth.format = THREE.DepthFormat;
+    depth.compareFunction = THREE.LessEqualCompare;
+    depth.minFilter = depth.magFilter = THREE.LinearFilter;
+    this.target = new THREE.WebGLRenderTarget(size, size, {
+      depthTexture: depth, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false,
+    });
+  }
+  aim(sun: THREE.Vector3, centre: THREE.Vector3, radius: number, matrix: THREE.Matrix4, params: THREE.Vector4): void {
+    const cam = this.camera;
+    const sin = Math.max(sun.y, 0.2);
+    const tall = radius * sin + 14;
+    Object.assign(cam, { left: -radius, right: radius, top: tall, bottom: -tall, near: 1, far: 640 });
+    cam.up.set(0, 1, 0);
+    cam.position.copy(centre).addScaledVector(sun, 320);
+    cam.lookAt(centre);
+    cam.updateMatrixWorld();
+    // Move in whole dots, otherwise shadow edges crawl while the camera moves.
+    const dotX = (radius * 2) / this.size;
+    const dotY = (tall * 2) / this.size;
+    const inv = cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+    const origin = new THREE.Vector3(0, 0, 0).applyMatrix4(inv);
+    cam.translateX(-((origin.x / dotX - Math.round(origin.x / dotX)) * -dotX));
+    cam.translateY(-((origin.y / dotY - Math.round(origin.y / dotY)) * -dotY));
+    cam.updateMatrixWorld();
+    cam.updateProjectionMatrix();
+    matrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+      .multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    params.set(1.2 / this.size, 0.00035 + dotX * 0.0012, 1, Math.max(dotX, dotY));
+    this.centre.copy(centre);
+    this.radius = radius;
+  }
+}
+
+export class Shadows {
+  /** Put shadow versions of still things in the first, of moving things in the second. */
+  readonly still = new THREE.Scene();
+  readonly moving = new THREE.Scene();
+  private a: SunPicture;
+  private b: SunPicture;
+  private env: Env;
+  private lastSun = new THREE.Vector3();
+  dirty = true;
+  constructor(env: Env, quality: 'low' | 'medium' | 'high') {
+    this.env = env;
+    this.a = new SunPicture(quality === 'low' ? 2048 : 4096);
+    this.b = new SunPicture(quality === 'low' ? 1024 : 2048);
+    env.uShadeA.value = this.a.target.depthTexture;
+    env.uShadeB.value = this.b.target.depthTexture;
+    this.still.matrixWorldAutoUpdate = this.moving.matrixWorldAutoUpdate = true;
+  }
+  /** Radius = half of what the screen shows, in metres. */
+  update(renderer: THREE.WebGLRenderer, centre: THREE.Vector3, radius: number): void {
+    const sun = this.env.uSunDir.value;
+    const old = renderer.getRenderTarget();
+    const wanted = radius * 1.35 + 12;
+    const moved = this.a.centre.distanceTo(centre);
+    if (this.dirty || moved + radius > this.a.radius - 2 || this.a.radius > wanted * 1.7 || sun.angleTo(this.lastSun) > 0.012) {
+      this.a.aim(sun, centre, wanted, this.env.uShadeAM.value, this.env.uShadeAP.value);
+      renderer.setRenderTarget(this.a.target);
+      renderer.clear();
+      renderer.render(this.still, this.a.camera);
+      this.lastSun.copy(sun);
+      this.dirty = false;
+    }
+    this.b.aim(sun, centre, radius * 1.04 + 4, this.env.uShadeBM.value, this.env.uShadeBP.value);
+    renderer.setRenderTarget(this.b.target);
+    renderer.clear();
+    renderer.render(this.moving, this.b.camera);
+    renderer.setRenderTarget(old);
+  }
+  dispose(): void {
+    this.a.target.dispose();
+    this.b.target.dispose();
+  }
+}
+
+/** For the shadow picture only depth counts. */
+export function depthMaterial(vertex: string, uniforms: Record<string, THREE.IUniform> = {}, fragment = 'void main() {}', side: THREE.Side = THREE.DoubleSide,
+  defines: Record<string, string | number> = {}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3, uniforms, defines, side, colorWrite: false,
+    vertexShader: `precision highp float;\nuniform float uTime;\nuniform vec2 uWind;\n${vertex}`,
+    fragmentShader: `precision highp float;\n${fragment}`,
+  });
+}

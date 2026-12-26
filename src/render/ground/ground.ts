@@ -1,0 +1,146 @@
+import * as THREE from 'three';
+import type { BattleMap } from '../../shared/index.ts';
+import { groundHeight } from '../core/height.ts';
+import type { Env } from '../core/light.ts';
+import { litMaterial } from '../core/light.ts';
+import { GroundBake } from './bake.ts';
+
+const VERTEX = /* glsl */ `
+out vec3 vW;
+void main() {
+  vW = position;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+}`;
+
+/** Reads the kept pictures of the ground. Used by the ground itself and by anything that should melt into it. */
+export const GROUND_READ_GLSL = /* glsl */ `
+uniform sampler2D uWholeCol, uWholeNrm, uNearCol, uNearNrm, uNearState;
+uniform vec4 uWhole, uNear;
+void readGround(vec2 p, out vec4 col, out vec4 nrm) {
+  vec2 uv = (p - uWhole.xy) * uWhole.z;
+  col = texture(uWholeCol, uv);
+  nrm = texture(uWholeNrm, uv);
+  if (uNear.w > 0.5) {
+    ivec2 tile = ivec2(floor(p * uNear.y));
+    int n = int(uNear.z);
+    ivec2 slot = ((tile % n) + n) % n;
+    vec4 s = texelFetch(uNearState, slot, 0);
+    ivec2 held = ivec2(s.xy * 255.0 + 0.5);
+    if (s.z > 0.0 && held == ((tile % 256) + 256) % 256) {
+      vec2 q = p * uNear.x;
+      vec2 dx = dFdx(q), dy = dFdy(q);
+      col = mix(col, textureGrad(uNearCol, fract(q), dx, dy), s.z);
+      nrm = mix(nrm, textureGrad(uNearNrm, fract(q), dx, dy), s.z);
+    }
+  }
+  col.rgb *= col.rgb;
+}
+`;
+
+const FRAGMENT = /* glsl */ `
+in vec3 vW;
+${GROUND_READ_GLSL}
+layout(location = 0) out vec4 o;
+void main() {
+  vec4 col, nrm;
+  readGround(vec2(vW.x, -vW.z), col, nrm);
+  vec2 g = nrm.xy * 2.0 - 1.0;
+  vec3 n = vec3(g.x, sqrt(max(1.0 - dot(g, g), 0.02)), -g.y);
+  float wet = col.a;
+  if (uWet > 0.0) {
+    // Rain: everything darker, water gathers where the ground is low.
+    float pool = smoothstep(0.86, 0.6, nrm.w + gnoise(vW.xz / 1.7) * 0.12) * step(0.12, wet) * uWet;
+    wet = max(wet, max(pool, 0.3 * uWet));
+    col.rgb *= mix(1.0, 0.62, uWet * (1.0 - wet * 0.3));
+  }
+  vec3 view = normalize(cameraPosition - vW);
+  float sun = sunlit(vW, vec3(0.0, 1.0, 0.0)) * nrm.z;
+  if (wet > 0.8) {
+    vec2 q = vW.xz * 3.1;
+    vec2 r = vec2(gnoise(q + uTime * 0.35), gnoise(q * 1.3 - uTime * 0.28)) * 0.035;
+    n = normalize(mix(n, vec3(r.x, 1.0, r.y), smoothstep(0.8, 0.95, wet)));
+  }
+  vec3 c = lit(col.rgb, n, sun, nrm.w, vW);
+  vec3 h = normalize(view + uSunDir);
+  float f = 0.03 + 0.97 * pow(1.0 - max(dot(n, view), 0.0), 5.0);
+  float shine = wet * wet;
+  c += uSunCol * sun * pow(max(dot(n, h), 0.0), mix(18.0, 420.0, shine)) * mix(0.012, 2.6, shine * shine) * shine;
+  c = mix(c, uSkyCol * 1.25, clamp(shine * (0.1 + f * 1.6) * smoothstep(0.35, 0.9, wet), 0.0, 1.0));
+  o = vec4(develop(c, vW), 1.0);
+}`;
+
+export interface Ground {
+  bake: GroundBake;
+  mesh: THREE.Object3D;
+  /** Same shape, for the shadow picture. */
+  geometries: THREE.BufferGeometry[];
+}
+
+export function createGround(map: BattleMap, env: Env, wholeTiles: number): Ground {
+  const bake = new GroundBake(map, env, wholeTiles);
+  const material = litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms: bake.uniforms });
+  const group = new THREE.Group();
+  const geometries: THREE.BufferGeometry[] = [];
+  const cell = map.ground.cell;
+  const chunk = 16;
+  const cols = Math.ceil(map.width / cell);
+  const rows = Math.ceil(map.height / cell);
+  const place = (g: THREE.BufferGeometry) => {
+    g.computeBoundingSphere();
+    geometries.push(g);
+    const mesh = new THREE.Mesh(g, material);
+    mesh.matrixAutoUpdate = false;
+    group.add(mesh);
+  };
+  for (let r0 = 0; r0 < rows; r0 += chunk) {
+    for (let c0 = 0; c0 < cols; c0 += chunk) {
+      const nc = Math.min(chunk, cols - c0);
+      const nr = Math.min(chunk, rows - r0);
+      const pos: number[] = [];
+      const index: number[] = [];
+      for (let r = 0; r <= nr; r++) {
+        for (let c = 0; c <= nc; c++) {
+          const x = Math.min((c0 + c) * cell, map.width);
+          const y = Math.min((r0 + r) * cell, map.height);
+          pos.push(x, groundHeight(map, x, y), -y);
+          if (c < nc && r < nr) {
+            const a = r * (nc + 1) + c;
+            index.push(a, a + 1, a + nc + 1, a + 1, a + nc + 2, a + nc + 1);
+          }
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(index);
+      place(g);
+    }
+  }
+  // The land goes on outside the playable edge.
+  const apron = (x0: number, y0: number, x1: number, y1: number) => {
+    const pos: number[] = [];
+    const index: number[] = [];
+    const nx = Math.max(1, Math.round((x1 - x0) / 20));
+    const ny = Math.max(1, Math.round((y1 - y0) / 20));
+    for (let j = 0; j <= ny; j++) {
+      for (let i = 0; i <= nx; i++) {
+        const x = x0 + ((x1 - x0) * i) / nx;
+        const y = y0 + ((y1 - y0) * j) / ny;
+        pos.push(x, groundHeight(map, x, y) - 0.05, -y);
+        if (i < nx && j < ny) {
+          const a = j * (nx + 1) + i;
+          index.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(index);
+    place(g);
+  };
+  const far = 500;
+  apron(-far, -far, 0, map.height + far);
+  apron(map.width, -far, map.width + far, map.height + far);
+  apron(0, -far, map.width, 0);
+  apron(0, map.height, map.width, map.height + far);
+  return { bake, mesh: group, geometries };
+}
