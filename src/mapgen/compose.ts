@@ -381,7 +381,7 @@ export function composeAll(written: MapPlan): Composed {
   for (const f of fields) {
     if (f.use !== 'leave') continue;
     if (f.cells.length < plan.divide.smallest * 0.35) {
-      f.use = 'wood';
+      f.use = 'waste';
       continue;
     }
     const mixRng = root.fork(`mix ${Math.round(f.centre.x / 15)} ${Math.round(f.centre.y / 15)}`);
@@ -539,7 +539,7 @@ export function composeAll(written: MapPlan): Composed {
   const surface = new Uint8Array(W * H).fill(code.tallGrass);
   const FIELD_SURFACE: Record<FieldUse, Surface> = {
     pasture: 'grass', meadow: 'tallGrass', cutHay: 'stubble', orchard: 'orchardFloor', oldOrchard: 'orchardFloor', wheat: 'wheat',
-    crops: 'crops', ploughed: 'ploughed', garden: 'garden', wood: 'forestFloor', yard: 'courtyard', leave: 'grass',
+    crops: 'crops', ploughed: 'ploughed', garden: 'garden', wood: 'forestFloor', waste: 'tallGrass', yard: 'courtyard', leave: 'grass',
   };
   for (const f of fields) {
     const base = code[FIELD_SURFACE[f.use]];
@@ -630,6 +630,13 @@ export function composeAll(written: MapPlan): Composed {
   }
   for (const r of roads) {
     brush(r.line, r.width / 2 + 1, 'tallGrass', 0.3, (s) => s !== code.courtyard && s !== code.mud);
+    // In a village the ground beside the road is trodden hard up to the house fronts.
+    if (villages.length && r.vehicles) {
+      for (let s = 0, total = length(r.line); s < total; s += 4) {
+        const { at } = pointAt(r.line, s);
+        if (villages.some((v) => inside(v, at) && toEdge(v, at) < -6)) brush(slice(r.line, s, Math.min(total, s + 4.5)), r.width / 2 + 2.1, 'courtyard', 0.7, (q) => q === code.tallGrass || q === code.grass);
+      }
+    }
     brush(r.line, r.width / 2, r.surface, r.surface === 'pavedRoad' ? 0.12 : 0.3);
   }
   if (rivers.length) {
@@ -753,6 +760,14 @@ export function composeAll(written: MapPlan): Composed {
           const size = treeRng.range(old ? 0.3 : 0.1, old ? 1 : 0.8);
           plant(at, 'apple', 1.9 + 1.5 * size, 3.6 + 2.4 * size, 1.5);
         }
+      }
+    } else if (f.use === 'waste') {
+      // Forgotten corners: nettles, brambles, an old fruit tree.
+      for (let k = 0; k < f.cells.length / 26; k++) {
+        const at = pointOf(f.cells[treeRng.int(0, f.cells.length - 1)]!, W, treeRng.next(), treeRng.next());
+        if (taken(at, 2.4)) continue;
+        if (treeRng.chance(0.8)) plant(at, 'bush', treeRng.range(0.6, 1.4), treeRng.range(0.8, 2));
+        else plant(at, treeRng.pick(['apple', 'apple', 'elm', 'willow'] as const), treeRng.range(1.5, 2.6), treeRng.range(3.5, 7));
       }
     } else if (f.use === 'wood') {
       for (let k = 0; k < f.cells.length / 9; k++) {

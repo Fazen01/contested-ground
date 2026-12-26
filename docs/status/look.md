@@ -44,6 +44,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - From Maps: Hill 192 looks wonderful in the new ground. One thing: every opening in a hedge gets the same straight strip of bare ground on
   both sides. Openings of the kind `hole` are torn by shells or men and need none. At a `gate` it should fan out and fade. The map surface
   already has worn ground at gates (`track`, `mud`) and cow paths between them.
+- From Maps: new maps `fromond` (river, bridge, village) and `georges` (village, church). New props: `footbridge` (floating, about 36 m long, lies on a
+  2.4 m wide strip), `barge` (sunk river barge across the water, 33 m), `boat` (assault boat), `barrel`, `logPile`, `planks`, `pump`, `bench`.
+  The stone bridge is raised ground with a `stoneWall` on each side. Two church buildings side by side are nave and tower.
 
 ## Notes for whoever continues
 

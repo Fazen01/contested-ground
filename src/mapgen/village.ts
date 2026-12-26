@@ -23,7 +23,10 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
       const back = { x: -mid.dir.y * side, y: mid.dir.x * side };
       const deep = r.range(...s.deep);
       const setback = r.range(0, 0.7);
-      const house = !r.chance(s.empty ?? 0);
+      const gone = r.chance(s.empty ?? 0);
+      // In a shelled street most gaps are heaps of rubble. The others are yard entrances.
+      const heap = gone && s.damage[1] > 0.8 && r.chance(0.6);
+      const house = !gone || heap;
       const at = { x: mid.at.x + back.x * (deep / 2 + setback), y: mid.at.y + back.y * (deep / 2 + setback) };
       // Heading of the front: away from the plot, towards the street.
       const look = (Math.atan2(-back.x, -back.y) * 180) / Math.PI;
@@ -35,8 +38,8 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
         n++;
         const size = r.next();
         buildings.push({
-          id: `${s.id}${n}`, kind: s.kinds ? r.pick(s.kinds) : 'house', at: p(at.x, at.y), size: [+front.toFixed(1), +deep.toFixed(1)], front: +look.toFixed(1),
-          storeys: size > 0.8 ? 3 : size > 0.2 ? 2 : 1, damage: +r.range(...s.damage).toFixed(2), roof: r.chance(0.75) ? 'slate' : 'tile',
+          id: `${s.id}${n}`, kind: heap ? 'ruin' : s.kinds ? r.pick(s.kinds) : 'house', at: p(at.x, at.y), size: [+front.toFixed(1), +deep.toFixed(1)], front: +look.toFixed(1),
+          storeys: heap ? 1 : size > 0.8 ? 3 : size > 0.2 ? 2 : 1, damage: heap ? 0.95 : +r.range(...s.damage).toFixed(2), roof: r.chance(0.75) ? 'slate' : 'tile',
         });
       }
       if (s.plot) {

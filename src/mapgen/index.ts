@@ -4,6 +4,7 @@ import type { BattleMap, MapModule } from '../shared/index.ts';
 const MAPS: Record<string, () => Promise<{ build(): BattleMap | Promise<BattleMap> }>> = {
   hill192: () => import('../../maps/hill192/map.ts'),
   fromond: () => import('../../maps/fromond/map.ts'),
+  georges: () => import('../../maps/georges/map.ts'),
   testfield: () => import('../../maps/testfield/map.ts'),
 };
 

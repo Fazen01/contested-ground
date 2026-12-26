@@ -9,11 +9,12 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - Checker (`check.ts`, `tests/maps`): blocked roads, closed fields, houses in hedges, empty ground, unplanned long views, how much of each way to
   attack the enemy can see
 - **Hill 192** (`hill192`): finished to the standard as far as Maps can judge it. Self-play balance not measured yet
-- **Saint-Fromond bridge** (`fromond`): first full version
+- **Saint-Fromond bridge** (`fromond`): full version, looked at in the game
+- **Saint-Georges-d'Elle** (`georges`): full version
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), next `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert). Then `daye`, `dezert`, `cavigny`, `hautsvents`,
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), next `ponthebert` (Pont-Hébert). Then `daye`, `dezert`, `cavigny`, `hautsvents`,
 `villiers`, `martinville`, `hill122`, `dollee`, `madeleine`, `stlo`.
 
 ## Weak right now
@@ -23,8 +24,8 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Next, in this order
 
-1. Saint-Fromond: look at it close up in the real game, fix the weakest things.
-2. Saint-Georges-d'Elle and Pont-Hébert for the small campaign.
+1. Saint-Georges-d'Elle: look at it close up in the real game.
+2. Pont-Hébert for the small campaign.
 3. Self-play on all finished maps as soon as the battle rules are in place, and fix lopsided ones.
 4. The other maps of campaign 1, one at a time, each finished before the next.
 5. Go back to the weakest finished map after every third new one.
