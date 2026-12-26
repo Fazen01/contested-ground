@@ -5,6 +5,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
 ## Done
 
 - Simple version in place so the game runs
+- Hill 192: place researched, notes in `maps/hill192/NOTES.md`
 
 ## Weak right now
 
