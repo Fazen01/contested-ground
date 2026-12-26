@@ -336,7 +336,26 @@ export function composeAll(written: MapPlan): Composed {
         for (let k = 0; k < cells.length; k += 7) if (((cells[k]! % W) - a.x) * nx + (Math.floor(cells[k]! / W) - a.y) * ny > 0) left += 7;
         const small = Math.min(left, cells.length - left);
         if (small < plan.divide.smallest) continue;
-        const cost = len / Math.sqrt(cells.length) + 0.9 * (lean(a, angle + Math.PI) + lean(b2, angle)) + 0.8 * (0.5 - small / cells.length) + wild;
+        // A cut that ends at a lone house, or in the same corner as another hedge, leaves a wedge nobody could plough.
+        const wedge = (end: Vec2): number => {
+          let bad = within(end) && area[cell(end)] === YARD ? 1.1 : 0;
+          for (const q of pieces) {
+            if (!closes(q.kind) || q.points.length < 2) continue;
+            for (const [tip, next] of [[q.points[0]!, q.points[1]!], [q.points[q.points.length - 1]!, q.points[q.points.length - 2]!]] as const) {
+              const d = dist(tip, end);
+              if (d > 16) continue;
+              const other = end === a ? b2 : a;
+              const u = { x: (next.x - tip.x) / (dist(next, tip) || 1), y: (next.y - tip.y) / (dist(next, tip) || 1) };
+              const v = { x: (other.x - end.x) / len, y: (other.y - end.y) / len };
+              // The same way out from nearly the same spot.
+              if (u.x * v.x + u.y * v.y > 0.72) bad = Math.max(bad, 1.2 - d / 22);
+            }
+          }
+          return bad;
+        };
+        const plain = len / Math.sqrt(cells.length) + 0.9 * (lean(a, angle + Math.PI) + lean(b2, angle)) + 0.8 * (0.5 - small / cells.length) + wild;
+        if (best && plain >= best.cost) continue;
+        const cost = plain + wedge(a) + wedge(b2);
         if (!best || cost < best.cost) best = { a, b: b2, cost };
       }
       if (best) {
