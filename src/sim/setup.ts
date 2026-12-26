@@ -1,5 +1,5 @@
 import type { Placement, Side, TeamRecord, Vec2 } from '../shared/index.ts';
-import { clamp, dist, headingTo } from '../shared/index.ts';
+import { clamp, dist, headingTo, startZones as startZonesOf } from '../shared/index.ts';
 import { templates } from './data/templates.ts';
 import { vehicles } from './data/vehicles.ts';
 import { weapons } from './data/weapons.ts';
@@ -61,14 +61,8 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
   return t;
 }
 
-const zonesOf = (b: State, side: Side) => b.map.zones.filter((z) => z.role === (b.setup.attacker === side ? 'attacker' : 'defender'));
 const area = (p: Vec2[]): number => Math.abs(p.reduce((s, a, i) => s + a.x * p[(i + 1) % p.length]!.y - p[(i + 1) % p.length]!.x * a.y, 0)) / 2;
-/** Where a side starts. Small zones at the edge are only for reserves that come later. */
-const startZones = (b: State, side: Side) => {
-  const all = zonesOf(b, side);
-  const largest = Math.max(...all.map((z) => area(z.outline)));
-  return all.filter((z) => area(z.outline) > largest * 0.25);
-};
+const startZones = (b: State, side: Side) => startZonesOf(b.map, b.setup.attacker === side ? 'attacker' : 'defender');
 
 export function insideZone(b: State, side: Side, p: Vec2): boolean {
   const z = startZones(b, side);

@@ -31,7 +31,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 ## Wishes from others
 
 (all done so far: placement, digIn, kind, quick start and views, words for what blocks sight, `map.before`, reserve zones, several start zones, mortar
-fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time limit for the slow tests)
+fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time limit for the slow tests, `startZones`)
 
 ## Notes for whoever continues
 
