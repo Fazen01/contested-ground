@@ -9,3 +9,4 @@ Every outside asset (sound, model, texture, font, data) is listed here before it
 | Overpass typeface | `public/fonts/overpass-*` | The Overpass Project Authors, npm `@fontsource-variable/overpass` | SIL OFL 1.1, text in `public/fonts/OFL-Overpass.txt` |
 | Old Standard typeface | `public/fonts/old-standard-*` | The Old Standard Project Authors, npm `@fontsource/old-standard-tt` | SIL OFL 1.1, text in `public/fonts/OFL-OldStandard.txt` |
 | La Belle Aurore typeface | `public/fonts/la-belle-aurore-*` | Kimberly Geswein, npm `@fontsource/la-belle-aurore` | SIL OFL 1.1, text in `public/fonts/OFL-LaBelleAurore.txt` |
+| Human base shape (body, face, joints), reshaped and dressed by our own scripts | `art/men/body.py` reads it, results in `public/models/men-*.bin` | MakeHuman base mesh and targets (makehumancommunity.org), taken from the Python package `anny` 0.6.2 on PyPI, folder `data/mpfb2` | CC0 1.0 (public domain) |

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { BattleMap, SideView, SoldierView } from '../shared/index.ts';
+import type { BattleMap } from '../shared/index.ts';
 import { groundHeight } from './core/height.ts';
 import type { Env } from './core/light.ts';
 import { litMaterial } from './core/light.ts';
@@ -63,11 +63,10 @@ class Batch {
   }
 }
 
-export function createStopgap(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows) {
+export function createStopgap(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows): void {
   const material = litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT });
   const dark = depthMaterial(VERTEX.replace(/out vec3 \w+;/g, '').replace(/vN = [^;]+;/, '').replace(/vW = ([^;]+);/, 'vec3 vW = $1;').replace('vTint = aTint;', ''));
   const box = new Batch(new THREE.BoxGeometry(1, 1, 1), 40000, scene, shadows.still, material, dark);
-  const men = new Batch(new THREE.CapsuleGeometry(0.28, 1.1, 3, 8), 2048, scene, shadows.moving, material, dark);
   const stone = new THREE.Color(0.24, 0.22, 0.17);
   for (const line of map.lines) {
     if (line.kind !== 'stoneWall') continue;
@@ -93,29 +92,4 @@ export function createStopgap(map: BattleMap, env: Env, scene: THREE.Scene, shad
     box.add((x0 + x1) / 2, groundHeight(map, (x0 + x1) / 2, (y0 + y1) / 2) + h / 2, (y0 + y1) / 2, 0, x1 - x0, h, y1 - y0, false, stone);
   }
   box.done();
-  const tint = { allied: new THREE.Color(0.15, 0.17, 0.06), axis: new THREE.Color(0.13, 0.15, 0.14), lost: new THREE.Color(0.1, 0.04, 0.03) };
-  const spots: { x: number; y: number }[] = [];
-  const last = new Map<string, { x0: number; y0: number; x: number; y: number; tick: number }>();
-  const man = (s: SoldierView, colour: THREE.Color, tick: number, blend: number) => {
-    let q = last.get(s.id);
-    if (!q) last.set(s.id, (q = { x0: s.at.x, y0: s.at.y, x: s.at.x, y: s.at.y, tick }));
-    if (q.tick !== tick) Object.assign(q, { x0: q.x, y0: q.y, x: s.at.x, y: s.at.y, tick });
-    const x = q.x0 + (q.x - q.x0) * blend;
-    const y = q.y0 + (q.y - q.y0) * blend;
-    const lying = s.posture === 'prone' || s.health === 'down' || s.health === 'dead';
-    const low = s.posture === 'crouch' && !lying;
-    spots.push({ x, y });
-    men.add(x, groundHeight(map, x, y) + s.lift + (lying ? 0.28 : low ? 0.6 : 0.85), y, -s.heading, 1, low ? 0.7 : 1, 1, lying, s.health === 'fit' ? colour : tint.lost);
-  };
-  return {
-    /** Where men are now. */
-    spots,
-    draw(view: SideView, blend: number): void {
-      men.count = 0;
-      spots.length = 0;
-      for (const t of view.own) for (const s of t.soldiers) man(s, tint[t.side], view.tick, blend);
-      for (const c of view.contacts) if (c.team) for (const s of c.team.soldiers) man(s, tint[c.team.side], view.tick, blend);
-      men.done();
-    },
-  };
 }

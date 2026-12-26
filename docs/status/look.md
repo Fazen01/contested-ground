@@ -10,9 +10,14 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Heights give furrows, ruts, craters and standing corn their own small shadows. `addMarks()` paints craters, burns, paths and tracks.
 - Trees, orchards and hedges (`src/render/plants`): leaf cards, three levels of detail, wind, leaves draw back above men.
 
+- Soldiers: built by `art/men/*.py` (Blender, cloth simulation for the uniforms), four levels of detail, all hand weapons in
+  `weapons.py`. Bodies are posed in the game by `src/render/men/solve.ts` (hands and feet reach their goals) from the poses in
+  `moves.ts`. Any action blends into any other. Optional parts (pack, radio, medic, map case) are switched per man.
+
 ## Weak right now
 
-- Men and buildings are still simple shapes (`src/render/stopgap.ts`)
+- Buildings and walls are still simple shapes (`src/render/stopgap.ts`)
+- No battle effects, no vehicles, no army screen scene yet
 
 ## Next, in this order
 
@@ -42,4 +47,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Notes for whoever continues
 
-(none yet)
+- Look at single things with the address options `at=x,y`, `width=30`, `tilt=25`, `hour=20.5`, `weather=rain` (read in `scene.ts`).
+- Rebuild models: `pip install bpy==5.3.1 scipy pillow`, unpack the PyPI package `anny` 0.6.2 and set `MPFB_DATA` (see `art/men/body.py`), then
+  `python art/men/soldier.py us`, `... de`, `python art/men/weapons.py`. With `picture front|back|side|top|face` it makes a studio picture instead.
+- The software renderer on cloud machines needs about 0.2 seconds for each painted ground tile, so the first picture takes 10 to 20 seconds. A
+  smaller window is much faster while trying things out.

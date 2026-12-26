@@ -5,6 +5,7 @@ import { groundHeight } from './core/height.ts';
 import { createEnv, setLight } from './core/light.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { createGround } from './ground/ground.ts';
+import { Men, loadMen } from './men/men.ts';
 import { Plants } from './plants/plants.ts';
 import { createStopgap } from './stopgap.ts';
 
@@ -27,11 +28,12 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   const groundShade = depthMaterial('void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }');
   for (const g of ground.geometries) shadows.still.add(new THREE.Mesh(g, groundShade));
 
+  const men = new Men(map, env, scene, shadows, await loadMen());
   const leaves = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/leaves.png`);
   leaves.colorSpace = THREE.NoColorSpace;
   leaves.anisotropy = 4;
   const plants = new Plants(map, env, scene, shadows, leaves);
-  const stopgap = createStopgap(map, env, scene, shadows);
+  createStopgap(map, env, scene, shadows);
 
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
   const cam: BattleScene['camera'] = { centre: { x: map.width / 2, y: map.height / 2 }, width: 140, tilt: 15, turn: 0 };
@@ -94,19 +96,19 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
         light = key;
         setLight(env, hour, weather, map.season);
       }
-      if (first) {
+      if (review.has('tilt') || review.has('width') || review.has('at')) {
         if (review.has('tilt')) cam.tilt = Number(review.get('tilt'));
         if (review.has('width')) cam.width = Number(review.get('width'));
         const at = review.get('at')?.split(',').map(Number);
         if (at?.length === 2) cam.centre = { x: at[0]!, y: at[1]! };
       }
       env.uTime.value += dt;
-      stopgap.draw(view, blend);
       placeCamera();
       const box = visible();
       const perPixel = cam.width / renderer.domElement.width;
+      men.update(view, blend, perPixel, box);
       ground.bake.update(renderer, box, perPixel, first ? 'all' : 2, dt || 0.016);
-      plants.update(box, perPixel, stopgap.spots, map, first ? 0 : dt);
+      plants.update(box, perPixel, men.spots(), map, first ? 0 : dt);
       const h = groundHeight(map, cam.centre.x, cam.centre.y);
       const centre = new THREE.Vector3((box.x0 + box.x1) / 2, h, -(box.y0 + box.y1) / 2);
       shadows.update(renderer, centre, Math.hypot(box.x1 - box.x0, box.y1 - box.y0) / 2);
@@ -114,15 +116,28 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       first = false;
       if (dt > 0) fps += (1 / dt - fps) * 0.05;
     },
-    play() {},
+    play(events) {
+      for (const e of events) if (e.type === 'shot') men.shot(e.shooter);
+    },
     pick(px, py) {
       const ndc = new THREE.Vector2((px / canvas.clientWidth) * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);
       ray.setFromCamera(ndc, camera);
       const hit = ray.intersectObject(ground.mesh, true)[0];
       if (!hit) return null;
       const at = { x: hit.point.x, y: -hit.point.z };
-      const near = latest?.own.find((t) => t.soldiers.some((s) => Math.hypot(s.at.x - at.x, s.at.y - at.y) < 2.5));
-      return near ? { at, team: near.id } : { at };
+      // Men are small, so the nearest one within 14 pixels counts.
+      let best = 14;
+      let team: string | undefined;
+      let own = true;
+      for (const m of men.seen) {
+        const v = new THREE.Vector3(m.x, m.h + 0.6, -m.y).project(camera);
+        const d = Math.hypot(((v.x + 1) / 2) * canvas.clientWidth - px, ((1 - v.y) / 2) * canvas.clientHeight - py);
+        if (d < best) [best, team, own] = [d, m.team, m.own];
+      }
+      if (!team) return { at };
+      if (own) return { at, team };
+      const contact = latest?.contacts.find((c) => c.team?.id === team)?.id;
+      return contact ? { at, contact } : { at };
     },
     toScreen(at, lift = 0) {
       const v = new THREE.Vector3(at.x, groundHeight(map, at.x, at.y) + lift, -at.y).project(camera);
