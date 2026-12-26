@@ -2,9 +2,11 @@ import type { Nation, Rng, Side, SupportAsset, TeamRecord, TeamTemplate } from '
 import { createRng } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 
-export const MAX_TEAMS = 15;
+export const MAX_TEAMS = 16;
 export const NATION: Record<Side, Nation> = { allied: 'us', axis: 'de' };
-export const SIZES = [{ id: 120, label: 'A platoon' }, { id: 190, label: 'A strong platoon' }, { id: 270, label: 'A company' }] as const;
+/** Points for the attacker. Self-play says that a defender on prepared ground is worth about half as much again. */
+export const SIZES = [{ id: 110, label: 'A platoon' }, { id: 200, label: 'A company' }, { id: 280, label: 'With armour' }] as const;
+export const pointsFor = (points: number, attack: boolean): number => (attack ? points : Math.round(points * 0.67));
 
 export const templatesOf = (nation: Nation): TeamTemplate[] => Object.values(sim.templates).filter((t) => t.nation === nation);
 
@@ -46,11 +48,11 @@ export function raise(ids: string[], prefix: string, seed: number): TeamRecord[]
 }
 const lead = (t: TeamRecord): string => t.soldiers[0]!.name.split(' ').at(-1)!;
 
+/** Shells on call. The attacker had most of them. */
 export function supportFor(nation: Nation, attack: boolean, points: number): SupportAsset[] {
-  const big = points >= 250;
-  if (nation === 'de') return [{ id: 'mortars', kind: 'mortarBattery', missions: big ? 3 : 2, delaySeconds: 110 }];
-  return [
-    { id: 'howitzers', kind: 'howitzerBattery', missions: big ? 3 : 2, delaySeconds: 100 },
-    ...(attack ? [{ id: 'smoke', kind: 'smokeBarrage' as const, missions: 1, delaySeconds: 90 }] : []),
-  ];
+  const more = points >= 250 ? 1 : 0;
+  if (nation === 'de') return attack || more ? [{ id: 'mortars', kind: 'mortarBattery', missions: 1 + more, delaySeconds: 90 }] : [];
+  return attack
+    ? [{ id: 'howitzers', kind: 'howitzerBattery', missions: 2 + more, delaySeconds: 90 }, { id: 'smoke', kind: 'smokeBarrage', missions: 2, delaySeconds: 70 }]
+    : [{ id: 'howitzers', kind: 'howitzerBattery', missions: 1 + more, delaySeconds: 100 }];
 }

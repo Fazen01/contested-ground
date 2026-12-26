@@ -5,7 +5,7 @@ import { quickSetup } from '../sim/index.ts';
 import type { Screen } from './app.ts';
 import { battleScreen } from './battle/screen.ts';
 import type { BattleOptions } from './battle/screen.ts';
-import { NATION, raise, suggestForce } from './game/forces.ts';
+import { NATION, pointsFor, raise, suggestForce } from './game/forces.ts';
 import { armyScreen, arrange } from './screens/army.ts';
 import type { ArmyChoice } from './screens/army.ts';
 import { lessonPlan } from './game/lesson.ts';
@@ -118,8 +118,8 @@ class App {
     const c = this.choice();
     const map = await this.map(c.map);
     this.show(armyScreen({
-      title: placeText(c.map, map.name).title, nation: NATION[c.player], map, attack: c.attack, budget: c.points, pool: 'free', money: 'points', seed: c.seed,
-      start: arrange(raise(suggestForce(NATION[c.player], c.attack, c.points), 'o', c.seed)),
+      title: placeText(c.map, map.name).title, nation: NATION[c.player], map, attack: c.attack, budget: pointsFor(c.points, c.attack), pool: 'free', money: 'points', seed: c.seed,
+      start: arrange(raise(suggestForce(NATION[c.player], c.attack, pointsFor(c.points, c.attack)), 'o', c.seed)),
       back: () => this.quick(), next: (company) => void this.quickBattle(false, company),
     }));
   }
@@ -142,7 +142,7 @@ class App {
   }
   private async quickBattle(finish = false, company?: ArmyChoice[]): Promise<void> {
     const c = this.choice();
-    const teams = company ? [...company].sort((a, b) => a.platoon - b.platoon).map((x) => x.team) : raise(suggestForce(NATION[c.player], c.attack, c.points), 'o', c.seed);
+    const teams = company ? [...company].sort((a, b) => a.platoon - b.platoon).map((x) => x.team) : raise(suggestForce(NATION[c.player], c.attack, pointsFor(c.points, c.attack)), 'o', c.seed);
     const plan = await this.quickPlan(c, teams, company && Object.fromEntries(company.map((x) => [x.team.id, x.platoon])));
     if (!finish) return this.battle(plan);
     const run = new BattleRun(plan, true);

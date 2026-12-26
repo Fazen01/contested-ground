@@ -38,5 +38,37 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'Infantry of the 2nd Division with engineers and some Shermans. Heavy artillery behind them.',
     },
   },
+  fromond: {
+    title: 'Saint-Fromond bridge', where: 'North of Saint-Lô, on the Vire', when: '7 July 1944', hour: 4.75, attacker: 'allied',
+    ground: 'A stone bridge over a cold, brown river, mist in the meadows, and a village on both banks. The houses at the western end see the whole bridge. The hill with the tile works sees everything else.',
+    attack: {
+      allied: 'Take the bridge whole and hold the crossroads behind it. The first boats are across north of the village. Reach the houses before they understand how few of us there are.',
+      axis: 'Throw them back into the river and win the bridge back.',
+    },
+    defend: {
+      allied: 'Keep the bridge. Every truck of the division waits behind you.',
+      axis: 'Hold the houses at the western end. As long as we see the bridge, nobody drives over it.',
+    },
+    enemy: {
+      allied: 'A German battlegroup in the houses by the bridge, in the tannery on the river and in the old tile works on the hill.',
+      axis: 'The 117th Infantry, coming over in boats, with engineers and a footbridge behind them.',
+    },
+  },
+  georges: {
+    title: "Saint-Georges-d'Elle", where: 'East of Saint-Lô', when: 'June and July 1944', hour: 6.25, attacker: 'allied',
+    ground: 'A small village that has been shelled for a month. There is no front line here. Their houses stand between ours, and the church tower sees every street.',
+    attack: {
+      allied: 'Take the church, open the way to the platoon that is cut off in the school, and clear the houses south of the crossroads.',
+      axis: 'Clear the last Americans out of the village and keep the church.',
+    },
+    defend: {
+      allied: 'Hold our houses and keep the way to the school open.',
+      axis: 'Keep the church and its tower. Whoever sits there owns the village.',
+    },
+    enemy: {
+      allied: 'Paratroopers, close enough to hear at night. Machine guns in cellars and in the tower, and a farm above the gully in the south.',
+      axis: 'The 23rd Infantry, in the northern houses and in the school. They have more shells than we have men.',
+    },
+  },
 };
 export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id, ground: '' };
