@@ -22,6 +22,11 @@ export interface BattleMap {
   props: Prop[];
   places: Place[];
   zones: DeployZone[];
+  /**
+   * What the war did to this place before the first battle here: shell holes, broken hedges, wrecks, old trenches.
+   * Used when BattleSetup has no scars of its own. The campaign starts from it.
+   */
+  before?: MapScars;
   /** Good camera spots for screenshots and review. */
   views: { name: string; at: Vec2; width: number }[];
 }
