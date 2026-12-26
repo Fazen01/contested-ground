@@ -13,10 +13,11 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Soldiers: built by `art/men/*.py` (Blender, cloth simulation for the uniforms), four levels of detail, all hand weapons in
   `weapons.py`. Bodies are posed in the game by `src/render/men/solve.ts` (hands and feet reach their goals) from the poses in
   `moves.ts`. Any action blends into any other. Optional parts (pack, radio, medic, map case) are switched per man.
+- Buildings, walls, fences, wire, hedge banks, gates and all props (`src/render/buildings`). Houses are cut open above own men inside. Damage 0 to 1
+  makes holes in the roof, then bare rafters, broken walls and rubble.
 
 ## Weak right now
 
-- Buildings and walls are still simple shapes (`src/render/stopgap.ts`)
 - No battle effects, no vehicles, no army screen scene yet
 
 ## Next, in this order

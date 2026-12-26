@@ -96,8 +96,9 @@ Mat stubble(vec2 p, vec4 f) {
 }
 Mat soil(vec2 p, float damp) {
   vec3 c = mix(K(141.0, 113.0, 82.0), K(99.0, 76.0, 54.0), clamp(damp, 0.0, 1.0));
-  vec4 t = cells(p * 5.2, 1.0);
-  float clod = (1.0 - smoothstep(0.1, 0.62, t.x)) * vis(0.2);
+  vec4 t = cells(p * 5.2 + vec2(gFine, gSm) * 0.6, 1.0);
+  // Lumps of very different size, many hardly there at all.
+  float clod = (1.0 - smoothstep(0.0, 0.25 + t.w * 0.45, t.x)) * smoothstep(0.35, 1.0, t.z) * vis(0.2);
   float fine = (noise(p * 23.0) - 0.5) * vis(0.06);
   c *= 0.9 + clod * (0.12 + t.z * 0.24) + fine * 0.4 + gFine * 0.1;
   return Mat(c, clod * 0.05 * (0.3 + t.z) + fine * 0.012, 0.08 + damp * 0.1);
@@ -190,7 +191,8 @@ Mat yard(vec2 p, vec4 f) {
   m.c = mix(m.c, K(163.0, 144.0, 113.0) * (0.95 + gSm * 0.14), 0.62);
   float cob = smoothstep(0.02, 0.3, gMid + gBig * 0.4 + (f.w - 0.45));
   Mat s = stones(p, 0.2, K(132.0, 124.0, 108.0), K(154.0, 144.0, 124.0), K(104.0, 90.0, 68.0));
-  m = Mat(mix(m.c, s.c, cob * 0.8), mix(m.h * 0.6, s.h, cob), mix(m.g, 0.12, cob));
+  m = Mat(mix(m.c, s.c, cob * 0.8), mix(m.h * 0.35, s.h, cob), mix(m.g, 0.12, cob));
+  m.c *= 0.94 + gFine * 0.12 + (noise(p * 7.0) - 0.5) * 0.16;
   float straw = smoothstep(0.2, 0.5, gnoise(p / 2.6 + 80.0)) ;
   m.c = mix(m.c, K(184.0, 160.0, 104.0) * (1.0 + strands(p, noise(p * 1.3) * 6.0, 0.03, 0.2) * 0.7), straw * 0.4);
   float wet = smoothstep(0.3, 0.5, gnoise(p / 4.1 + 120.0) + gFine * 0.1);

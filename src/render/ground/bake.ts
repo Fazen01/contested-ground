@@ -794,13 +794,14 @@ function dailyLife(map: BattleMap): Mark[] {
   };
   for (const line of map.lines) {
     for (const g of line.gaps) {
-      if (g.kind === 'ford') continue;
+      // Openings torn by shells or men have no worn way through them.
+      if (g.kind !== 'gate') continue;
       const p = at(line.points, (g.from + g.to) / 2);
       const wide = g.to - g.from;
-      marks.push({ kind: 'bare', at: { x: p.x, y: p.y }, radius: Math.max(2.2, wide * 0.8) });
+      marks.push({ kind: 'bare', at: { x: p.x, y: p.y }, radius: Math.max(1.8, wide * 0.62) });
       const bend = ((p.x * 7.3 + p.y * 3.1) % 1) - 0.5;
       const pts = [-13, -9, -5, -2, 0, 2, 5, 9, 13].map((t) => ({ x: p.x + p.nx * t - p.ny * bend * t * t * 0.045, y: p.y + p.ny * t + p.nx * bend * t * t * 0.045 }));
-      marks.push({ kind: 'path', points: pts, width: Math.min(wide, 3), strength: 0.62 });
+      marks.push({ kind: 'path', points: pts, width: Math.min(wide, 3), strength: 0.42 });
     }
   }
   for (const b of map.buildings) {

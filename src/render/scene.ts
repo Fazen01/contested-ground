@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import type { BattleMap, BattleScene, Quality, SideView } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
+import { Buildings } from './buildings/buildings.ts';
 import { groundHeight } from './core/height.ts';
 import { createEnv, setLight } from './core/light.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { createGround } from './ground/ground.ts';
 import { Men, loadMen } from './men/men.ts';
 import { Plants } from './plants/plants.ts';
-import { createStopgap } from './stopgap.ts';
 
 export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMap, quality: Quality): Promise<BattleScene> {
   // Only for reviewing pictures: ?hour=9.5&weather=rain&tilt=25&at=120,80&width=60
@@ -33,7 +33,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   leaves.colorSpace = THREE.NoColorSpace;
   leaves.anisotropy = 4;
   const plants = new Plants(map, env, scene, shadows, leaves);
-  createStopgap(map, env, scene, shadows);
+  const buildings = new Buildings(map, env, scene, shadows);
 
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
   const cam: BattleScene['camera'] = { centre: { x: map.width / 2, y: map.height / 2 }, width: 140, tilt: 15, turn: 0 };
@@ -57,6 +57,16 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
     camera.lookAt(cam.centre.x, h, -cam.centre.y);
     camera.updateMatrixWorld();
   };
+  /** Shell holes and burnt ground are painted into the ground, each only once. */
+  const known = new Set<string>();
+  const marks = (scars: SideView['scars']) => {
+    if (scars.craters.length + scars.tracks.length === counted) return;
+    counted = scars.craters.length + scars.tracks.length;
+    const fresh = scars.craters.filter((c) => !known.has(`${c.at.x},${c.at.y}`) && known.add(`${c.at.x},${c.at.y}`));
+    ground.bake.addMarks(fresh.map((c) => ({ kind: 'crater' as const, at: c.at, radius: c.radius })));
+  };
+  let counted = -1;
+  if (map.before) marks(map.before);
   /** The piece of flat ground on the screen. */
   const visible = () => {
     const h = groundHeight(map, cam.centre.x, cam.centre.y);
@@ -107,6 +117,10 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       const box = visible();
       const perPixel = cam.width / renderer.domElement.width;
       men.update(view, blend, perPixel, box);
+      const inside = new Map<string, number>();
+      for (const t of view.own) for (const s of t.soldiers) if (s.inBuilding && s.health !== 'dead') inside.set(s.inBuilding, Math.max(inside.get(s.inBuilding) ?? 0, s.lift));
+      buildings.update(inside, view.scars, first ? 0 : dt);
+      marks(view.scars);
       ground.bake.update(renderer, box, perPixel, first ? 'all' : 2, dt || 0.016);
       plants.update(box, perPixel, men.spots(), map, first ? 0 : dt);
       const h = groundHeight(map, cam.centre.x, cam.centre.y);
@@ -134,10 +148,12 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
         const d = Math.hypot(((v.x + 1) / 2) * canvas.clientWidth - px, ((1 - v.y) / 2) * canvas.clientHeight - py);
         if (d < best) [best, team, own] = [d, m.team, m.own];
       }
-      if (!team) return { at };
-      if (own) return { at, team };
+      const building = buildings.at(at);
+      const place = building ? { at, building } : { at };
+      if (!team) return place;
+      if (own) return { ...place, team };
       const contact = latest?.contacts.find((c) => c.team?.id === team)?.id;
-      return contact ? { at, contact } : { at };
+      return contact ? { ...place, contact } : place;
     },
     toScreen(at, lift = 0) {
       const v = new THREE.Vector3(at.x, groundHeight(map, at.x, at.y) + lift, -at.y).project(camera);

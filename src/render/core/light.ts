@@ -146,8 +146,9 @@ vec3 develop(vec3 c, vec3 wp) {
   vec2 out2 = max(uBounds.xy - wp.xz, wp.xz - uBounds.zw);
   float beyond = max(max(out2.x, out2.y), 0.0);
   if (beyond > 0.0) {
-    float k = smoothstep(0.0, 26.0, beyond);
-    c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.95, 0.93, 0.86), k * 0.72) * mix(1.0, 0.34, k);
+    float k = smoothstep(0.0, 22.0, beyond);
+    c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.95, 0.93, 0.86), k * 0.8) * mix(1.0, 0.22, k);
+    c = mix(c, vec3(0.0065, 0.0068, 0.0052), smoothstep(14.0, 46.0, beyond));
   }
   c *= uExposure;
   float g = dot(c, vec3(0.2627, 0.678, 0.0593));

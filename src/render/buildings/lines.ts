@@ -1,0 +1,140 @@
+import type { BattleMap, LineFeature } from '../../shared/index.ts';
+import { createRng } from '../../shared/index.ts';
+import { groundHeight, walk } from '../core/height.ts';
+import { noise01 } from '../core/noise.ts';
+import { solidParts } from '../ground/bake.ts';
+import type { P } from './shape.ts';
+import { STUFF, Shape } from './shape.ts';
+
+/** Earth banks below hedges, stone walls, fences, wire, gates: everything long and thin that stands on the ground. */
+export function buildLines(map: BattleMap, gaps: { lineId: string; from: number; to: number }[]): Shape {
+  const shape = new Shape();
+  for (const line of map.lines) {
+    const broken = gaps.filter((g) => g.lineId === line.id).map((g) => ({ from: g.from, to: g.to, kind: 'hole' as const }));
+    const whole: LineFeature = broken.length ? { ...line, gaps: [...line.gaps, ...broken] } : line;
+    const rng = createRng(map.seed).fork(line.id);
+    if (line.kind === 'bocage') for (const p of solidParts(whole)) bank(shape, map, p.points, p.from, line, rng.next());
+    else if (line.kind === 'stoneWall') for (const p of solidParts(whole)) wall(shape, map, p.points, line);
+    else if (line.kind === 'fence') for (const p of solidParts(whole)) fence(shape, map, p.points, line, rng.fork(`${p.from}`));
+    else if (line.kind === 'wire') for (const p of solidParts(whole)) wire(shape, map, p.points, line);
+    if (line.kind === 'bocage' || line.kind === 'stoneWall' || line.kind === 'hedge' || line.kind === 'fence') {
+      for (const g of line.gaps) if (g.kind === 'gate' && g.to - g.from > 2.2 && g.to - g.from < 6.5 && rng.chance(0.62)) gate(shape, map, line, g.from, g.to, rng.chance(0.5) ? 1 : -1, rng.range(0.9, 1.6));
+    }
+  }
+  return shape;
+}
+
+function bank(shape: Shape, map: BattleMap, points: { x: number; y: number }[], from: number, line: LineFeature, luck: number): void {
+  const steps = walk(points, 1.1);
+  const end = points[points.length - 1]!;
+  const last = steps[steps.length - 1];
+  if (last) steps.push({ ...last, x: end.x, y: end.y, along: last.along + 1 });
+  const high = Math.min(1.5, line.height * 0.4);
+  const rows: P[][] = [];
+  const side = [-1, -0.78, -0.42, 0, 0.42, 0.78, 1];
+  const lift = [-0.35, 0.42, 0.9, 1, 0.9, 0.42, -0.35];
+  steps.forEach((p, i) => {
+    const edge = Math.min(1, Math.min(i, steps.length - 1 - i) * 0.75 + 0.02);
+    const along = from + p.along;
+    rows.push(side.map((s, k) => {
+      const n = noise01(along * 0.55 + k * 7 + luck * 50, k * 3 + luck * 9, 2) - 0.5;
+      const w = (line.width / 2) * 0.96 * (1 + n * 0.22) * (0.55 + 0.45 * edge);
+      const x = p.x - p.dy * s * w;
+      const y = p.y + p.dx * s * w;
+      return [x, groundHeight(map, x, y) + high * lift[k]! * edge * (1 + n * 0.5) - (1 - edge) * 0.1, -y] as P;
+    }));
+  });
+  if (rows.length > 1) shape.sheet(rows, STUFF.bank, (r, c) => [r, c]);
+}
+
+function wall(shape: Shape, map: BattleMap, points: { x: number; y: number }[], line: LineFeature): void {
+  const steps = walk(points, 0.75);
+  const end = points[points.length - 1]!;
+  const last = steps[steps.length - 1];
+  if (!last) return;
+  steps.push({ ...last, x: end.x, y: end.y, along: last.along + 0.5 });
+  const half = Math.max(0.22, Math.min(line.width / 2, 0.35));
+  let before: { l: P; r: P; lt: P; rt: P; m: P; u: number } | null = null;
+  for (const p of steps) {
+    const h = line.height * (0.93 + (noise01(p.x * 0.7, p.y * 0.7, 4) - 0.5) * 0.24);
+    const g = groundHeight(map, p.x, p.y);
+    const at = (s: number, y: number): P => [p.x - p.dy * s, g + y, -(p.y + p.dx * s)];
+    const w = half * (0.92 + noise01(p.x * 1.3, p.y * 1.3, 8) * 0.16);
+    const now = { l: at(w, -0.3), r: at(-w, -0.3), lt: at(w * 0.86, h - 0.1), rt: at(-w * 0.86, h - 0.1), m: at(0, h + 0.04), u: p.along };
+    if (before) {
+      const uv = (a: number, b: number): [number, number][] => [[before!.u, a], [now.u, a], [now.u, b], [before!.u, b]];
+      const rv = (a: number, b: number): [number, number][] => [[now.u, a], [before!.u, a], [before!.u, b], [now.u, b]];
+      shape.quad(before.r, now.r, now.rt, before.rt, STUFF.stone, uv(0, h));
+      shape.quad(now.l, before.l, before.lt, now.lt, STUFF.stone, rv(0, h));
+      shape.quad(before.rt, now.rt, now.m, before.m, STUFF.trim, uv(h, h + 0.25));
+      shape.quad(now.lt, before.lt, before.m, now.m, STUFF.trim, rv(h, h + 0.25));
+    }
+    if (!before || p === steps[steps.length - 1]) {
+      const f = !before;
+      if (f) shape.quad(now.l, now.r, now.rt, now.lt, STUFF.stone);
+      else shape.quad(now.r, now.l, now.lt, now.rt, STUFF.stone);
+    }
+    before = now;
+  }
+}
+
+function fence(shape: Shape, map: BattleMap, points: { x: number; y: number }[], line: LineFeature, rng: { range(a: number, b: number): number; chance(p: number): boolean }): void {
+  const posts = walk(points, 2.4);
+  const tops = posts.map((p) => {
+    const g = groundHeight(map, p.x, p.y);
+    const lean = rng.range(-0.08, 0.08);
+    const h = line.height * rng.range(0.92, 1.06);
+    const top: P = [p.x + lean, g + h, -p.y + rng.range(-0.05, 0.05)];
+    shape.bar([p.x, g - 0.2, -p.y], top, 0.055, STUFF.rail);
+    return { top, g, p };
+  });
+  for (let i = 0; i + 1 < tops.length; i++) {
+    const a = tops[i]!;
+    const b = tops[i + 1]!;
+    for (const k of [0.88, 0.5]) {
+      if (rng.chance(0.06)) continue;
+      const q = (t: typeof a, d: number): P => [t.p.x + (t.top[0] - t.p.x) * k - t.p.dy * 0.06, t.g + line.height * k + d, t.top[2]];
+      shape.bar(q(a, rng.range(-0.05, 0.05)), q(b, rng.chance(0.05) ? -line.height * k : rng.range(-0.05, 0.05)), 0.04, STUFF.rail, 0.6);
+    }
+  }
+}
+
+function wire(shape: Shape, map: BattleMap, points: { x: number; y: number }[], line: LineFeature): void {
+  const r = Math.min(line.height, 0.95) / 2;
+  let before: P | null = null;
+  for (const p of walk(points, 0.075)) {
+    const a = (p.along / 0.42) * Math.PI * 2;
+    const g = groundHeight(map, p.x, p.y);
+    const s = Math.cos(a) * r * (0.92 + 0.16 * noise01(p.along, 3, 1));
+    const now: P = [p.x - p.dy * s, g + r + Math.sin(a) * r, -(p.y + p.dx * s)];
+    if (before) shape.bar(before, now, 0.0085, STUFF.wire);
+    before = now;
+  }
+  for (const p of walk(points, 3.2)) {
+    const g = groundHeight(map, p.x, p.y);
+    shape.bar([p.x, g - 0.1, -p.y], [p.x, g + line.height * 1.1, -p.y], 0.035, STUFF.rail);
+  }
+}
+
+/** Five-barred field gate, standing open. */
+function gate(shape: Shape, map: BattleMap, line: LineFeature, from: number, to: number, way: number, swing: number): void {
+  const spots = walk(line.points, 0.5);
+  const near = spots.reduce((a, b) => (Math.abs(b.along - from) < Math.abs(a.along - from) ? b : a), spots[0]!);
+  if (!near) return;
+  const wide = to - from - 0.5;
+  const a = Math.atan2(near.dy, near.dx) + swing * way;
+  const x0 = near.x + near.dx * 0.25;
+  const y0 = near.y + near.dy * 0.25;
+  const at = (l: number, h: number): P => {
+    const x = x0 + Math.cos(a) * l;
+    const y = y0 + Math.sin(a) * l;
+    return [x, groundHeight(map, x0, y0) + h, -y];
+  };
+  shape.bar([x0, groundHeight(map, x0, y0) - 0.2, -y0], at(0, 1.45), 0.09, STUFF.wood);
+  const far = to + 0.05;
+  const other = spots.reduce((p, q) => (Math.abs(q.along - far) < Math.abs(p.along - far) ? q : p), spots[0]!);
+  shape.bar([other.x, groundHeight(map, other.x, other.y) - 0.2, -other.y], [other.x, groundHeight(map, other.x, other.y) + 1.4, -other.y], 0.09, STUFF.wood);
+  for (const h of [0.25, 0.48, 0.72, 0.97, 1.2]) shape.bar(at(0.08, h), at(wide, h), 0.032, STUFF.rail, 0.6);
+  shape.bar(at(0.1, 0.2), at(wide - 0.05, 1.2), 0.03, STUFF.rail, 0.6);
+  shape.bar(at(wide, 0.15), at(wide, 1.3), 0.045, STUFF.rail);
+}

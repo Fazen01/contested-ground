@@ -1,0 +1,197 @@
+import * as THREE from 'three';
+import type { Env } from '../core/light.ts';
+import { litMaterial } from '../core/light.ts';
+import { NOISE_GLSL } from '../core/noise.ts';
+import { depthMaterial } from '../core/shadows.ts';
+
+/** What is left of a wall or roof. Shared by the picture and the shadow. State: x = cut height, y = damage, z = opened, w = chance. */
+const LEFT_GLSL = /* glsl */ `
+uniform highp sampler2D uState;
+bool gone(vec4 info, vec2 spot, vec3 w, vec4 st, out float edge) {
+  edge = 0.0;
+  int s = int(info.x + 0.5);
+  if (info.y < 0.5) return false;
+  if (info.w > st.x) return true;
+  float d = st.y;
+  if (d <= 0.0 || s == 14 || s == 11 && info.w < 0.5 || s == 12) return false;
+  float n = noise(w.xz * 0.42 + st.w * 40.0) * 0.6 + noise(w.xz * 1.3 + st.w * 9.0) * 0.28 + noise(w.xz * 4.1 + w.y * 2.0) * 0.12;
+  if (s >= 5 && s <= 8 || s == 11 || s == 9 && info.z > 1.5) {
+    // Roof skin falls in first, rafters and floors later.
+    float k = s == 9 ? smoothstep(0.45, 0.95, d) : smoothstep(0.04, 0.72, d);
+    float left = n - k * 1.02 + 0.02;
+    edge = 1.0 - smoothstep(0.0, 0.09, left);
+    return left < 0.0;
+  }
+  // Walls lose their tops and stay standing longest at the corners.
+  float top = mix(30.0, 0.35, smoothstep(0.28, 1.0, d)) * (0.35 + 1.3 * n);
+  if (d > 0.28) top = min(top, mix(9.0, 0.5, smoothstep(0.28, 0.98, d)) * (0.3 + 1.4 * n));
+  edge = 1.0 - smoothstep(0.0, 0.5, top - info.w);
+  return info.w > top;
+}`;
+
+const VERTEX = /* glsl */ `
+in vec4 aInfo; in vec2 aSpot;
+uniform highp sampler2D uState;
+out vec3 vW; out vec3 vN; out vec4 vInfo; out vec2 vSpot; flat out vec4 vState;
+void main() {
+  vState = aInfo.y > 0.5 ? texelFetch(uState, ivec2(int(aInfo.y + 0.5), 0), 0) : vec4(1000.0, 0.0, 0.0, 0.5);
+  vW = position; vN = normal; vInfo = aInfo; vSpot = aSpot;
+  // Rubble rises as the house falls.
+  if (int(aInfo.x + 0.5) == 14 && aInfo.y > 0.5) vW.y = position.y - aInfo.w + mix(-4.0, aInfo.w, smoothstep(0.16, 0.4, vState.y) * (0.45 + 0.55 * smoothstep(0.3, 1.0, vState.y)));
+  gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+}`;
+
+const FRAGMENT = /* glsl */ `
+in vec3 vW; in vec3 vN; in vec4 vInfo; in vec2 vSpot; flat in vec4 vState;
+${LEFT_GLSL}
+uniform float uSnow;
+layout(location = 0) out vec4 o;
+vec3 K(float r, float g, float b) { return pow(vec3(r, g, b) / 255.0, vec3(2.2)); }
+float px;
+float vis(float size) { return clamp(size / px * 0.42 - 0.6, 0.0, 1.0); }
+/** Courses of slates or tiles: returns shade, height step and a random number for each piece. */
+vec3 courses(vec2 p, float wide, float high, float ragged) {
+  float row = floor(p.y / high);
+  float x = p.x / wide + mod(row, 2.0) * 0.5 + hash1(vec2(row, 3.0)) * ragged;
+  vec2 id = vec2(floor(x), row);
+  float fy = fract(p.y / high + (hash1(id + 7.0) - 0.5) * ragged * 0.25);
+  float gap = smoothstep(0.0, 0.08, min(fract(x), 1.0 - fract(x)));
+  return vec3(mix(1.0, gap, 0.35), fy, hash1(id));
+}
+void main() {
+  px = max(length(fwidth(vW)), 0.004);
+  float edge;
+  if (gone(vInfo, vSpot, vW, vState, edge)) discard;
+  int s = int(vInfo.x + 0.5);
+  vec3 n = normalize(vN);
+  bool back = !gl_FrontFacing;
+  if (back) n = -n;
+  float age = vState.w, gloss = 0.0, ao = 1.0;
+  vec2 p = vSpot;
+  vec3 c;
+  float big = gnoise(vW.xz * 0.35 + age * 20.0), mid = gnoise(vW.xz * 1.4 + vW.y), fine = noise(vW.xz * 17.0 + vW.y * 13.0);
+  if (s == 0 || s == 12 || s == 16 || s == 14) {
+    // Rough field stone in lime mortar.
+    vec2 q = s == 0 ? p * vec2(2.3, 3.4) : s == 12 ? p * 1.8 : s == 14 ? vW.xz * 2.7 + vW.y : p * vec2(1.6, 2.6);
+    vec4 t = cells(q + mid * 0.12, 0.85);
+    float joint = smoothstep(0.02, 0.16, t.y - t.x);
+    vec3 a = mix(K(150.0, 138.0, 116.0), K(124.0, 116.0, 104.0), t.z);
+    a = mix(a, K(166.0, 146.0, 112.0), step(0.74, t.w));
+    c = mix(K(166.0, 155.0, 132.0), a, mix(0.7, joint, vis(0.3))) * (0.9 + 0.2 * fine);
+    n = normalize(n + (joint - 0.8) * 0.0 + vec3(gnoise(q * 3.0), 0.0, gnoise(q * 3.0 + 9.0)) * 0.18 * vis(0.2));
+    if (s == 16) { vec4 u = cells(p * vec2(2.4, 1.3) + 3.0, 0.7); c = K(160.0, 150.0, 128.0) * (0.78 + 0.3 * u.z + 0.14 * fine) * mix(0.72, 1.0, smoothstep(0.03, 0.14, u.y - u.x)); c = mix(c, K(118.0, 118.0, 84.0), smoothstep(0.1, 0.6, big + mid * 0.7) * 0.4); }
+    if (s == 14) {
+      // Broken stone, plaster dust, a few tiles and splintered wood.
+      vec4 u = cells(vW.xz * 6.1 + vW.y * 3.0, 1.0);
+      float chunk = smoothstep(0.03, 0.2, u.y - u.x), dust = smoothstep(-0.1, 0.45, mid * 0.8 + big * 0.4);
+      vec3 small = mix(K(142.0, 132.0, 114.0), K(98.0, 90.0, 80.0), u.z) * (0.72 + 0.28 * chunk);
+      small = mix(small, K(122.0, 78.0, 58.0), step(0.9, u.w) * 0.8);
+      c = mix(a * 0.9 * (0.6 + 0.4 * joint), small, 0.62);
+      c = mix(c, K(150.0, 139.0, 119.0) * (0.9 + 0.2 * fine), dust * 0.6);
+      n = normalize(n + vec3(gnoise(vW.xz * 5.0), 0.0, gnoise(vW.xz * 5.0 + 11.0)) * 0.55 + vec3(u.z - 0.5, 0.0, u.w - 0.5) * 0.5);
+      ao = 0.5 + 0.5 * chunk;
+    }
+  } else if (s == 1 || s == 15) {
+    vec3 t = courses(p, 0.23, 0.075, 0.0);
+    float joint = smoothstep(0.06, 0.16, t.y) * t.x;
+    c = mix(K(120.0, 72.0, 54.0), K(143.0, 90.0, 67.0), t.z);
+    c = mix(K(150.0, 134.0, 112.0), c, mix(0.8, joint, vis(0.09)));
+    c *= 0.9 + 0.15 * big + 0.1 * fine;
+    if (s == 15) c *= mix(1.0, 0.42, smoothstep(0.4, 1.0, p.y));
+  } else if (s == 2) {
+    // Beams with clay and straw between.
+    float bx = abs(fract(p.x / 0.62) - 0.5) * 0.62, by = abs(fract(p.y / 1.35 + 0.08) - 0.5) * 1.35;
+    float slant = abs(fract((p.x + p.y * 0.8) / 2.48) - 0.5) * 2.48;
+    float beam = max(max(smoothstep(0.235, 0.245, bx), smoothstep(0.585, 0.6, by)), smoothstep(1.17, 1.18, slant) * 0.9);
+    c = mix(K(190.0, 172.0, 136.0) * (0.92 + 0.16 * mid), K(74.0, 58.0, 44.0) * (0.8 + 0.4 * noise(p * vec2(60.0, 9.0))), beam);
+  } else if (s == 3) { c = K(142.0, 138.0, 128.0) * (0.9 + 0.12 * mid + 0.1 * fine); c *= 1.0 - 0.2 * smoothstep(0.2, 0.6, gnoise(vec2(p.x * 1.6, p.y * 0.3))); }
+  else if (s == 4 || s == 10) { c = (s == 4 ? K(186.0, 164.0, 126.0) : K(176.0, 164.0, 140.0)) * (0.94 + 0.1 * mid + 0.06 * fine); c = mix(c, K(140.0, 122.0, 96.0), smoothstep(0.35, 0.6, mid + big) * 0.5); }
+  else if (s == 5) {
+    vec3 t = courses(p, 0.24, 0.17, 0.12);
+    c = mix(K(70.0, 71.0, 72.0), K(98.0, 96.0, 92.0), t.z);
+    c = mix(c, K(80.0, 76.0, 76.0), step(0.62, fract(t.z * 5.0)) * 0.5);
+    c = mix(c, K(104.0, 96.0, 84.0), step(0.86, t.z) * 0.7);
+    float v = vis(0.17);
+    c *= mix(0.92, t.x * (0.62 + 0.42 * smoothstep(0.0, 0.3, t.y)), v);
+    // Rows still show from high up, because no roof is quite even.
+    c *= 1.0 + (hash1(vec2(floor(p.y / 0.17), age * 90.0)) - 0.5) * 0.16 + big * 0.12 + mid * 0.08;
+    n = normalize(n + vec3((t.z - 0.5) * 0.12, 0.0, (fract(t.z * 7.0) - 0.5) * 0.12));
+    float moss = smoothstep(0.32, 0.62, big * 0.7 + mid * 0.5 + (0.5 - n.z * 0.3) * 0.25 + fine * 0.15);
+    c = mix(c, K(104.0, 108.0, 66.0), moss * 0.55);
+    c = mix(c, K(176.0, 168.0, 140.0), smoothstep(0.86, 0.95, noise(vW.xz * 7.0)) * 0.5);
+    gloss = 0.35 * (1.0 - moss);
+  } else if (s == 6) {
+    vec3 t = courses(p, 0.19, 0.16, 0.05);
+    c = mix(K(122.0, 74.0, 54.0), K(150.0, 98.0, 70.0), t.z);
+    c = mix(c, K(92.0, 64.0, 53.0), step(0.84, t.z) * 0.8);
+    c *= mix(0.9, t.x * (0.62 + 0.42 * smoothstep(0.0, 0.35, t.y)), vis(0.16)) * (1.0 + big * 0.16 + mid * 0.1);
+    n = normalize(n + vec3((t.z - 0.5) * 0.14, 0.0, (fract(t.z * 7.0) - 0.5) * 0.14));
+    c = mix(c, K(150.0, 142.0, 104.0), smoothstep(0.35, 0.7, big * 0.6 + mid * 0.6 + fine * 0.2) * 0.45);
+  } else if (s == 7) {
+    // Reed or straw, laid in courses, weathered in streaks from ridge to eaves, moss on the damp side.
+    float straw = gnoise(vec2(p.x * 26.0, p.y * 3.1)) * vis(0.05) + gnoise(vec2(p.x * 9.0, p.y * 1.3)) * vis(0.14) + gnoise(vec2(p.x * 3.1, p.y * 0.5)) * 0.8;
+    float lay = fract(p.y / 0.62 + gnoise(vec2(p.x * 0.9, 3.0)) * 0.22);
+    c = mix(K(118.0, 101.0, 74.0), K(84.0, 74.0, 58.0), clamp(0.5 + big * 0.7 + mid * 0.45, 0.0, 1.0));
+    c *= (1.0 + straw * 0.34) * mix(0.8, 1.06, smoothstep(0.0, 0.25, lay));
+    c *= 0.86 + 0.28 * noise(vW.xz * 6.5);
+    c = mix(c, K(88.0, 95.0, 52.0) * (1.0 + straw * 0.2), smoothstep(0.02, 0.4, big + mid * 0.7 - n.z * 0.12) * 0.7);
+    n = normalize(n + vec3(gnoise(vW.xz * 1.1), 0.0, gnoise(vW.xz * 1.1 + 30.0)) * 0.3 + vec3(straw, 0.0, straw) * 0.16);
+  } else if (s == 8) {
+    float wave = sin(p.x * 6.28318 / 0.09);
+    vec2 id = floor(vec2(p.x / 0.8, p.y / 1.9));
+    c = mix(K(100.0, 99.0, 95.0), K(102.0, 70.0, 52.0), clamp(hash1(id + 5.0) * 0.8 + mid * 0.5 + smoothstep(0.9, 1.0, fract(p.y / 1.9)) * 0.4, 0.0, 1.0));
+    c *= 1.0 + wave * 0.16 * vis(0.09);
+    gloss = 0.4;
+  } else if (s == 9 || s == 18) {
+    float grain = noise(vec2(p.x * 46.0, p.y * 6.0)) - 0.5;
+    c = (s == 9 ? K(98.0, 78.0, 58.0) : K(134.0, 122.0, 102.0)) * (1.0 + grain * 0.4 + mid * 0.16);
+  } else if (s == 20) {
+    float line = smoothstep(0.0, 0.06, abs(fract(p.x / 0.16) - 0.5));
+    vec3 a = age < 0.3 ? K(104.0, 120.0, 118.0) : age < 0.55 ? K(92.0, 106.0, 84.0) : age < 0.75 ? K(178.0, 170.0, 150.0) : K(116.0, 74.0, 58.0);
+    c = a * mix(1.0, 0.7 + 0.3 * line, vis(0.1)) * (0.9 + 0.2 * fine);
+  } else if (s == 11) {
+    float line = smoothstep(0.0, 0.05, abs(fract(p.x / 0.18) - 0.5));
+    c = K(134.0, 110.0, 82.0) * (0.86 + 0.24 * hash1(vec2(floor(p.x / 0.18), 4.0))) * mix(0.95, 0.6 + 0.4 * line, vis(0.12)) * (0.92 + 0.16 * noise(vec2(p.x * 40.0, p.y * 5.0)));
+  } else if (s == 13) { c = K(30.0, 32.0, 34.0); gloss = 0.8; }
+  else if (s == 17) {
+    // Earth bank: roots, grass and moss.
+    vec4 t = cells(vW.xz * 2.3 + vW.y * 1.3, 1.0);
+    float green = smoothstep(-0.25, 0.3, mid * 0.7 + big * 0.4 + n.y * 0.5 - 0.32);
+    c = mix(K(112.0, 88.0, 62.0) * (0.75 + 0.5 * t.z), K(84.0, 96.0, 50.0) * (0.85 + 0.4 * fine), green);
+    n = normalize(n + vec3(gnoise(vW.xz * 3.0), 0.0, gnoise(vW.xz * 3.0 + 20.0)) * 0.4);
+    ao = 0.72;
+  } else if (s == 19 || s == 23) { c = K(92.0, 82.0, 72.0) * (0.8 + 0.4 * fine); gloss = 0.3; }
+  else if (s == 21) { float st = gnoise(vec2(p.x * 22.0, p.y * 5.0)) * 0.5 + gnoise(vW.xz * 6.0) * 0.4; c = K(150.0, 129.0, 84.0) * (1.0 + st * 0.5 + big * 0.1); n = normalize(n + vec3(gnoise(vW.xz * 2.4), 0.0, gnoise(vW.zx * 2.4 + 7.0)) * 0.35); }
+  else c = K(212.0, 206.0, 190.0) * (0.92 + 0.1 * mid);
+
+  float open = vState.z;
+  bool indoor = vInfo.z > 0.5 && vInfo.z < 1.5;
+  if (back && s != 19 && s != 22 && s != 17) {
+    // Looking into the cut wall.
+    c = K(74.0, 66.0, 56.0) * (0.8 + 0.4 * fine);
+    n = vec3(0.0, 1.0, 0.0);
+  }
+  // Fire and dust around holes.
+  c = mix(c, K(46.0, 41.0, 37.0), edge * 0.6);
+  c *= 1.0 - vState.y * 0.18;
+  // Damp and dirt at the foot of walls.
+  if (s <= 4 && !indoor && vInfo.y > 0.5) { c = mix(c, c * vec3(0.72, 0.74, 0.66), smoothstep(0.9, 0.0, vInfo.w + mid * 0.4) * 0.7); ao *= 0.72 + 0.28 * smoothstep(0.0, 1.2, vInfo.w); }
+  if (uSnow > 0.0 && !indoor) c = mix(c, vec3(0.80, 0.84, 0.90), smoothstep(0.45, 0.72, n.y + mid * 0.16) * uSnow * 0.92);
+  float sun = sunlit(vW, n);
+  if (indoor) { sun = mix(sun, 0.5, open); ao = mix(0.42, 0.85, open); }
+  vec3 l = lit(c, n, sun, ao, vW);
+  vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
+  gloss = max(gloss, uWet * 0.5);
+  l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 22.0) * 0.14 + uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.3;
+  o = vec4(develop(l, vW), 1.0);
+}`;
+
+export function buildingMaterials(env: Env, state: THREE.Texture, snow: number): { seen: THREE.ShaderMaterial; dark: THREE.ShaderMaterial } {
+  const uniforms = { uState: { value: state }, uSnow: { value: snow } };
+  return {
+    seen: litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms, side: THREE.DoubleSide }),
+    // The shadow stays that of the whole house when the roof is opened for the player.
+    dark: depthMaterial(VERTEX, uniforms, `${NOISE_GLSL}\n${LEFT_GLSL}\nin vec3 vW; in vec4 vInfo; in vec2 vSpot; flat in vec4 vState;
+      void main() { float e; vec4 st = vState; st.x = 1000.0; if (gone(vInfo, vSpot, vW, st, e)) discard; }`),
+  };
+}

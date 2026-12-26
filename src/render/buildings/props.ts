@@ -1,0 +1,180 @@
+import type { BattleMap, Prop } from '../../shared/index.ts';
+import { createRng } from '../../shared/index.ts';
+import { groundHeight } from '../core/height.ts';
+import { noise01 } from '../core/noise.ts';
+import type { P } from './shape.ts';
+import { STUFF, Shape } from './shape.ts';
+
+type Maker = (t: Tool, r: (a: number, b: number) => number) => void;
+/** Builds in the prop's own space: x = right, y = up, z = forward, in metres. */
+class Tool {
+  private shape: Shape;
+  private at: (x: number, y: number, z: number) => P;
+  readonly turn: number;
+  constructor(shape: Shape, p: Prop, map: BattleMap) {
+    this.shape = shape;
+    const g = groundHeight(map, p.at.x, p.at.y);
+    const s = Math.sin(p.heading);
+    const c = Math.cos(p.heading);
+    // Heading: 0 = north, clockwise. Shape boxes turn from east, counter-clockwise.
+    this.turn = -p.heading;
+    this.at = (x, y, z) => [p.at.x + x * c + z * s, g + y, -(p.at.y - x * s + z * c)];
+  }
+  box(x: number, y: number, z: number, w: number, h: number, d: number, stuff: number, turn = 0): void {
+    const [a, b, c] = this.at(x, y, z);
+    this.shape.box(a, b, c, w / 2, h, d / 2, this.turn + turn, stuff);
+  }
+  bar(a: P, b: P, r: number, stuff: number, flat = 1): void {
+    this.shape.bar(this.at(...a), this.at(...b), r, stuff, flat);
+  }
+  /** Round thing around an upright middle line: list of (radius, height). */
+  lathe(x: number, z: number, profile: [number, number][], stuff: number, sides = 12, wob = 0): void {
+    for (let l = 0; l + 1 < profile.length; l++) {
+      for (let k = 0; k < sides; k++) {
+        const p = (i: number, [r, y]: [number, number]): P => {
+          const a = ((i % sides) / sides) * Math.PI * 2;
+          const q = r * (1 + (noise01(i % sides, l + x, 11) - 0.5) * wob);
+          return this.at(x + Math.cos(a) * q, y, z + Math.sin(a) * q);
+        };
+        this.shape.quad(p(k, profile[l]!), p(k + 1, profile[l]!), p(k + 1, profile[l + 1]!), p(k, profile[l + 1]!), stuff);
+      }
+    }
+  }
+  /** Standing wheel with its axle along x. */
+  wheel(x: number, y: number, z: number, r: number, wide: number, stuff: number): void {
+    const n = 14;
+    const p = (k: number, q: number): P => [x, y + Math.sin((k / n) * Math.PI * 2) * q, z + Math.cos((k / n) * Math.PI * 2) * q];
+    for (let k = 0; k < n; k++) this.bar(p(k, r), p(k + 1, r), wide, stuff);
+    for (let k = 0; k < 8; k++) this.bar([x, y, z], p((k * n) / 8, r), 0.022, stuff);
+    this.bar([x - 0.12, y, z], [x + 0.12, y, z], 0.09, stuff);
+  }
+  heap(w: number, d: number, h: number, stuff: number, rough = 0.5, seed = 0): void {
+    const rows: P[][] = [];
+    for (let j = 0; j <= 9; j++) {
+      const row: P[] = [];
+      for (let i = 0; i <= 9; i++) {
+        const u = (i / 9) * 2 - 1;
+        const v = (j / 9) * 2 - 1;
+        const q = Math.min(1, Math.hypot(u, v));
+        row.push(this.at((u * w) / 2, h * Math.sqrt(Math.max(0, 1 - q * q)) * (1 - rough * 0.5 + rough * noise01(i * 0.9 + seed, j * 0.9, 12)) - 0.08, (v * d) / 2));
+      }
+      rows.push(row);
+    }
+    this.shape.sheet(rows, stuff, (r, c) => [(c / 9) * w, (r / 9) * d]);
+  }
+  heapAt(x: number, y: number, z: number, w: number, d: number, h: number, stuff: number): void {
+    for (const [k, q] of [[1, 0], [0.92, 0.45], [0.62, 0.8]] as const) this.box(x, y + h * q, z, w * k, h * (q === 0 ? 0.5 : 0.28), d * k, stuff);
+  }
+  /** A cow on her side, bloated, legs stiff. The fields of the bocage were full of them. */
+  lying(seed: number): void {
+    const hide = seed > 5 ? STUFF.cloth : STUFF.wood;
+    this.heap(1.05, 1.9, 0.72, hide, 0.12, seed);
+    this.box(0.1, 0.12, 1.15, 0.34, 0.3, 0.55, STUFF.wood, 0.4);
+    this.box(0.22, 0.12, 1.5, 0.22, 0.2, 0.34, STUFF.cloth, 0.4);
+    for (const [z, d] of [[0.62, 0.15], [0.45, -0.1], [-0.6, 0.12], [-0.75, -0.12]] as const) this.bar([0.4, 0.32 + d, z], [1.12, 0.42 + d * 2.4, z + d], 0.055, hide);
+  }
+  sheet(corners: [P, P, P, P], stuff: number): void {
+    this.shape.quad(this.at(...corners[0]), this.at(...corners[1]), this.at(...corners[2]), this.at(...corners[3]), stuff);
+  }
+}
+
+const cart: Maker = (t) => {
+  t.box(0, 0.78, 0, 1.25, 0.07, 2.3, STUFF.planks);
+  for (const s of [-1, 1]) {
+    t.wheel(s * 0.78, 0.62, -0.1, 0.62, 0.035, STUFF.wood);
+    t.bar([s * 0.6, 1.15, -1.1], [s * 0.6, 1.15, 1.1], 0.035, STUFF.wood);
+    for (const z of [-1.05, -0.35, 0.35, 1.05]) t.bar([s * 0.6, 0.8, z], [s * 0.62, 1.2, z], 0.03, STUFF.wood);
+    t.bar([s * 0.45, 0.76, 1.1], [s * 0.38, 0.32, 2.9], 0.042, STUFF.wood);
+  }
+  t.bar([-0.8, 0.62, -0.1], [0.8, 0.62, -0.1], 0.05, STUFF.wood);
+};
+const MAKERS: Record<string, Maker> = {
+  cart,
+  hayWagon: (t) => {
+    t.box(0, 0.95, 0, 1.7, 0.08, 4, STUFF.planks);
+    for (const s of [-1, 1]) for (const z of [-1.25, 1.25]) t.wheel(s * 0.98, 0.5, z, 0.5, 0.035, STUFF.wood);
+    t.heapAt(0, 1.0, 0, 2.3, 3.9, 1.35, STUFF.hay);
+    t.bar([0, 0.8, 2], [0, 0.45, 4.2], 0.05, STUFF.wood);
+  },
+  haystack: (t) => t.lathe(0, 0, [[1.75, 0], [2.05, 0.7], [1.95, 1.6], [1.35, 2.5], [0.6, 3.2], [0.02, 3.5]], STUFF.hay, 16, 0.12),
+  well: (t) => {
+    t.lathe(0, 0, [[0.78, 0], [0.76, 0.85], [0.8, 0.9], [0.8, 0.97], [0.5, 0.97], [0.48, 0.2], [0.02, 0.2]], STUFF.trim, 14, 0.04);
+    for (const s of [-1, 1]) t.bar([s * 0.72, 0.9, 0], [s * 0.72, 2.1, 0], 0.06, STUFF.wood);
+    t.bar([-0.8, 1.75, 0], [0.8, 1.75, 0], 0.09, STUFF.wood);
+    t.sheet([[-1, 2.0, 0.65], [1, 2.0, 0.65], [1, 2.45, 0], [-1, 2.45, 0]], STUFF.slate);
+    t.sheet([[1, 2.0, -0.65], [-1, 2.0, -0.65], [-1, 2.45, 0], [1, 2.45, 0]], STUFF.slate);
+  },
+  trough: (t) => {
+    t.box(0, 0, 0, 0.75, 0.5, 2, STUFF.trim);
+    t.box(0, 0.46, 0, 0.55, 0.05, 1.8, STUFF.dark);
+  },
+  woodpile: (t, r) => {
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 11 - j; i++) t.bar([-1.15 + i * 0.22 + j * 0.11, 0.12 + j * 0.2, -0.45 + r(-0.05, 0.05)], [-1.15 + i * 0.22 + j * 0.11, 0.12 + j * 0.2, 0.45 + r(-0.05, 0.05)], 0.095, STUFF.wood);
+  },
+  ciderPress: (t) => {
+    t.lathe(0, 0, [[1.5, 0], [1.5, 0.45], [1.32, 0.45], [1.28, 0.25], [1.0, 0.25], [0.96, 0.42], [0.02, 0.42]], STUFF.trim, 18);
+    t.wheel(1.12, 0.78, 0, 0.55, 0.12, STUFF.trim);
+    t.bar([0, 0.4, 0], [0, 1.4, 0], 0.09, STUFF.wood);
+    t.bar([0, 0.8, 0], [2.4, 0.8, 0], 0.07, STUFF.wood);
+  },
+  dungHeap: (t) => t.heap(4.2, 3.2, 1.0, STUFF.bank, 0.7, 3),
+  rubblePile: (t, r) => t.heap(r(2.6, 4), r(2.2, 3.4), r(0.6, 1.1), STUFF.rubble, 0.9, r(0, 50)),
+  calvary: (t) => {
+    t.box(0, 0, 0, 2.0, 0.28, 2.0, STUFF.trim);
+    t.box(0, 0.28, 0, 1.3, 0.28, 1.3, STUFF.trim);
+    t.box(0, 0.56, 0, 0.62, 0.8, 0.62, STUFF.trim);
+    t.box(0, 1.36, 0, 0.24, 2.6, 0.2, STUFF.trim);
+    t.box(0, 2.95, 0, 1.25, 0.24, 0.2, STUFF.trim);
+  },
+  deadCow: (t, r) => {
+    t.lying(r(0, 10));
+  },
+  sandbags: (t, r) => {
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 9 - k; i++) {
+      const a = -0.75 + ((i + k * 0.5) / 8) * 1.5;
+      t.box(Math.sin(a) * 1.7, k * 0.19, Math.cos(a) * 1.7 - 0.9, 0.52, 0.2, 0.28, STUFF.cloth, -a + r(-0.1, 0.1));
+    }
+  },
+  roller: (t) => {
+    t.wheel(0, 0.38, 0, 0.3, 0.09, STUFF.iron);
+    t.bar([-0.85, 0.36, 0], [0.85, 0.36, 0], 0.33, STUFF.trim);
+    for (const s of [-1, 1]) t.bar([s * 0.95, 0.4, 0], [s * 0.4, 0.55, 1.6], 0.045, STUFF.wood);
+  },
+  ladder: (t) => {
+    for (const s of [-1, 1]) t.bar([s * 0.2, 0.06, -1.9], [s * 0.16, 0.06, 1.9], 0.03, STUFF.rail);
+    for (let i = 0; i < 12; i++) t.bar([-0.2, 0.07, -1.75 + i * 0.32], [0.2, 0.07, -1.75 + i * 0.32], 0.018, STUFF.rail);
+  },
+  washingLine: (t, r) => {
+    for (const s of [-1, 1]) t.bar([0, -0.1, s * 3], [0, 2.1, s * 3], 0.05, STUFF.rail);
+    t.bar([0, 2, -3], [0, 1.88, 0], 0.012, STUFF.wire);
+    t.bar([0, 1.88, 0], [0, 2, 3], 0.012, STUFF.wire);
+    let z = -2.5;
+    while (z < 2.2) {
+      const w = r(0.45, 1.3);
+      const h = r(0.6, 1.35);
+      const swing = r(0.05, 0.28);
+      t.sheet([[swing, 1.92 - h, z], [swing + r(-0.05, 0.05), 1.92 - h, z + w], [0, 1.92, z + w], [0, 1.92, z]], STUFF.cloth);
+      z += w + r(0.06, 0.3);
+    }
+  },
+  crate: (t) => {
+    t.box(0, 0, 0, 0.95, 0.55, 0.6, STUFF.planks);
+    for (const x of [-0.42, 0.42]) t.box(x, -0.01, 0, 0.08, 0.58, 0.64, STUFF.rail);
+  },
+  grave: (t) => {
+    t.heap(0.95, 2.1, 0.34, STUFF.bank, 0.4, 7);
+    t.box(0, 0, 0.95, 0.07, 0.85, 0.05, STUFF.rail);
+    t.box(0, 0.55, 0.95, 0.46, 0.07, 0.05, STUFF.rail);
+    t.lathe(0, 0.95, [[0.13, 0.84], [0.115, 0.92], [0.07, 0.98], [0.01, 1.0]], STUFF.iron, 10);
+  },
+  signpost: (t) => {
+    t.bar([0, -0.2, 0], [0, 2.4, 0], 0.05, STUFF.rail);
+    t.box(0.42, 2.0, 0, 0.9, 0.2, 0.04, STUFF.cloth);
+    t.box(-0.1, 1.74, 0.4, 0.04, 0.2, 0.85, STUFF.cloth);
+  },
+};
+
+export function buildProps(shape: Shape, map: BattleMap): void {
+  const rng = createRng(map.seed).fork('props');
+  for (const p of map.props) MAKERS[p.kind]?.(new Tool(shape, p, map), (a, b) => rng.range(a, b));
+}
