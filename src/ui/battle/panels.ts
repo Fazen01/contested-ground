@@ -33,7 +33,7 @@ export class Roster {
   /** The name of a platoon chooses all its teams at once. */
   private heading(p: number, view: SideView): HTMLElement {
     const ids = view.own.filter((t) => (this.platoons?.[t.id] ?? 4) === p).map((t) => t.id);
-    return h('button.platoon-name', { type: 'button', tip: 'Choose them all', onclick: () => this.group(ids) }, ['1st platoon', '2nd platoon', '3rd platoon', 'Support'][p] ?? 'Reserves');
+    return h('button.platoon-name', { type: 'button', tip: p < 4 ? `Choose them all. Shift and ${p + 1}` : 'Choose them all', onclick: () => this.group(ids) }, ['1st platoon', '2nd platoon', '3rd platoon', 'Support'][p] ?? 'Reserves');
   }
   update(view: SideView, selected: Set<string>, hovered: string | null): void {
     let before = -1;

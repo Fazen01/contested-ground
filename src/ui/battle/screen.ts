@@ -1016,6 +1016,17 @@ class BattleScreen {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.repeat) return;
     if (e.code === 'Space') { e.preventDefault(); this.togglePause(); return; }
+    if (/^Digit[1234]$/.test(e.code) && e.shiftKey) {
+      // A whole platoon. The same again: go there.
+      const p = Number(e.code[5]) - 1;
+      const ids = this.run.view().own.filter((t) => this.run.plan.platoons?.[t.id] === p && t.soldiers.some(standing)).map((t) => t.id);
+      if (!ids.length) return;
+      if (ids.length === this.selected.size && ids.every((i) => this.selected.has(i))) { this.goToTeam(ids[0]!); return; }
+      this.select(null);
+      ids.forEach((i) => this.selected.add(i));
+      audio.ui('click');
+      return;
+    }
     if (/^Digit[1234]$/.test(e.code)) { this.setSpeed([1, 2, 4, WAIT][Number(e.code[5]) - 1]!); return; }
     if (/^F[123]$/.test(e.code)) { e.preventDefault(); this.signalButton(Number(e.code[1]) as 1 | 2 | 3); return; }
     if (e.code === 'Escape') {
@@ -1138,5 +1149,5 @@ class BattleScreen {
 const KEYS: [string[], string][] = [
   [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['4'], 'Wait until something happens'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
   [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy. Hold it to see the way first'], [['Rest on an enemy'], 'What we know, and who can hit him'], [['Pull right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
-  [['Tab'], 'Next team'], [['E'], 'Where something has happened. Again: before that'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
+  [['Tab'], 'Next team'], [['Shift', '1'], 'The 1st platoon, and so on. 4 is support'], [['E'], 'Where something has happened. Again: before that'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
 ];
