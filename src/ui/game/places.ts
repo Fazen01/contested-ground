@@ -134,5 +134,69 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'A battalion of the 116th Infantry, tired, short of shells, and with many wounded.',
     },
   },
+  cavigny: {
+    title: 'Cavigny', where: 'East of the Vire, north of Saint-Lô', when: 'July 1944', hour: 6.25, attacker: 'allied',
+    ground: 'Old cider orchards whose branches hang down to a man\'s chest. Whoever walks sees leaves. Whoever kneels sees between the trunks.',
+    attack: {
+      allied: 'Take the village and the old cider press by the river. Do not walk upright where you can crawl.',
+      axis: 'Take back the cider press and the lane beside it before they feel at home there.',
+    },
+    defend: {
+      allied: 'Hold the village and the press. Let them come to you under the trees.',
+      axis: 'Hold the press and the lane. Kneel, wait, and let them walk.',
+    },
+    enemy: {
+      allied: 'Somewhere under the trees. Last night\'s patrol heard them talk and never saw one.',
+      axis: 'The 119th Infantry, coming over the brook from the north. They will come slowly if they have learned anything.',
+    },
+  },
+  daye: {
+    title: 'Saint-Jean-de-Daye', where: 'North of Saint-Lô, at the crossroads', when: '9 July 1944', hour: 13, attacker: 'allied',
+    ground: 'A village, and behind it the first open ground of the campaign: a plain with a road straight as a ruler, and two dark lanes that open onto it from the side.',
+    attack: {
+      allied: 'Take the crossroads, cross the plain and take the fork. Two German tanks were seen by the farm there. They fired once, missed, and drove back slowly.',
+      axis: 'Win back the crossroads and close the road to the south.',
+    },
+    defend: {
+      allied: 'Hold the crossroads. Whoever wants it must come over the open ground.',
+      axis: 'Hold the fork. Let them come out onto the plain before you show them everything you have.',
+    },
+    enemy: {
+      allied: 'Two Mark IVs far down the road, standing where everybody can see them. Nothing else has been seen.',
+      axis: 'The 120th Infantry with tanks of the 743rd. The tankers are glad to see open ground at last.',
+    },
+  },
+  martinville: {
+    title: 'Martinville ridge', where: 'East of Saint-Lô', when: '15 July 1944', hour: 4.75, attacker: 'allied',
+    ground: 'Three ways lead west, side by side: open fields in the south, a deep road on the crest, and closed fields in the north. Only a few gates lead from one into the next.',
+    attack: {
+      allied: 'Take Martinville, the farm on the crest and the crossroads. Decide early where your strength goes, because changing sides takes time.',
+      axis: 'Push them back along the ridge, away from the town.',
+    },
+    defend: {
+      allied: 'Hold what four days have cost us.',
+      axis: 'Hold the ridge. It is the last one before Saint-Lô.',
+    },
+    enemy: {
+      allied: 'Paratroopers. On the left they see us, on the right we see nothing at all.',
+      axis: 'The 116th Infantry, with tanks that can only use the road on the crest.',
+    },
+  },
+  villiers: {
+    title: 'Villiers-Fossard', where: 'North-east of Saint-Lô', when: '29 June 1944', hour: 9, attacker: 'allied',
+    ground: 'Every field is a small room with walls of earth, and its gate opens to a lane that somebody is watching. You can go where the gates lead, or make your own door.',
+    attack: {
+      allied: 'It is six hundred yards to the church. Count your charges: you will need one for nearly every field, and everybody hears it.',
+      axis: 'Take back the fields they have opened, and close the holes with fire.',
+    },
+    defend: {
+      allied: 'Hold the fields we have opened. The holes let them in as well.',
+      axis: 'Hold the fields before the church. Watch the gates, and listen for explosives.',
+    },
+    enemy: {
+      allied: 'Infantry in the banks, with machine guns on the gates and lanes. They have been here for weeks.',
+      axis: 'Combat Command A with tanks and engineers. It is their first day.',
+    },
+  },
 };
 export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id.charAt(0).toUpperCase() + id.slice(1), ground: '' };
