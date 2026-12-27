@@ -3,7 +3,7 @@ import { clamp, dist, headingTo } from '../shared/index.ts';
 import { sparks } from './burning.ts';
 import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
-import { bullet, burst, frighten, gauss, openWall, wound } from './fire.ts';
+import { bullet, burst, friendOnLine, frighten, gauss, openWall, wound } from './fire.ts';
 import { homeOf, nearestSafe } from './men.ts';
 import { shake } from './nerve.ts';
 import { hearShot, likelySpot, turnBetween, visibleNow } from './see.ts';
@@ -491,7 +491,7 @@ function command(b: State, v: Vehicle): void {
   chooseAim(b, v);
   const left = share(v);
   const text = v.state === 'immobilised' ? 'Track broken. Cannot move, still fighting' : v.state === 'gunDisabled' ? 'Main gun out of action' : left < 0.05 ? 'No shells left for the main gun' : v.yields || v.blocked > 20 ? 'Letting another vehicle pass' : v.back ? 'Backing away' : v.way.length ? (b.tick < v.halt ? 'Stopping to look and shoot' : 'Driving') :
-    v.aim ? 'In a firefight' : o?.kind === 'ambush' && t.holdFire ? 'In ambush' : 'Watching';
+    v.aim ? (b.tick - t.shifted < 60 ? 'Firing past our own men' : b.tick - v.masked < 20 && b.tick - t.lastFired > 40 ? 'Our own men are in the line of fire' : 'In a firefight') : o?.kind === 'ambush' && t.holdFire ? 'In ambush' : 'Watching';
   t.status = { text, tone: v.state !== 'ok' || v.back || left < 0.05 ? 'trouble' : v.aim ? 'busy' : 'calm' };
 }
 
@@ -560,7 +560,7 @@ function chooseAim(b: State, v: Vehicle): void {
     }
   }
   if (t.fireAt) {
-    const f = t.fireAt;
+    const f = v.shift && v.shift.until > b.tick && dist(v.shift, t.fireAt) < 40 ? { ...v.shift, z: t.fireAt.z } : t.fireAt;
     const d = dist(f, v);
     if (d < range && 6 > top) {
       top = 6;
@@ -623,7 +623,7 @@ function shootAll(b: State, v: Vehicle): void {
     v.aimed += 5;
     const moving = Math.abs(v.speed) > 0.4;
     const worth = a.vehicle || a.spot || (d > 25 && d < 600);
-    if (!moving && worth && b.tick >= v.loaded && v.aimed > (v.bracket ? 10 : 28 - gunner.level * 3) && clearOfMuzzle(b, { x: v.x, y: v.y, z: muzzle(v), house: -1 }, a)) {
+    if (!moving && worth && b.tick >= v.loaded && v.aimed > (v.bracket ? 10 : 28 - gunner.level * 3) && clearOfMuzzle(b, { x: v.x, y: v.y, z: muzzle(v), house: -1 }, a) && mayShell(b, v, a, gun)) {
       const ap = !!a.vehicle;
       const mils = 1.5 * (1.35 - 0.6 * gunner.rec.traits.aim) + (v.bracket ? 0.9 : 3.2) * (d / 500);
       t.ammo[gun.id]!--;
@@ -644,10 +644,17 @@ function shootAll(b: State, v: Vehicle): void {
     if (bow ? Math.abs(turnBetween(v.heading, dir)) > 0.45 : off > 0.12) return;
     const by = crew(v).find((m) => (bow ? m.rec.role === 'hullGunner' : m.rec.role !== 'driver' && m.rec.role !== 'hullGunner'));
     if (!by) return;
+    const z = v.z + v.def.size.height * (bow ? 0.55 : 0.78);
+    // Not through our own men, and not where they already are.
+    if (friendOnLine(b, t.side, v.x, v.y, z, a.x, a.y, a.z, 0.02, null, v) || menAt(b, t.side, a, a.spot ? 8 : d > 40 ? 4 : 2)) {
+      if (a.spot) stepAside(b, v, a, weapons[id]!, 8);
+      v.mgNext[slot] = b.tick + 8;
+      v.masked = b.tick;
+      return;
+    }
     const n = Math.min(w.roundsPerBurst, t.ammo[w.id]!);
     t.ammo[w.id]! -= n;
     v.mgNext[slot] = b.tick + Math.round((600 / w.practicalRate) * b.rngFire.range(0.7, 1.4) * (a.spot ? 1.3 : 1));
-    const z = v.z + v.def.size.height * (bow ? 0.55 : 0.78);
     const spread = (Math.abs(v.speed) > 0.4 ? 14 : 6.5) / 1000;
     const g = () => gauss(b.rngFire.next(), b.rngFire.next());
     const wide = a.spot ? 3 : 0.4;
@@ -664,6 +671,60 @@ function shootAll(b: State, v: Vehicle): void {
     hearShot(b, by, t, v.x, v.y, z, w.kind, -1);
     b.tell({ type: 'shot', at: { x: v.x, y: v.y }, weapon: w.id, from: { x: v.x, y: v.y }, to: { x: last.x, y: last.y }, fromLift: z - v.z, toLift: Math.max(0, last.z - b.world.ground(last.x, last.y)), hit, shooter: by.rec.id }, undefined, by);
   });
+}
+
+const menAt = (b: State, side: Team['side'], p: Vec2, room: number): boolean =>
+  b.men.some((f) => f.side === side && Math.abs(f.x - p.x) < room && Math.abs(f.y - p.y) < room && fit(f) && !f.inside && f.mood !== 'surrendered');
+
+/** How far our own men must be from where a shell goes off. */
+const roomFor = (w: WeaponDef): number => (w.blast ? clamp(w.blast.radius * 0.8, 6, 15) : 0);
+
+/** Would this shell hit our own vehicle or men on its way, or go off among them? Counts where it will really burst, for instance in the hedge in front of the target. */
+export function ownInDanger(b: State, side: Team['side'], from: { x: number; y: number; z: number; house: number }, at: { x: number; y: number; z: number }, room: number, own: Vehicle | null, target: Vehicle | null = null, by: Man | null = null): boolean {
+  const d = Math.max(1, Math.hypot(at.x - from.x, at.y - from.y));
+  const slope = (at.z - from.z) / d;
+  const h = Math.atan2(at.x - from.x, at.y - from.y);
+  const stop = b.world.fly(from.x, from.y, from.z, Math.sin(h), Math.cos(h), slope, d, from.house, 1);
+  for (const off of [0, -0.012, 0.012]) {
+    const hit = vehicleNearLine(b, from.x, from.y, from.z, Math.sin(h + off), Math.cos(h + off), slope, stop, own);
+    if (hit && hit.v !== target && (hit.v.team.side === side || !alive(hit.v))) return true;
+  }
+  if (friendOnLine(b, side, from.x, from.y, from.z, at.x, at.y, at.z, 0.008, by, own)) return true;
+  if (!room) return false;
+  return menAt(b, side, at, room) || (stop < d - 1 && menAt(b, side, { x: from.x + Math.sin(h) * stop, y: from.y + Math.cos(h) * stop }, room));
+}
+
+function mayShell(b: State, v: Vehicle, a: NonNullable<Vehicle['aim']>, gun: WeaponDef): boolean {
+  const from = { x: v.x, y: v.y, z: muzzle(v), house: -1 };
+  const room = a.vehicle ? 0 : roomFor(gun);
+  if (!ownInDanger(b, v.team.side, from, a, room, v, a.vehicle)) return true;
+  v.aimed -= 10;
+  v.masked = b.tick;
+  if (a.spot) stepAside(b, v, a, gun, room);
+  return false;
+}
+
+/** Our own men or another tank are in the way. The fire moves along the hedge beside them. */
+function stepAside(b: State, v: Vehicle, a: NonNullable<Vehicle['aim']>, gun: WeaponDef, room: number): void {
+  const f = v.team.fireAt;
+  if (!f || (v.shift && v.shift.until > b.tick + 60)) return;
+  const d = Math.max(1, dist(v, f));
+  const nx = (f.y - v.y) / d;
+  const ny = -(f.x - v.x) / d;
+  const first = b.rngFire.next() < 0.5 ? 1 : -1;
+  const above = f.z - b.world.ground(f.x, f.y);
+  for (const off of [9, 16, 24, 32]) {
+    for (const side of [first, -first]) {
+      const x = f.x + nx * off * side;
+      const y = f.y + ny * off * side;
+      if (!b.world.inside(x, y)) continue;
+      const z = b.world.ground(x, y) + above;
+      if (sees(b, v, x, y, z, -1) < 0.04 || ownInDanger(b, v.team.side, { x: v.x, y: v.y, z: muzzle(v), house: -1 }, { x, y, z }, room, v)) continue;
+      v.shift = { x, y, until: b.tick + 100 };
+      v.team.shifted = b.tick;
+      return;
+    }
+  }
 }
 
 /** Will a shell leave the own position? Nobody fires into the bank in front of his own gun. */

@@ -22,6 +22,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 - Mines at the gates in front of prepared positions, found and cleared by engineers (`mines.ts`)
 - Riding on tanks and in half-tracks (`riding.ts`): a `move` order to an own vehicle's team
+- Tanks, anti-tank guns and rockets hold their fire when own men or another tank are in the way, and fire beside them on order (`ownInDanger`).
+  Own fire now causes about 3 of 100 losses, it was 11 (one Sherman shot the next one through the back)
 - Close assault: gather, rush, clear. Men who are stood over give up. Dawn and dusk during a battle
 
 ## Weak right now

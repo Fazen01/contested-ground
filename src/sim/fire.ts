@@ -34,18 +34,22 @@ export function hitChance(b: State, m: Man, e: Man, d: number): number {
 
 /** Is a friend in the way of a shot at this point? */
 export function friendInWay(b: State, m: Man, x: number, y: number, z: number): boolean {
-  const dx = x - m.x;
-  const dy = y - m.y;
+  return friendOnLine(b, m.side, m.x, m.y, m.z + eyeOf(b, m), x, y, z, 0.012, m);
+}
+
+/** Does a flat shot from one point to another go through one of our own men? grow: how fast the shots of this weapon scatter. */
+export function friendOnLine(b: State, side: Man['side'], ax: number, ay: number, az: number, x: number, y: number, z: number, grow: number, by: Man | null, from: Man['rides'] = null): boolean {
+  const dx = x - ax;
+  const dy = y - ay;
   const d = Math.hypot(dx, dy);
   if (d < 1) return false;
-  const eye = m.z + eyeOf(b, m);
   for (const f of b.men) {
-    if (f.side !== m.side || f === m || !fit(f) || f.inside) continue;
-    const s = ((f.x - m.x) * dx + (f.y - m.y) * dy) / d;
+    if (f.side !== side || f === by || !fit(f) || f.inside || (from && f.rides === from)) continue;
+    const s = ((f.x - ax) * dx + (f.y - ay) * dy) / d;
     if (s < 1 || s > d - 1) continue;
-    const off = Math.abs((f.x - m.x) * dy - (f.y - m.y) * dx) / d;
-    if (off > 0.5 + s * 0.012) continue;
-    const at = eye + ((z - eye) * s) / d;
+    const off = Math.abs((f.x - ax) * dy - (f.y - ay) * dx) / d;
+    if (off > 0.5 + s * grow) continue;
+    const at = az + ((z - az) * s) / d;
     if (at < f.z + topOf(b, f) + 0.35 && at > f.z - 0.3) return true;
   }
   return false;

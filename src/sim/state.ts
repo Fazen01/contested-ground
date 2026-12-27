@@ -228,6 +228,9 @@ export interface Vehicle {
   aimed: number;
   /** Shots at the same target. The second and third are much better than the first. */
   bracket: number;
+  /** Own men or another tank stand where it should fire: it fires beside them for a while. masked: last time it had to hold back. */
+  shift: { x: number; y: number; until: number } | null;
+  masked: number;
   loaded: number;
   mgNext: number[];
   driverGone: number;

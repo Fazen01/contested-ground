@@ -123,3 +123,22 @@ it('a gun crew that has to run leaves the gun, and takes it again when it comes 
   go(153);
   expect(gun()).toBe(true);
 });
+
+describe('own men', () => {
+  it('a tank does not fire through the tank in front of it or into its own men, it fires beside them', () => {
+    const map = field({ lines: [bocage('n', 200)] });
+    let shells = 0;
+    let hurt = 0;
+    for (const seed of [1, 2, 3]) {
+      const { battle, b } = duel(map, seed, [['usSherman', { x: 150, y: 60 }], ['usSherman', { x: 150, y: 76 }], ['usRifle', { x: 150, y: 188 }]], [['deRifle', { x: 20, y: 280 }]]);
+      battle.order('allied', { type: 'team', teams: ['us1'], order: 'fire', path: [{ x: 150, y: 199 }] });
+      const before = b.teams[0]!.ammo['m3_75']!;
+      run(battle, 90);
+      shells += before - b.teams[0]!.ammo['m3_75']!;
+      hurt += b.men.filter((m) => m.side === 'allied' && m.health !== 'fit' && ['m3_75', 'm1919tank'].includes(m.lastCause)).length;
+      expect(b.vehicles[1]!.state).toBe('ok');
+    }
+    expect(hurt).toBe(0);
+    expect(shells).toBeGreaterThan(5);
+  });
+});

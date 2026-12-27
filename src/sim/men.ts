@@ -3,7 +3,7 @@ import { clamp } from '../shared/index.ts';
 import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
-import { clearOfMuzzle, fireShell } from './vehicles.ts';
+import { clearOfMuzzle, fireShell, ownInDanger } from './vehicles.ts';
 import { DANGER_CELL } from './nav.ts';
 import { lineTo, turnBetween, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
@@ -543,13 +543,15 @@ function antiTank(b: State, m: Man): boolean {
   m.aimed += 4;
   if (!m.up || b.tick < m.nextShot || m.aimed < (w.kind === 'atGun' ? 36 : 26) - m.level * 3 || (own && m.mag <= 0)) return true;
   const mils = (w.kind === 'atGun' ? 1.6 : 15) * (1.4 - 0.6 * m.rec.traits.aim) * (1 + 2 * m.pinned) * (Math.abs(best.speed) > 0.5 ? 1.5 : 1);
-  if (!clearOfMuzzle(b, { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house }, { x: best.x, y: best.y, z: best.z + best.def.size.height * 0.5 })) return true;
+  const from = { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house };
+  const to = { x: best.x, y: best.y, z: best.z + best.def.size.height * 0.5 };
+  if (!clearOfMuzzle(b, from, to) || ownInDanger(b, m.side, from, to, 0, null, best, m)) return true;
   if (own) m.mag--;
   else t.ammo[close!]!--;
   t.holdFire = false;
   m.nextShot = b.tick + pause(b, m, 1);
   m.aimed = 0;
-  fireShell(b, m, { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house }, { x: best.x, y: best.y, z: best.z + best.def.size.height * 0.5 }, w, mils, 'ap', null);
+  fireShell(b, m, from, to, w, mils, 'ap', null);
   if (w.kind === 'rocket') b.shout(t, `${w.name} fired at a ${best.def.name}`, 1, 5);
   return true;
 }
@@ -566,15 +568,16 @@ function heavyFire(b: State, m: Man): void {
   m.heading += clamp(turnBetween(m.heading, Math.atan2(f.x - m.x, f.y - m.y)), -0.8, 0.8);
   m.act = 'aim';
   m.aimed += 4;
-  if (!m.up || b.tick < m.nextShot || m.aimed < 26 || m.mag <= 0 || friendInWay(b, m, f.x, f.y, f.z)) return;
-  if (!clearOfMuzzle(b, { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house }, f)) {
+  if (!m.up || b.tick < m.nextShot || m.aimed < 26 || m.mag <= 0) return;
+  const from = { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house };
+  if (!clearOfMuzzle(b, from, f) || ownInDanger(b, m.side, from, f, w.kind === 'atGun' ? 13 : 8, null, null, m)) {
     m.nextShot = b.tick + 20;
     return;
   }
   m.mag--;
   m.nextShot = b.tick + pause(b, m, 1.2);
   m.aimed = 8;
-  fireShell(b, m, { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house }, f, w, (w.kind === 'atGun' ? 2.2 : 16) * (1.4 - 0.6 * m.rec.traits.aim) * (1 + 2 * m.pinned), 'he', null);
+  fireShell(b, m, from, f, w, (w.kind === 'atGun' ? 2.2 : 16) * (1.4 - 0.6 * m.rec.traits.aim) * (1 + 2 * m.pinned), 'he', null);
 }
 
 function burstOf(m: Man, d: number): number {
