@@ -6,6 +6,10 @@ import type { BattleMap } from '../../src/shared/index.ts';
  * The Dollée valley, 18 July 1944. The stream is the only trench: see NOTES.md for sources, what is real and what is invented.
  * North is up. The Americans come down the bare northern slope. On the terrace in the south stands Saint-Lô.
  */
+/** The hay of the northern height stands in heaps. They are all there is to hide behind on the brow. */
+const hay: [string, number, number][] = [[30, 452], [60, 458], [124, 456], [150, 470], [168, 448], [196, 472], [206, 446], [236, 462], [248, 440], [282, 452], [300, 436], [344, 444], [362, 430], [392, 446], [410, 428], [230, 392], [280, 376], [340, 380], [470, 380], [520, 412], [548, 388], [536, 350], [100, 366], [86, 330]]
+  .map(([x, y]) => ['haystack', x!, y!]);
+
 export const plan: MapPlan = {
   id: 'dollee', name: 'The Dollée valley', width: 720, height: 600, seed: 1807, season: 'summer',
   ground: {
@@ -35,7 +39,9 @@ export const plan: MapPlan = {
     { id: 'verdunRoad', points: [[-3, 50], [18, 57], [92, 87], [121, 97], [148, 99], [181, 88], [203, 74], [211, 58]], surface: 'pavedRoad', width: 5, traffic: 0.6 },
     // The road at the foot of the southern slope, from the mill to the highway.
     { id: 'mesnilRoad', points: [[-3, 146], [27, 155], [75, 172], [114, 185], [152, 195], [185, 180], [202, 163], [221, 148], [243, 139], [310, 141], [368, 152], [430, 153], [463, 160], [486, 153]], surface: 'dirtRoad', width: 4, traffic: 0.5 },
-    { id: 'roquetteLane', points: [[178, 603], [166, 583], [151, 557], [131, 518], [105, 474], [96, 439], [82, 397], [66, 335], [58, 307], [35, 261], [1, 220], [-3, 217]], surface: 'dirtRoad', width: 3.8, traffic: 0.5, sunken: 1.2, hedges: 'both', hedge: { height: 3.6, trees: 9 } },
+    { id: 'roquetteLane', points: [[178, 603], [166, 583], [151, 557], [131, 518], [105, 474], [96, 439], [90, 420]], surface: 'dirtRoad', width: 3.8, traffic: 0.5, sunken: 1.2, hedges: 'both', hedge: { height: 3.6, trees: 9 } },
+    // Where the slope begins, the banks end. From here on the lane is only a white line down a green hill.
+    { id: 'roquetteOpen', points: [[90, 420], [82, 397], [66, 335], [58, 307], [35, 261], [1, 220], [-3, 217]], surface: 'dirtRoad', width: 3.6, traffic: 0.5 },
     { id: 'costilsLane', points: [[131, 518], [178, 504], [227, 494], [318, 466], [367, 465], [430, 460], [478, 462], [489, 589], [492, 603]], surface: 'dirtRoad', width: 3.8, traffic: 0.6, hedges: 'both' },
     { id: 'millLane', points: [[82, 397], [98, 340], [106, 290], [110, 246], [114, 185]], surface: 'dirtRoad', width: 3.6, traffic: 0.4 },
     { id: 'acresLane', points: [[430, 460], [430, 410], [432, 365], [440, 344], [470, 310], [482, 280], [480, 244], [500, 226], [536, 217], [566, 216], [586, 222]], surface: 'track', width: 3.4, traffic: 0.4 },
@@ -45,17 +51,20 @@ export const plan: MapPlan = {
     { id: 'sheepPath', points: [[318, 466], [322, 390], [312, 310], [318, 240], [314, 180], [310, 141]], surface: 'track', width: 2, traffic: 0.2, vehicles: false },
   ],
   lines: [
-    // The northern slope: thick hedges at the top, then nothing but fences down to the water.
-    { id: 'topHedge', points: [[0, 440], [50, 436], [92, 440]], height: 3.4 },
-    { id: 'topHedge2', points: [[104, 440], [180, 432], [250, 424], [318, 420]], height: 3.4 },
-    { id: 'topHedge3', points: [[326, 420], [380, 414], [426, 412]], height: 3.4 },
-    { id: 'topHedge4', points: [[436, 404], [520, 412], [600, 400], [720, 392]], height: 3.4 },
+    // The northern slope: bare from the brow down to the water. The last hedges stand along the lane, too far back to look into the valley.
+    { id: 'browFence', kind: 'fence', points: [[0, 440], [50, 436], [88, 440]] },
+    { id: 'browFence2', kind: 'fence', points: [[104, 440], [180, 432], [250, 424], [318, 420]] },
+    { id: 'browFence3', kind: 'fence', points: [[326, 420], [380, 414], [426, 412]] },
+    { id: 'browHedge', points: [[436, 404], [476, 408]], height: 3 },
+    { id: 'topHedge4', points: [[596, 404], [640, 398], [720, 392]], height: 3.4 },
+    { id: 'topHedge5', points: [[484, 470], [530, 452], [580, 430], [596, 404]], height: 3.4 },
+    { id: 'slopeFence0', kind: 'fence', points: [[0, 346], [40, 340], [62, 338]] },
     { id: 'slopeFence1', kind: 'fence', points: [[94, 352], [180, 342], [260, 336], [314, 332]] },
     { id: 'slopeFence2', kind: 'fence', points: [[314, 332], [380, 326], [444, 336]] },
     { id: 'slopeFence3', kind: 'fence', points: [[200, 426], [208, 340], [196, 262]] },
-    { id: 'slopeHedge', points: [[486, 330], [560, 326], [640, 330], [720, 336]], height: 2.6 },
+    { id: 'slopeHedge', points: [[596, 404], [604, 366], [602, 330], [640, 330], [720, 336]], height: 2.6 },
     { id: 'slopeHedge3', points: [[640, 330], [652, 300], [648, 272]], height: 2.4 },
-    { id: 'slopeHedge2', points: [[560, 326], [566, 270], [590, 238]], height: 2.6 },
+    { id: 'slopeHedge2', points: [[602, 330], [600, 290], [606, 262]], height: 2.6 },
     // The water: the stream in the north, the mill race in the south, and wet meadows between them.
     { id: 'dollee', kind: 'stream', points: [[720, 209], [704, 213], [689, 204], [668, 203], [650, 191], [628, 192], [612, 180], [594, 178], [574, 190], [554, 192], [540, 204], [524, 201], [508, 211], [492, 203], [476, 214], [462, 211], [446, 225], [429, 224], [412, 234], [396, 223], [378, 230], [362, 219], [342, 226], [324, 214], [304, 214], [292, 201], [276, 212], [260, 211], [244, 224], [224, 219], [208, 233], [190, 234], [178, 250], [158, 248], [146, 257], [128, 249], [108, 249], [90, 233], [74, 226], [62, 206], [44, 200], [30, 182], [14, 180], [0, 170]], curved: true, width: 4, height: 1.8 },
     { id: 'millRace', kind: 'stream', points: [[510, 184], [455, 176], [379, 174], [324, 165], [290, 156], [250, 156], [218, 172], [197, 190], [172, 210], [150, 232], [136, 250]], curved: true, width: 2.4, height: 1 },
@@ -84,14 +93,14 @@ export const plan: MapPlan = {
   ],
   villages: [[[-10, 30], [-10, 110], [120, 130], [216, 120], [216, -10], [-10, -10]], [[60, 160], [60, 210], [150, 230], [160, 170], [100, 150]]],
   // The bare slope and the bottom of the valley.
-  open: [[[96, 430], [318, 414], [426, 406], [436, 360], [484, 322], [560, 318], [586, 240], [560, 200], [486, 150], [400, 130], [260, 96], [214, 120], [40, 120], [0, 140], [0, 210], [60, 300], [90, 380]], [[500, 92], [720, 136], [720, 260], [600, 226]],
+  open: [[[0, 470], [92, 470], [104, 480], [178, 498], [318, 460], [426, 454], [484, 458], [530, 446], [580, 424], [594, 400], [598, 320], [598, 240], [560, 200], [486, 150], [400, 130], [260, 96], [214, 120], [40, 120], [0, 140], [0, 210]], [[500, 92], [720, 136], [720, 260], [600, 226]],
     // The cemetery is one place, from wall to wall.
     [[222, 0], [222, 36], [226, 54], [376, 74], [488, 90], [510, 44], [512, 0]]],
   divide: { largest: 5400, smallest: 1900 },
   mix: { pasture: 5, meadow: 2, orchard: 2.8, oldOrchard: 1.6, wheat: 1.4, cutHay: 1, crops: 0.8 },
   fields: [
-    { at: [150, 390], use: 'pasture' }, { at: [260, 380], use: 'cutHay' }, { at: [380, 370], use: 'pasture' }, { at: [150, 300], use: 'pasture' }, { at: [260, 280], use: 'pasture' }, { at: [400, 280], use: 'meadow' }, { at: [520, 270], use: 'pasture' },
-    { at: [40, 178], use: 'meadow' }, { at: [350, 196], use: 'meadow' }, { at: [230, 200], use: 'meadow' }, { at: [450, 192], use: 'meadow' }, { at: [640, 170], use: 'pasture' }, { at: [330, 100], use: 'pasture' }, { at: [300, 44], use: 'pasture', whole: true }, { at: [430, 60], use: 'pasture', whole: true }, { at: [430, 20], use: 'pasture', whole: true }, { at: [300, 10], use: 'pasture', whole: true }, { at: [420, 104], use: 'pasture' }, { at: [250, 80], use: 'pasture' }, { at: [260, 115], use: 'pasture' }, { at: [300, 124], use: 'cutHay' }, { at: [430, 142], use: 'pasture' }, { at: [600, 170], use: 'pasture' }, { at: [600, 80], use: 'pasture' }, { at: [560, 130], use: 'pasture' }, { at: [70, 135], use: 'orchard' },
+    { at: [200, 460], use: 'cutHay' }, { at: [370, 440], use: 'cutHay' }, { at: [500, 430], use: 'pasture' }, { at: [40, 456], use: 'cutHay' }, { at: [150, 390], use: 'pasture' }, { at: [84, 320], use: 'pasture' }, { at: [260, 380], use: 'pasture' }, { at: [380, 370], use: 'pasture' }, { at: [560, 360], use: 'pasture' }, { at: [150, 300], use: 'pasture' }, { at: [260, 280], use: 'pasture' }, { at: [400, 280], use: 'meadow' }, { at: [520, 270], use: 'pasture' },
+    { at: [40, 178], use: 'meadow' }, { at: [350, 196], use: 'meadow' }, { at: [230, 200], use: 'meadow' }, { at: [450, 192], use: 'meadow' }, { at: [640, 170], use: 'pasture' }, { at: [330, 100], use: 'pasture' }, { at: [300, 44], use: 'pasture', whole: true }, { at: [430, 60], use: 'pasture', whole: true }, { at: [420, 104], use: 'pasture' }, { at: [250, 80], use: 'pasture' }, { at: [260, 115], use: 'pasture' }, { at: [300, 124], use: 'cutHay' }, { at: [430, 142], use: 'pasture' }, { at: [600, 170], use: 'pasture' }, { at: [600, 80], use: 'pasture' }, { at: [560, 130], use: 'pasture' }, { at: [70, 135], use: 'orchard' },
   ],
   woods: [
     // What the shells have left of the wood on the southern slope.
@@ -125,16 +134,16 @@ export const plan: MapPlan = {
     { id: 'slopeBarn', kind: 'barn', at: [250, 352], size: [13, 7], front: 176, damage: 0.6, walls: 'timber' },
   ],
   gaps: [
-    { at: [50, 437] }, { at: [150, 435] }, { at: [230, 426], kind: 'hole' }, { at: [290, 421] }, { at: [380, 414], kind: 'hole' }, { at: [500, 410] }, { at: [600, 400], kind: 'hole' }, { at: [540, 327] }, { at: [680, 334] }, { at: [564, 290], kind: 'hole' },
+    { at: [680, 334] }, { at: [530, 452] }, { at: [576, 432], kind: 'hole' }, { at: [604, 360] }, { at: [660, 397], kind: 'hole' }, { at: [601, 300], kind: 'hole' },
     // The cemetery wall: one gate, and what shells have done to it.
     { at: [222, 14], width: 4 }, { at: [290, 60], kind: 'hole' }, { at: [350, 68], kind: 'hole' }, { at: [430, 79], kind: 'hole' }, { at: [500, 60], width: 3.6 }, { at: [80, 125], kind: 'hole' }, { at: [180, 121] }, { at: [560, 110] }, { at: [650, 128], kind: 'hole' }, { at: [600, 54] },
-    { at: [160, 428], kind: 'hole' }, { at: [84, 370] }, { at: [70, 330], kind: 'hole' },
+    { at: [84, 370] }, { at: [70, 330], kind: 'hole' },
   ],
   dugIn: [
     // The terrace.
     { at: [270, 52], long: 16 }, { at: [330, 60], long: 16 }, { at: [410, 70], long: 16 }, { at: [130, 122], long: 16 }, { at: [70, 118], long: 14 }, { at: [530, 98], long: 16 }, { at: [600, 112], long: 14 },
     // Outposts at the foot of the northern slope would be cut off, so there is only one, at the lane.
-    { at: [560, 322], long: 12 },
+    { at: [608, 336], long: 12 },
   ],
   paths: [[[96, 196], [100, 188]], [[290, 23], [292, 56]]],
   rows: [
@@ -157,7 +166,7 @@ export const plan: MapPlan = {
     ...Array.from({ length: 8 }, (_, r) => Array.from({ length: 36 }, (_, c): [string, number, number, number] => ['grave', 284 + c * 5.6 + (r % 2) * 1.2, (r < 3 ? 4 : 13) + r * 6 + c * 0.75 * (r < 3 ? 0.8 : 1), 0]))
       .flat().filter(([, x, y], n) => (n * 7) % 10 > 2 && y > 2 && Math.abs(y - (24 + Math.max(0, x - 330) * 0.21)) > 3.4 && Math.abs(x - 370) > 3.5 && y < 48 + (x - 226) * 0.13 && ![[326, 34], [398, 45], [446, 34]].some(([a, b]) => Math.hypot(x - a!, y - b!) < 5)),
     ['calvary', 377, 38, 180], ['sandbags', 230, 92, 60], ['sandbags', 226, 72, 60], ['cart', 224, 98, 40], ['millstone', 104, 197, 0], ['cart', 78, 192, 100], ['barrel', 82, 196], ['planks', 84, 200, 20], ['signpost', 494, 146, 60],
-    ['deadCow', 250, 300, 30], ['deadCow', 262, 292, 160], ['deadCow', 400, 270, 80], ['deadCow', 350, 194, 200], ['deadCow', 640, 164, 40], ['haystack', 250, 390], ['haystack', 280, 376], ['haystack', 230, 366], ['haystack', 300, 396], ['haystack', 360, 292], ['haystack', 150, 260], ['haystack', 498, 272], ['haystack', 520, 284], ['haystack', 130, 312], ['haystack', 146, 368], ['haystack', 158, 356],
+    ['deadCow', 250, 300, 30], ['deadCow', 262, 292, 160], ['deadCow', 400, 270, 80], ['deadCow', 350, 194, 200], ['deadCow', 640, 164, 40], ['haystack', 360, 292], ['haystack', 150, 260], ['haystack', 498, 272], ['haystack', 520, 284], ['haystack', 130, 312], ['haystack', 44, 290], ['haystack', 28, 312], ['haystack', 40, 376], ['cart', 58, 288, 200], ['haystack', 146, 368], ...hay,
     ['well', 418, 486], ['dungHeap', 444, 480], ['cart', 436, 492, 30], ['crate', 340, 480, 10], ['crate', 342, 482, 50], ['grave', 356, 484, 0], ['grave', 358.4, 484, 0], ['well', 668, 86], ['deadHorse', 300, 112, 60], ['cart', 306, 116, 70],
   ],
   shelled: [
@@ -165,12 +174,12 @@ export const plan: MapPlan = {
   ],
   places: [
     { id: 'cemetery', name: 'The cemetery', at: [300, 36], radius: 34, value: 2 },
-    { id: 'gate', name: 'The way into the town', at: [208, 66], radius: 26, value: 3 },
-    { id: 'mill-place', name: "The cat's mill", at: [98, 198], radius: 28, value: 2 },
+    { id: 'gate', name: 'The way into the town', at: [208, 66], radius: 26, value: 2 },
+    { id: 'mill-place', name: "The cat's mill", at: [100, 196], radius: 32, value: 3 },
     { id: 'bridge', name: 'The highway bridge', at: [566, 204], radius: 26, value: 1 },
   ],
   zones: [
-    { role: 'attacker', name: 'The northern height', outline: [[0, 448], [100, 446], [250, 432], [326, 428], [430, 422], [520, 420], [720, 402], [720, 600], [0, 600]] },
+    { role: 'attacker', name: 'The northern height', outline: [[0, 478], [96, 476], [126, 502], [180, 508], [250, 490], [320, 470], [430, 464], [484, 474], [534, 458], [584, 436], [604, 408], [720, 400], [720, 600], [0, 600]] },
     { role: 'defender', name: 'The terrace and the bottom', outline: [[0, 0], [720, 0], [720, 200], [560, 210], [430, 240], [320, 230], [200, 244], [130, 264], [60, 230], [0, 190]] },
   ],
   views: [
@@ -178,13 +187,13 @@ export const plan: MapPlan = {
     { name: 'cemetery', at: [330, 50], width: 160 }, { name: 'bridge', at: [560, 200], width: 150 }, { name: 'gate', at: [190, 70], width: 130 }, { name: 'slope', at: [300, 340], width: 220 },
   ],
   approaches: [
-    { name: 'Down to the mill and up the wood', path: [[96, 439], [82, 397], [98, 340], [106, 290], [110, 246], [114, 185], [150, 160], [180, 121], [200, 90], [212, 62]],
-      drawback: 'The deep lane hides you down to the mill, but the mill is a fortress, and behind it the slope is as steep as stairs' },
+    { name: 'Down to the mill and up the wood', path: [[118, 500], [96, 439], [82, 397], [98, 340], [106, 290], [110, 246], [114, 185], [150, 160], [180, 121], [206, 96], [236, 87], [300, 66], [350, 52]],
+      drawback: 'The deep lane ends where the slope begins. The mill below is a fortress, and behind it the ground is as steep as stairs' },
     { name: 'The highway', path: [[720, 286], [652, 262], [595, 229], [516, 174], [464, 144], [342, 117], [236, 87], [212, 62]],
       drawback: 'The only way for tanks, and the way it really went. For three hundred metres it climbs along the slope with the cemetery wall above it', vehicles: true },
-    { name: 'Straight over the bottom', path: [[290, 440], [290, 421], [300, 340], [312, 300], [318, 240], [314, 180], [310, 141], [300, 100], [290, 60]],
+    { name: 'Straight over the bottom', path: [[318, 490], [318, 466], [300, 400], [300, 340], [312, 300], [318, 240], [314, 180], [310, 141], [300, 100], [290, 60]],
       drawback: 'Shortest, and there is nothing between you and the wall except two streams and one rotten barn' },
-    { name: 'In the bed of the stream', path: [[600, 330], [566, 290], [560, 230], [524, 207], [462, 213], [429, 230], [366, 225], [317, 218], [262, 214], [212, 227], [150, 254], [110, 246]],
+    { name: 'In the bed of the stream', path: [[640, 420], [620, 370], [614, 300], [590, 250], [560, 214], [524, 207], [462, 213], [429, 230], [366, 225], [317, 218], [262, 214], [212, 227], [150, 254], [110, 246]],
       drawback: 'In the water nobody on the terrace sees you, from the bridge to the mill, but it is slow, cold work, and mortars know the stream' },
   ],
   longViews: [
@@ -194,6 +203,8 @@ export const plan: MapPlan = {
     { name: 'The western slope and the mill', from: [90, 280], radius: 170 },
     { name: 'The terrace east of the cemetery', from: [580, 110], radius: 130 },
     { name: 'The northern height', from: [300, 500], radius: 200 },
+    { name: 'The brow in the east', from: [510, 390], radius: 80 },
+    { name: 'The western houses over the valley', from: [60, 110], radius: 70 },
   ],
 };
 

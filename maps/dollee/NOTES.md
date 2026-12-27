@@ -50,24 +50,32 @@ cemetery, and hold it as the way in for all who come after.
 
 | Way | Good | Bad |
 |---|---|---|
-| The deep lane, the mill, the wood | Hidden down to the last hedge, and the wood hides you again on the other side | The mill is three storeys of stone and lies exactly where you must cross |
+| The lane, the mill, the wood | Hidden down to the edge of the slope, and the wood hides you again on the other side | Between them two hundred metres of bare hill, and the mill is three storeys of stone, exactly where you must cross |
 | The highway | The only way for tanks, and quick | It climbs along the slope, below the cemetery wall, for three hundred metres |
-| Straight down over the bottom | Short, and your own machine guns on the height can shoot over your heads all the way | Nothing to lie behind except one rotten barn, two streams and a few thorn bushes |
+| Straight down over the bottom | Short, and your own machine guns on the brow can shoot over your heads all the way | Nothing to lie behind except heaps of hay, one rotten barn and two streams |
 | In the bed of the stream | See below | Slow. Whoever is found there by mortars has nowhere to go |
 
 **Measured with the real battle rules**, how much of the way each post can see:
 
 | From | Open slope, any man | In the stream, standing | bent | crawling |
 |---|---|---|---|---|
-| The cemetery wall, west | 100% | 46% | 17% | 4% |
-| The cemetery wall, middle | 100% | 37% | 17% | 5% |
-| The foot of the slope, south side | 100% | 43% | 14% | 3% |
-| The top floor of the mill | 0% | 12% | 7% | 1% |
+| The cemetery wall, west | 100% | 46% | 19% | 4% |
+| The cemetery wall, middle | 100% | 37% | 16% | 4% |
+| The foot of the slope, south side | 100% | 43% | 15% | 4% |
+| The top floor of the mill | 0% | 8% | 2% | 0% |
 
-**The attacker's hard decision:** the stream is reached fastest at the highway bridge in the east, and everything you want lies in the west. Every man who wades is a man who does not
-shoot from the northern height, and without fire from the height nobody gets out of the water alive.
+**The brow.** The northern height is round. From the last hedge along the lane, where the Americans start, nobody sees the cemetery wall at all (0%). Forty metres further, among the
+heaps of hay, a kneeling man sees everybody behind it (100%), and a man lying flat still a third. So covering fire has a price: whoever gives it kneels on a bare hill.
 
-**The defender** sees the whole attack from the first step. That is the trap: machine guns behind the wall at (330, 62) reach everything, but the northern height is
-thirty metres higher than the wall. From its last hedge at (320, 412) one sees a man kneeling anywhere behind the wall (100%) and 88% of the ground among the graves. The other
-plan is to put the guns low, at the foot of the slope and at the mill, and shoot along the water. From (240, 140) one sees nearly as much of the stream as from the wall, and
+**The attacker's hard decision:** how many men kneel on the brow, and how many go down? Without fire from the brow nobody gets out of the water alive. The stream is reached fastest at the
+highway bridge in the east, and it leads all the way to the mill.
+
+**The defender** sees the whole attack from the first step. That is the trap: machine guns behind the wall at (330, 62) reach everything, and everything on the brow reaches them. The other
+plan is to put the guns low, at the foot of the slope and at the mill, and shoot along the water. From (240, 140) one sees as much of the stream as from the wall, and
 who stands there cannot get back up. Hard decision: when do you leave the wall?
+
+## What playing it has changed
+
+1. The lane was deep all the way down to the mill. In every battle the attack went that way, and the valley did not matter. Now its banks end where the slope begins.
+2. The attackers started in thick hedges right on the brow. They shot the defenders out of the cemetery without a single loss. Now the last hedges stand sixty metres further back, and hay stands on the brow.
+3. The main objective was the street at the gate, in the far west. Now it is the cemetery itself, in the middle, so that all four ways are worth thinking about.

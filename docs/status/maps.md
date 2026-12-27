@@ -41,9 +41,9 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `villiers` | American | 8 to 4 | 22 | 28, 24 | |
   | `stlo` | American | 5 to 7 | 25 | 31, 24 | |
   | `hautsvents` | American | 5 to 7 | 27 | 27, 22 | |
-  | `hill122` | American | 5 to 7 | 32 | 36, 24 | A second start area in the west made it 10 to 2, and nobody crossed the edges any more |
+  | `hill122` | American | 5 to 7 | 32 | 33, 24 | A second start area in the west made it 10 to 2, and nobody crossed the edges any more |
   | `cavigny` | American | 9 to 3 | 18 | 29, 25 | |
-  | `georges` | American | 8 to 4 | 27 | 28, 26 | Decided at the farm above the gully. At the southern houses it was 19 to 1 |
+  | `georges` | American | 8 to 4 | 27 | 32, 28 | Decided at the farm above the gully. At the southern houses it was 19 to 1 |
   | `dezert` | German | 4 to 8 | 24 | 34, 25 | With tanks (`--armour`). Without them 1 to 7 |
   | `madeleine` | German | 4 to 8 | 14 | 33, 19 | With tanks |
   | `daye` | American | 10 to 2 | 29 | 22, 29 | With tanks, but the Germans only have a gun. The trap needs German tanks |
