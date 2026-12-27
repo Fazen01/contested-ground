@@ -157,7 +157,9 @@ void main() {
     // Earth bank: roots, grass and moss.
     vec4 t = cells(vW.xz * 2.3 + vW.y * 1.3, 1.0);
     float green = smoothstep(-0.25, 0.3, mid * 0.7 + big * 0.4 + n.y * 0.5 - 0.32);
-    c = mix(K(112.0, 88.0, 62.0) * (0.75 + 0.5 * t.z), K(84.0, 96.0, 50.0) * (0.85 + 0.4 * fine), green);
+    float up = noise(vec2(vW.x * 5.0 + vW.z * 5.0, vW.y * 1.7)) , grit = noise(vW.xy * 23.0 + vW.z * 19.0);
+    c = mix(K(98.0, 78.0, 56.0) * (0.55 + 0.35 * t.z + 0.3 * up + 0.3 * grit), K(74.0, 86.0, 46.0) * (0.7 + 0.35 * fine + 0.35 * grit), green);
+    n = normalize(n + vec3(grit - 0.5, up - 0.5, grit - 0.5) * 0.5);
     n = normalize(n + vec3(gnoise(vW.xz * 3.0), 0.0, gnoise(vW.xz * 3.0 + 20.0)) * 0.4);
     ao = 0.72;
   } else if (s == 19 || s == 23) { c = K(92.0, 82.0, 72.0) * (0.8 + 0.4 * fine); gloss = 0.3; }

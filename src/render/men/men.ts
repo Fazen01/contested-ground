@@ -18,8 +18,8 @@ import { K, KEYS, SLOTS, SLOT_OTHER, SLOT_WEAPON, Solver, apply, euler, m3, mul 
 export type Nation = 'us' | 'de';
 /** Colours as on a photo, in the order of the materials in art/men/soldier.py. */
 const COLOURS: Record<Nation, V3[]> = {
-  us: [[204, 156, 130], [78, 58, 40], [255, 255, 255], [124, 113, 80], [88, 77, 52], [116, 107, 76], [84, 53, 33], [122, 115, 76], [74, 76, 49], [66, 68, 72], [116, 76, 45], [84, 58, 36], [122, 116, 78], [104, 102, 76], [120, 36, 30], [228, 226, 218]],
-  de: [[204, 156, 130], [96, 74, 48], [255, 255, 255], [88, 98, 83], [80, 85, 79], [102, 102, 84], [42, 37, 33], [104, 104, 78], [76, 84, 74], [78, 80, 82], [112, 72, 44], [44, 36, 30], [112, 110, 84], [86, 62, 42], [62, 78, 64], [228, 226, 218]],
+  us: [[196, 148, 118], [78, 58, 40], [255, 255, 255], [124, 113, 80], [88, 77, 52], [116, 107, 76], [84, 53, 33], [122, 115, 76], [74, 76, 49], [66, 68, 72], [116, 76, 45], [84, 58, 36], [122, 116, 78], [104, 102, 76], [120, 36, 30], [228, 226, 218]],
+  de: [[196, 148, 118], [96, 74, 48], [255, 255, 255], [88, 98, 83], [80, 85, 79], [102, 102, 84], [42, 37, 33], [104, 104, 78], [76, 84, 74], [78, 80, 82], [112, 72, 44], [44, 36, 30], [112, 110, 84], [86, 62, 42], [62, 78, 64], [228, 226, 218]],
 };
 const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6 } as const;
 const ROWS = 512;
@@ -59,7 +59,9 @@ void main() {
   // No two uniforms have faded alike.
   if (mat == 3) vC *= vec3(1.0 + aMan.z * 0.2, 1.0 + aMan.z * 0.17, 1.0 + aMan.z * 0.1);
   if (mat == 4 || mat == 5 || mat == 8) vC *= vec3(1.0 + aFoot.w * 0.2, 1.0 + aFoot.w * 0.18, 1.0 + aFoot.w * 0.14);
-  if (mat == 0) vC *= 1.0 + aFoot.w * 0.12;
+  // Sunburnt, pale, dirty: and hair from fair to black.
+  if (mat == 0) vC *= mix(vec3(0.70, 0.64, 0.60), vec3(0.98, 0.96, 0.94), aFoot.w * 0.5 + 0.5);
+  if (mat == 1) vC *= mix(vec3(0.35), vec3(2.3, 2.0, 1.5), smoothstep(-0.6, 1.0, aMan.z));
   vKind = vec3(mat <= 2 ? 1.0 : 0.0, mat == 8 || mat == 9 ? 1.0 : mat == 6 || mat == 11 || mat == 10 ? 0.55 : 0.0, aPaint.a);
   vRest = position;
   vOver = vW.y - aFoot.y - aMan.w;
@@ -362,6 +364,9 @@ export class Men {
     } else this.world.set(this.turnY);
     const size = scale * (0.965 + 0.07 * ((m.person.luck * 53) % 1));
     solver.at[SLOT_OTHER] = [0, -5, 0];
+    const l = m.person.luck;
+    const vary = (k: number) => ((l * k) % 1) - 0.5;
+    Object.assign(solver.build, { headX: 1 + vary(191) * 0.09, headY: 1 + vary(313) * 0.07, headZ: 1 + vary(417) * 0.07, broad: 1 + vary(537) * 0.10 });
     solver.write(this.bones, row * SLOTS * 12, this.world, x, h, -y, size);
     if (hold) {
       const w = solver.at[SLOT_WEAPON]!;

@@ -5,6 +5,14 @@ import { K, KEYS, pose } from './solve.ts';
 
 /** Every way a man can hold himself. Start from the closest one and change only what differs. */
 const stand = pose({});
+/** Ways to stand when nobody shoots: low ready, across the chest, butt on the ground, over the shoulder, on the sling. */
+const easy: Pose[] = [
+  stand,
+  pose({ wx: 0.10, wy: 1.18, wz: -0.235, wyaw: -62, wpitch: 38, sp: -1, hp: 1 }),
+  pose({ wx: 0.36, wy: 0.44, wz: -0.17, wyaw: 8, wpitch: 84, lw: 0, rw: 0, lhx: -0.27, lhy: 0.88, lhz: 0.03, rhx: 0.335, rhy: 0.97, rhz: -0.21, lez: 1, lex: -0.8, rez: 0.8, lfx: -0.16, rfx: 0.16, rfyaw: 24, lfyaw: -20, sp: 1, hp: 0 }),
+  pose({ wx: 0.20, wy: 1.17, wz: -0.17, wyaw: 176, wpitch: 42, lw: 0, lhx: -0.27, lhy: 0.86, lhz: 0.02, lez: 1, lex: -0.8, sp: 1, rfyaw: 20, hy: -8 }),
+  pose({ wx: 0.215, wy: 0.93, wz: 0.205, wyaw: 0, wpitch: 86, lw: 0, rw: 0, lhx: -0.26, lhy: 0.87, lhz: -0.02, lez: 1, lex: -0.7, rhx: 0.185, rhy: 1.20, rhz: -0.18, rex: 1, rey: -0.7, rez: 0.2, sp: 0, rfyaw: 22 }),
+];
 const aimStand = pose({
   ws: 1, wyaw: 0, wpitch: 0, pyaw: 34, sy: -6, sp: -7, hp: -4, hy: -3, hr: 9, lfx: -0.1, lfz: -0.24, lfyaw: 4, rfx: 0.15, rfz: 0.22, rfyaw: 48, py: 0.905,
   lex: -0.25, ley: -1, lez: 0.05, rex: 0.8, rey: -0.6, rez: 0.35,
@@ -213,7 +221,9 @@ export function moment(m: Person): Pose {
       break;
     }
     default: {
-      p.set(low ? prone : mid ? crouch : stand);
+      const relaxed = !low && !mid && s.pinned < 0.05 && s.nerve === 'steady' && m.hold && !m.hold.pistol && !m.hold.thrown;
+      const way = relaxed ? easy[Math.floor(((m.luck * 23) % 1) * easy.length)]! : stand;
+      p.set(low ? prone : mid ? crouch : way);
       if (!m.hold) {
         // Empty hands rest on the rim of the hatch, or hang down.
         const rim = s.inBuilding === 'hatch';
@@ -224,8 +234,21 @@ export function moment(m: Person): Pose {
       const look = Math.sin(t * 0.31) + Math.sin(t * 0.83 + 2);
       p[K.hy]! += look * 17;
       p[K.sp]! += breath * 0.5;
-      p[K.wyaw]! += m.luck * 14 - 7;
-      p[K.wpitch]! += (m.luck * 71) % 1 * 10 - 5;
+      if (way === stand || way === easy[1]) {
+        p[K.wyaw]! += m.luck * 14 - 7;
+        p[K.wpitch]! += ((m.luck * 71) % 1) * 10 - 5;
+      }
+      if (!low && !mid) {
+        // Weight on one leg.
+        const lean = ((m.luck * 41) % 1) * 2 - 1;
+        p[K.px]! += lean * 0.035;
+        p[K.proll]! += lean * 2.6;
+        p[K.sr]! -= lean * 3.4;
+        p[K.pyaw]! += lean * 7;
+        p[K.sy]! -= lean * 5;
+        p[K.lfz]! -= lean * 0.05;
+        p[K.rfz]! += lean * 0.05;
+      }
       if (!low && !mid) p[K.px]! += Math.sin(t * 0.22) * 0.018;
     }
   }

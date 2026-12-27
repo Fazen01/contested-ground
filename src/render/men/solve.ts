@@ -260,11 +260,18 @@ export class Solver {
     }
   }
 
+  /** How this man differs: head width, length and depth, and how broad he is. 1 = average. */
+  readonly build = { headX: 1, headY: 1, headZ: 1, broad: 1 };
+
   /** Writes all bones as 3 rows of 4 numbers, moved to their place in the world. */
   write(out: Float32Array, start: number, world: M3, x: number, y: number, z: number, scale: number): void {
+    const head = this.id['head']!;
+    const b = this.build;
     const m = this.c;
     for (let i = 0; i < SLOTS; i++) {
       mul(m, world, this.turn[i]!);
+      const [sx, sy, sz] = i === head ? [b.headX, b.headY, b.headZ] : i <= 3 || (i >= 14 && i < BONES) ? [b.broad, 1, b.broad] : [1, 1, 1];
+      if (sx !== 1 || sy !== 1 || sz !== 1) for (let row = 0; row < 3; row++) { m[row * 3]! *= sx; m[row * 3 + 1]! *= sy; m[row * 3 + 2]! *= sz; }
       const p = this.at[i]!;
       const r: V3 = i < BONES ? this.s.at[i]! : [0, 0, 0];
       // Turn around the joint: at + R * (point - rest)
