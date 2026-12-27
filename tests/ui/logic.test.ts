@@ -116,11 +116,11 @@ describe('what is known about an enemy', () => {
 
 describe('forces', () => {
   // One ordinary place, one of the other front, and one where a side has lost its guns.
-  const cases = ['hill192', 'novobuda', 'tikich', 'hill239', 'shanderovka'].flatMap((map) => (['allied', 'axis'] as const).flatMap((side) => [[map, side, true], [map, side, false]] as const));
+  const cases = ['hill192', 'novobuda', 'tikich', 'hill239', 'shanderovka', 'khilki', 'pochapintsy'].flatMap((map) => (['allied', 'axis'] as const).flatMap((side) => [[map, side, true], [map, side, false]] as const));
   it.each(cases)('on %s the officers of the %s stay within their points (attack: %s)', (map, side, attack) => {
     const there = templatesAt(map, side).map((t) => t.id);
     for (const size of [110, 200, 280]) {
-      const points = pointsFor(size, attack);
+      const points = pointsFor(map, size, attack);
       const ids = suggestForce(map, side, attack, points);
       expect(ids.filter((id) => !there.includes(id))).toEqual([]);
       expect(ids.reduce((n, id) => n + sim.templates[id]!.cost, 0)).toBeLessThanOrEqual(points);

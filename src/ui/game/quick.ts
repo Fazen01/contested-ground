@@ -31,7 +31,7 @@ export async function quickPlan(c: QuickChoice, teams: TeamRecord[]): Promise<Ba
   const text = placeText(c.map, map.name);
   const foe = other(c.player);
   const attacker = c.attack ? c.player : foe;
-  const enemy = raise(suggestForce(c.map, foe, !c.attack, Math.round(pointsFor(c.points, !c.attack) * (c.odds ?? 1))), 'e', c.seed + 77);
+  const enemy = raise(suggestForce(c.map, foe, !c.attack, Math.round(pointsFor(c.map, c.points, !c.attack) * (c.odds ?? 1))), 'e', c.seed + 77);
   const force = (side: Side, t: TeamRecord[]) => ({ teams: t, reserves: [], support: supportFor(c.map, side, attacker === side, c.points), morale: 0.8, digIn: attacker === side ? 0 : 0.5 });
   return {
     title: text.title, player: c.player, style: c.style || undefined,

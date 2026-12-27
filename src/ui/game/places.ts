@@ -16,6 +16,8 @@ export interface PlaceText {
   gone?: Partial<Record<Side, { kinds: TeamKind[]; why: string }>>;
   /** A place for tanks: the size of force to begin with, and the teams that officers take before all others. */
   armour?: { size: number; first: Record<Side, string[]> };
+  /** What the defender may spend, as a share of the attacker's points. Two thirds, unless battles on this ground have shown that he needs more. */
+  share?: number;
   ground: string;
   attack: Record<Side, string>;
   defend: Record<Side, string>;
@@ -377,7 +379,7 @@ const PLACES: Record<string, PlaceText> = {
   },
   khilki: {
     title: 'Khilki', where: 'Ukraine, in the pocket', when: '15 February 1944', hour: 16.25, attacker: 'allied', against: 'su', winter: true,
-    armour: { size: 200, first: { allied: ['suPlatoonHq', 'suT34', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suMg'], axis: ['dePlatoonHq', 'deStug3', 'deStug3', 'deGrenadier', 'deGrenadier', 'deHmg', 'deRifle', 'deRifle', 'deHmg', 'deRifle'] } },
+    armour: { size: 280, first: { allied: ['suPlatoonHq', 'suT34', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suMg', 'suSapper', 'suPlatoonHq', 'suMg', 'suRifle', 'suScout', 'suSmg'], axis: ['dePlatoonHq', 'deStug3', 'deStug3', 'deGrenadier', 'deGrenadier', 'deHmg', 'deRifle', 'deRifle', 'deHmg', 'deRifle'] } },
     ground: 'A village at the bottom of a bowl. From the heights around it one looks down into every yard. Four ways lead down for a tank: over the nose with the church, along the valley, from the southern rim, and behind the nose.',
     attack: {
       allied: 'Take back what they took from us last night. The tanks have four ways down, and our scouts have counted two guns. One of them stands in the wrong place, whatever they do. Find out which one.',
@@ -402,6 +404,7 @@ const PLACES: Record<string, PlaceText> = {
       axis: { kinds: ['mortar', 'gun', 'vehicle'], why: 'Everything that rolls has been left behind. What they have, they carry.' },
       allied: { kinds: ['mortar'], why: 'The batteries wait for daylight.' },
     },
+    share: 0.93,
     armour: { size: 200, first: { axis: ['dePlatoonHq', 'deGrenadier', 'deGrenadier', 'dePanzerschreck', 'deHmg', 'deGrenadier', 'deRifle', 'deRifle', 'dePanzerschreck', 'dePioneer', 'deScout'], allied: ['suPlatoonHq', 'suT34', 'suT34', 'suRifle', 'suMg', 'suGun45', 'suRifle', 'suMg'] } },
     ground: 'A road runs over a bare height, and behind it the ground falls away to the river. North of it everything is flat and white. A washout goes under the road in a sag, as deep as a man.',
     attack: {
@@ -450,6 +453,7 @@ export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ??
 /** What is said about the enemy, by whether the player attacks. */
 export const enemyText = (t: PlaceText, player: Side, attack: boolean): string => ((t.attacker === player) === attack ? t.enemy : t.turned ?? t.enemy)[player];
 /** Set for places where tanks decide. */
+export const shareAt = (map: string): number => PLACES[map]?.share ?? 0.67;
 export const armourAt = (map: string) => PLACES[map]?.armour;
 export const goneAt = (map: string, side: Side) => PLACES[map]?.gone?.[side];
 /** Which army a side is on this map. */

@@ -1,12 +1,12 @@
 import type { Nation, Rng, Side, SupportAsset, TeamRecord, TeamTemplate } from '../../shared/index.ts';
 import { createRng } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
-import { armourAt, goneAt, nationOn } from './places.ts';
+import { armourAt, shareAt, goneAt, nationOn } from './places.ts';
 
 export const MAX_TEAMS = 16;
 /** Points for the attacker. Self-play says that a defender on prepared ground is worth about half as much again. */
 export const SIZES = [{ id: 110, label: 'A platoon' }, { id: 200, label: 'A company' }, { id: 280, label: 'With armour' }] as const;
-export const pointsFor = (points: number, attack: boolean): number => (attack ? points : Math.round(points * 0.67));
+export const pointsFor = (map: string, points: number, attack: boolean): number => (attack ? points : Math.round(points * shareAt(map)));
 
 /** Teams that were only on one front: no Tigers near Saint-Lô, and no paratroopers of the 3rd Division at Korsun. */
 const ONLY_AGAINST: Record<string, Nation> = { deTiger: 'su', deFallschirm: 'us' };
@@ -33,7 +33,7 @@ export function suggestForce(map: string, side: Side, attack: boolean, points: n
   let left = points;
   const taste = TASTE[`${nationOn(map, side)}-${attack ? 'attack' : 'defend'}`] ?? [];
   // With only a platoon to spend, one tank would be all there is.
-  const first = points > 150 ? armourAt(map)?.first[side] ?? [] : [];
+  const first = points > 120 ? armourAt(map)?.first[side] ?? [] : [];
   for (const id of [...first, ...taste]) {
     const t = there.find((x) => x.id === id);
     if (!t || t.cost > left || picks.length >= MAX_TEAMS) continue;

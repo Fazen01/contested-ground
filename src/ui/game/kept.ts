@@ -14,7 +14,7 @@ const all = (): Record<string, Slip> => {
 export function keptForce(map: string, side: Side, attack: boolean, points: number): Slip | null {
   const slip = all()[nameOf(nationOn(map, side), attack, points)];
   const there = templatesAt(map, side);
-  return slip && fits(slip, pointsFor(points, attack)) && slip.every(([id]) => there.some((t) => t.id === id)) ? slip : null;
+  return slip && fits(slip, pointsFor(map, points, attack)) && slip.every(([id]) => there.some((t) => t.id === id)) ? slip : null;
 }
 export function fits(slip: Slip, budget: number): boolean {
   return Array.isArray(slip) && slip.length > 0 && slip.length <= MAX_TEAMS && slip.every(([id, p]) => sim.templates[id] && p >= 0 && p <= 3) && slip.reduce((n, [id]) => n + sim.templates[id]!.cost, 0) <= budget;

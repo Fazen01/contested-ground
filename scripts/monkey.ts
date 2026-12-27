@@ -58,7 +58,7 @@ for (let seed = Number(from); seed < Number(from) + Number(many); seed++) {
   const player: Side = rng.chance(0.5) ? 'allied' : 'axis';
   const attack = rng.chance(0.5);
   const choice = { map: id, player, attack, hour: rng.pick([3.5, 6.25, 13, 19.5]), weather: rng.pick(['clear', 'rain', 'fog'] as const), points: rng.pick([110, 200, 280]), style: '', seed, odds: 1 };
-  const run = new BattleRun(await quickPlan(choice, raise(suggestForce(id, player, attack, pointsFor(choice.points, attack)), 'o', seed)));
+  const run = new BattleRun(await quickPlan(choice, raise(suggestForce(id, player, attack, pointsFor(id, choice.points, attack)), 'o', seed)));
   fought++;
   try {
     while (!run.battle.result() && run.battle.tick < LONGEST) {

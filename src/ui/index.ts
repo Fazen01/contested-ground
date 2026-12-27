@@ -155,14 +155,14 @@ class App {
     const c = this.choice();
     const map = await this.map(c.map);
     const nation = nationOn(c.map, c.player);
-    const officers = () => arrange(raise(suggestForce(c.map, c.player, c.attack, pointsFor(c.points, c.attack)), 'o', c.seed));
+    const officers = () => arrange(raise(suggestForce(c.map, c.player, c.attack, pointsFor(c.map, c.points, c.attack)), 'o', c.seed));
     const slip = keptForce(c.map, c.player, c.attack, c.points);
     const mine = slip && (() => raise(slip.map(([id]) => id), 'o', c.seed).map((team, i) => ({ team, platoon: slip[i]![1] })));
     const key = `${nation} ${c.attack} ${c.points}`;
     const there = templatesAt(c.map, c.player);
     const again = this.raised?.nation === key && this.raised.company.every((x) => there.some((t) => t.id === x.team.template)) ? this.raised.company : null;
     this.show(armyScreen({
-      title: placeText(c.map, map.name).title, nation, side: c.player, map, attack: c.attack, budget: pointsFor(c.points, c.attack), pool: 'free', money: 'points', seed: c.seed,
+      title: placeText(c.map, map.name).title, nation, side: c.player, map, attack: c.attack, budget: pointsFor(c.map, c.points, c.attack), pool: 'free', money: 'points', seed: c.seed,
       start: again ?? (mine ? mine() : officers()), sets: [...(mine ? [{ label: 'My last force', make: mine }] : []), { label: 'The officers\' choice', make: officers }, { label: 'Nobody', make: () => [] }],
       back: (company) => { this.raised = { nation: key, company }; this.quick(); },
       next: (company) => { this.raised = null; keepForce(nation, c.attack, c.points, company.map((x) => [x.team.template, x.platoon])); void this.quickBattle(false, company); },
@@ -189,7 +189,7 @@ class App {
   }
   private async quickBattle(finish = false, company?: ArmyChoice[]): Promise<void> {
     const c = this.choice();
-    const teams = company ? [...company].sort((a, b) => a.platoon - b.platoon).map((x) => x.team) : raise(suggestForce(c.map, c.player, c.attack, pointsFor(c.points, c.attack)), 'o', c.seed);
+    const teams = company ? [...company].sort((a, b) => a.platoon - b.platoon).map((x) => x.team) : raise(suggestForce(c.map, c.player, c.attack, pointsFor(c.map, c.points, c.attack)), 'o', c.seed);
     const plan = await this.quickPlan(c, teams, company && Object.fromEntries(company.map((x) => [x.team.id, x.platoon])));
     if (!finish) return this.battle(plan);
     const run = new BattleRun(plan, true);
