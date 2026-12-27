@@ -98,10 +98,12 @@ export function buildRoofs(site: Site): number {
           const high = own.range(0.18, 0.42);
           shape.box(v[0], v[1], v[2], 0.095, high, 0.095, turn, STUFF.tile);
           shape.box(v[0], v[1] + high, v[2], 0.07, 0.012, 0.07, turn, STUFF.dark);
+          if (p === 0) site.flues.push([v[0], v[1] + high, v[2]]);
         }
       } else {
         const v = across(c.wide * 0.4, stop);
         shape.box(v[0], v[1], v[2], c.deep * 0.8, 0.22, c.wide * 0.5, turn, STUFF.core);
+        site.flues.push(across(0, stop));
       }
       top = Math.max(top, stop + 0.6);
       // The chimney breast inside, with a hearth on every floor and the flue black with soot.

@@ -50,6 +50,8 @@ export class Effects {
   private env: Env;
   private seed = 1;
   private last = 0;
+  /** Houses with a fire in the kitchen: when the next puff leaves the chimney. */
+  private stoves = new Map<string, number>();
   private fires = new Map<string, { at: Vec2; next: number; big: number; since: number }>();
   /** Wrecks from before this battle. They are cold. */
   private cold: Set<string> | null = null;
@@ -245,7 +247,7 @@ export class Effects {
     this.p.add({ kind: PUFF.dust, x: at.x + this.r(-1, 1), y: groundHeight(this.map, at.x, at.y) + 0.3, z: -at.y + this.r(-1, 1), vx: this.r(-0.6, 0.6), vy: this.r(0.2, 0.9), vz: this.r(-0.6, 0.6), life: this.r(2, 5), from: 0.5, to: this.r(1.6, 3), alpha: clamp(speed / 14, 0.08, 0.4), drag: 1, wind: 1 });
   }
 
-  update(view: SideView, blend: number, box: Box): void {
+  update(view: SideView, blend: number, box: Box, flue: (house: string) => V3 | undefined): void {
     this.box = box;
     const now = (view.tick + blend) / 10;
     const dt = clamp(now - this.last, 0, 0.5);
@@ -274,8 +276,27 @@ export class Effects {
         if (this.r() < 0.3 * hot) this.p.add({ kind: PUFF.glow, x: f.at.x, y, z: -f.at.y, life: 0.3, from: 6, to: 7, alpha: 0.35 + this.env.uNight.value * 0.6 });
       }
     }
+    this.hearths(view, now, flue);
     this.flares(view, now);
     this.blazes.update(view.fires, now, box);
+  }
+
+  /** Somebody has stayed at home: a thin pale thread over the chimney, that rises slowly and bends with the wind. Only who looks closely sees it. */
+  private hearths(view: SideView, now: number, flue: (house: string) => V3 | undefined): void {
+    const EVERY = 0.4;
+    for (const h of view.hearths ?? []) {
+      const at = this.near(h.at, 25) ? flue(h.building) : undefined;
+      if (!at) { this.stoves.delete(h.building); continue; }
+      // When the house comes into view, the smoke has long been there.
+      let next = this.stoves.get(h.building) ?? now - 22;
+      if (next > now + 1 || next < now - 22) next = now - 22;
+      for (; next <= now; next += EVERY) {
+        // The fire breathes: somebody puts on a log, then it burns down again.
+        const breath = 0.75 + 0.35 * Math.sin(next * 0.09 + at[0]) + 0.15 * Math.sin(next * 0.31 + at[2]);
+        this.p.add({ kind: PUFF.smoke, x: at[0], y: at[1] + 0.05, z: at[2], vx: this.r(-0.05, 0.05), vy: this.r(0.7, 0.9), vz: this.r(-0.05, 0.05), delay: next - now, life: this.r(16, 24), from: 0.16, to: this.r(1.3, 2.1), alpha: 0.25 * breath, drag: 0.2, wind: 1.15, tint: -0.35 });
+      }
+      this.stoves.set(h.building, next);
+    }
   }
 
   /** What fires leave on the ground. */

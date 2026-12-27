@@ -239,7 +239,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       for (const t of view.own) for (const s of t.soldiers) if (s.inBuilding && s.health !== 'dead') inside.set(s.inBuilding, Math.max(inside.get(s.inBuilding) ?? 0, s.lift));
       buildings.update(inside, view.scars, first ? 0 : dt, effects.blazes.burnt, perPixel);
       meter?.cpu('effects');
-      effects.update(view, blend, box);
+      effects.update(view, blend, box, (id) => buildings.flue(id));
       ground.bake.addMarks(effects.takeMarks());
       crows.update(view, blend, box, perPixel);
       weatherShow.update(air, hour, box, perPixel);

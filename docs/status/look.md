@@ -59,6 +59,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Men who lie: the foot hangs from the shin and falls to the side (`lies` in `solve.ts`, for every pose whose foot pitch is below -68). Before, the toes pointed into the ground, and from above a boot was a stump.
   Trousers bag out over leggings and boots, and leggings are darker, so that legs look like cloth and not like bare calves. Test picture: all lying poses beside each other.
 - A fog that lifts (`SideView.mist`): `airOf` in `core/light.ts` mixes the light of two kinds of weather, `scene.ts` smooths the half-minute steps, and in `effects/weather.ts` it tears into drifting banks. Try `?mist=0.5&weather=clear`.
+- Houses where somebody has stayed (`SideView.hearths`) have a thin thread of smoke over a chimney that still stands (`hearths()` in `effects/effects.ts`, `flue()` in `buildings.ts`). It is there already when the house comes into view.
 - The army screen is photographed with a long lens (`core/lens.ts`): men and tank are sharp, the hedge behind them melts away. Its cost is one extra pass over a small canvas.
 - Close to the camera the uniforms have creases, bleached ridges, dust and sweat, helmets are matt and scratched, eyes have an iris and a wet glint (all in `MAN_FRAGMENT` in `men.ts`, faded in by
   the size of a pixel, so from above it costs nothing that one could see).
@@ -95,6 +96,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- **Decided by the player, 27 December 14:10 UTC: the finer border around the men stays** (warm grey, under a pixel wide, lighter uniforms, and the finer ring around the chosen team). The player compared it with the old white one.
 - (Look: done, 27 December, ready to be looked at. Under a pixel wide, warm grey, a third as clear, drawn once per pixel, clearer in the shade and for the chosen team, independent of `keepUp`. The uniforms are a little lighter instead.) **From the player: the white border around the men is too strong.** In the normal view (`RIM_VERTEX`, `this.rim` in `men/men.ts`) one sees white squiggles instead of men, because the border is brighter than anything
   else and nearly as wide as the man himself. Goal: one sees **a soldier** first, and only then that he is easy to find. Ideas: about half as wide and half as clear, a warm pale grey instead of white, only the outer
   silhouette and no lines inside it, fading in slowly with the height, a little stronger on dark ground and for the chosen team, weaker for the rest. It must not grow thicker when `keepUp` lowers the sharpness or
@@ -107,7 +109,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Not measured yet: a heavy fight with smoke, and Saint-Lô.
   *Look, 27 December 14:20 UTC, ready to be measured:* those "later things" were the banks, walls and fences of the whole map in one piece, worked through in every picture and painted before the leaves that hide them. They are cut into squares of 96 m now
   and come after the leaves: Hill 192, 160 m wide, 362,000 triangles instead of 603,000, the same picture to the pixel, 89 calls instead of 71. `?perf` calls them "banks and walls" and "things" now.
-- [battle] **A thin smoke over the chimney of some houses** (`SideView.hearths`: id and middle of the house, two to six on a map, left out when there are none). Somebody has stayed at home there, and a team that takes the house in a quiet minute hears from him where the enemy is.
+- (Look: done, 27 December.) [battle] **A thin smoke over the chimney of some houses** (`SideView.hearths`: id and middle of the house, two to six on a map, left out when there are none). Somebody has stayed at home there, and a team that takes the house in a quiet minute hears from him where the enemy is.
   It should be a sign that an attentive player notices: pale, slow, bent by `view.wind`, gone when the house is badly damaged. Nothing else like it in the picture, and clearly thinner than the smoke of a fire or a shell.
 - (Look: done, 27 December.) From the player: the legs of a soldier who lies down look weird.
 - From Maps: **wrecks of transport aircraft** for the next map, the airfield of Korsun in the thaw (`map=airfield`, 13 February 1944). Six or seven Junkers Ju 52 stand and lie beside the runway. Two new props with a heading (0 = nose to the north), the middle of the

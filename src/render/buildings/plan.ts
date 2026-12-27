@@ -81,6 +81,8 @@ export interface Site {
   luck: number;
   floor: number; foot: number; H: number; eaves: number; thick: number; wall: number; stuff: number;
   rects: Rect[]; angle: number; roofs: RoofPlan[];
+  /** Mouths of the chimneys that still stand. */
+  flues: P[];
   at: (x: number, h: number, y: number) => P;
   /** From the frame of the house, in which its walls run along x and y. */
   world: (x: number, h: number, y: number) => P;
@@ -147,7 +149,7 @@ export function survey(shape: Shape, bits: Shape, map: BattleMap, b: Building, r
     };
   });
   return {
-    shape, bits, map, b, rng, d: b.burnt ? (b.walls === 'timber' ? 0.92 : 0.36 + Math.max(0, b.damage - 0.8)) : b.damage, burnt: !!b.burnt, luck, floor, foot: ground - floor - 0.5, H: b.storeyHeight, eaves, rects, angle, roofs, at, world,
+    flues: [], shape, bits, map, b, rng, d: b.burnt ? (b.walls === 'timber' ? 0.92 : 0.36 + Math.max(0, b.damage - 0.8)) : b.damage, burnt: !!b.burnt, luck, floor, foot: ground - floor - 0.5, H: b.storeyHeight, eaves, rects, angle, roofs, at, world,
     thick: b.walls === 'stone' ? 0.55 : b.walls === 'timber' ? 0.2 : b.walls === 'clay' ? 0.45 : 0.36,
     // Sheds in the Ukraine are woven from willow.
     wall: b.walls === 'timber' && b.kind === 'shed' && (map.season === 'winter' || map.season === 'thaw') ? STUFF.wattle : WALL[b.walls], stuff: ROOF[kind],

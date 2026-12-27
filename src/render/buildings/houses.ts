@@ -1,6 +1,6 @@
 import type { BattleMap, Building, Rng } from '../../shared/index.ts';
 import type { Shape } from './shape.ts';
-import type { Rect } from './plan.ts';
+import type { Rect, Site } from './plan.ts';
 import { survey } from './plan.ts';
 import { furnish } from './rooms.ts';
 import { buildRoofs, tower } from './roofs.ts';
@@ -15,7 +15,7 @@ export { cutAbove } from './walls.ts';
  * what is left of its slates, and the heap around it. Returns the height of its highest point above its floor.
  * bits: a second shape for small things that nobody sees from far away.
  */
-export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, bits: Shape): number {
+export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, bits: Shape): { top: number; flues: Site['flues'] } {
   const site = survey(shape, bits, map, b, rng);
   shape.base = bits.base = site.floor;
   buildWalls(site);
@@ -25,7 +25,7 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, 
   let top = buildRoofs(site);
   if (b.kind === 'church' && b.storeys === 1 && b.damage < 0.95 && !map.buildings.some((o) => o.id !== b.id && o.kind === 'church' && o.storeys > 1 && near(o, b) < 3)) top = Math.max(top, tower(site));
   buildHeap(site);
-  return top + 0.5;
+  return { top: top + 0.5, flues: site.flues };
 }
 
 /** Metres between the corners of one house and the outline of another, roughly. */

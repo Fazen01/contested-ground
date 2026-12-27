@@ -31,6 +31,7 @@ export class Buildings {
   private breaches = new Map<number, Building['openings']>();
   private first = true;
   private dirty = false;
+  private flues = new Map<string, [number, number, number][]>();
   private lineMeshes: THREE.Mesh[] = [];
   /** Hay that hangs out of the stacks: thinner than a pixel from further away. */
   private fine: THREE.Mesh[];
@@ -88,12 +89,15 @@ export class Buildings {
     g.bits = bits.empty ? [] : this.show(bits);
     for (const m of g.bits) m.visible = this.close;
   }
+  /** Where smoke would come out of this house, if a chimney still stands. */
+  flue(id: string): [number, number, number] | undefined { return this.flues.get(id)?.[0]; }
   private build(shape: Shape, bits: Shape, index: number, plan: Building, owner: number): void {
     shape.owner = bits.owner = owner;
     const old = this.houses[index];
     const b = { ...plan, damage: Math.max(plan.damage, old?.damage ?? 0) };
     const r = this.chance.fork(b.id);
-    const top = buildHouse(shape, this.map, b, r, bits);
+    const { top, flues } = buildHouse(shape, this.map, b, r, bits);
+    this.flues.set(b.id, flues);
     if (old) Object.assign(old, { top, built: b.damage, holes: b.openings.length });
     else this.houses[index] = { id: b.id, storeyHeight: b.storeyHeight, storeys: b.storeys, top, cut: top, goal: top, damage: b.damage, built: b.damage, holes: b.openings.length, burnt: b.burnt ? 0.6 : 0, hot: 0, luck: r.next(), outline: b.outline, own: null };
   }
