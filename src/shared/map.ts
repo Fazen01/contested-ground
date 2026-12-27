@@ -127,6 +127,8 @@ export interface DeployZone {
    * then teams may be placed there too, for example men who are cut off, or who have already crossed the river.
    */
   use?: 'start' | 'reserves';
+  /** The point at the edge of the map where this side came from, and where its men go when they have had enough. Without it: the edge behind the zone, seen from the enemy. */
+  home?: Vec2;
 }
 
 /** Where a side may place its teams before the battle. */
