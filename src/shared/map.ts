@@ -91,6 +91,8 @@ export interface Building {
   innerWalls: { a: Vec2; b: Vec2; doorAt?: number }[];
   /** 0 = whole, 1 = heap of rubble. */
   damage: number;
+  /** Burnt out before the battle: walls, gables and chimneys stand, nothing of wood is left. The damage is 0.8 or more then. */
+  burnt?: boolean;
 }
 
 export interface Tree {

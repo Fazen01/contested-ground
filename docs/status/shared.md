@@ -20,6 +20,7 @@ Changes to `src/shared/`, newest first. One line each: date, tag of the area, wh
 - 2026-12-27 [maps] `LineFeature.heights` (optional): height or depth at each point, straight in between, for the ends of sunken lanes that rise to the next road.
   Without it the lane is a stair of three steps, which one can see in the picture.
 - 2026-12-27 [enemy] `TeamRecord.vehicleLost` (optional): the battle result says which crew has lost its tank or gun, the campaign keeps it out until there is a new one.
+- 2026-12-27 [maps] `Building.burnt` (optional): burnt out before the battle. Walls, gables and chimneys stand, nothing of wood is left, and there is nothing to burn any more. The damage is 0.8 or more then. Without it nothing changes.
 - 2026-12-27 [maps] `DeployZone.home` (optional): where a side leaves the map, for villages whose only way out does not lie opposite the enemy (Khilki). Without it nothing changes.
 - 2026-12-27 [battle] `SideView.fires` (optional): burning fields (squares of 4 m) and houses, for the look and the sound.
 - 2026-12-27 [battle] Holes in house walls: optional `breaches` in `MapScars.buildings` and optional `breach` in the `buildingDamaged` event. Same meaning as
