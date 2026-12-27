@@ -229,7 +229,7 @@ export type BattleEvent = { tick: number; at: Vec2 } & (
   /** quiet: a small moment between two fights, about something true. It decides nothing. To be shown softly where it happens, without a sound and without slowing the clock. */
   | { type: 'shout'; team: string; side: Side; text: string; importance: 1 | 2 | 3; quiet?: true;
       /** What they offer to do. The player can say yes with one click, and this order is given. */
-      offer?: TeamOrder }
+      offer?: Order }
   | { type: 'truce'; by: Side; state: 'offered' | 'accepted' | 'refused' }
   | { type: 'withdrawal'; side: Side }
 );
