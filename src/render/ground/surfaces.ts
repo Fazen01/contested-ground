@@ -115,7 +115,7 @@ Mat verge(vec2 p, vec4 f) {
   // The white plates of cow parsley and elder.
   vec4 t = cells(p * 3.1 + 21.0, 1.0);
   float plate = step(0.5, t.z) * (1.0 - smoothstep(0.16, 0.3 + t.w * 0.08, t.x)) * smoothstep(0.16, 0.34, gnoise(p / 3.1 + 44.0) + gSm * 0.2) * vis(0.12);
-  m.c = mix(m.c, K(214.0, 212.0, 190.0) * (0.86 + noise(p * 24.0) * 0.28), plate * 0.8);
+  m.c = mix(m.c, K(196.0, 196.0, 170.0) * (0.7 + noise(p * 24.0) * 0.5), plate * 0.6);
   m.h += plate * 0.12;
   // Seen from the air rank growth is dull and dark beside a meadow, not brighter.
   m.c = mix(dot(m.c, vec3(0.3, 0.6, 0.1)) * vec3(1.02, 1.02, 0.78), m.c, 0.72) * 0.92;
@@ -382,9 +382,13 @@ Mat snow(vec2 p, float deep) {
 Mat ice(vec2 p) {
   // A frozen pond: dark where the wind has swept it, milky where water froze over snow, long cracks, and drifts that all lie one way.
   vec2 w = rot(0.62) * p;
-  float swept = gnoise(w / vec2(17.0, 6.0) + 5.0) * 0.75 + gnoise(w / vec2(5.2, 1.7) + 11.0) * 0.4 + gFine * 0.05;
+  // Large open sheets and large drifts, not stripes. Only their edges are drawn out by the wind.
+  float swept = gnoise(p / 24.0 + 5.0) * 0.95 + gnoise(p / 9.5 + 61.0) * 0.45 + gnoise(w / vec2(8.5, 3.6) + 11.0) * 0.26 + gnoise(w / vec2(2.6, 1.0) + 3.0) * 0.10 + gFine * 0.04;
   float milk = gnoise(p / 6.3 + 71.0) * 0.7 + gnoise(p / 1.9 + 3.0) * 0.3;
-  vec3 c = mix(K(66.0, 82.0, 88.0), K(142.0, 160.0, 166.0), smoothstep(-0.35, 0.45, milk));
+  vec3 c = mix(K(84.0, 95.0, 100.0), K(150.0, 163.0, 168.0), smoothstep(-0.4, 0.4, milk));
+  // A film of snow dust that the wind pushes about.
+  float film = smoothstep(-0.25, 0.45, gnoise(w / vec2(6.5, 2.2) + 91.0) * 0.6 + gnoise(p / 3.3 + 44.0) * 0.5 + swept * 0.5);
+  c = mix(c, K(196.0, 205.0, 213.0), film * 0.62);
   // Bubbles and old frozen holes.
   vec4 u = cells(p / 0.9 + 31.0, 1.0);
   c = mix(c, K(178.0, 192.0, 196.0), step(0.72, u.z) * smoothstep(0.12, 0.4, gnoise(p / 4.7 + 19.0)) * (1.0 - smoothstep(0.02, 0.10 + u.w * u.w * 0.42, u.x + gFine * 0.12)) * 0.38 * vis(0.3));
@@ -392,7 +396,7 @@ Mat ice(vec2 p) {
   vec4 t = cells((p + bend) / 9.5, 1.0), t2 = cells((p + bend * 0.7) / 3.4 + 7.0, 1.0);
   float crack = max((1.0 - smoothstep(0.0, 0.010, t.y - t.x)), (1.0 - smoothstep(0.0, 0.016, t2.y - t2.x)) * step(0.45, noise(p / 5.0)) * 0.6);
   c = mix(c, K(214.0, 224.0, 228.0), crack * 0.7 * vis(0.14));
-  float s = smoothstep(-0.08, 0.16, swept);
+  float s = smoothstep(0.06, 0.34, swept);
   Mat n = snow(p, 0.0);
   return Mat(mix(c, n.c, s * 0.96), s * (0.05 + n.h * 0.5), mix(0.72, 0.1, s));
 }

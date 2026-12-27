@@ -258,6 +258,11 @@ const CASES: [Name[], string][] = [
     float own = fract(vInfo.x + 0.001) * 2.3;
     c = own < 0.45 ? K(224.0, 221.0, 212.0) : own < 0.65 ? K(206.0, 194.0, 166.0) : own < 0.82 ? K(118.0, 138.0, 164.0) : mix(K(214.0, 208.0, 196.0), K(150.0, 76.0, 68.0), smoothstep(0.42, 0.5, abs(fract(p.x * 7.0) - 0.5)));
     c *= 0.94 + 0.1 * fine;`],
+  [['sack'], `
+    // Jute, bleached by the sun, with earth trickling out of the seams.
+    c = mix(K(132.0, 116.0, 86.0), K(160.0, 144.0, 112.0), noise(vW.xz * 1.9 + vW.y * 4.0)) * (0.84 + 0.2 * fine + 0.14 * noise(vW.xz * 31.0 + vW.y * 27.0));
+    c = mix(c, K(108.0, 90.0, 64.0), smoothstep(0.5, 0.8, noise(vW.xz * 4.3 + vW.y * 7.0)) * 0.6);
+    n = normalize(n + vec3(gnoise(vW.xz * 5.0), 0.0, gnoise(vW.zx * 5.0)) * 0.35);`],
   [['tomb'], `
     // Granite and slate that has stood in the rain for a hundred years: lichen, moss, green at the foot. The hue tells the stones apart.
     float own = fract(vInfo.x + 0.001) * 2.2;
@@ -313,7 +318,7 @@ interface Group { stuffs: Name[]; house?: boolean; rooms?: boolean; wet?: boolea
 const GROUPS: Group[] = [
   { stuffs: ['stone', 'flags', 'trim', 'brick', 'chimney', 'timber', 'concrete', 'clay', 'plaster', 'core'], house: true, rooms: true },
   { stuffs: ['slate', 'tile', 'thatch', 'tin'], house: true },
-  { stuffs: ['wood', 'rail', 'paint', 'planks', 'wattle', 'rug', 'dark', 'wire', 'iron', 'boat', 'cloth', 'linen', 'water'], house: true, rooms: true, wet: true, patches: true },
+  { stuffs: ['wood', 'rail', 'paint', 'planks', 'wattle', 'rug', 'dark', 'wire', 'iron', 'boat', 'cloth', 'sack', 'linen', 'water'], house: true, rooms: true, wet: true, patches: true },
   { stuffs: ['rubble', 'block', 'fallen'], heaps: true, looks: ['rubble'] },
   { stuffs: ['bank'] },
   { stuffs: ['hay', 'tomb', 'earth', 'bark', 'dung', 'hide'], wet: true, patches: true, looks: ['straw'] },

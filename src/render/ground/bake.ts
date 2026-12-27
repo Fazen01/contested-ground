@@ -37,7 +37,11 @@ export type Mark =
   | { kind: 'tracks'; points: Vec2[]; width: number; gauge: number; strength: number };
 
 /** values: when the number differs from point to point, as in a lane that rises to a crossroads. */
-interface Strip { points: Vec2[]; half: number; value: number; values?: number[] | undefined; /** Like values, for the width. */ halves?: number[]; /** Metres along the line at its first point. */ start?: number; /** First and last end: does it lead nowhere? */ dead?: boolean[] }
+interface Strip { points: Vec2[]; half: number; value: number; values?: number[] | undefined; /** Like values, for the width. */ halves?: number[]; /** Metres along the line at its first point. */ start?: number; /** First and last end: does it lead nowhere? */ dead?: boolean[];
+  /** 0 to 1: roads that rule inside their own width, the lowest number first. */ order?: number }
+
+/** The last metres of a road that leads nowhere. */
+const deadNear = (s: Strip, p: Vec2): boolean => !!s.dead?.some((d, k) => { const e = s.points[k ? s.points.length - 1 : 0]!; return d && Math.hypot(e.x - p.x, e.y - p.y) < 5; });
 
 /** Distance to the nearest line, drawn as tents: the depth test keeps the closest one. */
 function tents(strips: Strip[]): THREE.BufferGeometry {
@@ -82,6 +86,32 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
         const a1 = put(p.x + nx * side, p.y + ny * side, REACH, along, s, i);
         const b1 = put(q.x + nx * side, q.y + ny * side, REACH, along + length, s, i + 1);
         index.push(a0, b0, b1, a0, b1, a1);
+      }
+      // Inside its own width the more important road rules, whatever joins it there. Otherwise a side road would cut a wedge out of it.
+      if (s.order !== undefined && !deadNear(s, p) && !deadNear(s, q)) {
+        const band = -7 + s.order * 6;
+        const inner = (at: Vec2, i1: number, l: number, side: number): number => {
+          const half = s.halves?.[i1] ?? s.half;
+          pos.push(at.x + (nx / REACH) * half * side, at.y + (ny / REACH) * half * side, band + Math.abs(side) * half * 0.02);
+          data.push(Math.abs(side) * half, l, half, s.values?.[i1] ?? s.value);
+          return pos.length / 3 - 1;
+        };
+        const [c0, c1] = [inner(p, i, along, 0), inner(q, i + 1, along + length, 0)];
+        for (const side of [1, -1]) index.push(c0, c1, inner(q, i + 1, along + length, side), c0, inner(q, i + 1, along + length, side), inner(p, i, along, side));
+        // The gap on the outside of a bend.
+        if (i > 0) {
+          const half = s.halves?.[i] ?? s.half;
+          const mid = inner(p, i, along, 0);
+          let prev = -1;
+          for (let k = 0; k <= 16; k++) {
+            const a = (k / 16) * Math.PI * 2;
+            pos.push(p.x + Math.cos(a) * half, p.y + Math.sin(a) * half, band + half * 0.02 + 0.004);
+            data.push(half, along, half, s.values?.[i] ?? s.value);
+            const v = pos.length / 3 - 1;
+            if (prev >= 0) index.push(mid, prev, v);
+            prev = v;
+          }
+        }
       }
       along += length;
     }
@@ -233,7 +263,7 @@ out vec2 vP;
 void main() {
   vData = data;
   vP = position.xy;
-  gl_Position = vec4((position.xy - uTile.xy) / uTile.zw * 2.0 - 1.0, position.z / ${(REACH + 7).toFixed(1)} * 2.0 - 1.0, 1.0);
+  gl_Position = vec4((position.xy - uTile.xy) / uTile.zw * 2.0 - 1.0, (position.z + 8.0) / ${(REACH + 15).toFixed(1)} * 2.0 - 1.0, 1.0);
 }`;
 
 const MARK_VERTEX = /* glsl */ `
@@ -514,6 +544,8 @@ export class GroundBake {
         return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y) < o.half + r.half + 1;
       }));
     });
+    // Paved before earth before a field track, and among equals the wider one.
+    [...roads].sort((a, b) => [0, 0, 1, 0, 2][Math.floor(a.value)]! - [0, 0, 1, 0, 2][Math.floor(b.value)]! || b.half - a.half).forEach((r, i, all) => { r.order = i / all.length; });
     const cuts: Strip[] = [];
     const banks: Strip[] = [];
     for (const line of map.lines) {
@@ -754,7 +786,8 @@ export class GroundBake {
     renderer.autoClear = false;
     if (budget === 'all') {
       this.job = null;
-      for (const q of jobs.filter((v) => v.sheet === this.rough || (useNear ? v.sheet === this.near : v.rank < 1000))) {
+      // At most 30, or nobody could zoom out before the whole map is painted. The rough picture shows everywhere else until then.
+      for (const q of jobs.filter((v) => v.sheet === this.rough || (useNear ? v.sheet === this.near : v.rank < 1000)).slice(0, 30)) {
         const job = this.plan(q.sheet, q.slot, q.i, q.j);
         for (const step of job.steps) step.run(renderer);
         this.finish(renderer, job, true);

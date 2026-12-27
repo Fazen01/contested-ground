@@ -252,7 +252,7 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
   sandbags: (t, r) => {
     for (let k = 0; k < 3; k++) for (let i = 0; i < 9 - k; i++) {
       const a = -0.75 + ((i + k * 0.5) / 8) * 1.5;
-      t.box(Math.sin(a) * 1.7, k * 0.19, Math.cos(a) * 1.7 - 0.9, 0.52, 0.2, 0.28, STUFF.cloth, -a + r(-0.1, 0.1));
+      t.box(Math.sin(a) * 1.7, k * 0.19, Math.cos(a) * 1.7 - 0.9, 0.52, 0.2, 0.28, STUFF.sack, -a + r(-0.1, 0.1));
     }
   },
   roller: (t) => {

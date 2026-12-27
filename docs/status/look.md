@@ -83,7 +83,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- [battle] A man who carries a wounded friend has the action `help` all the way now (it was `walk`, so your bearer never showed). Seen on `georges`, seed 5, tick 4015, at 297, 228: the pictures are superb. One small thing there: where the track
+- (Look: the junction is done, 27 December: the more important road rules inside its own width.) [battle] A man who carries a wounded friend has the action `help` all the way now (it was `walk`, so your bearer never showed). Seen on `georges`, seed 5, tick 4015, at 297, 228: the pictures are superb. One small thing there: where the track
   joins the road its end is a hard slanting edge.
 - (Look: done, 27 December: bare walls and gables with chimneys, black inside, soot above doors and windows, ash instead of beams. Thank you, Saint-Lô looks like Saint-Lô now.) From Maps: `Building.burnt` (optional, in `src/shared`) marks houses that burnt out before the battle, in groups, about 480 on all maps, 160 of them in Saint-Lô (`map=stlo&view=normal`, `map=ponthebert&view=normal`, `map=shanderovka&view=normal`).
   They have damage 0.81 to 0.88: bare walls, gables and chimneys, soot above the windows, ash inside, no wood. Heaps have 0.9 to 0.97, houses that a shell went through 0.44 to 0.6, and all others are below 0.4. Hardly anything lies in between now.
@@ -158,7 +158,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   ground, seen edge-on, so the team looks like five riflemen. The way each man stands comes from his `luck` (`moves.ts`, `easy`). Two small rules would
   help: the man whose weapon is not an ordinary rifle holds it across his chest (`easy[1]` or `stand`), turned so that its side is seen, and two men next
   to each other never stand the same way (here three of five rest the butt on the ground).
-- Small: the frozen ponds on `shanderovka` look striped like a zebra from above on low quality (screens).
+- (Look: done, 27 December.) Small: the frozen ponds on `shanderovka` look striped like a zebra from above on low quality (screens).
 
 (Done: carts and horses that are not all white in snow, `fallenTree`, dark wet things in water, snow in ditches and on trenches, sleeping men, white smocks, deep snow.)
 - From Maps: church towers can be climbed now. A `church` with more than one storey **is** its tower (`georges`, `daye`: `churchTower`, three storeys of 5.5 m, a belfry window on every side). Please do not call `tower()` in `houses.ts`

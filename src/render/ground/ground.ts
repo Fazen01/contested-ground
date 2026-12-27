@@ -73,9 +73,11 @@ void main() {
     // Rain: everything darker, water gathers where the ground is low.
     // Only trodden earth and roads hold it: grass drinks.
     float hollow = gnoise(vW.xz / 7.3 + 3.0) * 0.75 + gnoise(vW.xz / 2.4 + 17.0) * 0.42 + gnoise(vW.xz / 0.8 + 29.0) * 0.16 + (1.0 - nrm.w) * 0.9;
-    float pool = smoothstep(0.33, 0.42, hollow) * smoothstep(0.075, 0.12, wet) * smoothstep(0.93, 0.99, n.y);
+    float earth = smoothstep(0.055, 0.085, wet);
+    float pool = smoothstep(0.20, 0.30, hollow) * earth * smoothstep(0.93, 0.99, n.y);
     wet = max(wet, max(pool * 0.92, 0.3) * uWet);
-    col.rgb *= mix(1.0, 0.58, uWet);
+    // Wet earth is much darker and browner than dry, grass only a little.
+    col.rgb *= mix(vec3(1.0), mix(vec3(0.60), vec3(0.40, 0.385, 0.375), earth), uWet);
   }
   // Gusts run over standing corn and long grass (the bake marks them with very little gloss).
   float crop = smoothstep(0.045, 0.036, col.a);
