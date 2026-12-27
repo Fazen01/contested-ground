@@ -496,7 +496,7 @@ export class Men {
     return m.seen >= this.frame - 1 ? m.muzzle : null;
   }
 
-  update(view: SideView, blend: number, metresPerPixel: number, box: Box, hatches: Map<string, { at: V3; heading: number }>): void {
+  update(view: SideView, blend: number, metresPerPixel: number, box: Box, hatches: Map<string, { at: V3; heading: number; hands: number }>): void {
     const time = (view.tick + blend) / 10;
     const dt = clamp(time - this.now, 0, 0.5);
     this.now = time;
@@ -541,6 +541,7 @@ export class Men {
         const y = hatch ? -hatch.at[2] : mind.y0 + (mind.y1 - mind.y0) * blend;
         const h = hatch ? hatch.at[1] - 1.3 : (this.floors.get(s.inBuilding ?? '') ?? this.banks.at(x, y)) + s.lift;
         if (!hatch) this.seen.push({ id: s.id, team: t.id, own, x, y, h });
+        mind.person.hands = hatch?.hands;
         this.advance(mind, hatch ? { ...s, posture: 'stand', action: 'idle', heading: hatch.heading, weapon: '', inBuilding: 'hatch' } : loads.has(s.id) ? { ...s, heading: loads.get(s.id)!.heading } : s, dt, loads.has(s.id) ? 'load' : bearers.has(s.id) ? 'bearer' : null);
         if (x < box.x0 - 3 || x > box.x1 + 3 || y < box.y0 - 3 || y > box.y1 + 3 || row >= ROWS) continue;
         mind.seen = this.frame;

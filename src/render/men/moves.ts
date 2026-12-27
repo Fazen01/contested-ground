@@ -95,6 +95,8 @@ const asleep: Pose[] = [
 export interface Person {
   /** Which way he stands for the photograph (army screen only). */
   portrait?: number;
+  /** In a vehicle: how high above his feet the rim of the hatch or the grips of the gun are. 0: nothing there to hold. */
+  hands?: number;
   /** His rifle hangs on the shoulder right now. */
   slung?: boolean;
   view: SoldierView;
@@ -303,10 +305,17 @@ export function moment(m: Person): Pose {
         p[K.lhz] = p[K.wz]! - Math.cos(yaw) * Math.cos(up) * far;
       }
       if (!m.hold) {
-        // Empty hands rest on the rim of the hatch, or hang down.
-        const rim = s.inBuilding === 'hatch';
-        p[K.lhx] = rim ? -0.34 : -0.3; p[K.lhy] = rim ? 1.34 : 0.82; p[K.lhz] = rim ? -0.26 : -0.06;
-        p[K.rhx] = rim ? 0.34 : 0.3; p[K.rhy] = rim ? 1.34 : 0.82; p[K.rhz] = rim ? -0.24 : -0.06;
+        // Empty hands hang down. In a hatch both lie on the rim in front of him, or only one of them. The elbows stay inside, close to the body.
+        const rim = m.hands;
+        const gun = rim !== undefined && rim > 1.36;
+        const one = rim && !gun ? Math.floor(((m.luck * 53) % 1) * 4) : 0;
+        const left = rim && one !== 1, right = rim && one !== 2;
+        p[K.lhx] = gun ? -0.05 : left ? -0.12 : rim ? -0.2 : -0.3; p[K.lhy] = left ? rim : rim ? 0.95 : 0.82; p[K.lhz] = gun ? -0.2 : left ? -0.27 : -0.06;
+        p[K.rhx] = gun ? 0.05 : right ? 0.13 : rim ? 0.2 : 0.3; p[K.rhy] = right ? rim : rim ? 0.95 : 0.82; p[K.rhz] = gun ? -0.19 : right ? -0.265 : -0.06;
+        if (rim) {
+          p[K.lex] = -0.25; p[K.ley] = -1; p[K.lez] = 0.25;
+          p[K.rex] = 0.25; p[K.rey] = -1; p[K.rez] = 0.25;
+        }
       }
       // He looks around.
       const look = Math.sin(t * 0.31) + Math.sin(t * 0.83 + 2);

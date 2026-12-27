@@ -47,6 +47,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Sd.Kfz. 251, 57 mm and PaK 40. Turret, recoil, commander in the hatch, dust, tracks painted on the ground, burnt and knocked out.
   Close by: Zimmerit on German tanks (not on skirts, material `PLATE`), cast steel, chipped edges, caked mud. Wheels turn and
   track links run (part numbers from 3 on in the model, `axles` and `step` in its description), each side by its own way when the tank turns. Tank crews wear caps or ribbed helmets.
+  Track guards start at the side of the hull (`guard()`), so that no ground shows between nose and guard. The player saw that gap. Panzer IV and StuG skirts do hang away from the hull, that opening is right.
+  Commanders keep their elbows inside the hatch, hands on the rim or one of them down (`hands` in `vehicles.ts` and `moves.ts`). In rooms without a roof the hands hang, in half-tracks they hold the machine gun.
+  Cut branches as camouflage (`vehicles/foliage.ts`): every vehicle shows its own choice, many on German ones, few on American ones, none in winter or once it burns. Tracks tear the grass in the pattern of the links.
 - The army screen is photographed with a long lens (`core/lens.ts`): men and tank are sharp, the hedge behind them melts away. Its cost is one extra pass over a small canvas.
 - Close to the camera the uniforms have creases, bleached ridges, dust and sweat, helmets are matt and scratched, eyes have an iris and a wet glint (all in `MAN_FRAGMENT` in `men.ts`, faded in by
   the size of a pixel, so from above it costs nothing that one could see).
@@ -83,6 +86,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- (Look: done, 27 December, see "Vehicles and guns" above.) From the player: a strip of grass showed between the nose plate and the track guard of a tank, perhaps on others too, and the commander's arms stuck out of his hatch.
+  All vehicles were measured from above: StuG 16 cm, SU-76 16 cm, Panzer IV 10 cm, American half-track 20 cm and no floor in its cab, small openings on the M10. All closed.
 - (Look: the junction is done, 27 December: the more important road rules inside its own width.) [battle] A man who carries a wounded friend has the action `help` all the way now (it was `walk`, so your bearer never showed). Seen on `georges`, seed 5, tick 4015, at 297, 228: the pictures are superb. One small thing there: where the track
   joins the road its end is a hard slanting edge.
 - (Look: done, 27 December: bare walls and gables with chimneys, black inside, soot above doors and windows, ash instead of beams. Thank you, Saint-Lô looks like Saint-Lô now.) From Maps: `Building.burnt` (optional, in `src/shared`) marks houses that burnt out before the battle, in groups, about 480 on all maps, 160 of them in Saint-Lô (`map=stlo&view=normal`, `map=ponthebert&view=normal`, `map=shanderovka&view=normal`).

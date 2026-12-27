@@ -8,11 +8,15 @@ import { hash01 } from '../core/noise.ts';
 import type { Shadows } from '../core/shadows.ts';
 import { depthMaterial } from '../core/shadows.ts';
 import type { Mark } from '../ground/bake.ts';
+import { withBranches } from './foliage.ts';
 import type { Model, V3 } from '../men/model.ts';
 import { loadModels } from '../men/model.ts';
 import type { Box } from '../plants/plants.ts';
 
 /** What art/vehicles/vehicles.py says about each vehicle. */
+/** Fighting rooms without a roof: nothing to rest the hands on. Half-tracks: he stands at the machine gun. */
+const OPEN = new Set(['m10', 'su76']);
+const GUNS_ON_TOP = new Set(['halftrack', 'sdkfz251']);
 interface Body { pivot: V3; turret: boolean; muzzle: V3; length: number; width: number; gauge?: number; belt?: number; hatch?: V3; gun?: boolean; axis?: boolean; wheels?: boolean; /** Zimmerit, the ridged paste against magnetic mines. */ paste?: boolean; cast?: boolean; /** Soviet green. */ red?: boolean; /** Wheels: how far forward and up in Blender's axes, and radius. */ axles?: V3[]; /** Metres from one track link to the next. */ step?: number }
 
 const VERTEX = /* glsl */ `
@@ -22,12 +26,15 @@ in vec4 aPose;  // turret (from the hull), kick of the gun, pitch, roll
 in vec4 aState; // burnt, chance, German, gun turned down
 in vec2 aRoll;  // metres that the left and the right side have rolled
 uniform vec3 uPivot, uPalette[16], uAxle[24];
-uniform float uStep;
+uniform float uStep, uGreen;
 out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vP; out vec3 vM; out vec4 vKind; out float vEdge; flat out vec4 vState;
 mat3 turnY(float a) { float c = cos(a), s = -sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
 void main() {
   int part = int(aPart.x + 0.5);
   vec3 p = position, n = normal, still = position;
+  // Branches: each vehicle has its own, a few or many. Fire leaves none.
+  bool leaf = aPart.y > 13.5 && aPart.y < 14.5;
+  if (leaf && (aState.x > 0.2 || fract(aPaint.a * 7.3 + aState.y * 13.1) > uGreen * (0.45 + 0.75 * fract(aState.y * 5.7)))) p = vec3(0.0, -1.0, 0.0);
   if (part >= 70) {
     // Wheels turn. x of the axle = forward, y = up, z = radius.
     vec3 ax = uAxle[part - 70];
@@ -56,7 +63,7 @@ void main() {
   if (part >= 3 && mat == 8) mat = 13;
   vC = uPalette[mat] * aPaint.rgb * aPaint.rgb * 4.0;
   bool paint = mat == 8 || mat == 13;
-  vKind = vec4(paint ? 1.0 : 0.0, mat == 9 || mat == 6 ? 1.0 : paint ? 0.45 : 0.0, aPaint.a, float(mat));
+  vKind = vec4(paint ? 1.0 : 0.0, mat == 9 || mat == 6 ? 1.0 : paint ? 0.45 : 0.0, leaf ? 0.85 : aPaint.a, float(mat));
   vState = aState;
   // Edges of plates are painted a little brighter in the model. Here that means: rubbed.
   vEdge = paint ? smoothstep(1.12, 1.2, aPaint.r * aPaint.r * 4.0) : 0.0;
@@ -68,7 +75,9 @@ uniform float uWinter, uDetail, uPaste, uCast;
 layout(location = 0) out vec4 o;
 void main() {
   vec3 n = normalize(vN), face = n;
-  if (!gl_FrontFacing) n = -n;
+  // Leaves are thin: both sides get the light from above.
+  bool turned = !gl_FrontFacing && vKind.w < 13.5;
+  if (turned) n = -n;
   vec3 c = vC;
   float seed = vState.y * 60.0, ao = vKind.z;
   int mat = int(vKind.w + 0.5);
@@ -118,7 +127,7 @@ void main() {
   // Dust settles on flat plates, mud cakes on everything low.
   float clot = noise(q.zy * 7.0 + q.x * 5.0 + seed) * 0.6 + noise(q.zy * 23.0 + q.x * 19.0) * 0.4;
   float dust = smoothstep(0.35, 0.95, n.y) * (0.04 + 0.2 * noise(q.xz * 2.1 + seed)) + smoothstep(1.2, 0.1, vP.y) * (0.24 + 0.32 * fine) + smoothstep(0.42, 0.62, clot + (0.55 - vP.y) * 0.34) * smoothstep(1.25, 0.75, vP.y) * 0.45;
-  if (vKind.w < 14.5) {
+  if (vKind.w < 13.5) {
     float cake = clamp(dust, 0.0, 0.86) * (1.0 - vState.x);
     c = mix(c, mix(vec3(0.245, 0.19, 0.13), vec3(0.12, 0.088, 0.058), smoothstep(0.35, 0.75, clot)), cake);
     bump += smoothstep(0.42, 0.7, clot) * smoothstep(1.2, 0.6, vP.y) * 0.006 * uDetail;
@@ -131,7 +140,7 @@ void main() {
     vec3 lean = sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2);
     vec3 bent = abs(det) * face - lean;
     bent = normalize(length(bent) > 0.0 ? bent : face);
-    n = gl_FrontFacing ? bent : -bent;
+    n = turned ? -bent : bent;
   }
   float burnt = vState.x;
   if (burnt > 0.0) {
@@ -155,7 +164,7 @@ void main() {
   o = vec4(develop(l, vW), 1.0);
 }`;
 /** Same order of materials as in the script. */
-const US: V3[] = [[0, 0, 0], [150, 152, 142], [12, 12, 12], [70, 74, 50], [84, 56, 40], [0, 0, 0], [66, 58, 50], [92, 92, 62], [66, 69, 45], [46, 48, 52], [112, 84, 54], [40, 39, 38], [92, 88, 64], [66, 69, 45], [0, 0, 0], [186, 184, 172]];
+const US: V3[] = [[0, 0, 0], [150, 152, 142], [12, 12, 12], [70, 74, 50], [84, 56, 40], [0, 0, 0], [66, 58, 50], [92, 92, 62], [66, 69, 45], [46, 48, 52], [112, 84, 54], [40, 39, 38], [92, 88, 64], [66, 69, 45], [70, 80, 50], [186, 184, 172]];
 const SU: V3[] = US.map((c, i) => (i === 8 || i === 13 ? [62, 72, 48] : i === 3 ? [74, 82, 58] : i === 7 ? [86, 90, 62] : c));
 const DE: V3[] = US.map((c, i) => (i === 8 || i === 13 ? [134, 116, 80] : i === 3 ? [100, 88, 62] : i === 7 ? [104, 100, 72] : c));
 
@@ -172,10 +181,12 @@ class Fleet {
     const max = 24;
     this.lists = [4, 4, 4].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(max * n), n));
     const uniforms = { uPivot: { value: new THREE.Vector3(...body.pivot) }, uPalette: { value: (body.axis ? DE : body.red ? SU : US).map((c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))) }, uWinter: { value: winter }, uDetail: this.detail,
-      uAxle: { value: Array.from({ length: 24 }, (_, i) => new THREE.Vector3(...(body.axles?.[i] ?? [0, 0, 1]))) }, uStep: { value: body.step || 1 }, uPaste: { value: body.paste ? 1 : 0 }, uCast: { value: body.cast ? 1 : 0 } };
+      uAxle: { value: Array.from({ length: 24 }, (_, i) => new THREE.Vector3(...(body.axles?.[i] ?? [0, 0, 1]))) }, uStep: { value: body.step || 1 }, uPaste: { value: body.paste ? 1 : 0 }, uCast: { value: body.cast ? 1 : 0 }, uGreen: { value: winter > 0 || body.gun || body.red ? 0 : body.axis ? 0.85 : 0.22 } };
     const seen = litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms, side: THREE.DoubleSide });
     const dark = depthMaterial(VERTEX, uniforms);
-    model.levels.forEach((shape) => {
+    const green = winter > 0 || body.gun || body.red ? 0 : body.axis ? 0.85 : 0.22;
+    model.levels.forEach((plain, level) => {
+      const shape = green > 0 && level < 2 ? withBranches(plain, Math.round(body.length * 1000), body.axis ? 32 : 16, body.hatch, level > 0) : plain;
       const g = new THREE.InstancedBufferGeometry();
       g.index = shape.index;
       for (const [k, a] of Object.entries(shape.attributes)) g.setAttribute(k, a);
@@ -220,8 +231,8 @@ export async function loadVehicles(withEast = false): Promise<Record<string, Mod
 export class Vehicles {
   /** Where they are now, for marks, the pointer and the leaves. */
   readonly seen: { team: string; own: boolean; x: number; y: number; h: number; length: number }[] = [];
-  /** Where commanders stand in their hatches. */
-  readonly hatches = new Map<string, { at: V3; heading: number }>();
+  /** Where commanders stand in their hatches, and how high above their feet the rim or the grips of the gun are (0: nothing to hold). */
+  readonly hatches = new Map<string, { at: V3; heading: number; hands: number }>();
   private fleets = new Map<string, Fleet>();
   private bodies = new Map<string, Body>();
   private minds = new Map<string, Mind>();
@@ -305,7 +316,7 @@ export class Vehicles {
         const [hx, hz] = [body.hatch[0] - body.pivot[0], body.hatch[2] - body.pivot[2]];
         const lx = body.pivot[0] + hx * Math.cos(T) - hz * Math.sin(T);
         const lz = body.pivot[2] + hx * Math.sin(T) + hz * Math.cos(T);
-        this.hatches.set(id, { at: [x + lx * c - lz * s, h + body.hatch[1], -y + lx * s + lz * c], heading: m.heading + T });
+        this.hatches.set(id, { at: [x + lx * c - lz * s, h + body.hatch[1], -y + lx * s + lz * c], heading: m.heading + T, hands: GUNS_ON_TOP.has(v.type) ? body.muzzle[1] - body.hatch[1] + 1.3 : OPEN.has(v.type) ? 0 : 1.355 });
       }
       if (x < box.x0 - 6 || x > box.x1 + 6 || y < box.y0 - 6 || y > box.y1 + 6) return;
       const speed = Math.hypot(m.x1 - m.x0, m.y1 - m.y0) * 10;
@@ -367,7 +378,7 @@ export class Vehicles {
       if (jump) m.trail = [{ ...v.at }];
       else if (Math.hypot(v.at.x - last.x, v.at.y - last.y) > 0.9) m.trail.push({ ...v.at });
       // Paint the ground now and then, a piece at a time.
-      if (m.trail.length >= 9 && body.gauge && body.belt) {
+      if (m.trail.length >= 5 && body.gauge && body.belt) {
         this.marks.push({ kind: 'tracks', points: m.trail.slice(), width: body.belt, gauge: body.gauge, strength: clamp(0.34 + body.width * 0.07, 0, 0.6) });
         m.trail = m.trail.slice(-1);
       }

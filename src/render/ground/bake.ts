@@ -359,7 +359,9 @@ void main() {
     float plate = mix(0.55, 1.0, smoothstep(0.15, 0.85, abs(fract(vData.y / 0.16 + wob * 0.12) - 0.5) * 2.0));
     float show = clamp(0.16 / uTexel * 0.42 - 0.6, 0.0, 1.0);
     o1.g = belt * mix(0.78, plate, show) * vData.w * clamp(0.75 + wob * 0.9, 0.2, 1.2);
-    o0.a = belt * vData.w * clamp(0.62 + wob * 1.1, 0.0, 1.0);
+    // The links press the grass flat everywhere, and tear it open in places, crumb by crumb.
+    float torn = gnoise(vP * 0.7 + 40.0) * 0.75 + gnoise(vP * 3.7 + 9.0) * 0.45 + gnoise(vP * 11.0) * 0.4 + (plate - 0.75) * 0.8 * show;
+    o0.a = belt * vData.w * clamp(0.45 + torn * 1.5, 0.0, 1.0);
     o1.b = belt;
   }
 }`;
