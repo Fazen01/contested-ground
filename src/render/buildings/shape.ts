@@ -22,6 +22,13 @@ class Row<T extends Float32Array | Uint32Array | Int8Array> {
   }
   get used(): T { return this.data.slice(0, this.n) as T; }
 }
+/** A ball around the points that this list uses. */
+function around(pos: Float32Array, list: Uint32Array): THREE.Sphere {
+  const box = new THREE.Box3();
+  const p = new THREE.Vector3();
+  for (const i of list) box.expandByPoint(p.fromArray(pos, i * 3));
+  return box.getBoundingSphere(new THREE.Sphere());
+}
 /** Collects flat pieces into one geometry. Positions are Three.js axes. */
 export class Shape {
   private pos = new Row(new Float32Array(1536));
@@ -210,27 +217,36 @@ export class Shape {
     }
   }
   /** The whole, for shadows, and the same points again with only the faces that a group of materials draws. */
-  geometry(groupOf: (stuff: number) => number, groups: number): { whole: THREE.BufferGeometry; parts: (THREE.BufferGeometry | null)[] } {
+  /**
+   * whole: everything, for the shadow. parts: one list for each group of stuffs. cell: things that lie all over the map are cut into squares of so many
+   * metres, so that what is off the screen can be skipped. All of them share the same points.
+   */
+  geometry(groupOf: (stuff: number) => number, groups: number, cell = Infinity): { whole: THREE.BufferGeometry[]; parts: THREE.BufferGeometry[][] } {
     this.highestFirst();
-    const whole = this.build();
+    const all = this.build();
     const { data, n } = this.index;
-    const group = new Uint8Array(n / 3);
-    const many = new Array<number>(groups).fill(0);
-    for (let t = 0; t < group.length; t++) many[(group[t] = groupOf(Math.floor(this.info.data[data[t * 3]! * 4]! + 0.5)))]! += 3;
-    const lists = many.map((m) => new Uint32Array(m));
-    const at = new Array<number>(groups).fill(0);
-    for (let t = 0; t < group.length; t++) {
-      const list = lists[group[t]!]!;
-      for (let k = 0; k < 3; k++) list[at[group[t]!]!++] = data[t * 3 + k]!;
-    }
-    return { whole, parts: lists.map((list) => {
-      if (!list.length) return null;
-      const g = new THREE.BufferGeometry();
-      for (const [k, a] of Object.entries(whole.attributes)) g.setAttribute(k, a);
-      g.setIndex(new THREE.BufferAttribute(list, 1));
-      g.boundingSphere = whole.boundingSphere;
-      return g;
-    }) };
+    const pos = this.pos.data;
+    const square = (t: number): number => (cell === Infinity ? 0 : Math.floor(pos[data[t * 3]! * 3]! / cell) * 4096 + Math.floor(-pos[data[t * 3]! * 3 + 2]! / cell));
+    const cut = (keyOf: (t: number) => number): Map<number, THREE.BufferGeometry> => {
+      const many = new Map<number, number>();
+      const keys = new Float64Array(n / 3);
+      for (let t = 0; t < keys.length; t++) many.set((keys[t] = keyOf(t)), (many.get(keys[t]!) ?? 0) + 3);
+      const lists = new Map([...many].map(([k, m]) => [k, { list: new Uint32Array(m), at: 0 }]));
+      for (let t = 0; t < keys.length; t++) {
+        const l = lists.get(keys[t]!)!;
+        for (let k = 0; k < 3; k++) l.list[l.at++] = data[t * 3 + k]!;
+      }
+      return new Map([...lists].map(([key, { list }]) => {
+        const g = new THREE.BufferGeometry();
+        for (const [k, a] of Object.entries(all.attributes)) g.setAttribute(k, a);
+        g.setIndex(new THREE.BufferAttribute(list, 1));
+        g.boundingSphere = cell === Infinity ? all.boundingSphere : around(pos, list);
+        return [key, g];
+      }));
+    };
+    const parts: THREE.BufferGeometry[][] = Array.from({ length: groups }, () => []);
+    for (const [key, g] of cut((t) => square(t) * 64 + groupOf(Math.floor(this.info.data[data[t * 3]! * 4]! + 0.5)))) parts[((key % 64) + 64) % 64]!.push(g);
+    return { whole: cell === Infinity ? [all] : [...cut(square).values()], parts };
   }
   /** We look from above, so roofs drawn first hide floors and furniture before the card has worked on them. */
   private highestFirst(): void {

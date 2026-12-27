@@ -72,7 +72,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   const partOf = (o: THREE.Object3D): string => {
     let top = o;
     while (top.parent && top.parent !== scene) top = top.parent;
-    return parts.get(top) ?? 'vehicles and later things';
+    return o.name || (parts.get(top) ?? 'later things');
   };
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
   const cam: BattleScene['camera'] = { centre: { x: map.width / 2, y: map.height / 2 }, width: 140, tilt: 15, turn: 0 };

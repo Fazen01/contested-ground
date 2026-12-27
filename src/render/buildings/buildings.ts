@@ -71,8 +71,8 @@ export class Buildings {
       fine.set(key, s);
       return s;
     });
-    if (!props.empty) this.show(props);
-    this.fine = [...fine.values()].flatMap((s) => (s.empty ? [] : this.show(s)));
+    if (!props.empty) this.show(props, 'things', 96);
+    this.fine = [...fine.values()].flatMap((s) => (s.empty ? [] : this.show(s, 'things')));
     this.write();
   }
 
@@ -133,16 +133,18 @@ export class Buildings {
     for (const m of h.own.bits) m.visible = this.close;
   }
 
-  private show(shape: Shape): THREE.Mesh[] {
-    const { whole, parts } = shape.geometry(programOf, PROGRAMS);
-    const pieces: [THREE.BufferGeometry | null, THREE.ShaderMaterial, THREE.Scene][] = [...parts.map((g, i): [THREE.BufferGeometry | null, THREE.ShaderMaterial, THREE.Scene] => [g, this.materials.seen[i]!, this.scenes[0]]), [whole, this.materials.dark, this.scenes[1]]];
-    return pieces.flatMap(([g, m, scene]) => {
-      if (!g) return [];
+  /** name: only for measuring. cell: see `geometry`. order: things that leaves mostly hide are drawn after them. */
+  private show(shape: Shape, name = 'houses', cell?: number, order = 0): THREE.Mesh[] {
+    const { whole, parts } = shape.geometry(programOf, PROGRAMS, cell);
+    const make = (g: THREE.BufferGeometry, m: THREE.ShaderMaterial, scene: THREE.Scene): THREE.Mesh => {
       const mesh = new THREE.Mesh(g, m);
       mesh.matrixAutoUpdate = false;
+      mesh.name = name;
+      mesh.renderOrder = order;
       scene.add(mesh);
-      return [mesh];
-    });
+      return mesh;
+    };
+    return [...parts.flatMap((l, i) => l.map((g) => make(g, this.materials.seen[i]!, this.scenes[0]))), ...whole.map((g) => make(g, this.materials.dark, this.scenes[1]))];
   }
 
   private write(): void {
@@ -170,7 +172,7 @@ export class Buildings {
       m.geometry.dispose();
     }
     const shape = buildMines(this.map, list);
-    this.mineMeshes = shape.empty ? [] : this.show(shape);
+    this.mineMeshes = shape.empty ? [] : this.show(shape, 'things');
     this.shadows.dirty = true;
   }
 
@@ -197,7 +199,7 @@ export class Buildings {
         m.geometry.dispose();
       }
       const shape = buildLines(this.map, scars.gaps);
-      this.lineMeshes = shape.empty ? [] : this.show(shape);
+      this.lineMeshes = shape.empty ? [] : this.show(shape, 'banks and walls', 96, 0.5);
       this.shadows.dirty = true;
     }
     let moved = this.dirty;
