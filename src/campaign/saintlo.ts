@@ -129,10 +129,10 @@ const short: CampaignPlan = {
     { id: 'g23', name: 'Company G, 23rd Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'A month in front of the same village. 2nd Division.' },
     { id: 'e38', name: 'Company E, 38th Infantry', side: 'allied', region: 'clair', company: 'usArmour', story: 'Has trained with tanks and engineers for one hill. 2nd Division.' },
     { id: 'b38', name: 'Company B, 38th Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'In reserve, and it will be needed. 2nd Division.', day: 4 },
-    { id: 'heintz', name: 'Battlegroup Heintz', side: 'axis', region: 'fromond', company: 'deDefence', story: 'Men of the 275th Division from Brittany, thinly spread along the river.', digIn: 0.6 },
+    { id: 'heintz', name: 'Battlegroup Heintz', side: 'axis', region: 'fromond', company: 'deDefence', story: 'Men of the 275th Division from Brittany, thinly spread along the river.', digIn: 0.4 },
     { id: 'gr914', name: '6th Company, Grenadier Regiment 914', side: 'axis', region: 'ponthebert', company: 'deGuns', story: 'What is left of the 352nd Division after Omaha, with one anti-tank gun.', digIn: 0.3, supply: 0.7 },
-    { id: 'fj9', name: '7th Company, Parachute Regiment 9', side: 'axis', region: 'hill192', company: 'deParas', story: 'A month to dig in. 3rd Parachute Division.', digIn: 0.9 },
-    { id: 'fj5', name: '11th Company, Parachute Regiment 5', side: 'axis', region: 'georges', company: 'deParas', story: 'They hold the church tower. 3rd Parachute Division.', digIn: 0.7 },
+    { id: 'fj9', name: '7th Company, Parachute Regiment 9', side: 'axis', region: 'hill192', company: 'deParas', story: 'A month to dig in. 3rd Parachute Division.', digIn: 0.7 },
+    { id: 'fj5', name: '11th Company, Parachute Regiment 5', side: 'axis', region: 'georges', company: 'deParas', story: 'They hold the church tower. 3rd Parachute Division.', digIn: 0.5 },
     { id: 'lehr902', name: '5th Company, Panzer-Lehr 902', side: 'axis', region: 'saintlo', company: 'deArmour', story: 'On the march from Caen, only at night. Panzer Lehr Division.', day: 4 },
   ],
 };

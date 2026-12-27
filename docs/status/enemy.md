@@ -62,7 +62,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
   reserves and supply belong to each campaign now (`conditions` in `src/campaign/plan.ts`)
 - Two campaigns in Normandy: `firstfive` (4 maps, 6 days) and `saintlo` (14 regions, 13 days). Sources and doubts in `src/campaign/NOTES.md`
 - Battles last as long as the way to the goal is (`minutesFor` in `src/campaign/field.ts`): 26 minutes for Saint-Georges, 41 for Saint-Jean-de-Daye
-- Quick results lose as many men as the real battles between two officers, and are won as often. Superiority decides: measured with 64 battles, see `chance` in `src/campaign/board.ts`.
+- Quick results are won as often as the real battles between two officers. Superiority decides, see `chance` in `src/campaign/board.ts`. Measured again after the defence became better (08:45): 16 teams win 4 of 10 battles
+  against 10 dug in, 12 teams 3, 9 teams hardly any. With that, computer against computer: `firstfive` 11 clear American wins, 10 undecided, 3 lost. `saintlo` 5 of 6. `korsun` 4 roads open, 6 through the river, 6 closed.
   The commander above the companies asks himself once more whether an attack has any hope before the order goes out
 - Real units: paratroop squads on Hill 192, armoured infantry in Panzer Lehr, one tank at Saint-Jean-de-Daye. Soviet companies for `novobuda` and `tikich` (self-play knows them)
 - One attack a day for each group, and only with ammunition for it
@@ -106,10 +107,6 @@ Active run: d5m2 since 2026-12-26T22:47Z
   - **Promotions happen when they are needed:** a leader falls, an experienced man of the team takes over, and gets the rank some days later if he does well. Then he leads worse or better than the old one.
   - A medal makes nobody a super soldier. At most a small effect on the nerve of his own team.
   - `Fallen` gets an optional full record (history, medals), so that the dead are remembered as the men they were. Old saved games must still load.
-- (screens) `pochapintsy` has a map of its own now, with words for quick battles and for the campaign (`'pochapintsy on pochapintsy'` in `src/ui/area/ground.ts`). Put `battleMap: 'pochapintsy'` into `korsun.ts` whenever you like, the right words come by themselves.
-- From Maps: `pochapintsy` is built (17 February 1944, **06:00**, `attacker: 'axis'`), so the campaign need not borrow `novobuda` there. The hour is the whole idea: dark until about 06:45. Please add it to `matchFor`. I played it with
-  `suRoad: ['suPlatoonHq', 'suT34', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suGun45', 'suMg']` (dig-in 0.3, no battery) and `deColumn: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier',
-  'deRifle', 'dePanzerschreck', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deHmg']` (no battery): 13 of 24. Any stronger Soviet company wins every time. It is in `WAITING` until words and companies are there.
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes
@@ -124,6 +121,7 @@ two minutes and never on mere noise)
 (also done: `tikich` and `novobuda` in `matchFor`, the hour of winter mornings, narrow ways over water: officers find the fallen willow now, but take it only when there is no other way over. As the
 way of a whole company it won 2 of 24 battles, right below the machine gun)
 (also done: American howitzers. In hedge country the enemy is met at less than a hundred metres, too close for shells, so the first mission is fired by the map now, before the company gets there)
+(also done: `pochapintsy` in `matchFor`, and the campaign takes the map as soon as it is in the lists: `own` in `korsun.ts`. The same for `khilki`, `komarovka` and `zhurzhintsy`)
 (also done: leading a defence pays now, see above)
 (also done: the first mortar shell comes at any time between two and eight minutes, earlier when the fight begins, and in three battles of ten not before that; a patrol goes to look when it stays quiet)
 (also done: `hill239` and `shanderovka` in `matchFor`; on `hill239` the trench at the edge of the wood is still empty)

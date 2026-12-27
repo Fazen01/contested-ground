@@ -152,7 +152,7 @@ describe('what makes the choices matter', () => {
     const night = { ...s, phase: 'night' as const };
     const r = advance(night, { allied: [{ type: 'stance', group: 'e38', stance: 'rest' }, { type: 'stance', group: 'g23', stance: 'scout', target: 'hill192' }], axis: [] }).state;
     expect(Math.max(...r.groups.find((g) => g.id === 'e38')!.teams.map((t) => t.fatigue))).toBeLessThan(0.45);
-    expect(r.groups.find((g) => g.id === 'fj5')!.digIn).toBeGreaterThan(0.8);
+    expect(r.groups.find((g) => g.id === 'fj5')!.digIn).toBeGreaterThan(s.groups.find((g) => g.id === 'fj5')!.digIn + 0.15);
     expect(r.diary.some((d) => /patrol/i.test(d.text))).toBe(true);
   });
   it('lets a neighbour send help and a fresh group take over', () => {

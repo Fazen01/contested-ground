@@ -1,4 +1,5 @@
 import type { Vec2 } from '../shared/index.ts';
+import { mapgen } from '../mapgen/index.ts';
 import type { CampaignPlan, Place, Road } from './plan.ts';
 import { build } from './plan.ts';
 
@@ -6,13 +7,15 @@ import { build } from './plan.ts';
  * The way out of the Korsun pocket, 12 to 17 February 1944. Places lie where they are: 1000 units = 21 km, south-west corner 49.225 N,
  * 30.79 E. This time the Germans must get somewhere, and the Red Army must stop them. What is known and what is not: NOTES.md.
  */
+/** Its own map as soon as it is in the lists, until then the one that is most like it. */
+const own = (map: string, like: string): string => (mapgen.mapIds().includes(map) ? map : like);
 const PLACES: Place[] = [
   { id: 'shanderovka', name: 'Shanderovka', battleMap: 'shanderovka', at: [798, 617], terrain: 'village', value: 3, note: 'The only village with a road out of the pocket. Everybody has to come through its one street.' },
   { id: 'novobuda', name: 'Novo-Buda', battleMap: 'novobuda', at: [865, 424], terrain: 'village', value: 2, note: 'High up, with a view over the southern way. A slope without any cover leads up to it.' },
-  { id: 'khilki', name: 'Khilki', battleMap: 'shanderovka', at: [612, 600], terrain: 'village', value: 2, note: 'The last village before the open snow. From here on there is nothing to hide behind.' },
-  { id: 'komarovka', name: 'Komarovka', battleMap: 'novobuda', at: [645, 447], terrain: 'village', value: 2, note: 'Two rows of houses along a ravine, on the southern way.' },
-  { id: 'zhurzhintsy', name: 'Zhurzhintsy', battleMap: 'hill239', at: [300, 458], terrain: 'ridge', value: 2, note: 'High ground with woods behind it. Good for tanks that want to wait.' },
-  { id: 'pochapintsy', name: 'Pochapintsy', battleMap: 'novobuda', at: [473, 250], terrain: 'village', value: 2, note: 'A long village on the southern way. The road goes on to the river.' },
+  { id: 'khilki', name: 'Khilki', battleMap: own('khilki', 'shanderovka'), at: [612, 600], terrain: 'village', value: 2, note: 'The last village before the open snow. From here on there is nothing to hide behind.' },
+  { id: 'komarovka', name: 'Komarovka', battleMap: own('komarovka', 'novobuda'), at: [645, 447], terrain: 'village', value: 2, note: 'Two rows of houses along a ravine, on the southern way.' },
+  { id: 'zhurzhintsy', name: 'Zhurzhintsy', battleMap: own('zhurzhintsy', 'hill239'), at: [300, 458], terrain: 'ridge', value: 2, note: 'High ground with woods behind it. Good for tanks that want to wait.' },
+  { id: 'pochapintsy', name: 'Pochapintsy', battleMap: own('pochapintsy', 'novobuda'), at: [473, 250], terrain: 'village', value: 2, note: 'A long village on the southern way. The road goes on to the river.' },
   { id: 'hill239', name: 'Hill 239', battleMap: 'hill239', at: [255, 274], terrain: 'ridge', value: 3, note: 'Whoever stands up there sees both: the relief force, and those who are coming to it.' },
   { id: 'tikich', name: 'The Gniloy Tikich', battleMap: 'tikich', at: [345, 190], terrain: 'river', value: 2, note: 'Thirty metres of black water, two metres deep, with ice at the banks. On the other side they are waiting.' },
   { id: 'pocket', name: 'The pocket', battleMap: '', at: [940, 800], terrain: 'open', value: 1, base: 'axis', note: 'Fifty thousand men, their wounded and their carts in the mud. A few aircraft bring ammunition as long as the airfield at Korsun holds.' },
@@ -64,10 +67,10 @@ const pocket: CampaignPlan = {
     },
     flares: ['allied', 'axis'],
     // Men of the freed villages were put into the ranks as they stood. Into the pocket nobody came any more.
-    men: { allied: [5, 2], axis: [2, 1] },
+    men: { allied: [4, 2], axis: [3, 1] },
     tanks: { allied: 0.25, axis: 0.05 },
     strength: { allied: 0.9, axis: 0.9 },
-    lean: { pocket: 0.85, sidorovka: 0.65, morintsy: 0.65, khizhintsy: 0.68 },
+    lean: { pocket: 0.85, sidorovka: 0.65, morintsy: 0.65, khizhintsy: 0.6 },
   },
   groups: [
     { id: 'gr105', name: 'Grenadier Regiment 105', side: 'axis', region: 'novobuda', company: 'dePocket', story: 'Major Kästner leads them. Last night they crept up to this village without a shot. 72nd Division.', digIn: 0.1, supply: 0.7 },
@@ -80,11 +83,11 @@ const pocket: CampaignPlan = {
     { id: 'pz16', name: 'Battlegroup of the 16th Panzer Division', side: 'axis', region: 'lysyanka', company: 'deHalftracks', story: 'Armoured infantry who have come from the other end of the front, with half-tracks up to the axles in mud.', supply: 0.9, day: 3 },
     { id: 'gvd5', name: '5th Guards Airborne Division', side: 'allied', region: 'komarovka', company: 'suDefence', story: 'Paratroopers who have never jumped, in the last warm houses.', digIn: 0.2 },
     { id: 'rd180', name: '180th Rifle Division', side: 'allied', region: 'khilki', company: 'suDefence', story: 'From the 27th Army, thin after three weeks of fighting.', digIn: 0.3, supply: 0.8 },
-    { id: 'cav11', name: '11th Guards Cavalry Division', side: 'allied', region: 'morintsy', company: 'suDefence', story: 'Riders who fight on foot. The horses stand in the ravine. 5th Guards Cavalry Corps.', day: 2 },
+    { id: 'cav11', name: '11th Guards Cavalry Division', side: 'allied', region: 'morintsy', company: 'suDefence', story: 'Riders who fight on foot. The horses stand in the ravine. 5th Guards Cavalry Corps.', day: 3 },
     { id: 'gvd7', name: '7th Guards Airborne Division', side: 'allied', region: 'sidorovka', company: 'suAssault', story: 'From the 4th Guards Army, with two tanks. They are here to attack.' },
     { id: 'tk20', name: '20th Tank Corps', side: 'allied', region: 'hill239', company: 'suHill', story: 'T-34s behind the crest. 5th Guards Tank Army.', digIn: 0.3 },
     { id: 'tk29', name: '29th Tank Corps', side: 'allied', region: 'khizhintsy', company: 'suAssault', story: 'The fist that waits. Submachine gunners ride on its tanks. 5th Guards Tank Army.', day: 2 },
-    { id: 'river', name: '41st Guards Rifle Division', side: 'allied', region: 'morintsy', company: 'suRiver', story: 'On the march through the mud. They are told to dig in where the river is deepest. 4th Guards Army.', day: 3 },
+    { id: 'river', name: '41st Guards Rifle Division', side: 'allied', region: 'morintsy', company: 'suRiver', story: 'On the march through the mud. They are told to dig in where the river is deepest. 4th Guards Army.', day: 4 },
   ],
 };
 

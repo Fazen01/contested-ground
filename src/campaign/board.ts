@@ -362,8 +362,8 @@ export function odds(b: Board, f: Fight): number {
   return sum(f.attacker) / Math.max(0.05, sum(other(f.attacker)) * (GROUND[r.terrain] ?? 1.3) * night * 0.85);
 }
 /**
- * Measured with real battles between two officers: 16 teams with guns against 10 dug in win six times out of ten, 12 teams four or
- * five times, 9 teams hardly ever. Superiority decides, and even strength is not enough.
+ * Measured with real battles between two officers, 27 December, 24 battles each: 16 teams with guns against 10 dug in win four times
+ * out of ten, 12 teams three times, 9 teams hardly ever. An attack at even strength is a waste of men.
  */
-export const chance = (ratio: number): number => 1 / (1 + Math.exp(-4.6 * (Math.log(Math.max(0.05, ratio)) - 0.02)));
+export const chance = (ratio: number): number => 1 / (1 + Math.exp(-4 * (Math.log(Math.max(0.05, ratio)) - 0.25)));
 export const place = (def: CampaignDef, id: string): string => def.regions.find((r) => r.id === id)?.name ?? id;

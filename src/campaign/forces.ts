@@ -24,15 +24,18 @@ export const COMPANIES = {
   /** Novo-Buda, at half past four in the morning: the first line was surprised, and there was not much behind it. */
   suOutpost: ['suPlatoonHq', 'suRifle', 'suMg', 'suSmg', 'suRifle', 'suRifle', 'suMg', 'suAtr', 'suMortar82'],
   /** On the bank of the Gniloy Tikich, 17 February 1944. */
-  suRiver: ['suPlatoonHq', 'suRifle', 'suMg', 'suRifle', 'suMg', 'suRifle', 'suGun45', 'suAtr', 'suMortar82', 'suMortar50'],
+  suRiver: ['suPlatoonHq', 'suRifle', 'suMg', 'suRifle', 'suGun45', 'suAtr', 'suMortar50'],
   /** Out of the pocket: many men, no shells. */
   dePocket: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'deRifle', 'deHmg'],
   suAssault: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suT34', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suRifle'],
   /** Hill 239: T-34 of the 5th Guards Tank Army with a few riflemen, against the last tanks of the relief force. */
-  suHill: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suSmg', 'suAtr', 'suMg', 'suT34', 'suMortar82', 'suSmg'],
+  suHill: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suSmg', 'suAtr', 'suMg', 'suT34', 'suSmg'],
   deRelief: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier', 'deRifle', 'dePzGrenadier', 'dePanther', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle'],
   /** Shanderovka, the last village of the pocket. */
-  deVillage: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3', 'deGrenadier', 'deRifle', 'deHmg', 'dePanzerschreck', 'deRifle', 'dePak40', 'deHmg'],
+  deVillage: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3', 'deGrenadier', 'deHmg', 'dePanzerschreck', 'deRifle'],
+  /** Pochapintsy, 17 February, before it is light: two tanks beside the road, and the column that runs into them. */
+  suRoad: ['suPlatoonHq', 'suT34', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suGun45', 'suMg'],
+  deColumn: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deHmg'],
   /** Armoured infantry on the open steppe: their half-tracks take them to the last cover. */
   deHalftracks: ['dePlatoonHq', 'dePlatoonHq', 'deSdkfz251', 'dePzGrenadier', 'dePzGrenadier', 'deRifle', 'deSdkfz251', 'dePzGrenadier', 'deRifle', 'dePzGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deRifle', 'deMortar80'],
   /** What still has fuel in the pocket, and riflemen around it. */
@@ -54,6 +57,8 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   deTank: [],
   suDefence: [],
   suOutpost: [],
+  suRoad: [],
+  deColumn: [],
   suRiver: [],
   dePocket: [],
   suHill: [],
@@ -91,6 +96,7 @@ export function matchFor(map: string, rng: Rng, armour = false): { attacker: Sid
   if (map === 'tikich') return { attacker: 'axis', forces: { allied: company('suRiver', 'su', rng, 0.8, 0.3), axis: company('dePocket', 'de', rng) }, hour: 7 };
   // The Red Army goes for the village at dusk, on the evening of the breakout.
   if (map === 'shanderovka') return { attacker: 'allied', forces: { allied: company('suAssault', 'su', rng), axis: company('deVillage', 'de', rng, 0.8, 0.3) }, hour: 17.5 };
+  if (map === 'pochapintsy') return { attacker: 'axis', forces: { allied: company('suRoad', 'su', rng, 0.8, 0.3), axis: company('deColumn', 'de', rng) }, hour: 6 };
   // Fifteen kilometres short of the pocket, in the morning before the breakout.
   if (map === 'hill239') return { attacker: 'axis', forces: { allied: company('suHill', 'su', rng, 0.8, 0.3), axis: company('deRelief', 'de', rng) }, hour: 10 };
   const attacker: Side = GERMAN_ATTACK.includes(map) ? 'axis' : 'allied';
