@@ -8,7 +8,7 @@ import { buildHouse, cutAbove } from './houses.ts';
 import { buildLines } from './lines.ts';
 import type { Mines } from './mines.ts';
 import { buildMines } from './mines.ts';
-import { PROGRAMS, buildingMaterials, programOf } from './material.ts';
+import { PROGRAMS, ROOFS, buildingMaterials, programOf } from './material.ts';
 import { buildProps } from './props.ts';
 import { BIG, SMALL, beside, buildTorn } from './torn.ts';
 import { Shape } from './shape.ts';
@@ -168,7 +168,9 @@ export class Buildings {
       scene.add(mesh);
       return mesh;
     };
-    return [...parts.flatMap((l, i) => l.map((g) => make(g, this.materials.seen[i]!, this.scenes[0]))), ...whole.map((g) => make(g, this.materials.dark, this.scenes[1]))];
+    // Roofs first: what they hide is then never worked on.
+    const seen = parts.flatMap((l, i) => l.map((g) => { const m = make(g, this.materials.seen[i]!, this.scenes[0]); if (i === ROOFS) m.renderOrder -= 0.2; return m; }));
+    return [...seen, ...whole.map((g) => make(g, this.materials.dark, this.scenes[1]))];
   }
 
   private write(): void {

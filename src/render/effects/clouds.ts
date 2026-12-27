@@ -40,10 +40,12 @@ float smoke(vec2 p, float layer) {
   // Drawn out along the wind, and slowly rolling over.
   q = vec2(dot(q, uAlong) * 0.70, dot(q, vec2(-uAlong.y, uAlong.x))) + layer * vec2(5.3, 9.1);
   vec2 bend = vec2(gnoise(q / 6.1 + uRoll * 0.05), gnoise(q / 6.1 + 40.0 - uRoll * 0.04)) * 2.2;
-  float n = gnoise((q + bend) / 5.2) * 0.62;
+  float n = gnoise((q + bend) / 5.2) * 0.62, thick = sqrt(d) * 1.18 - 0.20 - layer * 0.11, share = 0.95 - d * 0.35;
+  // The finer billows can add 0.215 at most. Where that is not enough there is no smoke.
+  if (thick + (n + 0.2151) * share <= 0.0) return 0.0;
   n += (0.34 - abs(gnoise((q + bend * 0.7) / 2.6 + uRoll * 0.03)) * 1.5) * 0.42;
   n += (0.30 - abs(gnoise((q + bend * 0.4) / 1.15 - uRoll * 0.05)) * 1.4) * 0.24;
-  return clamp(sqrt(d) * 1.18 + n * (0.95 - d * 0.35) - 0.20 - layer * 0.11, 0.0, 1.0) * smoothstep(0.004, 0.14, d);
+  return clamp(thick + n * share, 0.0, 1.0) * smoothstep(0.004, 0.14, d);
 }
 void main() {
   vec2 toSun = uSunDir.xz / max(uSunDir.y, 0.25);

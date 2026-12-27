@@ -773,6 +773,9 @@ export class GroundBake {
     } else {
       let left = budget;
       let k = 0;
+      // What nobody sees has time: tiles outside the picture that are out of date, and the coarse ones as long as finer ones cover them completely.
+      const unseen = (q: { sheet: Sheet; slot: number; i: number; j: number; rank: number }) => (q.rank >= 1000 || this.complete && q.sheet !== this.near) && q.sheet.slots[q.slot]!.state === 'stale';
+      if (jobs.length && jobs.every(unseen)) left = Math.min(left, 1.5);
       while (left > 0) {
         const job = this.job;
         if (!job) {

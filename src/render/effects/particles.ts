@@ -76,6 +76,8 @@ void main() {
     p += (right * position.x + up * position.y) * size;
     float fade = vKind == 0 || vKind == 1 || vKind == 2 ? smoothstep(0.0, 0.06, t) * pow(1.0 - t, 1.35) : vKind == 3 || vKind == 4 ? 1.0 : 1.0 - t * t;
     vLook = vec4(aSize.z * fade);
+    // So faint that every point of it would be thrown away.
+    if (vKind <= 2 && vLook.x * 1.2 < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   }
   vW = p;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -91,6 +93,8 @@ uniform sampler2D uPuffs;
 layout(location = 0) out vec4 o;
 void main() {
   float r = length(vQ), alpha = vLook.x;
+  // Outside the circle there is nothing: said before any work is done. Only flames, tracers and clods have another shape.
+  if (r >= 1.0 && (vKind < 3 || vKind == 10 || vKind == 11 || vKind == 13)) discard;
   if (vKind >= 10) {
     vec3 c = vec3(1.0, 0.62, 0.22);
     float g;
@@ -133,6 +137,12 @@ void main() {
   float rim = smoothstep(1.0, 0.8, max(abs(q.x), abs(q.y))) * smoothstep(1.0, 0.72, r);
   if (rim <= 0.0) discard;
   vec4 t = texture(uPuffs, (q * 0.5 + 0.5 + vec2(tile % 2, tile / 2)) * 0.5);
+  float body = t.a * rim * min(alpha * 1.2, 1.0);
+  if (body < 0.004) discard;
+  // Smoke does not only fade, it tears. Into grains and threads, not into scraps with an edge of their own.
+  float torn = noise(q * 2.7 + vTurn.z * 60.0) * 0.36 + noise(q * 7.3 + vTurn.z * 90.0) * 0.27 + noise(q * 17.0 + vTurn.z * 30.0) * 0.18 + t.a * 0.40 * (1.0 - r * 0.45);
+  float a = body * smoothstep(vTurn.w * 0.72 - 0.10, vTurn.w * 0.72 + 0.50, torn);
+  if (a < 0.004) discard;
   vec2 f = (t.xy * 2.0 - 1.0) * mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x);
   vec3 n = normalize(vec3(f.x, 0.75, -f.y));
   vec3 c = vKind == 0 ? vec3(0.52, 0.52, 0.51) : vKind == 1 ? vec3(0.235, 0.178, 0.112) : vec3(0.035, 0.032, 0.03);
@@ -142,11 +152,6 @@ void main() {
   float d = dot(n, uSunDir);
   vec3 l = uSunCol * clamp(d * 0.55 + 0.35, 0.0, 1.0) * (0.35 + 0.65 * t.z) + uSkyCol * (0.55 + 0.35 * t.z) + uBounce * 0.4;
   if (uFlares > 0.0) l += flareLight(vW, n, 1.0);
-  // Smoke does not only fade, it tears.
-  // Into grains and threads, not into scraps with an edge of their own.
-  float torn = noise(q * 2.7 + vTurn.z * 60.0) * 0.36 + noise(q * 7.3 + vTurn.z * 90.0) * 0.27 + noise(q * 17.0 + vTurn.z * 30.0) * 0.18 + t.a * 0.40 * (1.0 - r * 0.45);
-  float a = t.a * rim * min(alpha * 1.2, 1.0) * smoothstep(vTurn.w * 0.72 - 0.10, vTurn.w * 0.72 + 0.50, torn);
-  if (a < 0.004) discard;
   vec3 seen = c * l;
   if (fire) seen += vec3(1.5, 0.37, 0.05) * (0.08 + 0.30 * uNight) * exp(-vTurn.w * 10.0) * (0.25 + 1.1 * smoothstep(0.35, 0.85, torn));
   o = vec4(develop(seen, vW), a);

@@ -411,6 +411,8 @@ const GROUPS: Group[] = [
 ];
 const LOOKUP = new Map<number, number>(GROUPS.flatMap((g, i) => g.stuffs.map((n): [number, number] => [STUFF[n], i])));
 export const PROGRAMS = GROUPS.length;
+/** The program that draws slates, tiles, thatch and tin. */
+export const ROOFS = GROUPS.findIndex((g) => g.stuffs.includes('slate'));
 export const programOf = (stuff: number): number => LOOKUP.get(stuff) ?? 2;
 
 function fragment(g: Group, snow: boolean): string {

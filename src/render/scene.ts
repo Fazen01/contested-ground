@@ -90,6 +90,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   let airTick = 0;
   let stills = 0;
   let pace = 4;
+  /** The pace at which a picture came late the last time. */
+  let most = 14;
   let lastDraw = 0;
   let busy = false;
 
@@ -257,7 +259,14 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       mines(view.mines ?? []);
       // Painting the ground takes only as much time as is left over: more steps as long as the pictures come in time, fewer at once when one was late.
       const now = performance.now();
-      if (busy) pace = now - lastDraw > 20 ? Math.max(1, pace * 0.6) : Math.min(14, pace + 0.35);
+      // It remembers the pace that was too much and stays below it, and only tries more every few seconds. Otherwise a picture would be lost again and again.
+      if (busy && now - lastDraw > 20) {
+        most = Math.max(1.5, pace * 0.75);
+        pace = Math.max(1, pace * 0.6);
+      } else {
+        most = Math.min(14, most + 0.02);
+        if (busy) pace = Math.min(most, pace + 0.35);
+      }
       lastDraw = now;
       // How fine the ground is painted follows the zoom alone. If it followed the sharpness of the picture, a slow computer would have to paint everything again.
       busy = ground.bake.update(renderer, box, cam.width / Math.max(1, canvas.clientWidth * sharpest), first ? 'all' : pace, dt || 0.016) > 0;
