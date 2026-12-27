@@ -31,6 +31,7 @@ export class Nav {
   private readonly cost: Float32Array;
   private readonly from: Int32Array;
   private readonly mark: Int32Array;
+  private readonly done: Int32Array;
   private round = 0;
   private heap: Int32Array;
   private key: Float32Array;
@@ -42,6 +43,7 @@ export class Nav {
     this.cost = new Float32Array(n);
     this.from = new Int32Array(n);
     this.mark = new Int32Array(n);
+    this.done = new Int32Array(n);
     this.heap = new Int32Array(4096);
     this.key = new Float32Array(4096);
   }
@@ -197,7 +199,7 @@ export class Nav {
     let looked = 0;
     let found = false;
     // Written out in full, because this loop runs millions of times.
-    const { cost, mark, from } = this;
+    const { cost, mark, from, done } = this;
     const lee = w.lee;
     const open = wishes.open ?? 0;
     const grid = wishes.danger?.grid ?? null;
@@ -209,6 +211,8 @@ export class Nav {
         found = true;
         break;
       }
+      if (done[i] === round) continue;
+      done[i] = round;
       if (++looked > limit) break;
       const x = i % W;
       const y = (i / W) | 0;
@@ -223,6 +227,7 @@ export class Nav {
         const ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const j = ny * W + nx;
+        if (done[j] === round) continue;
         const there = walk[j]!;
         if (there <= 0) continue;
         const diagonal = dx !== 0 && dy !== 0;

@@ -181,6 +181,8 @@ export interface Team {
   /** Where the half that is moving now stops, as a position on the way. */
   boundTo: number;
   asked: number;
+  /** Where an anti-tank gun was left standing. */
+  gunLeft: { x: number; y: number } | null;
   /** When shells fell close by, newest last. */
   shelled: number[];
   /** Contact with the enemy has begun for this team. */

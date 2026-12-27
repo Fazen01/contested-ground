@@ -79,6 +79,7 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
   }
   if (t.vehicle) return manned(t) ? vehicleOrder(b, t, order, !!o.queue) : no('Their vehicle is lost. The crew is on its way back');
   if (t.tpl.kind === 'mortar' && (o.order === 'fire' || o.order === 'smoke')) return mortarOrder(b, t, order);
+  const gun = t.men.some((m) => able(m) && m.weapon.kind === 'atGun');
 
   const warnings: string[] = [];
   if (o.order === 'fallBack' && !target) order.path = [retreatPoint(b, t)];
@@ -92,6 +93,11 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     if (!way) return no('There is no way to get there');
     order.way = way;
     order.wayAt = { ...b.stamp(), x: t.centre.x, y: t.centre.y };
+    if (gun) {
+      const hurry = o.order === 'fast' || o.order === 'fallBack' || o.order === 'assault' || o.order === 'sneak';
+      if (hurry || s.able < 4 || way.seconds > 130) warnings.push('They have to leave the gun behind');
+      else warnings.push(`They push the gun. That takes about ${Math.max(1, Math.round(way.seconds / 35))} minutes`);
+    }
     const refusal = refuses(b, t, order, way, warnings);
     if (refusal) return no(refusal);
   } else if (o.order === 'fire') {
@@ -510,6 +516,7 @@ function start(b: State, t: Team): void {
     return;
   }
   dropDig(b, t);
+  leaveGun(b, t, o, way);
   t.way = way;
   t.track = makeTrack(b, way);
   if (o.kind === 'assault') shortenForAssault(b, t, o);
@@ -536,6 +543,21 @@ function start(b: State, t: Team): void {
   }
 }
 
+/** A gun can be pushed to a better place nearby. It cannot run away, and two men cannot move it. */
+function leaveGun(b: State, t: Team, o: ActiveOrder, way: Way): void {
+  const m = t.men.find((x) => able(x) && x.weapon.kind === 'atGun');
+  if (!m) return;
+  const hands = t.men.filter((x) => x !== m && able(x)).length;
+  const hurry = o.kind === 'fast' || o.kind === 'fallBack' || o.kind === 'assault' || o.kind === 'sneak';
+  if (hands >= 3 && !hurry && way.seconds < 130) return;
+  const id = m.rec.sidearm && weapons[m.rec.sidearm] ? m.rec.sidearm : t.tpl.nation === 'us' ? 'm1Carbine' : 'p38';
+  m.weapon = weapons[id]!;
+  m.mag = Math.min(m.weapon.magazine, t.ammo[id] ?? m.weapon.magazine);
+  m.ready = true;
+  t.gunLeft = { x: m.x, y: m.y };
+  b.shout(t, 'The gun stays behind', 2, 5);
+}
+
 function gaitFor(b: State, t: Team, m: Man, o: ActiveOrder): Gait {
   if (o.kind === 'fast') return 'run';
   if (o.kind === 'sneak') return dangerAt(b, t.side, m.x, m.y) > 0.12 && !b.world.lee[b.world.index(m.x, m.y)] ? 'crawl' : 'sneak';
@@ -550,7 +572,12 @@ export function guide(b: State, t: Team): void {
   if (t.gone || manned(t) || t.phase !== 'moving' || !t.order || !t.track.length || t.delay > 0) return;
   const end = t.track.length - 1;
   let slowest = Infinity;
-  for (const m of t.men) if (able(m) && m.track >= 0 && !m.halted) slowest = Math.min(slowest, m.track);
+  for (const m of t.men) {
+    if (!able(m) || m.halted || m.dash || m.helps || m.guards) continue;
+    // Back on his feet after freezing or helping: he joins where the others are walking.
+    if (m.track < 0 && !m.way.length && m.busy === 0) m.track = nearestTrack(t, m);
+    if (m.track >= 0) slowest = Math.min(slowest, m.track);
+  }
   let k = 0;
   for (const m of t.men) {
     if (!able(m)) continue;
@@ -985,6 +1012,24 @@ function idle(b: State, t: Team): void {
     t.phase = 'rest';
     t.phaseSince = b.tick;
   }
+  // Back at the gun they had to leave: somebody takes it again.
+  if (t.gunLeft && dist(t.gunLeft, t.centre) < 14) {
+    const m = t.men.find((x) => able(x) && x.busy === 0 && !x.helps && !x.guards && x.pinned < 0.5);
+    const id = t.tpl.crew.map((c) => c.weapon).find((x) => weapons[x]!.kind === 'atGun');
+    if (m && id && dist(m, t.gunLeft) < 1.5) {
+      t.gunLeft = null;
+      m.act = 'setup';
+      m.busy = 60;
+      m.then = () => {
+        m.weapon = weapons[id]!;
+        m.mag = 0;
+        m.ready = true;
+      };
+    } else if (m && !m.way.length) {
+      leaveSlot(m);
+      send(b, m, t.gunLeft.x, t.gunLeft.y, 0, 'run', 6000);
+    }
+  }
   for (const m of t.men) {
     if (!able(m) || m.way.length || m.busy > 0 || m.helps || m.guards) continue;
     // Hit from a side his cover does not protect: change place, but not over open ground.
@@ -1090,6 +1135,7 @@ function gunner(b: State, t: Team): void {
     // The gun has the best place, so he takes that too.
     const near = b.slots.near(f, 2.5).find((x) => !x.owner);
     if (near) {
+      leaveSlot(m);
       near.owner = m.rec.id;
       m.slot = near;
       m.inSlot = Math.hypot(near.x - m.x, near.y - m.y) < 0.6 && near.floor === m.floor;

@@ -43,6 +43,8 @@ export class VehicleNav {
   private readonly cost: Float32Array;
   private readonly from: Int32Array;
   private readonly mark: Int32Array;
+  /** Squares that are settled in this search. They are not opened again, which would take ten times as long for a hardly better way. */
+  private readonly done: Int32Array;
   private round = 0;
   private heap = new Int32Array(8192);
   private key = new Float32Array(8192);
@@ -56,6 +58,7 @@ export class VehicleNav {
     this.cost = new Float32Array(n);
     this.from = new Int32Array(n);
     this.mark = new Int32Array(n);
+    this.done = new Int32Array(n);
   }
 
   private push(i: number, k: number): void {
@@ -346,6 +349,8 @@ export class VehicleNav {
         found = true;
         break;
       }
+      if (this.done[i] === round) continue;
+      this.done[i] = round;
       const x = i % cols;
       const y = (i / cols) | 0;
       const base = this.cost[i]!;
@@ -355,6 +360,7 @@ export class VehicleNav {
         const ny = y + dy;
         if (nx < 1 || ny < 1 || nx >= cols - 1 || ny >= rows - 1) continue;
         const j = ny * cols + nx;
+        if (this.done[j] === round) continue;
         const px = (nx + 0.5) * STEP;
         const py = (ny + 0.5) * STEP;
         const room = this.roomHere(m, px, py);

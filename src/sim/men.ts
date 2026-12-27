@@ -118,9 +118,13 @@ export function moveMan(b: State, m: Man): void {
   if (gait === 'run' && m.tired > 0.88) gait = 'walk';
   let speedDown = 1;
   const cost = Math.max(0.8, w.walk[w.index(m.x, m.y)]! || 1.5);
-  // A gun of over a ton is pushed by the whole crew, a few steps at a time.
-  const load = m.weapon.weightKg > 300 ? 0.16 : 1 - Math.min(0.35, m.weapon.weightKg / 110);
-  const speed = (SPEED[gait] * (0.82 + 0.36 * m.rec.traits.fitness) * (1 - 0.35 * m.tired) * (m.hurt ? 0.75 : 1) * (m.carries ? 0.5 : 1) * load) / cost / 10;
+  const load = 1 - Math.min(0.35, m.weapon.weightKg / 110);
+  // Pushing through a hedge takes the same time whether he came running or crawling.
+  // A gun of over a ton is pushed by the whole crew, a third of a metre a second. Two men hardly move it at all.
+  const gun = m.weapon.weightKg > 300;
+  const hands = gun ? m.team.men.filter((o) => o !== m && able(o) && Math.hypot(o.x - m.x, o.y - m.y) < 15).length : 0;
+  const pace = gun ? (hands >= 3 ? 0.6 : hands ? 0.25 : 0.08) : cost > 3 ? SPEED.walk : SPEED[gait];
+  const speed = (pace * (0.82 + 0.36 * m.rec.traits.fitness) * (1 - 0.35 * m.tired) * (m.hurt ? 0.75 : 1) * (m.carries ? 0.5 : 1) * load) / cost / 10;
   const dx = step.x - m.x;
   const dy = step.y - m.y;
   const d = Math.hypot(dx, dy);
@@ -168,7 +172,7 @@ export function moveMan(b: State, m: Man): void {
   m.up = true;
   m.act = gait === 'run' ? 'run' : gait === 'crawl' ? 'crawl' : 'walk';
   m.pose = gait === 'crawl' ? 'prone' : gait === 'sneak' ? 'crouch' : 'stand';
-  const effort = gait === 'run' ? 0.0011 * (1 + m.weapon.weightKg / 30) : gait === 'crawl' ? 0.0004 : gait === 'sneak' ? 0.00012 : 0.00006;
+  const effort = gait === 'run' ? 0.0011 * (1 + Math.min(m.weapon.weightKg, 60) / 30) : gait === 'crawl' ? 0.0004 : gait === 'sneak' ? 0.00012 : 0.00006;
   m.tired = Math.min(1, m.tired + (effort * Math.min(cost, 3)) / (0.55 + m.rec.traits.fitness));
 }
 

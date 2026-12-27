@@ -105,3 +105,21 @@ it('every team type can take the field', () => {
     expect(battle.view(us ? 'allied' : 'axis').own[0]!.soldiers.length).toBe(t.crew.length);
   }
 });
+
+it('a gun crew that has to run leaves the gun, and takes it again when it comes back', () => {
+  const { battle, team } = duel(field({ lines: [bocage('h', 150)] }), 1, [], [['dePak40', { x: 150, y: 152 }]]);
+  const gun = () => team('de1').men.some((m) => m.weapon.kind === 'atGun');
+  const b = battle.state;
+  const go = (y: number): void => {
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'fast', path: [{ x: 150, y }] });
+    for (let i = 0; i < 700; i++) {
+      b.result = null;
+      battle.step();
+    }
+  };
+  expect(gun()).toBe(true);
+  go(230);
+  expect(gun()).toBe(false);
+  go(153);
+  expect(gun()).toBe(true);
+});
