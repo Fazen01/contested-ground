@@ -545,7 +545,7 @@ export class Plants {
   }
 
   /** Nettles, ferns and rough tufts in long grass, ditches and forgotten corners. */
-  private scatter(map: BattleMap, add: (plant: Plant, p: { x: number; y: number; rx: number; rz: number; ry: number; up: number; h?: number }, variants?: number) => void, winter: boolean): void {
+  private scatter(map: BattleMap, add: (plant: Plant, p: { x: number; y: number; rx: number; rz: number; ry: number; up: number; h?: number; warm?: number }, variants?: number) => void, winter: boolean): void {
     const rng = createRng(map.seed).fork('scatter');
     const chance: Record<string, number> = { tallGrass: 0.02, forestFloor: 0.05, marsh: 0.08, orchardFloor: 0.003, grass: 0.0022, rubble: 0.012 };
     const odds = SURFACES.map((s) => (chance[s] ?? 0) * (winter ? 0.3 : 1));
@@ -554,8 +554,10 @@ export class Plants {
         const p = odds[map.surface[y * map.width + x]!]!;
         if (p <= 0 || !rng.chance(p * 5.5 * noise01(x / 11, y / 11, 5) ** 3)) continue;
         // Many small ones and a few large.
-        const r = 0.2 + 0.55 * rng.next() ** 2.2;
-        add('weed', { x: x + rng.next(), y: y + rng.next(), rx: r, rz: r, ry: r * rng.range(0.5, 0.9), up: 0.2 }, 3);
+        const r = 0.13 + 0.52 * rng.next() ** 2.4;
+        // Thistles grey, ragwort yellowish, docks with their seeds red-brown: neighbours are mostly of one kind.
+        const kind = noise01(x / 17, y / 17, 6) + rng.range(-0.16, 0.16);
+        add('weed', { x: x + rng.next(), y: y + rng.next(), rx: r, rz: r * rng.range(0.7, 1), ry: r * rng.range(0.5, 0.9), up: 0.2, warm: kind < 0.42 ? rng.range(-0.5, 0.4) : kind < 0.58 ? rng.range(0.3, 1.4) : rng.range(2, 4) }, 3);
       }
     }
     // Nettles, docks and willow-herb lean over every ditch.

@@ -156,7 +156,9 @@ const CASES: [Name[], string][] = [
     n = normalize(n + vec3((t.z - 0.5) * 0.12, 0.0, (fract(t.z * 7.0) - 0.5) * 0.12));
     float moss = smoothstep(0.32, 0.62, big * 0.7 + mid * 0.5 + (0.5 - n.z * 0.3) * 0.25 + fine * 0.15);
     c = mix(c, K(104.0, 108.0, 66.0), moss * 0.55);
-    c = mix(c, K(176.0, 168.0, 140.0), smoothstep(0.86, 0.95, noise(vW.xz * 7.0)) * 0.5);
+    // Lichen: rings and crusts from the size of a coin to that of a plate, close together where the roof is oldest.
+    float crust = noise(vW.xz * 9.0 + 3.0) * 0.55 + noise(vW.xz * 21.0) * 0.3 + noise(vW.xz * 47.0) * 0.2 + gnoise(vW.xz * 0.8 + age * 13.0) * 0.22;
+    c = mix(c, K(158.0, 152.0, 128.0), smoothstep(0.72, 0.84, crust) * mix(0.25, 0.46, vis(0.05)));
     gloss = 0.35 * (1.0 - moss);`],
   [['tile'], `
     vec3 t = courses(p, 0.19, 0.16, 0.05);
