@@ -4,8 +4,16 @@ import { SOUNDS, WEAPON_SOUND, variantsOf } from './sounds.ts';
 import type { Channel, SoundDef } from './sounds.ts';
 import { lineFor } from './lines.ts';
 import { countryEcho, synth, toBuffer } from './synth.ts';
+import { makeScene } from './scenes.ts';
 
-export { SOUNDS, VOICE_LINES } from './sounds.ts';
+export { SOUNDS, VOICE_LINES, belongs } from './sounds.ts';
+export type { SoundDef } from './sounds.ts';
+export { SCENE_LIST } from './scenes.ts';
+export { cutOff, examine, lengthOf, split, tidy } from './check.ts';
+export type { Remark, Take } from './check.ts';
+export { pack } from './ogg.ts';
+/** What the game uses as long as there is no file: every variant of it. */
+export const temporary = (d: SoundDef): { parts: Float32Array[]; rate: number }[] => Array.from({ length: variantsOf(d) }, (_, i) => ({ parts: [synth(d.temp, Boolean(d.loop), i)], rate: 24000 }));
 
 /**
  * Where a sound is, how far away, what lies between, and how many at once. The sounds themselves come from
@@ -22,7 +30,7 @@ type Wanted = Map<string, { name: string; gain: number; at?: Vec2; rate?: number
 interface Loop { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode; low: BiquadFilterNode; name: string }
 
 /** The page lists the files that exist (see vite.config.ts), so nothing is asked for in vain. */
-const files = (): string[] => (globalThis as { SOUND_FILES?: string[] }).SOUND_FILES ?? [];
+const files = (): string[] => ((globalThis as { SOUND_FILES?: string[] }).SOUND_FILES ??= []);
 export const filesFor = (name: string): string[] => files().filter((f) => new RegExp(`^${name}(-\\d+)?\\.(ogg|mp3|wav|m4a|webm|opus)$`).test(f));
 
 class Sound implements AudioModule {
@@ -82,7 +90,7 @@ class Sound implements AudioModule {
     const w = new Worker(new URL('./synthWorker.ts', import.meta.url), { type: 'module' });
     let left = names.length;
     w.onmessage = (e: MessageEvent<{ name: string; parts: Float32Array<ArrayBuffer>[] }>) => {
-      if (!this.buffers.has(e.data.name)) this.buffers.set(e.data.name, e.data.parts.map((p) => toBuffer(this.ctx!, p)));
+      if (!this.buffers.has(e.data.name) && !this.borrowed.has(e.data.name)) this.buffers.set(e.data.name, e.data.parts.map((p) => toBuffer(this.ctx!, p)));
       if (--left === 0) w.terminate();
     };
     // Without the thread every sound is made when it is first heard.
@@ -97,7 +105,7 @@ class Sound implements AudioModule {
     const ctx = this.ctx!;
     void Promise.allSettled(found.map(async (f) => ctx.decodeAudioData(await (await fetch(`./sounds/${f}`)).arrayBuffer()))).then((all) => {
       const good = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-      if (good.length) this.buffers.set(d.name, good);
+      if (good.length && !this.borrowed.has(d.name)) this.buffers.set(d.name, good);
     });
     return true;
   }
@@ -105,6 +113,8 @@ class Sound implements AudioModule {
   private get(d: SoundDef): AudioBuffer[] {
     const ready = this.buffers.get(d.name);
     if (ready) return ready;
+    const lent = this.borrowed.get(d.name)?.map((t) => asBuffer(this.ctx!, t.parts, t.rate));
+    if (lent) { this.buffers.set(d.name, lent); return lent; }
     const made = Array.from({ length: variantsOf(d) }, (_, i) => toBuffer(this.ctx!, synth(d.temp, Boolean(d.loop), i)));
     this.buffers.set(d.name, made);
     this.fetch(d);
@@ -152,6 +162,7 @@ class Sound implements AudioModule {
     last.connect(this.out[d.channel]);
     if (echo) last.connect(new GainNode(ctx, { gain: echo })).connect(this.echo);
     this.playing++;
+    this.heard?.(name);
     source.onended = () => { this.playing--; g.disconnect(); last.disconnect(); };
     // What must end at a certain moment starts so much earlier, or in the middle when it is too late for that.
     const early = o.until === undefined ? 0 : o.until - source.buffer!.duration / source.playbackRate.value;
@@ -429,10 +440,73 @@ class Sound implements AudioModule {
   kit(sound: 'rifle' | 'gun' | 'tube' | 'small' | 'hatch' | 'fall-in' | 'leave', delay = 0): void {
     this.emit(`kit-${sound}`, { keep: true, delay });
   }
-  /** For the sound list page. */
-  test(name: string): void {
-    void this.start().then(() => this.emit(name, { keep: true, gain: 1 }));
+
+  // ---- For the sound bench (`src/ui/screens/sounds.ts`)
+
+  /** Told about every sound that is played. */
+  heard?: ((name: string) => void) | undefined;
+  private script: ReturnType<typeof setTimeout>[] = [];
+  /** One sound, as if it came from so many metres to the north, or as it is. */
+  test(name: string, metres?: number): void {
+    void this.start().then(() => {
+      const d = DEFS.get(name);
+      if (!d) return;
+      const o = metres === undefined ? {} : { at: { x: 0, y: metres }, listener: { at: { x: 0, y: 0 }, width: 120 } };
+      if (!d.loop) { this.emit(name, { keep: true, ...o }); return; }
+      // What goes on and on is heard for a few seconds.
+      this.hush();
+      this.loop('bench', { name, gain: 1, ...(metres === undefined ? {} : { at: { x: 0, y: metres } }) }, { at: { x: 0, y: 0 }, width: 120 });
+      this.heard?.(name);
+      this.script.push(setTimeout(() => this.endLoop('bench'), 7000));
+    });
   }
+  /** Exactly this recording, without any of the game's distance. */
+  hear(parts: Float32Array[], rate: number, d: SoundDef): void {
+    void this.start().then(() => {
+      const ctx = this.ctx;
+      if (!ctx) return;
+      this.hush();
+      const source = new AudioBufferSourceNode(ctx, { buffer: asBuffer(ctx, parts, rate), loop: Boolean(d.loop) });
+      const gain = new GainNode(ctx, { gain: d.level });
+      source.connect(gain).connect(this.out[d.channel]);
+      source.start();
+      this.solo = source;
+      if (d.loop) this.script.push(setTimeout(() => source.stop(), 8000));
+    });
+  }
+  private solo: AudioBufferSourceNode | null = null;
+  /** Ends what the bench is playing. */
+  hush(): void {
+    for (const t of this.script.splice(0)) clearTimeout(t);
+    this.solo?.stop();
+    this.solo = null;
+    this.endLoop('bench');
+  }
+  /** Plays a small fight. The number of seconds it takes. */
+  scene(i: number): number {
+    const { armies, moments } = makeScene(i);
+    void this.start().then(() => {
+      this.hush();
+      this.view = null;
+      this.side = 'allied';
+      this.recent.clear();
+      this.between(...armies);
+      const listener = { at: { x: 0, y: 0 }, width: 120 };
+      for (const { after, e } of moments) this.script.push(setTimeout(() => this.play([e], listener), after * 1000));
+    });
+    return (moments.at(-1)?.after ?? 0) + 2.5;
+  }
+  /** Puts recordings in the place of a sound, for as long as the page is open. null = what the game would use by itself. */
+  use(name: string, takes: { parts: Float32Array[]; rate: number }[] | null): void {
+    const d = DEFS.get(name);
+    if (!d) return;
+    this.loading.delete(name);
+    this.buffers.delete(name);
+    if (takes?.length) this.borrowed.set(name, takes);
+    else this.borrowed.delete(name);
+    if (this.ctx && !takes?.length) this.fetch(d);
+  }
+  private borrowed = new Map<string, { parts: Float32Array[]; rate: number }[]>();
   setVolume(channel: 'master' | Channel, value: number): void {
     this.volume[channel] = value;
     if (!this.ctx) return;
@@ -440,6 +514,11 @@ class Sound implements AudioModule {
   }
 }
 
+function asBuffer(ctx: AudioContext, parts: Float32Array[], rate: number): AudioBuffer {
+  const b = ctx.createBuffer(parts.length, parts[0]!.length, rate);
+  parts.forEach((p, i) => b.getChannelData(i).set(p));
+  return b;
+}
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 /** Our men hear somebody of the others who is hit (`hearCry` in the rules). */
 const CRY = /Somebody to the ([a-z-]+) calls for help/;

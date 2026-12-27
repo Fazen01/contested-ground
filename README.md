@@ -39,8 +39,11 @@ Every man has a page of his own. What stands on it has happened in the battles y
 
 ![The page of a soldier, with his photograph, his medals and his days](docs/pictures/man.jpg)
 
-The sounds are simple ones made by the game itself for now. Recordings are loaded by file name, and
-[docs/SOUNDS.md](docs/SOUNDS.md) lists every one that is wanted.
+The sounds are simple ones made by the game itself for now. [docs/SOUNDS.md](docs/SOUNDS.md) lists every one that is
+wanted. On the sound bench (http://localhost:5173/?sounds) you drop in a recording or make one with the microphone,
+hear it in the middle of a small fight, and keep it.
+
+![The sound bench: the list, a new recording, and small fights to hear it in](docs/pictures/sound-bench.jpg)
 
 ## Read more
 

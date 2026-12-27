@@ -6,10 +6,16 @@ Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, n
 
 ## How to add a sound
 
-1. Name the file `<name>-<number>.ogg`, for example `m1-near-1.ogg`, `m1-near-2.ogg`. Also fine: mp3, wav, m4a.
-2. Put it in `public/sounds/`. No code needs to change. Reload the page.
-3. Listen to it on the sound page: `npm run dev`, then http://localhost:5173/?sounds. It shows which sounds are files and which are still temporary.
-4. Write its source and licence in `docs/CREDITS.md`.
+**On the sound bench:** `npm run dev`, then http://localhost:5173/?sounds (also in the settings, under Sound).
+
+1. Choose a sound on the left. It is played, and its description is there to read or to copy for a sound generator.
+2. Drop a recording on it, or record it with the microphone. Four shots in one recording become four files. Files that already have the right name can all be dropped at once, anywhere on the page.
+3. The bench says what is wrong and mends what it can: silence at the beginning, too quiet, two channels, a loop one hears the seam of. What it cannot mend (cut off, too long) it says in red.
+4. Hear it: alone, from 5 to 400 metres, and in the middle of a small fight with all the others.
+5. "Keep" writes it to `public/sounds/` under the right name. "Put aside" moves a file to `sounds-aside/`. Nothing is overwritten or deleted.
+6. Write its source and licence in `docs/CREDITS.md`.
+
+**By hand:** name the file `<name>-<number>.ogg`, for example `m1-near-1.ogg`, `m1-near-2.ogg` (also fine: mp3, wav, m4a), put it in `public/sounds/` and reload the page. No code needs to change. The bench checks these files too.
 
 As many or as few variants as you like: the game uses the numbers it finds. A sound without a file keeps its temporary version.
 

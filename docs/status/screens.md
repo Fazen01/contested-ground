@@ -61,7 +61,10 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - The last page of a campaign (`src/ui/area/ending.ts`, story in `retell.ts`): the front day by day on the area map, the battles, who is worth remembering, the dead by the place where they fell
 - Orders that wait for a signal are drawn as a plan, with their sign and the number of the signal
 - Fill the whole screen (menu and settings). Closing the page in the middle of a battle keeps a copy and asks first
-- Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
+- Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`)
+- **The sound bench** (`?sounds`, or Settings, Sound), for the player who makes the real sounds: `src/ui/screens/sounds.ts`. Recordings are dropped on it or recorded there, checked and mended (`src/audio/check.ts`: late start,
+  too quiet, two channels, seam of a loop, several shots in one recording), heard alone, from 5 to 400 m and in six small fights (`src/audio/scenes.ts`), and kept under the right name as Ogg (`src/audio/ogg.ts`).
+  Writing into `public/sounds/` is done by the dev server (`vite.config.ts`), only for names on the list. Nothing is overwritten or deleted, files put aside go to `sounds-aside/`. A built game offers a download instead
 
 ## Weak right now
 

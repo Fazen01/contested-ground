@@ -120,6 +120,14 @@ const parts: Record<string, () => Promise<void>> = {
       await page.click('.page > header .btn');
       await page.waitForSelector('.big-menu');
     }
+    // The bench of whoever makes the sounds: one sound, then a small fight.
+    await page.goto(`${base}?sounds`);
+    await page.click('.sound[data-name=bar-near]');
+    await page.waitForSelector('.sound-card h2:text-is("bar-near")');
+    await page.click('.sound-scene >> nth=0');
+    await page.waitForSelector('.sound-chips button');
+    await see('the sound bench');
+    await page.goto(base);
     await page.click('text=The first hedge');
     await battle(page);
     await page.waitForSelector('.guide');

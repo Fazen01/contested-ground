@@ -24,5 +24,5 @@ export function settingsPage(inBattle: boolean): HTMLElement {
       line('Show the speed of the picture', yesNo(settings.fps, (v) => { settings.fps = v; })),
       line('Size of text and panels', choice([{ id: 0.88, label: 'Small' }, { id: 1, label: 'Normal' }, { id: 1.12, label: 'Large' }, { id: 1.25, label: 'Larger' }], settings.scale, (v) => { settings.scale = v; saveSettings(); audio.ui('click'); window.dispatchEvent(new Event('resize')); }))),
     h('section', null, h('h3', null, 'Sound'),
-      volumes.map(([id, label]) => line(label, slider(settings.volume[id], (v) => { settings.volume[id] = v; audio.setVolume(id, v); saveSettings(); if (id === 'ui') audio.ui('click'); }, 0, 1, 0.01, label)))));
+      volumes.map(([id, label]) => line(label, slider(settings.volume[id], (v) => { settings.volume[id] = v; audio.setVolume(id, v); saveSettings(); if (id === 'ui') audio.ui('click'); }, 0, 1, 0.01, label))), import.meta.env.DEV && !inBattle ? line('Your own recordings', h('button.btn', { type: 'button', onclick: () => location.assign('?sounds') }, 'The sound bench'), 'Hear every sound of the game, and put your own in its place') : null));
 }

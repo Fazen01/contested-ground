@@ -211,3 +211,9 @@ export const WEAPON_SOUND: Record<string, { sound: string; perSecond?: number; b
   bazooka: { sound: 'rocket' }, panzerfaust: { sound: 'rocket' }, panzerschreck: { sound: 'rocket' }, m2mortar: { sound: 'mortar-launch' }, m1mortar: { sound: 'mortar-launch' }, grw34: { sound: 'mortar-launch' },
   m1at57: { sound: 'gun-us' }, m3_75: { sound: 'gun-us' }, m7_76: { sound: 'gun-us' }, m6_37: { sound: 'gun-light' }, pak40: { sound: 'gun-de' }, kwk40: { sound: 'gun-de' }, kwk42: { sound: 'gun-de' },
 };
+
+/** Which sound the name of a file speaks of: "M1_near 03.wav" is `m1-near`. The longest name wins. */
+export function belongs(file: string): SoundDef | undefined {
+  const plain = file.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-');
+  return SOUNDS.filter((s) => plain === s.name || plain.startsWith(`${s.name}-`)).sort((a, b) => b.name.length - a.name.length)[0];
+}

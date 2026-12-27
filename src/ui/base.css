@@ -31,6 +31,7 @@ h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; list-style: none;
 button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
 button { background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
+a { color: inherit; text-decoration-color: var(--rule-2); text-underline-offset: .2em; } a:hover { text-decoration-color: var(--yellow-d); }
 :focus { outline: none; }
 :focus-visible { outline: .14rem solid var(--yellow); outline-offset: .14rem; }
 svg { display: block; }
