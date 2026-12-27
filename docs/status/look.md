@@ -261,6 +261,7 @@ None open right now. (Done: carts and horses that are not all white in snow, `fa
 
 ## Notes for whoever continues
 
+- Do not save a file under `src/` while `npm run walk` or `npm run clicks` is running: their server reloads the page, and the test fails with `reading 'run'`.
 - Look at single things with the address options `at=x,y`, `width=30`, `tilt=25`, `hour=20.5`, `weather=rain` (read in `scene.ts`).
 - Rebuild models: `pip install bpy==5.3.1 scipy pillow`, unpack the PyPI package `anny` 0.6.2 and set `MPFB_DATA` (see `art/men/body.py`), then
   `python art/men/soldier.py us`, `... de`, `... su`, `python art/men/weapons.py`, `... east`, `python art/vehicles/vehicles.py`, `... east`. With `picture front|back|side|top|face` it makes a studio picture instead.

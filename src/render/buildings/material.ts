@@ -210,16 +210,16 @@ const CASES: [Name[], string][] = [
     c = K(134.0, 110.0, 82.0) * (0.86 + 0.24 * hash1(vec2(floor(p.x / 0.18), 4.0))) * mix(0.95, 0.6 + 0.4 * line, vis(0.12)) * (0.92 + 0.16 * noise(vec2(p.x * 40.0, p.y * 5.0)));`],
   [['core'], `
     // The core of a wall: rubble of every size thrown into clay between two better faces, washed out by rain, with the dust of the fall on it.
-    vec2 q = p * 3.1 + age * 9.0 + gnoise2(p * 1.9) * 0.5;
+    vec2 q = p * 4.6 + age * 9.0 + gnoise2(p * 2.7) * 0.6;
     vec4 t = cells(q, 1.0), u = cells(q * 2.4 + 7.0, 1.0);
-    float big1 = smoothstep(0.35, 0.5, t.z + mid * 0.2), gap = mix(u.y - u.x, (t.y - t.x) * 1.3, big1), r = mix(u.z, t.w, big1);
+    float big1 = smoothstep(0.55, 0.7, t.z + mid * 0.2), gap = mix(u.y - u.x, (t.y - t.x) * 1.3, big1), r = mix(u.z, t.w, big1);
     float joint = smoothstep(0.02, 0.24, gap);
-    vec3 stone = mix(K(148.0, 137.0, 115.0), K(121.0, 112.0, 97.0), r) * (0.9 + 0.2 * noise(p * 23.0));
+    vec3 stone = mix(K(166.0, 157.0, 138.0), K(124.0, 117.0, 105.0), r) * (0.9 + 0.2 * noise(p * 23.0));
     vec3 clay2 = K(126.0, 114.0, 93.0) * (0.86 + 0.28 * noise(p * 17.0));
     c = mix(clay2, stone, mix(0.5, joint, vis(0.16)));
     // Most of it lies under crumbs and dust.
     float dusty = smoothstep(-0.2, 0.32, gnoise(p * 1.3 + age * 20.0) * 0.8 + gnoise(p * 4.7) * 0.45);
-    c = mix(c, K(146.0, 134.0, 111.0) * (0.8 + 0.4 * noise(p * 31.0)), dusty * 0.62);
+    c = mix(c, K(154.0, 144.0, 123.0) * (0.8 + 0.4 * noise(p * 31.0)), dusty * 0.62);
     c *= 0.9 + 0.2 * mid;
     n = normalize(n + (vec3(r, fract(r * 7.0), fract(r * 13.0)) - 0.5) * 0.6 * vis(0.16) * (1.0 - dusty * 0.6));
     ao = mix(1.0, 0.74 + 0.26 * joint, vis(0.16) * (1.0 - dusty * 0.7));`],
