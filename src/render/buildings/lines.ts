@@ -14,7 +14,7 @@ export function buildLines(map: BattleMap, gaps: { lineId: string; from: number;
     const whole: LineFeature = broken.length ? { ...line, gaps: [...line.gaps, ...broken] } : line;
     const rng = createRng(map.seed).fork(line.id);
     if (line.kind === 'bocage') for (const p of solidParts(whole)) bank(shape, map, p.points, p.from, line, rng.next());
-    else if (line.kind === 'stoneWall') for (const p of solidParts(whole)) wall(shape, map, p.points, line);
+    else if (line.kind === 'stoneWall') for (const p of solidParts(whole)) wall(shape, map, p.points, line, rng.fork(`coping ${Math.round(p.from)}`));
     // Around the gardens of Ukraine stand woven fences.
     else if (line.kind === 'fence' && (map.season === 'winter' || map.season === 'thaw')) for (const p of solidParts(whole)) wattle(shape, map, p.points, line, rng.fork(`${p.from}`));
     else if (line.kind === 'fence') for (const p of solidParts(whole)) fence(shape, map, p.points, line, rng.fork(`${p.from}`));
@@ -66,27 +66,29 @@ function bank(shape: Shape, map: BattleMap, points: { x: number; y: number }[], 
   if (rows.length > 1) shape.sheet(rows, STUFF.bank, (r, c) => [r, c]);
 }
 
-function wall(shape: Shape, map: BattleMap, points: { x: number; y: number }[], line: LineFeature): void {
+/** Field stones, and on top of them slabs, each split and laid by hand: none as long, as wide or as level as the next. Here and there one is gone. */
+function wall(shape: Shape, map: BattleMap, points: { x: number; y: number }[], line: LineFeature, rng: { range(a: number, b: number): number; chance(p: number): boolean }): void {
   const steps = walk(points, 0.75);
   const end = points[points.length - 1]!;
   const last = steps[steps.length - 1];
   if (!last) return;
   steps.push({ ...last, x: end.x, y: end.y, along: last.along + 0.5 });
   const half = Math.max(0.22, Math.min(line.width / 2, 0.35));
-  let before: { l: P; r: P; lt: P; rt: P; m: P; u: number } | null = null;
+  let before: { l: P; r: P; lt: P; rt: P; u: number } | null = null;
+  const tops: { u: number; l: P; r: P }[] = [];
   for (const p of steps) {
     const h = line.height * (0.93 + (noise01(p.x * 0.7, p.y * 0.7, 4) - 0.5) * 0.24);
     const g = groundHeight(map, p.x, p.y);
     const at = (s: number, y: number): P => [p.x - p.dy * s, g + y, -(p.y + p.dx * s)];
     const w = half * (0.92 + noise01(p.x * 1.3, p.y * 1.3, 8) * 0.16);
-    const now = { l: at(w, -0.3), r: at(-w, -0.3), lt: at(w * 0.86, h - 0.1), rt: at(-w * 0.86, h - 0.1), m: at(0, h + 0.04), u: p.along };
+    const now = { l: at(w, -0.3), r: at(-w, -0.3), lt: at(w * 0.86, h - 0.1), rt: at(-w * 0.86, h - 0.1), u: p.along };
+    tops.push({ u: p.along, l: now.lt, r: now.rt });
     if (before) {
       const uv = (a: number, b: number): [number, number][] => [[before!.u, a], [now.u, a], [now.u, b], [before!.u, b]];
       const rv = (a: number, b: number): [number, number][] => [[now.u, a], [before!.u, a], [before!.u, b], [now.u, b]];
       shape.quad(before.r, now.r, now.rt, before.rt, STUFF.stone, uv(0, h));
       shape.quad(now.l, before.l, before.lt, now.lt, STUFF.stone, rv(0, h));
-      shape.quad(before.rt, now.rt, now.m, before.m, STUFF.trim, uv(h, h + 0.25));
-      shape.quad(now.lt, before.lt, before.m, now.m, STUFF.trim, rv(h, h + 0.25));
+      shape.quad(before.rt, now.rt, now.lt, before.lt, STUFF.stone, uv(h, h + half * 1.7));
     }
     if (!before || p === steps[steps.length - 1]) {
       const f = !before;
@@ -95,6 +97,37 @@ function wall(shape: Shape, map: BattleMap, points: { x: number; y: number }[], 
     }
     before = now;
   }
+  const total = tops[tops.length - 1]!.u;
+  let k = 0;
+  const cut = (u: number): { l: P; r: P } => {
+    while (k > 0 && tops[k]!.u > u) k--;
+    while (k < tops.length - 2 && tops[k + 1]!.u < u) k++;
+    const [a, b] = [tops[k]!, tops[k + 1] ?? tops[k]!];
+    const t = b.u > a.u ? (u - a.u) / (b.u - a.u) : 0;
+    const mix = (p: P, q: P): P => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+    return { l: mix(a.l, b.l), r: mix(a.r, b.r) };
+  };
+  for (let u = 0; u < total - 0.12;) {
+    const long = Math.min(rng.range(0.34, 0.86), total - u);
+    const ends = [cut(u + rng.range(0, 0.03)), cut(u + long - rng.range(0, 0.03))];
+    u += long;
+    const thick = rng.range(0.08, 0.15);
+    const lean = rng.range(-0.025, 0.025);
+    shape.hue = rng.range(0, 0.43);
+    if (rng.chance(0.045)) continue;
+    // Each corner stands out over the wall as far as the stone happened to be.
+    const corner = (e: { l: P; r: P }, s: number, up: number): P => {
+      const out = 0.5 + (rng.range(0.52, 0.64)) * s;
+      return [e.r[0] + (e.l[0] - e.r[0]) * out, e.l[1] + up + lean * s, e.r[2] + (e.l[2] - e.r[2]) * out];
+    };
+    const [ar, br, bl, al] = [corner(ends[0]!, -1, thick), corner(ends[1]!, -1, thick), corner(ends[1]!, 1, thick), corner(ends[0]!, 1, thick)] as [P, P, P, P];
+    const low = (p: P): P => [p[0], p[1] - thick - 0.03, p[2]];
+    shape.quad(ar, br, bl, al, STUFF.coping, [[-1, -1], [1, -1], [1, 1], [-1, 1]]);
+    shape.quad(low(ar), low(br), br, ar, STUFF.coping, [[-1, 0.4], [1, 0.4], [1, 0.8], [-1, 0.8]]);
+    shape.quad(low(bl), low(al), al, bl, STUFF.coping, [[1, 0.4], [-1, 0.4], [-1, 0.8], [1, 0.8]]);
+    if (u >= total - 0.12 || u === long) for (const [p, q] of u === long ? [[al, ar]] : [[br, bl]]) shape.quad(low(p!), low(q!), q!, p!, STUFF.coping, [[-1, 0.4], [1, 0.4], [1, 0.8], [-1, 0.8]]);
+  }
+  shape.hue = 0;
 }
 
 function fence(shape: Shape, map: BattleMap, points: { x: number; y: number }[], line: LineFeature, rng: { range(a: number, b: number): number; chance(p: number): boolean }): void {

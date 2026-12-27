@@ -71,6 +71,20 @@ const CASES: [Name[], string][] = [
     c = mix(K(150.0, 139.0, 118.0), a * mix(0.82, 1.04, joint), mix(0.75, joint, vis(0.3))) * (0.9 + 0.2 * fine) * (1.0 + mid * 0.1);
     n = normalize(n + (vec3(t.z, 0.0, t.w) - vec3(0.5, 0.0, 0.5)) * 0.22 * vis(0.2) + vec3(gnoise(q * 3.0), 0.0, gnoise(q * 3.0 + 9.0)) * 0.12 * vis(0.2));
     if (s == 16) { vec4 u = cells(p * vec2(2.4, 1.3) + 3.0, 0.7); c = K(160.0, 150.0, 128.0) * (0.78 + 0.3 * u.z + 0.14 * fine) * mix(0.72, 1.0, smoothstep(0.03, 0.14, u.y - u.x)); c = mix(c, K(118.0, 118.0, 84.0), smoothstep(0.1, 0.6, big + mid * 0.7) * 0.4); }`],
+  [['coping'], `
+    // The slabs on top of a field stone wall: split, not dressed. A century of rain, with lichen on the dry ones and moss where it stays damp.
+    float r = fract(vInfo.x + 0.001) * 2.27, rim = min((1.0 - abs(p.x)) * 0.28, (1.0 - abs(p.y)) * 0.27);
+    vec2 wild = gnoise2(vW.xz * 7.3 + r * 30.0), tiny = gnoise2(vW.xz * 23.0 + r * 11.0);
+    float grit = 0.5 + wild.x * 0.7, speck = 0.5 + tiny.x * 0.7;
+    float joint = smoothstep(0.0, 0.045, rim + (grit - 0.5) * 0.05);
+    c = r > 0.72 ? K(144.0, 128.0, 102.0) : r > 0.36 ? K(122.0, 115.0, 101.0) : K(106.0, 104.0, 97.0);
+    c *= (0.72 + 0.34 * grit + 0.22 * speck) * (0.86 + 0.28 * fract(r * 13.0));
+    c = mix(c, K(160.0, 158.0, 141.0), smoothstep(0.16, 0.34, wild.y + tiny.y * 0.55) * 0.5);
+    c = mix(c, K(168.0, 126.0, 58.0), smoothstep(0.26, 0.42, gnoise(vW.xz * 5.1 + 77.0) + tiny.x * 0.5 + big * 0.12) * 0.5);
+    float moss = smoothstep(0.10, 0.42, big * 0.55 + mid * 0.5 + gnoise(vW.xz * 4.3) * 0.35 + (1.0 - joint) * 0.26 - 0.10);
+    c = mix(c, K(88.0, 97.0, 46.0) * (0.66 + 0.6 * speck), moss * 0.85);
+    c *= mix(1.0, 0.5 + 0.5 * joint, vis(0.12) * (1.0 - moss * 0.6));
+    n = normalize(n + vec3(gnoise(vW.xz * 7.0), 0.0, gnoise(vW.xz * 7.0 + 19.0)) * 0.34 * vis(0.15));`],
   [['rubble'], `
     // The heap: real pieces from a picture. It ends in single stones, not in a line (p.x = height of the heap).
     Look b = rubble_(vW.xz, px);
@@ -320,7 +334,7 @@ const GROUPS: Group[] = [
   { stuffs: ['slate', 'tile', 'thatch', 'tin'], house: true },
   { stuffs: ['wood', 'rail', 'paint', 'planks', 'wattle', 'rug', 'dark', 'wire', 'iron', 'boat', 'cloth', 'sack', 'linen', 'water'], house: true, rooms: true, wet: true, patches: true },
   { stuffs: ['rubble', 'block', 'fallen'], heaps: true, looks: ['rubble'] },
-  { stuffs: ['bank'] },
+  { stuffs: ['bank', 'coping'] },
   { stuffs: ['hay', 'tomb', 'earth', 'bark', 'dung', 'hide'], wet: true, patches: true, looks: ['straw'] },
 ];
 const LOOKUP = new Map<number, number>(GROUPS.flatMap((g, i) => g.stuffs.map((n): [number, number] => [STUFF[n], i])));

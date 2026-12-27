@@ -5,6 +5,7 @@ import { lineLength } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { NOISE_GLSL, noiseUniforms } from '../core/noise.ts';
 import { findFields, TOWN } from './fields.ts';
+import type { PathEnd } from './paths.ts';
 import { liftPaths } from './paths.ts';
 import type { Field } from './fields.ts';
 import type { Looks } from './looks.ts';
@@ -29,7 +30,7 @@ export type Mark =
   /** A patch of a field that has burnt down. Patches side by side join into one black field. */
   | { kind: 'scorch'; at: Vec2; radius: number }
   | { kind: 'bare'; at: Vec2; radius: number }
-  | { kind: 'path'; points: Vec2[]; width: number; strength: number }
+  | { kind: 'path'; points: Vec2[]; width: number; strength: number; ends?: PathEnd[] | undefined }
   /** Corn and long grass trodden down by men who walked through. */
   | { kind: 'trod'; points: Vec2[]; width: number; strength: number }
   /** Footprints of one man in snow. crawl: he has dragged himself along instead. */
@@ -626,7 +627,7 @@ export class GroundBake {
       /** x = 1 / size of the near window in metres, y = 1 / tile size in metres, z = tiles per side, w = 0 when not used. */
       uNear: { value: new THREE.Vector4(1, 1, nearTiles, 0) },
     };
-    this.marks.push(...dailyLife(map), ...lifted.paths.map((points): Mark => ({ kind: 'path', points, width: 1.45, strength: 0.95 })));
+    this.marks.push(...dailyLife(map), ...lifted.paths.map((points, i): Mark => ({ kind: 'path', points, width: 1.45, strength: 0.95, ends: lifted.ends[i] })));
     this.marksDirty = true;
   }
 
@@ -933,6 +934,8 @@ export class GroundBake {
       const z = m.kind !== 'tracks' ? m.width / 2 : Math.round((m.gauge / 2) * 100) + clamp(m.width / 2, 0.01, 0.49);
       const k = m.kind === 'path' ? 3 : m.kind === 'trod' ? 5 : m.kind === 'steps' ? (m.crawl ? 8 : 7) : 4;
       let along = 0;
+      const total = m.kind === 'path' ? m.points.reduce((sum, p, i) => sum + (i ? Math.hypot(p.x - m.points[i - 1]!.x, p.y - m.points[i - 1]!.y) : 0), 0) : 0;
+      const run = Math.min(12, total * 0.45);
       let last: [number, number] | null = null;
       m.points.forEach((p, i) => {
         const a = m.points[Math.max(0, i - 1)]!;
@@ -941,7 +944,8 @@ export class GroundBake {
         const nx = -(b.y - a.y) / l;
         const ny = (b.x - a.x) / l;
         if (i) along += Math.hypot(p.x - m.points[i - 1]!.x, p.y - m.points[i - 1]!.y);
-        const fade = m.kind === 'path' && (i === 0 || i === m.points.length - 1) ? 0 : 1;
+        const fade = m.kind !== 'path' ? 1 : i === 0 ? Number(m.ends?.[0] === 'met') : i === m.points.length - 1 ? Number(m.ends?.[1] === 'met')
+          : Math.min(m.ends?.[0] === 'loose' ? along / run : 1, m.ends?.[1] === 'loose' ? (total - along) / run : 1, 1);
         const now: [number, number] = [
           put(p.x + nx * reach, p.y + ny * reach, reach, along, z, m.strength * fade, k),
           put(p.x - nx * reach, p.y - ny * reach, -reach, along, z, m.strength * fade, k),

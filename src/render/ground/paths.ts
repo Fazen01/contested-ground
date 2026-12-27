@@ -2,11 +2,14 @@ import type { BattleMap, Vec2 } from '../../shared/index.ts';
 import { SURFACES } from '../../shared/index.ts';
 import { walk } from '../core/height.ts';
 
+/** At a gate, a yard or a road; at another path; or in the open, where it is lost in the grass bit by bit. */
+export type PathEnd = 'held' | 'met' | 'loose';
+
 /**
  * Footpaths come from the map as rows of single squares, and a slanting row of squares shows its steps however softly it is painted.
  * So they are taken out of the grid here and given back as smooth lines. Wide worn places (gates, yards) stay as they are.
  */
-export function liftPaths(map: BattleMap): { surface: BattleMap['surface']; paths: Vec2[][] } {
+export function liftPaths(map: BattleMap): { surface: BattleMap['surface']; paths: Vec2[][]; /** For each path: how it begins and how it ends. */ ends: PathEnd[][] } {
   const { width: w, height: h } = map;
   const track = SURFACES.indexOf('track');
   const surface = map.surface.slice();
@@ -79,6 +82,15 @@ export function liftPaths(map: BattleMap): { surface: BattleMap['surface']; path
     }).filter((_, i, all) => i % 2 === 0 || i === all.length - 1));
     for (const i of cells) for (const j of [i, ...around(i)]) thin.delete(j);
   }
+  // Where a path meets a gate, a yard or a road it is held there. The other ends are loose.
+  const held = (p: Vec2): boolean => {
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      const [x, y] = [Math.floor(p.x) + i, Math.floor(p.y) + j];
+      if (x < 0 || y < 0 || x >= w || y >= h || wide[y * w + x] || road[y * w + x]) return true;
+    }
+    return false;
+  };
+  meet(paths, held);
   // What grows beside the path grows below it.
   let open = gone;
   for (const i of gone) surface[i] = 255;
@@ -97,5 +109,38 @@ export function liftPaths(map: BattleMap): { surface: BattleMap['surface']; path
     open = next;
   }
   for (const i of gone) if (surface[i] === 255) surface[i] = SURFACES.indexOf('grass');
-  return { surface, paths };
+  const how = (own: Vec2[], p: Vec2): PathEnd => (held(p) ? 'held' : met(paths, own, p) ? 'met' : 'loose');
+  return { surface, paths, ends: paths.map((p) => [how(p, p[0]!), how(p, p[p.length - 1]!)]) };
+}
+
+const met = (paths: Vec2[][], own: Vec2[], p: Vec2): boolean => paths.some((o) => o !== own && o.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1.8));
+
+/** Feet do not stop in the middle of a meadow: a loose end that points at another path goes on to it in a bend. */
+function meet(paths: Vec2[][], held: (p: Vec2) => boolean): void {
+  for (const own of paths) for (const last of [false, true]) {
+    const line = last ? own : [...own].reverse();
+    const end = line[line.length - 1]!;
+    const before = line[Math.max(0, line.length - 4)]!;
+    const long = Math.hypot(end.x - before.x, end.y - before.y);
+    if (long < 1 || held(end) || met(paths, own, end)) continue;
+    const way = { x: (end.x - before.x) / long, y: (end.y - before.y) / long };
+    let best: { p: Vec2; cost: number } | undefined;
+    for (const o of paths) if (o !== own) for (const p of o) {
+      const far = Math.hypot(p.x - end.x, p.y - end.y);
+      const ahead = ((p.x - end.x) * way.x + (p.y - end.y) * way.y) / (far || 1);
+      const cost = far * (1.6 - ahead);
+      if (far < 18 && ahead > 0.45 && (!best || cost < best.cost)) best = { p, cost };
+    }
+    if (!best) continue;
+    const { p } = best;
+    const far = Math.hypot(p.x - end.x, p.y - end.y);
+    const bend = { x: end.x + way.x * far * 0.55, y: end.y + way.y * far * 0.55 };
+    const n = Math.max(2, Math.round(far / 2));
+    const more = Array.from({ length: n }, (_, i) => {
+      const t = (i + 1) / n;
+      return { x: end.x * (1 - t) ** 2 + bend.x * 2 * t * (1 - t) + p.x * t * t, y: end.y * (1 - t) ** 2 + bend.y * 2 * t * (1 - t) + p.y * t * t };
+    });
+    if (last) own.push(...more);
+    else own.unshift(...more.reverse());
+  }
 }

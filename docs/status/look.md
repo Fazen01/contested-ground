@@ -50,6 +50,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Track guards start at the side of the hull (`guard()`), so that no ground shows between nose and guard. The player saw that gap. Panzer IV and StuG skirts do hang away from the hull, that opening is right.
   Commanders keep their elbows inside the hatch, hands on the rim or one of them down (`hands` in `vehicles.ts` and `moves.ts`). In rooms without a roof the hands hang, in half-tracks they hold the machine gun.
   Cut branches as camouflage (`vehicles/foliage.ts`): every vehicle shows its own choice, many on German ones, few on American ones, none in winter or once it burns. Tracks tear the grass in the pattern of the links.
+- Footpaths (`ground/paths.ts`): a loose end that points at another path goes on to it in a bend, one that ends in the open is lost in the grass over its last 12 m.
+- Garden walls carry split slabs, each of its own length, height and stone, with lichen and moss (`coping` in `buildings/material.ts`, in the small program of the banks).
 - The army screen is photographed with a long lens (`core/lens.ts`): men and tank are sharp, the hedge behind them melts away. Its cost is one extra pass over a small canvas.
 - Close to the camera the uniforms have creases, bleached ridges, dust and sweat, helmets are matt and scratched, eyes have an iris and a wet glint (all in `MAN_FRAGMENT` in `men.ts`, faded in by
   the size of a pixel, so from above it costs nothing that one could see).
