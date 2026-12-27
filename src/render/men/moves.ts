@@ -11,7 +11,7 @@ const easy: Pose[] = [
   pose({ wx: 0.10, wy: 1.18, wz: -0.235, wyaw: -62, wpitch: 38, sp: -1, hp: 1 }),
   pose({ wx: 0.36, wy: 0.44, wz: -0.17, wyaw: 8, wpitch: 84, lw: 0, rw: 0, lhx: -0.27, lhy: 0.88, lhz: 0.03, rhx: 0.335, rhy: 0.97, rhz: -0.21, lez: 1, lex: -0.8, rez: 0.8, lfx: -0.16, rfx: 0.16, rfyaw: 24, lfyaw: -20, sp: 1, hp: 0 }),
   pose({ wx: 0.20, wy: 1.17, wz: -0.17, wyaw: 176, wpitch: 42, lw: 0, lhx: -0.27, lhy: 0.86, lhz: 0.02, lez: 1, lex: -0.8, sp: 1, rfyaw: 20, hy: -8 }),
-  pose({ wx: 0.215, wy: 0.93, wz: 0.205, wyaw: 0, wpitch: 86, lw: 0, rw: 0, lhx: -0.26, lhy: 0.87, lhz: -0.02, lez: 1, lex: -0.7, rhx: 0.185, rhy: 1.20, rhz: -0.18, rex: 1, rey: -0.7, rez: 0.2, sp: 0, rfyaw: 22 }),
+  pose({ wx: 0.215, wy: 0.93, wz: 0.205, wyaw: 0, wpitch: 86, lw: 0, rw: 0, lhx: -0.26, lhy: 0.87, lhz: -0.02, lez: 1, lex: -0.7, rhx: 0.165, rhy: 1.235, rhz: -0.17, rex: 0.55, rey: -1, rez: 0.45, sp: 0, rfyaw: 22 }),
 ];
 const aimStand = pose({
   ws: 1, wyaw: 0, wpitch: 0, pyaw: 34, sy: -6, sp: -7, hp: -4, hy: -3, hr: 9, lfx: -0.1, lfz: -0.24, lfyaw: 4, rfx: 0.15, rfz: 0.22, rfyaw: 48, py: 0.905,

@@ -499,6 +499,7 @@ export class GroundBake {
   private marks: Mark[] = [];
   private marksDirty = false;
   private clock = 0;
+  private cuts: Strip[];
   private nearOn: boolean;
 
   constructor(map: BattleMap, env: Env, wholeTiles: number, nearTiles = 5) {
@@ -539,6 +540,7 @@ export class GroundBake {
         if (bank) banks.push({ ...s, half: bank >= 3 ? Math.min(line.width / 2, 0.3) : line.width / 2, value: bank });
       }
     }
+    this.cuts = cuts;
     this.lines = [0, 1, 2].map(() => floats(1, true, THREE.FloatType));
     const lineMaterial = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms: { uTile: this.tile }, vertexShader: `precision highp float;${FLAT_VERTEX}`, side: THREE.DoubleSide,
@@ -597,6 +599,28 @@ export class GroundBake {
     this.marksDirty = true;
   }
 
+  /** Foxholes and trenches dug by the men of this battle. */
+  addTrenches(lines: Vec2[][]): void {
+    if (!lines.length) return;
+    this.cuts.push(...lines.filter((l) => l.length > 1).map((points) => ({ points, half: 0.45, value: 4 * 8 + 1.1 })));
+    const mesh = this.linePasses[1]!.scene.children[0] as THREE.Mesh;
+    mesh.geometry.dispose();
+    mesh.geometry = tents(this.cuts);
+    for (const l of lines) this.touch(Math.min(...l.map((p) => p.x)) - 3, Math.min(...l.map((p) => p.y)) - 3, Math.max(...l.map((p) => p.x)) + 3, Math.max(...l.map((p) => p.y)) + 3);
+  }
+
+  /** Everything painted in this box must be painted again. */
+  private touch(x0: number, y0: number, x1: number, y1: number): void {
+    for (const sheet of [this.whole, this.near]) {
+      const size = sheet.texel * TILE;
+      const ox = sheet === this.whole ? this.origin.x : 0;
+      const oy = sheet === this.whole ? this.origin.y : 0;
+      for (const s of sheet.slots) {
+        if (s.state === 'ready' && ox + s.i * size < x1 && ox + (s.i + 1) * size > x0 && oy + s.j * size < y1 && oy + (s.j + 1) * size > y0) s.state = 'stale';
+      }
+    }
+  }
+
   addMarks(marks: Mark[]): void {
     if (!marks.length) return;
     this.marks.push(...marks);
@@ -604,18 +628,7 @@ export class GroundBake {
     for (const m of marks) {
       const pts = 'points' in m ? m.points : [m.at];
       const pad = 'radius' in m ? m.radius * 3 : 3;
-      const x0 = Math.min(...pts.map((p) => p.x)) - pad;
-      const x1 = Math.max(...pts.map((p) => p.x)) + pad;
-      const y0 = Math.min(...pts.map((p) => p.y)) - pad;
-      const y1 = Math.max(...pts.map((p) => p.y)) + pad;
-      for (const sheet of [this.whole, this.near]) {
-        const size = sheet.texel * TILE;
-        const ox = sheet === this.whole ? this.origin.x : 0;
-        const oy = sheet === this.whole ? this.origin.y : 0;
-        for (const s of sheet.slots) {
-          if (s.state === 'ready' && ox + s.i * size < x1 && ox + (s.i + 1) * size > x0 && oy + s.j * size < y1 && oy + (s.j + 1) * size > y0) s.state = 'stale';
-        }
-      }
+      this.touch(Math.min(...pts.map((p) => p.x)) - pad, Math.min(...pts.map((p) => p.y)) - pad, Math.max(...pts.map((p) => p.x)) + pad, Math.max(...pts.map((p) => p.y)) + pad);
     }
   }
 

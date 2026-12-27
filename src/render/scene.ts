@@ -71,13 +71,23 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   /** Shell holes and burnt ground are painted into the ground, each only once. */
   const known = new Set<string>();
   const marks = (scars: SideView['scars']) => {
-    if (scars.craters.length + scars.tracks.length === counted) return;
-    counted = scars.craters.length + scars.tracks.length;
+    if (scars.trenches.length > dug) {
+      ground.bake.addTrenches(scars.trenches.slice(dug));
+      dug = scars.trenches.length;
+    }
+    // Tracks from earlier battles. Those of this battle are painted while the vehicles drive.
+    if (!old) {
+      old = true;
+      ground.bake.addMarks(scars.tracks.filter((t) => t.length > 1).map((points) => ({ kind: 'tracks' as const, points, width: 0.42, gauge: 2.2, strength: 0.42 })));
+    }
+    if (scars.craters.length === counted) return;
+    counted = scars.craters.length;
     const fresh = scars.craters.filter((c) => !known.has(`${c.at.x},${c.at.y}`) && known.add(`${c.at.x},${c.at.y}`));
     ground.bake.addMarks(fresh.map((c) => ({ kind: 'crater' as const, at: c.at, radius: c.radius })));
   };
   let counted = -1;
-  if (map.before) marks(map.before);
+  let dug = 0;
+  let old = false;
   /** The piece of flat ground on the screen. */
   const visible = () => {
     const h = groundHeight(map, cam.centre.x, cam.centre.y);
