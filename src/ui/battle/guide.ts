@@ -26,7 +26,7 @@ const heads = (t: TeamView, where: (p: Vec2) => boolean) => where(t.path.at(-1) 
 const has = (t: TeamView, ...kinds: OrderKind[]) => kinds.includes(t.order as OrderKind);
 
 const STEPS: Step[] = [
-  { title: 'Two teams, one hedge', text: () => ['Behind the second hedge lie five Germans, well dug in. The farm behind them is yours to take. First look around: ', k('W'), ' ', k('A'), ' ', k('S'), ' ', k('D'), ' moves the view, and the wheel brings you closer.'],
+  { title: 'Two teams, one hedge', text: () => ['Behind the second hedge lie four Germans, well dug in. The farm behind them is yours to take. First look around: ', k('W'), ' ', k('A'), ' ', k('S'), ' ', k('D'), ' moves the view, and the wheel brings you closer.'],
     done: (g, s) => dist(g.camera.centre, s.camera.centre) > 12 || Math.abs(g.camera.width / s.camera.width - 1) > 0.12 },
   { title: 'Choose a team', ring: '.roster .team:nth-of-type(2)', text: (g) => ['Click on ', h('b', null, `${leaderOf(g.bar)}'s BAR team`), ' at the lower edge, or on the ground. The BAR is an automatic rifle. It keeps heads down while others move.'],
     done: (g) => g.selected.has(g.bar.id) },
@@ -101,7 +101,7 @@ export class Guide {
   /** What the lesson says when it is over. `hurt` = own men who were hit. */
   static closing(won: boolean, hurt: number): string {
     if (!won) return 'He could still shoot when your men came. Keep his head down first, with one team that does nothing else. Then go around with the other, never straight across.';
-    if (hurt > 4) return `It is yours, but ${hurt} men were hit. Once more, with the BAR firing all the time and the rifles far out on the right, and most of them would still be standing.`;
+    if (hurt > 3) return `It is yours, but ${hurt} men were hit. Once more, with the BAR firing all the time and the rifles far out on the right, and most of them would still be standing.`;
     return 'One team kept him busy, and the other went around. That is most of what there is to know. Everything else is doing it on worse ground, against somebody who tries the same.';
   }
 }
