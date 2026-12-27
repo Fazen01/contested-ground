@@ -11,6 +11,7 @@ import { claim, homeOf } from './men.ts';
 import { note } from './see.ts';
 import { settle } from './teams.ts';
 import { postWatch } from './watch.ts';
+import { hide } from './locals.ts';
 import { inPolygon } from './world.ts';
 
 /** Puts both sides on the ground before the battle. */
@@ -21,6 +22,7 @@ export function raiseSides(b: State): void {
   // Now that everybody stands somewhere, the way home can be judged better.
   b.home = {};
   postWatch(b);
+  hide(b);
   for (const side of SIDES) patrolReport(b, side, b.setup.forces[side].scouted ?? 0);
 }
 

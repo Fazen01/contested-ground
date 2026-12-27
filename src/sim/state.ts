@@ -9,6 +9,7 @@ import type { Blaze } from './burning.ts';
 import type { Solo } from './daring.ts';
 import type { Book } from './deeds.ts';
 import type { Errand } from './errands.ts';
+import type { Folk } from './locals.ts';
 import type { Way } from './nav.ts';
 import { DANGER_CELL, Nav } from './nav.ts';
 import type { Slot } from './slots.ts';
@@ -384,6 +385,8 @@ export class State {
   bursts: { x: number; y: number; tick: number }[] = [];
   /** What prisoners are about to tell, and when somebody last talked. See prisoners.ts. */
   readonly talks: Statement[] = [];
+  /** People who have stayed in their houses. */
+  readonly folk: Folk[] = [];
   /** What was said between the fights, and when somebody may say something again (quiet.ts). */
   readonly told = new Set<string>();
   readonly nextWords = firstWords();

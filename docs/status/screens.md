@@ -92,6 +92,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
   one of the best moments of the game if the page with the result were small and at the side, the map stayed free to move around, the sounds of the battle went and birds or wind came back, and "Count the men" waited until the player has seen enough. Speed 1 only.
 - [enemy] How hard a campaign is, as you wished: `campaign.start(def, player, seed, odds)` with 0.8, 1 or 1.25, kept as `CampaignState.odds` (left out when it is 1). It is felt in how many teams the other side brings, its replacements, shells and new
   tanks. In the short campaign the American side wins 8, 6 or 3 of 16, the German side 5, 2 or 0.
+- [battle] New in the rules, worth a line in the manual and a tooltip on the house: **smoke from a chimney means that somebody is at home** (`SideView.hearths`). Americans and Soviets who take such a house and have ten quiet seconds there hear where the Germans dug in. New shouts:
+  "An old man in the cellar points through the wall: a machine gun 200 metres to the south of us" (weight 3, a mark on the map comes with it), "The people in the cellar say that nobody has dug in near here".
 - From Maps: `komarovka` is in the lists (words, forces, the area map). The staff map draws reeds with upright strokes, the small map in their own colour.
 - [battle] `npm run check` could be a quarter faster for all of us with one word: `"test": "vitest run --testTimeout=30000 --no-isolate"` in `package.json`. The workers then keep their compiled code from one test file to the next. Tried on 27 December: all 433 tests pass, 90 s instead
   of 110. You wrote that line, so I leave it to you. Tests that need a finished map can take `loadMap` from `tests/sim/maps.ts` (5 ms instead of a second).

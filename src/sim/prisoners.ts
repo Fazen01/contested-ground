@@ -126,7 +126,7 @@ function watch(b: State, p: Man, g: Man): void {
 export interface Statement { tick: number; to: Side; guard: Team; teams: { team: Team; x: number; y: number }[]; mines: Minefield | null }
 
 /** What each kind of team is called by somebody who points over his shoulder. The first are the most worth knowing. */
-const CALLED: [kind: string, words: string, guess: Known['guess']][] = [
+export const CALLED: [kind: string, words: string, guess: Known['guess']][] = [
   ['gun', 'an anti-tank gun', 'gun'], ['machineGun', 'a machine gun', 'machineGun'], ['vehicle', 'a tank', 'tank'], ['mortar', 'a mortar', 'mortar'],
   ['companyHq', 'their command post', 'infantry'], ['platoonHq', 'a platoon leader and his men', 'infantry'], ['rifle', 'a squad', 'infantry'], ['antiTank', 'men with a rocket launcher', 'infantry'],
 ];
@@ -154,24 +154,30 @@ export function questions(b: State): void {
     const chief = (kind: string): Team | undefined => b.teams.find((t) => t.side === s.to && !t.gone && t.tpl.kind === kind && t.men.some(fit));
     const by = chief('companyHq') ?? chief('platoonHq') ?? (s.guard.men.some(fit) ? s.guard : undefined);
     if (!by) continue;
-    const said: string[] = [];
-    // Nothing they have seen with their own eyes since then.
-    const news = s.teams.filter(({ team }) => !b.known[s.to].some((k) => k.team === team && k.lastSign >= 0 && k.unc < 16 && b.tick - k.lastSign < 1800));
-    const rank = (t: Team): number => CALLED.findIndex((c) => c[0] === t.tpl.kind);
-    news.sort((p, q) => rank(p.team) - rank(q.team));
-    for (const { team, x, y } of news.slice(0, b.rngMen.chance(0.4) ? 2 : 1)) {
-      const [, words, guess] = CALLED[rank(team)]!;
-      const k = note(b, s.to, team, x, y, b.rngMen.range(9, 18), 'suspected', false);
-      if (!k) continue;
-      if (k.guess === 'unknown' || k.guess === 'infantry') k.guess = guess;
-      said.push(`${words} ${where(b, by, { x, y })}`);
-    }
-    if (s.mines && b.mines.includes(s.mines) && !s.mines.found && (said.length < 1 || b.rngMen.chance(0.6))) {
-      reveal(b, s.mines);
-      said.push(`mines ${where(b, by, s.mines)}`);
-    }
+    const said = learned(b, s.to, by, s.teams, s.mines);
     if (said.length) b.shout(by, `A prisoner talks: ${said.join(', and ')}`, 3, 60, 'prisoner');
   }
+}
+
+/** Somebody has told them where others are: marks on the map, and the words for it. Only what is new to them, the most useful first. */
+export function learned(b: State, to: Side, by: Team, teams: Statement['teams'], mines: Minefield | null): string[] {
+  const said: string[] = [];
+  // Nothing they have seen with their own eyes since then.
+  const news = teams.filter(({ team }) => !b.known[to].some((k) => k.team === team && k.lastSign >= 0 && k.unc < 16 && b.tick - k.lastSign < 1800));
+  const rank = (t: Team): number => CALLED.findIndex((c) => c[0] === t.tpl.kind);
+  news.sort((p, q) => rank(p.team) - rank(q.team));
+  for (const { team, x, y } of news.slice(0, b.rngMen.chance(0.4) ? 2 : 1)) {
+    const [, words, guess] = CALLED[rank(team)]!;
+    const k = note(b, to, team, x, y, b.rngMen.range(9, 18), 'suspected', false);
+    if (!k) continue;
+    if (k.guess === 'unknown' || k.guess === 'infantry') k.guess = guess;
+    said.push(`${words} ${where(b, by, { x, y })}`);
+  }
+  if (mines && b.mines.includes(mines) && !mines.found && (said.length < 1 || b.rngMen.chance(0.6))) {
+    reveal(b, mines);
+    said.push(`mines ${where(b, by, mines)}`);
+  }
+  return said;
 }
 
 /** "at the cider press", or "150 metres to the south" of whoever reports it. */

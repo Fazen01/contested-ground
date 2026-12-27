@@ -195,6 +195,8 @@ export interface SideView {
   flares?: { at: Vec2; radius: number; secondsLeft: number }[];
   /** Burning grain and burning houses right now. */
   fires?: { at: Vec2; radius: number; kind: 'field' | 'house'; building?: string }[];
+  /** Houses with a thin smoke over the chimney: somebody is still at home. Everybody can see that. A team that takes such a house and has a quiet minute there may hear where the enemy is. */
+  hearths?: { building: string; at: Vec2 }[];
 }
 
 // ---------------------------------------------------------------- events and result

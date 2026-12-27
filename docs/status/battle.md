@@ -127,6 +127,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - **The minutes after the battle** (`aftermath.ts`, `Battle.after()`): when there is a result, nobody shoots any more and the field goes on living as long as somebody looks. Somebody goes to every wounded man, his own first, later the enemy's, further out the longer it is quiet.
   A friend sits beside a dead man, sergeants count, prisoners are guarded, the beaten side walks home, and at a truce both sides stand up. Small true sentences (`quiet: true`), never the same twice. `view()` shows both sides then, so that one sees at last where they
   were. The result, written before, does not change. `step()` still does nothing after the end, so scripts and saved games are as before. Screens has to call it
+- **People who have stayed in their houses** (`locals.ts`): two to six houses on a map, with thin smoke over the chimney (`SideView.hearths`, a wish to Look). A team of the Allies that takes such a house and has ten quiet seconds there hears where the Germans dug in before it began,
+  within 230 m, as a mark on the map of 9 to 18 m, or of mines nearby, or that nobody is there. To the Germans they say that they have seen nobody. So it can pay to take a house first
 
 ## Weak right now
 

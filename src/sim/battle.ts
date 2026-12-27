@@ -13,6 +13,7 @@ import { calmDown, feel } from './nerve.ts';
 import { forget, hearEngines, hearMen, lookAround, updateDanger, visibleNow, nature } from './see.ts';
 import { carryRiders } from './riding.ts';
 import { afterwards } from './aftermath.ts';
+import { askLocals, hearths } from './locals.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
 import { SIDES, State, able, enemyOf, fit, passTime } from './state.ts';
@@ -76,7 +77,10 @@ export class RealBattle implements Battle {
     runSupport(b);
     if (b.charges.length) runCharges(b);
     if (b.world.flush()) b.groundChanged();
-    if (n % 10 === 7) care(b);
+    if (n % 10 === 7) {
+      care(b);
+      askLocals(b);
+    }
     if (n % 100 === 83) quietWords(b);
     if (n % 10 === 9) {
       for (const m of b.men) if (m.health === 'down' && m.bleedOut > 0 && m.bleedOut < n) m.health = 'dead';
@@ -141,7 +145,7 @@ export class RealBattle implements Battle {
       scars: b.scars,
       smoke: smokeView(b),
       wind: b.wind,
-      fires: fireView(b), mines: minesOf(b, side),
+      fires: fireView(b), mines: minesOf(b, side), ...(b.folk.length ? { hearths: hearths(b) } : {}),
       flares: b.flares.map((f) => ({ at: { x: f.x, y: f.y }, radius: f.radius, secondsLeft: (f.until - b.tick) / 10 })),
     };
     this.cache[side] = view;
