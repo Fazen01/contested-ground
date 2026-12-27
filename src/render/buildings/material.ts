@@ -129,10 +129,15 @@ const CASES: [Name[], string][] = [
       c *= mix(0.74, 1.0, smoothstep(0.86, 0.90, up));
       if (vState.y > 0.12) {
         float hole = (1.0 - smoothstep(0.055, 0.065, abs(fract(p.x / 0.72) - 0.5) * 0.72)) * step(high - 0.25, up) * step(up, high - 0.05);
-        // Damp has loosened the plaster: field stone shows.
-        float bare = smoothstep(0.0, 0.05, gnoise(p * 0.8 + age * 30.0) * 0.7 + gnoise(p * 2.6) * 0.3 - 0.42 + vState.y * 0.55);
+        // The paper has faded and hangs in strips, the grey plaster under it shows, and where damp has loosened that too, field stone.
+        float tear = gnoise(p * 0.8 + age * 30.0) * 0.55 + gnoise(p * vec2(3.6, 1.5)) * 0.3 + gnoise(p * 9.0) * 0.16 + noise(p * 27.0) * 0.08;
+        c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.05, 1.0, 0.89), 0.25 + 0.5 * smoothstep(0.15, 0.7, vState.y));
+        c = mix(c, K(150.0, 142.0, 124.0) * (0.9 + 0.2 * fine), smoothstep(0.0, 0.07, tear - 0.22 + vState.y * 0.5));
+        float bare = smoothstep(0.0, 0.05, tear - 0.52 + vState.y * 0.5);
         vec4 t = cells(p * vec2(2.3, 3.4), 0.85);
-        c = mix(c, mix(K(140.0, 128.0, 106.0), K(112.0, 104.0, 90.0), t.z) * mix(0.62, 1.0, smoothstep(0.02, 0.14, t.y - t.x)), bare);
+        c = mix(c, mix(K(136.0, 125.0, 104.0), K(112.0, 104.0, 90.0), t.z) * mix(0.72, 1.0, smoothstep(0.02, 0.14, t.y - t.x)), bare);
+        // A thin shadow under the edge of what still holds.
+        c *= 1.0 - 0.25 * bare * (1.0 - smoothstep(0.05, 0.12, tear - 0.52 + vState.y * 0.5));
         c *= 1.0 - hole * 0.8;
         // Rain runs down the open walls.
         c *= 1.0 - 0.28 * smoothstep(0.1, 0.5, gnoise(vec2(p.x * 1.9, p.y * 0.22) + 7.0)) * smoothstep(0.25, 0.5, vState.y);
@@ -201,12 +206,20 @@ const CASES: [Name[], string][] = [
     float line = smoothstep(0.0, 0.05, abs(fract(p.x / 0.18) - 0.5));
     c = K(134.0, 110.0, 82.0) * (0.86 + 0.24 * hash1(vec2(floor(p.x / 0.18), 4.0))) * mix(0.95, 0.6 + 0.4 * line, vis(0.12)) * (0.92 + 0.16 * noise(vec2(p.x * 40.0, p.y * 5.0)));`],
   [['core'], `
-    // The core of a wall: rough stones laid in clay between two better faces, the mortar washed out.
-    vec4 t = cells(p * 3.7 + age * 9.0, 0.95);
-    float joint = smoothstep(0.03, 0.17, t.y - t.x);
-    c = mix(K(118.0, 104.0, 82.0), mix(K(164.0, 152.0, 128.0), K(110.0, 103.0, 92.0), t.z), mix(0.6, joint, vis(0.2))) * (0.86 + 0.24 * fine);
-    n = normalize(n + (vec3(t.z, fract(t.w * 5.0), t.w) - 0.5) * 0.55 * vis(0.2));
-    ao = mix(1.0, 0.68 + 0.32 * joint, vis(0.2));`],
+    // The core of a wall: rubble of every size thrown into clay between two better faces, washed out by rain, with the dust of the fall on it.
+    vec2 q = p * 3.1 + age * 9.0 + gnoise2(p * 1.9) * 0.5;
+    vec4 t = cells(q, 1.0), u = cells(q * 2.4 + 7.0, 1.0);
+    float big1 = smoothstep(0.35, 0.5, t.z + mid * 0.2), gap = mix(u.y - u.x, (t.y - t.x) * 1.3, big1), r = mix(u.z, t.w, big1);
+    float joint = smoothstep(0.02, 0.24, gap);
+    vec3 stone = mix(K(150.0, 139.0, 117.0), K(106.0, 98.0, 86.0), r) * (0.9 + 0.2 * noise(p * 23.0));
+    vec3 clay2 = K(122.0, 109.0, 87.0) * (0.86 + 0.28 * noise(p * 17.0));
+    c = mix(clay2, stone, mix(0.5, joint, vis(0.16)));
+    // Most of it lies under crumbs and dust.
+    float dusty = smoothstep(-0.2, 0.32, gnoise(p * 1.3 + age * 20.0) * 0.8 + gnoise(p * 4.7) * 0.45);
+    c = mix(c, K(146.0, 134.0, 111.0) * (0.8 + 0.4 * noise(p * 31.0)), dusty * 0.62);
+    c *= 0.9 + 0.2 * mid;
+    n = normalize(n + (vec3(r, fract(r * 7.0), fract(r * 13.0)) - 0.5) * 0.6 * vis(0.16) * (1.0 - dusty * 0.6));
+    ao = mix(1.0, 0.74 + 0.26 * joint, vis(0.16) * (1.0 - dusty * 0.7));`],
   [['wattle'], `
     // Willow rods woven in and out around upright sticks.
     float row = floor(p.y / 0.042), stick = p.x / 0.36;

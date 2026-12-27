@@ -98,7 +98,7 @@ Mat meadow(vec2 p, vec4 f) {
   float laid = smoothstep(0.16, 0.36, gnoise(w / vec2(13.0, 7.0) + 80.0) * 0.8 + comb * 0.3 + gSm * 0.12), rim = laid * (1.0 - laid) * 4.0;
   c *= 1.0 + comb * 0.17 - rim * 0.1;
   c = mix(c, c * vec3(1.17, 1.12, 1.02), laid);
-  return Mat(c, 0.34 + (k.x * 0.10 + b.h * 0.32) * (1.0 - laid * 0.6) + comb * 0.02 + gSm * 0.06 + weed * 0.12 - laid * 0.12, 0.04);
+  return Mat(c, 0.24 + (k.x * 0.10 + b.h * 0.32) * (1.0 - laid * 0.6) + comb * 0.02 + gSm * 0.06 + weed * 0.12 - laid * 0.12, 0.04);
 }
 /** Tufts of long grass, close together or not, with the short meadow showing between them. */
 Mat tufty(vec2 p, vec4 f) {

@@ -101,15 +101,21 @@ void main() {
   }
   // Three can be painted on one spot. Snow always stays, since even a little of it shows, then what lies most here: whoever is dropped must not be missed.
   if (n > 3) {
+    float gone = 0.0;
+    bool snowy = false;
+    for (int k = 0; k < 5; k++) if (code[k] == 15 || code[k] == 16) snowy = true;
     for (int k = 3; k < 5; k++) {
       float mine = wgt[k] + (code[k] == 15 || code[k] == 16 ? 2.0 : 0.0);
       float a0 = wgt[0] + (code[0] == 15 || code[0] == 16 ? 2.0 : 0.0), a1 = wgt[1] + (code[1] == 15 || code[1] == 16 ? 2.0 : 0.0), a2 = wgt[2] + (code[2] == 15 || code[2] == 16 ? 2.0 : 0.0);
       float least = min(a0, min(a1, a2));
-      if (mine <= least) continue;
+      if (mine <= least) { gone = max(gone, wgt[k]); continue; }
+      if (least < 2.0) gone = max(gone, least);
       if (a0 == least) { code[0] = code[k]; wgt[0] = wgt[k]; par[0] = par[k]; }
       else if (a1 == least) { code[1] = code[k]; wgt[1] = wgt[k]; par[1] = par[k]; }
       else { code[2] = code[k]; wgt[2] = wgt[k]; par[2] = par[k]; }
     }
+    // The others give up as much as the largest one left out, or the ground would break off where two of them change places.
+    if (!snowy) for (int k = 0; k < 3; k++) wgt[k] = max(wgt[k] - gone, 0.0) + 1e-3;
     n = 3;
   }
   // More road than the street itself needs: a square or a wide crossing.
@@ -162,7 +168,7 @@ void main() {
   vec2 p = vP;
   Mat s = ${CALLS[code] || CALLS[0]!};
   // Corn and grass lean outwards at the rim of a field instead of ending like a cliff.
-  s.h *= mix(0.30, 1.0, smoothstep(0.0, 0.62, who2.z + gFine * 0.12));
+  ${code === 1 ? '// Long grass thins out over a whole metre, or its shady side would look like a crack in the ground.\n  s.h *= mix(0.12, 1.0, smoothstep(0.0, 1.05, who2.z + gFine * 0.16 + gSm * 0.1));' : 's.h *= mix(0.30, 1.0, smoothstep(0.0, 0.62, who2.z + gFine * 0.12));'}
   w *= max(0.4 + s.h, 0.12);
   o0 = vec4(s.c * w, 0.0);
   o1 = vec4(s.h * w, s.g * w, 0.0, w);
@@ -189,7 +195,7 @@ void main() {
   add(unpack(who.x, f), who.y); add(unpack(who.z, f), who.w); add(unpack(who2.x, f), who2.y);
 }`;
 const AVERAGES: [number, number, number, number][] = [
-  [0.08, 0.10, 0.032, 0.01], [0.17, 0.17, 0.047, 0.39], [0.29, 0.21, 0.118, -0.03], [0.21, 0.18, 0.125, 0.05], [0.27, 0.20, 0.109, -0.02],
+  [0.08, 0.10, 0.032, 0.01], [0.17, 0.17, 0.047, 0.29], [0.29, 0.21, 0.118, -0.03], [0.21, 0.18, 0.125, 0.05], [0.27, 0.20, 0.109, -0.02],
   [0.17, 0.13, 0.072, 0.05], [0.29, 0.25, 0.069, 1.02], [0.076, 0.096, 0.03, 0.01], [0.063, 0.074, 0.024, 0.16], [0.12, 0.09, 0.047, 0],
   [0.10, 0.09, 0.038, -0.2], [0.045, 0.05, 0.03, -0.42], [0.33, 0.27, 0.193, 0.08], [0.23, 0.19, 0.117, 0.01], [0.45, 0.38, 0.25, 0.03],
   [0.75, 0.79, 0.853, 0.11], [0.62, 0.70, 0.813, 0.41], [0.39, 0.44, 0.476, 0.05], [0.17, 0.145, 0.067, 0.15], [0.12, 0.14, 0.032, 0.34],
