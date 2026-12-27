@@ -67,6 +67,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   The heap inside lies on the level floor (`under()` in `ruins.ts`), outside on the slope. Up to damage 0.85 the middle of the rooms stays clear (`clear` in `pile()`).
   Patterns with two flat colours and soft blobs looked like camouflage here: always break the edge with a fine noise and give it a thin shadow.
 - Row crops (`rowCrop()`): each plant looks at its neighbours in the row, `vigour` makes them lush, thin, yellow or missing. Hedge banks (`bank` in `buildings/material.ts`) use the pictures of litter and grass, laid on from above.
+- The shape of hedge banks comes from `bankShape()` in `core/height.ts`, for the picture (`lines.ts`) and for the feet of the men (`Banks`). Before, feet and picture differed by up to 0.4 m. `Banks.open(gaps)` lowers it where the battle has opened a bank.
 - River ice: ice that touches `deepWater` is a jam of slabs (`JAM`, `jam()` in `ground/surfaces.ts`), and `deepWater` in snow carries floes (`water()`). Snow on straw lies as a cap (`hay` in `buildings/material.ts`).
   Pond ice has sheets with frayed edges, long tongues of snow dust and white cracks. Mud in snow and thaw keeps strips of old snow and puddles with a skin of ice (`mud()`).
 - At night `develop()` lifts the darks (`lift`), so that men and wrecks on black earth beside snow can still be seen. `bright` is the value before that, for the rule that keeps the colours of fires.

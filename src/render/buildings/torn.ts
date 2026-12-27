@@ -1,7 +1,6 @@
 import type { BattleMap, MapScars, Rng, Vec2 } from '../../shared/index.ts';
 import { createRng } from '../../shared/index.ts';
-import { groundHeight, walk } from '../core/height.ts';
-import { slice, solidParts } from '../ground/bake.ts';
+import { groundHeight, slice, solidParts, walk } from '../core/height.ts';
 import type { P } from './shape.ts';
 import { STUFF, Shape } from './shape.ts';
 

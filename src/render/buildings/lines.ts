@@ -1,8 +1,7 @@
 import type { BattleMap, LineFeature } from '../../shared/index.ts';
 import { createRng } from '../../shared/index.ts';
-import { groundHeight, walk } from '../core/height.ts';
+import { bankShape, groundHeight, slice, solidParts, walk } from '../core/height.ts';
 import { noise01 } from '../core/noise.ts';
-import { slice, solidParts } from '../ground/bake.ts';
 import type { P } from './shape.ts';
 import { STUFF, Shape } from './shape.ts';
 
@@ -13,7 +12,7 @@ export function buildLines(map: BattleMap, gaps: { lineId: string; from: number;
     const broken = gaps.filter((g) => g.lineId === line.id).map((g) => ({ from: g.from, to: g.to, kind: 'hole' as const }));
     const whole: LineFeature = broken.length ? { ...line, gaps: [...line.gaps, ...broken] } : line;
     const rng = createRng(map.seed).fork(line.id);
-    if (line.kind === 'bocage') for (const p of solidParts(whole)) bank(shape, map, p.points, p.from, line, rng.next());
+    if (line.kind === 'bocage') for (const p of solidParts(whole)) bank(shape, map, p.points, p.from, line);
     else if (line.kind === 'stoneWall') for (const p of solidParts(whole)) wall(shape, map, p.points, line, rng.fork(`coping ${Math.round(p.from)}`));
     // Around the gardens of Ukraine stand woven fences.
     else if (line.kind === 'fence' && (map.season === 'winter' || map.season === 'thaw')) for (const p of solidParts(whole)) wattle(shape, map, p.points, line, rng.fork(`${p.from}`));
@@ -43,26 +42,11 @@ function crossing(shape: Shape, map: BattleMap, line: LineFeature, from: number,
   });
 }
 
-function bank(shape: Shape, map: BattleMap, points: { x: number; y: number }[], from: number, line: LineFeature, luck: number): void {
-  const steps = walk(points, 1.1);
-  const end = points[points.length - 1]!;
-  const last = steps[steps.length - 1];
-  if (last) steps.push({ ...last, x: end.x, y: end.y, along: last.along + 1 });
-  const high = Math.min(1.5, line.height * 0.4);
-  const rows: P[][] = [];
-  const side = [-1, -0.78, -0.42, 0, 0.42, 0.78, 1];
-  const lift = [-0.35, 0.42, 0.9, 1, 0.9, 0.42, -0.35];
-  steps.forEach((p, i) => {
-    const edge = Math.min(1, Math.min(i, steps.length - 1 - i) * 0.75 + 0.02);
-    const along = from + p.along;
-    rows.push(side.map((s, k) => {
-      const n = noise01(along * 0.55 + k * 7 + luck * 50, k * 3 + luck * 9, 2) - 0.5;
-      const w = (line.width / 2) * 0.96 * (1 + n * 0.22) * (0.55 + 0.45 * edge);
-      const x = p.x - p.dy * s * w;
-      const y = p.y + p.dx * s * w;
-      return [x, groundHeight(map, x, y) + high * lift[k]! * edge * (1 + n * 0.5) - (1 - edge) * 0.1, -y] as P;
-    }));
-  });
+function bank(shape: Shape, map: BattleMap, points: { x: number; y: number }[], from: number, line: LineFeature): void {
+  const rows = bankShape(line, points, from).map((p) => p.out.map((o, k): P => {
+    const [x, y] = [p.x - p.dy * o, p.y + p.dx * o];
+    return [x, groundHeight(map, x, y) + p.rise[k]!, -y];
+  }));
   if (rows.length > 1) shape.sheet(rows, STUFF.bank, (r, c) => [r, c]);
 }
 

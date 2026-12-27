@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BattleMap, LineFeature, Vec2 } from '../../shared/index.ts';
 import { SURFACES, clamp } from '../../shared/index.ts';
-import { lineLength } from '../core/height.ts';
+import { lineLength, slice, solidParts } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { NOISE_GLSL, noiseUniforms } from '../core/noise.ts';
 import { findFields, TOWN } from './fields.ts';
@@ -227,35 +227,6 @@ export function heightAlong(line: LineFeature, along: number): number {
   return heights[heights.length - 1]!;
 }
 
-/** The parts of a line between its openings. */
-export function solidParts(line: LineFeature): { points: Vec2[]; from: number }[] {
-  const total = lineLength(line.points);
-  const cuts = [...line.gaps].sort((a, b) => a.from - b.from);
-  const parts: { points: Vec2[]; from: number }[] = [];
-  let from = 0;
-  for (const g of [...cuts, { from: total, to: total }]) {
-    if (g.from - from > 0.2) parts.push({ points: slice(line.points, from, g.from), from });
-    from = Math.max(from, g.to);
-  }
-  return parts;
-}
-export function slice(points: Vec2[], from: number, to: number): Vec2[] {
-  const out: Vec2[] = [];
-  let along = 0;
-  for (let i = 0; i + 1 < points.length; i++) {
-    const a = points[i]!;
-    const b = points[i + 1]!;
-    const l = Math.hypot(b.x - a.x, b.y - a.y);
-    if (l > 1e-6 && along + l > from && along < to) {
-      const t0 = Math.max(0, (from - along) / l);
-      const t1 = Math.min(1, (to - along) / l);
-      if (!out.length) out.push({ x: a.x + (b.x - a.x) * t0, y: a.y + (b.y - a.y) * t0 });
-      out.push({ x: a.x + (b.x - a.x) * t1, y: a.y + (b.y - a.y) * t1 });
-    }
-    along += l;
-  }
-  return out;
-}
 
 const FLAT_VERTEX = /* glsl */ `
 uniform vec4 uTile;

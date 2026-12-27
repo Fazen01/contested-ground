@@ -547,6 +547,7 @@ export class Men {
     this.frame++;
     this.seen.length = 0;
     this.blood.begin(time);
+    this.banks.open(view.scars.gaps);
     const level = metresPerPixel < 0.052 ? 0 : metresPerPixel < 0.12 ? 1 : 2;
     // Far away men are drawn a little larger, as on a staff map, so that they can still be found.
     const scale = this.near ? 1 : clamp(1.08 + (metresPerPixel - 0.03) * 8.4, 1.08, 2.5);
