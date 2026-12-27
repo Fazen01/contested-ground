@@ -80,7 +80,8 @@ export function composeAll(written: MapPlan): Composed {
       const reach = half + 28;
       for (let y = Math.max(0, Math.floor(at.y - reach)); y <= Math.min(H - 1, at.y + reach); y++) {
         for (let x = Math.max(0, Math.floor(at.x - reach)); x <= Math.min(W - 1, at.x + reach); x++) {
-          const d = Math.hypot(x + 0.5 - at.x, y + 0.5 - at.y) - half;
+          const [dx, dy] = [x + 0.5 - at.x, y + 0.5 - at.y];
+          const d = Math.sqrt(dx * dx + dy * dy) - half;
           if (d < shore[y * W + x]!) shore[y * W + x] = d;
         }
       }
@@ -105,6 +106,8 @@ export function composeAll(written: MapPlan): Composed {
     sunken: r.sunken ?? 0, vehicles: r.vehicles ?? true,
   }));
 
+  const boxes = new Map(roads.map((r) => [r, bounds(r.line)]));
+  const boxOf = (r: Road): ReturnType<typeof bounds> => boxes.get(r)!;
   /** Lets a line wander a little, as hedges and streams do. The ends stay where they are. */
   const natural = (line: Vec2[], amount: number, salt: number): Vec2[] => {
     const pts = resample(line, 5);
@@ -178,8 +181,8 @@ export function composeAll(written: MapPlan): Composed {
         const own = r.id === p.road;
         // Water runs right up to the bridge, hedges and ditches stop a step before the road.
         const room = r.width / 2 + p.width / 2 + (own ? 0.1 : p.kind === 'stream' ? 0.25 : 0.7);
-        const b = bounds(r.line, room);
-        return at.x < b.x0 || at.x > b.x1 || at.y < b.y0 || at.y > b.y1 || nearest(r.line, at).d > room;
+        const b = boxOf(r);
+        return at.x < b.x0 - room || at.x > b.x1 + room || at.y < b.y0 - room || at.y > b.y1 + room || nearest(r.line, at).d > room;
       });
     };
     const out: Piece[] = [];
@@ -299,7 +302,8 @@ export function composeAll(written: MapPlan): Composed {
       const { at } = pointAt(line, s);
       for (let y = Math.max(0, Math.floor(at.y - radius)); y <= Math.min(H - 1, at.y + radius); y++) {
         for (let x = Math.max(0, Math.floor(at.x - radius)); x <= Math.min(W - 1, at.x + radius); x++) {
-          if (Math.hypot(x + 0.5 - at.x, y + 0.5 - at.y) <= radius) area[y * W + x] = value;
+          const [dx, dy] = [x + 0.5 - at.x, y + 0.5 - at.y];
+          if (dx * dx + dy * dy <= radius * radius) area[y * W + x] = value;
         }
       }
     }
@@ -332,8 +336,8 @@ export function composeAll(written: MapPlan): Composed {
     for (let k = 0; k < cells.length; k++) {
       const i = cells[k]!;
       const x = i % W;
-      const next = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W];
-      for (const j of next) {
+      for (let k2 = 0; k2 < 4; k2++) {
+        const j = k2 === 0 ? (x > 0 ? i - 1 : -1) : k2 === 1 ? (x < W - 1 ? i + 1 : -1) : k2 === 2 ? i - W : i + W;
         if (j >= 0 && j < area.length && area[j] === match) {
           area[j] = to;
           cells.push(j);
@@ -364,7 +368,6 @@ export function composeAll(written: MapPlan): Composed {
     return { centre: { x: cx + 0.5, y: cy + 0.5 }, axis, ratio: Math.sqrt((mid + span) / Math.max(1, mid - span)) };
   };
   const described = plan.fields.map((f) => ({ ...f, i: cell(vec(f.at)) }));
-  const wantFor = (cells: Set<number>): FieldPlan | undefined => described.find((f) => cells.has(f.i));
 
   const openGround = (plan.open ?? []).map(vecs);
   let nextId = FIRST_FIELD;
@@ -405,6 +408,9 @@ export function composeAll(written: MapPlan): Composed {
           if (!l || !r) return 1;
           return Math.min(1.5, Math.abs(dist(l, { x: p.x + aside.x, y: p.y + aside.y }) - dist(r, { x: p.x - aside.x, y: p.y - aside.y })) / 10) + Math.min(1, Math.abs(dist(l, end) - 5) / 20);
         };
+        // The cheap part of the cost first: most cuts are out already and their halves need not be counted.
+        const shape = len / Math.sqrt(cells.length) + 0.9 * (lean(a, angle + Math.PI) + lean(b2, angle));
+        if (best && shape + wild >= best.cost) continue;
         let left = 0;
         const nx = -(b2.y - a.y);
         const ny = b2.x - a.x;
@@ -428,7 +434,7 @@ export function composeAll(written: MapPlan): Composed {
           }
           return bad;
         };
-        const plain = len / Math.sqrt(cells.length) + 0.9 * (lean(a, angle + Math.PI) + lean(b2, angle)) + 0.8 * (0.5 - small / cells.length) + wild;
+        const plain = shape + 0.8 * (0.5 - small / cells.length) + wild;
         if (best && plain >= best.cost) continue;
         const cost = plain + wedge(a) + wedge(b2);
         if (!best || cost < best.cost) best = { a, b: b2, cost };
@@ -449,7 +455,7 @@ export function composeAll(written: MapPlan): Composed {
       }
     }
     if (cells.length < 120) return;
-    const want = wantFor(new Set(cells));
+    const want: FieldPlan | undefined = described.find((f) => area[f.i] === id);
     fields.push({ id, cells, use: want?.use ?? 'leave', centre: m.centre, axis: want?.rows !== undefined ? ((90 - want.rows) * Math.PI) / 180 : m.axis });
   };
   for (let i = 0; i < area.length; i++) if (area[i] === FREE) settle(i);
@@ -586,7 +592,8 @@ export function composeAll(written: MapPlan): Composed {
     for (let k = 0; k < queue.length; k++) {
       const i = queue[k]!;
       const x = i % W;
-      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
+      for (let k2 = 0; k2 < 4; k2++) {
+        const j = k2 === 0 ? (x > 0 ? i - 1 : -1) : k2 === 1 ? (x < W - 1 ? i + 1 : -1) : k2 === 2 ? i - W : i + W;
         if (j >= 0 && j < area.length && !seen[j] && (area[j] !== LINE || openAt[j])) { seen[j] = 1; queue.push(j); }
       }
     }
@@ -684,7 +691,8 @@ export function composeAll(written: MapPlan): Composed {
       for (let y = Math.max(0, Math.floor(at.y - r)); y <= Math.min(H - 1, at.y + r); y++) {
         for (let x = Math.max(0, Math.floor(at.x - r)); x <= Math.min(W - 1, at.x + r); x++) {
           const i = y * W + x;
-          if (Math.hypot(x + 0.5 - at.x, y + 0.5 - at.y) <= r && (!only || only(surface[i]!))) surface[i] = code[s];
+          const [dx, dy] = [x + 0.5 - at.x, y + 0.5 - at.y];
+          if (dx * dx + dy * dy <= r * r && (!only || only(surface[i]!))) surface[i] = code[s];
         }
       }
     }
@@ -795,8 +803,8 @@ export function composeAll(written: MapPlan): Composed {
   let treeRng = root.fork('trees');
   const clearOf = (p: Vec2, room: number): boolean =>
     within(p, 1) && !wet(p, 0.6) && bridges.every((b) => nearest([b.a, b.b], p).d > b.width / 2 + 1.5) && buildings.every((b) => toEdge(b.outline, p) > room + 0.6) && roads.every((r) => {
-      const b = bounds(r.line, 6);
-      return p.x < b.x0 || p.x > b.x1 || p.y < b.y0 || p.y > b.y1 || nearest(r.line, p).d > r.width / 2 + 0.9;
+      const b = boxOf(r);
+      return p.x < b.x0 - 6 || p.x > b.x1 + 6 || p.y < b.y0 - 6 || p.y > b.y1 + 6 || nearest(r.line, p).d > r.width / 2 + 0.9;
     });
   const plant = (at: Vec2, kind: Tree['kind'], crown: number, tall: number, room = 0.5, frail = 1): void => {
     if (!clearOf(at, room)) return;
@@ -860,11 +868,12 @@ export function composeAll(written: MapPlan): Composed {
     }
   }
   const paved = [code.pavedRoad, code.courtyard, code.rubble, code.garden];
+  const owner = new Int32Array(W * H);
+  for (const f of fields) for (const i of f.cells) owner[i] = f.id;
   for (const f of fields) {
     treeRng = root.fork(`planted ${Math.round(f.centre.x / 6)} ${Math.round(f.centre.y / 6)}`);
-    const has = new Set(f.cells);
     const inField = (p: Vec2, room: number): boolean =>
-      [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].every(([dx, dy]) => within({ x: p.x + dx!, y: p.y + dy! }) && has.has(cell({ x: p.x + dx!, y: p.y + dy! })));
+      [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].every(([dx, dy]) => within({ x: p.x + dx!, y: p.y + dy! }) && owner[cell({ x: p.x + dx!, y: p.y + dy! })] === f.id);
     if (f.use === 'orchard' || f.use === 'oldOrchard' || f.use === 'lowOrchard') {
       const old = f.use === 'oldOrchard';
       // Cider trees with branches down to a man's chest: standing one sees leaves, kneeling one sees trunks.

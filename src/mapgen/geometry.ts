@@ -96,7 +96,11 @@ export interface Near {
 }
 
 export function nearest(line: readonly Vec2[], p: Vec2): Near {
-  let best: Near = { d: Infinity, along: 0, at: { ...line[0]! } };
+  // Called millions of times while a map is made: no objects inside the loop.
+  let best = Infinity;
+  let bestAlong = 0;
+  let bx = line[0]!.x;
+  let by = line[0]!.y;
   let along = 0;
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1]!;
@@ -105,13 +109,19 @@ export function nearest(line: readonly Vec2[], p: Vec2): Near {
     const dy = b.y - a.y;
     const l2 = dx * dx + dy * dy;
     const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
-    const at = { x: a.x + dx * t, y: a.y + dy * t };
-    const d = dist(at, p);
+    const x = a.x + dx * t;
+    const y = a.y + dy * t;
+    const d2 = (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y);
     const len = Math.sqrt(l2);
-    if (d < best.d) best = { d, along: along + len * t, at };
+    if (d2 < best) {
+      best = d2;
+      bestAlong = along + len * t;
+      bx = x;
+      by = y;
+    }
     along += len;
   }
-  return best;
+  return { d: Math.sqrt(best), along: bestAlong, at: { x: bx, y: by } };
 }
 
 /** Piece of a line between two distances. */
@@ -140,8 +150,21 @@ export const closed = (shape: readonly Vec2[]): Vec2[] => [...shape, shape[0]!];
 
 /** Distance to the edge of a shape, negative inside. */
 export function toEdge(shape: readonly Vec2[], p: Vec2): number {
-  const d = nearest(closed(shape), p).d;
-  return inside(shape, p) ? -d : d;
+  let best = Infinity;
+  let hit = false;
+  for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) {
+    const a = shape[j]!;
+    const b = shape[i]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const l2 = dx * dx + dy * dy;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+    const x = a.x + dx * t - p.x;
+    const y = a.y + dy * t - p.y;
+    best = Math.min(best, x * x + y * y);
+    if (b.y > p.y !== a.y > p.y && p.x < ((a.x - b.x) * (p.y - b.y)) / (a.y - b.y) + b.x) hit = !hit;
+  }
+  return hit ? -Math.sqrt(best) : Math.sqrt(best);
 }
 
 export function bounds(ps: readonly Vec2[], grow = 0): { x0: number; y0: number; x1: number; y1: number } {
