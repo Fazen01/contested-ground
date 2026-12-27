@@ -9,7 +9,7 @@ import { laneWidth, sunkenLines } from './lanes.ts';
 import { signsOfLife } from './life.ts';
 import type { FieldPlan, FieldUse, MapPlan } from './plan.ts';
 import { SOLID } from './plan.ts';
-import { buildStreets } from './village.ts';
+import { buildStreets, growFarms } from './village.ts';
 import { snowfall } from './winter.ts';
 
 const code = Object.fromEntries(SURFACES.map((s, i) => [s, i])) as Record<Surface, number>;
@@ -59,7 +59,8 @@ export function compose(plan: MapPlan): BattleMap {
 export function composeAll(written: MapPlan): Composed {
   const { width: W, height: H, seed } = written;
   const root = createRng(seed);
-  const plan = buildHomesteads(buildStreets(written, root.fork('streets')), root.fork('homesteads'));
+  const streets = buildStreets(written, root.fork('streets'));
+  const plan = buildHomesteads(written.homesteads ? streets : growFarms(streets, root.fork('farms'), written.buildings.length), root.fork('homesteads'));
   const ground = buildGround(plan.ground, W, H, seed);
   const within = (p: Vec2, m = 0): boolean => p.x >= m && p.y >= m && p.x <= W - m && p.y <= H - m;
   const cell = (p: Vec2): number => clamp(Math.floor(p.y), 0, H - 1) * W + clamp(Math.floor(p.x), 0, W - 1);

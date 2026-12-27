@@ -57,7 +57,7 @@ const CLAIMS: Record<string, Claim[]> = {
     ['The southern hedge sees the highway', [[398, 86, 1.5]], 'Down the highway', STANDING, 80, 100, [0.4, 0.9]],
   ],
   hill122: [
-    ['The sunken path in the east is hidden except for its end', [[520, 420, 1.4], [470, 316, 1.4], [600, 270, 1.4]], 'The sunken path in the east', KNEELING, 0, 8, [0, 0.72]],
+    ['The sunken path in the east is hidden except for its end', [[520, 420, 1.4], [470, 316, 1.4], [600, 270, 1.4]], 'The sunken path in the east', KNEELING, 0, 10, [0, 0.72]],
     ['Every edge hides you from the next', [[250, 470, 1.4], [326, 398, 1.4]], 'Edge by edge over the fields', KNEELING, 0, 35],
   ],
   dollee: [

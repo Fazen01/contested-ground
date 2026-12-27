@@ -2,6 +2,7 @@ import type { Rng, Vec2 } from '../shared/index.ts';
 import { boxesOf } from './buildings.ts';
 import { length, nearest, pointAt, vec, vecs } from './geometry.ts';
 import type { P } from './geometry.ts';
+import { SOLID } from './plan.ts';
 import type { BuildingPlan, LinePlan, MapPlan } from './plan.ts';
 
 /** Do two rectangles overlap? They do not if any side of either one parts them. */
@@ -210,4 +211,72 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
     return [from === 0 && to === long ? l : { ...l, points: [point(from), point(to)] }];
   });
   return { ...plan, buildings, lines: [...plan.lines, ...drawn], patches: [...lawns, ...patches] };
+}
+
+/**
+ * What a farm collects in two hundred years. The plan names house and barn, here come the cart shed that leans on the barn, the wing behind the house, the bakehouse and the
+ * pigsty at the edge of the yard. Only where nothing else is: no road, hedge, way to attack or thing that somebody has placed. `alone: true` in a building plan keeps one as it is.
+ */
+export function growFarms(plan: MapPlan, rng: Rng, written: number): MapPlan {
+  const buildings = [...plan.buildings];
+  const taken = buildings.map((b) => boxesOf(b, 0.1));
+  const added: BuildingPlan[] = [];
+  const roads = plan.roads.map((r) => ({ line: vecs(r.points), room: r.width / 2 + 1 }));
+  const lines = plan.lines.map((l) => ({ line: vecs(l.points), room: (l.width ?? (l.kind === 'bocage' || !l.kind ? 3 : 1)) / 2 + 0.7 }));
+  const ways = plan.approaches.map((a) => vecs(a.path));
+  const things = [...(plan.props ?? []).map(([kind, x, y]) => ({ x, y, room: (SOLID[kind]?.radius ?? 0.5) + 0.5 })), ...(plan.trees ?? []).map((t) => ({ x: t.at[0], y: t.at[1], room: 1.2 })), ...(plan.dugIn ?? []).map((d) => ({ x: d.at[0], y: d.at[1], room: d.long / 2 + 2 }))];
+  const free = (boxes: Vec2[][], self: number): boolean =>
+    boxes.every((o) => taken.every((t, i) => i === self || !t.some((k) => touch(o, k))) && added.every((b) => !boxesOf(b, 0.1).some((k) => touch(o, k)))) &&
+    boxes.flatMap((o) => o.flatMap((q, i) => [q, { x: (q.x + o[(i + 1) % 4]!.x) / 2, y: (q.y + o[(i + 1) % 4]!.y) / 2 }])).every((q) =>
+      q.x > 3 && q.y > 3 && q.x < plan.width - 3 && q.y < plan.height - 3 && [...roads, ...lines].every((k) => nearest(k.line, q).d > k.room) && ways.every((w) => nearest(w, q).d > 2.4) &&
+      things.every((k) => Math.hypot(k.x - q.x, k.y - q.y) > k.room));
+  const p = (x: number, y: number): P => [+x.toFixed(1), +y.toFixed(1)];
+  for (let i = 0; i < written; i++) {
+    const b = buildings[i]!;
+    const farm = b.kind === 'farmhouse' || b.kind === 'manor';
+    if (b.alone || b.wing || (b.damage ?? 0) > 0.85 || b.size[0] < 9 || !(farm || b.kind === 'barn' || (b.kind === 'house' && b.size[0] >= 11))) continue;
+    const r = rng.fork(`farm ${b.id ?? i}`);
+    const [long, deep] = b.size;
+    const h = (b.front * Math.PI) / 180;
+    /** From the middle of the house: u along it, v towards its front. */
+    const at = (u: number, v: number): P => p(b.at[0] + u * Math.cos(h) + v * Math.sin(h), b.at[1] - u * Math.sin(h) + v * Math.cos(h));
+    const add = (key: string, made: Omit<BuildingPlan, 'id' | 'damage'>): boolean => {
+      const one: BuildingPlan = { id: `${b.id ?? `b${i + 1}`}${key}`, damage: +Math.min(0.95, (b.damage ?? 0) * r.range(0.4, 1.3)).toFixed(2), ...made };
+      if (!free(boxesOf(one), -1)) return false;
+      added.push(one);
+      return true;
+    };
+    if (b.kind !== 'barn') {
+      const winged: BuildingPlan = { ...b, wing: { end: r.chance(0.5) ? 'left' : 'right', long: +Math.min(long * 0.4, r.range(4.2, 5.8)).toFixed(1), deep: +r.range(3.2, 6).toFixed(1) } };
+      if (r.chance(0.4) && free(boxesOf(winged).slice(1), i)) {
+        buildings[i] = winged;
+        taken[i] = boxesOf(winged, 0.1);
+      }
+    }
+    // Wood, carts, a goat: a low shed against the end wall or the back.
+    if (r.chance(b.kind === 'barn' ? 0.6 : 0.5)) {
+      const d = +r.range(2.4, 3.4).toFixed(1);
+      const hand = r.chance(0.5) ? 1 : -1;
+      const end = (side: number): boolean => add('lean', { kind: 'shed', at: at(side * (long / 2 + 0.22 + d / 2), r.range(-0.6, 0.6)), size: [+(deep * r.range(0.6, 0.9)).toFixed(1), d], front: +(b.front - side * 90 + 180).toFixed(1), storeys: 1 });
+      const l = +(long * r.range(0.32, 0.55)).toFixed(1);
+      const behind = (): boolean => !buildings[i]!.wing && add('lean', { kind: 'shed', at: at(hand * (long / 2 - l / 2 - 0.5), -(deep / 2 + 0.22 + d / 2)), size: [l, d], front: +(b.front + 180).toFixed(1), storeys: 1 });
+      if (r.chance(0.5)) void (behind() || end(hand) || end(-hand));
+      else void (end(hand) || end(-hand) || behind());
+    }
+    if (farm) {
+      // The farm is what stands around the yard. Without a barn it is only a house.
+      const group = buildings.filter((o, k) => k < written && o !== buildings[i] && ['barn', 'shed', 'farmhouse', 'house'].includes(o.kind) && Math.hypot(o.at[0] - b.at[0], o.at[1] - b.at[1]) < 48);
+      if (!group.some((o) => o.kind === 'barn')) continue;
+      const yard = [b, ...group].reduce((c, o) => ({ x: c.x + o.at[0] / (group.length + 1), y: c.y + o.at[1] / (group.length + 1) }), { x: 0, y: 0 });
+      for (const [key, chance] of [['bake', 0.8], ['sty', 0.45]] as const) {
+        if (!r.chance(chance)) continue;
+        for (let k = 0; k < 16; k++) {
+          const [a, far] = [r.range(0, Math.PI * 2), r.range(8, 21)];
+          const [x, y] = [yard.x + Math.sin(a) * far, yard.y + Math.cos(a) * far];
+          if (add(key, { kind: 'shed', at: p(x, y), size: [+r.range(3.6, 5.6).toFixed(1), +r.range(2.9, 3.8).toFixed(1)], front: +((a * 180) / Math.PI + 180 + r.range(-14, 14)).toFixed(1), storeys: 1, walls: 'stone' })) break;
+        }
+      }
+    }
+  }
+  return { ...plan, buildings: [...buildings, ...added] };
 }

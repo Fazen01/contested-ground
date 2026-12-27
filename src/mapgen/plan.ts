@@ -216,6 +216,8 @@ export interface BuildingPlan {
   size: [long: number, deep: number];
   /** A wing at the back, at the left or right end as seen from the street: so many metres wide, so many metres out into the yard. The house becomes an L. */
   wing?: { end: 'left' | 'right'; long: number; deep: number };
+  /** Leave it as it is: no wing, no lean-to. For houses the idea of the map depends on. */
+  alone?: boolean;
   /** The way the front looks, degrees: 0 = north, 90 = east. */
   front: number;
   storeys?: number;
