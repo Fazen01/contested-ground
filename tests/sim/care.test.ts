@@ -174,3 +174,20 @@ it('when nobody is left of the command, a sergeant takes the platoon after two m
   // The team at the other end of the field is too far away for him.
   expect(team('us4').inCommand).toBe(false);
 });
+
+it('one sees who bleeds and how badly, until somebody has helped him', () => {
+  const { battle, b, team } = duel(field(), 3, [['usRifle', { x: 150, y: 60 }]], [['deRifle', { x: 20, y: 292 }]]);
+  const [, bad, slow, light] = team('us1').men;
+  const seen = (m: typeof bad) => battle.view('allied').own[0]!.soldiers.find((s) => s.id === m!.rec.id)!.bleeding;
+  const before = battle.checksum();
+  expect(team('us1').men.map(seen)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+  Object.assign(bad!, { health: 'down', hurt: true, bleedOut: b.tick + 5000 });
+  Object.assign(slow!, { health: 'down', hurt: true, bleedOut: -1 });
+  Object.assign(light!, { health: 'wounded', hurt: true });
+  light!.book.hit = { tick: b.tick, shots: 0, under: 0 };
+  expect([bad, slow, light].map(seen)).toEqual(['bad', 'slow', 'slow']);
+  expect(battle.checksum()).toBe(before);
+  run(battle, 100);
+  // Two of them were looked after, and the third has tied himself up.
+  expect([bad, slow, light].map(seen)).toEqual([undefined, undefined, undefined]);
+});

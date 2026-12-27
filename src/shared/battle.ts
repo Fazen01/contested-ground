@@ -110,6 +110,8 @@ export interface SoldierView {
   tired: number;
   rounds: number;
   inBuilding?: string;
+  /** He loses blood and nobody has helped him yet. 'bad' = he dies of it within minutes if nobody comes. Gone as soon as he is bandaged. */
+  bleeding?: 'slow' | 'bad';
   /** Sleeps beside his weapon. Defenders at night, until something wakes them. Only for own men and those who are seen. */
   asleep?: true;
 }

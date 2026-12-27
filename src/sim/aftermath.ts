@@ -120,6 +120,8 @@ function live(b: State, c: Calm, m: Man): void {
       face(m, r.who);
       m.pose = 'crouch';
       m.act = 'help';
+      // The result is written. This is only for what one sees: the bandage is on.
+      if (b.tick - r.wake > 220) r.who.bleedOut = 0;
       return;
     case 'mourn':
       if (!r.who || !close(m, r.who, 3) || b.tick > r.until) {
