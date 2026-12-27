@@ -4,6 +4,7 @@ import { vehicles } from '../../src/sim/data/vehicles.ts';
 import { weapons } from '../../src/sim/data/weapons.ts';
 import { sim } from '../../src/sim/index.ts';
 import { bail, ownInDanger, strikeVehicle } from '../../src/sim/vehicles.ts';
+import { note } from '../../src/sim/see.ts';
 import { done, duel, lost, mean, run, until } from './duel.ts';
 import { bocage, field, line } from './ground.ts';
 
@@ -219,4 +220,18 @@ it('a tank that burns is no enemy any more, and nobody reports it again', () => 
     if (tick % 10 === 0) again += tanks().length;
   });
   expect(again).toBe(0);
+});
+
+it('an order to a tank says when the way leads through the sights of a gun they know of', () => {
+  const ask = (x: number): string => {
+    const { battle, b, team } = duel(field({ lines: [bocage('h', 150, 0, 140)] }), 2, [['usSherman', { x: 60, y: 40 }], ['usRifle', { x: 70, y: 40 }]], [['dePak40', { x: 60, y: 260 }, Math.PI]]);
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 20 });
+    run(battle, 2);
+    note(b, 'allied', team('de1'), 60, 260, 6, 'identified', true);
+    const r = battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x, y: 60 }] });
+    return r.ok ? r.warnings.join('; ') : r.reason;
+  };
+  // Behind the bank nobody sees it. Beside the end of the bank the gun looks right along the field.
+  expect(ask(30)).not.toMatch(/sights/);
+  expect(ask(260)).toMatch(/sights of a gun/);
 });

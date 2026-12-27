@@ -22,7 +22,7 @@ export function quietWords(b: State): void {
     const found: { t: Team; line: Line }[] = [];
     for (const t of b.teams) {
       if (t.side !== side || !atRest(b, t)) continue;
-      for (const line of [...before(b, t), ...after(b, t)]) if (!b.told.has(`${side} ${line[1]}`) && !b.told.has(line[3].rec.id)) found.push({ t, line });
+      for (const line of t.dozes ? onWatch(b, t) : [...before(b, t), ...after(b, t)]) if (!b.told.has(`${side} ${line[1]}`) && !b.told.has(line[3].rec.id)) found.push({ t, line });
     }
     if (!found.length) continue;
     // First what it is about, then who. Otherwise the forty riflemen who count their clips are heard forty times as often as the one man with something to tell.
@@ -34,19 +34,39 @@ export function quietWords(b: State): void {
     const one = of[b.rngTalk.int(0, of.length - 1)]!;
     b.told.add(`${side} ${one.line[1]}`);
     b.told.add(one.line[3].rec.id);
-    b.nextWords[side] = b.tick + b.rngTalk.int(700, 1600);
+    // The long hours of the night are quieter still.
+    b.nextWords[side] = b.tick + Math.round(b.rngTalk.int(700, 1600) * (one.t.dozes ? 2 : 1));
     b.tell({ type: 'shout', at: { x: one.line[3].x, y: one.line[3].y }, team: one.t.id, side, text: one.line[2][b.rngTalk.int(0, one.line[2].length - 1)]!, importance: 1, quiet: true }, side);
   }
 }
 
 function atRest(b: State, t: Team): boolean {
-  if (t.gone || t.vehicle || t.riding || t.dozes || t.broken || t.holdFire || t.phase !== 'rest') return false;
+  if (t.gone || t.vehicle || t.riding || t.broken || t.holdFire || t.phase !== 'rest') return false;
   if (b.tick - t.lastFire < 400 || b.tick - t.lastFired < 400 || b.tick - t.phaseSince < 100) return false;
   return !b.known[t.side].some((k) => (k.level === 'seen' || k.level === 'identified') && dist(k, t.centre) < 120);
 }
 
 const calm = (t: Team): Man[] => t.men.filter((m) => able(m) && !m.way.length && !m.rests && !m.helps && !m.guards && m.pinned < 0.1);
 const near = (a: Man, c: Man, d: number): boolean => Math.hypot(a.x - c.x, a.y - c.y) < d;
+
+/** Two are awake, the others sleep, and nothing has happened for hours. */
+function onWatch(b: State, t: Team): Line[] {
+  if (b.tick < 150 || t.wakeAt) return [];
+  const out: Line[] = [];
+  const men = calm(t);
+  for (const m of men) {
+    const n = m.rec.name;
+    const say = (weight: number, about: string, ...texts: string[]): void => void out.push([weight, about, texts, m]);
+    say(1.4, 'awake', `${n} pinches his own arm to stay awake`, `${n} listens with his mouth open. One hears better like that`, `${n} counts to a thousand, and then back`);
+    const o = men.find((x) => x !== m && near(x, m, 25));
+    if (o) say(1.6, 'watch', `${n} and ${o.rec.name} have the watch. They have not said a word for an hour`, `${n} looks to the left, ${o.rec.name} to the right. After a while they change`);
+    const sleeper = t.men.find((x) => x.rests && near(x, m, 12));
+    if (sleeper) say(2, 'sleeper', `${sleeper.rec.name} talks in his sleep. ${n} lays a hand on his shoulder until he stops`, `${n} pulls the blanket back over ${sleeper.rec.name}`, `${n} turns ${sleeper.rec.name} on his side, because he snores`);
+    if (sleeper && sleeper.rec.traits.nerve < 0.45) say(1.4, 'pretends', `${sleeper.rec.name} lies there with his eyes shut and does not sleep. ${n} knows it`);
+  }
+  out.push(...around(b, t, men).filter((l) => ['night', 'frost', 'fog', 'rain', 'scar', 'room', 'barn', 'dug'].includes(l[1])));
+  return out;
+}
 
 /** What is true for the whole of this place and hour, and who notices it. */
 function around(b: State, t: Team, men: Man[]): Line[] {
@@ -71,7 +91,7 @@ function around(b: State, t: Team, men: Man[]): Line[] {
     if (ground === 'wheat') say(1.2, 'wheat', `${n} rubs an ear of wheat between his hands and blows the husks away. It is ripe, he says`, `${n} is a farmer's son. He looks at the wheat they have trodden down`);
     if (m.inSlot && (m.slot!.kind === 'bank' || m.slot!.kind === 'hedge')) say(0.6, 'hedge', `${n} has cut a window into the hedge, no larger than his hand`, `${n} has found out who lives in this hedge. A wren, he says`);
     if (t.dig > 0.3 && m.house < 0) say(0.8, 'dug', `${n} lays the turf back over the earth he has dug out`, `${n} has cut a little shelf into the side of his hole, for his bread`);
-    if (dark && !m.team.dozes) say(1, 'night', `Far away a dog barks, and then it does not bark any more. ${n} has heard it too`, `${n} looks a little to one side of what he wants to see. That is how one does it at night`, `${n} says the password over to himself`);
+    if (dark) say(1, 'night', `Far away a dog barks, and then it does not bark any more. ${n} has heard it too`, `${n} looks a little to one side of what he wants to see. That is how one does it at night`, `${n} says the password over to himself`);
     if (b.mist > 0.4) say(1.2, 'fog', `${n} takes every post in the fog for a man`, `The fog drips from the rim of ${n}'s helmet`);
     if (b.setup.weather === 'rain') say(1.2, 'rain', `The rain runs down ${n}'s neck. He does not move`, `${n} has pulled a sock over the lock of his weapon, against the rain`, ...(t.dig > 0.1 ? [`Water stands in ${n}'s hole. He bails it out with his mess tin`] : []));
     if (b.setup.weather === 'rain' && (m.rec.wounds ?? 0) > 0) say(2, 'scar', `${n} has been hit before. When it rains he feels it`);

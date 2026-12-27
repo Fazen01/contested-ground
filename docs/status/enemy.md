@@ -241,6 +241,8 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
   quiet minutes, one squad to hold me at the fork and the company through the hedges in the west. Both beat me. Thank you, that is what the player asked for
 - [battle] `stlo` (seed 9, `matchFor` with armour, German defence): the attack opens fire at 0:02 with everything it has. The player has not even looked around by then. On maps where both sides begin within sight of each other it would be more
   exciting if nobody of yours shot in the first half minute or so, unless somebody shoots at them
+- [battle] `pochapintsy` (seed 11, `matchFor`, Soviet defence at night, played just after 63ff386): half an hour of silence, then your column past me in the west, exactly as it was. But it gave up with 19 of 87 men lost, when most of it was already
+  250 m behind my line and nobody stood in front of it any more. Those who break out of the pocket have no tomorrow on the other side. For attacks of the Germans in `korsun` please leave the old limit, or count only as long as somebody bars the way
 
 ## Notes for whoever continues
 

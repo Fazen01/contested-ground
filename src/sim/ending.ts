@@ -126,7 +126,9 @@ export function checkEnd(b: State, force?: 'truce'): void {
       const close = left.some((m) => b.men.some((e) => e.side === foe && fit(e) && Math.hypot(e.x - m.x, e.y - m.y) < 60));
       const quiet = b.tick - b.lastShotTick > 300;
       if (since > 240 || (since > 60 && quiet && !close)) {
-        finish(b, foe, 'withdrawal', `The ${nationOf(b, side)} side had lost too much and pulled out.`);
+        // Broken, or called back by somebody who wants to have his men tomorrow. That is not the same.
+        const broken = b.morale[side] < limitOf(b, side) + 0.08;
+        finish(b, foe, 'withdrawal', `The ${nationOf(b, side)} side ${broken ? 'had lost too much and pulled out' : side === att ? 'broke off the attack' : 'gave up its ground and withdrew'}.`);
         return;
       }
     }

@@ -46,6 +46,8 @@ export function vehicleOrder(b: State, t: Team, o: ActiveOrder, queue: boolean):
     let length = 0;
     for (let i = 0; i + 1 < way.length; i++) length += dist(way[i]!, way[i + 1]!);
     if (o.kind !== 'fallBack' && length > dist(v, end) * 2.5 + 60) warnings.push(`It has to go a long way round, about ${Math.round(length / 50) * 50} metres. Engineers or a dozer could open a shorter one`);
+    const danger = inSights(b, t, way);
+    if (danger) warnings.push(danger);
     if (o.kind !== 'fallBack' && t.vehicle!.def.kind !== 'halftrack' && !b.teams.some((x) => x.side === t.side && !x.vehicle && !x.gone && dist(x.centre, end) < 70)) warnings.push('No infantry near there to protect it');
   }
   if (o.kind === 'fire' && !mainGun(v) && v.def.guns.length === 0) return no('It has no gun');
@@ -66,6 +68,33 @@ export function vehicleOrder(b: State, t: Team, o: ActiveOrder, queue: boolean):
   }
   startOrder(b, t, o);
   return { ok: true, warnings };
+}
+
+/** A gun or a tank they know of, and a piece of the way it looks at. Nobody drives past that without having been told. */
+function inSights(b: State, t: Team, way: Vec2[]): string | null {
+  let worst = 0;
+  let what = '';
+  for (const k of b.known[t.side]) {
+    if ((k.guess !== 'gun' && k.guess !== 'tank') || k.lastSign < 0 || k.unc > 35) continue;
+    const eye = b.world.ground(k.x, k.y) + (k.guess === 'tank' ? 2.1 : 1);
+    const house = b.world.houseAt(k.x, k.y);
+    let seen = 0;
+    for (let i = 0; i + 1 < way.length; i++) {
+      const p = way[i]!;
+      const q = way[i + 1]!;
+      const n = Math.max(1, Math.round(dist(p, q) / 8));
+      for (let j = 1; j <= n; j++) {
+        const x = p.x + ((q.x - p.x) * j) / n;
+        const y = p.y + ((q.y - p.y) * j) / n;
+        if (Math.hypot(x - k.x, y - k.y) < b.sightRange && b.world.clear(k.x, k.y, eye, x, y, b.world.ground(x, y) + 1.6, house, -1) > 0.1) seen += dist(p, q) / n;
+      }
+    }
+    if (seen > worst) {
+      worst = seen;
+      what = k.guess;
+    }
+  }
+  return worst > 12 ? `About ${Math.round(worst / 10) * 10} metres of that way lie in the sights of a ${what} we know of` : null;
 }
 
 export function vehicleWay(b: State, t: Team, kind: string, path: Vec2[]): { points: Vec2[]; seconds: number } | null {
