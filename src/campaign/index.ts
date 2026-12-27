@@ -31,6 +31,7 @@ export const campaign: CampaignModule = {
   finish,
 };
 
+export { minutesFor } from './field.ts';
 /** Loads the battle maps of a campaign. Needed before `advance`, also after loading a saved game. */
 export const loadCampaign = loadMaps;
 /** Both sides by the computer, for tests and balance. */

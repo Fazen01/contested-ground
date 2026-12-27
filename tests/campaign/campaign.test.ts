@@ -28,6 +28,9 @@ describe.each(ids)('the map of %s', (id) => {
     for (let x = 100; x < 900; x += 50) for (let y = 150; y < 850; y += 50) expect(def.regions.filter((r) => inside({ x: x + 0.37, y: y + 0.21 }, r.outline)).length, `${x},${y}`).toBeLessThanOrEqual(2);
     expect(sum).toBeGreaterThan(800000);
   });
+  it('fights every battle on its own map', () => {
+    for (const r of def.regions) if (!r.base) expect(mapgen.mapIds(), r.name).toContain(r.battleMap);
+  });
   it('has roads between places that exist, and a way from every region to both supply bases', () => {
     const known = new Set(def.regions.map((r) => r.id));
     for (const r of def.roads) expect(known.has(r.a) && known.has(r.b), `${r.a}-${r.b}`).toBe(true);

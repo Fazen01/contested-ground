@@ -168,7 +168,8 @@ export class Support {
   }
 
   /** Mortars: known machine guns and guns first, then where the enemy has stayed too long, then suspicion. */
-  mortars(m: Mind, threats: Threat[]): void {
+  mortars(m: Mind, threats: Threat[], moved?: (u: Unit, cell: number) => void): void {
+    this.displace(m, moved);
     const tubes = [...m.units.values()].filter((u) => u.kind === 'mortar' && u.men > 0 && !u.broken && !u.moving);
     if (tubes.length === 0) return;
     const now = seconds(m);
@@ -192,6 +193,21 @@ export class Support {
         m.desk.fire(u, g.at, 'fire', g.id);
         if (m.desk.job(u.id)?.aim) m.beliefs.ownFire.push({ at: { ...m.desk.job(u.id)!.aim! }, tick: m.view.tick, radius: 70 });
       } else if (m.desk.firing(u)) m.desk.hold(u, 0);
+    }
+  }
+
+  /** The others have heard where the mortar stands. Pack up and go on from behind another hedge. */
+  private displace(m: Mind, moved?: (u: Unit, cell: number) => void): void {
+    const now = seconds(m);
+    for (const u of m.units.values()) {
+      if (u.kind !== 'mortar' || u.men === 0 || u.broken || u.moving || u.pinned > 0.7 || now - (this.moved.get(u.id) ?? -1e9) < 120 || m.beliefs.shelling(u.at, 20) < 0.3) continue;
+      const others = [...m.units.values()].filter((o) => o !== u && o.men > 0).map((o) => o.at);
+      const cell = pickSpots(m.t, u.at, 120, 1, (i, d) => (d < 60 ? -Infinity : 0.5 * m.t.cover[i]! + 0.4 * m.t.hide[i]! - 2 * m.beliefs.known[i]! - m.beliefs.guess[i]! - m.beliefs.shelling(m.t.centre(i)) - d * 0.004), 22, others)[0];
+      this.moved.set(u.id, now);
+      if (cell === undefined) continue;
+      m.desk.go(u, cell, 'move', carefully(m), headingTo(m.t.centre(cell), m.ground.places[0]!.at));
+      moved?.(u, cell);
+      m.notes.push('A mortar changes position');
     }
   }
 

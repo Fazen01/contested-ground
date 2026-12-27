@@ -44,3 +44,10 @@ function turn(map: BattleMap): DeployZone[] {
 }
 const box = (x0: number, y0: number, x1: number, y1: number): Vec2[] => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
 const middle = (p: Vec2[]): Vec2 => ({ x: p.reduce((a, q) => a + q.x, 0) / p.length, y: p.reduce((a, q) => a + q.y, 0) / p.length });
+
+/** How long the attackers have. Twice as far over hedges takes twice as long, so a long way gets more of the day. */
+export function minutesFor(map: BattleMap): number {
+  const goal = [...map.places].sort((a, b) => b.value - a.value)[0]!.at;
+  const way = Math.max(...startZones(map, 'attacker').map((z) => Math.hypot(middle(z.outline).x - goal.x, middle(z.outline).y - goal.y)));
+  return Math.max(25, Math.min(45, Math.round(20 + way / 22)));
+}

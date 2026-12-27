@@ -7,9 +7,9 @@ import { sim } from '../sim/index.ts';
  */
 export const COMPANIES = {
   usAssault: ['usPlatoonHq', 'usPlatoonHq', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usRifle', 'usScout', 'usEngineer', 'usMg', 'usMg', 'usHmg', 'usMortar60', 'usMortar60'],
-  usDefence: ['usPlatoonHq', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usRifle', 'usScout', 'usMg', 'usHmg', 'usBazooka', 'usMortar60', 'usMortar60'],
+  usDefence: ['usPlatoonHq', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usRifle', 'usMg', 'usHmg', 'usBazooka', 'usMortar60', 'usMortar60'],
   deDefence: ['dePlatoonHq', 'deGrenadier', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deScout', 'deHmg', 'dePanzerschreck', 'deMortar80'],
-  deAssault: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deHmg', 'deMortar80'],
+  deAssault: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deHmg', 'deMortar80', 'deGrenadier', 'deMortar80'],
   usArmour: ['usPlatoonHq', 'usPlatoonHq', 'usSherman', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usEngineer', 'usSherman', 'usScout', 'usMg', 'usBazooka', 'usMortar60', 'usRifle'],
   deArmour: ['dePlatoonHq', 'dePlatoonHq', 'dePanzer4', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle'],
   deGuns: ['dePlatoonHq', 'deGrenadier', 'deGrenadier', 'dePak40', 'deGrenadier', 'deRifle', 'deScout', 'deHmg', 'dePanzerschreck', 'deMortar80'],
@@ -20,7 +20,7 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   usAssault: [{ kind: 'howitzerBattery', missions: 2, delaySeconds: 90 }, { kind: 'smokeBarrage', missions: 2, delaySeconds: 70 }],
   usDefence: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 100 }],
   deDefence: [],
-  deAssault: [{ kind: 'mortarBattery', missions: 1, delaySeconds: 90 }],
+  deAssault: [{ kind: 'mortarBattery', missions: 2, delaySeconds: 90 }, { kind: 'howitzerBattery', missions: 1, delaySeconds: 110 }],
   usArmour: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 90 }, { kind: 'smokeBarrage', missions: 1, delaySeconds: 70 }],
   deArmour: [{ kind: 'mortarBattery', missions: 1, delaySeconds: 90 }],
   deGuns: [],

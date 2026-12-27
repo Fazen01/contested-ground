@@ -347,7 +347,10 @@ export class Defence {
   private guns(m: Mind, near: Track[]): void {
     const targets = near.filter((x) => x.loose < 30).map((x) => ({ id: x.id, at: x.at, cell: m.t.index(x.at), w: (0.3 + 0.7 / (1 + m.ground.toGoal.cost[m.t.index(x.at)]! / 60)) * (this.strike && dist(this.strike.at, x.at) < 40 ? 1.8 : 1), sure: true }));
     const threats = threatsTo(m, this.posts.filter((p) => p.duty === 'line').map((p) => p.cell)).filter((x) => x.track);
-    this.support.mortars(m, threats);
+    this.support.mortars(m, threats, (u, cell) => {
+      const p = this.posts.find((q) => q.id === u.id);
+      if (p) [p.cell, p.at] = [cell, m.t.centre(cell)];
+    });
     this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w * (m.beliefs.tracks.filter((o) => dist(o.at, x.at) < 45).length > 1 ? 1.3 : 0.7) })));
     if (this.open) {
       const active = this.posts.filter((p) => p.duty === 'line' && this.firstFire.has(p.id)).map((p) => m.units.get(p.id)).filter((u): u is Unit => !!u && u.men > 0 && !u.broken);

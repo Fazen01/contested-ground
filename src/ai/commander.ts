@@ -193,13 +193,13 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   const free = new Set(zone);
   const seen = (i: number) => beliefs.guess[i]! * 1.5 + ground.watched[i]! * 0.8;
   const taken: Vec2[] = [];
-  const line = (ids: string[], c: Course, far: number, radius: number): void => {
+  const line = (ids: string[], c: Course, far: number, radius: number, apart = 13): void => {
     const p = t.centre(c.way[0]!);
     const at = { x: p.x - Math.sin(ground.axis) * far, y: p.y - Math.cos(ground.axis) * far };
     for (const r of [radius, radius * 2, 1500]) {
       const left = ids.filter((id) => !out[id]);
       if (left.length === 0) return;
-      const cells = pickSpots(t, at, r, left.length, (i, d) => (free.has(i) ? t.cover[i]! * 0.3 + t.hide[i]! * 0.3 - seen(i) - d * 0.012 : -Infinity), 13, taken);
+      const cells = pickSpots(t, at, r, left.length, (i, d) => (free.has(i) ? t.cover[i]! * 0.3 + t.hide[i]! * 0.3 - seen(i) - d * 0.012 : -Infinity), r > 1000 ? 13 : apart, taken);
       cells.forEach((cell, k) => {
         taken.push(t.centre(cell));
         out[left[k]!] = { at: t.centre(cell), facing: ground.axis };
@@ -230,14 +230,20 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   }
   line(roles.base, best, 10, 80);
   line(roles.reserve, best, 45, 60);
-  line(roles.rear, best, 70, 90);
-  // Men who start cut off from the others are there whether the plan needs them or not.
+  line(roles.rear, best, 70, 90, 40);
+  // Men who start cut off from the others are there whether the plan needs them or not. Two teams together can hold something down,
+  // one alone is lost.
+  const lend = [...roles.pin, ...roles.reserve, ...roles.base.filter((id) => list.find((x) => x.id === id)!.kind === 'machineGun').slice(1), ...roles.main.slice(4)];
   for (const area of startAreas(t, 'attacker')) {
     const here = new Set(area);
-    if (Object.values(out).some((p) => here.has(t.index(p.at)))) continue;
-    const id = [...roles.pin, ...roles.reserve].find((x) => out[x]);
-    const cell = pickSpots(t, centre(area.map((c) => t.centre(c))), 120, 1, (i, d) => (here.has(i) ? t.cover[i]! + 0.3 * t.hide[i]! - d * 0.004 : -Infinity), 10, taken)[0];
-    if (id && cell !== undefined) out[id] = { at: t.centre(cell), facing: headingTo(t.centre(cell), ground.places[0]!.at) };
+    const want = (list.length >= 12 ? 2 : 1) - Object.values(out).filter((p) => here.has(t.index(p.at))).length;
+    const cells = want > 0 ? pickSpots(t, centre(area.map((c) => t.centre(c))), 120, want, (i, d) => (here.has(i) ? t.cover[i]! + 0.3 * t.hide[i]! - d * 0.004 : -Infinity), 12, taken) : [];
+    for (const cell of cells) {
+      const id = lend.shift();
+      if (!id || !out[id]) continue;
+      taken.push(t.centre(cell));
+      out[id] = { at: t.centre(cell), facing: headingTo(t.centre(cell), ground.places[0]!.at) };
+    }
   }
   return out;
 }

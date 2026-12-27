@@ -45,7 +45,7 @@ const REGIONS: R[] = [
   { id: 'hill122', name: 'Hill 122', battleMap: 'hill122', at: [455, 290], terrain: 'ridge', value: 3, note: 'The key to the town.' },
   { id: 'dollee', name: 'The Dollée valley', battleMap: 'dollee', at: [530, 222], terrain: 'valley', value: 1, note: 'Low, wet ground with little cover.' },
   { id: 'madeleine', name: 'La Madeleine', battleMap: 'madeleine', at: [582, 137], terrain: 'bocage', value: 2, note: 'Where the road from Bayeux reaches the town.' },
-  { id: 'saintlo', name: 'Saint-Lô', battleMap: 'saintlo', at: [433, 151], terrain: 'town', value: 3, note: 'The town itself. All roads meet here.' },
+  { id: 'saintlo', name: 'Saint-Lô', battleMap: 'stlo', at: [433, 151], terrain: 'town', value: 3, note: 'The town itself. All roads meet here.' },
   { id: 'airel', name: 'Behind the Vire', battleMap: '', at: [640, 868], terrain: 'open', value: 1, base: 'allied', note: 'Depots, guns and bridges in waiting. American supply comes in here.' },
   { id: 'clair', name: "Saint-Clair-sur-l'Elle", battleMap: '', at: [745, 610], terrain: 'open', value: 1, base: 'allied', note: 'The rear of the divisions east of the river. American supply comes in here.' },
   { id: 'gilles', name: 'The road to Coutances', battleMap: '', at: [110, 190], terrain: 'open', value: 1, base: 'axis', note: 'German reserves come from the west along this road.' },

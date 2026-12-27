@@ -9,7 +9,7 @@ import type { Course } from './mover.ts';
 import { Mover } from './mover.ts';
 import { trace } from './paths.ts';
 import { Planner, secondCourse } from './planner.ts';
-import { open } from './sites.ts';
+import { open, startAreas } from './sites.ts';
 import { Support } from './support.ts';
 import type { Interest } from './support.ts';
 import { CELL } from './terrain.ts';
@@ -21,6 +21,8 @@ export class Attack {
   pin = new Mover('Pinning group', []);
   reserve = new Mover('Reserve', []);
   scouts = new Mover('Scouts', []);
+  /** Those who start cut off from the others, on another side of the place. */
+  sides: Mover[] = [];
   /** Machine guns, tanks, snipers. */
   base: string[] = [];
   goal: Place;
@@ -35,6 +37,8 @@ export class Attack {
   private held = 0;
   private grouped = false;
   private pressing = false;
+  /** Where the holding groups met the enemy: no further than that before the others press as well. */
+  private stops = new Map<Mover, number>();
   private feinted = false;
   private mop: Flank | null = null;
   private mopped = 0;
@@ -55,7 +59,33 @@ export class Attack {
     this.scouts.teams = roles.scouts;
     this.scouts.sneaking = true;
     this.base = roles.base;
+    this.apart(m);
     this.grouped = true;
+  }
+
+  /**
+   * Men who start on another side of the village are too few to win there. They come up quietly to their last cover, shoot from
+   * there, and go in when the main body does.
+   */
+  private apart(m: Mind): void {
+    const areas = startAreas(m.t, 'attacker').map((a) => new Set(a));
+    if (areas.length < 2) return;
+    const home = (id: string): number => {
+      const u = m.units.get(id);
+      return u ? areas.findIndex((a) => a.has(m.t.index(u.at))) : -1;
+    };
+    const votes = areas.map((_, i) => this.main.teams.filter((id) => home(id) === i).length);
+    const base = votes.indexOf(Math.max(...votes));
+    areas.forEach((_, i) => {
+      if (i === base) return;
+      const here = [this.main, this.pin, this.reserve, this.scouts].flatMap((g) => g.teams).filter((id) => home(id) === i);
+      if (here.length === 0) return;
+      for (const g of [this.main, this.pin, this.reserve, this.scouts]) g.teams = g.teams.filter((id) => !here.includes(id));
+      this.sides.push(new Mover('The others', here));
+    });
+  }
+  private get groups(): Mover[] {
+    return [this.main, this.pin, this.reserve, this.scouts, ...this.sides];
   }
 
   private to(m: Mind, stage: Attack['stage']): void {
@@ -66,7 +96,7 @@ export class Attack {
   think(m: Mind): void {
     // Reinforcements join the reserve.
     for (const u of this.grouped ? m.units.values() : []) {
-      const all = [this.main, this.pin, this.reserve, this.scouts].flatMap((g) => g.teams).concat(this.base);
+      const all = this.groups.flatMap((g) => g.teams).concat(this.base);
       if (all.includes(u.id) || u.men === 0 || isRear(u.kind)) continue;
       if (isInfantry(u.kind) || u.kind === 'platoonHq') this.reserve.teams.push(u.id);
       else this.base.push(u.id);
@@ -108,6 +138,7 @@ export class Attack {
     }
     this.scouts.follow(m, best);
     this.reserve.follow(m, best);
+    for (const g of this.sides) if (!g.course) this.followOwn(m, g, best);
     this.plan = `Main body ${best.words}${this.pin.teams.length > 0 ? `; pin ${second.words.split(',')[0]}` : ''}`;
     for (const tr of m.beliefs.tracks) this.known.add(tr.id);
     if (this.stage === 'plan') this.to(m, 'scout');
@@ -139,13 +170,24 @@ export class Attack {
     if (out || passed > m.style.scouting || (passed > m.style.scouting * 0.35 && s.at >= 12) || s.at > s.course!.way.length * 0.6) this.to(m, 'advance');
     // The pinning group and the guns use the time to get into position.
     this.hold(m, this.pin);
+    for (const g of this.sides) this.hold(m, g);
   }
 
   /** Forward to the last cover before it gets hot, then stay there and shoot. */
   private hold(m: Mind, g: Mover): void {
     if (g.units(m).length === 0 || !g.course) return;
-    if (g.phase === 'look' && g.want !== 'nothing') g.haltAt = g.at;
-    if (g.phase === 'closed' || g.phase === 'stuck') g.haltAt = g.at;
+    // Not alone in front: until the main body comes up they stay about level with it. Otherwise they fight the whole line by themselves.
+    const c = this.main.course;
+    if (c && !this.pressing && this.main.units(m).length > 0 && this.failures === 0) {
+      const far = c.ahead[c.way[Math.min(this.main.next > this.main.at ? this.main.next : this.main.at, c.way.length - 1)]!]!;
+      const way = g.course.way;
+      let k = g.at;
+      while (k < way.length - 1 && g.course.ahead[way[k]!]! > Math.min(far, 200) - 35) k++;
+      if (g.next <= g.at || k >= g.next) g.haltAt = Math.max(g.at, k);
+      if (this.stops.has(g)) g.haltAt = Math.min(g.haltAt, this.stops.get(g)!);
+    }
+    if (g.phase === 'look' && g.want !== 'nothing' && !this.pressing) this.stops.set(g, (g.haltAt = g.at));
+    if (g.phase === 'closed' || g.phase === 'stuck') this.stops.set(g, (g.haltAt = g.at));
     g.think(m);
   }
 
@@ -169,12 +211,17 @@ export class Attack {
     const near = main.course !== null && main.at > main.course.way.length * 0.6 && main.course.way.length - main.at < 45;
     if (near && !this.pressing && pin.course && pin.units(m).length > 0 && pin.units(m).every((u) => u.pinned < 0.4)) {
       this.pressing = true;
+      this.stops.clear();
       pin.haltAt = Infinity;
       if (pin.phase === 'closed' || pin.phase === 'stuck') pin.follow(m, pin.course);
       m.notes.push('The pinning group attacks as well');
     }
     if (!near) this.pressing = false;
     this.hold(m, pin);
+    for (const g of this.sides) {
+      if (this.pressing) g.haltAt = Infinity;
+      this.hold(m, g);
+    }
     if (scouts.units(m).length > 0 && scouts.course) {
       // Scouts stay ahead of the main body, never far behind it and never alone at the goal.
       scouts.haltAt = Math.min(scouts.course.way.length - 14, main.at + 40);
@@ -263,17 +310,18 @@ export class Attack {
     if (now - this.mopped > 12) {
       this.mopped = now;
       const left = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.4 && x.guess !== 'tank' && dist(x.at, this.goal.at) < this.goal.radius + 65);
-      const men = [this.main, this.pin, this.reserve, this.scouts].flatMap((g) => g.units(m)).filter((u) => dist(u.at, this.goal.at) < 170);
+      const men = this.groups.flatMap((g) => g.units(m)).filter((u) => dist(u.at, this.goal.at) < 170);
       if (left.length > 0 && men.length >= 3 && (this.mop = Flank.plan(m, men, this.goal.at))) return;
     }
     if (now - this.held < 30) return;
     this.held = now;
-    const all = [this.main, this.pin, this.reserve, this.scouts].flatMap((g) => g.units(m));
+    const all = this.groups.flatMap((g) => g.units(m));
     const next = m.ground.places.find((p) => p.value === this.goal.value && p.id !== this.goal.id
       && m.view.places.find((x) => x.id === p.id)?.holder !== m.view.side && m.beliefs.enemyNear(p.at, 60) > 0.4);
     if (next && now - this.stageSince > 60) {
       this.goal = next;
       this.main.teams = all.map((u) => u.id);
+      this.sides = [];
       this.pin.teams = [];
       this.reserve.teams = [];
       this.to(m, 'advance');
@@ -302,7 +350,7 @@ export class Attack {
     const ahead = course.way.slice(main.at, main.at + 45);
     const threats = threatsTo(m, main.leg.length > 0 && main.phase !== 'look' ? [...main.leg, ...ahead] : ahead);
     // Whoever is busy with one post gets no other targets.
-    const busy = new Set([main.flank, this.pin.flank, this.reserve.flank, this.mop].flatMap((f) => (f ? [...f.fixers, ...f.flankers] : [])));
+    const busy = new Set([...this.groups.map((g) => g.flank), this.mop].flatMap((f) => (f ? [...f.fixers, ...f.flankers] : [])));
     const crossing = main.phase === 'lead' || main.phase === 'trail' || main.phase === 'stuck' || main.want !== 'nothing';
     const interests: Interest[] = threats.map((x) => ({ at: x.at, cell: x.cell, w: x.track ? 1 : 0.5 }));
     for (const s of m.beliefs.suspects(6, 0.15)) interests.push({ at: s.at, cell: m.t.index(s.at), w: 0.25 });
@@ -322,7 +370,7 @@ export class Attack {
     for (const tr of m.beliefs.tracks) {
       if (!tr.beaten && tr.sure > 0.5 && tr.loose < 25 && !threats.some((x) => x.track === tr)) targets.push({ at: tr.at, cell: m.t.index(tr.at), w: 0.25, sure: true, id: tr.id });
     }
-    const shooters = [...this.base.map((id) => m.units.get(id)), ...this.pin.units(m), ...this.scouts.units(m), ...main.units(m)]
+    const shooters = [...this.base.map((id) => m.units.get(id)), ...this.pin.units(m), ...this.scouts.units(m), ...main.units(m), ...this.sides.flatMap((g) => g.units(m))]
       .filter((u): u is Unit => !!u && u.men > 0 && !u.broken && !busy.has(u.id));
     // Fire at mere suspicions only pays while someone is about to cross.
     this.support.shootAt(m, shooters, crossing ? targets : targets.filter((x) => x.sure), crossing);

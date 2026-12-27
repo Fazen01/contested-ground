@@ -147,10 +147,10 @@ function future(start: Board, side: Side, first: CampaignOrder[], goals: string[
       for (const s of [f.attacker, other(f.attacker)]) {
         for (const id of f.groups[s]) {
           const p = b.pieces.find((x) => x.id === id)!;
-          const loss = s === winner ? 0.17 : 0.3;
+          const loss = s === winner ? 0.22 : 0.35;
           p.power *= 1 - loss;
           p.tired = Math.min(1, p.tired * 0.6 + 0.42);
-          p.supply = Math.max(0, p.supply - (s === f.attacker ? 0.35 : 0.25));
+          p.supply = Math.max(0, p.supply - (s === f.attacker ? 0.45 : 0.25));
           gain += (s === side ? -1 : 1) * loss * 1.2;
         }
       }

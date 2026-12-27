@@ -13,6 +13,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
   finish it from the side (`src/ai/flank.ts`). When the others get the upper hand it is called off
 - Teams of one platoon march one after the other and use different gaps where there are any, so that one shell does not catch two teams
 - When nobody has been seen and there is only a suspicion, one team goes ahead to look while the others watch, instead of a whole company waiting
+- Men who start on another side of the village come up quietly, shoot from their last cover, and go in together with the main body. Before the battle at least two teams stand on each side
+- Under shellfire they leave the beaten ground instead of running about in it, and mortars move when somebody has found them
 - Counter-attack: the line shoots from where it stands and keeps them down, the reserve comes in from the side. Only when the odds are good; otherwise it closes the hole
 - Tanks and guns in defence wait beside the way the enemy's tanks must take (`src/ai/ambush.ts`), fire a few shots and are gone
 - The reserve goes in when a push succeeds, and nobody opens fire on a quiet enemy without enough guns to win
@@ -24,6 +26,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Campaign (`src/campaign/`): phases, both sides moving at the same time, one region a day, supply along held roads, support, relief, rest, digging in, patrols,
   wounded who come back, replacements, damage that stays, artillery that must be assigned, reasons for refused orders, a diary, an ending
 - Two campaigns: `firstfive` (4 maps, 6 days) and `saintlo` (14 regions, 13 days). Sources and doubts in `src/campaign/NOTES.md`
+- Battles last as long as the way to the goal is (`minutesFor` in `src/campaign/field.ts`): 26 minutes for Saint-Georges, 41 for Saint-Jean-de-Daye
+- Quick results lose as many men as the real battles between two officers, and are won as often
+- One attack a day for each group, and only with ammunition for it
 - An opponent on the area map who tries 26 plans in 5 imagined situations, 9 phases ahead, and knows only what patrols reported
 
 ## Measured
@@ -37,16 +42,15 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - The pinning group sometimes takes losses for nothing
 - Tanks have few battles behind them
 - The campaign has mostly been played by the computer against itself with quick results. One short campaign with real battles ran through without trouble
-- Many battles: about 15 in the short campaign, 54 in the long one
-- German attacks on `dezert` and `madeleine` nearly always fail
+- Many battles: about 15 in the short campaign, 48 in the long one. The player can leave the smaller ones to his officers
+- German attacks on `dezert` still fail more often than not
 
 ## Next, in this order
 
 1. `docs/BALANCE.md` for every map (`node scripts/selfplay.ts all 8 --report docs/BALANCE.md`), then the maps that are lopsided.
-2. German attacks, tanks with infantry, on `dezert` and `madeleine`.
-3. Quick results of the campaign (`settle.ts`) as hard as the real battles on the same map.
-4. Fewer, weightier battles in the long campaign. Balance for both sides.
-5. Soviet habits, flares at night.
+2. Battles with tanks (`--armour`): read them as pictures. The German attack on `dezert` at night.
+3. The long campaign played with real battles from start to end. Balance for both sides.
+4. Soviet habits, flares at night.
 
 ## Wishes from others
 

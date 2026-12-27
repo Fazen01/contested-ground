@@ -73,11 +73,11 @@ export function refuse(b: Board, side: Side, o: CampaignOrder, assets?: string[]
     if (!road) return 'No road leads there from here.';
     if (baseOf(b.def, o.to) === other(side)) return 'That is far behind their front.';
     if (b.holders[o.to] === side && at(b, o.to, side).filter((x) => x.id !== p.id).length >= STACK) return 'Two groups are there already. There is no room for a third.';
-    if (b.holders[o.to] !== side && p.tookDay === b.day) return 'They took new ground today. Guns and ammunition must come up first. Tomorrow they can go on.';
+    if (b.holders[o.to] !== side && p.tookDay === b.day) return 'They have attacked once today. Guns and ammunition must come up first. Tomorrow they can go on.';
     // Says nothing about who is there: the refusal must not give away what no patrol has seen.
     if (b.holders[o.to] !== side) {
       if (p.tired > (b.phase === 'night' ? 0.4 : 0.55)) return b.phase === 'night' ? 'Too tired for a night attack. Let them rest.' : 'They are worn out and cannot go forward. Let them rest.';
-      if (p.supply < 0.35) return 'They have too little ammunition for an attack. Wait for the trucks tonight.';
+      if (p.supply < 0.5) return 'They have too little ammunition for an attack. Wait for the trucks tonight.';
     }
     return null;
   }
@@ -234,7 +234,9 @@ export function conclude(b: Board, f: Fight, winner: Side | 'none'): string[] {
   if (winner !== f.attacker) {
     for (const id of f.groups[f.attacker]) {
       const p = b.pieces.find((x) => x.id === id);
-      if (p) [p.stance, p.target] = ['hold', undefined];
+      if (!p) continue;
+      [p.stance, p.target] = ['hold', undefined];
+      p.tookDay = b.day;
     }
     return caught;
   }

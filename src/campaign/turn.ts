@@ -7,7 +7,7 @@ import type { BattleMap } from '../shared/index.ts';
 import type { Board, Fight, Piece } from './board.ts';
 import { PHASES, at, baseOf, conclude, endPhase, move, neighbours, other, place } from './board.ts';
 import { choose, fitMen, force, isVehicle, learn, led, pointsOf, powerOf, raiseGroup, replace, resupply, tiredOf } from './muster.ts';
-import { fieldFor } from './field.ts';
+import { fieldFor, minutesFor } from './field.ts';
 import type { CampaignPlan } from './saintlo.ts';
 import { PLANS } from './saintlo.ts';
 
@@ -175,7 +175,7 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
       structuredClone(support), morale, attacks ? 0 : first.digIn, known > 0.5 ? known * 0.8 : 0)] as const;
   });
   const setup: BattleSetup = {
-    seed: dice(s, f.region).int(1, 1e6), map, startHour: HOUR[s.phase], weather: s.weather, minutes: 30, attacker: f.attacker,
+    seed: dice(s, f.region).int(1, 1e6), map, startHour: HOUR[s.phase], weather: s.weather, minutes: minutesFor(map), attacker: f.attacker,
     forces: Object.fromEntries(sides) as BattleSetup['forces'], ...(s.scars[f.region] ? { scars: structuredClone(s.scars[f.region]!) } : {}),
   };
   FIGHTS.set(setup, f);
@@ -212,7 +212,7 @@ export function finish(old: CampaignState, battle: PendingBattle, result: Battle
   const b = board(s);
   for (const id of [...f.groups.allied, ...f.groups.axis]) {
     const p = b.pieces.find((x) => x.id === id);
-    if (p) p.supply = Math.max(0, p.supply - (f.groups[f.attacker].includes(id) ? 0.35 : 0.25));
+    if (p) p.supply = Math.max(0, p.supply - (f.groups[f.attacker].includes(id) ? 0.45 : 0.25));
   }
   // Those who were not in the front line had no quiet day either.
   for (const id of [...f.groups.allied, ...f.groups.axis]) {
@@ -343,7 +343,7 @@ function dawn(s: CampaignState, b: Board): void {
     const behind = !!baseOf(b.def, g.region) || neighbours(b.def, g.region).every((n) => s.holders[n.id] === g.side || baseOf(b.def, n.id) === g.side);
     // The American army sent new men every night. The German one had hardly any left.
     const most = p.supply < 0.35 ? 0 : g.side === 'allied' ? (behind ? 10 : 4) : behind ? 5 : 2;
-    const n = replace(g, most, rng.fork(g.id));
+    const n = replace(g, most, rng.fork(g.id), s.day);
     if (n > 0 && g.side === s.player) say(s, n === 1 ? `One new man joins ${g.name}.` : `${n} new men join ${g.name}.`);
     g.cohesion = clamp(g.teams.reduce((a, t) => a + t.cohesion, 0) / Math.max(1, g.teams.length), 0, 1);
   }

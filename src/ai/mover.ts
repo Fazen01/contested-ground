@@ -62,6 +62,7 @@ export class Mover {
   private trouble = 0;
   private last = 0;
   private dodged = -1e9;
+  private dodges = 0;
   private tried = -1e9;
   private rushed = false;
   /** One team goes alone to see whether anybody is there. */
@@ -137,9 +138,12 @@ export class Mover {
     if (us.length === 0) us = all;
     const late = all.filter((u) => !us.includes(u));
     if (late.length > 0 && this.phase !== 'stuck' && this.phase !== 'closed' && this.phase !== 'flank') this.settle(m, late, this.at, 'move');
-    // The first shells only measure. Whoever is still there when the rest come has himself to blame.
-    if (us.some((u) => m.beliefs.shelling(u.at, 20) > 0.25) && seconds(m) - this.dodged > 30 && this.phase !== 'lead' && this.phase !== 'trail' && this.phase !== 'flank') {
+    // The first shells only measure. Whoever is still there when the rest come has himself to blame. But men who run to and fro
+    // in the same field are hit as well, and out of breath: after the first time they go on, out of the beaten ground.
+    const shelled = us.some((u) => m.beliefs.shelling(u.at, 20) > 0.25);
+    if (shelled && seconds(m) - this.dodged > 45 && this.dodges < 2 && this.phase !== 'lead' && this.phase !== 'trail' && this.phase !== 'flank') {
       this.dodged = seconds(m);
+      this.dodges++;
       this.spots.clear();
       if (this.phase === 'arrived' || this.phase === 'closed' || this.phase === 'stuck') this.settle(m, us.filter((u) => u.pinned < 0.75), this.at, 'fast');
       else this.enter(m, 'gather');
@@ -148,7 +152,7 @@ export class Mover {
       case 'gather': {
         this.settle(m, us, this.at, seconds(m) - this.dodged < 25 ? 'fast' : 'move');
         const ready = us.filter((u) => m.desk.there(u)).length;
-        if (ready >= us.length * 0.7 || this.waited(m) > 90) this.enter(m, 'look');
+        if (ready >= us.length * 0.7 || this.waited(m) > (shelled ? 14 : 90)) this.enter(m, 'look');
         return;
       }
       case 'look': return this.look(m, us, c);
@@ -175,7 +179,9 @@ export class Mover {
     this.leg = c.way.slice(this.at, this.next + 1);
     this.risk = legRisk(m, this.leg);
     this.threats = threatsTo(m, this.leg);
-    const limit = LIMIT * m.style.risk * (1 + 0.7 * m.hurry);
+    // Staying under shells is a danger of its own.
+    const shelled = us.some((u) => m.beliefs.shelling(u.at, 30) > 0.25);
+    const limit = LIMIT * m.style.risk * (1 + 0.7 * m.hurry) * (shelled ? 1.6 : 1);
     const patience = m.style.patience * (1 - 0.6 * m.hurry);
     const shaken = us.filter((u) => u.pinned > 0.4 || u.shaken).length;
     if (shaken > us.length / 2 && this.waited(m) < patience) return;
@@ -259,6 +265,7 @@ export class Mover {
       return;
     }
     this.at = this.next;
+    this.dodges = 0;
     this.forced = false;
     this.enter(m, 'look');
   }
@@ -382,7 +389,14 @@ export class Mover {
       }
       for (const u of left) this.spots.set(u.id, stop);
     }
-    for (const u of us) m.desk.go(u, this.spots.get(u.id)!, pace, carefully(m), facing);
+    for (const u of us) {
+      // Under aimed fire behind a bank: stay there and shoot back. A better hedge is not worth a run across the open.
+      if (this.phase === 'gather' && u.pinned > 0.4 && !u.moving && m.t.cover[m.t.index(u.at)]! > 0.5 && dist(u.at, m.t.centre(this.spots.get(u.id)!)) > 15) {
+        m.desk.hold(u, facing);
+        continue;
+      }
+      m.desk.go(u, this.spots.get(u.id)!, pace, carefully(m), facing);
+    }
   }
 
   /** The next good cover along the way, 20 to 90 metres on. If there is none, further. */

@@ -73,14 +73,14 @@ export function ammoShare(t: TeamRecord): number {
 }
 
 /** New men for the gaps. They are green, and nobody knows their names yet. */
-export function replace(g: Battlegroup, most: number, rng: Rng): number {
+export function replace(g: Battlegroup, most: number, rng: Rng, day: number): number {
   let given = 0;
   for (const t of g.teams) {
     const tpl = sim.templates[t.template];
     if (!tpl || given >= most || t.vehicleLost) continue;
     const missing = tpl.crew.length - t.soldiers.filter((s) => s.health !== 'evacuated').length;
     if (missing <= 0) continue;
-    const fresh = sim.raiseTeam(t.template, `${t.id}r${rng.int(100, 999)}`, rng.fork(t.id));
+    const fresh = sim.raiseTeam(t.template, `${t.id}r${day}`, rng.fork(t.id));
     const have = t.soldiers.map((s) => `${s.role}/${s.weapon}`);
     for (const s of fresh.soldiers) {
       if (given >= most || t.soldiers.length >= tpl.crew.length) break;

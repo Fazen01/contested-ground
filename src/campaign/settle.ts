@@ -31,8 +31,9 @@ export function settle(s: CampaignState, battle: PendingBattle): BattleResult {
   const winner = wins ? a : d;
   const hard = clamp(1 - Math.abs(Math.log(ratio)) * 0.45, 0.35, 1);
   const share: Record<Side, number> = { allied: 0, axis: 0 };
-  share[winner] = rng.range(0.14, 0.26) * hard * (winner === a ? 1.2 : 0.9);
-  share[other(winner)] = rng.range(0.26, 0.42) * (0.6 + 0.4 * hard);
+  // As in the real battles between two officers (docs/BALANCE.md): whoever holds the ground pays as well.
+  share[winner] = rng.range(0.2, 0.34) * hard * (winner === a ? 0.95 : 1.4);
+  share[other(winner)] = rng.range(0.3, 0.46) * (0.6 + 0.4 * hard) * (winner === a ? 1.3 : 1);
   const losses: BattleResult['losses'] = { allied: none(), axis: none() };
   const teams = { allied: [] as TeamRecord[], axis: [] as TeamRecord[] };
   for (const side of SIDES) {

@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { ai } from '../src/ai/index.ts';
 import { assault } from '../src/campaign/forces.ts';
-import { advanceBoth, campaign, loadCampaign } from '../src/campaign/index.ts';
+import { advanceBoth, campaign, loadCampaign, minutesFor } from '../src/campaign/index.ts';
 import { mapgen } from '../src/mapgen/index.ts';
 import { createRng } from '../src/shared/index.ts';
 import type { Battle, BattleResult, BattleSetup, Commander, Side } from '../src/shared/index.ts';
@@ -96,6 +96,7 @@ async function fight(seed: number, id: string): Promise<Line> {
   const map = await mapgen.loadMap(id);
   const setup = quickSetup(map, seed, Number(option('teams', '4')));
   if (!args.includes('--teams') && map.width > 300) {
+    setup.minutes = minutesFor(map);
     setup.attacker = option('attacker', GERMAN_ATTACK.includes(id) ? 'axis' : 'allied') as Side;
     setup.forces = assault(setup.attacker, createRng(seed), args.includes('--armour'));
   }

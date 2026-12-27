@@ -136,8 +136,8 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
   const behind = (d: number): Vec2 => ({ x: goal.x + Math.sin(g.axis) * d, y: goal.y + Math.cos(g.axis) * d });
   const hidden = hiddenFromStart(t, g);
   const inMap = (p: Vec2): Vec2 => ({ x: Math.max(10, Math.min(t.map.width - 10, p.x)), y: Math.max(10, Math.min(t.map.height - 10, p.y)) });
-  const quiet = (at: Vec2, radius: number): number | undefined =>
-    pickSpots(t, inMap(at), radius, 1, (i, d) => (zone.size > 50 && !zone.has(i) ? -Infinity : t.cover[i]! + 0.4 * t.hide[i]! - hidden[i]! * 1.2 - d * 0.004), 12, taken)[0]
+  const quiet = (at: Vec2, radius: number, apart = 12): number | undefined =>
+    pickSpots(t, inMap(at), radius, 1, (i, d) => (zone.size > 50 && !zone.has(i) ? -Infinity : t.cover[i]! + 0.4 * t.hide[i]! - hidden[i]! * 1.2 - d * 0.004), apart, taken)[0]
     ?? pickSpots(t, inMap(at), radius + 60, 1, (i, d) => t.cover[i]! - hidden[i]! - d * 0.004, 10, taken)[0];
   for (const u of reserve) {
     const c = quiet(behind(25), 60);
@@ -168,7 +168,8 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
     if (s) add(u.id, u.kind, 'line', s.cell, s.facing, u.kind === 'gun' ? 300 : 80);
   }
   for (const u of rest) {
-    const c = quiet(behind(u.kind === 'mortar' ? 60 : u.kind === 'platoonHq' ? 5 : 40), 60);
+    // Two mortars side by side are one target.
+    const c = quiet(behind(u.kind === 'mortar' ? 60 : u.kind === 'platoonHq' ? 5 : 40), u.kind === 'mortar' ? 100 : 60, u.kind === 'mortar' ? 32 : 12);
     if (c !== undefined) add(u.id, u.kind, 'rear', c, toEnemy, 80);
   }
   // A second place for everyone in front: closer to the goal, covering the same ground.
