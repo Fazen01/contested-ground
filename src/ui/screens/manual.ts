@@ -1,0 +1,50 @@
+import type { OrderKind } from '../../shared/index.ts';
+import { h } from '../parts/dom.ts';
+import type { Child } from '../parts/dom.ts';
+import { orderIcon, teamSymbol } from '../parts/icons.ts';
+import { KIND_NAME, ORDERS, ORDER_ROW } from '../game/words.ts';
+import './manual.css';
+
+const key = (k: string) => h('kbd', null, k);
+const part = (title: string, ...body: Child[]) => h('section', null, h('h2', null, title), body);
+const p = (...c: Child[]) => h('p', null, c);
+
+/** Small drawings with the same marks as on the map. */
+const figure = (markup: string, caption: string): HTMLElement => {
+  const f = h('figure', null, h('figcaption', null, caption));
+  f.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 220 120" aria-hidden="true">${markup}</svg>`);
+  return f;
+};
+const HEDGE = (y: number, from = 8, to = 212) => `<path d="M${from} ${y}H${to}" stroke="#6b8748" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 7"/><path d="M${from} ${y}H${to}" stroke="#8aa565" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 7" stroke-dashoffset="3"/>`;
+const TEAM = (x: number, y: number) => `<g transform="translate(${x - 13} ${y - 8.500})"><path d="M0 0h26v17H0z" fill="#29599c"/><path d="M0 0l26 17M26 0L0 17" stroke="#fff" stroke-width="1.5"/></g>`;
+const FOE = (x: number, y: number) => `<path d="M${x} ${y - 11}l11 11-11 11-11-11z" fill="#ae3526"/>`;
+
+/** The rules on two pages, in the words the game itself uses. */
+export function manualPage(): HTMLElement {
+  return h('div.manual', null,
+    h('p.lead', null, 'Find them, pin them, go around them, finish it. Nearly everything below is about doing that with fewer men lost.'),
+    h('div.columns', null,
+      part('Fire and movement',
+        figure(`${HEDGE(44, 8, 146)}${HEDGE(84, 8, 212)}${FOE(62, 26)}${TEAM(56, 102)}<path d="M57 90L61 42" stroke="#20261f" stroke-width="1.5" stroke-dasharray="2 4"/>${TEAM(128, 102)}<path d="M144 98Q186 90 184 54Q180 24 90 26" fill="none" stroke="#8f6708" stroke-width="3"/><path d="M101 19L87 26L101 33" fill="none" stroke="#8f6708" stroke-width="3"/>`, 'One team fires, the other goes around.'),
+        p('Most bullets hit nobody. They keep heads down, and a man with his face in the ground neither shoots nor moves. Pin them from the front with one team, and send another to the side, where their hedge does not help them.'),
+        p('Never cross open ground in front of a machine gun that nobody is shooting at. If you must cross, use smoke.')),
+      part('What a man carries inside',
+        p(h('b', null, 'Pinned'), ' comes from bullets and shells close by. It goes away in seconds when the fire stops.'),
+        p(h('b', null, 'Nerve'), ' lasts the whole battle. It falls when friends are hit, when fire comes from the side or from behind, and when a man is alone. It rises near a good leader and in good cover. When it is gone he freezes, runs or gives up.'),
+        p(h('b', null, 'Tired'), ' men aim badly and react slowly. Running and fear both use up strength.')),
+      part('Seeing and being seen',
+        figure(`${HEDGE(74)}<circle cx="70" cy="52" r="26" fill="none" stroke="#ae3526" stroke-width="2" stroke-dasharray="2 7"/><circle cx="156" cy="52" r="15" fill="none" stroke="#ae3526" stroke-width="2" stroke-dasharray="8 5"/>${FOE(156, 52)}<text x="70" y="104" text-anchor="middle">heard</text><text x="156" y="104" text-anchor="middle">probably here</text><text x="70" y="58" text-anchor="middle" fill="#ae3526" style="font-size:17px;font-weight:700">?</text>`, 'The ring gets smaller as your men learn more.'),
+        p('You rarely see who shoots at you. A dotted ring is a sound, a broken ring is a guess, a filled diamond is an enemy your men can see. You can fire at a ring without seeing anybody.'),
+        p('Hold ', key('L'), ' to see what can be seen from a place. A line tells how far, and what is in the way.')),
+      part('The colour of a path',
+        figure('<path d="M14 92C52 92 58 70 84 66" fill="none" stroke="#9db58a" stroke-width="5"/><path d="M84 66C112 62 118 58 138 48" fill="none" stroke="#d8a92a" stroke-width="5"/><path d="M138 48C160 38 172 34 200 28" fill="none" stroke="#c9503a" stroke-width="5"/><text x="34" y="112">covered</text><text x="98" y="92">open</text><text x="146" y="74">seen by them</text>', 'Before you confirm, the path shows its danger.'),
+        p('The danger is what you know, not what is true. A pale path past a hedge nobody has looked behind is a guess.')),
+      part('Orders', h('dl.orders', null, ORDER_ROW.map((k: OrderKind) => h('div', null, h('dt', null, orderIcon(k), h('b', null, ORDERS[k].name), key(ORDERS[k].key)), h('dd', null, ORDERS[k].does)))),
+        p('Hold the right mouse button to choose an order around the pointer. ', key('Shift'), ' adds points on the way. If a team refuses, it says why, and usually what would help.')),
+      part('Signals', p('With an order chosen, click a signal (', key('F1'), ' to ', key('F3'), '). The teams wait. When all are ready, click the signal again and they start together: smoke, covering fire and the men who cross, at the same moment.')),
+      part('Command', p('Teams near their platoon leader react faster, recover faster and accept harder orders. Out of touch they use their own judgement. Artillery needs somebody who can see where the shells land, and the first ones miss.')),
+      part('Tanks', p('A tank sees badly and infantry sees well. Alone near hedges and houses it dies. Show the enemy the front, and hit his from the side. Earth banks stop tanks until engineers blow a way through.')),
+      part('Ammunition', p('Wild fire has a price later in the same battle. Teams start saving when they run low, share with neighbours, and take from the fallen.')),
+      part('Leaving', p('A beaten company that leaves in time can fight tomorrow. Fall back with smoke and a rear guard, or withdraw everyone from the menu.')),
+      part('Signs on the map', h('ul.signs', null, (['rifle', 'machineGun', 'mortar', 'antiTank', 'gun', 'engineer', 'scout', 'sniper', 'platoonHq', 'companyHq', 'medic', 'vehicle'] as const).map((k) => h('li', null, teamSymbol(k), KIND_NAME[k]))))));
+}

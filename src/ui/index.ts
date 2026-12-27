@@ -22,6 +22,7 @@ import { applySettings, saveSettings, settings } from './game/settings.ts';
 import { h, hideTip } from './parts/dom.ts';
 import { installTextures } from './parts/textures.ts';
 import { loadingScreen } from './screens/loading.ts';
+import { manualPage } from './screens/manual.ts';
 import { menuScreen } from './screens/menu.ts';
 import type { QuickChoice } from './game/quick.ts';
 import { clock } from './game/words.ts';
@@ -99,6 +100,7 @@ class App {
       ...(ready.length ? ready.map((c) => ({ label: c.name, note: `A campaign. ${c.days} days, ${c.regions.filter((r) => !r.base).length} places to fight for.`, go: () => this.newCampaign(c.id) }))
         : [{ label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true }]),
     ], [
+      { label: 'Field manual', go: () => page('Field manual', manualPage()), note: '' },
       { label: 'Saved games', go: () => page('Saved games', savesPage((s) => void this.load(s))), note: '' },
       { label: 'Settings', go: () => page('Settings', settingsPage(false)), note: '' },
       { label: 'Credits', go: () => page('Credits', creditsPage()), note: '' },

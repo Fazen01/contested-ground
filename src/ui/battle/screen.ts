@@ -11,6 +11,8 @@ import type { BattlePlan } from '../game/run.ts';
 import { BattleRun } from '../game/run.ts';
 import type { SavedBattle } from '../game/saves.ts';
 import { settings } from '../game/settings.ts';
+import { manualPage } from '../screens/manual.ts';
+import { paperPage } from '../screens/saves.ts';
 import { settingsPage } from '../screens/settings.ts';
 import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, verdict } from '../game/words.ts';
 import { Guide } from './guide.ts';
@@ -836,6 +838,7 @@ class BattleScreen {
       h('button.btn', { type: 'button', disabled: !fighting, onclick: () => confirm('Withdraw the company?', 'Everyone leaves in order. You lose the ground, but keep the men who get out.', 'Withdraw', () => { close(); this.send([{ type: 'withdraw' }]); }) }, 'Withdraw'),
       h('button.btn', { type: 'button', disabled: !fighting, onclick: () => { close(); this.send([{ type: 'offerTruce' }]); } }, 'Offer a truce'),
       this.o.save ? saveButton : null,
+      h('button.btn', { type: 'button', onclick: () => { audio.ui('page'); const book = paperPage('Field manual', manualPage(), () => book.remove()); book.classList.add('over'); this.el.append(book); } }, 'Field manual'),
       h('button.btn', { type: 'button', onclick: () => { if (this.o.save && this.phase !== 'over') { void this.o.save(this.run, true).then(this.o.leave, () => confirm('Leave this battle?', 'It could not be saved. You go back to the main menu.', 'Leave', this.o.leave)); } else confirm('Leave this battle?', 'It is not saved. You go back to the main menu.', 'Leave', this.o.leave); } }, this.o.save ? 'Save and leave' : 'Leave for the main menu'));
     const confirm = (title: string, text: string, word: string, yes: () => void) => put(h('h3.head', null, title), h('p', null, text), h('button.btn.main', { type: 'button', onclick: yes }, word), h('button.btn', { type: 'button', onclick: main }, 'No'));
     main();

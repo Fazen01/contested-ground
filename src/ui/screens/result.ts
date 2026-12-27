@@ -46,6 +46,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     table,
     held.length ? h('ul.held', null, held.map((p) => h('li', { 'data-by': p.by === me ? 'own' : p.by === 'none' ? 'none' : 'foe' }, h('b', null, p.name), p.by === me ? 'ours' : p.by === 'none' ? 'nobody' : 'theirs'))) : null,
     change?.lines.length ? h('div.changed', null, h('h2.head', null, 'What it changed'), change.lines.map((l) => h('p', null, l))) : null,
+    'settled' in run || !run.enemy.notes.length ? null : h('div.changed.his-plan', null, h('h2.head', null, 'What he had in mind'), h('p', null, run.enemy.who), h('ol.scroll', null, run.enemy.notes.map((n) => h('li', null, h('time', null, clock(setup.startHour + n.tick / 36000)), h('span', null, n.text))))),
     h('div.actions', null, change ? h('button.btn.big.main', { type: 'button', onclick: change.next }, change.label)
       : [h('button.btn.big', { type: 'button', onclick: o.again }, 'Fight it again'), h('button.btn.big.main', { type: 'button', onclick: o.menu }, 'Main menu')]));
 

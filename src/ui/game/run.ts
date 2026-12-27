@@ -2,6 +2,7 @@ import type { BattleEvent, BattleResult, BattleSetup, Battle, Commander, Order, 
 import { TICKS_PER_SECOND, createRng } from '../../shared/index.ts';
 import { ai } from '../../ai/index.ts';
 import { sim } from '../../sim/index.ts';
+import { EnemyDiary } from './enemyplan.ts';
 import { Recorder } from './recorder.ts';
 import type { SaveData, SavedBattle } from './saves.ts';
 import { playerOrders } from './saves.ts';
@@ -33,6 +34,8 @@ export class BattleRun {
   battle!: Battle;
   readonly log: { tick: number; side: Side; order: Order }[] = [];
   recorder!: Recorder;
+  /** What the enemy commander had in mind. For the review, never during the battle. */
+  enemy = new EnemyDiary();
   /** Set when officers fight for the player: screenshots, tests, and "let them fight it". */
   auto: boolean;
   private commanders: { side: Side; mind: Commander }[] = [];
@@ -63,6 +66,7 @@ export class BattleRun {
     }));
     for (const o of [...(this.plan.firstOrders ?? []), ...this.log]) this.battle.order(o.side, o.order);
     this.recorder = new Recorder(this.battle);
+    this.enemy = new EnemyDiary();
   }
   /** Puts a team somewhere before the battle. The rules may move it a little, or refuse, and say why. */
   place(team: string, at: Placement): { ok: boolean; note?: string | undefined } {
@@ -90,6 +94,8 @@ export class BattleRun {
     }
     this.battle.step();
     this.recorder.note(this.battle);
+    const mind = this.commanders[0]?.mind;
+    if (mind && this.battle.tick % 50 === 0) this.enemy.listen(this.battle.tick, mind.explain());
   }
   /** New events the player's men could notice. */
   events(): BattleEvent[] {
@@ -118,8 +124,5 @@ export class BattleRun {
     give();
     this.battle.events(this.player);
     return this.battle.checksum() === saved.checksum;
-  }
-  explain(): ReturnType<Commander['explain']> | undefined {
-    return this.commanders[0]?.mind.explain();
   }
 }

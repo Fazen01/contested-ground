@@ -23,3 +23,4 @@
 .roll ul { columns: 2; column-gap: 2.4rem; }
 .roll li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0 .18rem; border-bottom: .06rem solid var(--rule); break-inside: avoid; font-size: .95rem; }
 .roll li span { color: var(--ink-2); text-align: right; }
+.page-screen.over { z-index: 60; }

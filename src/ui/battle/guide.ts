@@ -25,7 +25,7 @@ const heads = (t: TeamView, where: (p: Vec2) => boolean) => where(t.path.at(-1) 
 const has = (t: TeamView, ...kinds: OrderKind[]) => kinds.includes(t.order as OrderKind);
 
 const STEPS: Step[] = [
-  { title: 'Two teams, one hedge', text: () => ['Behind the second hedge lies a German squad with a machine gun. The farm behind them is yours to take. First look around: ', k('W'), ' ', k('A'), ' ', k('S'), ' ', k('D'), ' moves the view, and the wheel brings you closer.'],
+  { title: 'Two teams, one hedge', text: () => ['Behind the second hedge lie five Germans, well dug in. The farm behind them is yours to take. First look around: ', k('W'), ' ', k('A'), ' ', k('S'), ' ', k('D'), ' moves the view, and the wheel brings you closer.'],
     done: (g, s) => dist(g.camera.centre, s.camera.centre) > 12 || Math.abs(g.camera.width / s.camera.width - 1) > 0.12 },
   { title: 'Choose a team', ring: '.roster .team:nth-of-type(2)', text: (g) => ['Click on ', h('b', null, `${leaderOf(g.bar)}'s BAR team`), ', in the list or on the ground. The BAR is an automatic rifle. It keeps heads down while others move.'],
     done: (g) => g.selected.has(g.bar.id) },

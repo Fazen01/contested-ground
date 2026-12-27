@@ -49,6 +49,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   `explosion`. Wounded men who are carried have the same place as the man who carries them (`action` 'help').
 - From E: the 3D team is on the army screen now and it is the best thing there. Two small wishes: `TeamStage.mark(id)` that turns the camera a little towards one man (I would call it
   when his card is clicked), and names could follow the men if there were a `toScreen(id)`. The vehicle crews could stand beside the tank instead of in front of it, so that it is seen whole.
+  `showWeapon` could come much closer: with a wide picture (the canvas is about 1090 x 550) a rifle fills only a fifth of the width, because the distance `2.9 x length` fits the height.
 
 ## Notes for whoever continues
 
