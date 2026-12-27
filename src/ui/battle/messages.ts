@@ -185,7 +185,9 @@ export class Messages {
         const cost = used.filter(over).length * 10 + tags.filter((t) => over({ x: t.x - 24, y: t.y - 20, w: t.w + 48, h: t.h + 34 })).length;
         return { x, y, cost };
       };
-      const spots = ([[p.x + 22, p.y - hgt - 34], [p.x - w - 22, p.y - hgt - 34], [p.x + 26, p.y + 26], [p.x - w - 26, p.y + 26], [p.x - w / 2, p.y - hgt - 84], [p.x - w / 2, p.y + 62]] as const).map(fit);
+      const spots = ([[p.x + 22, p.y - hgt - 34], [p.x - w - 22, p.y - hgt - 34], [p.x + 26, p.y + 26], [p.x - w - 26, p.y + 26], [p.x - w / 2, p.y - hgt - 84], [p.x - w / 2, p.y + 62],
+        // Further away, when many stand close together: a team that cannot be seen is worse than a slip that is not beside its team.
+        [p.x + 74, p.y - hgt / 2], [p.x - w - 74, p.y - hgt / 2], [p.x + 22, p.y - hgt - 112], [p.x - w - 22, p.y - hgt - 112], [p.x + 26, p.y + 92], [p.x - w - 26, p.y + 92], [p.x + 150, p.y - hgt / 2], [p.x - w - 150, p.y - hgt / 2], [p.x - w / 2, p.y - hgt - 170], [p.x - w / 2, p.y + 140]] as const).map(fit);
       const before = spots[l.spot];
       // Stay where it is as long as that works, so that nothing jumps about.
       if (!before || before.cost > 0) l.spot = spots.reduce((best, s, i) => (s.cost < spots[best]!.cost ? i : best), 0);

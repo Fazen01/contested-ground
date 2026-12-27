@@ -28,6 +28,11 @@ describe('names of teams on the map', () => {
     expect(at(338).spot).toBe(aside);
     expect(at(250).spot).toBe(0);
   });
+  it('keep out from under a slip of paper', () => {
+    const slip = { x: 200, y: 165, w: 120, h: 40 };
+    const n = placeNames([sign('a', 200, 200)], TALL, new Map(), [slip]).get('a')!;
+    expect(Math.abs(n.x - slip.x) < (90 + slip.w) / 2 && Math.abs(n.y - slip.y) < (TALL + slip.h) / 2).toBe(false);
+  });
   it('gives the chosen one its name whatever is in the way', () => {
     const crowd = Array.from({ length: 12 }, (_, i) => sign(`t${i}`, 300 + (i % 4) * 30, 300 + Math.floor(i / 4) * 26));
     const names = placeNames([{ ...sign('me', 340, 320), must: true }, ...crowd], TALL, new Map());

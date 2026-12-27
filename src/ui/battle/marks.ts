@@ -272,7 +272,10 @@ export class Marks {
       const ways = [this.moved.get(p.id) ?? [0, 0] as const, ...ASIDE].filter(([a, b]) => free(used, at.x + a * wide, at.y + b * size, wide, size));
       if (!ways.length && p.value === 1) continue;
       // Out from under our own signs as well, when there is room.
-      const way = ways.find(([a, b]) => free(signs, at.x + a * wide, at.y + b * size, wide, size)) ?? [0, 0] as const;
+      const clear = ways.filter(([a, b]) => free(this.slips, at.x + a * wide, at.y + b * size, wide, size));
+      const way = clear.find(([a, b]) => free(signs, at.x + a * wide, at.y + b * size, wide, size)) ?? clear[0];
+      // Half a name that looks out from under a slip is worse than none for a few seconds.
+      if (!way) continue;
       this.moved.set(p.id, way);
       at.x += way[0] * wide;
       at.y += way[1] * size;
@@ -630,13 +633,15 @@ export class Marks {
   }
   private named: (Naming & { name: readonly [string, string]; chosen: boolean })[] = [];
   private spots = new Map<string, Spot>();
+  /** Slips with news that lie on the map now. Names keep out from under them. */
+  slips: Box[] = [];
   /** Where names of own teams stand in this picture. Names of places keep out of their way. */
   private labels: Box[] = [];
   private names(): void {
     const tall = this.rem * NAME * 1.12;
     // The chosen ones choose first.
     const list = [...this.named].sort((a, b) => Number(b.must) - Number(a.must) || Number(b.chosen) - Number(a.chosen));
-    const spots = placeNames(list, tall, this.spots);
+    const spots = placeNames(list, tall, this.spots, this.slips);
     this.labels = [];
     for (const n of list) {
       const at = spots.get(n.id);
