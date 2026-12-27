@@ -146,6 +146,7 @@ class BattleScreen {
     this.canvas = canvas;
     this.field = canvas.parentElement!;
     this.scene = scene;
+    this.guard(canvas);
     const { map, forces } = run.plan.setup;
     this.marks = new Marks(top, scene, map);
     this.messages = new Messages(map, run.player, (at) => this.lookAt(at));
@@ -362,8 +363,8 @@ class BattleScreen {
   private quality: Quality = settings.quality;
   private building = false;
   /** Builds the picture again with another amount of detail, while the battle stands still. */
-  private async rebuild(quality: Quality): Promise<void> {
-    if (this.building || quality === this.quality) return;
+  private async rebuild(quality: Quality, lost = false): Promise<void> {
+    if (this.building || (quality === this.quality && !lost)) return;
     this.building = true;
     const canvas = h<HTMLCanvasElement>('canvas.battlefield');
     this.canvas.after(canvas);
@@ -376,17 +377,33 @@ class BattleScreen {
       this.canvas = canvas;
       this.marks.use(scene);
       this.quality = quality;
+      this.guard(canvas);
       old.scene.dispose();
       old.canvas.remove();
     } catch (e) {
       console.error(e);
       canvas.remove();
-      this.tell('The picture could not be changed.');
+      if (!lost) this.tell('The picture could not be changed.');
     } finally {
       this.building = false;
       this.pace = { from: performance.now(), frames: 0, slow: 0 };
     }
   }
+  /** The graphics card can forget everything, after a long sleep or a new driver. Then the picture is built again, and the battle waits for it. */
+  private guard(canvas: HTMLCanvasElement): void {
+    canvas.addEventListener('webglcontextlost', () => {
+      if (canvas !== this.canvas || this.gone) return;
+      this.setSpeed(0, 'The picture comes back in a moment');
+      const again = async (left: number): Promise<void> => {
+        if (canvas !== this.canvas || this.gone || !left) return;
+        await this.rebuild(this.quality, true);
+        if (canvas === this.canvas) setTimeout(() => void again(left - 1), 2000);
+        else this.setSpeed(0, 'The picture is back');
+      };
+      setTimeout(() => void again(8), 400);
+    });
+  }
+  private gone = false;
   private pace = { from: performance.now(), frames: 0, slow: 0 };
   private offered = false;
   /** Measures the real speed of the picture, and offers less detail when it stays slow. Never while the page is in the background. */
@@ -850,6 +867,10 @@ class BattleScreen {
     on(window, 'keyup', (e) => { this.keys.delete(e.code); if (e.code === 'KeyL') this.pointerMoved = true; });
     for (const type of ['keydown', 'keyup'] as const) on(window, type, (e) => { const now = e.ctrlKey || e.metaKey; if (now !== this.after) { this.after = now; this.pointerMoved = true; } });
     on(window, 'blur', () => { this.keys.clear(); this.after = false; });
+    // Whoever comes back wants to look around first.
+    const away = () => { if (document.hidden && this.phase === 'fighting' && this.speed) this.setSpeed(0, 'You were away'); };
+    document.addEventListener('visibilitychange', away);
+    this.off.push(() => document.removeEventListener('visibilitychange', away));
     // Ctrl+W closes a page, and nobody means that in the middle of a battle. Keep it first, then ask.
     on(window, 'beforeunload', (e) => { if (this.phase !== 'fighting' || this.o.still) return; this.autosave(); e.preventDefault(); });
   }
@@ -1091,6 +1112,7 @@ class BattleScreen {
   }
 
   dispose(): void {
+    this.gone = true;
     this.stop();
     audio.leave();
     this.off.forEach((f) => f());

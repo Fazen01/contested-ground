@@ -57,6 +57,12 @@ class Sound implements AudioModule {
       const room = new ConvolverNode(ctx, { buffer: countryEcho(ctx) });
       this.echo = new GainNode(ctx, { gain: 1 });
       this.echo.connect(room).connect(new GainNode(ctx, { gain: 0.9 })).connect(this.out.battle);
+      // Nobody wants to hear a battle from behind another page.
+      document.addEventListener('visibilitychange', () => {
+        this.master.gain.setTargetAtTime(document.hidden ? 0 : this.volume.master, ctx.currentTime, 0.08);
+        if (document.hidden) setTimeout(() => { if (document.hidden) void ctx.suspend(); }, 500);
+        else void ctx.resume();
+      });
       this.prepare();
     }
     const silent = this.ctx.state !== 'running';

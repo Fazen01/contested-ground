@@ -9,6 +9,8 @@
 .setting input[type=range] { width: 18rem; }
 .saves { display: grid; }
 .save { display: grid; grid-template-columns: 8.5rem 1fr auto; align-items: center; gap: 1.5rem; padding: .7rem 0; border-top: .06rem solid var(--rule); }
+.no-ground { display: grid; gap: 1rem; justify-items: start; }
+.no-ground ul { display: grid; gap: .4rem; padding-left: 1.2rem; list-style: disc; }
 /* A piece torn from the map sheet. */
 .save-picture { position: relative; height: 5.4rem; overflow: hidden; background: var(--paper-2); outline: .07rem solid var(--ink-2); outline-offset: .15rem; }
 .save-picture canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 150%; animation: settle .4s ease-out; }

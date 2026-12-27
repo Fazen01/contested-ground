@@ -204,7 +204,13 @@ class App {
       this.show(await battleScreen(plan, { ...(this.query.has('quality') && { quality: this.quality() }), leave: () => void this.menu(), over, progress: wait.progress, back: (at: SavedBattle) => void this.battle(plan, { ...extra, resume: at }), ...(save && { save }), ...extra }));
     } catch (error) {
       console.error(error);
-      this.show({ el: h('main.screen.paper.sheet-screen', null, h('div.margin', null, h('h1.map-title', null, 'The ground could not be built'), h('p', { style: 'margin:1rem 0' }, error instanceof Error ? error.message : String(error)),
+      // The most common reason by far is a browser that may not use the graphics card.
+      const blind = !document.createElement('canvas').getContext('webgl2');
+      this.show({ el: h('main.screen.table.page-screen', null, h('article.page.paper.no-ground', null, h('h1.map-title', null, blind ? 'This browser cannot draw the ground' : 'The ground could not be built'),
+        blind ? [h('p', null, 'The battlefield needs the graphics card (WebGL 2), and this browser may not use it. Three things that usually help:'),
+          h('ul', null, h('li', null, 'Switch on "Use graphics acceleration when available" in the settings of the browser, under System, and start it again.'), h('li', null, 'Bring the browser and the driver of the graphics card up to date.'), h('li', null, 'Try another browser: Chrome, Edge or Firefox.'))]
+          : h('p', null, 'This is a fault in the game, and nothing you did. Another place or another battle may work.'),
+        h('p.small.quiet', null, error instanceof Error ? error.message : String(error)),
         h('button.btn.main', { type: 'button', onclick: () => void this.menu() }, 'Main menu'))) });
     }
   }
