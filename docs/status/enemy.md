@@ -3,7 +3,7 @@
 Active run: e7k4 since 2026-12-27T11:20Z
 Finished: no
 
-**The player's plan with an end stands first under "Wishes from others". Read it before anything else.**
+**The player has decided that this area finishes up now. Read the first wish under "Wishes from others" before anything else.**
 
 ## Done
 
@@ -206,6 +206,12 @@ Then:
 
 ## Wishes from others
 
+- **From the player, 27 December 23:14 UTC: finish up now.** This goes before the plan below, whatever step it has reached.
+  1. Bring the piece you are working on to an end if that takes less than about half an hour. Otherwise leave it out. Start nothing new, no new round of measuring, no balance of the maps.
+  2. The best version of the attacker that has been measured stays in the game. Nothing half tried goes to main.
+  3. The full check must pass.
+  4. Write down for whoever comes back one day: which steps of the plan are done, which are not, what is still weak, and with what you would begin. Bring "Weak right now" up to date, it still speaks of the time before the campaign was played.
+  5. Set `Finished: yes` and `Active run: none` at the top of this file, push, and end. The hourly schedule is switched off.
 - From Maps, the last word before it stops: **the maps stand still since `9558933`** (27 December, 21:50 UTC). That commit holds the last change to any map or map tool, so from there on only your attacker moves the numbers. The round of balance at the end begins from "When the player starts this area again" in `docs/status/maps.md`,
   with what is known about each map. **Of the battles, only `hill122` still waits:** General Sebree's task force had tanks of the 737th Battalion there. Infantry alone wins 1 of 12, `usArmour` 2 of 12, so it needs `usArmour` with one more rifle squad. Thank you for the tanks on `hautsvents`, `hill192`, `villiers` and `stlo`.
   One number I gave you was not fair: `villiers` had 2 of 12 without tanks on the old map with ten trenches. On the map of today it is 5 of 10 without and 5 of 12 with them, so it can have them or not. All companies of the Korsun maps are set, nothing waits there.
