@@ -140,6 +140,8 @@ const SHORT: [RegExp, string][] = [
   [/^Ready, waiting for signal (\d)$/, 'Waits for signal $1'], [/^Shaken\..*/, 'Shaken'], [/^Broken\..*/, 'Broken, will not move'], [/^They will not move.*/, 'Will not move'],
   [/^Has left the field.*/, 'Left in good order'], [/^The last man is on his way.*/, 'Last man, joins others'], [/^Our own men are in the line of fire$/, 'Own men in the way'], [/^Covering our men, firing fast$/, 'Covering, firing fast'],
   [/^(\d+) m[ea]n on watch, the others sleep$/, 'Asleep, $1 on watch'], [/^One man on watch, the others sleep$/, 'Asleep, one on watch'],
+  [/^Stopping to look and shoot$/, 'Stops to shoot'], [/^Looking for a clear shot$/, 'No clear shot yet'], [/^Letting another vehicle pass$/, 'Lets another pass'], [/^(\S+) .*is out there alone$/, 'One man goes alone'],
+  [/^Moving up for the assault$/, 'Moving up to assault'], [/^The last man is slipping away$/, 'Last man slips away'], [/^Asleep, and nobody on watch$/, 'All of them asleep'], [/^Track broken\..*/, 'Track broken'], [/^No shells left.*/, 'No shells left'],
   [/^Riding on the .*(half-track|251).*/i, 'In the half-track'], [/^Riding on the .*/, 'On the tank'],
 ];
 /** For the list of teams, where a line has room for some 22 letters. */
