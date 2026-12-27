@@ -104,7 +104,7 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Notes for whoever continues
 
-- **Only believe the real battle rules.** `src/mapgen/sight.ts`, which the checker uses, ignores leaves. It says "seen" where the battle rules say no in 4 of 10 cases. Until 27 December the tools `posts.ts` and `preview.ts --seen`
+- **Only believe the real battle rules.** `src/mapgen/sight.ts`, which the checker uses, ignores leaves. Of what it calls "seen", the battle rules say no to a fifth up to two fifths, depending on the map. Until 27 December the tools `posts.ts` and `preview.ts --seen`
   used it, and with them eight maps were praised for posts that saw nothing. All tools look through `maps/tools/eyes.ts` now. In a house damaged above 45% no upper floor is used, and a man in a trench behind a bank sees nothing.
 - **Words must be measured too.** The notes of Saint-Lô, Hill 239 and five other maps said that no tank gets through somewhere, and tanks drove through. Every way in the plan with `vehicles: true` or `false` is tested now
   (`tests/maps/standard.ts`). Do not write such a sentence without the flag.
