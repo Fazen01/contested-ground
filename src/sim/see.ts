@@ -495,6 +495,8 @@ function foundEmpty(b: State, side: Side, k: Known): boolean {
     if (m.side !== side || !fit(m) || m.inside || m.rests || m.pinned > 0.5) continue;
     const d = Math.hypot(m.x - k.x, m.y - k.y);
     if (d > reach || (house >= 0 && m.house !== house) || (d > 4 && b.world.clear(m.x, m.y, m.z + 1.5, k.x, k.y, z, m.house, house) < 0.25)) continue;
+    // Somebody is still there, a few steps from where they think. They do not see him, but they feel that something is not right, and nobody says that the place is empty.
+    if (k.team.men.some((e) => fit(e) && !e.inside && e.mood !== 'surrendered' && Math.hypot(e.x - k.x, e.y - k.y) < 18)) break;
     k.empty ??= b.tick;
     if (b.tick - k.empty < 80 || (m.team.phase === 'assault' && m.team.tries >= 2)) return false;
     if (k.level !== 'sound') {

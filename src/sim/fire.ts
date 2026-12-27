@@ -408,7 +408,7 @@ export function burst(b: State, s: Shell): void {
   const h = house >= 0 ? w.houses[house]! : null;
   const z = roof ? h!.base + h!.src.storeys * h!.src.storeyHeight - 0.5 : w.ground(x, y) + Math.max(0.25, s.up);
   b.tell({ type: 'explosion', at: { x, y }, size: s.size });
-  if (s.size === 'grenade' && s.by) cameFrom(b, s.by, x, y);
+  if (weapons[s.weapon]?.kind === 'grenade' && s.by) cameFrom(b, s.by, x, y);
   sparks(b, x, y, s.weapon === 'm15wp' ? 1 : s.size === 'grenade' ? 0.06 : s.size === 'mortar' ? 0.12 : 0.22);
   const reach = s.radius * 1.7;
   for (const m of b.men) {
