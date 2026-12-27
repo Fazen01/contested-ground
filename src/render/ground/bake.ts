@@ -879,30 +879,61 @@ export class GroundBake {
     Object.assign(s, { i, j, state: job.again ? 'stale' : 'ready', lacks: job.lacks });
   }
 
+  /** Marks as the graphics card has them. A long battle leaves thousands, so new ones are written behind the old ones, and nothing is built twice. */
+  private drawn = { marks: 0, points: 0, corners: 0, room: 0, pos: new Float32Array(0), data: new Float32Array(0), kind: new Float32Array(0), index: new Uint32Array(0), geometry: null as THREE.BufferGeometry | null };
   private buildMarks(): void {
     this.marksDirty = false;
-    this.spots = this.marks.map((m) => {
+    const d = this.drawn;
+    const fresh = this.marks.slice(d.marks);
+    // At most this many points and corners.
+    const more = fresh.reduce((n, m) => n + ('at' in m ? 4 : m.points.length * 2), 0);
+    if (!d.geometry || d.points + more > d.room) {
+      d.room = Math.max(2048, (d.points + more) * 2);
+      const wider = <T extends Float32Array | Uint32Array>(old: T, n: number): T => { const next = new (old.constructor as new (n: number) => T)(n); next.set(old); return next; };
+      d.pos = wider(d.pos, d.room * 3);
+      d.data = wider(d.data, d.room * 4);
+      d.kind = wider(d.kind, d.room);
+      // Never more than three corners for each point.
+      d.index = wider(d.index, d.room * 3);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
+      g.setAttribute('data', new THREE.BufferAttribute(d.data, 4));
+      g.setAttribute('kind', new THREE.BufferAttribute(d.kind, 1));
+      g.setIndex(new THREE.BufferAttribute(d.index, 1));
+      d.geometry?.dispose();
+      d.geometry = g;
+      const mesh = new THREE.Mesh(g, this.markMaterial);
+      mesh.frustumCulled = false;
+      this.markPass.scene.clear();
+      this.markPass.scene.add(mesh);
+    }
+    const [points, corners, first] = [d.points, d.corners, d.marks];
+    for (const m of fresh) {
       const pts = 'points' in m ? m.points : [m.at];
       const r = 'radius' in m ? m.radius * 3.7 : 3;
-      return { x0: Math.min(...pts.map((p) => p.x)) - r, y0: Math.min(...pts.map((p) => p.y)) - r, x1: Math.max(...pts.map((p) => p.x)) + r, y1: Math.max(...pts.map((p) => p.y)) + r, hole: m.kind === 'crater' || m.kind === 'burn' || m.kind === 'scorch' };
-    });
-    const pos: number[] = [];
-    const data: number[] = [];
-    const kind: number[] = [];
-    const index: number[] = [];
-    const put = (x: number, y: number, a: number, b: number, c: number, d: number, k: number): number => {
-      pos.push(x, y, 0);
-      data.push(a, b, c, d);
-      kind.push(k);
-      return kind.length - 1;
+      this.spots.push({ x0: Math.min(...pts.map((p) => p.x)) - r, y0: Math.min(...pts.map((p) => p.y)) - r, x1: Math.max(...pts.map((p) => p.x)) + r, y1: Math.max(...pts.map((p) => p.y)) + r, hole: m.kind === 'crater' || m.kind === 'burn' || m.kind === 'scorch' });
+    }
+    const put = (x: number, y: number, a: number, b: number, c: number, e: number, k: number): number => {
+      const i = d.points++;
+      d.pos[i * 3] = x;
+      d.pos[i * 3 + 1] = y;
+      d.data[i * 4] = a;
+      d.data[i * 4 + 1] = b;
+      d.data[i * 4 + 2] = c;
+      d.data[i * 4 + 3] = e;
+      d.kind[i] = k;
+      return i;
     };
-    this.marks.forEach((m, n) => {
+    const face = (a: number, b: number, c: number): void => { d.index[d.corners++] = a; d.index[d.corners++] = b; d.index[d.corners++] = c; };
+    fresh.forEach((m, i) => {
+      const n = first + i;
       if ('at' in m) {
         const k = m.kind === 'crater' ? 0 : m.kind === 'burn' ? 1 : m.kind === 'scorch' ? 6 : 2;
         const r = m.radius * (k === 0 ? 3.7 : k === 6 ? 1.8 : 1.3);
         const seed = (n * 0.618 + m.at.x * 0.13) % 1;
-        const [a, b, c, d] = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => put(m.at.x + x!, m.at.y + y!, x!, y!, m.radius, Math.abs(seed), k)) as [number, number, number, number];
-        index.push(a, b, c, a, c, d);
+        const [a, b, c, e] = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => put(m.at.x + x!, m.at.y + y!, x!, y!, m.radius, Math.abs(seed), k)) as [number, number, number, number];
+        face(a, b, c);
+        face(a, c, e);
         return;
       }
       const reach = m.kind === 'path' ? m.width * 1.25 : m.kind !== 'tracks' ? m.width * 0.9 : m.gauge / 2 + m.width;
@@ -925,20 +956,16 @@ export class GroundBake {
           put(p.x + nx * reach, p.y + ny * reach, reach, along, z, m.strength * fade, k),
           put(p.x - nx * reach, p.y - ny * reach, -reach, along, z, m.strength * fade, k),
         ];
-        if (last) index.push(last[0], last[1], now[1], last[0], now[1], now[0]);
+        if (last) { face(last[0], last[1], now[1]); face(last[0], now[1], now[0]); }
         last = now;
       });
     });
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('data', new THREE.Float32BufferAttribute(data, 4));
-    g.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 1));
-    g.setIndex(index);
-    for (const o of this.markPass.scene.children) (o as THREE.Mesh).geometry.dispose();
-    const mesh = new THREE.Mesh(g, this.markMaterial);
-    mesh.frustumCulled = false;
-    this.markPass.scene.clear();
-    this.markPass.scene.add(mesh);
+    d.marks = this.marks.length;
+    d.geometry.setDrawRange(0, d.corners);
+    for (const [a, from, to] of [[d.geometry.getAttribute('position'), points * 3, d.points * 3], [d.geometry.getAttribute('data'), points * 4, d.points * 4], [d.geometry.getAttribute('kind'), points, d.points], [d.geometry.index!, corners, d.corners]] as [THREE.BufferAttribute, number, number][]) {
+      a.addUpdateRange(from, to - from);
+      a.needsUpdate = true;
+    }
   }
 
   dispose(): void {

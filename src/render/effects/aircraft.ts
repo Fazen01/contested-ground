@@ -222,6 +222,7 @@ export class Aircraft {
       for (const m of [seen, dark]) {
         m.position.set(x, ground + up, -y);
         m.rotation.set(far < 0 ? -0.1 : 0.14, -p.heading, sway + (far > 60 ? Math.min((far - 60) / 500, 0.5) * (i ? -1 : 1) : 0));
+        m.updateMatrixWorld();
       }
       // Lower than that and he would fly through the eye of the player. The shadow comes all the same.
       if (this.eye.position.y - (ground + up) < (this.eye.position.y - ground) * 0.36 + 3) seen.visible = false;

@@ -130,10 +130,15 @@ void main() {
   float ao = vData.x;
   vec3 c;
   if (twig) c = mix(uDark, uLight, 0.25 + 0.6 * vData.y) * (1.0 + vTone.x * 0.2);
-  else if (wood) c = mix(vec3(0.115, 0.097, 0.077), vec3(0.30, 0.26, 0.205), t.r) * (0.7 + vData.y * 0.6);
+  else if (wood) {
+    // Grey-brown bark in long ridges, moss and green dust on the side away from the sun and low down.
+    float ridge = gnoise(vec2((vW.x + vW.z) * 9.0, vW.y * 1.6)) * 0.6 + gnoise(vec2((vW.x - vW.z) * 17.0, vW.y * 3.0 + 7.0)) * 0.4;
+    c = mix(vec3(0.082, 0.062, 0.043), vec3(0.235, 0.192, 0.142), clamp(t.r * 0.7 + ridge * 0.45 + 0.12, 0.0, 1.0)) * (0.75 + vData.y * 0.5);
+    c = mix(c, vec3(0.085, 0.10, 0.042), smoothstep(0.05, 0.5, gnoise(vW.xz * 2.3 + vW.y * 1.1) * 0.7 + n.z * -0.25 + 0.05) * 0.5 * (1.0 - uDust));
+  }
   // The bark of birches: white, with black scars.
   if (wood && !twig && uPale > 0.5) c = mix(vec3(0.05), vec3(0.60, 0.58, 0.53), smoothstep(-0.25, 0.0, gnoise(vec2(vW.x + vW.z, vW.y * 5.0) * 1.7) + gnoise(vec2(vW.x - vW.z, vW.y * 3.0) * 6.0) * 0.4 + 0.12)) * (0.8 + 0.3 * t.r);
-  else {
+  else if (!wood || uBare > 0.5) {
     // Light and dark run through the crown in clouds, not from spray to spray, or each spray would look like one large leaf.
     float b = clamp(0.5 + (t.r - 0.46) * 2.1 + (vData.y - 0.5) * 0.10 + gnoise(vW.xz * 1.9 + vW.y * 1.3) * 0.20 + gnoise(vW.xz * 0.62 + vW.y * 0.5 + 20.0) * 0.12 - 0.02, 0.0, 1.0);
     c = mix(uDark, uLight, b * (0.45 + 0.55 * ao));
@@ -266,7 +271,7 @@ class Openings {
     this.texture = new THREE.DataTexture(this.data, this.n, this.n, THREE.RGBAFormat);
     this.texture.minFilter = this.texture.magFilter = THREE.LinearFilter;
   }
-  clear(): void { this.leafy.fill(0); }
+  clear(): void { this.leafy.fill(0); this.stale = true; }
   grow(x: number, y: number, r: number): void {
     for (let j = Math.max(0, Math.floor((y - r) / 2)); j <= Math.min(this.lh - 1, (y + r) / 2); j++) {
       for (let i = Math.max(0, Math.floor((x - r) / 2)); i <= Math.min(this.lw - 1, (x + r) / 2); i++) {
@@ -297,51 +302,97 @@ class Openings {
     this.box.set(x0 * cell, -(y0 + n) * cell, 1 / (n * cell), 1 / (n * cell));
     return !same;
   }
+  /** Rows in which something is open, opens or closes. All others are left alone. */
+  private busy = new Uint8Array(this.n);
+  /** Cells that were marked for moving shadows last time. */
+  private marked = new Int32Array(4096);
+  private marks = 0;
+  /** The tree cell below each column of the picture. */
+  private below = new Int32Array(this.n);
+  private lastSpots = NaN;
   /** much: 1 = open all the way, 0 = closed. From far away an opening would only look like a trench. */
   update(spots: Spot[], casters: Caster[], sun: THREE.Vector3, view: Box, dt: number, much: number): void {
+    const [ox, oy, oc] = [this.x0, this.y0, this.cell];
     const jump = this.follow(view);
-    const { n, cell: c, x0, y0 } = this;
-    this.goal.fill(0);
+    const { n, cell: c, x0, y0, goal, now, data, busy, below, leafy } = this;
+    const shifted = jump || this.stale || ox !== x0 || oy !== y0 || oc !== c;
+    this.stale = false;
+    // Nobody has moved and everything has come to rest: the picture is still right.
+    let sum = much * 7.13 + sun.x * 311 + sun.z * 173 + spots.length * 0.61 + casters.length * 0.37;
+    for (let i = 0; i < spots.length; i++) sum = sum * 0.9973 + spots[i]!.x * (i + 1.3) + spots[i]!.y * (i * 0.7 + 2.1);
+    for (let i = 0; i < casters.length; i++) sum = sum * 0.9971 + casters[i]!.x * (i + 1.7) + casters[i]!.y * (i * 0.9 + 1.1) + casters[i]!.up * 3.3 + casters[i]!.tall;
+    const still = sum === this.lastSpots && !shifted;
+    this.lastSpots = sum;
+    if (still && this.rested) return;
+    for (let y = 0; y < n; y++) if (busy[y] || shifted) goal.fill(0, y * n, y * n + n);
     if (much > 0) for (const s of spots) {
       const r = (s.reach ?? 2.2) + c * 0.3;
+      const [xa, xb] = [Math.max(0, Math.floor((s.x - r) / c) - x0), Math.min(n - 1, (s.x + r) / c - x0)];
       for (let y = Math.max(0, Math.floor((s.y - r) / c) - y0); y <= Math.min(n - 1, (s.y + r) / c - y0); y++) {
-        for (let x = Math.max(0, Math.floor((s.x - r) / c) - x0); x <= Math.min(n - 1, (s.x + r) / c - x0); x++) {
-          const v = clamp(r - Math.hypot((x + x0 + 0.5) * c - s.x, (y + y0 + 0.5) * c - s.y), 0, 1) * much;
+        const dy = (y + y0 + 0.5) * c - s.y;
+        if (xa <= xb) busy[y] = 1;
+        for (let x = xa; x <= xb; x++) {
+          const dx = (x + x0 + 0.5) * c - s.x;
+          const v = Math.min(1, r - Math.sqrt(dx * dx + dy * dy)) * much;
           const i = y * n + x;
-          if (v > this.goal[i]!) this.goal[i] = v;
+          if (v > goal[i]!) goal[i] = v;
         }
       }
     }
     const k = dt > 0 && !jump ? Math.min(1, dt * 3) : 1;
+    // Marks of shadows that have moved on.
+    if (!shifted) for (let i = 0; i < this.marks; i++) data[this.marked[i]!] = 255;
+    for (let x = 0; x < n; x++) below[x] = clamp(Math.floor(((x + x0 + 0.5) * c) / 2), 0, this.lw - 1);
+    let resting = true;
     for (let y = 0; y < n; y++) {
+      if (!shifted && !busy[y]) continue;
       const row = clamp(Math.floor(((y + y0 + 0.5) * c) / 2), 0, this.lh - 1) * this.lw;
-      for (let x = 0; x < n; x++) {
-        const i = y * n + x;
-        const v = (this.now[i]! += (this.goal[i]! - this.now[i]!) * k);
-        // Rows of the picture run from north to south.
-        const o = ((n - 1 - y) * n + x) * 4;
-        this.data[o] = v * 255;
-        this.data[o + 2] = 255;
-        this.data[o + 1] = v > 0.004 ? this.leafy[row + clamp(Math.floor(((x + x0 + 0.5) * c) / 2), 0, this.lw - 1)]! * v * 255 : 0;
+      let open = 0;
+      // Rows of the picture run from north to south.
+      for (let x = 0, i = y * n, o = (n - 1 - y) * n * 4; x < n; x++, i++, o += 4) {
+        const g = goal[i]!, w = now[i]!;
+        let v = w;
+        if (g !== w) {
+          v = w + (g - w) * k;
+          // Less than the picture can show.
+          if (Math.abs(g - v) < 0.0008) v = g; else resting = false;
+          now[i] = v;
+        }
+        if (v > 0 || g > 0) open = 1;
+        data[o] = v * 255;
+        data[o + 2] = 255;
+        data[o + 1] = v > 0.004 ? leafy[row + below[x]!]! * v * 255 : 0;
       }
+      busy[y] = open;
     }
+    this.rested = resting;
     // Where shadows of men and vehicles may fall: along a line away from the sun, longer when the ground drops away.
-    const [sx, sy] = [-sun.x / Math.max(sun.y, 0.2), sun.z / Math.max(sun.y, 0.2)];
+    const low = Math.max(sun.y, 0.2), sx = -sun.x / low, sy = sun.z / low;
+    this.marks = 0;
     for (const s of casters) {
-      const [a, b, r] = [s.up * 0.8, (s.up + s.tall) * 1.3, s.reach + c * 1.5];
-      const [ax, ay, bx, by] = [s.x + sx * a, s.y + sy * a, s.x + sx * b, s.y + sy * b];
-      const [dx, dy] = [bx - ax, by - ay];
+      const a = s.up * 0.8, b = (s.up + s.tall) * 1.3, r = s.reach + c * 1.5;
+      const ax = s.x + sx * a, ay = s.y + sy * a, bx = s.x + sx * b, by = s.y + sy * b, dx = bx - ax, dy = by - ay;
       const long = Math.max(dx * dx + dy * dy, 1e-6);
+      const xa = Math.max(0, Math.floor((Math.min(ax, bx) - r) / c) - x0), xb = Math.min(n - 1, (Math.max(ax, bx) + r) / c - x0);
       for (let y = Math.max(0, Math.floor((Math.min(ay, by) - r) / c) - y0); y <= Math.min(n - 1, (Math.max(ay, by) + r) / c - y0); y++) {
-        for (let x = Math.max(0, Math.floor((Math.min(ax, bx) - r) / c) - x0); x <= Math.min(n - 1, (Math.max(ax, bx) + r) / c - x0); x++) {
-          const [px, py] = [(x + x0 + 0.5) * c - ax, (y + y0 + 0.5) * c - ay];
-          const t = clamp((px * dx + py * dy) / long, 0, 1);
-          if ((px - dx * t) ** 2 + (py - dy * t) ** 2 < r * r) this.data[((n - 1 - y) * n + x) * 4 + 2] = 0;
+        const py = (y + y0 + 0.5) * c - ay;
+        for (let x = xa; x <= xb; x++) {
+          const px = (x + x0 + 0.5) * c - ax;
+          const t = clamp((px * dx + py * dy) / long, 0, 1), ex = px - dx * t, ey = py - dy * t;
+          if (ex * ex + ey * ey >= r * r) continue;
+          const o = ((n - 1 - y) * n + x) * 4 + 2;
+          if (data[o] === 0) continue;
+          data[o] = 0;
+          if (this.marks === this.marked.length) { const more = new Int32Array(this.marks * 2); more.set(this.marked); this.marked = more; }
+          this.marked[this.marks++] = o;
         }
       }
     }
     this.texture.needsUpdate = true;
   }
+  private rested = false;
+  /** Every row has to be written again. */
+  private stale = true;
 }
 
 export class Plants {
@@ -349,12 +400,14 @@ export class Plants {
   private openings: Openings;
   private map: BattleMap;
   private lastView = '';
+  private shadows: Shadows;
   private sun: THREE.Vector3;
   private coarser: number;
   constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture, fine = 1.3, quality: Quality = 'high') {
     // The normal view (7 cm for each pixel) gets the second finest crowns on high, and the lighter ones on medium.
     this.coarser = { low: 1.8, medium: 1, high: 0.75 }[quality];
     this.map = map;
+    this.shadows = shadows;
     this.openings = new Openings(map);
     this.sun = env.uSunDir.value;
     const winter = map.season === 'winter' || map.season === 'thaw';
@@ -494,6 +547,7 @@ export class Plants {
       if (!now && b.now[i]) fell = true;
       b.now[i] = now;
       changed = true;
+      this.shadows.touch(p.x, p.y, 10);
     }
     if (!changed) return false;
     for (const b of this.beds) b.items = b.now.filter((p) => p !== null);

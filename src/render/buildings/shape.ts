@@ -232,8 +232,11 @@ export class Shape {
    * metres, so that what is off the screen can be skipped. All of them share the same points.
    */
   geometry(groupOf: (stuff: number) => number, groups: number, cell = Infinity): { whole: THREE.BufferGeometry[]; parts: THREE.BufferGeometry[][] } {
-    this.highestFirst();
+    const n0 = this.index.n / 3, tail = Math.min(this.tail, n0);
+    this.highestFirst(0, tail);
+    if (tail < n0) this.highestFirst(tail, n0);
     const all = this.build();
+    all.userData['main'] = tail * 3;
     const { data, n } = this.index;
     const pos = this.pos.data;
     const square = (t: number): number => (cell === Infinity ? 0 : Math.floor(pos[data[t * 3]! * 3]! / cell) * 4096 + Math.floor(-pos[data[t * 3]! * 3 + 2]! / cell));
@@ -241,15 +244,17 @@ export class Shape {
       const many = new Map<number, number>();
       const keys = new Float64Array(n / 3);
       for (let t = 0; t < keys.length; t++) many.set((keys[t] = keyOf(t)), (many.get(keys[t]!) ?? 0) + 3);
-      const lists = new Map([...many].map(([k, m]) => [k, { list: new Uint32Array(m), at: 0 }]));
+      const lists = new Map([...many].map(([k, m]) => [k, { list: new Uint32Array(m), at: 0, main: 0 }]));
       for (let t = 0; t < keys.length; t++) {
         const l = lists.get(keys[t]!)!;
         for (let k = 0; k < 3; k++) l.list[l.at++] = data[t * 3 + k]!;
+        if (t < tail) l.main = l.at;
       }
-      return new Map([...lists].map(([key, { list }]) => {
+      return new Map([...lists].map(([key, { list, main }]) => {
         const g = new THREE.BufferGeometry();
         for (const [k, a] of Object.entries(all.attributes)) g.setAttribute(k, a);
         g.setIndex(new THREE.BufferAttribute(list, 1));
+        g.userData['main'] = main;
         g.boundingSphere = cell === Infinity ? all.boundingSphere : around(pos, list);
         return [key, g];
       }));
@@ -259,9 +264,9 @@ export class Shape {
     return { whole: cell === Infinity ? [all] : [...cut(square).values()], parts };
   }
   /** We look from above, so roofs drawn first hide floors and furniture before the card has worked on them. */
-  private highestFirst(): void {
-    const n = this.index.n / 3;
-    const [old, pos] = [this.index.data, this.pos.data];
+  private highestFirst(from: number, to: number): void {
+    const n = to - from;
+    const [old, pos] = [this.index.data.slice(from * 3, to * 3), this.pos.data];
     const top = new Float32Array(n);
     let [low, high] = [Infinity, -Infinity];
     for (let t = 0; t < n; t++) {
@@ -278,13 +283,12 @@ export class Shape {
     for (let i = 0; i < steps; i++) start[i + 1]! += start[i]!;
     const next = new Uint32Array(n * 3);
     for (let t = 0; t < n; t++) {
-      const to = start[step(t)]!++ * 3;
-      next[to] = old[t * 3]!;
-      next[to + 1] = old[t * 3 + 1]!;
-      next[to + 2] = old[t * 3 + 2]!;
+      const i = start[step(t)]!++ * 3;
+      next[i] = old[t * 3]!;
+      next[i + 1] = old[t * 3 + 1]!;
+      next[i + 2] = old[t * 3 + 2]!;
     }
-    this.index.data = next;
-    this.index.n = n * 3;
+    this.index.data.set(next, from * 3);
   }
   private build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
@@ -296,6 +300,22 @@ export class Shape {
     g.computeBoundingSphere();
     return g;
   }
+  /** From this triangle on: details that are left out from far away. */
+  private tail = Infinity;
+  /** Adds the details behind everything else, so that both are one piece for the graphics card. In each geometry `userData.main` says how many points of the index come before them. */
+  details(d: Shape): void {
+    this.tail = this.index.n / 3;
+    const first = this.pos.n / 3;
+    for (const [to, from] of [[this.pos, d.pos], [this.nor, d.nor], [this.info, d.info], [this.spot, d.spot]] as const) {
+      to.room(from.n);
+      to.data.set(from.data.subarray(0, from.n), to.n);
+      to.n += from.n;
+    }
+    this.index.room(d.index.n);
+    for (let i = 0; i < d.index.n; i++) this.index.data[this.index.n++] = d.index.data[i]! + first;
+  }
+  /** How many points it has so far. */
+  get points(): number { return this.pos.n / 3; }
   get empty(): boolean {
     return this.index.n === 0;
   }

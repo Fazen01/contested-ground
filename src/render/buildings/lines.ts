@@ -5,10 +5,15 @@ import { noise01 } from '../core/noise.ts';
 import type { P } from './shape.ts';
 import { STUFF, Shape } from './shape.ts';
 
-/** Earth banks below hedges, stone walls, fences, wire, gates: everything long and thin that stands on the ground. */
-export function buildLines(map: BattleMap, gaps: { lineId: string; from: number; to: number }[]): Shape {
+/**
+ * Earth banks below hedges, stone walls, fences, wire, gates: everything long and thin that stands on the ground.
+ * only: just these lines. spans: is told which points belong to which line.
+ */
+export function buildLines(map: BattleMap, gaps: { lineId: string; from: number; to: number }[], only?: ReadonlySet<string>, spans?: Map<string, [number, number]>): Shape {
   const shape = new Shape();
   for (const line of map.lines) {
+    if (only && !only.has(line.id)) continue;
+    const first = shape.points;
     const broken = gaps.filter((g) => g.lineId === line.id).map((g) => ({ from: g.from, to: g.to, kind: 'hole' as const }));
     const whole: LineFeature = broken.length ? { ...line, gaps: [...line.gaps, ...broken] } : line;
     const rng = createRng(map.seed).fork(line.id);
@@ -22,6 +27,7 @@ export function buildLines(map: BattleMap, gaps: { lineId: string; from: number;
     if (line.kind === 'bocage' || line.kind === 'stoneWall' || line.kind === 'hedge' || line.kind === 'fence') {
       for (const g of line.gaps) if (g.kind === 'gate' && g.to - g.from > 2.2 && g.to - g.from < 6.5 && rng.chance(0.62)) gate(shape, map, line, g.from, g.to, rng.chance(0.5) ? 1 : -1, rng.range(0.9, 1.6));
     }
+    spans?.set(line.id, [first, shape.points]);
   }
   return shape;
 }

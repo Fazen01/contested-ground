@@ -15,9 +15,9 @@ import { Shape } from './shape.ts';
 
 interface House { id: string; storeyHeight: number; storeys: number; top: number; cut: number; goal: number; damage: number; burnt: number; hot: number; /** How far the fire has eaten the roof, on the scale of damage. */ open: number; luck: number; outline: Vec2[];
   /** The damage and the number of openings it was last built with, and its own meshes since it was built anew by itself. */
-  built: number; holes: number; own: { meshes: THREE.Mesh[]; bits: THREE.Mesh[] } | null }
+  built: number; holes: number; /** How much more of the roof the fire has eaten since the shadows were drawn. */ eaten: number; own: THREE.Mesh[] | null }
 /** Houses close together are one piece for the graphics card. It is built again when a wall is blown open. */
-interface Group { members: { index: number; building: Building }[]; meshes: THREE.Mesh[]; bits: THREE.Mesh[] }
+interface Group { members: { index: number; building: Building }[]; meshes: THREE.Mesh[] }
 
 /** Houses, walls, fences and things lying about. Houses open like a doll's house above the men inside. */
 export class Buildings {
@@ -40,7 +40,10 @@ export class Buildings {
   /** Hay that hangs out of the stacks: thinner than a pixel from further away. */
   private fine: THREE.Mesh[];
   private near = true;
-  private lineKey = '';
+  /** How many gaps the lines were built with, which points of the large piece belong to which line, and lines that were broken since then, by squares. */
+  private gapped = -1;
+  private spans = new Map<string, [number, number]>();
+  private broken = new Map<string, { ids: Set<string>; meshes: THREE.Mesh[] }>();
   private map: BattleMap;
   private shadows: Shadows;
   private scenes: [THREE.Scene, THREE.Scene];
@@ -61,7 +64,7 @@ export class Buildings {
     const groups = new Map<string, Group>();
     map.buildings.forEach((building, index) => {
       const key = `${Math.floor(building.outline[0]!.x / 64)}:${Math.floor(building.outline[0]!.y / 64)}`;
-      const g = groups.get(key) ?? { members: [], meshes: [], bits: [] };
+      const g = groups.get(key) ?? { members: [], meshes: [] };
       groups.set(key, g);
       g.members.push({ index, building });
       this.places.set(building.id, index);
@@ -82,16 +85,28 @@ export class Buildings {
   }
 
   private raise(g: Group): void {
-    for (const m of [...g.meshes, ...g.bits]) {
+    for (const m of g.meshes) {
       m.removeFromParent();
       m.geometry.dispose();
     }
     const shape = new Shape();
     const bits = new Shape();
     for (const { index, building } of g.members) this.build(shape, bits, index, building, index + 1);
-    g.meshes = shape.empty ? [] : this.show(shape);
-    g.bits = bits.empty ? [] : this.show(bits);
-    for (const m of g.bits) m.visible = this.close;
+    g.meshes = this.showHouses(shape, bits);
+  }
+  private showHouses(shape: Shape, bits: Shape): THREE.Mesh[] {
+    shape.details(bits);
+    const list = shape.empty ? [] : this.show(shape);
+    this.fineness(list);
+    return list;
+  }
+  /** Beams and stones on the heaps are drawn from close by only. */
+  private fineness(list: THREE.Mesh[]): void {
+    for (const m of list) {
+      const main = m.geometry.userData['main'] as number;
+      m.geometry.setDrawRange(0, this.close ? Infinity : main);
+      m.visible = this.close || main > 0;
+    }
   }
   /** Where smoke would come out of this house, if a chimney still stands. */
   flue(id: string): [number, number, number] | undefined { return this.flues.get(id)?.[0]; }
@@ -103,7 +118,7 @@ export class Buildings {
     const { top, flues } = buildHouse(shape, this.map, b, r, bits);
     this.flues.set(b.id, flues);
     if (old) Object.assign(old, { top, built: b.damage, holes: b.openings.length });
-    else this.houses[index] = { id: b.id, storeyHeight: b.storeyHeight, storeys: b.storeys, top, cut: top, goal: top, damage: b.damage, built: b.damage, holes: b.openings.length, burnt: b.burnt ? 0.6 : 0, hot: 0, open: 0, luck: r.next(), outline: b.outline, own: null };
+    else this.houses[index] = { id: b.id, storeyHeight: b.storeyHeight, storeys: b.storeys, top, cut: top, goal: top, damage: b.damage, built: b.damage, holes: b.openings.length, burnt: b.burnt ? 0.6 : 0, hot: 0, open: 0, eaten: 0, luck: r.next(), outline: b.outline, own: null };
   }
 
   /** What shells and charges have done since the houses were built: more damage, and holes in walls. A house that has changed is built anew, by itself. */
@@ -121,7 +136,8 @@ export class Buildings {
       }
     }
     if (!changed.length) return;
-    this.shadows.dirty = this.dirty = true;
+    this.dirty = true;
+    if (all) this.shadows.dirty = true;
     const plan = (index: number): Building => { const b = this.map.buildings[index]!; return { ...b, openings: [...b.openings, ...(this.breaches.get(index) ?? [])] }; };
     if (all) {
       // Before the first picture: whole groups at once.
@@ -134,11 +150,11 @@ export class Buildings {
     // One for each picture, because it takes a few thousandths of a second.
     const index = changed[0]!;
     const h = this.houses[index]!;
-    for (const m of h.own ? [...h.own.meshes, ...h.own.bits] : []) { m.removeFromParent(); m.geometry.dispose(); }
+    this.shadows.touch(h.outline[0]!.x, h.outline[0]!.y, 40);
+    for (const m of h.own ?? []) { m.removeFromParent(); m.geometry.dispose(); }
     const [shape, bits] = [new Shape(), new Shape()];
     this.build(shape, bits, index, plan(index), index + 1 + this.map.buildings.length);
-    h.own = { meshes: shape.empty ? [] : this.show(shape), bits: bits.empty ? [] : this.show(bits) };
-    for (const m of h.own.bits) m.visible = this.close;
+    h.own = this.showHouses(shape, bits);
   }
 
   /** name: only for measuring. cell: see `geometry`. order: things that leaves mostly hide are drawn after them. */
@@ -197,18 +213,21 @@ export class Buildings {
     if (close !== this.close) {
       this.close = close;
       this.shadows.dirty = true;
-      for (const g of [...this.groups, ...this.houses.flatMap((h) => h.own ?? [])]) for (const m of g.bits) m.visible = close;
+      for (const g of this.groups) this.fineness(g.meshes);
+      for (const h of this.houses) if (h.own) this.fineness(h.own);
     }
-    const key = scars.gaps.length.toString();
-    if (key !== this.lineKey) {
-      this.lineKey = key;
-      for (const m of this.lineMeshes) {
-        m.removeFromParent();
-        m.geometry.dispose();
+    if (scars.gaps.length !== this.gapped) {
+      const fresh = this.gapped >= 0 && scars.gaps.length > this.gapped ? scars.gaps.slice(this.gapped) : null;
+      this.gapped = scars.gaps.length;
+      if (fresh) this.tear(new Set(fresh.map((g) => g.lineId)), scars.gaps);
+      else {
+        for (const m of [...this.lineMeshes, ...[...this.broken.values()].flatMap((b) => b.meshes)]) { m.removeFromParent(); m.geometry.dispose(); }
+        this.broken.clear();
+        this.spans.clear();
+        const shape = buildLines(this.map, scars.gaps, undefined, this.spans);
+        this.lineMeshes = shape.empty ? [] : this.show(shape, 'banks and walls', 96, 0.5);
+        this.shadows.dirty = true;
       }
-      const shape = buildLines(this.map, scars.gaps);
-      this.lineMeshes = shape.empty ? [] : this.show(shape, 'banks and walls', 96, 0.5);
-      this.shadows.dirty = true;
     }
     // Only what is new is built, or every shell beside a hedge would make the picture stand still for a moment. Most fall on open ground and tear nothing.
     const [craters, gaps] = [scars.craters.slice(this.counted).filter((c) => c.radius >= BIG || c.radius >= SMALL && beside(this.map, c)), scars.gaps.slice(this.opened)];
@@ -219,17 +238,22 @@ export class Buildings {
       if (many) for (const m of this.tornMeshes.splice(0)) { m.removeFromParent(); m.geometry.dispose(); }
       const shape = buildTorn(this.map, many ? scars : { ...scars, craters, gaps });
       if (!shape.empty) this.tornMeshes.push(...this.show(shape, 'things', 96));
-      this.shadows.dirty = true;
+      if (gaps.length || many) this.shadows.dirty = true;
+      else for (const c of craters) this.shadows.touch(c.at.x, c.at.y, 12);
     }
     let moved = this.dirty;
     this.dirty = false;
     if (burnt?.size) for (const h of this.houses) {
       const v = burnt.get(h.id);
       if (!v || Math.abs(v.black - h.burnt) + Math.abs(v.hot - h.hot) + Math.abs(v.open - h.open) < 0.03) continue;
+      const before = Math.max(h.built, h.burnt * 0.3, h.open);
       h.burnt = v.black;
       h.open = v.open;
       h.hot = v.hot;
-      moved = this.shadows.dirty = true;
+      moved = true;
+      // Soot and embers throw no shadow. Only holes in the roof let the sun through.
+      h.eaten += Math.max(h.built, h.burnt * 0.3, h.open) - before;
+      if (h.eaten > 0.02) { h.eaten = 0; this.shadows.touch(h.outline[0]!.x, h.outline[0]!.y, 40); }
     }
     for (const h of this.houses) {
       const lift = inside.get(h.id);
@@ -241,6 +265,42 @@ export class Buildings {
       moved = true;
     }
     if (moved) this.write();
+  }
+
+  /**
+   * A bank or wall has been opened during the battle. Building all lines of a map takes a tenth of a second, and the picture would stand still for as long.
+   * So the line is taken out of the large piece, and built anew together with the others that were broken in the same square.
+   */
+  private tear(ids: Set<string>, gaps: MapScars['gaps']): void {
+    const again = new Set<string>();
+    const out: [number, number][] = [];
+    for (const line of this.map.lines) {
+      if (!ids.has(line.id)) continue;
+      const key = `${Math.floor(line.points[0]!.x / 96)}:${Math.floor(line.points[0]!.y / 96)}`;
+      const b = this.broken.get(key) ?? { ids: new Set<string>(), meshes: [] };
+      this.broken.set(key, b);
+      again.add(key);
+      const span = this.spans.get(line.id);
+      if (!b.ids.has(line.id) && span && span[1] > span[0]) out.push(span);
+      b.ids.add(line.id);
+    }
+    if (out.length) for (const m of this.lineMeshes) {
+      const index = m.geometry.index!;
+      const list = index.array;
+      let touched = false;
+      for (let t = 0; t < list.length; t += 3) {
+        const p = list[t]!;
+        for (const [a, z] of out) if (p >= a && p < z) { list[t + 1] = list[t + 2] = p; touched = true; break; }
+      }
+      if (touched) index.needsUpdate = true;
+    }
+    for (const key of again) {
+      const b = this.broken.get(key)!;
+      for (const m of b.meshes) { m.removeFromParent(); m.geometry.dispose(); }
+      const shape = buildLines(this.map, gaps, b.ids);
+      b.meshes = shape.empty ? [] : this.show(shape, 'banks and walls', 96, 0.5);
+    }
+    this.shadows.dirty = true;
   }
 
   /** The house at a spot on the ground. */

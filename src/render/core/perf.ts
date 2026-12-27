@@ -65,7 +65,7 @@ export class Meter {
         this.gpu(label);
         const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
         const many = g.isInstancedBufferGeometry ? Math.min(g.instanceCount, 1e6) : 1;
-        this.shapes.set(label, (this.shapes.get(label) ?? 0) + ((g.index?.count ?? g.getAttribute('position').count) / 3) * many);
+        this.shapes.set(label, (this.shapes.get(label) ?? 0) + (Math.min(g.index?.count ?? g.getAttribute('position').count, g.drawRange.count) / 3) * many);
         then.apply(o, a);
       };
     });

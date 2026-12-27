@@ -91,7 +91,7 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
   const look = LOOKS[plant];
   const rng = createRng(variant * 977 + plant.length * 131 + plant.charCodeAt(0) * 7 + 5);
   const lobes = look.lobes(rng);
-  const small = plant === 'weed' || plant === 'reed' || plant === 'bramble';
+  const small = plant === 'weed' || plant === 'reed';
   const count = Math.max(small ? 5 : 8, Math.round((look.cards * [1, 0.32, 0.11][detail]!) * (bare ? 0.42 : 1) * (detail === 0 && !small ? fine * fine : 1)));
   // Fine crowns have more and smaller sprays: for pictures from close by.
   const size = detail === 0 && !small ? 1 / fine : [1, 1.7, 2.8][detail]!;
@@ -194,7 +194,16 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
     const lean = new THREE.Vector3(rng.range(-0.06, 0.06), 1, rng.range(-0.06, 0.06));
     tube(new THREE.Vector3(0, 0, 0), lean, look.trunk, look.trunk * (plant === 'stump' ? 0.9 : 0.6), detail === 0 ? 8 : 5, 1);
     if (look.limbs && detail === 0) {
-      for (const l of lobes) tube(new THREE.Vector3(lean.x, -0.25, lean.z), new THREE.Vector3(l.x * 0.95, l.y * 0.9, l.z * 0.95), look.trunk * 0.5, look.trunk * 0.12, 4, 2);
+      // Boughs: each bends once on its way out, and a smaller one leaves it there.
+      for (const l of lobes) {
+        const from = new THREE.Vector3(lean.x, rng.range(-0.42, -0.12), lean.z), to = new THREE.Vector3(l.x * 0.95, l.y * 0.9, l.z * 0.95);
+        const bend = from.clone().lerp(to, rng.range(0.4, 0.58)).add(new THREE.Vector3(rng.range(-0.09, 0.09), rng.range(0.02, 0.12), rng.range(-0.09, 0.09)));
+        const side = bend.clone().lerp(to, 0.8).add(new THREE.Vector3(-(to.z - bend.z), rng.range(0, 0.2), to.x - bend.x).multiplyScalar(rng.pick([-0.7, 0.7])));
+        const thick = look.trunk * rng.range(0.38, 0.55);
+        tube(from, bend, thick, thick * 0.62, 5, 2);
+        tube(bend, to, thick * 0.62, thick * 0.12, 4, 2);
+        tube(bend, side, thick * 0.4, thick * 0.08, 3, 2);
+      }
     }
   }
   const g = new THREE.BufferGeometry();

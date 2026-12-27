@@ -88,6 +88,10 @@ export class Clouds {
   private ground: Float32Array;
   private uniforms;
   private empty = true;
+  /** The part of the grid that is not empty. */
+  private reach = { i0: 0, i1: -1, j0: 0, j1: -1 };
+  private near: Uint8Array;
+  private list = new Int32Array(MAX);
   constructor(map: BattleMap, env: Env, scene: THREE.Scene) {
     this.map = map;
     this.w = Math.ceil(map.width / CELL);
@@ -96,6 +100,7 @@ export class Clouds {
     this.goal = new Float32Array(n);
     this.now = new Float32Array(n);
     this.bytes = new Uint8Array(n);
+    this.near = new Uint8Array(n);
     this.picture = new THREE.DataTexture(this.bytes, this.w, this.h, THREE.RedFormat);
     this.picture.minFilter = this.picture.magFilter = THREE.LinearFilter;
     this.picture.unpackAlignment = 1;
@@ -131,39 +136,57 @@ export class Clouds {
     this.uniforms.uRoll.value += dt;
     const speed = Math.hypot(wind.x, wind.y);
     if (speed > 0.05) this.uniforms.uAlong.value.set(wind.x / speed, -wind.y / speed);
-    goal.fill(0);
+    // Only the part of the grid that has smoke, or had some a moment ago.
+    const r = this.reach;
+    for (let j = r.j0; j <= r.j1; j++) goal.fill(0, j * w + r.i0, j * w + r.i1 + 1);
     for (const s of smoke) {
       const i = Math.floor(s.at.x / CELL);
       const j = Math.floor(s.at.y / CELL);
-      if (i >= 0 && j >= 0 && i < w && j < h) goal[j * w + i] = Math.max(goal[j * w + i]!, s.density);
+      if (i < 0 || j < 0 || i >= w || j >= h) continue;
+      goal[j * w + i] = Math.max(goal[j * w + i]!, s.density);
+      if (i < r.i0) r.i0 = i;
+      if (i > r.i1) r.i1 = i;
+      if (j < r.j0) r.j0 = j;
+      if (j > r.j1) r.j1 = j;
     }
-    // It follows the rules without jumps: quick to come, slow to go.
-    let most = 0;
-    for (let k = 0; k < now.length; k++) {
-      const g = goal[k]!;
-      const v = now[k]!;
-      if (g === 0 && v === 0) continue;
-      const next = first || dt > 0.3 ? g : v + (g - v) * Math.min(1, dt * (g > v ? 1.6 : 0.8));
-      now[k] = next < 0.004 && g === 0 ? 0 : next;
-      if (now[k]! > most) most = now[k]!;
-      this.bytes[k] = clamp(now[k]!, 0, 1) * 255;
-    }
-    this.empty = most === 0;
-    this.picture.needsUpdate = true;
     // Only the squares with smoke in or near them are drawn: near, because its edge is soft and its shadow falls to the side.
-    const list: number[] = [];
     const i0 = clamp(Math.floor((box.x0 - 10) / CELL), 0, w - 1);
     const i1 = clamp(Math.floor((box.x1 + 10) / CELL), 0, w - 1);
     const j0 = clamp(Math.floor((box.y0 - 10) / CELL), 0, h - 1);
     const j1 = clamp(Math.floor((box.y1 + 10) / CELL), 0, h - 1);
-    for (let j = j0; j <= j1 && list.length < MAX; j++) for (let i = i0; i <= i1 && list.length < MAX; i++) {
-      let near = false;
-      for (let b = Math.max(0, j - 2); b <= Math.min(h - 1, j + 2) && !near; b++) for (let a = Math.max(0, i - 2); a <= Math.min(w - 1, i + 2) && !near; a++) near = now[b * w + a]! > 0;
-      if (near) list.push(j * w + i);
+    const near = this.near;
+    // It follows the rules without jumps: quick to come, slow to go.
+    let any = false;
+    const left = { i0: w, i1: -1, j0: h, j1: -1 };
+    for (let j = r.j0; j <= r.j1; j++) for (let i = r.i0; i <= r.i1; i++) {
+      const k = j * w + i, g = goal[k]!, v = now[k]!;
+      if (g === 0 && v === 0) continue;
+      const next = first || dt > 0.3 ? g : v + (g - v) * Math.min(1, dt * (g > v ? 1.6 : 0.8));
+      const it = next < 0.004 && g === 0 ? 0 : next;
+      now[k] = it;
+      this.bytes[k] = clamp(it, 0, 1) * 255;
+      if (it === 0) continue;
+      any = true;
+      if (i < left.i0) left.i0 = i;
+      if (i > left.i1) left.i1 = i;
+      if (j < left.j0) left.j0 = j;
+      if (j > left.j1) left.j1 = j;
+      for (let b = Math.max(j0, j - 2); b <= Math.min(j1, j + 2); b++) for (let a = Math.max(i0, i - 2); a <= Math.min(i1, i + 2); a++) near[b * w + a] = 1;
+    }
+    this.reach = left;
+    this.empty = !any;
+    this.picture.needsUpdate = true;
+    const list = this.list;
+    let many = 0;
+    if (any) for (let j = Math.max(j0, left.j0 - 2); j <= Math.min(j1, left.j1 + 2); j++) for (let i = Math.max(i0, left.i0 - 2); i <= Math.min(i1, left.i1 + 2); i++) {
+      if (!near[j * w + i]) continue;
+      near[j * w + i] = 0;
+      if (many < MAX) list[many++] = j * w + i;
     }
     let n = 0;
     LAYERS.forEach((up, layer) => {
-      for (const k of list) {
+      for (let m = 0; m < many; m++) {
+        const k = list[m]!;
         const i = k % w;
         const j = (k - i) / w;
         const g = j * (w + 1) + i;

@@ -79,6 +79,17 @@ export class Shadows {
   private lastSun = new THREE.Vector3();
   private byLamp = false;
   dirty = true;
+  private spot = new THREE.Vector3();
+  /**
+   * A thing that stands still has changed here (map metres; reach: its size with its height). What lies outside the kept picture does not matter:
+   * the next picture will have it. Each new one costs as much as a third of everything else on the screen.
+   */
+  touch(x: number, y: number, reach = 14): void {
+    if (this.dirty) return;
+    if (this.a.eye !== this.a.camera) { this.dirty = true; return; }
+    const cam = this.a.camera, p = this.spot.set(x, this.a.centre.y, -y).applyMatrix4(cam.matrixWorldInverse);
+    if (Math.abs(p.x) < cam.right + reach && Math.abs(p.y) < cam.top + reach + 10) this.dirty = true;
+  }
   /** Called before the still picture is drawn, with the ground it will cover. */
   readonly onStill: ((box: { x0: number; y0: number; x1: number; y1: number }) => void)[] = [];
   constructor(env: Env, quality: 'low' | 'medium' | 'high') {

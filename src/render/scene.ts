@@ -38,6 +38,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   env.uBounds.value.set(0, -map.height, map.width, 0);
   setLight(env, 6, 'clear', map.season);
   const shadows = new Shadows(env, quality);
+  // Everything is built where it stands, and what moves is moved by its shader. Only aircraft have a place of their own, and they say so themselves.
+  for (const s of [scene, shadows.still, shadows.moving]) s.matrixWorldAutoUpdate = false;
   const ground = createGround(map, env, await loadLooks(), review.has('rough') ? 2 : quality === 'low' ? 4 : 8, review.has('rough') ? 0 : 5);
   scene.add(ground.mesh);
   /** What belongs to what, only for measuring. */
@@ -262,7 +264,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       const paintCalls = renderer.info.render.calls;
       meter?.gpu(null);
       meter?.cpu('plants');
-      if (plants.hurt(view.scars)) shadows.dirty = true;
+      plants.hurt(view.scars);
       plants.update(box, perPixel, [...men.spots(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, reach: v.length * 0.5 + 0.9 }))],
         [...men.casters(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, up: 0, tall: 3.2, reach: v.length * 0.5 + 2.6 })), ...crows.casters(), ...aircraft.casters()], first ? 0 : dt);
       meter?.cpu('marks');

@@ -363,6 +363,8 @@ interface Mind {
   heading: number;
   person: Person;
   muzzle: V3 | null;
+  /** A dead man does not move any more: where he lay and how, when his bones were last worked out. */
+  rest?: { x: number; y: number; h: number; size: number; heading: number; hold: Person['hold']; bones: Float32Array };
   seen: number;
   shotAt: number;
   /** Where he has walked through standing crops since the last time it was painted. */
@@ -404,7 +406,12 @@ export class Crowd {
   done(): void {
     this.geometry.instanceCount = this.count;
     for (const m of this.meshes) m.visible = this.count > 0;
-    this.man.needsUpdate = this.foot.needsUpdate = true;
+    if (!this.count) return;
+    for (const a of [this.man, this.foot]) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, this.count * 4);
+      a.needsUpdate = true;
+    }
   }
 }
 
@@ -437,6 +444,8 @@ export const palette = (nation: Nation) => ({ value: COLOURS[nation].map((c) => 
 
 export interface Seen { id: string; team: string; own: boolean; x: number; y: number; h: number; /** On a floor or on a tank: what lies round about does not count. */ level: boolean }
 
+const PLAIN = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+
 /** Where a man has walked through corn, long grass or snow. */
 export interface Trail { points: Vec2[]; snow: boolean; crawl: boolean }
 
@@ -461,6 +470,7 @@ export class Men {
   private assets: MenAssets;
   private now = 0;
   private frame = 0;
+  private given = false;
   private near: boolean;
   readonly banks: Banks;
   /** Height of the ground floor of every house. */
@@ -470,6 +480,7 @@ export class Men {
   private rims: Partial<Record<Nation, Crowd>> = {};
   private rim = { value: 1.6 };
   private world = m3();
+  private crowds: Crowd[] = [];
   private turnY = m3();
   private tilt = m3();
 
@@ -515,6 +526,7 @@ export class Men {
       }
       for (const [name, m] of Object.entries(army.weapons)) arm(name, m);
       if (army !== this.assets) Object.assign(this.assets.weapons, army.weapons);
+      this.crowds = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...Object.values(this.blankets), ...Object.values(this.frames), ...Object.values(this.rims), ...[...this.arms.values()].flat()];
     };
     const arm = (name: string, m: Model) => {
       const uniforms = { ...common, uPalette: palette(armyOf(name)), uSlot: { value: SLOT_WEAPON }, uQuilt: { value: 0 } };
@@ -558,7 +570,7 @@ export class Men {
     this.size = scale;
     this.boost.value = this.near ? 1 : 1.18 + clamp((metresPerPixel - 0.03) * 6, 0, 0.62);
     this.detail.value = level === 0 ? 1 : 0;
-    const all = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...Object.values(this.blankets), ...Object.values(this.frames), ...Object.values(this.rims), ...[...this.arms.values()].flat()];
+    const all = this.crowds;
     for (const c of all) c.count = 0;
     let row = 0;
     const team = (t: TeamView, own: boolean) => {
@@ -638,7 +650,12 @@ export class Men {
     for (const c of view.contacts) if (c.team) team(c.team, false);
     for (const c of all) c.done();
     this.blood.end(box, metresPerPixel, this.env.uWet.value, dt);
-    if (row > 0) this.picture.needsUpdate = true;
+    if (row > 0) {
+      // Only the rows in use go to the graphics card. The first time all of them, because that makes the room.
+      if (this.frame > 1 && this.given) (this.picture.image as { height: number }).height = row;
+      this.given = true;
+      this.picture.needsUpdate = true;
+    }
     if (this.frame % 600 === 0) for (const [id, m] of this.minds) if (m.tick < view.tick - 600) this.minds.delete(id);
   }
 
@@ -731,6 +748,13 @@ export class Men {
   }
 
   private place(m: Mind, s: SoldierView, nation: Nation, x: number, y: number, h: number, scale: number, row: number): void {
+    const size = scale * (0.965 + 0.07 * ((m.person.luck * 53) % 1));
+    const start = row * SLOTS * 12;
+    const quiet = s.health === 'dead' && m.mix >= 1 && !m.person.carry, rest = m.rest;
+    if (quiet && rest && rest.x === x && rest.y === y && rest.h === h && rest.size === size && rest.heading === m.heading && rest.hold === m.person.hold) {
+      this.bones.set(rest.bones, start);
+      return;
+    }
     const goal = moment(m.person);
     const k = m.mix * m.mix * (3 - 2 * m.mix);
     const p = m.last;
@@ -766,18 +790,27 @@ export class Men {
       euler(this.tilt, 0, (Math.atan(ahead) * lying * 180) / Math.PI, (-Math.atan(right) * lying * 180) / Math.PI);
       mul(this.world, this.turnY, this.tilt);
     } else this.world.set(this.turnY);
-    const size = scale * (0.965 + 0.07 * ((m.person.luck * 53) % 1));
-    solver.at[SLOT_OTHER] = s.asleep ? [0, 0, 0] : [0, -5, 0];
-    if (s.asleep) solver.turn[SLOT_OTHER]!.set([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    const other = solver.at[SLOT_OTHER]!;
+    other[0] = other[2] = 0;
+    other[1] = s.asleep ? 0 : -5;
+    if (s.asleep) solver.turn[SLOT_OTHER]!.set(PLAIN);
     const l = m.person.luck;
     const vary = (k: number) => ((l * k) % 1) - 0.5;
-    Object.assign(solver.build, { headX: 1 + vary(191) * 0.09, headY: 1 + vary(313) * 0.07, headZ: 1 + vary(417) * 0.07, broad: 1 + vary(537) * 0.10 });
-    solver.write(this.bones, row * SLOTS * 12, this.world, x, h, -y, size);
+    const build = solver.build;
+    build.headX = 1 + vary(191) * 0.09;
+    build.headY = 1 + vary(313) * 0.07;
+    build.headZ = 1 + vary(417) * 0.07;
+    build.broad = 1 + vary(537) * 0.10;
+    solver.write(this.bones, start, this.world, x, h, -y, size);
+    if (quiet) m.rest = { x, y, h, size, heading: m.heading, hold: m.person.hold, bones: this.bones.slice(start, start + SLOTS * 12) };
     if (hold) {
       const w = solver.at[SLOT_WEAPON]!;
-      const q = apply(solver.turn[SLOT_WEAPON]!, ...hold.muzzle);
+      const q = apply(solver.turn[SLOT_WEAPON]!, hold.muzzle[0], hold.muzzle[1], hold.muzzle[2]);
       const v = apply(this.world, w[0] + q[0], w[1] + q[1], w[2] + q[2]);
-      m.muzzle = [x + v[0] * size, h + v[1] * size, -y + v[2] * size];
+      const z = (m.muzzle ??= [0, 0, 0]);
+      z[0] = x + v[0] * size;
+      z[1] = h + v[1] * size;
+      z[2] = -y + v[2] * size;
     }
   }
 
