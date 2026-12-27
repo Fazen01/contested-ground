@@ -67,16 +67,17 @@ straight ahead. Do not ask where the best place is. Ask which hole you can leave
 
 | The gun stands | Down the nose | Along the valley | Over the southern rim | Behind the nose |
 |---|---|---|---|---|
-| on the common between the two streets (470, 440) | 88% | 19% | 58% | 0% |
-| at the bend of the valley street (290, 310) | 2% | 94% | 8% | 0% |
-| on the pasture in the north-east (660, 530) | 2% | 0% | 15% | 90% |
-| over the bridge, on the open slope (460, 250) | 77% | 13% | 90% | 0% |
-| far out on the slope in the south-east (700, 210) | 63% | 31% | 60% | 60% |
+| on the common between the two streets (470, 440) | 71% | 2% | 58% | 0% |
+| in the middle of the valley street (380, 300) | 6% | 100% | 8% | 0% |
+| on the pasture beside the church (560, 610) | 21% | 0% | 48% | 85% |
+| over the brook, where the gully ends (410, 280) | 10% | 88% | 77% | 0% |
+| over the bridge, on the open slope (460, 250) | 60% | 13% | 90% | 0% |
+| far out on the slope in the south-east (700, 210) | 56% | 35% | 60% | 71% |
 
-**In the village every gun has one way, at best one and a half.** The places that cover two or three ways all lie on the wrong side of the brook, on a bare slope, with one small bridge behind them and the rim above them. From there a gun
-sees much and helps nobody. Every place between the church and the slope was tried, ten metres apart.
+**In the village every gun has one way, at best one and a half.** The places that cover two or three ways all lie on the wrong side of the brook, with one small bridge behind them and the rim above them. From there a gun sees much, helps
+nobody, and does not come back. Every place between the church and the slope was tried, ten metres apart.
 
-**The bell tower** sees more than anybody else: 62% of the village below, 92% of the street over the nose, 90% of the pasture. It is of wood. Its walls stop nothing, and everybody knows it.
+**The bell tower** sees more than anybody else: half of the village below, 71% of the street over the nose, 83% of the pasture. It is of wood. Its walls stop nothing, and everybody knows it.
 
 **The trenches** were dug by the Soviet company that lost the village the night before. They look east, towards Shanderovka. Only two of the six happen to lie right.
 

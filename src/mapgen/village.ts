@@ -1,6 +1,6 @@
 import type { Rng, Vec2 } from '../shared/index.ts';
 import { boxesOf } from './buildings.ts';
-import { length, nearest, pointAt, vec, vecs } from './geometry.ts';
+import { length, nearest, pointAt, slice, vec, vecs } from './geometry.ts';
 import type { P } from './geometry.ts';
 import { SOLID } from './plan.ts';
 import type { BuildingPlan, LinePlan, MapPlan } from './plan.ts';
@@ -24,6 +24,23 @@ export function touch(a: Vec2[], b: Vec2[]): boolean {
     }
   }
   return true;
+}
+
+/** The first free piece of a yard wall or fence that somebody has drawn through a house. Nothing, if hardly any is left. */
+export function beforeHouses(l: LinePlan, houses: Vec2[][]): LinePlan[] {
+  const line = vecs(l.points);
+  const long = length(line);
+  const hit = (d: number): boolean => {
+    const q = pointAt(line, d).at;
+    const spot = [[-0.45, -0.45], [0.45, -0.45], [0.45, 0.45], [-0.45, 0.45]].map(([x, y]) => ({ x: q.x + x!, y: q.y + y! }));
+    return houses.some((o) => touch(spot, o));
+  };
+  let from = 0;
+  while (from < long && hit(from)) from += 0.5;
+  let to = from;
+  while (to < long && !hit(Math.min(long, to + 0.5))) to = Math.min(long, to + 0.5);
+  if (to - from < 2.5) return [];
+  return [from === 0 && to === long ? l : { ...l, points: slice(line, from, to).map((q): P => [+q.x.toFixed(1), +q.y.toFixed(1)]) }];
 }
 
 /** How somebody once built on his plot: along the street, with the gable to it, behind a small yard, or as a farm with a barn across. */
@@ -193,23 +210,7 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
     }
   }
   // A yard wall ends where a house stands, also at one that was built later.
-  const drawn = lines.slice(plan.lines.length).flatMap((l): LinePlan[] => {
-    if (!l.straight) return [l];
-    const [a, b] = vecs(l.points) as [Vec2, Vec2];
-    const long = Math.hypot(b.x - a.x, b.y - a.y);
-    const hit = (d: number): boolean => {
-      const q = { x: a.x + ((b.x - a.x) * d) / long, y: a.y + ((b.y - a.y) * d) / long };
-      const spot = [[-0.45, -0.45], [0.45, -0.45], [0.45, 0.45], [-0.45, 0.45]].map(([x, y]) => ({ x: q.x + x!, y: q.y + y! }));
-      return taken.some((o) => touch(spot, o));
-    };
-    let from = 0;
-    while (from < long && hit(from)) from += 0.5;
-    let to = from;
-    while (to < long && !hit(Math.min(long, to + 0.5))) to = Math.min(long, to + 0.5);
-    if (to - from < 2.5) return [];
-    const point = (d: number): P => p(a.x + ((b.x - a.x) * d) / long, a.y + ((b.y - a.y) * d) / long);
-    return [from === 0 && to === long ? l : { ...l, points: [point(from), point(to)] }];
-  });
+  const drawn = lines.slice(plan.lines.length).flatMap((l) => (l.straight ? beforeHouses(l, taken) : [l]));
   return { ...plan, buildings, lines: [...plan.lines, ...drawn], patches: [...lawns, ...patches] };
 }
 

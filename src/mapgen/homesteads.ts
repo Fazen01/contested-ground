@@ -2,7 +2,7 @@ import type { Rng, Vec2 } from '../shared/index.ts';
 import { length, nearest, pointAt, rectangle, toEdge, vec, vecs } from './geometry.ts';
 import type { P } from './geometry.ts';
 import type { BuildingPlan, LinePlan, MapPlan } from './plan.ts';
-import { touch } from './village.ts';
+import { beforeHouses, touch } from './village.ts';
 
 /**
  * Homesteads as they stood along village streets in Ukraine: a low clay house under thatch, set back from the street or with its gable to it,
@@ -16,12 +16,12 @@ export function buildHomesteads(plan: MapPlan, rng: Rng): MapPlan {
   const patches = [...(plan.patches ?? [])];
   const trees = [...(plan.trees ?? [])];
   const props = [...(plan.props ?? [])];
-  const roads = plan.roads.map((r) => ({ line: vecs(r.points), room: r.width / 2 + 1.2 }));
+  const roads = plan.roads.map((r) => ({ line: vecs(r.points), room: r.width / 2 + 1.9 }));
   const waters = plan.lines.filter((l) => l.kind === 'stream').map((l) => ({ line: vecs(l.points), room: (l.width ?? 1.6) / 2 + 2 }));
   const ponds = patches.filter((k) => k.surface === 'shallowWater' || k.surface === 'deepWater' || k.surface === 'ice' || k.surface === 'marsh').map((k) => vecs(k.outline));
   const boxes = (b: BuildingPlan): Vec2[] => rectangle(vec(b.at), b.size[0], b.size[1], (b.front * Math.PI) / 180);
   const free = (shape: Vec2[]): boolean =>
-    shape.every((c) => c.x > 2 && c.y > 2 && c.x < plan.width - 2 && c.y < plan.height - 2 && [...roads, ...waters].every((r) => nearest(r.line, c).d > r.room) && ponds.every((o) => toEdge(o, c) > 3)) &&
+    shape.flatMap((c, i) => [c, { x: (c.x + shape[(i + 1) % 4]!.x) / 2, y: (c.y + shape[(i + 1) % 4]!.y) / 2 }]).every((c) => c.x > 2 && c.y > 2 && c.x < plan.width - 2 && c.y < plan.height - 2 && [...roads, ...waters].every((r) => nearest(r.line, c).d > r.room) && ponds.every((o) => toEdge(o, c) > 3)) &&
     !buildings.some((b) => touch(shape, boxes(b)));
   const p = (v: Vec2): P => [+v.x.toFixed(1), +v.y.toFixed(1)];
 
@@ -33,7 +33,8 @@ export function buildHomesteads(plan: MapPlan, rng: Rng): MapPlan {
     let along = r.range(0, 6);
     let n = 0;
     while (along < total - h.plot[0] * 0.7) {
-      const wide = Math.min(r.range(...h.plot), total - along);
+      // Large and small, as they were divided among brothers.
+      const wide = Math.min(r.range(...h.plot) * r.range(0.84, 1.2), total - along);
       const start = along;
       along += wide + r.range(0, 3);
       if (r.chance(h.empty ?? 0)) continue;
@@ -53,14 +54,27 @@ export function buildHomesteads(plan: MapPlan, rng: Rng): MapPlan {
       };
       // The house. Its long side looks at the street, or its gable does and the door opens into the yard.
       const gable = r.chance(0.45);
-      const [long, deep] = [+r.range(10.5, 13.5).toFixed(1), +r.range(5.6, 6.4).toFixed(1)];
-      const setback = r.range(5, 9);
+      const [long, deep] = [+Math.min(wide - 9, r.range(8.6, 14.4)).toFixed(1), +r.range(5.3, 6.5).toFixed(1)];
+      const setback = r.range(4.8, 10);
+      // Nobody measured when it was built.
+      const askew = r.range(-7, 7);
       const u0 = hand * (wide / 2 - (gable ? deep / 2 : long / 2) - r.range(2.5, 4.5));
-      const house = build('', { kind: 'house', at: p(at(u0, setback + (gable ? long : deep) / 2)), size: [long, deep], front: +(gable ? street + (hand * side > 0 ? 90 : -90) : street).toFixed(1), storeys: 1, walls: 'clay', roof: r.chance(0.88) ? 'thatch' : 'tin' });
+      const house = build('', { kind: 'house', at: p(at(u0, setback + (gable ? long : deep) / 2)), size: [long, deep], front: +((gable ? street + (hand * side > 0 ? 90 : -90) : street) + askew).toFixed(1), storeys: 1, walls: 'clay', roof: r.chance(0.88) ? 'thatch' : 'tin' });
       if (!house) continue;
+      if (r.chance(0.36)) {
+        // A lean-to for the cow or the firewood, against one end of the house.
+        const own = buildings.at(-1)!;
+        const a = (own.front * Math.PI) / 180;
+        const d = +r.range(2.2, 3.4).toFixed(1);
+        const u = (r.chance(0.5) ? 1 : -1) * (long / 2 + 0.22 + d / 2);
+        build('lean', { kind: 'shed', at: p({ x: own.at[0] + u * Math.cos(a), y: own.at[1] - u * Math.sin(a) }), size: [+(deep * r.range(0.62, 0.92)).toFixed(1), d], front: +(own.front - Math.sign(u) * 90 + 180).toFixed(1), walls: r.chance(0.5) ? 'clay' : 'timber', roof: 'thatch' });
+      }
       // The barn closes the yard at the back, the shed stands beside it.
       const barnV = setback + r.range(17, 23);
-      build('barn', { kind: 'barn', at: p(at(-u0 * r.range(0.2, 0.7), barnV)), size: [+r.range(8, 11.5).toFixed(1), +r.range(5, 6).toFixed(1)], front: +(street + r.range(-6, 6)).toFixed(1), walls: r.chance(0.5) ? 'clay' : 'timber', roof: 'thatch' });
+      const across = { kind: 'barn' as const, size: [+r.range(7.5, 13).toFixed(1), +r.range(4.8, 6.2).toFixed(1)] as [number, number], walls: r.chance(0.5) ? 'clay' as const : 'timber' as const, roof: 'thatch' as const };
+      // Or it stands along the side of the yard and looks across it.
+      const along2 = r.chance(0.32) && build('barn', { ...across, at: p(at(-hand * (wide / 2 - across.size[1] / 2 - 1.4), setback + r.range(9, 14))), front: +(street + (hand * side > 0 ? -90 : 90) + r.range(-6, 6)).toFixed(1) });
+      if (!along2) build('barn', { ...across, at: p(at(-u0 * r.range(0.2, 0.7), barnV)), front: +(street + r.range(-8, 8)).toFixed(1) });
       if (r.chance(0.65)) build('shed', { kind: 'shed', at: p(at(-hand * (wide / 2 - 4), setback + r.range(4, 10))), size: [3.6, 3], front: +(street + (r.chance(0.5) ? 90 : 0)).toFixed(1), walls: 'timber', roof: 'thatch' });
       patches.push({ outline: [p(at(-wide * 0.36, setback + 1)), p(at(wide * 0.36, setback + 1)), p(at(wide * 0.34, barnV - 1)), p(at(-wide * 0.34, barnV - 1))], surface: 'courtyard', soft: 3.5 });
       patches.push({ outline: [p(at(-wide * 0.42, barnV + 5)), p(at(wide * 0.42, barnV + 5)), p(at(wide * 0.42, h.deep - 2)), p(at(-wide * 0.42, h.deep - 2))], surface: r.chance(0.6) ? 'garden' : 'ploughed', soft: 1.5 });
@@ -95,5 +109,8 @@ export function buildHomesteads(plan: MapPlan, rng: Rng): MapPlan {
   // A barn of the next homestead may have come to stand where the straw of this one was.
   const written = plan.props?.length ?? 0;
   const clear = props.filter(([, x, y], i) => i < written || buildings.every((b) => toEdge(boxes(b), { x, y }) > 1.6));
-  return { ...plan, buildings, lines, patches, trees, props: clear };
+  // The same for its fences.
+  const houses = buildings.map((b) => boxes(b));
+  const fences = lines.flatMap((l, i) => (i < plan.lines.length ? [l] : beforeHouses(l, houses)));
+  return { ...plan, buildings, lines: fences, patches, trees, props: clear };
 }

@@ -126,7 +126,7 @@ export const plan: MapPlan = {
     ['haystack', 60, 100], ['haystack', 63.6, 102], ['haystack', 130, 60], ['haystack', 133.6, 58], ['haystack', 160, 120], ['haystack', 240, 40], ['haystack', 40, 180], ['haystack', 43.6, 182], ['haystack', 350, 60], ['haystack', 353.6, 58], ['haystack', 330, 200], ['haystack', 480, 120], ['haystack', 483.6, 118], ['haystack', 560, 60],
     ['haystack', 640, 80], ['haystack', 720, 160], ['haystack', 723.6, 158], ['haystack', 620, 220], ['haystack', 740, 262], ['haystack', 120, 330], ['haystack', 40, 340], ['haystack', 290, 250], ['haystack', 293.6, 252], ['haystack', 330, 420], ['haystack', 333.6, 418], ['haystack', 200, 460], ['haystack', 240, 520],
     ['haystack', 243.6, 522], ['haystack', 330, 540], ['haystack', 500, 420], ['haystack', 503.6, 422], ['haystack', 480, 470], ['haystack', 370, 640], ['haystack', 373.6, 642], ['haystack', 377.2, 644], ['haystack', 340, 680], ['haystack', 400, 700], ['haystack', 403.6, 702], ['haystack', 540, 640], ['haystack', 543.6, 642],
-    ['haystack', 560, 740], ['haystack', 563.6, 738], ['haystack', 530, 780], ['haystack', 590, 600], ['haystack', 700, 780], ['haystack', 760, 760], ['haystack', 770, 560], ['haystack', 773.6, 562], ['haystack', 20, 460], ['haystack', 560, 390], ['haystack', 620, 500],
+    ['haystack', 560, 740], ['haystack', 563.6, 738], ['haystack', 530, 780], ['haystack', 590, 600], ['haystack', 700, 780], ['haystack', 706, 722], ['haystack', 760, 760], ['haystack', 770, 560], ['haystack', 773.6, 562], ['haystack', 20, 460], ['haystack', 560, 390], ['haystack', 620, 500],
     ['crate', 706, 446, 40], ['barrel', 684, 246], ['cart', 640, 332, 80], ['deadHorse', 604, 344, 30], ['cart', 610, 330, 100], ['deadHorse', 300, 340, 200],
   ],
   before: {

@@ -112,7 +112,7 @@ const CLAIMS: Record<string, Claim[]> = {
   khilki: [
     ['A gun on the common sees the street over the nose', [[470, 440, 1.7]], [[466, 694], [471, 567], [474, 548], [440, 526], [429, 513]], STANDING, 60, 100],
     ['and nothing of the valley street', [[470, 440, 1.7]], [[79, 464], [92, 455], [261, 371], [285, 355]], STANDING, 0, 10],
-    ['A gun at the bend sees the valley street', [[290, 310, 1.7]], [[92, 455], [261, 371], [285, 355], [308, 326], [362, 300], [442, 299]], STANDING, 80, 100],
+    ['A gun in the middle of the valley street sees both of its ends', [[380, 300, 1.7]], [[261, 371], [285, 355], [308, 326], [362, 300], [442, 299], [472, 311]], STANDING, 60, 100],
     ['The meadow over the bridge covers the southern track', [[460, 250, 1.7]], [[601, 119], [572, 158], [538, 186], [509, 219], [487, 257]], STANDING, 75, 100],
     ['The bell tower sees the pasture behind the nose', ['bellTower'], [[566, 700], [584, 640], [604, 600], [622, 560], [640, 520]], STANDING, 80, 100],
     ['and nobody in the wooded gully', ['bellTower'], 'Down the wooded gully', KNEELING, 0, 5, [0.4, 0.95]],
