@@ -377,7 +377,9 @@ class BattleScreen {
     this.pointing();
     this.scene.overlay.selected = [...this.selected];
     this.scene.blood = settings.blood;
-    this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
+    // The picture looks at the men again when time has passed. While they are placed no time passes, so every new place counts as a moment.
+    const seen = this.phase === 'placing' && this.drops ? { ...view, tick: -this.drops } : view;
+    this.scene.draw(seen, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
     this.askAbout(view);
     this.passer?.frame(this.scene, view, this.pointer.inside && !this.press?.moved && !this.parts.veil ? this.pointer : null, this.canvas.clientWidth);
     const known = this.asked?.known;
@@ -1213,8 +1215,11 @@ class BattleScreen {
     const away = foe.length ? { x: foe.reduce((s, q) => s + q.x, 0) / foe.length, y: foe.reduce((s, q) => s + q.y, 0) / foe.length } : goal.at;
     return headingTo(at, away);
   }
+  /** How often a team has been put somewhere else before the battle. */
+  private drops = 0;
   private dropTeam(id: string, at: Vec2): void {
     const { ok, note } = this.run.place(id, { at, facing: this.towardsThem(at) });
+    if (ok) this.drops++;
     if (note) this.say(note);
     audio.ui(ok ? 'confirm' : 'refuse');
   }
