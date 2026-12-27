@@ -1,5 +1,5 @@
 import type { BattleScene, Contact, Order, OrderKind, Quality, SideView, SoldierRecord, TeamKind, TeamOrder, TeamView, Vec2 } from '../../shared/index.ts';
-import { TICKS_PER_SECOND, clamp, dist, headingTo, startZones } from '../../shared/index.ts';
+import { SURFACES, TICKS_PER_SECOND, clamp, dist, headingTo, startZones } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
 import { daylight, sim } from '../../sim/index.ts';
@@ -853,6 +853,10 @@ class BattleScreen {
       if (s.clear > 0.5) lo = mid;
       else { hi = mid; by = s.blockedBy ?? by; }
     }
+    // The rules call everything that grows on a field the tall crops.
+    const { map } = this.run.plan.setup;
+    const last = { x: Math.floor(from.x + (to.x - from.x) * hi), y: Math.floor(from.y + (to.y - from.y) * hi) };
+    if (by === 'the tall crops' && SURFACES[map.surface[last.y * map.width + last.x]!] === 'reeds') by = 'the reeds';
     return { from, to, clear: lo, note: by ? `Hidden by ${by}` : 'Hidden' };
   }
 
