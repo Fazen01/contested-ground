@@ -284,9 +284,9 @@ describe('a force that is remembered', () => {
 
 describe('what has happened since then', () => {
   it('says who attacked whom, and leaves out what the result says anyway', () => {
-    const day = ['The enemy attacks Grenadier Regiment 105 at Novo-Buda.', 'Heavy Tank Regiment Bäke sends help to Lysyanka.', 'Corps Detachment B sends help to Khilki.', 'Battlegroup of the 1st Panzer Division attacks Lysyanka.',
+    const day = ['The enemy attacks Grenadier Regiment 105 at Novo-Buda.', 'Heavy Tank Regiment Bäke sends help to Lysyanka.', 'The assault guns send help to Lysyanka.', 'Corps Detachment B sends help to Khilki.', 'Battlegroup of the 1st Panzer Division attacks Lysyanka.',
       'Novo-Buda: The attack came close, and stopped. We lost 39 men, they lost about 45.', 'Lysyanka: The attack came close, and stopped. We lost 36 men, they lost about 10.'];
-    expect(whatHappened(day)).toEqual([day[0], day[4], day[2], day[3], day[5]]);
+    expect(whatHappened(day)).toEqual([day[0], day[5], day[3], day[4], day[6]]);
     const river = ['Tanks attack the Gniloy Tikich.', 'Patrols found nobody.', 'The Gniloy Tikich: They are across.'];
     expect(whatHappened(river)).toEqual([river[0], river[2], river[1]]);
     expect(whatHappened(Array.from({ length: 12 }, (_, i) => `${i} new men join Company A.`)).length).toBe(7);

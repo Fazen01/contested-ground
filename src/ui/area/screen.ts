@@ -85,6 +85,8 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const left = h('div.margin.orders-page');
   const right = h('aside.region-page.scroll');
   const news = whatHappened(o.before ? state.diary.slice(o.before.diary.length).map((d) => d.text) : []);
+  // Half a day without a word would look as if the button had done nothing.
+  if (o.before && !news.length && !state.outcome) news.push(`A quiet ${PHASE[o.before.phase].toLowerCase()}. No fight anywhere, and nobody has moved.`);
   const slip = news.length ? h('aside.news.paper', null, h('p.head', null, 'Since then'), news.map((text) => h('p', null, plainRanks(text))), h('button.link', { type: 'button', onclick: () => { slip?.remove(); audio.ui('page'); } }, 'Put it away')) : null;
   const staff = new StaffOfficer();
   const el = h('main.screen.paper.campaign-screen', null, left, h('figure.neat', null, canvas, slip, staff.el), right);
