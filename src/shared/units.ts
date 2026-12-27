@@ -49,6 +49,30 @@ export interface SoldierRecord {
   health: 'fit' | 'lightWound' | 'evacuated' | 'dead' | 'captured' | 'missing';
   battles: number;
   history: { day: string; place: string; text: string }[];
+  /** What he did that is worth remembering. Most men have none. */
+  deeds?: Deed[];
+}
+
+/**
+ * Something a man really did in battle and that mattered. Hitting many enemies is none by itself.
+ * `rescue` brought in a wounded man under fire, `tookOver` led on when the leader fell, `alone` went at an enemy position by himself, `tank` fought a tank on foot,
+ * `held` stayed and fought when the others of his team were gone, `stayed` covered the others while they got away, `assault` led men into a place that was defended,
+ * `gun` took up the gun of a fallen man under fire, `wounded` was hit and fought on, `rallied` got men going again who were stuck or ran.
+ */
+export interface Deed {
+  /** Day of the campaign. The battle does not know it and leaves it empty, like in `history`. */
+  day: string;
+  /** Name of the map. */
+  place: string;
+  /** When in the battle. */
+  tick: number;
+  kind: 'rescue' | 'tookOver' | 'alone' | 'tank' | 'held' | 'stayed' | 'assault' | 'gun' | 'wounded' | 'rallied';
+  /** 1: his team talks about it. 2: the whole company does. 3: seen a few times in a campaign. */
+  weight: number;
+  /** One plain sentence without a subject and without a full stop, so that "He" or the name fits in front: "carried Pvt. Harris out of the open under machine-gun fire, north of the farm". */
+  text: string;
+  /** He was killed or badly wounded while he did it. */
+  fell?: boolean;
 }
 
 export type TeamKind =

@@ -2,6 +2,8 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [battle] `SoldierRecord.deeds` (optional) and `Deed`: what a man did that is worth remembering, for medals, promotions and his page. The battle adds them to the records in its result, with `day` empty.
+  `text` has no subject and starts small ("carried Pvt. Harris out of the open under machine-gun fire, north of the farm"), so it fits behind a name or "He". `weight` 1 to 3. The first real ones come with the next push of Battle.
 - 2026-12-27 [screens] New `BattleEvent` `incoming` (`size`, `ticks`): a shell that is coming down and can be heard. Only for the ear: nobody may show the place or act on it. Nothing sends it yet (a wish to Battle).
 - 2026-12-27 [battle] `SoldierView.asleep` (optional): before a night attack most defenders sleep, two of a team are on watch (`src/sim/watch.ts`). The first shot, an engine or a sentry wakes them.
 - 2026-12-27 [battle] `TeamView.rides` (optional): the own vehicle a team sits on. A `move` order whose `targetTeam` is an own vehicle's team means: climb on.
