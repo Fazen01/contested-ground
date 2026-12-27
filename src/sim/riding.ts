@@ -5,6 +5,7 @@ import { visibleNow } from './see.ts';
 import type { ActiveOrder, Man, State, Team, Vehicle } from './state.ts';
 import { able, fit, manned } from './state.ts';
 import { begin, say, settle, stopHere } from './teams.ts';
+import { stopVehicle } from './vehicles.ts';
 
 /**
  * Riflemen on the back of a tank or in a half-track. It is fast and spares the legs, and it is deadly to stay on once somebody shoots.
@@ -100,14 +101,27 @@ export function ride(b: State, t: Team): void {
   }
   // Behind the plates of a half-track rifle bullets are only a noise. They stay in until somebody is hit or the enemy is close.
   const plates = v.def.kind === 'halftrack';
-  const shot = plates ? b.tick - t.lastHit < 15 || v.state === 'gunDisabled' : b.tick - t.lastFire < 15 || b.tick - v.lastHit < 15 || b.tick - v.team.lastFired < 15;
+  // On a tank a stray bullet from far away only makes them press themselves against the steel. In half a minute they are across.
+  const on = t.men.filter((m) => m.rides === v);
+  const hot = on.reduce((a, m) => a + m.pinned, 0) > on.length * 0.3;
+  const shot = plates ? b.tick - t.lastHit < 15 || v.state === 'gunDisabled' : b.tick - t.lastHit < 15 || (b.tick - t.lastFire < 15 && hot) || b.tick - v.lastHit < 15 || b.tick - v.team.lastFired < 15;
   const seen = b.men.some((e) => e.side !== t.side && fit(e) && visibleNow(b, e) && Math.hypot(e.x - v.x, e.y - v.y) < (plates ? 65 : 110));
   if (!goes(v) || shot || seen) {
     getOff(b, t);
     b.shout(t, shot ? (plates ? 'Everybody out!' : 'Off the tank! Take cover') : seen ? 'There they are! Everybody off' : 'We walk from here', 2, 20);
+    if ((shot || seen) && goes(v)) stayWithThem(b, v);
     return;
   }
   say(t, `Riding on the ${v.def.name}`, 'calm');
+}
+
+/** At the airfield two T-34 raced on alone after their riders had jumped off, and both were gone half a minute later. A tank without eyes beside it goes no further on its own. */
+function stayWithThem(b: State, v: Vehicle): void {
+  const o = v.team.order?.kind;
+  if (o !== 'fast' && o !== 'move' && o !== 'advance') return;
+  v.team.queue = [];
+  stopVehicle(b, v.team);
+  b.shout(v.team, 'Our riders are off. We stay with them until you say otherwise', 2, 60);
 }
 
 export function getOff(b: State, t: Team): void {

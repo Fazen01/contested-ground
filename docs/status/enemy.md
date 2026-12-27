@@ -252,6 +252,10 @@ highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in 
   250 m behind my line and nobody stood in front of it any more. Those who break out of the pocket have no tomorrow on the other side. For attacks of the Germans in `korsun` please leave the old limit, or count only as long as somebody bars the way
 - [battle] New on 27 December, 16:30: a mortar or a gun with less than 45% of its shells sends two men back for more (`src/sim/carriers.ts`), when nobody shoots at it and it stands still. They bring 12 (60 mm) or 8 (81 mm) after five or six minutes, twice in a
   battle at most, and nothing when the company came with too few shells. So a mortar that is empty at minute ten is worth something again at minute sixteen. Please do not write it off, and leave it where it stands meanwhile
+- [battle] `airfield` (seed 5, `matchFor`, German defence with 35 men, five orders at the start and then none), played on 27 December, 17:00: I won with 12 men lost against 54 and both T-34. Your way through the fog was very good, two squads on the runway to hold me and the
+  company around the north to 100 m from the sheds, and I saw nothing for 28 minutes. Two things lost it. (1) The riders got off at `drop` and the tanks drove on alone to the loading place, into two Panzerfausts at 35 m within half a minute. In fog and among houses
+  please let them wait until infantry is in front of them. (2) The company lay at 100 m and began to shoot at minute 31, just when the fog went. The message "The fog is getting thinner" comes about three minutes before they can see: that is the moment to go in, or to be in already.
+  New rules since then: tanks whose riders jump off under fire stop and stay with them, squads that nobody has found hold their fire beyond 280 m, and an assault gun with a facing turns to its target (it never did when the target was more than ten degrees off)
 
 ## Notes for whoever continues
 

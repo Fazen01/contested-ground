@@ -261,8 +261,7 @@ function drive(b: State, v: Vehicle): void {
   if (!p || !canDrive || b.tick < v.halt) {
     v.speed = Math.max(0, Math.abs(v.speed) - 2.2 * dt) * (v.back ? -1 : 1);
     if (Math.abs(v.speed) < 0.05) v.speed = 0;
-    // An assault gun turns to what it shoots at, and back again afterwards.
-    if (!p && canDrive && v.face !== null && (v.def.turret || !v.aim)) spin(v, v.face, dt);
+    if (!p && canDrive && v.face !== null && !hullFollows(v)) spin(v, v.face, dt);
     return;
   }
   const d = dist(v, p);
@@ -483,17 +482,20 @@ function makeRoom(b: State, v: Vehicle): void {
   }
 }
 
+/** An assault gun turns to what it shoots at, and back again afterwards. A tank shows its front to another tank, and the driver helps when the turret is turned by hand. */
+const hullFollows = (v: Vehicle): boolean => v.aim !== null && (!v.def.turret || v.aim.vehicle !== null || v.def.turret.degreesPerSecond < 8);
+
 /** The turret follows the target, or the hull does when there is no turret. */
 function turn(b: State, v: Vehicle): void {
   const a = v.aim;
   const want = a ? headingTo(v, a) : v.heading;
+  if (a && hullFollows(v) && Math.abs(turnBetween(v.heading, want)) > (v.def.turret ? 0.5 : 0.15) && v.state !== 'immobilised' && (!v.way.length || (b.tick < v.halt && !v.def.turret))) spin(v, want, 0.1);
   if (v.def.turret) {
     const rate = v.def.turret.degreesPerSecond * RAD * 0.1;
     if (a || b.tick - v.team.lastFired > 80) v.turret += clamp(turnBetween(v.turret, want), -rate, rate);
     return;
   }
   v.turret = v.heading + (a ? clamp(turnBetween(v.heading, want), -0.17, 0.17) : 0);
-  if (a && Math.abs(turnBetween(v.heading, want)) > 0.15 && v.state !== 'immobilised' && (!v.way.length || b.tick < v.halt)) spin(v, want, 0.1);
 }
 
 // ---------------------------------------------------------------- once a second: what the commander decides
@@ -704,6 +706,8 @@ function shootAll(b: State, v: Vehicle): void {
   if (a.vehicle) Object.assign(a, { x: a.vehicle.x, y: a.vehicle.y });
   if (a.man) Object.assign(a, { x: a.man.x, y: a.man.y });
   const d = Math.max(4, dist(v, a));
+  // Nobody fires his guns between the legs of the men on his back, unless he has to.
+  if (d > 130 && !a.vehicle && v.def.kind !== 'halftrack' && b.tick - t.lastFire > 50 && t.order?.kind !== 'fire' && b.men.some((m) => m.rides === v)) return;
   const dir = headingTo(v, a);
   const off = Math.abs(turnBetween(v.turret, dir));
   const gunner = t.men.find((m) => m.inside && fit(m) && m.rec.role === 'gunner') ?? crew(v).find((m) => m.rec.role === 'vehicleCommander');

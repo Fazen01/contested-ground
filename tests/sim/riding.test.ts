@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
+import type { LineFeature } from '../../src/shared/index.ts';
 import { duel, run } from './duel.ts';
-import { bocage, field } from './ground.ts';
+import { bocage, field, line } from './ground.ts';
 
-const start = (de: { x: number; y: number }) => {
-  const d = duel(field({ width: 400, height: 400, lines: [bocage('h', 360, 0, 400)] }), 2, [['suSmg', { x: 60, y: 70 }], ['suT34', { x: 60, y: 50 }, Math.PI / 2]], [['deRifle', de]]);
+const start = (de: { x: number; y: number }, hedge: LineFeature = bocage('h', 360, 0, 400)) => {
+  const d = duel(field({ width: 400, height: 400, lines: [hedge] }), 2, [['suSmg', { x: 60, y: 70 }], ['suT34', { x: 60, y: 50 }, Math.PI / 2]], [['deRifle', de]]);
   const ride = () => d.battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', targetTeam: 'us2' });
   const drive = (x: number, y: number) => d.battle.order('allied', { type: 'team', teams: ['us2'], order: 'fast', path: [{ x, y }] });
   return { ...d, ride, drive };
@@ -25,14 +26,18 @@ it('a squad climbs on a tank, rides along much faster than on foot, and gets off
   expect(team('us1').centre.y).toBeGreaterThan(65);
 });
 
-it('they jump off by themselves when somebody shoots', () => {
-  const { battle, team, ride, drive } = start({ x: 330, y: 70 });
+it('they jump off by themselves when somebody shoots, and the tank stays with them', () => {
+  // A hedge hides them until they are on their way.
+  const { battle, b, team, ride, drive } = start({ x: 330, y: 200 }, line('h', 'bocage', [{ x: 100, y: 60 }, { x: 100, y: 400 }], 3, 3));
   ride();
   run(battle, 40);
-  drive(300, 50);
-  run(battle, 60);
+  drive(380, 50);
+  expect(team('us1').riding).not.toBe(null);
+  run(battle, 75);
   expect(team('us1').riding).toBe(null);
   expect(team('us1').men.filter((m) => m.health === 'fit').length).toBeGreaterThan(3);
+  expect(b.vehicles[0]!.x).toBeGreaterThan(90);
+  expect(Math.hypot(b.vehicles[0]!.x - team('us1').centre.x, b.vehicles[0]!.y - team('us1').centre.y)).toBeLessThan(30);
 });
 
 it('nobody climbs on with a mortar, and not more men than there is room for', () => {
