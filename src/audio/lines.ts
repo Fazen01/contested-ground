@@ -11,7 +11,7 @@ const RULES: [RegExp, string | null][] = [
   // Things a leader says to the man beside him, or that are plain to see.
   [/the fog |^it is clearing|holding fire|saving|mission done|smoke is down|smoke on the way|asleep|on watch|not a sound|laying|first light|it is (now )?(dark|getting)|it is getting|joins us|fired at a|walk from here|found more|stays behind|stay on foot|flare up/i, null],
   // What one man does for the others. Those beside him shout the first three. The rest is seen, not said.
-  [/up, up!$|^the gun has stopped!|up and across!$/i, 'assault'], [/^new barrel!|cover us!$/i, 'cover'], [/going out to get/i, 'cover'], [/stays at the gun until/i, 'back'], [/ moving again$/i, 'assault'], [/is coming after them now|has brought .+ in$|^listen\.|the only one left/i, null],
+  [/up, up!$|up, and run!$|^the gun has stopped!|up and across!$/i, 'assault'], [/^new barrel!|cover us!$/i, 'cover'], [/going out to get/i, 'cover'], [/stays at the gun until/i, 'back'], [/ moving again$/i, 'assault'], [/is coming after them now|has brought .+ in$|^listen\.|the only one left/i, null],
   [/prisoner (to watch|talks)|^they have (left|gone)/i, null],
   [/called(, by the map)?$|blind\. nobody|where they land|too many of us in one place|less than half our shells|could not get|cannot get at them|coming back|may be mined|track broken/i, null],
   [/who was running away|going again|back in position|back to our places/i, 'steady'],

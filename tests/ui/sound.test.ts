@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '../../src/audio/index.ts';
 import { SOUNDS, VOICE_LINES, WEAPON_SOUND } from '../../src/audio/sounds.ts';
 import type { BattleEvent, BattleMap, Contact, SideView } from '../../src/shared/index.ts';
@@ -83,6 +83,12 @@ describe('what is heard', () => {
     audio.play([{ type: 'shout', tick: 1, at: { x: 100, y: 100 }, team: 't', side: 'allied', text: '"Sanitäter!" Somebody to the north calls for help. We have hit one', importance: 1 }], listener);
     expect(heard).toMatchObject([{ name: 'voice-de-hit' }]);
     expect(heard[0]!.at!.y).toBeGreaterThan(140);
+  });
+  it('a man who is hit cries out first, and then somebody calls for help', () => {
+    const luck = vi.spyOn(Math, 'random').mockReturnValue(0.3);
+    audio.play([{ type: 'casualty', tick: 1, at: { x: 100, y: 100 }, side: 'allied', team: 't', soldier: 's', health: 'down' }], listener);
+    luck.mockRestore();
+    expect(names()).toEqual(['voice-us-pain', 'voice-us-hit']);
   });
   it('men answer an order, call out what they see and throw, and keep their mouths shut at night until the first shot', () => {
     const tanks = { ...look(1), own: [{ id: 't', at: { x: 100, y: 100 }, soldiers: [{ id: 's', health: 'fit', action: 'idle' }], status: { text: '' } }] } as unknown as SideView;

@@ -2,7 +2,26 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-195 sounds, 464 files with all variants. Start with the 32 sounds marked **1** (108 files): they carry most of a battle.
+195 sounds, 464 files with all variants. Start with the 42 sounds marked **1** (124 files): they carry most of a battle.
+
+## Make these next
+
+In this order: what is heard most in a battle and has no file yet (measured in an hour of fighting). The bench shows the same list under "To make next".
+
+| | File name | Sounds like | Seconds | Loop | Variants |
+|---|---|---|---|---|---|
+| 1 | `m1-near` | M1 Garand rifle. A sharp crack with a solid punch, and a hint of the action cycling. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | 0.4 to 1 |  | 4 |
+| 2 | `browning-near` | Browning .30 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Solid, even, workmanlike. About 8 shots a second. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | 0.4 to 1 |  | 4 |
+| 3 | `bar-near` | Browning Automatic Rifle. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Like the Garand but heavier, with a mechanical clack. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | 0.4 to 1 |  | 3 |
+| 4 | `steps-run` | Several men running over grass with full gear. Boots, canvas, a canteen. Only heard close. | 4 or more | yes | 1 |
+| 5 | `amb-wind` | Light wind in hedges and high grass. Always there, very quiet. This is what silence sounds like. | 60 or more | yes | 1 |
+| 6 | `steps-walk` | Several men walking carefully through grass. | 4 or more | yes | 1 |
+| 7 | `carbine-near` | M1 carbine. Lighter and snappier than the Garand, almost a slap. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | 0.4 to 1 |  | 3 |
+| 8 | `voice-us-pain` | A man is hit. No words. Short. Never comic, never long. (a short cry) / (a grunt, then breath) / (a stifled groan) | 0.5 to 1.5 |  | 3 |
+| 9 | `voice-de-pain` | A man is hit. No words. Short. Never comic, never long. (a short cry) / (a grunt, then breath) / (a stifled groan) | 0.5 to 1.5 |  | 3 |
+| 10 | `amb-front` | The war beyond the hills: guns so far away that they are only a slow, uneven rumble. | 60 or more | yes | 1 |
+| 11 | `engine-us-idle` | The same engine idling. Uneven and slow. | 6 or more | yes | 1 |
+| 12 | `engine-us` | Sherman tank engine under load. A deep, even aircraft-engine roar with track squeal underneath. | 6 or more | yes | 1 |
 
 ## How to add a sound
 
@@ -38,7 +57,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 |---|---|---|---|---|---|---|---|
 | **1** | `m1-near` | M1 Garand rifle. A sharp crack with a solid punch, and a hint of the action cycling. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 4 |  |
 | 2 | `m1-far` | The same rifle from 300 m across fields. A flat pop, then a soft rolling echo between hedges. | far | 1 to 2.5 |  | 3 |  |
-| 2 | `carbine-near` | M1 carbine. Lighter and snappier than the Garand, almost a slap. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 3 |  |
+| **1** | `carbine-near` | M1 carbine. Lighter and snappier than the Garand, almost a slap. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 2 | `carbine-far` | The carbine from far away. A thin pop. | far | 1 to 2.5 |  | 2 |  |
 | **1** | `kar98k-near` | Karabiner 98k rifle. One hard, heavy crack, a little deeper than the Garand. No action noise. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 4 | 4 |
 | 2 | `kar98k-far` | The Karabiner from 300 m. A deep flat crack with an echo. | far | 1 to 2.5 |  | 3 |  |
@@ -60,7 +79,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `pistol-far` | A pistol far away. A small pop. | far | 1 to 2.5 |  | 2 |  |
 | 2 | `garand-ping` | The empty clip leaving an M1 Garand. A clear, small metal ping. Only heard very close. | near | 0.4 |  | 2 |  |
 | 3 | `bolt` | A rifle bolt worked quickly: up, back, forward, down. Oiled steel. | near | 0.6 |  | 3 |  |
-| 3 | `reload` | A magazine or belt changed in a hurry. Metal, canvas and a click. | near | 1 to 1.5 |  | 3 |  |
+| **1** | `reload` | A magazine or belt changed in a hurry. Metal, canvas and a click. | near | 1 to 1.5 |  | 3 |  |
 
 ## Second campaign: Red Army weapons
 
@@ -94,7 +113,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 |---|---|---|---|---|---|---|---|
 | 3 | `gun-light-near` | 37 mm tank gun, or the Soviet 45 mm gun. A vicious, high crack. | near | 1 to 1.5 |  | 2 |  |
 | 3 | `gun-light-far` | The same gun from 500 m. | far | 1 to 2.5 |  | 2 |  |
-| 2 | `gun-us-near` | 75 mm gun of a Sherman tank, or the 57 mm anti-tank gun. A hard bang with weight, dust shaken from the ground. | near | 1.5 to 2.5 |  | 3 |  |
+| **1** | `gun-us-near` | 75 mm gun of a Sherman tank, or the 57 mm anti-tank gun. A hard bang with weight, dust shaken from the ground. | near | 1.5 to 2.5 |  | 3 |  |
 | 2 | `gun-us-far` | The American gun from 600 m. A deep bang and a long roll. | far | 1 to 2.5 |  | 2 |  |
 | 2 | `gun-de-near` | Long German 75 mm gun, Panther or PaK 40. Harder and sharper than the American gun. The crack hurts. | near | 1.5 to 2.5 |  | 3 |  |
 | 2 | `gun-de-far` | The German gun from 600 m. A hard crack, then the roll. | far | 1 to 2.5 |  | 2 |  |
@@ -117,11 +136,11 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 2 | `blast-mortar-far` | A mortar bomb 300 m away. A dull crump. | far | 1.5 to 3 |  | 3 |  |
 | **1** | `blast-shell-near` | Shell of 75 to 105 mm. A heavy crash that shakes the ground, long rain of earth. | near | 2 to 4 |  | 4 |  |
 | 2 | `blast-shell-far` | An artillery shell half a kilometre away. A deep crump and a rolling echo. | far | 2 to 4 |  | 3 |  |
-| 2 | `blast-heavy-near` | Shell of 155 mm or a bomb. The air itself breaks. Long, deep, terrible. | near | 3 to 5 |  | 4 |  |
+| **1** | `blast-heavy-near` | Shell of 155 mm or a bomb. The air itself breaks. Long, deep, terrible. | near | 3 to 5 |  | 4 |  |
 | 2 | `blast-heavy-far` | Heavy shells beyond the horizon. Felt more than heard. | far | 3 to 5 |  | 3 |  |
 | 2 | `blast-charge-near` | Explosives set against a wall or hedge bank. A thick thump, then falling stones and earth. | near | 2 to 4 |  | 4 |  |
 | 2 | `blast-charge-far` | A demolition charge far away. | far | 2 to 4 |  | 3 |  |
-| 2 | `debris` | Earth, gravel and twigs falling back down after an explosion. | near | 1.5 to 3 |  | 3 |  |
+| **1** | `debris` | Earth, gravel and twigs falling back down after an explosion. | near | 1.5 to 3 |  | 3 |  |
 | 2 | `collapse` | Part of a stone house falling in: a crack, sliding rubble, roof slates, dust settling. | anywhere | 3 to 5 |  | 2 |  |
 
 ## Passing and hitting
@@ -129,7 +148,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
 | **1** | `incoming` | An artillery shell coming down near you. A rushing, falling whistle that gets louder and then stops, just before the explosion. | anywhere | 1.2 to 2 |  | 3 |  |
-| 2 | `mortar-incoming` | A mortar bomb in the last half second: a short fluttering whisper. | near | 0.5 |  | 3 |  |
+| **1** | `mortar-incoming` | A mortar bomb in the last half second: a short fluttering whisper. | near | 0.5 |  | 3 |  |
 | 2 | `overhead` | Shells passing high above on their way to somebody else. Like a slow train or torn silk. | anywhere | 3 to 5 |  | 3 |  |
 | **1** | `crack` | A bullet passing close: a sharp dry snap in the air, like a whip. No whistle. | near | 0.15 |  | 6 | 6 |
 | **1** | `whiz` | A slower or tumbling bullet passing: a short buzz or zip. | near | 0.4 |  | 5 |  |
@@ -147,25 +166,25 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
 | 2 | `hedge-break` | A tank pushes through a hedge bank. Branches crack, roots tear, a small tree goes over, earth slides after it. | anywhere | 2 to 3 |  | 3 |  |
-| 2 | `engine-us` | Sherman tank engine under load. A deep, even aircraft-engine roar with track squeal underneath. | anywhere | 6 or more | yes | 1 |  |
-| 2 | `engine-us-idle` | The same engine idling. Uneven and slow. | anywhere | 6 or more | yes | 1 |  |
+| **1** | `engine-us` | Sherman tank engine under load. A deep, even aircraft-engine roar with track squeal underneath. | anywhere | 6 or more | yes | 1 |  |
+| **1** | `engine-us-idle` | The same engine idling. Uneven and slow. | anywhere | 6 or more | yes | 1 |  |
 | 2 | `engine-de` | German tank engine under load. Higher and smoother than the American one, with a growl and squeaking tracks. | anywhere | 6 or more | yes | 1 |  |
 | 2 | `engine-de-idle` | The same engine idling. | anywhere | 6 or more | yes | 1 |  |
 | 3 | `engine-light` | Half-track or light tank driving. Lighter engine, rattling body. | anywhere | 6 or more | yes | 1 |  |
-| 2 | `burning` | A burning vehicle or house. Crackling, a low roar, now and then a snap. | near | 10 or more | yes | 1 |  |
+| **1** | `burning` | A burning vehicle or house. Crackling, a low roar, now and then a snap. | near | 10 or more | yes | 1 |  |
 
 ## Men moving
 
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
-| 2 | `steps-run` | Several men running over grass with full gear. Boots, canvas, a canteen. Only heard close. | near | 4 or more | yes | 1 |  |
-| 3 | `steps-walk` | Several men walking carefully through grass. | near | 4 or more | yes | 1 |  |
+| **1** | `steps-run` | Several men running over grass with full gear. Boots, canvas, a canteen. Only heard close. | near | 4 or more | yes | 1 |  |
+| **1** | `steps-walk` | Several men walking carefully through grass. | near | 4 or more | yes | 1 |  |
 | 3 | `steps-snow` | Several men walking through frozen snow. Every step breaks the crust. On a quiet night this gives them away. | near | 4 or more | yes | 1 |  |
 | 3 | `steps-reeds` | Several men pushing through dry reeds taller than they are. Stalks scrape on canvas and snap, one after the other. There is no way to do it quietly. | near | 4 or more | yes | 1 |  |
 | 3 | `steps-water` | Several men wading through a ford, up to the knees. Slow, heavy, and far too loud. | near | 4 or more | yes | 1 |  |
-| 3 | `crawl` | Men crawling. Cloth dragged through grass, slow breathing. | near | 4 or more | yes | 1 |  |
+| **1** | `crawl` | Men crawling. Cloth dragged through grass, slow breathing. | near | 4 or more | yes | 1 |  |
 | **1** | `noise-men` | Somebody close by who does not want to be heard. One single small noise: a twig, cloth against leaves, a mess tin that knocks once, a word cut short. Nobody sees him. This is the sound that makes a whole company hold its breath. | near | 0.4 to 1.2 |  | 6 |  |
-| 3 | `digging` | Small shovels in hard earth, stones scraping. | near | 6 or more | yes | 1 |  |
+| **1** | `digging` | Small shovels in hard earth, stones scraping. | near | 6 or more | yes | 1 |  |
 
 ## Voices
 
@@ -262,7 +281,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | **1** | `amb-wind` | Light wind in hedges and high grass. Always there, very quiet. This is what silence sounds like. | anywhere | 60 or more | yes | 1 |  |
 | 3 | `amb-wind-hard` | Strong wind over open ground. For the bare ridge, and for winter. | anywhere | 60 or more | yes | 1 |  |
 | 2 | `amb-rain` | Steady rain on leaves and helmets. | anywhere | 60 or more | yes | 1 |  |
-| 2 | `amb-front` | The war beyond the hills: guns so far away that they are only a slow, uneven rumble. | far | 60 or more | yes | 1 |  |
+| **1** | `amb-front` | The war beyond the hills: guns so far away that they are only a slow, uneven rumble. | far | 60 or more | yes | 1 |  |
 | 2 | `amb-river` | A cold river in flood, fifteen metres wide, no waterfall and no rapids: a broad, calm rushing with small gurgles at the bank. The game places it where the water is, so record it close. | near | 30 or more | yes | 1 |  |
 | 3 | `once-crow` | Crows over a snowy field. Two or three hoarse calls, far apart, and nothing after them. | far | 3 |  | 3 |  |
 | 3 | `once-owl` | An owl, once, from a wood that nobody can see. | far | 3 |  | 1 |  |
@@ -274,10 +293,10 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
-| **1** | `ui-click` | A pencil tapped on a map board. Tiny and dry. | anywhere | 0.05 |  | 3 |  |
-| **1** | `ui-confirm` | A quick pencil stroke on paper. An order has been written down. | anywhere | 0.2 |  | 3 |  |
-| **1** | `ui-refuse` | Two dull knocks on wood. Not possible. | anywhere | 0.25 |  | 2 |  |
-| **1** | `ui-page` | A stiff sheet of paper turned over. | anywhere | 0.5 |  | 3 |  |
+| 2 | `ui-click` | A pencil tapped on a map board. Tiny and dry. | anywhere | 0.05 |  | 3 |  |
+| 2 | `ui-confirm` | A quick pencil stroke on paper. An order has been written down. | anywhere | 0.2 |  | 3 |  |
+| 2 | `ui-refuse` | Two dull knocks on wood. Not possible. | anywhere | 0.25 |  | 2 |  |
+| 2 | `ui-page` | A stiff sheet of paper turned over. | anywhere | 0.5 |  | 3 |  |
 | 3 | `ui-stamp` | A rubber stamp set down on a document. | anywhere | 0.3 |  | 1 |  |
 
 ## Your men, before the battle

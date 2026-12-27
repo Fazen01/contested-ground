@@ -1,7 +1,7 @@
 /** Writes docs/SOUNDS.md from the list in src/audio/sounds.ts, and says which files already exist. Also names every shout of the rules that has no voice yet. Usage: npm run sounds */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { ruleFor } from '../src/audio/lines.ts';
-import { SOUNDS } from '../src/audio/sounds.ts';
+import { FIRST, SOUNDS } from '../src/audio/sounds.ts';
 
 const dir = 'public/sounds';
 const files = existsSync(dir) ? readdirSync(dir).filter((f) => !f.endsWith('.txt')) : [];
@@ -10,11 +10,22 @@ const groups = [...new Set(SOUNDS.map((s) => s.group))];
 const total = SOUNDS.reduce((n, s) => n + s.variants, 0);
 const firsts = SOUNDS.filter((s) => s.first === 1);
 
+/** What is worth most and has no file yet. */
+const next = FIRST.map((n) => SOUNDS.find((s) => s.name === n)!).filter((s) => !have(s.name)).slice(0, 12);
+
 const text = `# Every sound the game needs
 
 Written by \`npm run sounds\` from \`src/audio/sounds.ts\`. Change the list there, not here.
 
 ${SOUNDS.length} sounds, ${total} files with all variants. Start with the ${firsts.length} sounds marked **1** (${firsts.reduce((n, s) => n + s.variants, 0)} files): they carry most of a battle.
+
+## Make these next
+
+In this order: what is heard most in a battle and has no file yet (measured in an hour of fighting). The bench shows the same list under "To make next".
+
+| | File name | Sounds like | Seconds | Loop | Variants |
+|---|---|---|---|---|---|
+${next.map((s, i) => `| ${i + 1} | \`${s.name}\` | ${s.like} | ${s.seconds} | ${s.loop ? 'yes' : ''} | ${s.variants} |`).join('\n')}
 
 ## How to add a sound
 

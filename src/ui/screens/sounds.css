@@ -4,7 +4,7 @@
 .sound-tools { display: flex; align-items: center; gap: 1rem; }
 .sound-page .sound-tools input { width: 11rem; border-color: var(--line-2); }
 .sound-shows { display: flex; box-shadow: inset 0 0 0 .07rem var(--line-2); border-radius: .12rem; }
-.sound-shows button { padding: .5rem .85rem .36rem; color: var(--chalk-2); } .sound-shows button:hover { color: var(--chalk); } .sound-shows [aria-pressed=true] { background: var(--paper); color: var(--ink); font-weight: 600; }
+.sound-shows button { padding: .5rem .85rem .36rem; color: var(--chalk-2); } .sound-shows button:hover { color: var(--chalk); } .sound-shows button[aria-pressed=true] { background: var(--paper); color: var(--ink); font-weight: 600; }
 .sound-news { grid-column: 1 / -1; min-height: 1.4rem; color: var(--yellow); } .sound-news.bad { color: var(--red-l); }
 
 .sound-page [hidden] { display: none; }

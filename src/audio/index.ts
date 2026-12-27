@@ -7,7 +7,7 @@ import { countryEcho, synth, toBuffer } from './synth.ts';
 import { makeScene } from './scenes.ts';
 import { weigh } from './loud.ts';
 
-export { SOUNDS, VOICE_LINES, belongs, inShort } from './sounds.ts';
+export { FIRST, SOUNDS, VOICE_LINES, belongs, inShort } from './sounds.ts';
 export { weigh } from './loud.ts';
 export { fromNear } from './far.ts';
 export type { SoundDef } from './sounds.ts';
@@ -219,10 +219,15 @@ class Sound implements AudioModule {
     return true;
   }
   private voice(side: Side, line: string, at: Vec2, listener: Listener, wait: number, delay = 0): void {
-    if (listener.width > 420 || !this.seldom(`v-${side}-${line}`, wait) || !this.seldom(`v-${side}`, 1.1)) return;
+    const from = (this.ctx?.currentTime ?? 0) + delay;
+    // One after the other on each side: a man cries out, and then somebody calls for the medic.
+    if (listener.width > 420 || from < (this.speaking.get(side) ?? -1e9) || !this.seldom(`v-${side}-${line}`, wait)) return;
+    this.speaking.set(side, from + 1.1);
     this.emit(`voice-${this.armies[side]}-${line}`, { at, listener, delay, keep: true });
   }
 
+  /** Until when somebody on that side shouts. */
+  private speaking = new Map<Side, number>();
   private side: Side = 'allied';
   /** In the dark, and nothing has happened for a while: men who are not found yet do not shout. */
   private hushed(): boolean {
@@ -287,7 +292,7 @@ class Sound implements AudioModule {
         this.emit(kind === 'stoneWall' ? 'collapse' : 'hedge-break', { at: e.at, listener, gain: kind === 'stoneWall' ? 0.45 : kind === 'fence' || kind === 'wire' ? 0.5 : 1 });
       } else if (e.type === 'casualty') {
         this.voice(e.side, 'pain', e.at, listener, 0.8, 0.05 + Math.random() * 0.2);
-        if (Math.random() < 0.6) this.voice(e.side, 'hit', e.at, listener, 9, 0.9 + Math.random());
+        if (Math.random() < 0.6) this.voice(e.side, 'hit', e.at, listener, 9, 1.4 + Math.random() * 0.8);
       } else if (e.type === 'nerve') {
         const line = { steady: null, shaken: 'pinned', frozen: 'pinned', fleeing: 'panic', surrendered: 'surrender' }[e.to];
         if (line) this.voice(e.side, line, e.at, listener, 12);
@@ -472,6 +477,7 @@ class Sound implements AudioModule {
     if (this.ctx) this.out.battle.gain.setTargetAtTime(this.volume.battle, this.ctx.currentTime, 0.1);
     this.paused = false;
     this.lastNoise = -1e9;
+    this.speaking.clear();
     this.view = null;
     this.known.clear();
   }

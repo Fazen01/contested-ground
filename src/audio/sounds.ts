@@ -211,6 +211,17 @@ kit('hatch', 'A steel hatch on a tank closed by hand. Thick metal, no ring.', '0
 kit('fall-in', 'Four or five men with full kit take their places on a gravel road, then stand still.', '1.5', 3, 0.34, { of: 'steps', rate: 7, soft: 0.45 });
 kit('leave', 'The same men walk off, out of hearing.', '1.5', 2, 0.24, { of: 'steps', rate: 4, soft: 0.8 });
 
+/**
+ * What a battle sounds of, in the order in which a recording is worth most. Counted on 27 December in sixty minutes of battle on Hill 192, at
+ * Cavigny and Villiers: how often each one is asked for, and how loud it is then. Voices stand higher than they were counted, because one listens to them.
+ * The far shots and explosions are missing here: the game makes them from the near ones (far.ts).
+ */
+export const FIRST: readonly string[] = [
+  'mg42-near', 'm1-near', 'browning-near', 'bar-near', 'steps-run', 'crack', 'amb-wind', 'steps-walk', 'kar98k-near', 'carbine-near', 'blast-mortar-near', 'voice-us-pain', 'voice-de-pain', 'amb-front',
+  'engine-us-idle', 'engine-us', 'voice-us-contact', 'voice-us-hit', 'voice-de-hit', 'mp40-near', 'thompson-near', 'hit-earth', 'whiz', 'blast-grenade-near', 'mortar-launch-near', 'incoming', 'mortar-incoming',
+  'voice-de-contact', 'voice-us-pinned', 'voice-de-pinned', 'voice-us-yes', 'voice-de-yes', 'amb-day', 'digging', 'crawl', 'debris', 'blast-shell-near', 'blast-heavy-near', 'gun-us-near', 'noise-men', 'burning', 'reload',
+];
+for (const d of list) { if (FIRST.includes(d.name)) d.first = 1; else if (d.first === 1) d.first = 2; }
 export const SOUNDS: readonly SoundDef[] = list;
 /** How many temporary variants are made. More would only cost time. */
 export const variantsOf = (d: SoundDef): number => (d.loop ? 1 : Math.min(3, d.variants));
