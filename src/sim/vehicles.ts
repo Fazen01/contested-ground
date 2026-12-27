@@ -646,7 +646,7 @@ function shootAll(b: State, v: Vehicle): void {
     if (!by) return;
     const z = v.z + v.def.size.height * (bow ? 0.55 : 0.78);
     // Not through our own men, and not where they already are.
-    if (friendOnLine(b, t.side, v.x, v.y, z, a.x, a.y, a.z, 0.02, null, v) || menAt(b, t.side, a, a.spot ? 8 : d > 40 ? 4 : 2)) {
+    if (friendOnLine(b, t.side, v.x, v.y, z, a.x, a.y, a.z, 0.02, null, v, 25) || menAt(b, t.side, a, a.spot ? 8 : d > 40 ? 4 : 2)) {
       if (a.spot) stepAside(b, v, a, weapons[id]!, 8);
       v.mgNext[slot] = b.tick + 8;
       v.masked = b.tick;

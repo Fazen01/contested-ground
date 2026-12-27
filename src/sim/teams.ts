@@ -433,8 +433,10 @@ function openGround(b: State, at: Vec2, fx: number, fy: number, inside: number):
   const eye = w.ground(at.x, at.y) + 0.8;
   for (let i = -4; i <= 4; i++) {
     for (let k = -6; k <= 6; k++) {
-      const along = i * 3;
-      const off = k * 3;
+      // Nobody kneels in rows and columns.
+      const h = Math.imul((i + 9) * 73856093 ^ (k + 11) * 19349663 ^ (Math.round(at.x) * 83492791) ^ Math.round(at.y) * 2654435, 0x9e3779b1) >>> 0;
+      const along = i * 3 + ((h & 255) / 255 - 0.5) * 2.6;
+      const off = k * 3 + (((h >>> 9) & 255) / 255 - 0.5) * 2.2;
       const x = at.x + fy * off + fx * along;
       const y = at.y - fx * off + fy * along;
       if (x < 1 || y < 1 || x > w.W - 1 || y > w.H - 1) continue;

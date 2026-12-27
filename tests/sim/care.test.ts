@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Man } from '../../src/sim/state.ts';
 import { fall } from '../../src/sim/fire.ts';
 import { duel, run } from './duel.ts';
-import { bocage, field } from './ground.ts';
+import { bocage, field, house } from './ground.ts';
 
 const hurt = (b: Parameters<typeof fall>[0], m: Man): void => {
   m.health = 'down';
@@ -65,4 +65,16 @@ it('the same setup and orders give exactly the same battle', () => {
     return battle.checksum();
   };
   expect(play()).toBe(play());
+});
+
+it('men who fall one after the other at the same window do not lie on top of each other', () => {
+  const { b } = duel(field({ buildings: [house('b', 145, 100)] }), 1, [['usRifle', { x: 150, y: 20 }]], [['deRifle', { x: 150, y: 104 }]]);
+  const men = b.men.filter((m) => m.side === 'axis').slice(0, 4);
+  const window = b.slots.near({ x: 150, y: 101 }, 6).find((s) => s.kind === 'house' && s.floor === 0)!;
+  for (const m of men) {
+    Object.assign(m, { x: window.x, y: window.y, floor: 0, house: 0, slot: window, inSlot: true, health: 'dead' });
+    fall(b, m);
+    expect(b.world.houseAt(m.x, m.y)).toBe(0);
+  }
+  for (const m of men) for (const o of men) if (m !== o) expect(Math.hypot(m.x - o.x, m.y - o.y)).toBeGreaterThan(0.6);
 });

@@ -42,26 +42,10 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Wishes from others
 
-(also done: sunken lanes with `heights`, the deeper one counts where they cross, every road on all fourteen maps drivable with `node maps/tools/drive.ts <map>`;
-`vehicleLost`; `TeamView.later`; `TeamView.stock`; a queued order that leads nowhere is refused at once; four teams on one lane follow each other: only the team behind
-waits, the first one walks as fast as alone; mortars lay smoke, and wait for their signal or their turn like everybody else)
-- From Maps: Korsun needs a Soviet side and snow. Done: weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days (`data/`, `riding.ts`, `tests/sim/soviet.test.ts`). They are kept out of the public
-  lists (`SECOND_CAMPAIGN` in `index.ts`) until Screens has sounds and Look has pictures. Open: tracks in snow, cold, frozen rivers that carry men but not tanks.
-`vehicleLost`; `TeamView.later`; `TeamView.stock`; a queued order that leads nowhere is refused at once)
-- [enemy] Several teams on the same way slow each other down three times. Measured on `daye`, seed 101: a rifle team alone walks 1.06 m/s down the lane at x=190, four teams with
-  the same path only 0.3 m/s (25 m in a minute, all four within 5 m of each other). It looks as if the men of different teams mix and then wait for each other in turn (`crowded` in
-  `teams.ts`). A column where only the man behind waits would keep its speed. The computer now sends them one after the other and on separate ways, but a player who selects a
-  platoon and clicks once meets this in every battle.
-- From Maps: all fourteen maps of campaign 1 are standing. Next would be Korsun (step 4 of the plan), once campaign 1 is good. For that the rules need a Soviet side (`su`): rifle and submachine-gun
-  squads, light and heavy machine gun, anti-tank rifle, 50 and 82 mm mortar, a 76 mm gun, T-34. And snow that slows men and shows tracks. No hurry, only so that you can plan it.
-- From Maps: thank you for the lane depths. Every road on all fourteen maps can be driven now, and `tests/maps` checks it with a Panther. If one of these tests fails after a change in
-  `sim/vnav.ts` or `sim/world.ts`, `node maps/tools/drive.ts <map>` says where the tank gets stuck.
-- [enemy] Please set the new optional `TeamRecord.vehicleLost = true` in `ending.ts` for every crew whose tank or gun is knocked out, burning or left behind. Until then the
-  campaign guesses from `losses.vehicles` which crew it was.
-- From E: the player can line up orders now (Ctrl gives an order with `queue: true`). Please fill the new optional `TeamView.later` from `t.queue` for own teams, so that the map can draw what comes next.
-  Until then only the line I remember myself is drawn while Ctrl is held. Thank you for `route()`, `fires` and the turning points: all are in use.
-- From E: `TeamView.stock` (new, optional, in the shared format): what is left by weapon id, for own teams. Then the player sees "M8 smoke grenade 2" before choosing smoke, and how many shells a tank has.
-  The page of the team shows it by itself once the field is there. For men carrying different things, the sum for the team is enough.
+All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals).
+
+- From Maps, for Korsun: weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days and ice are there (`data/`, `riding.ts`, `tests/sim/soviet.test.ts`). They are kept out of the
+  public lists (`SECOND_CAMPAIGN` in `index.ts`) until Screens has sounds and Look has pictures. Open: tracks in snow, cold.
 
 ## Notes for whoever continues
 

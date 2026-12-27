@@ -34,11 +34,12 @@ export function hitChance(b: State, m: Man, e: Man, d: number): number {
 
 /** Is a friend in the way of a shot at this point? */
 export function friendInWay(b: State, m: Man, x: number, y: number, z: number): boolean {
-  return friendOnLine(b, m.side, m.x, m.y, m.z + eyeOf(b, m), x, y, z, 0.012, m);
+  // A burst scatters more, and what misses flies on behind the target.
+  return friendOnLine(b, m.side, m.x, m.y, m.z + eyeOf(b, m), x, y, z, m.weapon.roundsPerBurst > 2 ? 0.026 : 0.012, m, null, 25);
 }
 
 /** Does a flat shot from one point to another go through one of our own men? grow: how fast the shots of this weapon scatter. */
-export function friendOnLine(b: State, side: Man['side'], ax: number, ay: number, az: number, x: number, y: number, z: number, grow: number, by: Man | null, from: Man['rides'] = null): boolean {
+export function friendOnLine(b: State, side: Man['side'], ax: number, ay: number, az: number, x: number, y: number, z: number, grow: number, by: Man | null, from: Man['rides'] = null, beyond = -1): boolean {
   const dx = x - ax;
   const dy = y - ay;
   const d = Math.hypot(dx, dy);
@@ -46,7 +47,7 @@ export function friendOnLine(b: State, side: Man['side'], ax: number, ay: number
   for (const f of b.men) {
     if (f.side !== side || f === by || !fit(f) || f.inside || (from && f.rides === from)) continue;
     const s = ((f.x - ax) * dx + (f.y - ay) * dy) / d;
-    if (s < 1 || s > d - 1) continue;
+    if (s < 1 || s > d + beyond) continue;
     const off = Math.abs((f.x - ax) * dy - (f.y - ay) * dx) / d;
     if (off > 0.5 + s * grow) continue;
     const at = az + ((z - az) * s) / d;
@@ -197,6 +198,25 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
   shockFriends(b, m);
 }
 
+/** Back from the bank or the window, half a step, and not onto the man who fell there before him. */
+function sink(b: State, m: Man): void {
+  const w = b.world;
+  const s = m.inSlot ? m.slot : null;
+  const back = s && (s.nx || s.ny) ? Math.atan2(-s.nx, -s.ny) : m.heading + Math.PI;
+  const lying = b.men.filter((o) => o !== m && !o.gone && !o.inside && (o.health === 'dead' || o.health === 'down') && o.floor === m.floor && Math.abs(o.x - m.x) < 2.5 && Math.abs(o.y - m.y) < 2.5);
+  const side = m.id % 2 ? 1 : -1;
+  for (const [turn, far] of [[0.3, 0.55], [-0.7, 0.8], [1.1, 0.8], [-1.4, 1], [0, 1.3], [0.8, 1.6], [-0.8, 1.6]] as const) {
+    const x = m.x + Math.sin(back + turn * side) * far;
+    const y = m.y + Math.cos(back + turn * side) * far;
+    if (!w.inside(x, y) || w.houseAt(x, y) !== w.houseAt(m.x, m.y) || w.walk[w.index(x, y)]! <= 0 || w.wallBetween(m.x, m.y, x, y)) continue;
+    if (lying.some((o) => Math.hypot(o.x - x, o.y - y) < 0.75)) continue;
+    m.x = x;
+    m.y = y;
+    if (m.floor === 0 && m.house < 0) m.z = w.ground(x, y);
+    return;
+  }
+}
+
 /** He is out of the fight. */
 export function fall(b: State, m: Man): void {
   m.up = false;
@@ -208,6 +228,7 @@ export function fall(b: State, m: Man): void {
   m.target = null;
   m.spot = null;
   m.act = 'fall';
+  sink(b, m);
   if (m.slot) {
     if (m.slot.owner === m.rec.id) m.slot.owner = '';
     m.slot = null;
