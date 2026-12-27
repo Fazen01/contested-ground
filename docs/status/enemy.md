@@ -15,6 +15,15 @@ Active run: e7k4 since 2026-12-27T11:20Z
 - Orders stand: a team that fires keeps firing for a while, nobody goes back into hiding in the middle of a fight, a few metres beside the place are good enough. Measured: this alone won
   more battles than any clever plan (14 to 19 of 24)
 - A post that is to be stormed gets all mortars first
+- **The siege of one post** (`src/ai/siege.ts`): when a post that stands alone lies close to the way, two teams at a time line up along the hedges that look at it, by ways that it does not see, until the firefight is won. Out of that one or two squads go
+  around by a way that nobody else sees, lie down beside it, shoot along its hedge for a minute and go in. Is there no such way: smoke on it, and straight in. Half a company takes one squad for 3.0 men now instead of 4.2, with 8 bad days in 192 battles instead of 19
+- Nobody gets up in front of a known gun that has its head up and is not blinded (`traffic` in `commander.ts`), for two and a half minutes at most. And when somebody has been hit further along a way, whoever comes behind stops in the next cover (`halt`),
+  instead of walking into the same line of fire
+- Tanks (`src/ai/escort.ts`): one stop at a time they drive up to a gate or gap beside the riflemen from which they see the next hedge, fire at it, and stay beside infantry. They no longer look for a better place every minute
+- Out of the shells at once (`evade`), and the way of everybody else leads around the ground that is being beaten (`beaten` in `beliefs.ts`)
+- Aircraft (`bombs` in `support.ts`): called on a tank, a gun or several posts close together that somebody has in sight, never closer than 140 metres to own men. Before, no commander ever used them
+- While men with rockets creep up to a tank, somebody else shoots at it, so that the crew shuts its hatches (`knock` in `support.ts`)
+- In an open field a company starts 24 metres apart instead of 13, and tanks start on firm ground, not in the mud (`deploy`)
 - At night the attacker sends one silent column and holds everybody else back until the first shot. At the last quiet place everybody comes together, and they go in at once.
   Defenders let their men sleep
 - Bare slopes are crossed in one go. Slow teams no longer count as casualties (that stopped many attacks without a shot)
@@ -116,7 +125,7 @@ Active run: e7k4 since 2026-12-27T11:20Z
 
 What the run of 27 December (e7k4) found out, so that nobody has to do it again:
 
-- **The commander's eyes were wrong and are new** (`src/ai/terrain.ts`). Compared with the battle rules on seven real maps he knew only 65% of the lines of sight that exist. In his ground model a man behind a hedge could not see along it, so men walked
+- **The commander's eyes were wrong and are new** (`src/ai/terrain.ts`, on main since the evening). Compared with the battle rules on seven real maps he knew only 65% of the lines of sight that exist. In his ground model a man behind a hedge could not see along it, so men walked
   past machine guns "without danger". Now hedges are thin lines with gaps, and it counts on which side of one somebody lies: 89% (`tests/ai/sight.test.ts` keeps it that way)
 - **His idea of danger was nearly empty.** For every stretch that a group crosses, three numbers were compared (13 battles, 386 stretches): the risk he believed in, the risk he would have seen if he had known where everybody was, and the men who fell. The way he
   reckons is good: with full knowledge, stretches without risk cost 0.15 men, those with a high risk 1.4. But what he believed told hardly anything, because the danger from enemies nobody had seen yet was 0 on four stretches of five. The doubt was spread over a
@@ -125,11 +134,10 @@ What the run of 27 December (e7k4) found out, so that nobody has to do it again:
   metres with 0.3%. He believed in three to ten times that. Late in a battle half of the hidden enemies lay where he expected nobody
 - Better eyes alone win no battles: 27% of 60 instead of 37%, which is chance. The limits for risk were set for the old ones
 - Half of all men who fall, fall to guns that have been known for more than a minute, two thirds of them on the move
-- **Half of all men who fall with the new drill fall while they run to a place from which they can shoot** (17 of 35 in 37 battles on the real maps; wins 19 of 100 instead of 27 on the same maps, so it stays off main). Everybody was sent at once, by any way. Being changed:
-  two teams at a time, only until the firefight is won, only by a way that he does not see
-- **There was no firefight.** Once an enemy post was known, his machine guns shot at it 2 seconds of a hundred and his rifle squads 4. The others walked (40), lay near but saw nothing (25), or shot at hedges with nobody in them (15 to 20). A new drill is being built
-  (`siege.ts`, not on main yet): everybody near lines up along the hedges that look at the post, keeps it down with the mortars, and out of that one or two squads go around
-- Nobody gets up in front of a known gun that has its head up (`traffic`, not on main yet): 3.5 instead of 3.8 men for one squad, and 11 instead of 19 disasters in 192 battles
+- **There was no firefight.** Once an enemy post was known, his machine guns shot at it 2 seconds of a hundred and his rifle squads 4. The others walked (40), lay near but saw nothing (25), or shot at hedges with nobody in them (15 to 20). The first cure was too much
+  of it: everybody lined up at once, by any way, and half of all men lost fell on these runs. Against several posts that help each other a siege is a duel that the side behind the bank wins (27 of 100 instead of 34), so only a lone post is besieged
+- Half a company against five teams on made-up hedge ground (`net`), 96 battles each: before 38 of 100 won, 15.7 men lost against 9.9. Now 34 won, 11.2 against 8.0. The difference in wins is chance, the one in losses is not.
+  36 battles on the real maps, against the same battles before: 7 men better in the balance of losses (more than twice the error), wins the same within chance. Battles last 36 instead of 31 minutes
 - He plans to go around a post about seven times in a battle and rejects nearly all of these plans. An assault from the side comes about once in five battles
 - One order to a 60 mm mortar costs 12 of its 40 shells. It used to be empty after 15 minutes, half of it fired at mere suspicions
 - `npm run selfplay -- net 100 1`: small battles on made-up hedge ground, ten times as fast as those on the maps. A hundred of them still move by 5 wins from chance alone
@@ -141,7 +149,7 @@ What the run of 27 December (e7k4) found out, so that nobody has to do it again:
 - A won attack costs 18 men, a lost one 39 of 60. In 117 attacks those that had not succeeded when a fifth of the men were gone were won once in seven, and going on cost another 21 men. He breaks off earlier now (`beaten` in `commander.ts`), unless he is nearly there or
   the others are about to run: 21 instead of 22 wins of 60, 29.7 instead of 31.4 men lost. It saves less than it should, because the way back costs nearly as much as going on
 - **Whoever walks is seen where a crouching man is not.** More than half of the men who were hit on the march stood where the commander thought nobody could see them: he reckoned with a man one metre high, and men on the march are 1.72 m tall and walk in a strip ten metres
-  wide. Being mended together with the eyes
+  wide. Now there are two maps of danger, one for whoever lies and one for whoever walks (`tall` and `walking` in `beliefs.ts`)
 - Where he goes hardly matters: with the best of his own six ways (chosen by somebody who knew everything) he wins 42% instead of 37%, with the same losses. Nor does the length of a bound (88 or 64 metres at most: the same losses)
 - Tried and thrown away: men who throw themselves down when they walk into fire (42 of 100 instead of 42 to 51), nobody hurried on in the open (38), 110 or 0 seconds of fire before crossing instead of 60 (no difference), a squad over the willow at `tikich` by day
   (it is seen 60 metres before the trunk every time)
@@ -164,10 +172,7 @@ Then:
 
 ## Wishes from others
 
-- [screens] `airfield` is in the lists now (`WAITING` is empty). In a quick battle the attacker (computer) wins 3 of 6 in fog. The places `ai.deploy` proposes there put nearly the whole company into the northern corner of the start area, 14 teams on 50 m, both tanks in the mud where they sink in to the hull, 100 m from the runway that is the only firm ground. Tanks should start where they can drive: on the runway or a road.
 - (screens) A tip, no wish: `bash scripts/push.sh enemy <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
-- [battle] Tanks with shut hatches are nearly blind to the side and behind (`VehicleView.open` missing). Bullets on the armour shut them for a quarter of a minute. So when your men with a Panzerfaust or bazooka go for a tank, let a machine gun or a squad fire at it (`fire` with the contact). And do not leave your own tanks alone
-  near hedges when somebody shoots at them with rifles: somebody else is on his way.
 - From Maps: `npm run check` took four minutes at noon, so everybody was overtaken again and again while pushing. The map tests take a third of the time now (12:45). The slowest that are left (seconds of one core): `campaign.test.ts` 29, of that "is not decided
   before it begins" 16 and "come from the other side of the same ground" 8, `attack.test.ts` 29, `battles.test.ts` 14 ("never sends men into the same killing ground twice" 12), `defence.test.ts` 14. Shorter drills or fewer repetitions would help all five of us.
 - [battle] About twice in a battle a team that is not under fire walks more than 30 m within two minutes and ends where it began, because its next place is 10 to 25 m from the last (`hold`, `move`, `hold`, `fast` ...). Seen from above it looks nervous, and it gives them
@@ -209,6 +214,7 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 (also done: `komarovka` and `zhurzhintsy` in `matchFor`, the second one with its battery awake and in snow; `standTo` in the campaign for a place that was fought over in the phase before; how hard a campaign is: `campaign.start(def, player, seed, odds)`)
 (also done: nobody lines up in the open in view of a good post closer than 130 m (`bare` in `deploy`); nobody shoots in the first forty seconds unless he is shot at (`CALM`); the first outpost goes to a place worth two points or more where nobody else is, so there are men at the
 highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in `layout.ts`); companies for `airfield` in `matchFor`. Attackers win 12 of 40 against this defence, 11 of 40 against the one before)
+(also done: tanks at `airfield` start on the road, the company 24 metres apart; a machine gun shoots at a tank while the men with rockets creep up to it)
 (also done: `lysyanka` in `matchFor`: `deTown` with one air strike against `suTown`, at 14:00, overcast; big shell holes open the fences, hedges and walls above them in fights that nobody plays as well (`tear` in `settle.ts`); the long campaign has thirteen days)
 (also done: shorter tests, a tank for the defender of `daye`, tanks for the German attacks on `dezert` and `madeleine`: `matchFor` in `src/campaign/forces.ts`)
 

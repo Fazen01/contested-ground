@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ai } from '../../src/ai/index.ts';
+import { Officer } from '../../src/ai/commander.ts';
+import type { Vec2 } from '../../src/shared/index.ts';
 import { createRng, dist } from '../../src/shared/index.ts';
 import { quickSetup, sim } from '../../src/sim/index.ts';
 import type { DrillTeam } from './drill.ts';
+import { Drill, drillSetup } from './drill.ts';
 import { bocageGround, ground, laneGround, openGround } from './grounds.ts';
 import { play } from './play.ts';
 import { LIMIT, gunAt, often, platoon, riflesAt, shielded } from './situations.ts';
@@ -13,6 +16,8 @@ const bocage = bocageGround();
 
 describe('attack', () => {
   it('uses the sunken lane or smoke instead of the open field in front of a machine gun', () => {
+    // One platoon against a gun and a squad: whoever breaks it off after the first losses has done nothing wrong. But it must not be the rule.
+    let stopped = 0;
     often(10, 9, (seed) => {
       const crossed = new Map<string, boolean>();
       play({ map: lane, seed, teams: [...platoon(125, 45), gunAt(230, 302), riflesAt(190, 302, 'x')] }, { allied: '' }, 18, (b) => {
@@ -23,8 +28,10 @@ describe('attack', () => {
         }
       });
       const all = [...crossed.values()];
-      return all.length >= 2 && all.filter(Boolean).length >= all.length * 0.7;
+      if (all.length < 2) stopped++;
+      return all.filter(Boolean).length >= all.length * 0.7;
     });
+    expect(stopped, 'battles in which hardly anybody got anywhere').toBeLessThanOrEqual(3);
   }, LIMIT);
 
   it('lays smoke or silences the guns before it crosses open ground without cover', () => {
@@ -81,6 +88,27 @@ describe('attack', () => {
       // Half a minute of fire from two teams at least, and never the whole platoon in the open.
       return (!across || before >= 60) && most <= 4;
     });
+  }, LIMIT);
+
+  it('gets out from under the shells, and does not come back while they fall', () => {
+    // Two mortars have found the hedge where half of the platoon lies. A shell every four seconds, always the same place.
+    const map = ground({ id: 'beaten', width: 400, height: 500, lines: [100, 170, 330, 440].map((y) => ['bocage' as const, [{ x: 0, y }, { x: 400, y }], [{ from: 60, to: 66, kind: 'gate' as const }, { from: 330, to: 336, kind: 'gate' as const }]]),
+      places: [['farm', 200, 470]], attacker: [0, 0, 400, 95], defender: [0, 335, 400, 500] });
+    const hit = { x: 200, y: 98 };
+    const teams: DrillTeam[] = [...[170, 186, 202, 218, 234].map((x, i): DrillTeam => ({ id: `r${i}`, side: 'allied', kind: 'rifle', at: { x, y: 97 } })), gunAt(200, 326)];
+    const setup = { map, seed: 4, teams };
+    const battle = new Drill(setup);
+    const officer = new Officer('allied', drillSetup(setup), createRng(9), 'steady');
+    const craters: { at: Vec2; radius: number }[] = [];
+    let late = 0;
+    for (; battle.tick < 1500; battle.step()) {
+      if (battle.tick >= 100 && battle.tick < 1300 && battle.tick % 40 === 0) craters.push({ at: { x: hit.x + ((craters.length * 7) % 19) - 9, y: hit.y + ((craters.length * 5) % 11) - 5 }, radius: 1 });
+      if (battle.tick % 10 !== 0) continue;
+      const view = battle.view('allied');
+      officer.think({ ...view, scars: { ...view.scars, craters: [...craters] } }).forEach((o) => battle.order('allied', o));
+      if (battle.tick > 500 && battle.tick < 1300) late += battle.pieces.filter((p) => p.side === 'allied' && p.men > 0 && dist(p.at, hit) < 24).length;
+    }
+    expect(late, 'seconds that a team spent under the shells').toBeLessThan(15);
   }, LIMIT);
 
   it('does not send teams to and fro on a long quiet march', () => {

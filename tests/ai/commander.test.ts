@@ -20,7 +20,8 @@ describe('reading the ground', () => {
     const t = new Terrain(laneGround());
     expect(t.sees({ x: 260, y: 30 }, { x: 260, y: 100 })).toBeLessThan(0.05);
     expect(t.sees({ x: 200, y: 30 }, { x: 200, y: 100 })).toBeGreaterThan(0.8);
-    expect(t.sees({ x: 260, y: 60 }, { x: 260, y: 200 })).toBeGreaterThan(0.8);
+    // Whoever lies in the hedge looks through it, though not as well as through a gate.
+    expect(t.sees({ x: 260, y: 60 }, { x: 260, y: 200 })).toBeGreaterThan(0.5);
   });
   it('knows that the dark and the fog hide what an open field does not, until a flare burns', () => {
     const t = new Terrain(openGround());
@@ -34,6 +35,11 @@ describe('reading the ground', () => {
     expect(t.sees(a, { x: 200, y: 96 })).toBeGreaterThan(0.5);
     t.light(23, 'clear', [{ at: b, radius: 110 }]);
     expect(t.sees(a, b)).toBeGreaterThan(0.5);
+    // The fog has begun to lift. They will see him before he is across.
+    t.light(7, 'fog', [], 1);
+    expect(t.sees(a, b)).toBe(0);
+    t.light(7, 'fog', [], 0.9);
+    expect(t.sees(a, b)).toBeGreaterThan(0.2);
   });
   it('finds the tree trunk over the river, but does not send a company over it', () => {
     // A river from edge to edge. At x = 100 a trunk one metre wide, at x = 300 a ford.

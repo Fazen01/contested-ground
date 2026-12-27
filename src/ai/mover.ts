@@ -6,6 +6,7 @@ import { WORTH } from './forces.ts';
 import type { Mind, Threat } from './mind.ts';
 import { carefully, dares, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
 import type { Field } from './paths.ts';
+import { Siege } from './siege.ts';
 import { centre } from './sites.ts';
 import { CELL } from './terrain.ts';
 
@@ -40,8 +41,10 @@ export class Mover {
   next = -1;
   phase: 'gather' | 'look' | 'lead' | 'trail' | 'stuck' | 'flank' | 'arrived' | 'closed' = 'gather';
   /** One enemy post in the way that is being taken from the side. */
-  flank: Flank | null = null;
+  flank: Flank | Siege | null = null;
   private flanks = 0;
+  /** Tanks that are on their way to a gate from which they can help. */
+  tanks: string[] = [];
   /** What would help right now. */
   want: 'nothing' | 'fire' | 'smoke' = 'nothing';
   leg: number[] = [];
@@ -184,6 +187,7 @@ export class Mover {
       if (this.phase === 'arrived' || this.phase === 'closed' || this.phase === 'stuck') this.settle(m, us.filter((u) => u.pinned < 0.75), this.at, 'fast');
       else this.enter(m, 'gather');
     }
+    if (this.phase !== 'flank' && this.phase !== 'arrived' && this.besiege(m, all)) return;
     switch (this.phase) {
       case 'gather': {
         this.settle(m, us, this.at, seconds(m) - this.dodged < 25 ? 'fast' : 'move');
@@ -224,7 +228,7 @@ export class Mover {
     if (waited < 45) this.line(m, us);
     // Nobody is on the way to a better place any more: it will not get better by waiting.
     const still = waited > 8 && ![...us, ...guns].some((u) => u.moving);
-    if (this.firingSince < 0 && (still || set.length >= Math.max(2, (us.length + guns.length) * 0.6) || (waited > 110 * (1 - 0.6 * m.hurry)))) this.firingSince = now;
+    if (this.firingSince < 0 && (this.tanks.length === 0 || waited > 80) && (still || set.length >= Math.max(2, (us.length + guns.length) * 0.6) || (waited > 110 * (1 - 0.6 * m.hurry)))) this.firingSince = now;
     if (this.firingSince < 0 || (set.length > 0 && now - this.firingSince < 60 * (1 - 0.6 * m.hurry))) {
       this.want = this.firingSince < 0 ? 'nothing' : 'fire';
       return true;
@@ -235,7 +239,7 @@ export class Mover {
   }
   /** Does this team see one of the places that are to be shot at? */
   sees(m: Mind, u: Unit): boolean {
-    const v = m.t.viewFrom(m.t.index(u.at));
+    const v = m.t.viewAt(u.at);
     return this.marks.some((x) => v[x.cell]! > 60);
   }
   /** Where somebody would lie who waits for us on the next stretch: those we know, then the best places in the hedges that look at it. */
@@ -258,7 +262,7 @@ export class Mover {
     for (const x of m.beliefs.tracks) {
       if (x.beaten || x.sure < 0.35 || x.loose > 25 || x.guess === 'tank' || x.guess === 'mortar' || all.some((q) => q.id === x.id)) continue;
       const cell = m.t.index(x.at);
-      const v = m.t.viewFrom(cell);
+      const v = m.t.viewOf(x.at);
       const hit = us.filter((u) => v[m.t.index(u.at)]! > 60 && dist(u.at, x.at) < 260);
       if (hit.length > 0) all.push({ at: x.at, cell, w: 1.4 + 0.3 * hit.length + Math.max(...hit.map((u) => u.pinned)), id: x.id });
     }
@@ -324,11 +328,11 @@ export class Mover {
     const guns = this.guns.map((id) => m.units.get(id)).filter((u): u is Unit => !!u && u.men > 1 && !u.broken && !!here && dist(u.at, here) < 260);
     if (guns.length === 0) return true;
     const goals = [this.leg[this.leg.length >> 1]!, this.leg[this.leg.length - 1]!, ...this.threats.slice(0, 2).map((x) => x.cell)];
-    return guns.some((u) => !u.moving && goals.some((c) => m.t.viewFrom(m.t.index(u.at))[c]! > 70));
+    return guns.some((u) => !u.moving && goals.some((c) => m.t.viewAt(u.at)[c]! > 70));
   }
 
   /** Nobody of them known anywhere near. */
-  private quiet(m: Mind): boolean {
+  quiet(m: Mind): boolean {
     const here = this.where(m);
     return !!here && !m.beliefs.tracks.some((x) => !x.beaten && x.sure > 0.35 && dist(x.at, here) < 240);
   }
@@ -579,6 +583,29 @@ export class Mover {
     return this.balance(m, us) > 1.5 && this.tryFlank(m, us, true);
   }
 
+  /** A post that is known, close, and weaker than all who are near it: from now on nobody thinks of the way any more, only of him. */
+  private besiege(m: Mind, own: Unit[]): boolean {
+    if (!this.softens || m.silent || this.shells || this.flanks >= 9 || seconds(m) - this.tried < 15) return false;
+    const now = m.view.tick;
+    const near = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.55 && x.level !== 'sound' && x.loose < 15 && x.strength > 0.2 && x.guess !== 'tank' && x.guess !== 'mortar' && x.guess !== 'gun')
+      .map((x) => ({ x, d: Math.min(...own.map((u) => dist(u.at, x.at))) })).filter((q) => q.d < 130 || (q.x.hot !== undefined && now - q.x.hot < 900 && q.d < 190))
+      .sort((p, q) => p.d - (p.x.hot ? 30 : 0) - q.d + (q.x.hot ? 30 : 0));
+    for (const { x } of near.slice(0, 3)) {
+      const all = [...m.units.values()].filter((u) => own.includes(u) || dist(u.at, x.at) < 200);
+      const siege = Siege.begin(m, all, x);
+      if (!siege) continue;
+      this.flank = siege;
+      this.flanks++;
+      this.count(own);
+      this.enter(m, 'flank');
+      this.want = 'nothing';
+      siege.think(m);
+      return true;
+    }
+    this.tried = seconds(m) - 9;
+    return false;
+  }
+
   /** Somebody known bars the way: take him out instead of waiting for him to go away. */
   private tryFlank(m: Mind, us: Unit[], now = false): boolean {
     if (this.shells || this.flanks >= 5 || (!now && this.waited(m) < 6) || seconds(m) - this.tried < 9 || !this.threats.some((x) => x.track && x.weight > 0.05)) return false;
@@ -667,7 +694,10 @@ export class Mover {
         continue;
       }
       // A few steps beside the place they were given is good enough.
-      if (!u.moving && m.desk.job(u.id)?.to === null && dist(u.at, m.t.centre(this.spots.get(u.id)!)) < 15) continue;
+      const off = dist(u.at, m.t.centre(this.spots.get(u.id)!));
+      if (!u.moving && m.desk.job(u.id)?.to === null && off < 15) continue;
+      // Between two bounds nobody gets up for twenty metres when he lies well already. It looks nervous, and it shows them where we are.
+      if (!u.moving && this.phase !== 'lead' && this.phase !== 'trail' && off < 24 && m.t.cover[m.t.index(u.at)]! > 0.45) continue;
       m.desk.go(u, this.spots.get(u.id)!, pace, carefully(m), facing);
     }
   }

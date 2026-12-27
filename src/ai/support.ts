@@ -5,7 +5,7 @@ import type { Unit } from './forces.ts';
 import { firepower, isRear } from './forces.ts';
 import type { Mind, Threat } from './mind.ts';
 import type { Mover } from './mover.ts';
-import { byWay, carefully, dares, drivable, pickSpots, seconds, smokePoints, threatsTo } from './mind.ts';
+import { byWay, carefully, dares, drivable, minutes, pickSpots, seconds, smokePoints, threatsTo } from './mind.ts';
 import { spread } from './paths.ts';
 
 /** Seconds without shells at the start of a battle: that time belongs to the plans, on both sides. */
@@ -177,6 +177,7 @@ export class Support {
     if (!prey || u.pinned > 0.6 || u.ammo < 0.1) return false;
     const d = dist(prey.at, u.at);
     const v = m.t.viewFrom(m.t.index(prey.at));
+    if (d < 140) this.knock(m, u, prey, v);
     if (d < 110 && v[m.t.index(u.at)]! > 60 && !u.moving) {
       m.desk.fire(u, prey.at, 'fire', prey.id);
       return true;
@@ -193,6 +194,17 @@ export class Support {
     m.notes.push('Rockets against a tank');
     m.desk.go(u, spot, 'sneak', carefully(m), headingTo(m.t.centre(spot), prey.at));
     return true;
+  }
+
+  /** Bullets on the armour hurt nobody inside, but the crew shuts its hatches, and then it hardly sees who comes from the side. One team, best a machine gun, from another place than the men with the rockets. */
+  private knock(m: Mind, hunter: Unit, prey: Track, v: Uint8Array): void {
+    const line = headingTo(prey.at, hunter.at);
+    const able = [...m.units.values()].filter((u) => (u.kind === 'machineGun' || u.kind === 'rifle') && u.men > 1 && !u.broken && !u.moving && u.pinned < 0.4 && u.ammo > 0.3 && m.desk.job(u.id)?.kind !== 'ambush'
+      && dist(u.at, prey.at) > 60 && dist(u.at, prey.at) < 230 && v[m.t.index(u.at)]! > 60 && m.t.cover[m.t.index(u.at)]! > 0.45);
+    if (able.some((u) => m.desk.firing(u) && dist(m.desk.job(u.id)?.aim ?? u.at, prey.at) < 15)) return;
+    const worth = (u: Unit) => (u.kind === 'machineGun' ? 0.6 : 0) - Math.cos(headingTo(prey.at, u.at) - line) - (m.desk.firing(u) ? 0.5 : 0);
+    const best = able.sort((a, b) => worth(b) - worth(a) || a.id.localeCompare(b.id))[0];
+    if (best) m.desk.fire(best, prey.at, 'fire', prey.id);
   }
 
   /** Divides the targets among everyone who stands still and can see them. */
@@ -358,6 +370,23 @@ export class Support {
     return done || here.length > 0;
   }
 
+  /** Smoke on one post, so that he cannot see who comes. */
+  blind(m: Mind, at: Vec2): void {
+    const now = seconds(m);
+    if (now - (this.asked.get('blind') ?? -1e9) < 25 || m.view.smoke.some((c) => c.density > 0.3 && dist(c.at, at) < c.radius)) return;
+    this.asked.set('blind', now);
+    const tubes = [...m.units.values()].filter((u) => u.kind === 'mortar' && u.men > 0 && !u.broken && !u.moving && u.ammo > 0.05 && !m.desk.noSmoke.has(u.id));
+    for (const u of tubes.slice(0, 2)) {
+      m.desk.forget(u.id);
+      m.desk.fire(u, at, 'smoke');
+      this.smokeAt.push({ at, sec: now, by: u.id });
+      m.beliefs.ownFire.push({ at: { ...at }, tick: m.view.tick, radius: 70 });
+    }
+    const off = tubes.length === 0 ? m.view.support.find((s) => s.asset.kind === 'smokeBarrage' && s.state === 'ready' && s.asset.missions > 0) : undefined;
+    const spotter = [...m.units.values()].filter((u) => u.men > 0 && !u.broken && u.kind !== 'mortar' && u.kind !== 'vehicle').sort((a, b) => dist(a.at, at) - dist(b.at, at))[0];
+    if (off && spotter) m.desk.say({ type: 'support', asset: off.asset.id, at, spotter: spotter.id, radius: 30 });
+  }
+
   /** At night, light over those who come. Over them and not over ourselves: whoever stands in the light is shot at. */
   flares(m: Mind, near: Vec2[]): void {
     const now = seconds(m);
@@ -381,7 +410,7 @@ export class Support {
   barrage(m: Mind, goals: { at: Vec2; w: number }[]): void {
     const now = seconds(m);
     if (!this.mayFire(m) || now - (this.asked.get('barrage') ?? -1e9) < 60) return;
-    const ready = m.view.support.find((s) => s.state === 'ready' && s.asset.missions > 0 && s.asset.kind !== 'flares' && s.asset.kind !== 'smokeBarrage');
+    const ready = m.view.support.find((s) => s.state === 'ready' && s.asset.missions > 0 && s.asset.kind !== 'flares' && s.asset.kind !== 'smokeBarrage' && s.asset.kind !== 'airStrike');
     if (!ready) return;
     const own = [...m.units.values()].filter((u) => u.men > 0);
     const safe = ready.asset.kind === 'mortarBattery' ? 90 : 130;
@@ -404,6 +433,30 @@ export class Support {
     m.desk.say({ type: 'support', asset: ready.asset.id, at: { ...goal.at }, spotter: spotter.id, radius: 35 });
     m.notes.push(`Called ${ready.asset.kind} on ${Math.round(goal.at.x)}, ${Math.round(goal.at.y)}`);
   }
+}
+
+/**
+ * Aircraft come once, and they drop two bombs within twenty metres of the place. That is wasted on a hedge where somebody might be. It is right for a tank, a gun or a nest of
+ * several posts that somebody of ours has in sight, with none of ours within a hundred and forty metres.
+ */
+export function bombs(m: Mind): { asset: string; missions: number; at: Vec2; spotter: Unit; seconds: number } | null {
+  const ready = m.view.support.find((s) => s.asset.kind === 'airStrike' && s.state === 'ready' && s.asset.missions > 0);
+  if (!ready || seconds(m) < QUIET || m.view.weather === 'rain' || m.view.weather === 'snow' || (m.view.mist ?? 0) > 0.3) return null;
+  const own = [...m.units.values()].filter((u) => u.men > 0);
+  const known = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.6 && x.level !== 'sound' && x.loose < 14 && x.strength > 0.3);
+  const worth = (x: Track): number => (x.guess === 'tank' ? 2.4 : x.guess === 'gun' ? 2 : x.guess === 'machineGun' ? 1.4 : 1) * x.sure * (0.5 + 0.5 * x.strength);
+  let top: { at: Vec2; w: number; spotter: Unit } | null = null;
+  for (const x of known) {
+    if (own.some((u) => dist(u.at, x.at) < 140)) continue;
+    const w = known.reduce((a, y) => a + worth(y) * Math.max(0, 1 - dist(x.at, y.at) / 45), 0);
+    if (top && w <= top.w) continue;
+    const eyes = own.filter((u) => !u.broken && u.pinned < 0.6 && u.kind !== 'mortar' && u.kind !== 'vehicle').sort((a, b) => spot(m, b, x.at) - spot(m, a, x.at) || a.id.localeCompare(b.id))[0];
+    if (eyes && spot(m, eyes, x.at) > 0.3) top = { at: { ...x.at }, w, spotter: eyes };
+  }
+  // Early in the battle something better may still turn up. Towards the end one machine gun will do.
+  if (!top || top.w < 2.2 - 1.2 * Math.min(1, (minutes(m) / m.setup.minutes) * 1.5)) return null;
+  const led = top.spotter.kind === 'companyHq' || top.spotter.kind === 'platoonHq';
+  return { asset: ready.asset.id, missions: ready.asset.missions, at: top.at, spotter: top.spotter, seconds: ready.asset.delaySeconds * (led ? 1 : 1.5) + 8 };
 }
 
 export const spot = (m: Mind, u: Unit, at: Vec2): number => (dist(u.at, at) < 450 ? m.t.sees(u.at, at) : 0) * (u.kind === 'companyHq' || u.kind === 'platoonHq' ? 1.4 : 1);

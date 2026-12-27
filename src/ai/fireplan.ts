@@ -4,7 +4,7 @@ import type { Unit } from './forces.ts';
 import type { Mind } from './mind.ts';
 import { seconds, threatsTo } from './mind.ts';
 import type { Mover } from './mover.ts';
-import { QUIET, spot } from './support.ts';
+import { QUIET, bombs, spot } from './support.ts';
 
 /** Seconds from the call until the last shell: ranging takes two times 23 seconds, then the battery fires. */
 const RANGING = 46;
@@ -65,6 +65,7 @@ export class FirePlan {
     if (!c || now < QUIET || now - this.looked < 8 || main.phase === 'flank' || main.phase === 'arrived') return;
     this.looked = now;
     if (this.prepared < 2 && this.prepare(m, main, now)) return;
+    if (this.aircraft(m, now)) return;
     const ready = m.view.support.find((s) => s.state === 'ready' && s.asset.missions > 0 && (s.asset.kind === 'howitzerBattery' || s.asset.kind === 'mortarBattery'));
     if (!ready) return;
     const { way, ahead } = c;
@@ -106,6 +107,20 @@ export class FirePlan {
     m.beliefs.ownFire.push({ at: { ...best.at }, tick: m.view.tick + 900, radius: 150 });
     m.desk.say({ type: 'support', asset: ready.asset.id, at: { ...best.at }, spotter: best.spotter.id, radius: 38 });
     m.notes.push(`Shells on ${Math.round(best.at.x)}, ${Math.round(best.at.y)} before the attack`);
+  }
+
+  /** Bombs on a post that somebody has in sight. Until they have fallen nobody goes near it. */
+  private aircraft(m: Mind, now: number): boolean {
+    const b = bombs(m);
+    if (!b || this.blind.some((q) => dist(q, b.at) < 25)) return false;
+    this.at = b.at;
+    this.safe = 135;
+    this.lifts = now + b.seconds;
+    this.called = { asset: b.asset, missions: b.missions, at: now };
+    m.beliefs.ownFire.push({ at: b.at, tick: m.view.tick + 10 * b.seconds, radius: 120 });
+    m.desk.say({ type: 'support', asset: b.asset, at: b.at, spotter: b.spotter.id, radius: 30 });
+    m.notes.push(`Called airStrike on ${Math.round(b.at.x)}, ${Math.round(b.at.y)}`);
+    return true;
   }
 
   /**

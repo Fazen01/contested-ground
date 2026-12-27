@@ -1,5 +1,6 @@
 import type { Place, Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
+import { Escort } from './escort.ts';
 import { FirePlan } from './fireplan.ts';
 import { Flank } from './flank.ts';
 import type { Unit } from './forces.ts';
@@ -10,6 +11,7 @@ import type { Course } from './mover.ts';
 import { Mover } from './mover.ts';
 import { trace } from './paths.ts';
 import { Planner, secondCourse } from './planner.ts';
+import { Siege } from './siege.ts';
 import { Ride } from './ride.ts';
 import { visibility } from './light.ts';
 import { open, startAreas } from './sites.ts';
@@ -40,6 +42,7 @@ export class Attack {
   private planner: Planner | null = null;
   private stageSince = 0;
   private readonly support = new Support();
+  private readonly escort = new Escort();
   private known = new Set<string>();
   private lastFire = 0;
   private lastPlan = 0;
@@ -105,6 +108,10 @@ export class Attack {
       for (const g of [this.main, this.pin, this.reserve, this.scouts]) g.teams = g.teams.filter((id) => !here.includes(id));
       this.sides.push(new Mover('The others', here));
     });
+  }
+  /** Teams on their last way to a post, whom nobody calls back any more. */
+  get closing(): string[] {
+    return [...this.groups.map((g) => g.flank), this.mop].flatMap((f) => (f && (f.phase === 'around' || f.phase === 'along' || f.phase === 'storm') ? f.flankers : []));
   }
   private get groups(): Mover[] {
     return [this.main, this.pin, this.reserve, this.scouts, ...this.sides];
@@ -323,6 +330,7 @@ export class Attack {
     const wait = led && main.phase === 'look' && scouts.at < main.at + 10 && main.at < scouts.haltAt - 10 && main.waited(m) < 45;
     main.led = !!led && scouts.at > main.at + 6;
     if (alive > 0 && !wait) main.think(m);
+    this.converge(m);
     if (this.commit(m, near)) return;
     if (main.phase === 'arrived') return this.to(m, 'hold');
     if (alive === 0 || main.phase === 'closed' || (main.phase === 'stuck' && main.waited(m) > 200)) return this.failed(m);
@@ -332,6 +340,18 @@ export class Attack {
       for (const x of fresh) this.known.add(x.id);
       const rest = main.course!.way.slice(main.at);
       if (threatsTo(m, rest).some((x) => x.track && fresh.includes(x.track) && x.weight > 0.12)) this.replan(m, 'New enemy on the way');
+    }
+  }
+
+  /** The main body has a post in front of it, and everybody near it takes part. Whoever does belongs to the main body from now on. */
+  private converge(m: Mind): void {
+    const f = this.main.flank;
+    if (!(f instanceof Siege)) return;
+    for (const g of [this.scouts, this.reserve, this.pin, ...this.sides]) {
+      const ids = g.teams.filter((id) => f.fixers.includes(id) || f.flankers.includes(id));
+      if (ids.length === 0) continue;
+      g.teams = g.teams.filter((id) => !ids.includes(id));
+      this.main.reinforce(m, ids);
     }
   }
 
@@ -459,6 +479,7 @@ export class Attack {
       // An engine wakes everybody within a hundred and sixty metres.
       if (m.silent && u.kind === 'vehicle') continue;
       if (u.kind === 'antiTank' && this.support.hunt(m, u)) continue;
+      if (u.kind === 'vehicle' && this.stage !== 'hold') continue;
       const company = this.stage === 'advance' ? this.groups.find((g) => g.guns.includes(id) && g.units(m).length > 0) : undefined;
       if (company) {
         this.support.cover(m, u, company);
@@ -469,6 +490,7 @@ export class Attack {
     }
     const tanks = this.base.map((id) => m.units.get(id)).filter((u): u is Unit => u?.kind === 'vehicle');
     if (tanks.length > 0 && this.stage === 'advance') this.support.breach(m, course.way.slice(0, main.at + 1), tanks);
+    main.tanks = tanks.filter((u) => this.escort.coming(m, u)).map((u) => u.id);
     if (m.silent) return;
     // Our own men may have got there in the meantime.
     const men = [...m.units.values()].filter((u) => u.men > 0);
@@ -479,12 +501,21 @@ export class Attack {
     }
     // The hedge that is being softened: spread over all the places in it, and more important than what is only suspected elsewhere.
     for (const x of marks) if (!x.id || !targets.some((q) => q.id === x.id)) targets.push({ at: x.at, cell: x.cell, w: Math.max(0.6, x.w), sure: false, ...(x.id ? { id: x.id } : {}) });
-    const shooters = [...this.base.map((id) => m.units.get(id)), ...this.pin.units(m), ...this.scouts.units(m), ...main.units(m), ...this.sides.flatMap((g) => g.units(m))]
+    if (this.stage !== 'hold') {
+      const prey = targets.filter((x) => x.sure).map((x) => ({ at: x.at, cell: x.cell, w: 0.5 + x.w, ...(x.id ? { id: x.id } : {}) }));
+      for (const x of marks) if (!prey.some((q) => dist(q.at, x.at) < 14)) prey.push({ at: x.at, cell: x.cell, w: Math.max(0.6, x.w), ...(x.id ? { id: x.id } : {}) });
+      for (const x of main.marks) if (main.softening >= 0 && !prey.some((q) => dist(q.at, x.at) < 14)) prey.push({ at: x.at, cell: x.cell, w: Math.max(0.6, x.w) });
+      for (const x of interests) if (x.w < 1 && !prey.some((q) => dist(q.at, x.at) < 25)) prey.push({ at: x.at, cell: x.cell, w: x.w * 0.35 });
+      const taken = new Map<string, number>();
+      for (const u of tanks) if (u.men > 0 && !u.broken) this.escort.think(m, u, main, prey.sort((a, b) => b.w - a.w), taken);
+    }
+    const shooters = [...this.base.filter((id) => this.stage === 'hold' || m.units.get(id)?.kind !== 'vehicle').map((id) => m.units.get(id)), ...this.pin.units(m), ...this.scouts.units(m), ...main.units(m), ...this.sides.flatMap((g) => g.units(m))]
       .filter((u): u is Unit => !!u && u.men > 0 && !u.broken && !busy.has(u.id));
     // Fire at mere suspicions only pays while someone is about to cross.
     this.support.shootAt(m, shooters, crossing ? targets : targets.filter((x) => x.sure), crossing);
     // Two minutes of mortar on one post do more than an hour of rifles. The post that is about to be stormed comes first.
-    const focus = [main, this.pin, ...this.sides].map((g) => g.flank).find((f) => f && f.wantsShells);
+    const focus = [main, this.pin, ...this.sides].map((g) => g.flank).find((f) => f && f.wantsShells && !(f instanceof Siege && f.wantsSmoke));
+    for (const g of this.groups) if (g.flank instanceof Siege && g.flank.wantsSmoke) this.support.blind(m, g.flank.at);
     const mark = main.phase === 'look' && main.softening >= 0 ? main.marks[0] : undefined;
     this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track), undefined, focus ? { at: focus.at, id: focus.target } : mark ? { at: mark.at, ...(mark.id ? { id: mark.id } : {}) } : undefined);
     // The last mission belongs to the fire plan, until the day is nearly over.

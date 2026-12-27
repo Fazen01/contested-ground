@@ -9,13 +9,14 @@ import type { Unit } from './forces.ts';
 import { canFight, firepower, readUnit } from './forces.ts';
 import { layOut } from './layout.ts';
 import type { Mind } from './mind.ts';
-import { carefully, minutes, pickSpots } from './mind.ts';
+import { carefully, legRisk, minutes, pickSpots } from './mind.ts';
+import { route } from './paths.ts';
 import type { Course } from './mover.ts';
 import { Planner, secondCourse } from './planner.ts';
 import { appraise, centre, startAreas, zoneCells } from './sites.ts';
 import type { Style } from './styles.ts';
 import { habits, nationOf, pickStyle } from './styles.ts';
-import { Terrain } from './terrain.ts';
+import { CELL, TALL, Terrain } from './terrain.ts';
 
 type Setup = Omit<BattleSetup, 'forces'>;
 
@@ -72,6 +73,7 @@ export class Officer implements Commander {
       return [{ type: 'withdraw' }];
     }
     this.truce(m);
+    m.desk.gate = this.attacking && !m.silent ? this.traffic(m) : null;
     if (this.attacking) (this.attack ??= new Attack(m)).think(m);
     else {
       if (!this.defence) {
@@ -81,6 +83,10 @@ export class Officer implements Commander {
       this.defence.think(m);
     }
     this.caught(m);
+    if (this.attacking) {
+      this.halt(m);
+      this.evade(m);
+    }
     this.keep(m);
     return m.desk.orders;
   }
@@ -103,6 +109,57 @@ export class Officer implements Commander {
     m.desk.say({ type: 'offerTruce' });
   }
 
+  /**
+   * Nobody gets up in front of a gun that is known and has its head up. First it is kept down or blinded, then somebody goes, and the others when he is there.
+   * What the Battle session never does when it plays by hand, and what this officer did all the time: more than one squad in the open before the gun is silent.
+   */
+  private traffic(m: Mind): (u: Unit, cells: number[]) => boolean {
+    const { t, beliefs: b } = m;
+    const guns = b.tracks.filter((x) => !x.beaten && x.sure > 0.5 && x.pinned < 0.4 && x.strength > 0.25 && x.loose < 16 && x.level !== 'sound' && x.guess !== 'mortar'
+      && !m.view.smoke.some((c) => c.density > 0.3 && dist(c.at, x.at) < c.radius + 6)).map((x) => ({ x, v: t.viewOf(x.at, TALL) }));
+    const hot = this.fresh(m);
+    return (u, cells) => {
+      if ((guns.length === 0 && !hot) || u.kind === 'vehicle') return true;
+      const here = t.index(u.at);
+      if (hot && b.killingAt(here) < 0.1 && cells.filter((c) => b.killingAt(c) > 0.12).length >= 3) return false;
+      for (const { x, v } of guns) {
+        // Whoever lies in the open in front of him has to get away from there.
+        if (v[here]! > 60 && t.cover[here]! < 0.4) return true;
+        let open = 0;
+        for (let k = 1; k < cells.length; k++) if (v[cells[k]!]! > 60 && dist(t.centre(cells[k]!), x.at) < 230) open += CELL;
+        if (open > 14) return false;
+      }
+      return true;
+    };
+  }
+
+  /** Has somebody been hit in the last minute and a half by a man who can still shoot? */
+  private fresh(m: Mind): boolean {
+    return m.beliefs.killing.some((k) => m.beliefs.tick - k.tick < 900 && k.weight * k.live > 0.15);
+  }
+  /**
+   * Somebody has just been hit further along this way. Whoever comes behind stops in the next cover, instead of walking into the same line of fire: one squad after the other went
+   * down in the same lane while everybody was still looking for the man who shot at them.
+   */
+  private halt(m: Mind): void {
+    if (!this.fresh(m)) return;
+    const { t, beliefs: b, desk } = m;
+    const busy = this.attack?.closing ?? [];
+    for (const u of m.units.values()) {
+      const j = desk.job(u.id);
+      if (!u.moving || u.kind === 'vehicle' || u.broken || !j?.to || j.kind === 'assault' || j.kind === 'fallBack' || desk.bold.has(u.id) || desk.away(u) || busy.includes(u.id)) continue;
+      const here = t.index(u.at);
+      if (b.killingAt(here) > 0.1) continue;
+      const way = desk.rest(u);
+      const first = way.findIndex((c) => b.killingAt(c) > 0.12);
+      if (first < 0 || first * CELL > 110 || way.filter((c) => b.killingAt(c) > 0.12).length < 3) continue;
+      const near = b.killing.reduce((p, k) => (dist(k.at, u.at) < dist(p.at, u.at) ? k : p));
+      const cell = t.cover[here]! > 0.4 ? here : (pickSpots(t, u.at, 30, 1, (i, d) => t.cover[i]! + 0.4 * t.hide[i]! - d * 0.02 - 2 * b.killingAt(i) - b.known[i]!)[0] ?? here);
+      if (t.gap(cell, here) < 6) desk.hold(u, headingTo(u.at, near.at), undefined, 'hold', true);
+      else desk.go(u, cell, 'fast', carefully(m), headingTo(u.at, near.at), undefined, true);
+    }
+  }
+
   /** Teams on the march that walk into somebody's line of fire. */
   private caught(m: Mind): void {
     const { t, beliefs: b, desk } = m;
@@ -114,6 +171,36 @@ export class Officer implements Commander {
       const ahead = next ? t.index({ x: u.at.x + clamp(next.x - u.at.x, -9, 9), y: u.at.y + clamp(next.y - u.at.y, -9, 9) }) : here;
       const hot = Math.max(b.known[here]! * (1 - t.cover[here]!), b.known[ahead]! * (1 - t.cover[ahead]!));
       if (hot > 0.35 && (j.kind === 'move' || u.pinned > 0.3)) desk.hurry(u, carefully(m));
+    }
+  }
+
+  /**
+   * Two shells close by, and the third one will hit. Whoever lies in a hedge without a hole gets out of the beaten ground at once, to a place that the man who
+   * directs the fire cannot see. At Le Dézert a company once lay under two small mortars for four minutes, waiting for its turn, and lost twenty men.
+   */
+  private evade(m: Mind): void {
+    const { t, beliefs: b, desk } = m;
+    if (b.shells.length < 2) return;
+    const busy = this.attack?.closing ?? [];
+    for (const u of m.units.values()) {
+      if (u.kind === 'vehicle' || u.men === 0 || u.broken || u.moving || desk.away(u) || busy.includes(u.id) || (u.view.dugIn ?? 0) >= 0.4) continue;
+      if (b.shells.filter((s) => b.tick - s.tick < 400 && dist(s.at, u.at) < 27).length < 2) continue;
+      // With the enemy at forty metres the shells are the smaller danger.
+      if (b.tracks.some((x) => !x.beaten && x.sure > 0.5 && dist(x.at, u.at) < 45 && t.sees(x.at, u.at) > 0.1)) continue;
+      const others = [...m.units.values()].filter((o) => o !== u && o.men > 0).map((o) => desk.job(o.id)?.to ?? o.at);
+      const here = m.ground.toGoal.cost[t.index(u.at)]!;
+      const cell = pickSpots(t, u.at, 95, 1, (i, d) => {
+        if (t.cover[i]! + t.hide[i]! < 0.5) return -Infinity;
+        const p = t.centre(i);
+        let near = Infinity;
+        for (const s of b.shells) near = Math.min(near, dist(s.at, p));
+        const front = here - m.ground.toGoal.cost[i]!;
+        return 0.6 * t.cover[i]! + 0.4 * t.hide[i]! - Math.max(0, 40 - near) * 0.05 - 1.4 * b.known[i]! - 0.4 * b.guess[i]! - b.killingAt(i) * 0.5 - d * 0.007 - (front > 10 ? (front - 10) * 0.03 : 0);
+      }, 13, others)[0];
+      if (cell === undefined || t.gap(cell, t.index(u.at)) < 24) continue;
+      const way = route(t, t.index(u.at), cell, carefully(m));
+      if (!way || legRisk(m, way, 1.6) > 2.5 * m.style.risk) continue;
+      desk.leave(u, cell, carefully(m), headingTo(t.centre(cell), m.ground.places[0]!.at));
     }
   }
 
@@ -216,13 +303,20 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   }
   const seen = (i: number) => beliefs.guess[i]! * 1.5 + ground.watched[i]! * 0.8 + 1.5 * bare[i]! * (1 - 0.6 * t.cover[i]!);
   const taken: Vec2[] = [];
-  const line = (ids: string[], c: Course, far: number, radius: number, apart = 13): void => {
+  const line = (ids: string[], c: Course, far: number, size: number, least = 13): void => {
     const p = t.centre(c.way[0]!);
+    // Along a hedge they lie side by side. In an open field a company that stands on fifty metres is a present for the first mortar.
+    let hedged = 0;
+    let all = 0;
+    t.around(p, 40, (i) => { if (free.has(i)) { all++; if (t.cover[i]! > 0.3) hedged++; } });
+    const wide = hedged < all * 0.12;
+    const apart = wide ? Math.max(least, 24) : least;
+    const radius = wide ? size * 1.7 : size;
     const at = { x: p.x - Math.sin(ground.axis) * far, y: p.y - Math.cos(ground.axis) * far };
     for (const r of [radius, radius * 2, 1500]) {
       const left = ids.filter((id) => !out[id]);
       if (left.length === 0) return;
-      const cells = pickSpots(t, at, r, left.length, (i, d) => (free.has(i) ? t.cover[i]! * 0.3 + t.hide[i]! * 0.3 - seen(i) - d * 0.012 : -Infinity), r > 1000 ? 13 : apart, taken);
+      const cells = pickSpots(t, at, r, left.length, (i, d) => (free.has(i) ? t.cover[i]! * 0.3 + t.hide[i]! * 0.3 - seen(i) - d * 0.012 : -Infinity), r > 1000 ? least : apart, taken);
       cells.forEach((cell, k) => {
         taken.push(t.centre(cell));
         out[left[k]!] = { at: t.centre(cell), facing: ground.axis };
@@ -251,14 +345,15 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
     taken.push(t.centre(spot));
     out[id] = { at: t.centre(spot), facing: headingTo(t.centre(spot), ground.places[0]!.at) };
   }
-  // Tanks where a way leads out to the front, or they stand in their field until the battle is over.
+  // Tanks where a way leads out to the front, or they stand in their field until the battle is over. And on firm ground, not in the mud.
   for (const id of roles.base) {
     const type = list.find((x) => x.id === id)!.vehicle;
     const heart = type ? driveable(t, ground, type) : -1;
     if (heart < 0) continue;
     const { cost } = t.wheels(type).reach([heart]);
+    const { price } = t.wheels(type);
     const p = t.centre(best.way[0]!);
-    const cell = pickSpots(t, p, 1500, 1, (i, d) => (free.has(i) && Number.isFinite(cost[i]!) ? t.hide[i]! * 0.3 - seen(i) - d * 0.008 - cost[i]! * 0.004 : -Infinity), 18, taken)[0];
+    const cell = pickSpots(t, p, 1500, 1, (i, d) => (free.has(i) && Number.isFinite(cost[i]!) ? t.hide[i]! * 0.3 - seen(i) - d * 0.008 - cost[i]! * 0.004 - Math.max(0, price[i]! - 0.5) * 3 : -Infinity), 18, taken)[0];
     if (cell === undefined) continue;
     taken.push(t.centre(cell));
     out[id] = { at: t.centre(cell), facing: ground.axis };

@@ -6,6 +6,7 @@ import { canFight, kindOf } from './forces.ts';
 import { imagine } from './layout.ts';
 import type { Appraisal } from './sites.ts';
 import { centre, startAreas } from './sites.ts';
+import { CELL, TALL } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
 
 /** An enemy team that someone has noticed, kept in mind after it is out of sight. */
@@ -30,10 +31,15 @@ export interface Track {
   men: number;
   /** Where a tank points its front, when somebody can see it. */
   heading?: number;
+  /** The tick in which he last did us harm: somebody he can see was hit, or had to throw himself down. */
+  hot?: number;
 }
 
-/** Ground where own men were hit. Nobody is sent there again until the reason is gone. */
-export interface KillingGround { at: Vec2; radius: number; weight: number; tick: number }
+/**
+ * Ground where own men were hit. That is a fact, whatever the commander thinks who can see it from where. Nobody is sent there again until the reason is gone:
+ * by = the known enemies who may have done it. Nobody known = it was somebody whom nobody has seen.
+ */
+export interface KillingGround { at: Vec2; radius: number; weight: number; tick: number; by: string[]; live: number; view?: Uint8Array }
 
 /** Squares of 20 metres for thinking about enemies nobody has seen. */
 export const SQUARE = 5;
@@ -55,9 +61,14 @@ export class Beliefs {
   readonly known: Float32Array;
   /** Danger from enemies that only might be there. */
   readonly guess: Float32Array;
+  /** Both for men who walk upright. A bank that hides whoever lies behind it shows him as soon as he gets up and goes. */
+  readonly tall: Float32Array;
+  readonly tallGuess: Float32Array;
   tick = 0;
   /** Where enemy shells have come down lately. The first two are for finding the range: a warning. */
   shells: { at: Vec2; tick: number }[] = [];
+  /** The ground that is being beaten right now: 1 where the shells come down. Null as long as fewer than two have fallen. */
+  beaten: Float32Array | null = null;
   /** Where own mortars and guns were told to shoot, so that nobody runs from his own shells. */
   ownFire: { at: Vec2; tick: number; radius: number }[] = [];
   /** How much dearer ground is because of mines: known fields, and after the first find every gate in front of them. Null = no mines known. */
@@ -70,6 +81,8 @@ export class Beliefs {
   /** How many of them must still be somewhere, because nobody has seen them yet. */
   private hidden: number;
   private counted = new Set<string>();
+  /** Where each team stood when it last looked round. */
+  private looked = new Map<string, Vec2>();
   private last = new Map<string, { men: number; pinned: number; at: Vec2 }>();
   private dangerTick = -1e9;
   private dangerKey = '';
@@ -87,6 +100,8 @@ export class Beliefs {
     this.spot = new Int32Array(this.cols * this.rows);
     this.known = new Float32Array(t.size);
     this.guess = new Float32Array(t.size);
+    this.tall = new Float32Array(t.size);
+    this.tallGuess = new Float32Array(t.size);
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
         let best = -1;
@@ -166,6 +181,7 @@ export class Beliefs {
       this.driftTick = view.tick;
       this.wander();
     }
+    this.reasons(view);
     for (const k of this.killing) k.weight *= Math.exp(-dt / 900);
     this.killing = this.killing.filter((k) => k.weight > 0.15);
   }
@@ -207,11 +223,15 @@ export class Beliefs {
     this.ownFire = this.ownFire.filter((f) => view.tick - f.tick < 1500);
     for (let i = this.craters; i < all.length; i++) {
       const c = all[i]!;
-      if (this.ownFire.some((f) => dist(f.at, c.at) < f.radius)) continue;
+      // Our own shells, unless they come down among our own men. Then it does not matter whose they are.
+      if (this.ownFire.some((f) => dist(f.at, c.at) < f.radius) && !view.own.some((u) => dist(u.at, c.at) < 22)) continue;
       this.shells.push({ at: { ...c.at }, tick: view.tick });
     }
     this.craters = all.length;
     this.shells = this.shells.filter((s) => view.tick - s.tick < 900);
+    const now = this.shells.filter((s) => view.tick - s.tick < 500);
+    this.beaten = now.length < 2 ? null : new Float32Array(this.t.size);
+    if (this.beaten) for (const s of now) this.t.around(s.at, 32, (i, d) => { this.beaten![i] = Math.max(this.beaten![i]!, 1 - d / 45); });
   }
   /** 0 = quiet, 1 = shells are falling right here. */
   shelling(p: Vec2, seconds = 45): number {
@@ -314,9 +334,10 @@ export class Beliefs {
       const shock = Math.max(0, u.pinned - was.pinned);
       if (lost === 0 && shock < 0.12) continue;
       if (lost > 0) this.markKilling(u.at, lost * 0.35);
-      const explained = this.tracks.some((tr) => tr.sure > 0.4 && dist(tr.at, u.at) < 400 && this.t.sees(tr.at, u.at) > 0.15);
-      if (explained) continue;
-      const seen = this.t.viewFrom(this.t.index(u.at));
+      const by = this.tracks.filter((tr) => tr.sure > 0.4 && !tr.beaten && dist(tr.at, u.at) < 400 && this.t.viewOf(tr.at)[this.t.index(u.at)]! > 38);
+      for (const tr of by) tr.hot = this.tick;
+      if (by.length > 0) continue;
+      const seen = this.t.viewAt(u.at);
       const evidence = clamp(lost * 0.6 + shock, 0, 1.5);
       let sum = 0;
       const heat: number[] = [];
@@ -333,11 +354,12 @@ export class Beliefs {
   }
   markKilling(at: Vec2, weight: number): void {
     const near = this.killing.find((k) => dist(k.at, at) < 30);
+    delete near?.view;
     if (near) {
       near.weight = Math.min(3, near.weight + weight);
       near.tick = this.tick;
       near.at = { x: (near.at.x * 2 + at.x) / 3, y: (near.at.y * 2 + at.y) / 3 };
-    } else this.killing.push({ at: { ...at }, radius: 32, weight, tick: this.tick });
+    } else this.killing.push({ at: { ...at }, radius: 40, weight, tick: this.tick, by: [], live: 1 });
   }
 
   /** Looking at a hedge for a while without seeing anyone makes it less suspicious, but never quite safe. */
@@ -347,7 +369,11 @@ export class Beliefs {
     const dt = step * 2;
     for (const [k, u] of units.entries()) {
       if (k % 2 !== turn || u.men === 0 || u.broken) continue;
-      const v = this.t.viewFrom(this.t.index(u.at));
+      // On the march nobody looks round at every step.
+      const old = this.looked.get(u.id);
+      const from = u.moving && old && dist(old, u.at) < 11 ? old : u.at;
+      if (from !== old) this.looked.set(u.id, { ...u.at });
+      const v = this.t.viewAt(from);
       for (let s = 0; s < this.unseen.length; s++) {
         if (this.unseen[s]! < 0.004) continue;
         const cell = this.spot[s]!;
@@ -407,12 +433,19 @@ export class Beliefs {
     this.dangerKey = key;
     this.known.fill(0);
     this.guess.fill(0);
+    this.tall.fill(0);
+    this.tallGuess.fill(0);
     for (const tr of this.tracks) {
       if (tr.beaten) continue;
-      this.shine(this.known, tr.at, tr.guess, tr.sure * (0.3 + 0.7 * tr.strength) * (1 - 0.7 * tr.pinned), tr.loose);
+      const w = tr.sure * (0.3 + 0.7 * tr.strength) * (1 - 0.7 * tr.pinned);
+      this.shine(this.known, tr.at, tr.guess, w, tr.loose);
+      this.shine(this.tall, tr.at, tr.guess, w, tr.loose, TALL);
     }
     const hot = this.suspects(14);
-    for (const s of hot) this.shine(this.guess, s.at, 'machineGun', Math.min(1, s.p) * 0.8, 0);
+    for (const s of hot) {
+      this.shine(this.guess, s.at, 'machineGun', Math.min(1, s.p) * 0.8, 0);
+      this.shine(this.tallGuess, s.at, 'machineGun', Math.min(1, s.p) * 0.8, 0, TALL);
+    }
   }
 
   /** Shells have fallen there: whoever was there is hurt, gone, or lies at the bottom of his hole. */
@@ -430,7 +463,29 @@ export class Beliefs {
     return all.sort((a, b) => b.p - a.p || a.s - b.s).slice(0, count);
   }
 
-  private shine(out: Float32Array, at: Vec2, kind: Contact['guess'], weight: number, loose: number): void {
+  /** Thinks something through as if these enemies were kept down: their fire counts for a fifth, and those who might be somewhere else for less than half. */
+  heldDown<T>(down: Track[], think: () => T): T {
+    const maps = [this.known, this.guess, this.tall, this.tallGuess];
+    const before = maps.map((x) => x.slice());
+    const his = new Float32Array(this.known.length);
+    const upright = new Float32Array(this.known.length);
+    for (const tr of down) {
+      const w = 0.8 * tr.sure * (0.3 + 0.7 * tr.strength) * (1 - 0.7 * tr.pinned);
+      this.shine(his, tr.at, tr.guess, w, tr.loose);
+      this.shine(upright, tr.at, tr.guess, w, tr.loose, TALL);
+    }
+    for (let i = 0; i < his.length; i++) {
+      if (his[i]! > 0) this.known[i] = Math.max(0, this.known[i]! - his[i]!);
+      if (upright[i]! > 0) this.tall[i] = Math.max(0, this.tall[i]! - upright[i]!);
+      this.guess[i] = this.guess[i]! * 0.4;
+      this.tallGuess[i] = this.tallGuess[i]! * 0.4;
+    }
+    const out = think();
+    maps.forEach((x, k) => x.set(before[k]!));
+    return out;
+  }
+
+  private shine(out: Float32Array, at: Vec2, kind: Contact['guess'], weight: number, loose: number, top?: number): void {
     if (weight < 0.03) return;
     // Someone we only heard is most likely in the best cover close by.
     let cell = this.t.index(at);
@@ -444,28 +499,48 @@ export class Beliefs {
         }
       });
     }
-    addFire(this.t, out, cell, kind, weight);
+    // A squad lies along a stretch of hedge, a gun or a tank stands in one place.
+    addFire(this.t, out, cell, kind, weight, loose > 0 && loose < 4 ? at : undefined, kind !== 'tank' && kind !== 'gun' && kind !== 'mortar', top);
   }
 
-  /** Expected danger in a cell, with the cover there taken into account. */
+  /** For men on the move. The bank beside which they walk is hardly any cover for them. */
+  walking(i: number): number {
+    return (this.tall[i]! + this.tallGuess[i]! * 0.6) * (1 - 0.4 * this.t.cover[i]!);
+  }
+  /** Expected danger in a cell for somebody who lies there, with the cover taken into account. */
   danger(i: number): number {
     return (this.known[i]! + this.guess[i]! * 0.6) * (1 - 0.75 * this.t.cover[i]!);
   }
-  /**
-   * How badly own men fared here. Dead ground a few steps away is not part of it: only cells that somebody could
-   * still see count, so that a company is not afraid of the spot behind the hedge where a man was hit in the gate.
-   */
-  killingAt(i: number): number {
-    if (this.killing.length === 0) return 0;
-    const open = Math.min(1, (this.known[i]! + this.guess[i]!) * 3);
-    if (open < 0.05) return 0;
-    let w = 0;
-    const p = this.t.centre(i);
+  /** Who shoots at each of these places, and is he still able to? Smoke in front of him or his head down will do for a while. */
+  private reasons(view: SideView): void {
     for (const k of this.killing) {
-      const d = dist(k.at, p);
-      if (d < k.radius) w = Math.max(w, k.weight * (1 - (0.5 * d) / k.radius));
+      if (this.tick - k.tick < 600) {
+        for (const x of this.tracks) if (!x.beaten && x.sure > 0.4 && x.guess !== 'mortar' && !k.by.includes(x.id) && dist(x.at, k.at) < 330) k.by.push(x.id);
+      }
+      let live = 0;
+      for (const id of k.by) {
+        const x = this.tracks.find((q) => q.id === id);
+        if (!x || x.beaten || x.strength < 0.2) continue;
+        const blind = view.smoke.some((c) => c.density > 0.3 && dist(c.at, x.at) < c.radius + 6);
+        live = Math.max(live, (1 - 0.8 * x.pinned) * (blind ? 0.25 : 1));
+      }
+      // Nobody seen, or he has gone somewhere else since: after some minutes it is worth another look.
+      k.live = k.by.length > 0 && live > 0 ? live : k.by.length > 0 ? 0 : Math.exp(-(this.tick - k.tick) / 3000);
+      k.view ??= this.t.viewFrom(this.t.index(k.at));
     }
-    return w * open;
+  }
+  /** How badly own men fared here. Dead ground a few steps away is not part of it: only cells that lie in view of the place where they were hit. */
+  killingAt(i: number): number {
+    let w = 0;
+    if (this.killing.length === 0) return 0;
+    const { cols } = this.t;
+    const x = ((i % cols) + 0.5) * CELL;
+    const y = (Math.floor(i / cols) + 0.5) * CELL;
+    for (const k of this.killing) {
+      const d = Math.hypot(k.at.x - x, k.at.y - y);
+      if (d < k.radius) w = Math.max(w, k.weight * k.live * (1 - (0.5 * d) / k.radius) * (d < 6 ? 1 : (k.view?.[i] ?? 255) / 255));
+    }
+    return w;
   }
 
   /** Enemy teams reckoned to be within the radius, seen and unseen. */

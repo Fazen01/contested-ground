@@ -10,7 +10,7 @@ import type { Mind } from './mind.ts';
 import { CALM, carefully, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
 import { route } from './paths.ts';
 import { centre } from './sites.ts';
-import { Support } from './support.ts';
+import { Support, bombs } from './support.ts';
 
 /** Defence: warn early, hold fire until it hurts, move guns that were found, hit back before the enemy has settled. */
 export class Defence {
@@ -25,6 +25,8 @@ export class Defence {
   private lastMove = new Map<string, number>();
   private lastLook = 0;
   private lastStrike = -1e9;
+  /** When aircraft were called for the last time. */
+  private called = -1e9;
   private opened = 0;
   private quietSince = 0;
   /** A team that has gone out to look, and where it belongs. */
@@ -366,6 +368,13 @@ export class Defence {
       if (p) [p.cell, p.at] = [cell, m.t.centre(cell)];
     });
     this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w * (m.beliefs.tracks.filter((o) => dist(o.at, x.at) < 45).length > 1 ? 1.3 : 0.7) })));
+    const air = m.silent ? null : bombs(m);
+    if (air && seconds(m) - this.called > 60) {
+      this.called = seconds(m);
+      m.beliefs.ownFire.push({ at: air.at, tick: m.view.tick + 10 * air.seconds, radius: 120 });
+      m.desk.say({ type: 'support', asset: air.asset, at: air.at, spotter: air.spotter.id, radius: 30 });
+      m.notes.push(`Called airStrike on ${Math.round(air.at.x)}, ${Math.round(air.at.y)}`);
+    }
     this.support.flares(m, near.map((x) => x.at));
     if (this.open && near.length === 0 && seconds(m) - this.quietSince > 60) {
       this.open = false;

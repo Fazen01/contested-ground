@@ -16,6 +16,8 @@ export class Flank {
   fixers: string[];
   flankers: string[];
   phase: 'ready' | 'fix' | 'around' | 'storm' | 'won' | 'lost' = 'ready';
+  /** Where the last run ends. */
+  private rush: Vec2 | null = null;
   private weak = 0;
   private creeping = false;
   private stay = new Set<string>();
@@ -53,7 +55,7 @@ export class Flank {
     const posts = only ? [only] : b.tracks.filter((x) => !x.beaten && x.sure > 0.4 && x.loose < 25 && x.guess !== 'tank' && x.guess !== 'mortar' && dist(x.at, from) < 190)
       .sort((x, y) => dist(x.at, from) - dist(y.at, from)).slice(0, 3);
     for (const post of posts) {
-      const others = b.tracks.filter((x) => x !== post && !x.beaten && x.sure > 0.3 && dist(x.at, post.at) < 320).map((x) => ({ x, v: t.viewFrom(t.index(x.at)) }));
+      const others = b.tracks.filter((x) => x !== post && !x.beaten && x.sure > 0.3 && dist(x.at, post.at) < 320).map((x) => ({ x, v: t.viewOf(x.at) }));
       // Too many friends beside it: whoever goes around one walks into the next.
       if (others.filter((o) => dist(o.x.at, post.at) < 55).length > 1) continue;
       if (surprise && dist(post.at, from) < 135) {
@@ -138,6 +140,7 @@ export class Flank {
       return this.end('won');
     }
     const men = go.reduce((a, u) => a + u.men, 0);
+    if (this.phase === 'around' || this.phase === 'storm') for (const u of go) m.desk.bold.add(u.id);
     if (go.length === 0 || men < this.men * 0.6 || fix.length === 0 || now - this.began > (this.creeping ? 400 : this.tubes(m) ? 340 : 260)) return this.end('lost');
     if (this.phase === 'ready') {
       const set = this.takePosts(m, fix);
@@ -169,8 +172,10 @@ export class Flank {
       return;
     }
     // Close, from the side, while the others still shoot. Then there is nothing left to wait for.
-    const goal = m.t.index(this.at);
-    for (const u of go) m.desk.go(u, goal, 'assault', carefully(m, 0.2), headingTo(u.at, this.at));
+    // They run to one place. Where exactly he lies is never quite sure, and a new order for every four metres made them run to and fro in front of him.
+    if (!this.rush || dist(this.rush, this.at) > 14) this.rush = { ...this.at };
+    const goal = m.t.index(this.rush);
+    for (const u of go) m.desk.go(u, goal, 'assault', carefully(m, 0.2), headingTo(u.at, this.rush));
     // Not before nobody is left who fights. Whoever turns his back on men in a ditch is shot from it.
     const inside = go.some((u) => dist(u.at, this.at) < 9);
     if ((gone && now - this.since > 6) || (inside && now - this.since > 12 && (post?.sure ?? 0) < 0.7)) return this.end('won');
@@ -179,7 +184,7 @@ export class Flank {
 
   /** Every man of the base of fire goes to cover from which he sees the post, and waits there without shooting. */
   private takePosts(m: Mind, fix: Unit[]): number {
-    const v = m.t.viewFrom(m.t.index(this.at));
+    const v = m.t.viewOf(this.at);
     const taken: Vec2[] = [];
     let set = 0;
     for (const u of fix) {
@@ -204,7 +209,7 @@ export class Flank {
   /** Our fire on the post compared with what it still gives back. */
   private upperHand(m: Mind, fix: Unit[], post: Track | undefined): number {
     if (!post) return 9;
-    const v = m.t.viewFrom(m.t.index(this.at));
+    const v = m.t.viewOf(this.at);
     let own = 0;
     for (const u of fix) if (!u.moving && v[m.t.index(u.at)]! > 60) own += firepower(u.kind, dist(u.at, this.at)) * u.strength * (1 - u.pinned);
     const near = Math.min(300, ...fix.map((u) => dist(u.at, this.at)));
@@ -214,7 +219,7 @@ export class Flank {
   /** Those who hold it down: from where they are if they see it, otherwise from the nearest cover that does. */
   private keepDown(m: Mind, fix: Unit[], go: Unit[]): void {
     const close = go.some((u) => dist(u.at, this.at) < 24);
-    const v = m.t.viewFrom(m.t.index(this.at));
+    const v = m.t.viewOf(this.at);
     const taken: Vec2[] = [];
     for (const u of fix) {
       if (u.moving) continue;

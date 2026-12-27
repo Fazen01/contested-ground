@@ -19,6 +19,14 @@ export class Desk {
   private ways = new Map<string, { cells: number[]; from: Vec2; tick: number }>();
   private queue = new Map<string, number>();
   private readonly units = new Map<string, Unit>();
+  /** May this team go this way now? Asked before anybody gets up for a march. */
+  gate: ((u: Unit, cells: number[]) => boolean) | null = null;
+  /** Teams for whom that does not count: they go around a post or storm it, while others keep it down. */
+  readonly bold = new Set<string>();
+  /** Who has been told to wait, and since when. */
+  private held = new Map<string, number>();
+  /** Teams on their way out of shellfire, and until when nobody calls them back. */
+  private out = new Map<string, number>();
   private deaf = new Map<string, { n: number; until: number }>();
   private readonly t: Terrain;
 
@@ -29,6 +37,7 @@ export class Desk {
   open(view: SideView, units: Iterable<Unit>): void {
     this.tick = view.tick;
     this.orders = [];
+    this.bold.clear();
     this.units.clear();
     for (const u of units) {
       this.units.set(u.id, u);
@@ -57,7 +66,7 @@ export class Desk {
   /** Is the team where it was last sent? */
   there(u: Unit, within = 9): boolean {
     const j = this.jobs.get(u.id);
-    return !this.queue.has(u.id) && (!j?.to || dist(u.at, j.to) < within);
+    return !this.queue.has(u.id) && !this.away(u) && (!j?.to || dist(u.at, j.to) < within);
   }
   /** Sent somewhere, but it does not get there. */
   stuck(u: Unit): boolean {
@@ -67,7 +76,7 @@ export class Desk {
 
   /** Move to a cell along the cheapest way. Returns false if there is none. */
   go(u: Unit, cell: number, pace: OrderKind, price: (i: number) => number, facing?: number, openFireAt?: number, now = false, via: Vec2[] = []): boolean {
-    if (this.blowing(u)) return true;
+    if (this.blowing(u) || (!now && this.away(u) && pace !== 'assault' && pace !== 'fallBack')) return true;
     const to = this.t.centre(cell);
     const key = `go:${cell}`;
     const j = this.jobs.get(u.id);
@@ -87,6 +96,15 @@ export class Desk {
       const cells = route(this.t, this.t.index(u.at), cell, this.apart(u, price));
       if (!cells) return false;
       if ((pace === 'move' || pace === 'advance') && this.inTheWay(u, cells)) return true;
+      if (!now && this.gate && pace !== 'assault' && pace !== 'fallBack' && pace !== 'sneak' && !this.bold.has(u.id)) {
+        // Two minutes and a half, then somebody has to decide: a company cannot lie there for ever because of one gun.
+        const since = this.held.get(u.id) ?? this.tick;
+        if (this.tick - since < 1500 && !this.gate(u, cells)) {
+          this.held.set(u.id, since);
+          return true;
+        }
+        this.held.delete(u.id);
+      }
       this.queue.delete(u.id);
       this.ways.set(u.id, { cells, from: { ...u.at }, tick: this.tick });
       path = wayPoints(this.t, cells);
@@ -125,6 +143,14 @@ export class Desk {
     return false;
   }
 
+  /** What is left of the way that somebody is walking. */
+  rest(u: Unit): number[] {
+    const cells = this.ways.get(u.id)?.cells ?? [];
+    let at = 0;
+    cells.forEach((c, k) => { if (dist(this.t.centre(c), u.at) < dist(this.t.centre(cells[at]!), u.at)) at = k; });
+    return cells.slice(at);
+  }
+
   /** Caught in the open on the march: get through it at a run, by the best way as things look now. */
   hurry(u: Unit, price: (i: number) => number): void {
     const j = this.jobs.get(u.id);
@@ -132,9 +158,18 @@ export class Desk {
     this.go(u, this.t.index(j.to), 'fast', price, j.then?.facing, j.then?.openFireAt, true);
   }
 
+  /** Out of the shells, now, and nobody asks them to come back before it is quiet there. */
+  leave(u: Unit, cell: number, price: (i: number) => number, facing: number): void {
+    this.go(u, cell, 'fast', price, facing, undefined, true);
+    this.out.set(u.id, this.tick + 500);
+  }
+  away(u: Unit): boolean {
+    return (this.out.get(u.id) ?? -1) > this.tick;
+  }
+
   /** Fire on a spot, seen or only suspected. With the id of a contact, the fire follows it. */
   fire(u: Unit, at: Vec2, kind: 'fire' | 'smoke' = 'fire', contact?: string): void {
-    if (this.blowing(u)) return;
+    if (this.blowing(u) || (u.moving && this.away(u))) return;
     const j = this.jobs.get(u.id);
     const same = j?.kind === kind && j.aim !== undefined && dist(j.aim, at) < (u.kind === 'mortar' ? 25 : 10);
     // A mortar needs a minute to find the range. Changing the target all the time means never hitting anything.
@@ -181,7 +216,7 @@ export class Desk {
    * that fires keeps firing for a while, and nobody goes back into hiding in the middle of a fight. `now` = cease fire at once.
    */
   hold(u: Unit, facing: number, openFireAt?: number, kind: 'hold' | 'ambush' = 'hold', now = false): void {
-    if (this.blowing(u)) return;
+    if (this.blowing(u) || (u.moving && this.away(u))) return;
     const j = this.jobs.get(u.id);
     const age = this.tick - (j?.tick ?? -1e9);
     if (j && !now) {

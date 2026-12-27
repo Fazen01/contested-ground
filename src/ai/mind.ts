@@ -7,7 +7,7 @@ import { firepower } from './forces.ts';
 import { route } from './paths.ts';
 import type { Appraisal } from './sites.ts';
 import type { Style } from './styles.ts';
-import { CELL, PLANK } from './terrain.ts';
+import { BESIDE, CELL, PLANK, TALL } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
 import type { Reach } from './wheels.ts';
 
@@ -45,9 +45,11 @@ export function carefully(m: Mind, fear = 1): (i: number) => number {
   return (i) => {
     const w = t.walk[i]!;
     if (!Number.isFinite(w) || (w === PLANK && !m.trunk)) return Infinity;
-    let p = w * t.rim[i]! * (1.25 - 0.25 * t.hide[i]! + 6 * fear * b.danger(i) + (watched ? 0.5 * watched[i]! * (1 - 0.7 * t.hide[i]!) : 0));
+    let p = w * t.rim[i]! * (1.25 - 0.25 * t.hide[i]! + 6 * fear * b.walking(i) + (watched ? 0.5 * watched[i]! * (1 - 0.7 * t.hide[i]!) : 0));
     if (bad.length > 0) p *= 1 + 5 * b.killingAt(i);
     if (b.mined) p *= b.mined[i]!;
+    // Around the ground where the shells come down, not through it.
+    if (b.beaten) p *= 1 + 4 * b.beaten[i]!;
     return p;
   };
 }
@@ -111,9 +113,9 @@ export function threatsTo(m: Mind, cells: number[]): Threat[] {
   const sample = cells.filter((_, k) => k % step === 0);
   const look = (at: Vec2, kind: Track['guess'], p: number, track?: Track): void => {
     const cell = t.index(at);
-    const v = t.viewFrom(cell);
+    const v = track && kind !== 'tank' && kind !== 'gun' ? t.viewOf(at, TALL) : track && track.loose < 4 ? t.viewAt(at, undefined, TALL) : t.viewFrom(cell, undefined, TALL);
     let sum = 0;
-    for (const c of sample) sum += (v[c]! / 255) * firepower(kind, dist(at, t.centre(c))) * (1 - 0.7 * t.cover[c]!);
+    for (const c of sample) sum += (v[c]! / 255) * firepower(kind, dist(at, t.centre(c))) * (v[c]! > BESIDE && t.hedge[c] ? 1 : 1 - 0.7 * t.cover[c]!);
     const weight = (p * sum) / sample.length;
     if (weight > 0.02) out.push({ at, cell, weight, kind, ...(track ? { track } : {}) });
   };
@@ -132,7 +134,7 @@ export function legRisk(m: Mind, cells: number[], haste = 1): number {
   let shown = 0;
   for (const c of cells) {
     const time = (CELL * Math.min(t.walk[c]!, 6)) / haste;
-    const d = b.danger(c);
+    const d = b.walking(c);
     shown = d > 0.07 ? shown + time : Math.max(0, shown - time * 2);
     sum += d * time * Math.min(1, shown / 7) + b.killingAt(c);
   }
