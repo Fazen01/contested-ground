@@ -13,7 +13,7 @@ const SECONDS = { 1: 4, 2: 7, 3: 11 } as const;
 
 /** What a team shouts, without its own name in front: the slip has it already. */
 const spoken = (text: string, name: string): string => {
-  const said = text.replace(/^.+ is hit\. (?=.+ takes over)/, '');
+  const said = text.replace(/^.+ is hit\. (?=.+ takes over|.+ has the team now|We listen to )/, '');
   const rest = said.startsWith(`${name}: `) ? said.slice(name.length + 2) : said;
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 };
@@ -108,6 +108,8 @@ export class Messages {
       const text = kind === 'loss' && own.hit > 1 ? `${own.hit} men hit` : n.text;
       const line = own.el.querySelector<HTMLElement>(`[data-line=${kind}]`);
       if (line) line.textContent = text;
+      // Whoever takes over comes after the one who was hit, also when the shout was quicker than the news.
+      else if (kind === 'loss') own.el.querySelector('b')!.after(h('span', { 'data-line': kind }, text));
       else own.el.append(h('span', { 'data-line': kind }, text));
       if (n.tone === 'loss') own.el.dataset['tone'] = 'loss';
       if (n.weight > own.note.weight) own.note = { ...own.note, weight: n.weight };
