@@ -462,3 +462,28 @@ it('a fresh shell hole in the open is cover, and men who lie in the field under 
   }
   expect(inside).toBeGreaterThan(7);
 });
+
+it('a bold leader gets his men across under scattered fire where a careful one waits, and it costs more', () => {
+  const go = (v: number): { there: number; seconds: number } => {
+    let there = 0;
+    let seconds = 0;
+    for (const s of seeds(10)) {
+      const { battle, team } = duel(twoHedges(), s, [['usRifle', { x: 150, y: 98 }], ['usBar', { x: 120, y: 98 }]], [['deGrenadier', { x: 60, y: 202 }], ['deRifle', { x: 285, y: 292 }]]);
+      const l = team('us1').men.find((m) => m.leads)!;
+      l.rec.traits.nerve = l.rec.traits.initiative = v;
+      battle.order('axis', { type: 'team', teams: ['de1'], order: 'hold', path: [] });
+      battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 194 }] });
+      let done = 0;
+      run(battle, 200, (tick) => {
+        if (!done && team('us1').centre.y > 185) done = tick / 10;
+      });
+      if (done) there++;
+      seconds += done || 200;
+    }
+    return { there, seconds: seconds / 10 };
+  };
+  const bold = go(0.95);
+  const careful = go(0.15);
+  expect(bold.there).toBeGreaterThan(careful.there);
+  expect(bold.seconds).toBeLessThan(careful.seconds - 15);
+});

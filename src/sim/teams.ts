@@ -14,7 +14,7 @@ import { board, boarding, getOff, ride } from './riding.ts';
 import { deadly, likelySpot, traps, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
-import { able, fit, leaderOf, manned, teamCentre } from './state.ts';
+import { able, daringOf, fit, leaderOf, manned, teamCentre } from './state.ts';
 import { blowGap, mortarOrder } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 import { nightWatch, rouse, unseen } from './watch.ts';
@@ -276,7 +276,7 @@ function refuses(b: State, t: Team, order: ActiveOrder, way: Way, warnings: stri
   // Somebody out there has fired in the last seconds. Pinned enemies fall silent, and then the way is open.
   const busy = b.known[t.side].some((k) => b.tick - k.lastFire < 180 && k.unc < 40 && dist(k, t.centre) < 400);
   const lead = leaderOf(t);
-  const will = s.nerve + (t.inCommand ? 0.12 : 0) + (lead ? 0.15 * lead.rec.traits.leadership : -0.1) - s.pinned * 0.3 + (order.kind === 'advance' ? 0.15 : 0) + (t.asked > 0 ? 0.05 : 0);
+  const will = s.nerve + (t.inCommand ? 0.12 : 0) + (lead ? 0.15 * lead.rec.traits.leadership + 0.09 * daringOf(t) : -0.1) - s.pinned * 0.3 + (order.kind === 'advance' ? 0.15 : 0) + (t.asked > 0 ? 0.05 : 0);
   if (busy && open > 26 + will * 85) {
     t.asked++;
     const smoke = smokeGrenade(t) ? 'Throw smoke first, or pin them with fire' : 'Needs smoke or covering fire';
@@ -446,7 +446,8 @@ export function begin(b: State, t: Team, order: ActiveOrder): void {
   t.holdFire = order.kind === 'ambush' || (order.kind === 'sneak' && b.tick - t.lastFire > 300) || (order.kind === 'assault' && unseen(b, t));
   t.openFireAt = order.openFireAt ?? (order.kind === 'ambush' ? 80 : 30);
   const s = teamState(t);
-  const base = t.inCommand ? 6 : 24;
+  // Out of reach of his officer, a man who thinks for himself is worth a lot.
+  const base = t.inCommand ? 6 : 24 - 14 * Math.max(0, daringOf(t));
   t.delay = b.tick === 0 ? 1 : Math.round(base + b.rngMen.range(4, 16) + (1 - s.nerve) * 14 + s.pinned * 20);
   t.track = [];
   t.way = null;
@@ -994,7 +995,8 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
   switch (t.phase) {
     case 'moving': {
       const halted = men.filter((m) => m.halted).length;
-      if (o.escape ? s.pinned > 0.85 : halted >= Math.max(1, men.length * 0.4) || s.pinned > 0.45) {
+      const drive = daringOf(t);
+      if (o.escape ? s.pinned > 0.85 : halted >= Math.max(1, men.length * (0.4 + 0.22 * drive)) || s.pinned > 0.45 + 0.2 * drive) {
         halt(b, t, men);
         return;
       }
@@ -1008,20 +1010,24 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
     case 'stopped': {
       const waited = b.tick - t.phaseSince;
       const quiet = b.tick - t.lastFire;
-      const eager = o.kind === 'fast' || o.kind === 'assault' || o.kind === 'fallBack' ? 0.45 : 0.28;
+      const eager = (o.kind === 'fast' || o.kind === 'assault' || o.kind === 'fallBack' ? 0.45 : 0.28) + 0.17 * daringOf(t);
       if (waited > 50 && s.pinned < 0.6 && o.kind !== 'sneak' && !o.escape && drivenOn(b, t)) {
         for (const m of men) m.pinned *= 0.6;
         resume(b, t, men);
         return;
       }
-      if ((s.pinned < 0.12 && quiet > 50) || (s.pinned < eager && waited > 70)) {
+      if ((s.pinned < 0.12 && quiet > 50 - 25 * daringOf(t)) || (s.pinned < eager && waited > 70)) {
         // Nobody gets up in front of a gun that is still firing, unless he was told to rush.
-        const watched = o.kind === 'move' && quiet < 250 && stillWatched(b, t, men);
+        // A bold one does it all the same, a careful one waits even when he was told to run.
+        const drive = daringOf(t);
+        const watched = (o.kind === 'move' ? drive < 0.38 : o.kind === 'fast' && drive < -0.38) && quiet < 250 && stillWatched(b, t, men);
         if (!watched) {
+          const l = leaderOf(t);
+          if (l && drive >= 0.38 && o.kind === 'move' && quiet < 250 && stillWatched(b, t, men)) b.shout(t, `${l.rec.name} does not wait for better times. Up and across!`, 2, 120, 'bold');
           resume(b, t, men);
           return;
         }
-        if (waited > 150) b.shout(t, `We cannot cross here: ${whoFires(b, t)}. ${smokeGrenade(t) ? 'Smoke or covering fire would help' : 'We need smoke or covering fire'}`, 3, 60, 'cross');
+        if (waited > 150) b.shout(t, `${drive < -0.38 && leaderOf(t) ? `${leaderOf(t)!.rec.name} wants it quiet first. ` : ''}We cannot cross here: ${whoFires(b, t)}. ${smokeGrenade(t) ? 'Smoke or covering fire would help' : 'We need smoke or covering fire'}`, 3, 60, 'cross');
         return;
       }
       if (waited > 220 && s.pinned > 0.35) b.shout(t, pinnedBy(b, t, smokeGrenade(t) !== null), 3, 60, 'pinned');
@@ -1316,15 +1322,16 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
   if (t.tries === 1) {
     // Three men are no assault. They wait under cover until most of the others are there.
     const close = men.filter((m) => dist(m, goal) < (t.holdFire ? 75 : 45));
-    const ready = close.filter((m) => !m.way.length && m.pinned < 0.45).length;
+    const drive = daringOf(t);
+    const ready = close.filter((m) => !m.way.length && m.pinned < 0.45 + 0.15 * drive).length;
     const coming = men.filter((m) => !close.includes(m) && m.way.length > 0).length;
     const foes = b.men.filter((e) => e.side !== t.side && fit(e) && visibleNow(b, e) && dist(e, goal) < 14);
     const quiet = foes.length === 0 || foes.every((e) => e.pinned > 0.5);
     const late = waited > (t.holdFire ? 1300 : 480) && (men.every((m) => !m.way.length) || waited > 1300);
-    const few = waited > 300 && foes.length === 0 && b.tick - t.lastFire > 100 ? 0.4 : 0.6;
-    const gathered = waited > 45 && ready >= Math.max(1, men.length * few) && (coming === 0 || waited > 260) && (quiet || waited > 110);
+    const few = (waited > 300 && foes.length === 0 && b.tick - t.lastFire > 100 ? 0.4 : 0.6) - 0.15 * drive;
+    const gathered = waited > 45 && ready >= Math.max(1, men.length * few) && (coming === 0 || waited > 260) && (quiet || waited > 110 - 60 * drive);
     // They have waited long enough, most of them are there and nobody holds them down: then now.
-    if ((gathered || (late && close.length >= men.length * 0.6 && s.pinned < 0.4)) && s.nerve > 0.25) {
+    if ((gathered || (late && close.length >= men.length * 0.6 && s.pinned < 0.4 + 0.2 * drive)) && s.nerve > 0.25 - 0.1 * drive) {
       t.tries = 2;
       t.phaseSince = b.tick;
       b.shout(t, t.holdFire ? 'Not a sound. Go!' : 'Going in!', 2);
@@ -1642,10 +1649,11 @@ function leaveBarrage(b: State, t: Team): boolean {
 /** Half of them are down and the enemy is on top of them. A leader with sense takes the rest out before nobody is left. Only once. */
 function hadEnough(b: State, t: Team, s: { able: number; left: number; nerve: number; pinned: number }): boolean {
   const n = t.men.length;
-  if (n < 5 || s.left < 2 || s.left * 2 > n || b.tick - t.lastHit > 200 || s.pinned > 0.7 || t.told['enough'] !== undefined || t.order?.kind === 'fallBack' || t.phase === 'assault' ||
+  const drive = daringOf(t);
+  if (n < 5 || s.left < 2 || s.left > n * (0.5 - 0.13 * drive) || b.tick - t.lastHit > 200 || s.pinned > 0.7 || t.told['enough'] !== undefined || t.order?.kind === 'fallBack' || t.phase === 'assault' ||
     t.men.some((m) => able(m) && m.book.stood && b.tick - m.lastShot < 200)) return false;
   // Told to hold, they hold a little longer.
-  if (s.nerve > (t.order?.kind === 'hold' || t.order?.kind === 'ambush' ? 0.42 : 0.55)) return false;
+  if (s.nerve > (t.order?.kind === 'hold' || t.order?.kind === 'ambush' ? 0.42 : 0.55) - 0.1 * drive) return false;
   let foes = 0;
   for (const e of b.men) if (e.side !== t.side && !e.inside && fit(e) && visibleNow(b, e) && dist(e, t.centre) < 110) foes++;
   if (foes < s.left) return false;

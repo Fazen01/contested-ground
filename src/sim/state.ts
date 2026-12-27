@@ -609,6 +609,17 @@ export function teamCentre(t: Team): Vec2 {
   return n ? { x: x / n, y: y / n } : t.centre;
 }
 
+/**
+ * What kind of leader he is, from 0 to 1. A careful one takes his men down early, waits until it is quiet and brings them out in time. A bold one goes on under fire and holds on longer. Both are right on some days.
+ */
+export const boldness = (r: SoldierRecord): number => 0.65 * r.traits.nerve + 0.35 * r.traits.initiative;
+export const characterOf = (r: SoldierRecord): 'careful' | 'steady' | 'bold' => (boldness(r) < 0.5 ? 'careful' : boldness(r) > 0.68 ? 'bold' : 'steady');
+/** Minus one for a very careful leader, plus one for a very bold one. */
+export function daringOf(t: Team): number {
+  const l = t.men.find((m) => m.leads && able(m));
+  return l ? Math.max(-1, Math.min(1, (boldness(l.rec) - 0.59) * 4.2)) : -0.4;
+}
+
 export function leaderOf(t: Team): Man | null {
   let best: Man | null = null;
   for (const m of t.men) {

@@ -23,6 +23,8 @@ const DE = ['deGrenadier', 'deHmg', 'deRifle', 'dePlatoonHq', 'deGrenadier', 'de
 /** Quick battle for tests, self-play and the first screen. */
 /** How light it is, 0 to 1. The screens tell with it when it will be light or dark. */
 export { daylight } from './state.ts';
+/** What kind of leader a man is: 'careful', 'steady' or 'bold'. It decides how his team behaves under fire (see `daringOf`). */
+export { characterOf } from './state.ts';
 export function quickSetup(map: BattleMap, seed: number, teamsPerSide = 4): BattleSetup {
   const rng = createRng(seed);
   const force = (list: string[], prefix: string, count: number): ForceSetup => ({
