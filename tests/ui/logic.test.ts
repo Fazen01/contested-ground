@@ -11,6 +11,7 @@ import { knownAbout } from '../../src/ui/battle/intel.ts';
 import { STAFF_NOTES, nextNote } from '../../src/ui/area/staff.ts';
 import type { Desk } from '../../src/ui/area/staff.ts';
 import { isWon } from '../../src/ui/game/record.ts';
+import { afterwards } from '../../src/ui/game/afterwards.ts';
 import { EnemyDiary } from '../../src/ui/game/enemyplan.ts';
 import { pointsFor, raise, suggestForce, supportFor, templatesAt } from '../../src/ui/game/forces.ts';
 import { lessonPlan } from '../../src/ui/game/lesson.ts';
@@ -149,6 +150,22 @@ describe('the staff officer on the area map', () => {
     expect(nextNote(attack, ['area-orders', 'area-shells'])?.id).toBe('area-help');
     expect(nextNote(attack, STAFF_NOTES.map((n) => n.id))).toBeUndefined();
     expect(STAFF_NOTES.find((n) => n.id === 'area-shells')!.done({ ...attack, attacks: [{ ...attack.attacks[0]!, shells: true }] })).toBe(true);
+  });
+});
+
+describe('what the sergeant says afterwards', () => {
+  it('points at things that really happened, with a place and a moment, and at most four', async () => {
+    const run = new BattleRun(await plan(5), true);
+    while (!run.battle.result() && run.battle.tick < 18000) run.step();
+    const said = afterwards(run);
+    expect(said.length).toBeLessThanOrEqual(4);
+    const { width, height } = run.plan.setup.map;
+    for (const x of said) {
+      expect(x.text).toMatch(/\.$/);
+      if (x.tick === undefined) continue;
+      expect(x.tick).toBeLessThanOrEqual(run.battle.tick);
+      expect(x.at!.x > 0 && x.at!.x < width && x.at!.y > 0 && x.at!.y < height).toBe(true);
+    }
   });
 });
 

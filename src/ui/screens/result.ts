@@ -1,4 +1,4 @@
-import type { BattleEvent, BattleMap, BattleResult, Side, SoldierRecord, TeamRecord } from '../../shared/index.ts';
+import type { BattleEvent, BattleMap, BattleResult, Side, SoldierRecord, TeamRecord, Vec2 } from '../../shared/index.ts';
 import { clamp } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { sim } from '../../sim/index.ts';
@@ -7,6 +7,7 @@ import { everyFrame, h, setText } from '../parts/dom.ts';
 import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan, BattleRun } from '../game/run.ts';
+import { afterwards } from '../game/afterwards.ts';
 import { causeIn, countCauses } from '../game/causes.ts';
 import { outline, staffArrow } from '../game/expected.ts';
 import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, clock, count, listed, other, rankWord, shortName, shortRank, shortTeam, tellApart, verdict } from '../game/words.ts';
@@ -47,11 +48,17 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
   const held = r.places.filter((p) => !('settled' in run) || p.holder !== 'none').map((p) => ({ name: setup.map.places.find((x) => x.id === p.id)?.name ?? p.id, by: p.holder }));
   // Whoever leaves the field gives up what he still held.
   const left = (by: string) => by !== 'none' && by !== r.winner && r.winner !== 'none' && ['withdrawal', 'surrender', 'destroyed'].includes(r.how);
+  const remarks = 'settled' in run ? [] : afterwards(run);
+  /** Shows a moment on the map beside it. Set as soon as there is one. */
+  let look: (x: { tick?: number; at?: Vec2 }) => void = () => undefined;
   const margin = h('div.margin.outcome', null,
     h('p.head', { style: 'font-style:italic' }, 'settled' in run ? `${title}, ${clock(setup.startHour)}` : `${title}, ${clock(setup.startHour)} to ${clock(setup.startHour + r.durationTicks / 36000)}`),
     h('h1.map-title', null, verdict(r.winner, me, setup.attacker)),
     h('p.lead', null, r.summary), h('p.quiet', null, `${HOW[r.how]}. ${lost === 0 ? 'Everyone came back.' : `${count(lost, 'man', 'men')} of ${men.length} did not come back to the line.`}`),
-    h('div.told.scroll', null, table,
+    h('div.told.scroll', null,
+    remarks.length ? h('section.sergeant-says', null, h('p.hand', null, 'What the sergeant says'), h('ul', null, remarks.map((x) => h('li', { 'data-tone': x.tone }, x.tick === undefined ? h('span', null, x.text)
+      : h('button', { type: 'button', tip: 'Look at it on the map.', onclick: () => { audio.ui('click'); look(x); } }, x.text))))) : null,
+    table,
     held.length ? h('ul.held', null, held.map((p) => h('li', { 'data-by': left(p.by) ? 'none' : p.by === me ? 'own' : p.by === 'none' ? 'none' : 'foe' }, h('b', null, p.name), left(p.by) ? 'given up' : p.by === me ? 'ours' : p.by === 'none' ? 'nobody' : 'theirs'))) : null,
     change?.lines.length ? h('div.changed', null, h('h2.head', null, 'What it changed'), change.lines.map((l) => h('p', null, l))) : null,
     'settled' in run || !run.enemy.notes.length ? null : h('div.changed.his-plan', null, h('h2.head', null, 'What he had in mind'), h('p', null, run.enemy.who), h('ol', null, run.enemy.notes.map((n) => h('li', null, h('time', null, clock(setup.startHour + n.tick / 36000)), h('span', null, n.text, n.again.length ? h('i', null, ` Again at ${listed(n.again.map((t) => clock(setup.startHour + t / 36000)))}.`) : null)))))),
@@ -103,6 +110,9 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
   graph.addEventListener('pointermove', seek);
   const list = h('ol.moments', null, moments.map((m, i) => h('li', null, h('button', { type: 'button', onclick: () => { at = Math.max(0, m.tick - 60); playing = true; chosen = i; audio.ui('click'); } }, h('time', null, clock(setup.startHour + m.tick / 36000)), h('b', null, m.title), h('span', null, m.text)), h('button.link.small', { type: 'button', onclick: () => { audio.ui('page'); o.watch(m); } }, 'See it on the ground'))));
   let chosen = -1;
+  /** A place somebody talked about, with a circle around it like a chosen moment. */
+  let spot: { tick: number; at: Vec2 } | null = null;
+  look = (x) => { spot = { tick: x.tick!, at: x.at ?? { x: 0, y: 0 } }; at = Math.max(0, spot.tick - 80); playing = true; chosen = -1; };
   const shots = rec.events.filter((e) => e.type === 'shot');
   const bangs = rec.events.filter((e) => e.type === 'explosion');
   const falls = rec.events.filter((e): e is Extract<BattleEvent, { type: 'casualty' }> => e.type === 'casualty' && e.health !== 'wounded');
@@ -148,12 +158,15 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(t.vehicle.heading); ctx.fillRect(-4, -7, 8, 14); ctx.restore();
       }
     }
-    const m = moments[chosen];
-    if (m && Math.abs(m.tick - at) < 160) {
+    const m = chosen < 0 ? spot : moments[chosen];
+    if (m && Math.abs(m.tick - at) < 260) {
       const p = v.to(m.at);
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = 'rgb(233 232 218 / .7)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 27, 0, 7); ctx.stroke();
+      ctx.lineWidth = 3.4;
       ctx.strokeStyle = '#c98f00';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 24, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 27, 0, 7); ctx.stroke();
     }
   };
   const drawGraph = () => {
@@ -187,7 +200,9 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
   };
   let icons = '';
   const stop = everyFrame((dt) => {
-    if (playing) at = Math.min(last, at + dt * 10 * 12);
+    // The whole battle passes quickly, but a moment somebody has chosen is worth looking at.
+    const m = chosen < 0 ? spot : moments[chosen];
+    if (playing) at = Math.min(last, at + dt * 10 * (m && Math.abs(m.tick - at) < 100 ? 2.5 : 12));
     if (playing && at >= last) playing = false;
     if (icons !== String(playing)) { icons = String(playing); play.replaceChildren(icon(playing ? 'pause' : 'play')); }
     setText(time, clock(setup.startHour + at / 36000));

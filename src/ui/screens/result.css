@@ -2,6 +2,14 @@
 .outcome { padding: 2.6rem 2rem 1.7rem 2.6rem; gap: 1rem; overflow: hidden; }
 .outcome .map-title { font-size: 3.4rem; line-height: 1; }
 .outcome .lead { font-size: 1.12rem; }
+/* What cost men and what saved them, in the words of somebody who was there. */
+.sergeant-says { border-left: .32rem solid var(--yellow-d); padding: .1rem 0 .1rem .95rem; }
+.sergeant-says .hand { font-size: 1.5rem; line-height: 1.15; }
+.sergeant-says ul { display: grid; gap: .45rem; padding-top: .3rem; }
+.sergeant-says li { line-height: 1.38; }
+.sergeant-says button { text-align: left; line-height: inherit; }
+.sergeant-says button:hover { text-decoration: underline; text-decoration-color: var(--yellow-d); text-underline-offset: .2em; }
+.sergeant-says [data-tone=good] { color: var(--ink-2); }
 /* The end fades, so that one sees there is more. */
 .told { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1rem; margin-right: -.9rem; padding: 0 .9rem 1.8rem 0; mask-image: linear-gradient(#000 calc(100% - 1.8rem), transparent); }
 .told > * { flex: none; }

@@ -34,6 +34,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - **`npm run monkey`**: random player orders on every map. It found two crashes in the rules on its first morning
 - The area map for a second campaign is ready (`public/area/korsun.json`, real ground in snow). It waits for a campaign from Enemy. The sheet in the menu is that of the last quick battle
 - Voices: `src/audio/lines.ts` says which shout fits which text of the rules. `npm run sounds` lists the texts nobody has thought about
+- After a battle the sergeant says what cost men and what saved them (`src/ui/game/afterwards.ts`), worked out from the recording. A click shows the moment on the map
+- Going to another page stops time and sound. When the graphics card loses the picture it is built again. A browser without WebGL 2 gets plain words
 - What men see is asked through `src/ui/battle/look.ts`: `Battle.sight` measures from the point itself, and a man behind a hedge bank looks over it. Never call `battle.sight` directly for people
 - The page of a tank shows hull and gun as they point, armour and what still works. Every page tells what is left (rounds, grenades, smoke), and the Smoke order shows how many
 - The result page counts what hit the men (`src/ui/game/causes.ts`). The company's book shows what each man is like
