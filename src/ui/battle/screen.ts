@@ -380,7 +380,7 @@ class BattleScreen {
     this.passer?.frame(this.scene, view, this.pointer.inside && !this.press?.moved && !this.parts.veil ? this.pointer : null, this.canvas.clientWidth);
     const known = this.asked?.known;
     const quarry = known && view.contacts.find((c) => c.id === this.asked!.id);
-    this.marks.draw({ view, hosts: this.tool === 'join' ? new Set(this.teams().flatMap((t) => others(t, view.own).map((o) => o.id))) : undefined, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', over: this.phase === 'over', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view), reach: quarry && known.reach.length ? { at: quarry.at, from: known.reach.map((r) => ({ at: r.from, worth: r.worth })) } : undefined });
+    this.marks.draw({ view, hosts: this.tool === 'join' ? new Set(this.teams().flatMap((t) => others(t, view.own).map((o) => o.id))) : undefined, selected: this.selected, hover: this.hover, preview: this.meant(view) ?? this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', over: this.phase === 'over', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view), reach: quarry && known.reach.length ? { at: quarry.at, from: known.reach.map((r) => ({ at: r.from, worth: r.worth })) } : undefined });
     this.messages.frame(this.scene, dt, { left: 12, top: 10, right: innerWidth - 12, bottom: this.floor - 8 }, [...this.marks.tags, ...this.marks.foes], this.pages, (at) => this.marks.ping(at));
     this.marks.slips = [...this.messages.used, ...(this.moments.box ? [this.moments.box] : [])].map((u) => ({ x: u.x + u.w / 2, y: u.y + u.h / 2, w: u.w, h: u.h }));
     this.moments.frame(this.scene, dt, { right: innerWidth, bottom: this.floor }, [...this.marks.tags, ...this.marks.foes], this.messages.used, this.marks.panels);
@@ -906,6 +906,26 @@ class BattleScreen {
     if (!blocked && mines.some((m) => lines.some((l) => crosses([l.from, ...l.points], m.at, m.radius)))) return { kind, lines, note: 'Through the mines!', bad: true };
     return { kind, lines, note: blocked ? 'No way there' : `${Math.round(far)} m, about ${seconds(time || far / (PACE[kind] ?? 1.2))}` };
   }
+  /** What a team offers, drawn on the map as long as the pointer rests on its slip: the way they would take, or where the shells would fall. */
+  private meant(view: SideView): Preview | null {
+    const offer = this.messages.peek;
+    if (!offer) { this.shown = null; return null; }
+    if (this.shown?.offer === offer) return this.shown.preview;
+    let preview: Preview | null = null;
+    if (offer.type === 'support') {
+      const from = view.own.find((t) => t.id === offer.spotter)?.at;
+      preview = { kind: 'fire', lines: [], note: '', spot: { at: offer.at, radius: offer.radius }, observer: from && { from, sees: true, note: '' } };
+    } else if (offer.type === 'team' && offer.path?.length) {
+      const { battle } = this.run;
+      const t = view.own.find((x) => x.id === offer.teams[0]);
+      const aims = offer.order === 'fire' || offer.order === 'smoke';
+      const points = (t && !aims && battle.route?.(t.id, offer.order, offer.path)?.points) || offer.path;
+      if (t) preview = { kind: offer.order, note: '', lines: [{ from: t.at, points, danger: aims ? [] : battle.danger(this.run.player, [t.at, ...points]) }] };
+    }
+    this.shown = { offer, preview };
+    return preview;
+  }
+  private shown: { offer: Order; preview: Preview | null } | null = null;
   /** Who should direct artillery there: a chosen team that sees it, then an officer, then whoever sees it best and is closest. */
   private observer(at: Vec2): { team: TeamView | undefined; sees: boolean; officer: boolean } {
     const { battle } = this.run;

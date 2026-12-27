@@ -40,6 +40,8 @@ export class Messages {
   /** `team` = one of ours speaks. */
   private go: (at: Vec2, team?: string) => void;
 
+  /** The offer the pointer rests on: the map shows what is meant. */
+  peek: Order | null = null;
   /** The player agrees to what a team has offered. */
   private agree: (o: Order) => void;
 
@@ -140,7 +142,7 @@ export class Messages {
       return;
     }
     const { offer } = n;
-    const el: HTMLElement = h(offer ? 'div.slip.offer' : 'button.slip', { type: offer ? undefined : 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', 'data-weight': String(n.weight), onclick: () => { this.go(n.at, n.team); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text));
+    const el: HTMLElement = h(offer ? 'div.slip.offer' : 'button.slip', { type: offer ? undefined : 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', 'data-weight': String(n.weight), onpointerenter: offer && (() => { this.peek = offer; }), onpointerleave: offer && (() => { this.peek = null; }), onclick: () => { this.go(n.at, n.team); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text));
     this.layer.append(el);
     if (offer) el.append(h('button.yes', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); this.drop(el); this.agree(offer); } }, yes(offer), keyCap('Y')));
     this.live.push({ note: n, el, left: offer ? OFFER : SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
@@ -182,6 +184,7 @@ export class Messages {
     for (const l of this.live) l.left = Math.min(l.left, 1);
   }
   private drop(el: HTMLElement): void {
+    if (this.live.some((l) => l.el === el && l.note.offer === this.peek)) this.peek = null;
     this.live = this.live.filter((l) => l.el !== el);
     el.remove();
   }
