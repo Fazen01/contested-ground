@@ -227,22 +227,41 @@ Mat ploughed(vec2 p, vec4 f) {
   m.c = mix(m.c, K(146.0, 128.0, 90.0) * rest.c, smoothstep(0.32, 0.62, gnoise(vec2(q.x / 2.1, q.y / 0.5) + 17.0) + rest.h * 2.0) * 0.42);
   return m;
 }
+/** Potatoes, beets, cabbages. Drilled four rows at a time, never quite straight, and grown as the soil and the weather let them. */
 Mat rowCrop(vec2 p, vec4 f, float gap, vec3 leaf, float tall) {
   vec2 q = rot(f.y * 3.14159) * p;
-  q.y += gnoise(vec2(q.x / 18.0, q.y / 40.0)) * 0.4;
+  q.y += gnoise(vec2(q.x / 18.0, q.y / 40.0)) * 0.5 + gnoise(vec2(q.x / 5.0, q.y / 9.0) + 31.0) * 0.12;
+  q.y += (hash1(vec2(floor(q.y / (gap * 4.0)), 51.0)) - 0.5) * gap * 0.22;
   Mat m = soil(p, 0.45 + gMid * 0.6);
-  float line = floor(q.y / gap);
-  float across = (fract(q.y / gap) - 0.5) * gap;
-  float along = q.x / (gap * 0.62) + hash1(vec2(line, 7.0)) * 9.0;
-  float id = floor(along);
-  vec3 r = hash3(vec2(id, line));
-  float d = length(vec2((fract(along) - 0.5) * gap * 0.62 + (r.x - 0.5) * 0.12, across + (r.y - 0.5) * 0.08));
-  float size = gap * (0.34 + r.z * 0.16) * smoothstep(0.02, 0.2, r.z + gMid * 0.4 + 0.3);
-  float plant = 1.0 - smoothstep(size * 0.45, size, d + gnoise(p * 9.0) * 0.05);
-  plant = mix(0.62 * smoothstep(0.42, 0.1, abs(across) / gap), plant, vis(gap * 0.8));
-  vec3 g = leaf * (0.86 + r.x * 0.32 + gnoise(p * 7.0) * 0.3 * vis(0.14) + gMid * 0.35);
-  m.c = mix(m.c * 0.86, g, plant);
-  m.h = m.h + (0.05 * (1.0 - abs(across) / gap)) + plant * tall * (0.8 + 0.3 * r.y) + gnoise(p * 9.0) * 0.05 * plant;
+  // Lush here, thin and yellow there, and in some places drowned or eaten.
+  float vigour = gnoise(p / 8.5 + f.zw * 30.0) * 0.6 + gMid * 0.45 + gBig * 0.35 + gSm * 0.16;
+  float line = floor(q.y / gap), across = (fract(q.y / gap) - 0.5) * gap, pace = gap * 0.62;
+  float along = q.x / pace + hash1(vec2(line, 7.0)) * 9.0, id = floor(along);
+  float best = 0.0; vec3 r = vec3(0.5);
+  // Its neighbours in the row too, so that plants grow into each other instead of being cut off where the next one begins.
+  for (int i = -1; i <= 1; i++) {
+    vec3 k = hash3(vec2(id + float(i), line));
+    vec2 d = vec2((along - (id + float(i) + 0.5 + (k.x - 0.5) * 0.55)) * pace, across + (k.y - 0.5) * gap * 0.16);
+    float size = gap * (0.36 + k.z * 0.24) * clamp(0.92 + vigour * 0.75, 0.25, 1.2) * step(0.07 - vigour * 0.12, fract(k.z * 17.0));
+    float l = length(d), a = atan(d.y, d.x);
+    // Leaves stand out all round, each plant in its own way.
+    size *= 0.86 + 0.22 * sin(a * (4.0 + floor(k.x * 3.0)) + k.y * 6.3) * vis(gap * 0.3);
+    float here = 1.0 - l / max(size, 0.01);
+    if (here > best) { best = here; r = k; }
+  }
+  vec4 t = cells(p / 0.085 + r.xy * 5.0, 1.0);
+  float fine = vis(0.075), blade = mix(0.62, smoothstep(0.03, 0.22, t.y - t.x), fine);
+  float plant = smoothstep(0.02, 0.20, best + (t.z - 0.5) * 0.22 * fine);
+  float closed = clamp(0.62 + vigour * 0.45, 0.12, 0.9);
+  plant = mix(closed * smoothstep(0.5, 0.12, abs(across) / gap), plant, vis(gap * 0.8));
+  vec3 g = leaf * (0.80 + r.x * 0.24 + (t.z - 0.5) * 0.5 * fine + gMid * 0.25) * (0.62 + 0.5 * blade) * (0.86 + 0.34 * clamp(best * 1.6, 0.0, 1.0));
+  g = mix(dot(g, vec3(0.3, 0.6, 0.1)) * vec3(1.05, 1.03, 0.72), g, 0.72);
+  g = mix(g, g * vec3(1.5, 1.22, 0.72), smoothstep(0.05, -0.55, vigour + (r.z - 0.5) * 0.3) * 0.75);
+  // Between the rows the hoe has been, but not everywhere.
+  float weed = smoothstep(0.18, 0.55, gnoise(p / 5.6 + 77.0) + gSm * 0.35 + gFine * 0.2) * (1.0 - plant);
+  vec3 ground = mix(m.c * 0.86, K(96.0, 108.0, 58.0) * (0.75 + 0.5 * noise(p * 11.0)), weed * 0.7);
+  m.c = mix(ground, g, plant);
+  m.h = m.h + (0.05 * (1.0 - abs(across) / gap)) + plant * tall * (0.45 + 0.6 * sqrt(clamp(best, 0.0, 1.0))) * (0.8 + 0.3 * r.y) + (blade - 0.5) * 0.03 * plant * fine;
   m.g = 0.07;
   return m;
 }

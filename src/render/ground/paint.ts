@@ -130,7 +130,7 @@ void main() {
   for (int k = 0; k < 3; k++) {
     // Snow is blown thin at its edges and lies in every furrow and between the tufts.
     float blown = drifts ? gSm * 0.4 : gnoise(p / 0.42 + 5.0) * 0.75 + gnoise(p / 1.3 + 15.0) * 0.9 + gSm * 0.5;
-    if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : code[k] == 16 ? gnoise(p / 2.3 + 25.0) * 0.5 : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == ${TUFTS} || code[k] == ${SHORE} ? 0.9 : -0.3) : gFine * 0.25), 0.02);
+    if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : code[k] == 16 ? gnoise(p / 2.3 + 25.0) * 0.5 : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == ${TUFTS} || code[k] == ${SHORE} ? 0.9 : -0.3) : code[k] == 6 ? exp((gnoise(p / 2.9 + 51.0) * 1.1 + gnoise(p / 0.8 + 9.0) * 0.4) * 3.2) - 1.0 : gFine * 0.25), 0.02);
     best = max(best, wgt[k]);
   }
   for (int k = 0; k < 3; k++) {
@@ -251,7 +251,8 @@ void main() {${START}
   if (kind < 1 || e > 2.8) discard;
   ${FIELD}
   float wide = kind == 1 ? 1.7 : kind == 2 ? 1.1 : 0.6;
-  float reach = 1.0 - smoothstep(0.1, wide, e + gSm * 0.5 + gFine * 0.3);
+  // The scythe went closer here than there, and corn has sown itself into the edge.
+  float reach = 1.0 - smoothstep(0.1, wide, e + gSm * 0.5 + gFine * 0.3 + (kind <= 2 ? gnoise(p / 3.3 + 17.0) * 1.1 + gnoise(p / 1.2 + 6.0) * 0.45 : 0.0));
   // Nettles and long grass at the foot, leaf litter below the bushes.
   Mat r = verge(p, middle);
   r.c = season(r.c);
