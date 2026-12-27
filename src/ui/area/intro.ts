@@ -18,9 +18,9 @@ function onCall(list: SupportAsset[]): string {
 }
 type Odds = 0.8 | 1 | 1.25;
 const ODDS: { id: Odds; label: string; note: string }[] = [
-  { id: 0.8, label: 'For us', note: 'They have fewer teams, fewer shells and fewer men to replace the fallen.' },
-  { id: 1, label: 'Even', note: 'Both sides as strong as this campaign wants them.' },
-  { id: 1.25, label: 'Against us', note: 'They have more teams, more shells, and more men to come.' },
+  { id: 0.8, label: 'For us', note: 'They have fewer teams, shells and new men.' },
+  { id: 1, label: 'Even', note: 'Both sides as strong as they should be.' },
+  { id: 1.25, label: 'Against us', note: 'They have more teams, shells and new men.' },
 ];
 /** Shown while the maps of a saved campaign are built. */
 export function unfoldingScreen(id: string): Screen & { progress: (n: number, of: number) => void } {
