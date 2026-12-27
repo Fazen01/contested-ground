@@ -2,7 +2,7 @@ import type { BattleMap, LineFeature } from '../../shared/index.ts';
 import { createRng } from '../../shared/index.ts';
 import { groundHeight, walk } from '../core/height.ts';
 import { noise01 } from '../core/noise.ts';
-import { solidParts } from '../ground/bake.ts';
+import { slice, solidParts } from '../ground/bake.ts';
 import type { P } from './shape.ts';
 import { STUFF, Shape } from './shape.ts';
 
@@ -16,12 +16,29 @@ export function buildLines(map: BattleMap, gaps: { lineId: string; from: number;
     if (line.kind === 'bocage') for (const p of solidParts(whole)) bank(shape, map, p.points, p.from, line, rng.next());
     else if (line.kind === 'stoneWall') for (const p of solidParts(whole)) wall(shape, map, p.points, line);
     else if (line.kind === 'fence') for (const p of solidParts(whole)) fence(shape, map, p.points, line, rng.fork(`${p.from}`));
+    else if (line.kind === 'railway') for (const g of line.gaps) crossing(shape, map, line, g.from, g.to);
     else if (line.kind === 'wire') for (const p of solidParts(whole)) wire(shape, map, p.points, line);
     if (line.kind === 'bocage' || line.kind === 'stoneWall' || line.kind === 'hedge' || line.kind === 'fence') {
       for (const g of line.gaps) if (g.kind === 'gate' && g.to - g.from > 2.2 && g.to - g.from < 6.5 && rng.chance(0.62)) gate(shape, map, line, g.from, g.to, rng.chance(0.5) ? 1 : -1, rng.range(0.9, 1.6));
     }
   }
   return shape;
+}
+
+/** Where a road goes over the railway: boards between and beside the rails, so that carts and tanks can cross. */
+function crossing(shape: Shape, map: BattleMap, line: LineFeature, from: number, to: number): void {
+  const steps = walk(slice(line.points, from - 0.6, to + 0.6), 1.2);
+  steps.forEach((p, i) => {
+    const q = steps[i + 1];
+    if (!q) return;
+    const at = (o: { x: number; y: number; dx: number; dy: number }, d: number, h: number): P => {
+      const x = o.x - o.dy * d;
+      const y = o.y + o.dx * d;
+      return [x, groundHeight(map, x, y) + h, -y];
+    };
+    for (const d of [-0.74, 0.74]) shape.bar(at(p, d, 0.13), at(q, d, 0.13), 0.034, STUFF.rail);
+    for (const d of [-1.55, -1.32, -1.09, -0.5, -0.25, 0, 0.25, 0.5, 1.09, 1.32, 1.55]) shape.bar(at(p, d, 0.05), at(q, d, 0.05), 0.11, STUFF.planks, 0.6);
+  });
 }
 
 function bank(shape: Shape, map: BattleMap, points: { x: number; y: number }[], from: number, line: LineFeature, luck: number): void {

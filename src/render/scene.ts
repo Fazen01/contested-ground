@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { BattleMap, BattleScene, Quality, SideView } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { Buildings } from './buildings/buildings.ts';
+import { mineSpots } from './buildings/mines.ts';
 import { groundHeight } from './core/height.ts';
 import { createEnv, setLight } from './core/light.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
@@ -85,6 +86,13 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
     counted = scars.craters.length;
     const fresh = scars.craters.filter((c) => !known.has(`${c.at.x},${c.at.y}`) && known.add(`${c.at.x},${c.at.y}`));
     ground.bake.addMarks(fresh.map((c) => ({ kind: 'crater' as const, at: c.at, radius: c.radius })));
+  };
+  /** Earth that was dug up to lay mines. It stays when the mines have been lifted. */
+  const dugFor = new Set<string>();
+  const mines = (list: NonNullable<SideView['mines']>) => {
+    buildings.mines(list);
+    const fresh = list.filter((m) => !dugFor.has(`${m.at.x},${m.at.y}`) && dugFor.add(`${m.at.x},${m.at.y}`));
+    ground.bake.addMarks(fresh.flatMap((m) => mineSpots(m).map((at) => ({ kind: 'bare' as const, at, radius: 0.55 }))));
   };
   let counted = -1;
   let dug = 0;
@@ -171,6 +179,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       ground.bake.addMarks(effects.takeMarks());
       weatherShow.update(weather, hour, box, perPixel);
       marks(view.scars);
+      mines(view.mines ?? []);
       // New pieces of ground: two for each picture, one when the graphics card is already behind.
       ground.bake.update(renderer, box, perPixel, first ? 'all' : dt > 1 / 50 ? 1 : 2, dt || 0.016);
       const paintCalls = renderer.info.render.calls;

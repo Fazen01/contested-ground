@@ -45,7 +45,9 @@ export class Effects {
   private env: Env;
   private seed = 1;
   private last = 0;
-  private fires = new Map<string, { at: Vec2; next: number; big: number }>();
+  private fires = new Map<string, { at: Vec2; next: number; big: number; since: number }>();
+  /** Wrecks from before this battle. They are cold. */
+  private cold: Set<string> | null = null;
   private box: Box = { x0: 0, y0: 0, x1: 0, y1: 0 };
   private glow = 0;
   constructor(map: BattleMap, env: Env, scene: THREE.Scene, puffs: THREE.Texture) {
@@ -241,20 +243,23 @@ export class Effects {
     this.clouds.update(view.smoke, wind, dt, box);
     // Burning wrecks.
     const burning = new Map<string, { at: Vec2; big: number }>();
-    for (const w of view.scars.wrecks) if (w.burnt) burning.set(`${w.at.x},${w.at.y}`, { at: w.at, big: 1 });
+    this.cold ??= new Set(view.scars.wrecks.map((w) => `${w.at.x},${w.at.y}`));
+    for (const w of view.scars.wrecks) if (w.burnt && !this.cold.has(`${w.at.x},${w.at.y}`)) burning.set(`${w.at.x},${w.at.y}`, { at: w.at, big: 1 });
     for (const t of [...view.own, ...view.contacts.flatMap((c) => (c.team ? [c.team] : []))]) if (t.vehicle?.state === 'burning') burning.set(`${t.vehicle.at.x},${t.vehicle.at.y}`, { at: t.vehicle.at, big: 1.4 });
-    for (const [k, f] of burning) if (!this.fires.has(k)) this.fires.set(k, { at: f.at, next: now, big: f.big });
+    for (const [k, f] of burning) if (!this.fires.has(k)) this.fires.set(k, { at: f.at, next: now, big: f.big, since: now });
     for (const [k, f] of this.fires) {
       if (!burning.has(k)) { this.fires.delete(k); continue; }
       if (now - f.next > 2) f.next = now;
       while (f.next <= now) {
-        f.next += 0.16;
+        // After ten minutes only the oil and the rubber still smoulder.
+        const hot = clamp(1 - (now - f.since - 420) / 300, 0.12, 1);
+        f.next += 0.16 / (0.4 + hot * 0.6);
         if (!this.near(f.at, 60)) continue;
         const y = groundHeight(this.map, f.at.x, f.at.y) + 1.5;
         const j = () => this.r(-0.7, 0.7);
-        this.p.add({ kind: PUFF.black, x: f.at.x + j(), y, z: -f.at.y + j(), vx: j() * 0.5, vy: this.r(2.5, 4.5), vz: j() * 0.5, life: this.r(7, 13), from: 0.7 * f.big, to: this.r(4, 7) * f.big, alpha: 0.62, drag: 0.35, wind: 1.1 });
-        for (let i = 0; i < 2; i++) this.p.add({ kind: PUFF.fire, x: f.at.x + j(), y: y - 0.3, z: -f.at.y + j(), vy: this.r(1.5, 3.5), life: this.r(0.35, 0.8), from: 0.7 * f.big, to: 0.25, alpha: 0.9, wind: 0.3 });
-        if (this.r() < 0.3) this.p.add({ kind: PUFF.glow, x: f.at.x, y, z: -f.at.y, life: 0.3, from: 6, to: 7, alpha: 0.35 + this.env.uNight.value * 0.6 });
+        this.p.add({ kind: PUFF.black, x: f.at.x + j(), y, z: -f.at.y + j(), vx: j() * 0.5, vy: this.r(2.5, 4.5), vz: j() * 0.5, life: this.r(7, 13), from: 0.7 * f.big, to: this.r(4, 7) * f.big * (0.5 + hot * 0.5), alpha: 0.62 * (0.4 + hot * 0.6), drag: 0.35, wind: 1.1 });
+        if (this.r() < hot) for (let i = 0; i < 2; i++) this.p.add({ kind: PUFF.fire, x: f.at.x + j(), y: y - 0.3, z: -f.at.y + j(), vy: this.r(1.5, 3.5), life: this.r(0.35, 0.8), from: 0.7 * f.big, to: 0.25, alpha: 0.9, wind: 0.3 });
+        if (this.r() < 0.3 * hot) this.p.add({ kind: PUFF.glow, x: f.at.x, y, z: -f.at.y, life: 0.3, from: 6, to: 7, alpha: 0.35 + this.env.uNight.value * 0.6 });
       }
     }
     this.flares(view, now);

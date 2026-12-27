@@ -5,6 +5,8 @@ import type { Env } from '../core/light.ts';
 import type { Shadows } from '../core/shadows.ts';
 import { buildHouse, cutAbove } from './houses.ts';
 import { buildLines } from './lines.ts';
+import type { Mines } from './mines.ts';
+import { buildMines } from './mines.ts';
 import { buildingMaterials } from './material.ts';
 import { buildProps } from './props.ts';
 import { Shape } from './shape.ts';
@@ -114,6 +116,22 @@ export class Buildings {
     h.damage = value;
     this.shadows.dirty = true;
     this.write();
+  }
+
+  private mineKey = '';
+  private mineMeshes: THREE.Mesh[] = [];
+  /** Lids, tape and boards of the minefields this side knows about. */
+  mines(list: Mines): void {
+    const key = list.map((m) => `${m.at.x.toFixed(1)},${m.at.y.toFixed(1)},${m.own ? 1 : 0}`).join();
+    if (key === this.mineKey) return;
+    this.mineKey = key;
+    for (const m of this.mineMeshes) {
+      m.removeFromParent();
+      m.geometry.dispose();
+    }
+    const shape = buildMines(this.map, list);
+    this.mineMeshes = shape.empty ? [] : this.show(shape.geometry());
+    this.shadows.dirty = true;
   }
 
   /** Inside: for each house with own men in it, the highest floor they stand on. */

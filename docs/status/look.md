@@ -20,6 +20,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Smoke screens follow the thickness grid of the rules. All run on battle time, so pausing freezes them.
 - Fires (`effects/blazes.ts`): a crop fire runs as a front and leaves black ground (`scorch` marks), houses burn from the roof and turn black, and at night
   the largest fires light everything around them. Holes blown in walls (`breaches`) are built into the house.
+- Minefields (`buildings/mines.ts`): lids in dug earth, white tape and a board around those of the enemy. Leaves open above men only when the camera is near.
 - Weather and hours: rain, snow, fog, mist in hollows at dawn, moonlight. A flare takes over from the moon and throws shadows that spread out from it
   and wander (`uLamp`, `Shadows.aimLamp`).
 - Vehicles and guns (`art/vehicles/vehicles.py`, `src/render/vehicles`): Sherman, dozer Sherman, Stuart, M10, M3 half-track, Panther, Panzer IV, StuG III,
@@ -55,26 +56,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
   but on a slow machine or after a long jump of the view it still is. If the sheets were first cleared with the middle colour of the map's fields, nobody would notice.
 - [battle] For the second campaign the rules have the Soviet side now: weapons, sixteen teams, `t34` and `su76`, and the German `tiger` (sizes in `src/sim/data/vehicles.ts`, teams in
   `src/sim/data/templates.ts`). What is missing are the men in padded jackets and capes, the PPSh, the DP with its flat pan, the SG-43 on wheels, the long PTRD, and the three vehicles.
-- [battle] Men can ride on tanks. `SoldierView.lift` is then the height of the deck above the ground (about 1.5 m) and they crouch (`posture: 'crouch'`), two and two behind the turret.
-- [battle] New: minefields. `SideView.mines` holds what the player knows, `{ at, radius (2.7 m), own }`. Found ones could show as a few patches of dug earth with lids, a strand
-  of wire and a small board with a skull or white tape around it. Own ones a little fainter. They go away when engineers have cleared them.
 - From Maps: after campaign 1 comes Korsun (step 4 of the plan): February 1944, wet snow and mud. For that we would need Soviet soldiers, T-34, clay houses with thatched roofs (`walls: 'clay'`,
   `roof: 'thatch'`), wattle fences and straw stacks. No hurry, only so that you can plan it.
-None open right now.
-- From Maps: where a sunken lane meets a crossroads one sees dark rungs or a rounded rim (`madeleine`, view normal, the lane from the west). Every sunken lane is one line now and has
-  `heights` (depth at each point, straight in between), and level roads that meet a lane have a short ramp line of the same kind. In `ground/bake.ts` it is enough to give each vertex of
-  the cut strips its own value `cut * 8 + heights[i]`, and to let the grassy side and the lane colour fade out where the depth goes to zero.
-- From Maps: `effects.ts` lets every wreck in `view.scars.wrecks` with `burnt` burn and smoke for the whole battle, also those from before it (`BattleMap.before`, on `stlo` six weeks old, and in the campaign
-  those from earlier days). Please let only wrecks burn that were not there in the first view. The rusty look of old ones is right.
-- From Maps: seen from far away, a hedge with a squad in it looks like a black trench with white dots, because all leaves above the men are gone (`dezert` and `cavigny`, view far). Perhaps the
-  leaves should only open when the camera is closer than about 250 m, or thin out instead of vanishing.
-- From Maps: roads that cross a railway line have a gap in it now (tanks could not get over). Boards or paving between the rails there would be nice.
-- From Battle: vehicles move and fight now, with `VehicleView`, tracks and wrecks in `SideView.scars`, and burning wrecks that give smoke. A quick look:
-  take a `usSherman` into a quick battle and order `move`. A mortar's `shot` event goes steeply up (`toLift` 30), its shell lands 11 to 40 seconds later as an
-  `explosion`. Wounded men who are carried have the same place as the man who carries them (`action` 'help').
-- From E: the 3D team is on the army screen now and it is the best thing there. Two small wishes: `TeamStage.mark(id)` that turns the camera a little towards one man (I would call it
-  when his card is clicked), and names could follow the men if there were a `toScreen(id)`. The vehicle crews could stand beside the tank instead of in front of it, so that it is seen whole.
-  `showWeapon` could come much closer: with a wide picture (the canvas is about 1090 x 550) a rifle fills only a fifth of the width, because the distance `2.9 x length` fits the height.
 
 ## Notes for whoever continues
 

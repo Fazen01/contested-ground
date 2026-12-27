@@ -197,7 +197,8 @@ class Openings {
       }
     }
   }
-  update(spots: Spot[], map: BattleMap, dt: number): void {
+  /** much: 1 = open all the way, 0 = closed. From far away an opening would only look like a trench. */
+  update(spots: Spot[], map: BattleMap, dt: number, much: number): void {
     const cx = map.width / this.w;
     const cy = map.height / this.h;
     this.box.set(0, -map.height, 1 / map.width, 1 / map.height);
@@ -207,7 +208,7 @@ class Openings {
       for (let y = Math.max(0, Math.floor((s.y - r) / cy)); y <= Math.min(this.h - 1, (s.y + r) / cy); y++) {
         for (let x = Math.max(0, Math.floor((s.x - r) / cx)); x <= Math.min(this.w - 1, (s.x + r) / cx); x++) {
           const d = Math.hypot((x + 0.5) * cx - s.x, (y + 0.5) * cy - s.y);
-          const v = clamp((r - d) / 1.4, 0, 1);
+          const v = clamp((r - d) / 1.4, 0, 1) * much;
           const i = (this.h - 1 - y) * this.w + x;
           if (v > this.goal[i]!) this.goal[i] = v;
         }
@@ -336,7 +337,7 @@ export class Plants {
   }
 
   update(box: Box, metresPerPixel: number, men: Spot[], map: BattleMap, dt: number): void {
-    this.openings.update(men, map, dt);
+    this.openings.update(men, map, dt, clamp((0.2 - metresPerPixel) / 0.085, 0, 1));
     const level = metresPerPixel < 0.062 ? 0 : metresPerPixel < 0.105 ? 1 : metresPerPixel < 0.26 ? 2 : 3;
     const key = [box.x0, box.y0, box.x1, box.y1].map((v) => v.toFixed(2)).join() + level;
     if (key === this.lastView) return;
