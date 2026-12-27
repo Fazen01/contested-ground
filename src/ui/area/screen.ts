@@ -14,7 +14,7 @@ import { BLUE, RED, drawArea, drawFront, drawMarker, drawNames, drawRegions, fro
 import { companyBook } from './book.ts';
 import { mapgen } from '../../mapgen/index.ts';
 import { SheetView } from '../parts/sheet.ts';
-import { dateOf, shortGroup } from './names.ts';
+import { dateOf, seasonIn, shortGroup } from './names.ts';
 import './campaign.css';
 
 const PHASE: Record<Phase, string> = { morning: 'Morning', afternoon: 'Afternoon', night: 'Night' };
@@ -335,5 +335,5 @@ export function campaignScreen(o: CampaignOptions): Screen {
   window.addEventListener('keydown', key);
   draw();
   const stop = everyFrame(paint);
-  return { el, mood: { hour: { morning: 6.5, afternoon: 15, night: 23 }[state.phase], weather: state.weather, season: 'summer' }, dispose: () => { stop(); ground?.view.dispose(); watch.disconnect(); window.removeEventListener('keydown', key); } };
+  return { el, mood: { hour: { morning: 6.5, afternoon: 15, night: 23 }[state.phase], weather: state.weather, season: seasonIn(def) }, dispose: () => { stop(); ground?.view.dispose(); watch.disconnect(); window.removeEventListener('keydown', key); } };
 }

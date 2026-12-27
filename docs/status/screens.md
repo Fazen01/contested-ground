@@ -32,6 +32,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - When the rules throw an error, the player gets a page with a way on: back one minute, let the officers finish it (campaign), or the menu (`stuck()` in `battle/screen.ts`). The walk part `save` tries it
 - Quick battle: every place of a front in sight, ticks where something has been won (`game/record.ts`), "Surprise me"
 - **`npm run monkey`**: random player orders on every map. It found two crashes in the rules on its first morning
+- The area map for a second campaign is ready (`public/area/korsun.json`, real ground in snow). It waits for a campaign from Enemy. The sheet in the menu is that of the last quick battle
+- Voices: `src/audio/lines.ts` says which shout fits which text of the rules. `npm run sounds` lists the texts nobody has thought about
 - What men see is asked through `src/ui/battle/look.ts`: `Battle.sight` measures from the point itself, and a man behind a hedge bank looks over it. Never call `battle.sight` directly for people
 - The page of a tank shows hull and gun as they point, armour and what still works. Every page tells what is left (rounds, grenades, smoke), and the Smoke order shows how many
 - The result page counts what hit the men (`src/ui/game/causes.ts`). The company's book shows what each man is like

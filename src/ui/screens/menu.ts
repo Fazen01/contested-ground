@@ -5,7 +5,8 @@ import { everyFrame, h } from '../parts/dom.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { canFill, fill, isFull } from '../parts/fullscreen.ts';
 import { icon } from '../parts/icons.ts';
-import { placeText } from '../game/places.ts';
+import { nationOn, placeText } from '../game/places.ts';
+import { PEOPLE, other } from '../game/words.ts';
 import './sheets.css';
 
 export interface MenuItem { label: string; note: string; go: () => void; off?: boolean }
@@ -13,6 +14,8 @@ export interface MenuItem { label: string; note: string; go: () => void; off?: b
 /** The first thing you see: one map sheet, with the menu printed in its margin. */
 export function menuScreen(map: BattleMap, items: MenuItem[], small: MenuItem[]): Screen {
   const text = placeText(map.id, map.name);
+  // The plan is that of the attackers, whoever they were.
+  const { attacker } = text;
   const sheet = new SheetView(map, { scars: map.before, cover: true });
   const born = performance.now();
   sheet.marks = (ctx, v) => pencilPlan(ctx, v, map, Math.min(1, (performance.now() - born - 500) / 2600));
@@ -20,11 +23,11 @@ export function menuScreen(map: BattleMap, items: MenuItem[], small: MenuItem[])
   const stop = everyFrame(() => { if (performance.now() - born < 3400) sheet.draw(); });
   const el = h('main.screen.paper.sheet-screen', null,
     h('div.margin', null,
-      h('header', null, h('h1.game-title', null, 'Contested', h('br'), 'Ground'), h('p.head', null, 'Normandy, July 1944')),
+      h('header', null, h('h1.game-title', null, 'Contested', h('br'), 'Ground'), h('p.head', null, 'Normandy and Ukraine, 1944')),
       h('nav.big-menu', null, items.map((i) => h('button', { type: 'button', disabled: i.off, onclick: () => { audio.ui('page'); i.go(); } }, h('b', null, i.label), h('span', null, i.note)))),
       h('footer', null, small.map((i) => h('button.link', { type: 'button', onclick: () => { audio.ui('page'); i.go(); } }, i.label)),
         canFill() ? h('button.link.fill', { type: 'button', 'aria-label': 'Fill the whole screen', tip: 'Fill the whole screen, or go back to a window.', onclick: () => { audio.ui('click'); void fill(!isFull()); } }, icon('full')) : null)),
-    h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), scaleBar(() => sheet.scale), h('span', null, 'Blue: Americans. Red: Germans.'))));
+    h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), scaleBar(() => sheet.scale), h('span', null, `${PEOPLE[nationOn(map.id, attacker)].many} in blue, ${PEOPLE[nationOn(map.id, other(attacker))].many} in red.`))));
   return { el, dispose: () => { stop(); sheet.dispose(); } };
 }
 

@@ -81,6 +81,19 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes
+- From E: **the area map for a second campaign is ready**, if you want to make one: real ground between Lysyanka and Shanderovka in snow (`public/area/korsun.json`, drawn for every campaign with `korsun`, `pocket` or `breakout` in its id
+  or name). 1000 units = 21 km, the south-west corner is 49.225 N, 30.79 E: `x = (lon - 30.79) * 3456`, `y = (lat - 49.225) * 5295`. Centres: Novo-Buda 865,424. Shanderovka 798,617. Hill 239 255,274. The Gniloy Tikich 345,190.
+  Khilki 612,600. Komarovka 645,447. Pochapintsy 473,250. Zhurzhintsy 300,458. Khizhintsy 134,561. Lysyanka 130,146. Skripchintsy 703,763. Sidorovka 628,927. Morintsy 775,161. Oktyabr 223,276. The river runs from the lower left past Lysyanka to 440,30.
+  A short campaign like `firstfive` (11 to 17 February, four maps of its own, the others borrow) would be the last thing the second front needs. The Germans want a chain of places from the pocket to Lysyanka, the Red Army wants to cut it.
+  My screens are ready: armies, words, winter, the menu and the first page follow from the first battle map of the campaign (`nationIn`, `seasonIn` in `src/ui/area/names.ts`). The staff on the area map says "half a day", so three phases a day would fit as they are.
+
+- From Maps: `shanderovka` is the fourth Korsun map (16 February 1944, 17:30, `attacker: 'allied'`, the Red Army attacks at dusk). Please add it to `matchFor`. I played it with your `suAssault` as it is, and
+  `deVillage: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3', 'deGrenadier', 'deRifle', 'deHmg', 'dePanzerschreck', 'deRifle', 'dePak40', 'deHmg']` (dig-in 0.3, no battery): 5 to 7. The hour matters: at 15:00 it is 11 to 1,
+  because the T-34s shoot from the hill at everything they see.
+- From Maps: `hill239` is the third Korsun map, for tanks (16 February 1944, 10:00, `attacker: 'axis'`). Please add it to `matchFor`. I played it with
+  `suHill: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suSmg', 'suAtr', 'suMg', 'suT34', 'suMortar82', 'suSmg']` (dig-in 0.3, no battery) and `deRelief: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier',
+  'deRifle', 'dePzGrenadier', 'dePanther', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle']` with one mission of a `mortarBattery`: 5 to 7. Your tanks stop at the edge and
+  your infantry goes around through the valley, just as I hoped. Nobody ever sits in the trench at the edge of the wood (389, 566), although that is the way everybody comes.
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first

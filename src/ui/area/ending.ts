@@ -6,7 +6,7 @@ import { ROLE_NAME, count, shortRank } from '../game/words.ts';
 import { everyFrame, h } from '../parts/dom.ts';
 import { icon } from '../parts/icons.ts';
 import { drawArea, drawFront, drawRegions, frontLines, loadArea, regionGrid } from './areaSheet.ts';
-import { dateOf } from './names.ts';
+import { dateOf, seasonIn } from './names.ts';
 import { remembered, tellAgain } from './retell.ts';
 import './ending.css';
 
@@ -122,5 +122,5 @@ export function endingScreen(state: CampaignState, leave: () => void): Screen {
     dead.length ? h('section.end-dead', null, h('h2.head', null, `The dead, ${dead.length}`), [...places].map(([where, men]) => h('p', null, h('em', null, where), men.map((f) => `${shortRank(f.rank)} ${f.name}`).join(', '), '.'))) : h('section', null, h('h2.head', null, 'Everybody came home')));
 
   const el = h('main.screen.paper.campaign-end', null, margin, h('figure.end-figure', null, h('div.end-frame', null, canvas), h('figcaption', null, play, h('div.end-days', null, days))), right);
-  return { el, dispose: () => { stop(); watch.disconnect(); }, mood: { hour: 20.5, weather: 'clear', season: 'summer' } };
+  return { el, dispose: () => { stop(); watch.disconnect(); }, mood: { hour: 20.5, weather: 'clear', season: seasonIn(def) } };
 }

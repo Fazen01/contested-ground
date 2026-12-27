@@ -6,6 +6,10 @@ import { clamp, createRng } from '../../shared/index.ts';
  * The ground comes from public/area/<id>.json. 1000 units across, y = north.
  */
 interface AreaData {
+  /** The south-west corner, and how many kilometres the 1000 units are. */
+  frame: { south: number; west: number; km: number };
+  /** Snow: white paper, bare woods. */
+  cold?: boolean;
   heights: { n: number; less: number; data: string };
   river: number[][];
   water: number[][][];
@@ -14,9 +18,8 @@ interface AreaData {
   woods: number[][];
   towns: [x: number, y: number, name: string, rank: 0 | 1 | 2 | 3][];
 }
-const files: Record<string, string> = { firstfive: 'saint-lo', saintlo: 'saint-lo' };
 /** Which ground belongs to a campaign. Without one, only paper and grid are drawn. */
-const fileFor = (def: CampaignDef): string | null => files[def.id] ?? (/l[oô]|normand/i.test(`${def.id} ${def.name}`) ? 'saint-lo' : null);
+const fileFor = (def: CampaignDef): string | null => (def.id === 'firstfive' || def.id === 'saintlo' ? 'saint-lo' : /korsun|pocket|breakout/i.test(`${def.id} ${def.name}`) ? 'korsun' : null);
 
 export async function loadArea(def: CampaignDef): Promise<AreaData | null> {
   const f = fileFor(def);
@@ -35,6 +38,7 @@ function points(flat: number[]): Vec2[] {
 
 const INK = '#2b2f29';
 const PAPER = [231, 230, 215] as const;
+const SNOW = [236, 238, 234] as const;
 
 export function drawArea(def: CampaignDef, area: AreaData | null, size: number, rem: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -48,14 +52,15 @@ export function drawArea(def: CampaignDef, area: AreaData | null, size: number, 
     p.forEach((q, i) => (i ? ctx.lineTo(X(q.x), Y(q.y)) : ctx.moveTo(X(q.x), Y(q.y))));
     if (close) ctx.closePath();
   };
+  const km = area?.frame.km ?? 17.5;
   ctx.fillStyle = `rgb(${PAPER.join(' ')})`;
   ctx.fillRect(0, 0, size, size);
   if (area) {
     relief(ctx, area, size);
     ctx.lineJoin = ctx.lineCap = 'round';
     // Woods
-    ctx.fillStyle = 'rgb(158 184 124 / .62)';
-    ctx.strokeStyle = 'rgb(96 124 70 / .7)';
+    ctx.fillStyle = area.cold ? 'rgb(176 168 146 / .62)' : 'rgb(158 184 124 / .62)';
+    ctx.strokeStyle = area.cold ? 'rgb(112 102 82 / .7)' : 'rgb(96 124 70 / .7)';
     ctx.lineWidth = 0.7 * u;
     for (const w of area.woods) { path(points(w), true); ctx.fill(); ctx.stroke(); }
   }
@@ -63,7 +68,7 @@ export function drawArea(def: CampaignDef, area: AreaData | null, size: number, 
   ctx.strokeStyle = 'rgb(66 74 122 / .26)';
   ctx.lineWidth = Math.max(0.8, 0.7 * u);
   ctx.beginPath();
-  for (let k = 1; k < 17.5; k++) { const p = Math.round((k / 17.5) * size) + 0.5; ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.moveTo(0, size - p); ctx.lineTo(size, size - p); }
+  for (let k = 1; k < km; k++) { const p = Math.round((k / km) * size) + 0.5; ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.moveTo(0, size - p); ctx.lineTo(size, size - p); }
   ctx.stroke();
   if (area) {
     ctx.strokeStyle = '#5c93ab';
@@ -131,6 +136,7 @@ function relief(ctx: CanvasRenderingContext2D, area: AreaData, size: number): vo
     const g = (1 - y / size) * (n - 1); const c = Math.floor(g); const k = spline(g - c);
     for (let x = 0; x < size; x++) { let s = 0; for (let j = 0; j < 4; j++) s += wide[clamp(c - 1 + j, 0, n - 1) * size + x]! * k[j]!; z[y * size + x] = s; }
   }
+  const paper = area.cold ? SNOW : PAPER;
   const image = ctx.createImageData(size, size);
   const px = image.data;
   const grain = createRng(3);
@@ -153,9 +159,9 @@ function relief(ctx: CanvasRenderingContext2D, area: AreaData, size: number): vo
       const low = clamp((14 - z[i]!) / 12, 0, 1) * 0.35;
       const noise = (grain.next() - 0.5) * 5;
       const mix = (paper: number, dark: number, meadow: number, brown: number) => { const a = paper + (meadow - paper) * low; const b = a + (dark - a) * shade; return b + (brown - b) * ink + noise; };
-      px[i * 4] = mix(PAPER[0], 120, 206, 160);
-      px[i * 4 + 1] = mix(PAPER[1], 126, 218, 112);
-      px[i * 4 + 2] = mix(PAPER[2], 132, 196, 70);
+      px[i * 4] = mix(paper[0], 120, 206, 160);
+      px[i * 4 + 1] = mix(paper[1], 126, 218, 112);
+      px[i * 4 + 2] = mix(paper[2], 132, 196, 70);
       px[i * 4 + 3] = 255;
     }
   }

@@ -19,6 +19,7 @@ import type { ArmyChoice } from './screens/army.ts';
 import { lessonPlan } from './game/lesson.ts';
 import { nationOn, placeText } from './game/places.ts';
 import { keepChoice, lastChoice, quickPlan } from './game/quick.ts';
+import { nationIn } from './area/names.ts';
 import type { BattlePlan } from './game/run.ts';
 import { BattleRun } from './game/run.ts';
 import { AUTO, autoSlot, campaignSlot, isAuto, listSaves, newId, readSave, removeSave, writeSave } from './game/saves.ts';
@@ -99,7 +100,9 @@ class App {
   }
 
   private async menu(): Promise<void> {
-    const map = await this.map(mapgen.mapIds().find((i) => i !== 'testfield') ?? 'testfield');
+    // The sheet on the table is that of the last quick battle.
+    const { map: lately } = lastChoice();
+    const map = await this.map(lately === 'testfield' ? mapgen.mapIds()[0]! : lately);
     const kept = (await listSaves().catch(() => [])).filter((s) => isAuto(s.id));
     const last = kept[0];
     const goOn = async (id: string) => { const save = await readSave(id); if (save) await this.load(save); };
@@ -109,7 +112,7 @@ class App {
       ...(last ? [{ label: 'Continue', note: `${last.name}. ${last.about}.`, go: () => void goOn(last.id) }] : []),
       { label: 'The first hedge', note: `${settings.lessonDone ? '' : 'Start here. '}Two teams, one hedge. Learn to lead in ten minutes.`, go: () => void this.lesson() },
       { label: 'Quick battle', note: 'Choose a place, a side and your men, and fight.', go: () => this.quick() },
-      ...(ready.length ? ready.map((c) => ({ label: c.name, note: kept.some((s) => s.id === campaignSlot(c.id)) ? 'A campaign. You are in the middle of it.' : `A campaign. ${c.days} days, ${c.regions.filter((r) => !r.base).length} places to fight for.`, go: () => this.newCampaign(c.id) }))
+      ...(ready.length ? ready.map((c) => ({ label: c.name, note: kept.some((s) => s.id === campaignSlot(c.id)) ? 'A campaign. You are in the middle of it.' : `A campaign in ${nationIn(c, 'allied') === 'su' ? 'Ukraine' : 'Normandy'}. ${c.days} days, ${c.regions.filter((r) => !r.base).length} places to fight for.`, go: () => this.newCampaign(c.id) }))
         : [{ label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true }]),
     ], [
       { label: 'Field manual', go: () => page('Field manual', manualPage()), note: '' },

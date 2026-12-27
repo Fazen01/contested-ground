@@ -6,7 +6,7 @@ import { fetchMaps } from '../game/mapThreads.ts';
 import { PEOPLE, SUPPORT_NAME, count, times } from '../game/words.ts';
 import { h } from '../parts/dom.ts';
 import { drawArea, drawFront, drawMarker, drawNames, drawRegions, frontLines, groupSpots, loadArea, regionGrid } from './areaSheet.ts';
-import { dateOf, nationIn, shortGroup } from './names.ts';
+import { dateOf, nationIn, seasonIn, shortGroup } from './names.ts';
 import './campaign.css';
 
 /** Batteries of one kind are one entry. */
@@ -99,5 +99,5 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
   }
   draw();
   void document.fonts.ready.then(paint);
-  return { el, dispose: () => { gone = true; watch.disconnect(); }, mood: { hour: 5.2, weather: 'overcast', season: 'summer' } };
+  return { el, dispose: () => { gone = true; watch.disconnect(); }, mood: { hour: 5.2, weather: 'overcast', season: seasonIn(def) } };
 }
