@@ -23,17 +23,26 @@ export const fallenName = (state: CampaignState, f: Fallen, on: () => HTMLElemen
   return about ? h('button.fallen-name', { type: 'button', onclick: () => openSoldier(on(), about) }, text) : h('span.fallen-name', null, text);
 };
 
+/** Names in a row. A comma never stands at the beginning of a line. */
+export const listOfNames = (all: HTMLElement[], after: (i: number) => string = () => ''): (HTMLElement | string)[] => all.flatMap((x, i) => [h('span.one-name', null, x, after(i), i < all.length - 1 ? ',' : '.'), ' ']);
+
 /** The names, by the day and the place. No numbers beside them, and nothing to win. */
 export function fallenPage(state: CampaignState, close: () => void): HTMLElement {
   const def = campaign.campaigns[state.def]!;
   const all = (state.fallen ?? []).filter((f) => f.side === state.player).sort((a, b) => a.day - b.day);
-  const by = new Map<string, Fallen[]>();
-  for (const f of all.filter((x) => x.how === 'dead')) { const key = `${dateOf(def.startDate, f.day)}, ${f.place}`; by.set(key, [...(by.get(key) ?? []), f]); }
+  /** Day by day, and within a day place by place. */
+  const days = new Map<number, Map<string, Fallen[]>>();
+  for (const f of all.filter((x) => x.how === 'dead')) {
+    const places = days.get(f.day) ?? new Map<string, Fallen[]>();
+    places.set(f.place, [...(places.get(f.place) ?? []), f]);
+    days.set(f.day, places);
+  }
   const others = all.filter((f) => f.how !== 'dead');
   const page: HTMLElement = h('div.veil', { onpointerdown: (e: Event) => { if (e.target === page) close(); } }, h('article.book.fallen.paper', { role: 'dialog', 'aria-label': 'The fallen' },
     h('header', null, h('h1.map-title', null, 'The fallen'), h('p.quiet', null, ''), h('button.btn', { type: 'button', onclick: close }, 'Close')),
     h('div.fallen-page.scroll', null,
-      by.size ? h('div.fallen-days', null, [...by].map(([where, men]) => h('section', null, h('h2.head', null, where), men.map((f) => fallenName(state, f, () => page))))) : h('p.lead', null, 'Nobody has fallen.'),
-      others.length ? h('div.fallen-others', null, h('h2.head', null, `Lost to the company, but alive as far as we know: ${count(others.length, 'man', 'men')}`), h('p', null, others.map((f, i) => [i ? ', ' : '', fallenName(state, f, () => page), ` (${HOW_LOST[f.how].toLowerCase()})`]), '.')) : null)));
+      days.size ? [...days].map(([day, places]) => h('section.fallen-day', null, h('h2.head', null, dateOf(def.startDate, day)),
+        h('div', null, [...places].map(([place, men]) => h('div', null, h('h3', null, place), men.map((f) => fallenName(state, f, () => page))))))) : h('p.lead', null, 'Nobody has fallen.'),
+      others.length ? h('div.fallen-others', null, h('h2.head', null, `Lost to the company, but alive as far as we know: ${count(others.length, 'man', 'men')}`), h('p', null, listOfNames(others.map((f) => fallenName(state, f, () => page)), (i) => ` (${HOW_LOST[others[i]!.how].toLowerCase()})`))) : null)));
   return page;
 }

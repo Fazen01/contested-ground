@@ -145,21 +145,19 @@ describe('what he had in mind', () => {
 });
 
 describe('what comes with the post', () => {
-  it('is told once: medals first, those of the dead before the others, then new ranks, and nothing about the enemy', () => {
+  it('is told once: medals first, those of the dead before the others, then new ranks, and nothing that is still on its way or not ours', () => {
     const before = campaign.start('firstfive', 'allied', 3);
     const now = structuredClone(before);
-    const [mine] = now.groups.filter((g) => g.side === 'allied');
-    const [theirs] = now.groups.filter((g) => g.side === 'axis');
+    const mine = now.groups.find((g) => g.side === 'allied')!;
+    const [a, b, c] = mine.teams[1]!.soldiers;
     const medal = { id: 'bronzeStar', day: '2', place: 'Hill 192', text: 'For bravery.' } as const;
-    const [a, b, c] = mine!.teams[1]!.soldiers;
-    a!.medals = [medal];
-    b!.rank = 'Sergeant';
-    theirs!.teams[0]!.soldiers[0]!.medals = [{ ...medal, id: 'ironCross2' }];
-    c!.medals = [{ ...medal, id: 'purpleHeart' }];
-    mine!.teams[1]!.soldiers.splice(2, 1);
-    now.fallen = [{ name: c!.name, rank: c!.rank, group: mine!.name, side: 'allied', day: 2, place: 'Hill 192', how: 'dead', man: c! }];
+    const honour = (m: typeof a, more: object) => ({ soldier: m!.id, name: m!.name, rank: m!.rank, group: mine.name, side: 'allied' as const, day: 4, given: true, ...more });
+    // Medals for wounds are only on the man himself.
+    b!.medals = [{ ...medal, id: 'purpleHeart' }];
+    now.honours = [honour(b, { promoted: 'Sergeant' }), honour(a, { medal }), honour(c, { medal, posthumous: true }), honour(a, { medal: { ...medal, id: 'silverStar' }, given: false }), honour(a, { medal, side: 'axis' })];
+    mine.teams[1]!.soldiers.splice(2, 1);
     const news = newHonours(before, now);
-    expect(news.map((x) => [x.man.name, x.medal?.id ?? x.rank?.to, x.dead])).toEqual([[c!.name, 'purpleHeart', true], [a!.name, 'bronzeStar', false], [b!.name, 'Sergeant', false]]);
+    expect(news.map((x) => [x.of.name, x.of.medal?.id ?? x.of.promoted, Boolean(x.man)])).toEqual([[c!.name, 'bronzeStar', false], [a!.name, 'bronzeStar', true], [b!.name, 'Sergeant', true]]);
     expect(newHonours(now, now)).toEqual([]);
   });
 });

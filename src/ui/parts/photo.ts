@@ -20,6 +20,8 @@ const known = (): boolean => { try { return localStorage.getItem(KEY) === import
 const taken = new Map<string, HTMLCanvasElement>();
 let studio: { stage: TeamStage; canvas: HTMLCanvasElement; close: ReturnType<typeof setTimeout> } | null = null;
 let last: Promise<unknown> = Promise.resolve();
+/** One photograph took so long that the others are not worth it on this computer. */
+let tooSlow = false;
 const [WIDE, HIGH] = [660, 860];
 
 const nextFrame = (): Promise<void> => new Promise((r) => { requestAnimationFrame(() => r()); });
@@ -35,14 +37,14 @@ async function open(): Promise<NonNullable<typeof studio>> {
     throw e;
   }
 }
-function closeLater(): void {
+function closeLater(wait: number): void {
   if (!studio) return;
   clearTimeout(studio.close);
   studio.close = setTimeout(() => {
     studio?.stage.dispose();
     if (studio) { letGo(studio.canvas); studio.canvas.remove(); }
     studio = null;
-  }, 12000);
+  }, wait);
 }
 
 /** null = no picture on this computer (little detail), or the camera has failed. Then the page keeps its drawing. */
@@ -50,10 +52,11 @@ export function photograph(man: SoldierRecord, team: TeamRecord, season: BattleM
   const key = `${man.id} ${man.name} ${season}`;
   const old = taken.get(key);
   if (old) return Promise.resolve(old);
-  if (settings.quality === 'low' || !known()) return Promise.resolve(null);
+  if (settings.quality === 'low' || tooSlow || !known()) return Promise.resolve(null);
   const job = last.then(async () => {
     const again = taken.get(key);
-    if (again) return again;
+    if (again || tooSlow) return again ?? null;
+    const began = performance.now();
     const { stage, canvas } = await open();
     try {
       // The dead are photographed as they were.
@@ -66,9 +69,10 @@ export function photograph(man: SoldierRecord, team: TeamRecord, season: BattleM
       if (!head) return null;
       const print = develop(canvas, head);
       taken.set(key, print);
+      tooSlow = performance.now() - began > 12000;
       if (taken.size > 60) taken.delete(taken.keys().next().value!);
       return print;
-    } finally { closeLater(); }
+    } finally { closeLater(tooSlow ? 0 : 7000); }
   }).catch((e: unknown) => { console.error(e); return null; });
   last = job;
   return job;

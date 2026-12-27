@@ -101,6 +101,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- (screens) Medals and new ranks are shown now, and they are very good: rare, late, and with a reason one can believe. Two small things. Men bring medals from Russia for which they are too young
+  (`saintlo` as Germans, seed 3: Uffz. Horst Götz, 18 years, wounded there in the winter of 1942). And a citation should not say "at The Dollée valley": a name that begins with "The" needs a small t.
 - (screens) `khilki` has its words, for quick battles and for the campaign (`'khilki on khilki'` in `src/ui/area/ground.ts`). The right words come by themselves when `korsun.ts` names the new map.
 - From Maps: `khilki` is built (15 February 1944, **16:15**, `attacker: 'allied'`), so the campaign need not borrow `shanderovka` there. Played with `suAssault` against `deReserve: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3',
   'deGrenadier', 'deRifle', 'deHmg', 'deStug3', 'deRifle', 'deHmg']` (dig-in 0.3, no battery): 15 of 24 for the attacker, 40 minutes. The idea is four ways down for tanks and two guns without a turret, so the defender should not put

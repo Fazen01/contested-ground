@@ -97,6 +97,7 @@ export class CampaignFlow {
 
   /** The last page: how it ended, and the names of those who did not come home. */
   private ending(): void {
+    if (this.post(() => this.ending())) return;
     const leave = () => { audio.ui('page'); void this.host.forget(this.state.def).finally(this.host.menu); };
     void this.keep(true).catch(() => undefined);
     this.host.show(endingScreen(this.state, leave));
@@ -104,10 +105,17 @@ export class CampaignFlow {
 
   /** What has already been told: honours are shown once. */
   private told: CampaignState | null = null;
-  private overview(): void {
+  /** What came with the post. True when there was something to show, and `then` goes on afterwards. */
+  private post(then: () => void): boolean {
     const news = this.seen && this.told !== this.state ? newHonours(this.seen, this.state) : [];
     this.told = this.state;
-    if (news.length) { void this.keep(true).catch(() => undefined); this.host.show(honoursScreen(this.state, news, () => this.overview())); return; }
+    if (!news.length) return false;
+    void this.keep(true).catch(() => undefined);
+    this.host.show(honoursScreen(this.state, news, then));
+    return true;
+  }
+  private overview(): void {
+    if (this.post(() => this.overview())) return;
     const kept = this.keep(true);
     this.host.show(campaignScreen({
       kept, state: this.state, before: this.seen, menu: this.host.menu, save: () => this.keep(true),

@@ -36,6 +36,8 @@ export function remembered(state: CampaignState): { man: SoldierRecord; group: s
     ...state.groups.filter((g) => g.side === state.player).flatMap((g) => g.teams.flatMap((t) => t.soldiers.map((man) => ({ man, group: g.name, where: 'here' as const })))),
     ...(state.hospital ?? []).flatMap((x) => { const g = state.groups.find((q) => q.id === x.group); return g?.side === state.player ? [{ man: x.soldier, group: g.name, where: 'hospital' as const }] : []; }),
   ];
-  const worth = (m: SoldierRecord) => new Set(m.history.map((e) => e.text)).size * 3 + m.battles;
+  // What he was given for being hurt says how lucky he was, not what he did.
+  const brave = (m: SoldierRecord) => (m.medals ?? []).filter((x) => x.id !== 'purpleHeart' && x.id !== 'woundBadge' && x.day !== '0').length;
+  const worth = (m: SoldierRecord) => brave(m) * 20 + (m.deeds?.length ?? 0) * 6 + new Set(m.history.map((e) => e.text)).size * 3 + m.battles;
   return all.filter((x) => x.man.history.length > 1).sort((a, b) => worth(b.man) - worth(a.man) || a.man.id.localeCompare(b.man.id)).slice(0, 5);
 }

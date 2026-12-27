@@ -6,8 +6,9 @@ import { ROLE_NAME, count, shortRank } from '../game/words.ts';
 import { everyFrame, h } from '../parts/dom.ts';
 import { icon } from '../parts/icons.ts';
 import { drawArea, drawFront, drawRegions, frontLines, loadArea, regionGrid } from './areaSheet.ts';
-import { fallenName } from './fallen.ts';
-import { dateOf, seasonIn } from './names.ts';
+import { openSoldier, ribbons } from '../parts/soldier.ts';
+import { fallenName, listOfNames, pretendTeam } from './fallen.ts';
+import { dateOf, nationIn, seasonIn, whenIn } from './names.ts';
 import { remembered, tellAgain } from './retell.ts';
 import './ending.css';
 
@@ -111,16 +112,18 @@ export function endingScreen(state: CampaignState, leave: () => void): Screen {
   draw();
 
   // ---- the men
+  const teams = state.groups.flatMap((g) => g.teams);
   const known = remembered(state).map(({ man, group, where }) => {
     const deeds = [...new Set(man.history.map((e) => e.text.replace(/\.$/, '')))].slice(-3).join('. ');
-    return h('article', null, h('b', null, `${shortRank(man.rank)} ${man.name}`), h('small.quiet', null, `${ROLE_NAME[man.role]}, ${group}, ${man.age} years, from ${man.home}. ${count(man.battles, 'battle')}${where === 'hospital' ? '. In hospital' : ''}.`), h('p.hand', null, `${deeds}.`));
+    const team = teams.find((t) => t.soldiers.includes(man)) ?? pretendTeam(man, nationIn(def, me));
+    return h('article', null, h('button.known-name', { type: 'button', onclick: () => openSoldier(el, { man, team, season: seasonIn(def), when: whenIn(def.startDate) }) }, h('b', null, `${shortRank(man.rank)} ${man.name}`), ribbons(man.medals)), h('small.quiet', null, `${ROLE_NAME[man.role]}, ${group}, ${man.age} years, from ${man.home}. ${count(man.battles, 'battle')}${where === 'hospital' ? '. In hospital' : ''}.`), h('p.hand', null, `${deeds}.`));
   });
   /** The dead by the place where they fell, in the order of the days. */
   const places = new Map<string, Fallen[]>();
   for (const f of dead) { const key = `${f.place}, ${date(f.day)}`; places.set(key, [...(places.get(key) ?? []), f]); }
   const right: HTMLElement = h('aside.end-men.scroll', null,
     known.length ? h('section.end-known', null, h('h2.head', null, 'Worth remembering'), known) : null,
-    dead.length ? h('section.end-dead', null, h('h2.head', null, `The dead, ${dead.length}`), [...places].map(([where, men]) => h('p', null, h('em', null, where), men.map((f, i) => [i ? ', ' : '', fallenName(state, f, () => el)]), '.'))) : h('section', null, h('h2.head', null, 'Everybody came home')));
+    dead.length ? h('section.end-dead', null, h('h2.head', null, `The dead, ${dead.length}`), [...places].map(([where, men]) => h('p', null, h('em', null, where), listOfNames(men.map((f) => fallenName(state, f, () => el)))))) : h('section', null, h('h2.head', null, 'Everybody came home')));
 
   const el: HTMLElement = h('main.screen.paper.campaign-end', null, margin, h('figure.end-figure', null, h('div.end-frame', null, canvas), h('figcaption', null, play, h('div.end-days', null, days))), right);
   return { el, dispose: () => { stop(); watch.disconnect(); }, mood: { hour: 20.5, weather: 'clear', season: seasonIn(def) } };

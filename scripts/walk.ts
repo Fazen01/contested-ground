@@ -254,6 +254,7 @@ const parts: Record<string, () => Promise<void>> = {
       }
       await page.click('.outcome .main');
       await page.waitForTimeout(200);
+      while (await page.$('.honours')) { await see('what came with the post'); await page.click('.honours footer .main'); await page.waitForTimeout(200); }
     }
     await page.waitForSelector('.orders-page');
     await see('the next phase');

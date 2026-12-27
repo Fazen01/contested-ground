@@ -20,8 +20,8 @@ export function companyBook(state: CampaignState, g: Battlegroup, close: () => v
   tellApart(teams);
   const known = men.filter((m) => m.history.length).sort((a, b) => weight(b) - weight(a));
   const away = (state.hospital ?? []).filter((x) => x.group === g.id);
-  // Men in hospital may come back, so they are not among those who will not.
-  const gone = (state.fallen ?? []).filter((f) => f.side === g.side && f.group === g.name && !(f.how === 'evacuated' && away.some((x) => x.soldier.name === f.name)));
+  // Men in hospital may come back, and some have done so already.
+  const gone = (state.fallen ?? []).filter((f) => f.side === g.side && f.group === g.name && !(f.how === 'evacuated' && (away.some((x) => x.soldier.name === f.name) || men.some((m) => m.name === f.name))));
   const { startDate } = campaign.campaigns[state.def]!;
   const when = whenIn(startDate);
   const page = h('div.book-page');
