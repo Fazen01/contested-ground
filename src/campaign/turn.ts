@@ -29,7 +29,7 @@ export function start(def: string, player: Side, seed: number, odds = 1): Campai
   const raise = (p: (typeof plan.groups)[number]): Battlegroup => {
     const teams = sized(raiseGroup(p.company, p.id, rng.fork(p.id)), p.side === player ? 1 : odds, p.id, rng);
     past(teams, rng.fork(`${p.id} before`));
-    return { id: p.id, name: p.name, side: p.side, region: p.region, teams, supply: p.supply ?? 1, cohesion: 0.75, digIn: p.digIn ?? 0, stance: 'hold', story: p.story };
+    return { id: p.id, name: p.name, side: p.side, region: p.region, teams, full: teams.reduce((n, t) => n + fitMen(t).length, 0), supply: p.supply ?? 1, cohesion: 0.75, digIn: p.digIn ?? 0, stance: 'hold', story: p.story };
   };
   const s: CampaignState = {
     def, seed, day: 1, phase: 'morning', weather: 'overcast', player, ...(odds !== 1 ? { odds } : {}), holders,
@@ -77,6 +77,8 @@ const called = (s: CampaignState, id: string): string => {
   const name = s.groups.find((g) => g.id === id)?.name ?? id;
   return /^[A-Z][a-z]+ guns$/.test(name) ? `The ${name[0]!.toLowerCase()}${name.slice(1)}` : name;
 };
+
+const plural = (s: CampaignState, id: string): boolean => /guns$/.test(s.groups.find((g) => g.id === id)?.name ?? '');
 
 // ---------------------------------------------------------------- between the full state and the light board
 
@@ -147,7 +149,7 @@ export function advance(old: CampaignState, orders: Record<Side, CampaignOrder[]
     const from = before.get(p.id)!;
     if (p.region === from || p.side !== s.player) continue;
     const taken = old.holders[p.region] !== p.side;
-    say(s, `${called(s, p.id)} ${taken ? 'takes' : 'moves to'} ${place(b.def, p.region)}${taken ? ' without a fight' : ''}.`);
+    say(s, `${called(s, p.id)} ${plural(s, p.id) ? (taken ? 'take' : 'move to') : taken ? 'takes' : 'moves to'} ${place(b.def, p.region)}${taken ? ' without a fight' : ''}.`);
   }
   for (const o of orders[s.player]) if (o.type === 'move') missed(s, b, o.group, o.to, before, fights);
   const battles = fights.map((f) => prepare(s, b, f));
@@ -193,7 +195,7 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
     for (const id of f.helpers[side].slice(0, 2)) {
       const g = s.groups.find((x) => x.id === id)!;
       late.push({ teams: choose(g.teams, 40, 3), afterMinutes: 8, zone });
-      say(s, `${called(s, id)} ${g.name.endsWith('guns') ? 'send' : 'sends'} help to ${region.name}.`);
+      say(s, `${called(s, id)} ${plural(s, id) ? 'send' : 'sends'} help to ${region.name}.`);
     }
     const support = s.support[side].filter((a) => a.missions > 0 && s.assigned?.[a.id] === f.region && !(a.kind === 'airStrike' && (s.weather !== 'clear' || s.phase === 'night')));
     if (s.phase === 'night' && planOf(s.def).conditions.flares.includes(side)) support.push({ id: `flares-${side}-${f.region}`, kind: 'flares', missions: 2, delaySeconds: 40 });
@@ -208,7 +210,7 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
   };
   FIGHTS.set(setup, f);
   const own = f.groups[s.player].map((id) => called(s, id)).join(' and ');
-  const many = f.groups[s.player].length > 1 || own.endsWith('guns');
+  const many = f.groups[s.player].length > 1 || f.groups[s.player].some((id) => plural(s, id));
   say(s, f.attacker === s.player ? `${own} ${many ? 'attack' : 'attacks'} ${region.name}.` : `The enemy attacks ${own} at ${region.name}.`);
   return { region: f.region, groups: structuredClone(f.groups), setup, pool, points };
 }
