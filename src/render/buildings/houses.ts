@@ -353,16 +353,21 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, 
     return h * Math.sqrt(k) - (1 - Math.min(1, k * 5)) * 0.35;
   };
   const heap: P[][] = [];
+  const bare: boolean[][] = [];
   for (let j = 0; j <= rows; j++) {
+    bare.push([]);
     const row: P[] = [];
     for (let i = 0; i <= cols; i++) {
       const x = x0 + ((x1 - x0) * i) / cols;
       const y = y0 + ((y1 - y0) * j) / rows;
-      row.push([x, groundHeight(map, x, y) + pile(x, y), -y]);
+      const h = pile(x, y);
+      bare[j]!.push(h < -0.02);
+      row.push([x, groundHeight(map, x, y) + h, -y]);
     }
     heap.push(row);
   }
-  shape.sheet(heap, STUFF.rubble, (r, q) => [q, r]);
+  // Without the parts that lie below the ground all around: nobody sees them, but the card would work on them.
+  shape.sheet(heap, STUFF.rubble, (r, q) => [q, r], (r, q) => bare[r]![q]! && bare[r]![q + 1]! && bare[r + 1]![q]! && bare[r + 1]![q + 1]!);
   // Fallen beams, and pieces of wall that came down whole. They rise and sink with the heap.
   const area = rects.reduce((n, r) => n + (r.x1 - r.x0) * (r.y1 - r.y0), 0);
   const drop = (reach: number): { x: number; y: number; h: number } | null => {

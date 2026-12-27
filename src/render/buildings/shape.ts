@@ -77,7 +77,7 @@ export class Shape {
     this.quad(c(a, 1, -1), c(a, -1, -1), c(a, -1, 1), c(a, 1, 1), stuff);
   }
   /** A grid of points that share their normals, for soft shapes such as banks and heaps. */
-  sheet(rows: P[][], stuff: number, uv: (r: number, c: number) => [number, number]): void {
+  sheet(rows: P[][], stuff: number, uv: (r: number, c: number) => [number, number], skip?: (r: number, c: number) => boolean): void {
     const cols = rows[0]!.length;
     const first = this.pos.length / 3;
     let under = 0;
@@ -96,6 +96,7 @@ export class Shape {
     });
     for (let r = 0; r + 1 < rows.length; r++) {
       for (let c = 0; c + 1 < cols; c++) {
+        if (skip?.(r, c)) continue;
         const a = first + r * cols + c;
         // The faces must look the same way as their normals, or the light falls on them from below.
         if (under > 0) this.index.push(a, a + cols + 1, a + 1, a, a + cols, a + cols + 1);
@@ -149,6 +150,7 @@ export class Shape {
   }
   /** The whole, for shadows, and the same points again with only the faces that a group of materials draws. */
   geometry(groupOf: (stuff: number) => number, groups: number): { whole: THREE.BufferGeometry; parts: (THREE.BufferGeometry | null)[] } {
+    this.highestFirst();
     const whole = this.build();
     const lists: number[][] = Array.from({ length: groups }, () => []);
     for (let i = 0; i < this.index.length; i += 3) lists[groupOf(Math.floor(this.info[this.index[i]! * 4]! + 0.5))]!.push(this.index[i]!, this.index[i + 1]!, this.index[i + 2]!);
@@ -160,6 +162,14 @@ export class Shape {
       g.boundingSphere = whole.boundingSphere;
       return g;
     }) };
+  }
+  /** We look from above, so roofs drawn first hide floors and furniture before the card has worked on them. */
+  private highestFirst(): void {
+    const n = this.index.length / 3;
+    const top = new Float32Array(n);
+    for (let t = 0; t < n; t++) top[t] = Math.max(this.pos[this.index[t * 3]! * 3 + 1]!, this.pos[this.index[t * 3 + 1]! * 3 + 1]!, this.pos[this.index[t * 3 + 2]! * 3 + 1]!);
+    const order = Array.from({ length: n }, (_, t) => t).sort((a, b) => top[b]! - top[a]!);
+    this.index = order.flatMap((t) => [this.index[t * 3]!, this.index[t * 3 + 1]!, this.index[t * 3 + 2]!]);
   }
   private build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();

@@ -49,7 +49,11 @@ void main() {
   vW = position; vN = normal; vInfo = aInfo; vSpot = aSpot;
   // Rubble rises as the house falls.
   int kind = int(aInfo.x + 0.5);
-  if ((kind == 14 || kind == 25 || kind == 26 && aInfo.z < 0.5) && aInfo.y > 0.5) vW.y = position.y - aInfo.w + mix(-4.0, aInfo.w, smoothstep(0.16, 0.4, vState.y) * (0.45 + 0.55 * smoothstep(0.3, 1.0, vState.y)));
+  if ((kind == 14 || kind == 25 || kind == 26 && aInfo.z < 0.5) && aInfo.y > 0.5) {
+    // As long as the house stands there is none.
+    if (vState.y < 0.16) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+    vW.y = position.y - aInfo.w + mix(-4.0, aInfo.w, smoothstep(0.16, 0.4, vState.y) * (0.45 + 0.55 * smoothstep(0.3, 1.0, vState.y)));
+  }
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 
