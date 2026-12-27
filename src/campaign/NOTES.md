@@ -42,6 +42,10 @@ showing it to players as fact.
 | The relief force stops at Lysyanka. Hill 239 is never taken for good, and the columns turn south to the river | `maps/KORSUN.md` | yes |
 | A heavy tank regiment under Bäke with Tigers and Panthers, and the 16th Panzer Division, are part of the relief force | [2] [4] | yes |
 | 1st Panzer Division at Lysyanka | [1], general knowledge | likely |
+| Lysyanka is taken by the relief force on 13 February, with the bridge blown and a ford found. Here the Red Army still holds the town when the campaign begins | `maps/lysyanka/NOTES.md` | yes, the days differ a little |
+| Who held the town that day | | **not known**, so the company has no number |
+| 17th Panzer Division with the relief force | general knowledge | that it belonged to it: likely. Mostly it guarded the flank |
+| 5th Guards Cavalry Corps against the columns on 17 February, the last day | general knowledge | likely |
 | 20th and 29th Tank Corps of the 5th Guards Tank Army, 4th Guards Army, 5th Guards Cavalry Corps, 27th Army | [1] [2] | that they fought here: yes. Which village: **not checked** |
 | 5th and 7th Guards Airborne, 41st Guards, 180th Rifle and 11th Guards Cavalry Division, Grenadier Regiments 217 and 266, Corps Detachment B | general knowledge | that they fought here: likely. Which village and day: **not checked** |
 | Mud by day, frost by night, snowstorms | general knowledge | yes in general, not day by day |
@@ -52,7 +56,7 @@ showing it to players as fact.
 3. <https://www.tracesofwar.com/persons/44146>
 4. <https://weaponsandwarfare.com/?p=23904>
 
-Made up for the game: one company stands for a regiment or a division. The way is open when a chain of places from the pocket to Lysyanka is German for two phases, which never happened: in reality one link was missing, and the
+Made up for the game: one company stands for a regiment or a division. The way is open when a chain of places from the pocket to the relief force behind Lysyanka is German for two phases, which never happened: in reality one link was missing, and the
 men went through the river. That is the middle one of the three endings. The SS division "Wiking" was in the pocket as well. It has no company of its own here.
 
 # Medals and promotions: what is real and what is not

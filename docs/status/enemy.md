@@ -78,7 +78,8 @@ Active run: e7k4 since 2026-12-27T11:20Z
 - Campaign (`src/campaign/`): phases, both sides moving at the same time, one region a day, supply along held roads, support, relief, rest, digging in, patrols,
   wounded who come back, replacements, damage that stays, artillery that must be assigned, reasons for refused orders, a diary, an ending
 - A third campaign, `korsun`: "The Way out of the Pocket", 12 to 17 February 1944 (`src/campaign/korsun.ts`). Here the Germans attack from both ends, and an unbroken chain of places decides (`chain` in `board.ts`,
-  `corridor` in the plan). Three endings: the ring holds, the road is open, or, as in reality, one place is missing and they go through the river. Computer against computer, 20 times: 9, 3 and 8. Weather, hours, guns,
+  `corridor` in the plan). Three endings: the ring holds, the road is open, or, as in reality, one place is missing and they go through the river. The relief force has to take Lysyanka first (its own map, since 27 December in the evening).
+  Computer against computer, 24 times: 15, 5 and 4. Weather, hours, guns,
   reserves and supply belong to each campaign now (`conditions` in `src/campaign/plan.ts`)
 - Two campaigns in Normandy: `firstfive` (4 maps, 6 days) and `saintlo` (14 regions, 13 days). Sources and doubts in `src/campaign/NOTES.md`
 - Battles last as long as the way to the goal is (`minutesFor` in `src/campaign/field.ts`): 26 minutes for Saint-Georges, 41 for Saint-Jean-de-Daye

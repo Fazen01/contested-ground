@@ -89,7 +89,7 @@ describe('the way out of the pocket', () => {
     return s;
   };
   it('is open when the chain has no gap, and has to stay open', () => {
-    const way = ['shanderovka', 'komarovka', 'pochapintsy', 'hill239'];
+    const way = ['shanderovka', 'komarovka', 'pochapintsy', 'hill239', 'lysyanka'];
     const once = chainOf(way, 1);
     expect(once.open).toBe(1);
     expect(once.outcome).toBeUndefined();
@@ -98,7 +98,7 @@ describe('the way out of the pocket', () => {
     expect(twice.outcome?.winner).toBe('axis');
   });
   it('is closed when one place is missing, and then many come out only through the river', () => {
-    const gap = ['shanderovka', 'komarovka', 'hill239'];
+    const gap = ['shanderovka', 'komarovka', 'hill239', 'lysyanka'];
     expect(chainOf(gap, 3).outcome).toBeUndefined();
     expect(chainOf(gap, 3).open).toBe(0);
     const end = chainOf(gap, 3, 6);
