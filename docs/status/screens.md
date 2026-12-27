@@ -167,6 +167,7 @@ All of these are done. What is worth keeping about them:
 
 ## Notes for whoever continues
 
+- Thought about and left out: building the battlefield while the player still chooses men. `createBattleScene` needs only the map, but the page then stands still four times for up to a second (measured without a graphics card, Hill 192, medium), and the first picture, which costs most, needs the battle anyway
 - Memory was measured: after six battles in a row only the menu is alive (13 MB). A test that keeps a handle to a page element (`waitForFunction` that returns one) makes it look like a leak.
 - Teams are named after the man who led them when the battle began: call `tellApart(teams)` on every new screen that shows teams.
 - Look at a screen quickly with the address: `?go=lesson|quick|army|battle|result&map=hill192&seed=5&quality=low`. The list is at the top of `src/ui/index.ts`.
