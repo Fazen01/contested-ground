@@ -36,6 +36,12 @@ export function whoFires(b: State, t: Team): string {
   return `${NAMES[best.guess]} ${likelySpot(b, best, t.centre).house >= 0 ? 'in the house ' : ''}to the ${way}`;
 }
 
+/** Why they lie there, and what would help. Against shells neither smoke nor covering fire does. */
+export function pinnedBy(b: State, t: Team, haveSmoke: boolean): string {
+  const who = whoFires(b, t);
+  return `Pinned down by ${who}! ${who === 'shells' ? 'Somebody over there can see us' : haveSmoke ? 'Need covering fire' : 'Need smoke or covering fire'}`;
+}
+
 export const big = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 /** "The church" in the middle of a sentence. */
 export const inText = (place: string): string => place.replace(/^The /, 'the ');

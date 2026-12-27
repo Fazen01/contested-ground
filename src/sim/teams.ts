@@ -18,7 +18,7 @@ import { able, fit, leaderOf, manned, teamCentre } from './state.ts';
 import { blowGap, mortarOrder } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 import { nightWatch, rouse, unseen } from './watch.ts';
-import { big, compass, lower, whoFires } from './words.ts';
+import { big, compass, lower, pinnedBy, whoFires } from './words.ts';
 import { segDistance } from './world.ts';
 
 /** What a team does with an order: how it goes, when it stops, when it goes on, and what it says about it. */
@@ -1024,7 +1024,7 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
         if (waited > 150) b.shout(t, `We cannot cross here: ${whoFires(b, t)}. ${smokeGrenade(t) ? 'Smoke or covering fire would help' : 'We need smoke or covering fire'}`, 3, 60, 'cross');
         return;
       }
-      if (waited > 220 && s.pinned > 0.35) b.shout(t, `Pinned down by ${whoFires(b, t)}! ${smokeGrenade(t) ? 'Need covering fire' : 'Need smoke or covering fire'}`, 3, 60, 'pinned');
+      if (waited > 220 && s.pinned > 0.35) b.shout(t, pinnedBy(b, t, smokeGrenade(t) !== null), 3, 60, 'pinned');
       return;
     }
     case 'rush': bound(b, t, o, men, s); return;
@@ -1174,7 +1174,7 @@ function bound(b: State, t: Team, o: ActiveOrder, men: Man[], s: { pinned: numbe
   }
   if (s.pinned > 0.6 || (waiting.length && waiting.every((m) => m.pinned > 0.6))) {
     if (b.tick - t.halfSince > 80 && s.pinned < 0.85 && o.kind !== 'fallBack' && drivenOn(b, t)) for (const m of men) m.pinned *= 0.6;
-    if (b.tick - t.halfSince > 250) b.shout(t, `Pinned down by ${whoFires(b, t)}! Need smoke or covering fire`, 3, 60, 'pinned');
+    if (b.tick - t.halfSince > 250) b.shout(t, pinnedBy(b, t, false), 3, 60, 'pinned');
     return;
   }
   if (b.tick - t.halfSince < 15) return;

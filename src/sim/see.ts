@@ -89,12 +89,17 @@ function scanFromVehicle(b: State, v: State['vehicles'][number]): void {
   look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, (open ? 0.65 : 0.22) * busy, 0, null);
 }
 
+/** How fast shapes are lost in fog, as a part of the distance at which nothing is left of them. */
+const HAZE = 0.29;
+
 function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, alert: number, steady: number, who: Man | null): void {
   // Before the first shot both sides lie quietly in cover, sometimes only a street apart. Nobody is found in the first seconds.
   const attention = alert * Math.min(1, 0.08 + (b.tick / 450) ** 2);
   const w = b.world;
   const other = enemyOf(side);
   const far = b.flares.length ? Math.max(b.sightRange, 450) : b.sightRange;
+  // Fog is no curtain: at its edge there are only shadows, and a man who creeps is one of them until he is quite close.
+  const haze = b.setup.weather === 'fog' ? b.sightRange * HAZE : Infinity;
   for (const t of b.teams) {
     if (t.side !== other || t.gone) continue;
     const d = Math.hypot(t.centre.x - x, t.centre.y - y);
@@ -121,7 +126,7 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     // A muzzle flash needs no daylight. Without light a man who creeps is lost in the dark after thirty or forty metres, one who walks upright after fifty.
     const day = b.tick - e.lastShot < 12 ? 1 : b.lightAt(e.x, e.y);
     const light = day > 0.6 ? 0.25 + 0.75 * day : (0.04 + 1.1 * day) * Math.exp(-((dist / (20 + 900 * day * day)) ** 2));
-    const best = 2.4 * bodyArea(e) * (100 / dist) ** 2 * looking * move * shade * attention * light * known * alive.length * (1 + 0.3 * steady);
+    const best = 2.4 * bodyArea(e) * (100 / dist) ** 2 * looking * move * shade * attention * light * Math.exp(-((dist / (haze * (b.tick - e.lastShot < 12 ? 1.8 : 1))) ** 2)) * known * alive.length * (1 + 0.3 * steady);
     // A hint this small is lost among a hundred other shadows. Men who lie still in a hedge are not found from far away, however long one looks.
     const least = known === 1 ? Math.max(0.004, 0.0095 * alive.length) : 0.004;
     if (best < least) continue;
