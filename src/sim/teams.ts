@@ -1547,7 +1547,19 @@ function seekField(b: State, t: Team): void {
   }
 }
 
+/** Covering fire has done its work: whoever shot from there a moment ago has his head down. That is the moment the others wait for, and they cannot see it from their ditch. */
+function silenced(b: State, t: Team): void {
+  const f = t.fireAt;
+  if (!f || b.tick - t.phaseSince < 80 || b.tick - t.lastFired > 25 || b.tick - (b.hushed[t.side] ?? -9999) < 1000) return;
+  const foes = b.known[t.side].filter((k) => k.lastSign >= 0 && dist(k, f) < 24 + k.unc * 0.5 && b.tick - k.lastFire < 500);
+  if (!foes.length || foes.some((k) => k.bursts < 3 || b.tick - k.lastFire < 60) || !foes.some((k) => b.tick - k.lastFire < 160)) return;
+  b.hushed[t.side] = b.tick;
+  const gun = foes.find((k) => k.guess === 'machineGun');
+  b.shout(t, `${gun ? 'Their machine gun has' : 'They have'} gone quiet over there. Now is the time!`, 2, 30, 'silenced');
+}
+
 function keepFiring(b: State, t: Team, o: ActiveOrder): void {
+  silenced(b, t);
   if (o.contact) {
     const k = b.known[t.side].find((x) => x.id === o.contact);
     if (!k || (b.tick - Math.abs(k.lastSign) > 700 && b.tick - t.phaseSince > 700)) {

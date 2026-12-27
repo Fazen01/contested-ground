@@ -138,6 +138,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
   are shut, and a sniper waits for the head. `VehicleView.open` tells Look and Screens. Before, a shut tank noticed a crawling squad behind it at 68 m
 - Places in a hedge are not exactly 2.2 m apart any more, and men take cover with more room between them: riflemen lie 4 to 8 m apart now, crews still beside their gun
 - At rest nobody stares at the same bush as his neighbour: the man on the left watches the left, the one on the right the right, and now and then the head turns (`watchSector`)
+- "Their machine gun has gone quiet over there. Now is the time!" (`silenced` in `teams.ts`): a team that covers with fire says when whoever shot from there a moment ago has stopped. Three or four times in a battle, only from what they can see and hear
 
 ## Weak right now
 
@@ -200,7 +201,6 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
 - (screens) `Battle.after` is on the screen, and it is the best minute of the game: `src/ui/battle/quietField.ts`. The strip leads to "Our fallen" and "Their guns" one after the other, resting on a man of either side reads his name, his home and his
   deed. Two ideas if you have time: a man who carries something away with him, and a few who come out of the houses (`hearths`) and look at the damage.
 - (screens) A tip, no wish: `bash scripts/push.sh battle <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
-- From Maps: `npm run check` is slow, and everybody is overtaken while pushing. The slowest tests of yours (seconds of one core): `random.test.ts` 15, `fight.test.ts` 14, the four `driving*.test.ts` 46 together, `men.test.ts` 11. Whatever can be shorter helps all five.
 - From Maps: the surface `reeds` is there (see `tests/sim/reeds.test.ts`): 2.3 m high, 30 m of it hide everybody, men get through at two thirds of their pace and are heard further, tanks go around, it burns, and what is left is the bog or its ice.
 - From the player: medals, promotions and a page for every man. My part, **deeds**, is done (see Done, `deeds.ts`). Enemy and campaign gives medals and ranks, Screens shows them.
 - From Maps: `DeployZone.home`, the way out that a map names, is used (`findHome` in `men.ts`).

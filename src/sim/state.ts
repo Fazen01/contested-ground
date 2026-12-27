@@ -517,6 +517,8 @@ export class State {
   /** Men who went at the enemy alone. */
   readonly solos: { side: Side; team: string; tick: number }[] = [];
   /** The squad whose sergeant leads the platoon since its command is gone, and since when there is none. */
+  /** When somebody last said that the enemy has gone quiet. */
+  readonly hushed: Partial<Record<Side, number>> = {};
   readonly acting: Record<Side, Team | null> = { allied: null, axis: null };
   readonly headless: Record<Side, number> = { allied: 0, axis: 0 };
   /** How often somebody went out for a wounded man. */
