@@ -28,6 +28,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Key 4 lets time run until something happens or everybody is in place. One slip for each team, with one line each for losses, nerve and shouts
 - The page of a tank shows hull and gun as they point, armour and what still works. Every page tells what is left (rounds, grenades, smoke), and the Smoke order shows how many
 - The result page counts what hit the men (`src/ui/game/causes.ts`). The company's book shows what each man is like
+- The last page of a campaign (`src/ui/area/ending.ts`, story in `retell.ts`): the front day by day on the area map, the battles, who is worth remembering, the dead by the place where they fell
+- Orders that wait for a signal are drawn as a plan, with their sign and the number of the signal
 - Fill the whole screen (menu and settings). Closing the page in the middle of a battle keeps a copy and asks first
 - Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
 

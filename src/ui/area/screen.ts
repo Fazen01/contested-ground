@@ -8,15 +8,13 @@ import { everyFrame, h, hideTip } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { WEATHER, count, other, shortTeam } from '../game/words.ts';
-import { drawArea, frontLines, loadArea, regionAt, regionGrid } from './areaSheet.ts';
+import { BLUE, RED, drawArea, drawFront, drawRegions, frontLines, loadArea, pencil, regionAt, regionGrid } from './areaSheet.ts';
 import { companyBook } from './book.ts';
 import { mapgen } from '../../mapgen/index.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { dateOf, shortGroup } from './names.ts';
 import './campaign.css';
 
-const BLUE = '#2a5ea8';
-const RED = '#b23a29';
 const PHASE: Record<Phase, string> = { morning: 'Morning', afternoon: 'Afternoon', night: 'Night' };
 const STANCE: Record<Battlegroup['stance'], { name: string; does: string }> = {
   attack: { name: 'Attack', does: 'Ready to go forward. No time to dig.' },
@@ -240,18 +238,6 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const watch = new ResizeObserver(layout);
   watch.observe(canvas);
 
-  const pencil = (ctx: CanvasRenderingContext2D, pts: Vec2[], colour: string, width: number, alpha = 0.75) => {
-    ctx.lineCap = ctx.lineJoin = 'round';
-    ctx.strokeStyle = colour;
-    for (const [w, a] of [[width, alpha * 0.75], [width * 0.5, alpha * 0.6]] as const) {
-      ctx.beginPath();
-      pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-      ctx.lineWidth = w;
-      ctx.globalAlpha = a;
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  };
   /** Bent a little, as drawn by hand, and kept clear of both markers. */
   const arrow = (ctx: CanvasRenderingContext2D, a: Vec2, b: Vec2, colour: string, width: number, alpha: number, dash?: number[]) => {
     const d = dist(a, b);
@@ -271,30 +257,12 @@ export function campaignScreen(o: CampaignOptions): Screen {
     if (base) ctx.drawImage(base, 0, 0); else { ctx.fillStyle = '#e4e3d4'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const outline = (r: Region) => { ctx.beginPath(); r.outline.forEach((p, i) => { const q = at(p); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.closePath(); };
-    for (const r of def.regions) {
-      outline(r);
-      const by = state.holders[r.id];
-      ctx.fillStyle = by === me ? 'rgb(42 94 168 / .1)' : by === foe ? 'rgb(178 58 41 / .08)' : 'transparent';
-      ctx.fill();
-      ctx.setLineDash([5, 6]);
-      ctx.strokeStyle = 'rgb(32 38 31 / .38)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+    drawRegions(ctx, def, state.holders, me, at);
     for (const id of [hover, lookingAt]) if (id) { outline(region(id)); ctx.fillStyle = 'rgb(237 196 82 / .2)'; ctx.fill(); ctx.strokeStyle = 'rgb(143 103 8 / .7)'; ctx.lineWidth = 1.6; ctx.stroke(); }
     if (battery) for (const a of allowed) if (a.type === 'assignSupport' && a.asset === battery) { outline(region(a.region)); ctx.fillStyle = `rgb(237 196 82 / ${a.region === hover ? 0.42 : 0.22})`; ctx.fill(); ctx.strokeStyle = 'rgb(143 103 8 / .8)'; ctx.lineWidth = 2; ctx.stroke(); }
     // The front, two pencils side by side.
-    // The allied side lies on the left of every line, and blue is always our own side.
-    const own = me === 'allied' ? 3.4 : -3.4;
     const t = played();
-    for (const [lines, alpha] of [[oldFront ?? [], 1 - t], [front, t]] as const) for (const l of lines) {
-      if (alpha < 0.02) continue;
-      const pts = l.map(at);
-      const off = (d: number) => pts.map((p, i) => { const a = pts[Math.max(0, i - 2)]!; const b = pts[Math.min(pts.length - 1, i + 2)]!; const n = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: p.x + ((b.y - a.y) / n) * d, y: p.y - ((b.x - a.x) / n) * d }; });
-      pencil(ctx, off(own), BLUE, 5.5, 0.95 * alpha);
-      pencil(ctx, off(-own), RED, 5.5, 0.95 * alpha);
-    }
+    for (const [lines, alpha] of [[oldFront ?? [], 1 - t], [front, t]] as const) drawFront(ctx, lines.map((l) => l.map(at)), me, alpha);
     // Supply creeps along the roads we hold.
     ctx.strokeStyle = 'rgb(41 89 156 / .8)';
     ctx.lineWidth = 2.2;

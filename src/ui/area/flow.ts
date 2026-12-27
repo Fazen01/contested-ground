@@ -21,6 +21,7 @@ import type { Report } from '../screens/result.ts';
 import { scaleBar } from '../screens/menu.ts';
 import { paintZones } from '../screens/quick.ts';
 import { sim } from '../../sim/index.ts';
+import { endingScreen } from './ending.ts';
 import { dateOf } from './names.ts';
 import { campaignScreen } from './screen.ts';
 
@@ -83,13 +84,7 @@ export class CampaignFlow {
   private ending(): void {
     const leave = () => { audio.ui('page'); void this.host.forget().finally(this.host.menu); };
     void this.keep(true).catch(() => undefined);
-    const end = this.state.outcome!;
-    const mine = (this.state.fallen ?? []).filter((f) => f.side === this.state.player);
-    const dead = mine.filter((f) => f.how === 'dead');
-    const column = (title: string, list: typeof mine) => (list.length ? h('section', null, h('h2.head', null, `${title}, ${list.length}`), h('ul', null, list.map((f) => h('li', null, h('b', null, `${shortRank(f.rank)} ${f.name}`), h('span', null, `${f.place}, ${dateOf(this.def.startDate, f.day)}`))))) : null);
-    this.host.show({ el: h('main.screen.table.page-screen.scroll', null, h('article.page.paper.roll', null, h('header', null, h('h1.map-title', null, end.title), h('button.btn', { type: 'button', onclick: leave }, 'Main menu')), h('p.lead', null, end.text),
-      column('The dead', dead), column('Captured', mine.filter((f) => f.how === 'captured')), column('Sent home wounded', mine.filter((f) => f.how === 'evacuated')),
-      h('div.sides', null, h('button.btn.big.main', { type: 'button', onclick: leave }, 'Main menu')))) });
+    this.host.show(endingScreen(this.state, leave));
   }
 
   private overview(): void {

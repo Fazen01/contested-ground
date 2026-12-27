@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { mapgen } from '../../src/mapgen/index.ts';
-import { campaign } from '../../src/campaign/index.ts';
+import { campaign, loadCampaign } from '../../src/campaign/index.ts';
 import { quickSetup, sim } from '../../src/sim/index.ts';
+import { remembered, tellAgain } from '../../src/ui/area/retell.ts';
 import { shortGroup } from '../../src/ui/area/names.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
 import { NATION, pointsFor, raise, suggestForce } from '../../src/ui/game/forces.ts';
@@ -141,5 +142,25 @@ describe('what is said before a battle', () => {
       for (const a of wait.comes) expect(own.some((o) => inside(a.to, o)), id).toBe(false);
       expect(expected(map, true).holds.length, id).toBe(own.length);
     }
+  });
+});
+
+describe('the last page of a campaign', () => {
+  it('tells every battle once and ends with the front where it stands', async () => {
+    await loadCampaign('firstfive');
+    const start = campaign.start('firstfive', 'allied', 4);
+    let s = start;
+    for (let i = 0; i < 40 && !s.outcome; i++) {
+      const next = campaign.advance(s, campaign.plan!(s, 'allied'));
+      s = next.state;
+      for (const b of next.battles) s = campaign.finish(s, b, campaign.settle!(s, b));
+    }
+    expect(s.outcome).toBeDefined();
+    const days = tellAgain(s, start.holders);
+    expect(days.flatMap((d) => d.fights).length).toBe(s.battles.length);
+    expect(days[0]!.before).toEqual(start.holders);
+    expect(days.at(-1)!.after).toMatchObject(s.holders);
+    for (const f of days.flatMap((d) => d.fights)) expect(['taken', 'not taken', 'held', 'lost', 'undecided']).toContain(f.word);
+    expect(new Set(remembered(s).map((x) => x.man.id)).size).toBe(remembered(s).length);
   });
 });

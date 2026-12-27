@@ -266,3 +266,46 @@ export function frontLines(def: CampaignDef, grid: Int16Array, holders: Record<s
   }
   return lines;
 }
+
+// ---------------------------------------------------------------- pencils on top of the sheet
+
+export const BLUE = '#2a5ea8';
+export const RED = '#b23a29';
+export function pencil(ctx: CanvasRenderingContext2D, pts: Vec2[], colour: string, width: number, alpha = 0.75): void {
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.strokeStyle = colour;
+  for (const [w, a] of [[width, alpha * 0.75], [width * 0.5, alpha * 0.6]] as const) {
+    ctx.beginPath();
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.lineWidth = w;
+    ctx.globalAlpha = a;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+/** The front, two pencils side by side. The allied side lies on the left of every line, and blue is always our own side. */
+export function drawFront(ctx: CanvasRenderingContext2D, lines: Vec2[][], me: Side, alpha: number): void {
+  if (alpha < 0.02) return;
+  const own = me === 'allied' ? 3.4 : -3.4;
+  for (const pts of lines) {
+    const off = (d: number) => pts.map((p, i) => { const a = pts[Math.max(0, i - 2)]!; const b = pts[Math.min(pts.length - 1, i + 2)]!; const n = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: p.x + ((b.y - a.y) / n) * d, y: p.y - ((b.x - a.x) / n) * d }; });
+    pencil(ctx, off(own), BLUE, 5.5, 0.95 * alpha);
+    pencil(ctx, off(-own), RED, 5.5, 0.95 * alpha);
+  }
+}
+/** Every region with a thin dashed line, and a breath of colour for who holds it. */
+export function drawRegions(ctx: CanvasRenderingContext2D, def: CampaignDef, holders: Record<string, Side | 'none'>, me: Side, at: (p: Vec2) => Vec2): void {
+  for (const r of def.regions) {
+    ctx.beginPath();
+    r.outline.forEach((p, i) => { const q = at(p); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
+    ctx.closePath();
+    const by = holders[r.id];
+    ctx.fillStyle = by === me ? 'rgb(42 94 168 / .1)' : by && by !== 'none' ? 'rgb(178 58 41 / .08)' : 'transparent';
+    ctx.fill();
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = 'rgb(32 38 31 / .38)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}

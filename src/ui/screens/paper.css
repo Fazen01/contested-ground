@@ -17,10 +17,4 @@
 .credits h3 { font: 400 1.4rem/1.2 var(--map); margin-top: .6rem; }
 .pause .settings { grid-template-columns: 1fr; gap: 1.1rem; }
 .sides { display: flex; gap: .8rem; margin-top: 1rem; }
-.roll { display: grid; gap: 1.6rem; }
-.roll .lead { font-size: 1.15rem; max-width: 46rem; }
-.roll h2 { padding-bottom: .4rem; border-bottom: .09rem solid var(--ink); }
-.roll ul { columns: 2; column-gap: 2.4rem; }
-.roll li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0 .18rem; border-bottom: .06rem solid var(--rule); break-inside: avoid; font-size: .95rem; }
-.roll li span { color: var(--ink-2); text-align: right; }
 .page-screen.over { z-index: 60; }
