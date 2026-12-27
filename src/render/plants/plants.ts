@@ -125,10 +125,10 @@ class Bed {
   constructor(plant: Plant, variant: number, bare: boolean, material: THREE.Material, dark: THREE.Material, scene: THREE.Scene, shadeScene: THREE.Scene, items: Placed[], fine: number) {
     this.plant = plant;
     this.items = items;
-    // Close, normal, zoomed out, whole map.
-    const shapes = [buildCrown(plant, variant, 0, bare, fine), ...([0, 1, 2] as const).map((d) => buildCrown(plant, variant, d, bare))];
+    // As close as the player can go, close, normal, zoomed out, whole map.
+    const shapes = [buildCrown(plant, variant, 0, bare, Math.max(fine, 2.2)), buildCrown(plant, variant, 0, bare, fine), ...([0, 1, 2] as const).map((d) => buildCrown(plant, variant, d, bare))];
     this.seen = shapes.map((g) => new Drawn(g, items.length, material, scene));
-    this.shade = new Drawn(shapes[2]!, items.length, dark, shadeScene);
+    this.shade = new Drawn(shapes[3]!, items.length, dark, shadeScene);
   }
   show(level: number, box: Box, pad: number): void {
     this.seen.forEach((d, i) => (i === level ? d.fill(this.items, box, pad) : d.clear()));
@@ -417,12 +417,12 @@ export class Plants {
 
   update(box: Box, metresPerPixel: number, men: Spot[], dt: number): void {
     this.openings.update(men, box, dt, clamp((0.2 - metresPerPixel) / 0.085, 0, 1));
-    const level = metresPerPixel < 0.062 ? 0 : metresPerPixel < 0.105 ? 1 : metresPerPixel < 0.26 ? 2 : 3;
+    const level = metresPerPixel < 0.044 ? 0 : metresPerPixel < 0.062 ? 1 : metresPerPixel < 0.105 ? 2 : metresPerPixel < 0.26 ? 3 : 4;
     const key = [box.x0, box.y0, box.x1, box.y1].map((v) => v.toFixed(2)).join() + level;
     if (key === this.lastView) return;
     this.lastView = key;
     for (const b of this.beds) {
-      if ((b.plant === 'weed' || b.plant === 'reed') && level === 3) b.show(3, { x0: 1e9, x1: 1e9, y0: 1e9, y1: 1e9 }, 0);
+      if ((b.plant === 'weed' || b.plant === 'reed') && level === 4) b.show(4, { x0: 1e9, x1: 1e9, y0: 1e9, y1: 1e9 }, 0);
       else b.show(level, box, 2);
     }
   }

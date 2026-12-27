@@ -10,7 +10,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Heights give furrows, ruts, craters and standing corn their own small shadows. Mown meadows (`stubble`) carry hay in rows, in small heaps, or are already cleared, by the field's tone.
   Three grounds follow after the list in `shared`: `TUFTS`, `SHORE` (sedge between meadow and water) and `TOWN` (yards beside ruins), chosen in `fields.ts`. Rivers have lily pads,
   combed weed and wind lanes, and their banks are rounded off in `core/height.ts`. `addMarks()` paints craters, burns, paths and tracks.
-- Trees, orchards and hedges (`src/render/plants`): leaf cards, three levels of detail, wind, leaves draw back above men.
+- Trees, orchards and hedges (`src/render/plants`): leaf cards, five levels of detail (the finest only for the closest zoom), wind, leaves draw back above men.
 
 - Soldiers: built by `art/men/*.py` (Blender, cloth simulation for the uniforms), four levels of detail, all hand weapons in
   `weapons.py`. Bodies are posed in the game by `src/render/men/solve.ts` (hands and feet reach their goals) from the poses in
@@ -51,7 +51,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   array at a place that is only known while drawing, and read pictures inside loops with `textureLod`
 - When pictures take longer than 1/45 s for a while, `keepUp` in `scene.ts` lowers the sharpness by itself. It measures real time
 - Faces differ in width, length, tone, stubble and dirt, but all come from one head. No full beards
-- Speed has only been counted, never measured on real graphics. At 1920x1200, medium: Hill 192 in the normal view about 44 draws and 1 million triangles,
+- Speed has only been counted, never measured on real graphics. At 1280x800 each pixel is shaded about twice in all (leaves 0.5, ground 0.8, houses, mist and the rest 0.6). At 1920x1200, medium: Hill 192 in the normal view about 44 draws and 1 million triangles,
   the whole of Saint-Lô 96 draws and 1.3 million (with `still` in the address the numbers are in `canvas.dataset.cost`). On the software renderer a steady
   picture (Processor time of the drawing code itself: about 4 ms per picture here, 14 teams on Hill 192.) splits into leaves 59 %, ground 25 %, houses 9 %, dawn mist 7 %. Painting a new piece of ground costs as much as two whole pictures, so it is rationed
 

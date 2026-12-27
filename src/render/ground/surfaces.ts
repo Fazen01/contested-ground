@@ -5,6 +5,8 @@
 export const SURFACES_GLSL = /* glsl */ `
 struct Mat { vec3 c; float h; float g; };
 uniform float uTexel, uWinter;
+/** 1 where a side road runs out into the main road: no ruts there, the wheels turn every way. */
+float gOut = 0.0;
 float gBig, gMid, gSm, gFine;
 
 float vis(float size) { return clamp(size / uTexel * 0.42 - 0.6, 0.0, 1.0); }
@@ -43,11 +45,12 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   c = mix(c, K(56.0, 72.0, 36.0), ring * 0.65);
   h += ring * 0.08;
   float s = strands(p, flow(p), 0.035, 0.22);
-  float m = gnoise(p * 6.3) * vis(0.16) * 0.6 + gnoise(p * 3.1 + 5.0) * vis(0.32) * 0.6 + gnoise(p * 1.45 + 25.0) * vis(0.7) * 0.4;
-  float speck = noise(p * 15.0) - 0.5;
-  c *= 1.0 + s * 0.62 + m * 0.66 + speck * 0.3 * vis(0.08);
-  // Grazed unevenly: cropped lawns beside rougher, darker growth.
+  // Grazed unevenly: cropped lawns beside rougher, darker growth. Only the rough parts are lumpy, or the whole field would look like a towel.
   float graze = gnoise(p / 4.3 + 71.0) * 0.6 + gnoise(p / 1.9 + 13.0) * 0.45 + gFine * 0.2;
+  float shaggy = 0.16 + 0.84 * smoothstep(0.12, -0.38, graze + gnoise(p / 9.0 + 5.0) * 0.55);
+  float m = (gnoise(p * 6.3) * vis(0.16) * 0.55 + gnoise(p * 3.1 + 5.0) * vis(0.32) * 0.6 + gnoise(p * 1.45 + 25.0) * vis(0.7) * 0.5) * shaggy;
+  float blades = (noise(p * 31.0) - 0.5) * vis(0.036) * 0.5 + (noise(p * 15.0) - 0.5) * 0.36 * vis(0.08);
+  c *= 1.0 + s * 0.62 + m * 0.62 + blades;
   c *= 1.0 + graze * 0.27;
   c = mix(c, c * vec3(1.16, 1.06, 0.92), smoothstep(0.1, 0.6, graze) * 0.6);
   h += max(-graze, 0.0) * 0.05;
@@ -59,7 +62,7 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   // Bare, trodden spots and yellowed grass.
   float thin = smoothstep(0.42, 0.75, gnoise(p / 1.3 + 33.0) + gMid * 0.7 + m * 0.35);
   c = mix(c, K(132.0, 114.0, 82.0) * (1.0 + s * 0.4), thin * 0.42);
-  h += s * 0.035 + m * 0.13 - thin * 0.03;
+  h += s * 0.03 + m * 0.14 + blades * 0.012 - thin * 0.03;
   // Clover, daisies and buttercups.
   float fl = smoothstep(0.93, 0.98, noise(p * 13.0)) * smoothstep(0.05, 0.4, gnoise(p / 3.8 + 60.0)) * vis(0.09);
   c = mix(c, mix(K(222.0, 218.0, 200.0), K(205.0, 176.0, 62.0), step(0.62, f.w + gBig * 0.5)), fl * 0.75);
@@ -385,8 +388,8 @@ Mat ice(vec2 p) {
 Mat dirt(vec2 p, vec4 f, float lat, float along, float hw, float traffic) {
   float rutAt = clamp(hw * 0.52, 0.72, 0.95);
   float wob = gnoise(vec2(along / 6.0, 3.0)) * 0.13 + gnoise(p / 1.4) * 0.05;
-  float rut = exp(-sq((lat - rutAt + wob) / 0.2));
-  float rut2 = exp(-sq((lat - rutAt - 0.42 + wob * 2.0) / 0.16)) * step(1.9, hw) * 0.55;
+  float rut = exp(-sq((lat - rutAt + wob) / 0.2)) * (1.0 - gOut);
+  float rut2 = exp(-sq((lat - rutAt - 0.42 + wob * 2.0) / 0.16)) * step(1.9, hw) * 0.55 * (1.0 - gOut);
   float mid = 1.0 - smoothstep(0.12, 0.5, lat + gFine * 0.16);
   float damp = 0.5 + gMid * 0.7 + gSm * 0.2;
   Mat m = soil(p, 0.1 + damp * 0.18);

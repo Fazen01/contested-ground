@@ -84,6 +84,49 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
   return g;
 }
 
+/** A side road ends at the edge of the main road, wide and worn from the turning carts, instead of poking into its middle. */
+function meetRoads(roads: Strip[]): void {
+  const away = (p: Vec2, s: Strip) => {
+    let d = Infinity;
+    for (let i = 0; i + 1 < s.points.length; i++) {
+      const [a, b] = [s.points[i]!, s.points[i + 1]!];
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      d = Math.min(d, Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y));
+    }
+    return d;
+  };
+  const before = roads.map((s) => ({ ...s, points: s.points }));
+  roads.forEach((s, k) => {
+    for (const last of [false, true]) {
+      const end = last ? s.points[s.points.length - 1]! : s.points[0]!;
+      const main = before.find((o, j) => j !== k && (o.half > s.half + 0.05 || Math.floor(o.value) !== 4 && Math.floor(s.value) === 4) && away(end, o) < o.half * 0.8
+        // Not where one simply goes on as the other.
+        && ![o.points[0]!, o.points[o.points.length - 1]!].some((q) => Math.hypot(q.x - end.x, q.y - end.y) < 2.5));
+      if (!main) continue;
+      const fine = slice(s.points, 0, Infinity).flatMap((p, i, all) => {
+        const q = all[i + 1];
+        if (!q) return [p];
+        const n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 1));
+        return Array.from({ length: n }, (_, j) => ({ x: p.x + ((q.x - p.x) * j) / n, y: p.y + ((q.y - p.y) * j) / n }));
+      });
+      const list = last ? fine.reverse() : fine;
+      const first = list.findIndex((p) => away(p, main) > main.half - 0.35);
+      if (first < 0 || list.length - first < 4) continue;
+      const kept = list.slice(first);
+      const kind = Math.floor(s.value);
+      const near = (i: number) => clamp(1 - i / 7, 0, 1) ** 1.5;
+      const wide = kept.map((_, i) => s.half + near(i) * 1.1);
+      const worn = kept.map((_, i) => kind + clamp((s.value - kind) + near(i) * 0.95, 0, 0.95));
+      // Values that the other end already has are kept.
+      if (s.halves || s.values) continue;
+      s.points = last ? kept.reverse() : kept;
+      s.halves = last ? wide.reverse() : wide;
+      s.values = last ? worn.reverse() : worn;
+    }
+  });
+}
+
 /** Where one road goes on as another, a wide street narrows down to a lane over some metres, instead of ending in a step. */
 function joinRoads(roads: Strip[]): void {
   const ends = roads.flatMap((s) => [0, 1].map((last) => {
@@ -421,6 +464,7 @@ export class GroundBake {
       points: extend(r.points, map), half: r.width / 2,
       value: Math.max(2, SURFACES.indexOf(r.surface)) + clamp(r.traffic ?? 0.4, 0, 1) * 0.95,
     }));
+    meetRoads(roads);
     joinRoads(roads);
     const cuts: Strip[] = [];
     const banks: Strip[] = [];
