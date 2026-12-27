@@ -35,7 +35,13 @@ export interface MapPlan {
   /** Built-up places: no hedge banks along the roads here, houses and walls stand at the street. */
   villages?: P[][];
   /** Surfaces painted by hand: yards, gardens, mud, rubble. */
-  patches?: { outline: P[]; surface: Surface; soft?: number }[];
+  patches?: {
+    outline: P[];
+    surface: Surface;
+    soft?: number;
+    /** Grass instead of corn, and nothing else: the ground behind houses. */
+    overCrops?: boolean;
+  }[];
   buildings: BuildingPlan[];
   /** Extra openings in the nearest hedge or wall. */
   gaps?: { at: P; width?: number; kind?: 'gate' | 'hole' | 'ford' }[];

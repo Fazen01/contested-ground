@@ -30,6 +30,7 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
   const buildings: BuildingPlan[] = [...plan.buildings];
   const lines: LinePlan[] = [...plan.lines];
   const patches = [...(plan.patches ?? [])];
+  const lawns: typeof patches = [];
   const p = (x: number, y: number): P => [+x.toFixed(1), +y.toFixed(1)];
   for (const s of plan.streets) {
     const line = vecs(s.line);
@@ -76,6 +77,7 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
         const a0 = along;
         const a1 = along + front;
         if (d1 - d0 > 7) {
+          lawns.push({ outline: [out(a0 - 3, d0 - 2), out(a1 + 3, d0 - 2), out(a1 + 3, d1 + 1.5), out(a0 - 3, d1 + 1.5)], surface: 'grass', soft: 0.6, overCrops: true });
           // A yard behind the door, the garden after it.
           const cut = d0 + Math.min(6, (d1 - d0) * 0.35);
           patches.push({ outline: [out(a0 + 0.8, d0), out(a1 - 0.8, d0), out(a1 - 0.8, cut), out(a0 + 0.8, cut)], surface: 'courtyard', soft: 0.6 });
@@ -108,5 +110,5 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
       lines.push({ id: `${s.id}-back`, kind: 'hedge', points: pts, height: 1.8, trees: 2 });
     }
   }
-  return { ...plan, buildings, lines, patches };
+  return { ...plan, buildings, lines, patches: [...lawns, ...patches] };
 }

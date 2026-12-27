@@ -662,10 +662,11 @@ export function composeAll(written: MapPlan): Composed {
   };
   // Uncut grass along every hedge, and under it.
   for (const p of pieces) if (GREEN.includes(p.kind)) brush(p.points, p.width / 2 + 1, 'tallGrass', 0.7);
+  const corn = [code.wheat, code.crops, code.stubble, code.ploughed];
   for (const p of patches) {
     const soft = p.soft ?? 1;
     fillShape(p.shape, (i, x, y) => {
-      if (toEdge(p.shape, { x: x + 0.5, y: y + 0.5 }) < noise2(x / 3.1, y / 3.1, seed + 31) * soft) surface[i] = code[p.surface];
+      if (toEdge(p.shape, { x: x + 0.5, y: y + 0.5 }) < noise2(x / 3.1, y / 3.1, seed + 31) * soft && (!p.overCrops || corn.includes(surface[i]!))) surface[i] = code[p.surface];
     }, soft);
   }
   const worn = (s: number): boolean => s !== code.pavedRoad && s !== code.courtyard;
@@ -829,6 +830,7 @@ export function composeAll(written: MapPlan): Composed {
       }
     }
   }
+  const paved = [code.pavedRoad, code.courtyard, code.rubble, code.garden];
   for (const f of fields) {
     treeRng = root.fork(`planted ${Math.round(f.centre.x / 6)} ${Math.round(f.centre.y / 6)}`);
     const has = new Set(f.cells);
@@ -847,7 +849,7 @@ export function composeAll(written: MapPlan): Composed {
         for (let b = -reach; b <= reach; b++) {
           const [du, dv] = [a * step + (b % 2 === 0 ? 0 : step / 2) * (old ? 1 : 0) + treeRng.range(-0.5, 0.5), b * row + treeRng.range(-0.4, 0.4)];
           const at = { x: f.centre.x + ux * du - uy * dv, y: f.centre.y + uy * du + ux * dv };
-          if (!inField(at, 3) || treeRng.chance(miss)) continue;
+          if (!inField(at, 3) || treeRng.chance(miss) || paved.includes(surface[cell(at)]!)) continue;
           const size = treeRng.range(old ? 0.3 : 0.1, old ? 1 : 0.8);
           if (low) plant(at, 'apple', 2.45 + 0.35 * size, 3 + 0.45 * size, 1.5);
           else plant(at, 'apple', 1.9 + 1.5 * size, 3.6 + 2.4 * size, 1.5);
