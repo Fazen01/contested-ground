@@ -49,8 +49,12 @@ export function moments(b: State): BattleResult['highlights'] {
   }
   const first = falls[0];
   if (first) b.moments.push({ weight: 3.5, tick: first.tick, at: { x: first.x, y: first.y }, title: 'First blood', text: `${first.tick < 700 ? 'In the first minute' : `After ${COUNT[Math.round(first.tick / 600)] ?? Math.round(first.tick / 600)} minutes`} ${first.name} is hit by ${word(first.cause)}` });
+  const last: Record<string, Side> = {};
   for (const { e } of b.log) {
     if (e.type === 'placeTaken' && e.tick > 100) {
+      // Each side heard of it in its own time.
+      if (last[e.place] === e.by) continue;
+      last[e.place] = e.by;
       const p = b.map.places.find((x) => x.id === e.place);
       if (p) b.moments.push({ weight: 2 + p.value, tick: e.tick, at: { ...p.at }, title: p.name, text: `${e.by === 'allied' && nationOf(b, 'allied') === 'Soviet' ? 'The Soviets' : `The ${nationOf(b, e.by)}s`} have ${inText(p.name)}` });
     } else if (e.type === 'withdrawal') {

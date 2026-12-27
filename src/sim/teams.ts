@@ -558,7 +558,11 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   if (t.order?.board && t.delay <= 0 && boarding(b, t, t.order)) return;
-  if (t.dozes && t.delay <= 0 && (!t.order || t.phase === 'rest') && nightWatch(b, t)) return;
+  if (t.dozes && t.delay <= 0 && (!t.order || t.phase === 'rest') && nightWatch(b, t)) {
+    // A sentry at the command post who is not sure what he heard may light it up. Everybody else sleeps on.
+    if (b.rngMen.chance(0.25)) flarePistol(b, t);
+    return;
+  }
   dig(b, t);
   if (b.light < 0.35) flarePistol(b, t);
   mind(b, t, s.pinned);
@@ -695,7 +699,7 @@ export function guide(b: State, t: Team): void {
     // The next step is ready before the last one ends, so that he walks on without a stop.
     if (m.way.length && Math.hypot(m.way[0]!.x - m.x, m.way[0]!.y - m.y) > (m.gait === 'run' ? 2 : 0.8)) return;
     // Caught in the light of a flare: whoever moves is seen, so they lie still until it is dark again.
-    if (t.order!.kind === 'sneak' && b.flares.some((f) => Math.hypot(f.x - m.x, f.y - m.y) < f.radius)) {
+    if ((t.order!.kind === 'sneak' || (t.order!.kind === 'assault' && t.holdFire)) && b.flares.some((f) => Math.hypot(f.x - m.x, f.y - m.y) < f.radius)) {
       m.way = [];
       m.pose = 'prone';
       m.up = false;
@@ -1533,7 +1537,7 @@ function flarePistol(b: State, t: Team): void {
   if ((t.tpl.kind !== 'platoonHq' && t.tpl.kind !== 'companyHq') || t.holdFire || b.withdrawing[t.side]) return;
   const used = t.told['flares used'] ?? 0;
   if (used >= 4 || b.tick - (t.told['flare'] ?? -9999) < 420) return;
-  const man = t.men.find((m) => able(m) && m.busy === 0 && m.pinned < 0.6 && m.house < 0) ?? t.men.find((m) => able(m) && m.busy === 0 && m.pinned < 0.6);
+  const man = t.men.find((m) => able(m) && !m.rests && m.busy === 0 && m.pinned < 0.6 && m.house < 0) ?? t.men.find((m) => able(m) && !m.rests && m.busy === 0 && m.pinned < 0.6);
   if (!man) return;
   for (const k of b.known[t.side]) {
     const d = dist(k, t.centre);

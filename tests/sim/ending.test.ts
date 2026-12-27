@@ -70,3 +70,19 @@ describe('how battles end', () => {
     expect(Math.hypot(t.centre.x - 10, t.centre.y - 50)).toBeLessThan(15);
   });
 });
+
+it('a side does not hear of an enemy in an empty place at night, only of what it can notice', () => {
+  const map = () => field({ lines: [bocage('h', 200)] });
+  const taken = (hour: number, guard: { x: number; y: number }): number => {
+    // The only place of the made-up ground lies at 150, 260.
+    const { battle } = duel(map(), 1, [['usRifle', { x: 150, y: 262 }], ['usRifle', { x: 30, y: 20 }]], [['deRifle', guard], ['deRifle', { x: 280, y: 20 }]], { startHour: hour });
+    let told = 0;
+    run(battle, 20, () => {
+      told += battle.events('axis').filter((e) => e.type === 'placeTaken').length;
+    });
+    expect(battle.view('allied').places[0]!.holder).toBe('allied');
+    return told;
+  };
+  expect(taken(1, { x: 20, y: 40 })).toBe(0);
+  expect(taken(12, { x: 150, y: 150 })).toBe(1);
+});

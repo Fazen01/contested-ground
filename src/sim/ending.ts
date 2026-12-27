@@ -32,6 +32,16 @@ export function tally(b: State): void {
   }
 }
 
+/** Somebody of this side is close enough to see what happens there, or they know of an enemy right in it. */
+function notices(b: State, side: Side, p: State['map']['places'][number]): boolean {
+  const eyes = b.light > 0.4 ? Math.min(220, b.sightRange) : 80;
+  if (b.men.some((m) => m.side === side && fit(m) && !m.rests && m.up && Math.hypot(m.x - p.at.x, m.y - p.at.y) < eyes)) return true;
+  return knownThere(b, side, p);
+}
+
+const knownThere = (b: State, side: Side, p: State['map']['places'][number]): boolean =>
+  b.known[side].some((k) => k.lastSign >= 0 && b.tick - k.lastSign < 600 && k.unc < 25 && Math.hypot(k.x - p.at.x, k.y - p.at.y) < p.radius + 15);
+
 function holdPlaces(b: State): void {
   for (const p of b.map.places) {
     const near: Record<Side, number> = { allied: 0, axis: 0 };
@@ -46,9 +56,17 @@ function holdPlaces(b: State): void {
       if (near[s] >= 2 && near[o] === 0) now = s;
       else if (near[s] > 0 && near[o] > 0) now = 'disputed';
     }
-    if (now === was) continue;
     b.holders[p.id] = now;
-    if (now === 'allied' || now === 'axis') b.tell({ type: 'placeTaken', at: { ...p.at }, place: p.id, by: now });
+    for (const s of SIDES) {
+      // Standing in a place where somebody hides from them, they think it is theirs.
+      if (now === 'disputed' && near[s] >= 2 && !knownThere(b, s, p)) {
+        b.believed[s][p.id] = s;
+        continue;
+      }
+      if (b.believed[s][p.id] === now || !(now === s || near[s] > 0 || notices(b, s, p))) continue;
+      b.believed[s][p.id] = now;
+      if (now === 'allied' || now === 'axis') b.tell({ type: 'placeTaken', at: { ...p.at }, place: p.id, by: now }, s);
+    }
   }
 }
 

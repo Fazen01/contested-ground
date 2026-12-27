@@ -123,7 +123,7 @@ export class RealBattle implements Battle {
       side, tick: b.tick, hour: b.setup.startHour + b.tick / TICKS_PER_SECOND / 3600, weather: b.setup.weather, map: b.map,
       own: b.teams.filter((t) => t.side === side).map((t) => ownView(b, t)),
       contacts: contactsOf(b, side),
-      places: b.map.places.map((p) => ({ id: p.id, holder: b.holders[p.id] ?? 'none' })),
+      places: b.map.places.map((p) => ({ id: p.id, holder: b.believed[side][p.id] ?? 'none' })),
       support: b.support[side].map((s) => ({ asset: { ...s.asset, missions: s.missions }, state: s.state })),
       ownMorale: b.morale[side],
       enemyMood: b.log.length === 0 ? 'unknown' : moodOf(b, enemyOf(side)),

@@ -32,6 +32,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Under fire men in cover come up, shoot and go down again (`duckBetween`)
 - Night watch (`watch.ts`): before a night attack two defenders of a team listen and the others sleep, until a shot, an engine, a sentry or an order wakes them. Men who creep are found at 35 to
   45 m, by day at 100 and more. An `assault` in the dark creeps to about 55 m, lines up, and runs. No shot until they are seen. Sleeping men are taken prisoner
+- A side hears that a place was taken only when it can notice (`State.believed`), and it does not see `disputed` when it knows of nobody there. A sentry at the command post who is not sure what he
+  heard may fire a flare
 - Winter: white smocks hide men on snow and show them on mud, snow makes the night brighter, ice carries men and half-tracks, no tanks
 - Close assault: gather, rush, clear. Men who are stood over give up. Dawn and dusk during a battle
 
