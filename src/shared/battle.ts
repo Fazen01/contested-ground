@@ -127,6 +127,8 @@ export interface TeamView {
   /** 0 to 1 of what they started with. */
   ammo: number;
   inCommand: boolean;
+  /** Orders that come after the current one, in turn. Only for own teams. */
+  later?: { order: OrderKind; path: Vec2[]; facing?: number; signal?: 1 | 2 | 3 }[];
   /** Set while the team waits for this signal. */
   waitsFor?: 1 | 2 | 3;
   /** 0 = nothing, 0.3 = scrape, 0.6 = foxholes, 1 = trench with cover overhead. */

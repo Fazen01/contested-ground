@@ -38,6 +38,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time limit for the slow tests, `startZones`, `scouted`, driving tests in four files)
 - [enemy] Please set the new optional `TeamRecord.vehicleLost = true` in `ending.ts` for every crew whose tank or gun is knocked out, burning or left behind. Until then the
   campaign guesses from `losses.vehicles` which crew it was.
+- From E: the player can line up orders now (Ctrl gives an order with `queue: true`). Please fill the new optional `TeamView.later` from `t.queue` for own teams, so that the map can draw what comes next.
+  Until then only the line I remember myself is drawn while Ctrl is held. Thank you for `route()`, `fires` and the turning points: all are in use.
 
 ## Notes for whoever continues
 

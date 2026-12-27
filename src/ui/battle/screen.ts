@@ -84,6 +84,10 @@ class BattleScreen {
   private supportAsset: string | null = null;
   private path: Vec2[] = [];
   private signal: 0 | 1 | 2 | 3 = 0;
+  /** Ctrl is held: the order comes after what they do now. */
+  private after = false;
+  /** Where each team will stand when all its orders are done. */
+  private ends = new Map<string, Vec2>();
   private pointer: { x: number; y: number; inside: boolean } = { x: 0, y: 0, inside: false };
   private ground: { at: Vec2; team?: string; contact?: string } | null = null;
   private pointerMoved = true;
@@ -424,7 +428,7 @@ class BattleScreen {
     if (this.tool === 'smoke') return `Click where the smoke should be${wait}.`;
     if (this.tool === 'hold') return 'Click in the direction they should defend.';
     if (this.tool === 'ambush') return 'Click as far away as they should let the enemy come.';
-    if (this.tool) return `${ORDERS[this.tool].name}${wait}: click where to. Shift adds a point.`;
+    if (this.tool) return `${ORDERS[this.tool].name}${wait}: click where to. Shift: more points. Ctrl: after this.`;
     return 'Right-click: go there. Hold the right button for more orders.';
   }
 
@@ -495,6 +499,10 @@ class BattleScreen {
     });
     return out;
   }
+  /** Where the next order starts: where they stand, or with Ctrl where the last order takes them. */
+  private origin(t: TeamView): Vec2 {
+    return (this.after && t.order !== 'none' && (t.later?.findLast((l) => l.path.length)?.path.at(-1) ?? this.ends.get(t.id))) || t.at;
+  }
   private orders(kind: OrderKind, at: Vec2, contact?: Contact, queue = false): TeamOrder[] {
     const teams = this.teams();
     const signal = this.signal ? { signal: this.signal } : {};
@@ -502,7 +510,7 @@ class BattleScreen {
       return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, path: [contact?.at ?? at], ...(contact && kind === 'fire' ? { targetTeam: contact.id } : {}), ...signal, queue }));
     }
     if (kind === 'hold' || kind === 'ambush') {
-      return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, facing: headingTo(t.at, at), ...(kind === 'ambush' ? { openFireAt: Math.round(Math.max(10, dist(t.at, at))) } : {}), ...signal, queue }));
+      return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, facing: headingTo(this.origin(t), at), ...(kind === 'ambush' ? { openFireAt: Math.round(Math.max(10, dist(this.origin(t), at))) } : {}), ...signal, queue }));
     }
     const ends = this.spread(teams, at);
     return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, path: [...this.path, ends.get(t.id)!], ...signal, queue }));
@@ -514,6 +522,11 @@ class BattleScreen {
       const reply = this.run.order(order);
       if (reply.ok) {
         ok++;
+        if (order.type === 'team') for (const id of order.teams) {
+          const end = ON_GROUND.includes(order.order) ? order.path?.at(-1) : undefined;
+          if (end) this.ends.set(id, end);
+          else if (!order.queue) this.ends.delete(id);
+        }
         if (reply.warnings.length && !first) first = reply.warnings[0]!;
       } else if (!first || ok === 0) {
         const name = order.type === 'team' && orders.length > 1 ? `${this.run.view().own.find((t) => t.id === order.teams[0])?.name ?? 'Team'}: ` : '';
@@ -537,7 +550,7 @@ class BattleScreen {
     this.sayTimer = window.setTimeout(() => { refuse.hidden = true; }, 3600);
   }
 
-  private give(kind: Tool, shift: boolean): void {
+  private give(kind: Tool, shift: boolean, after = false): void {
     const g = this.ground;
     if (!g || this.phase === 'over') return;
     if (kind === 'support') {
@@ -548,7 +561,7 @@ class BattleScreen {
     if (kind === 'sight') return;
     if (shift && ON_GROUND.includes(kind)) { this.path.push(g.at); this.pointerMoved = true; return; }
     const contact = this.run.view().contacts.find((c) => c.id === g.contact);
-    if (this.send(this.orders(kind, g.at, contact))) this.setTool(null);
+    if (this.send(this.orders(kind, g.at, contact, after)) && !after) this.setTool(null);
     this.path = [];
   }
 
@@ -608,10 +621,10 @@ class BattleScreen {
       const target = contact?.at ?? g.at;
       const best = Math.max(0, ...teams[0]!.soldiers.filter(standing).map((s) => sim.weapons[s.weapon]?.range.effective ?? 0));
       const max = Math.max(0, ...teams[0]!.soldiers.filter(standing).map((s) => sim.weapons[s.weapon]?.range.max ?? 0));
-      return { kind, note: '', lines: teams.map((t) => ({ from: t.at, points: [target], danger: [] })), ...(kind === 'fire' && best ? { rings: { at: teams[0]!.at, good: best, max } } : {}) };
+      return { kind, note: '', lines: teams.map((t) => ({ from: this.origin(t), points: [target], danger: [] })), ...(kind === 'fire' && best ? { rings: { at: this.origin(teams[0]!), good: best, max } } : {}) };
     }
     if (kind === 'hold' || kind === 'ambush') {
-      return { kind, note: '', lines: [], arc: teams.map((t) => ({ at: t.at, facing: headingTo(t.at, g.at), radius: kind === 'ambush' ? Math.max(10, dist(t.at, g.at)) : clamp(dist(t.at, g.at), 25, 80) })) };
+      return { kind, note: '', lines: [], arc: teams.map((t) => { const at = this.origin(t); return { at, facing: headingTo(at, g.at), radius: kind === 'ambush' ? Math.max(10, dist(at, g.at)) : clamp(dist(at, g.at), 25, 80) }; }) };
     }
     const ends = this.spread(teams, g.at);
     const { battle } = this.run;
@@ -619,9 +632,11 @@ class BattleScreen {
     let blocked = false;
     const lines = teams.map((t) => {
       let points = [...this.path, ends.get(t.id)!];
-      const way = battle.route?.(t.id, kind, points);
+      const from = this.origin(t);
+      // The rules only know the way from where the team stands now. For a later order a straight line has to do.
+      const way = from === t.at ? battle.route?.(t.id, kind, points) : undefined;
       if (way) { points = way.points; time = Math.max(time, way.seconds); } else if (way === null) blocked = true;
-      return { from: t.at, points, danger: battle.danger(this.run.player, [t.at, ...points]) };
+      return { from, points, danger: battle.danger(this.run.player, [from, ...points]) };
     });
     let far = 0;
     for (const l of lines) far = Math.max(far, [l.from, ...l.points].reduce((s, p, i, a) => (i ? s + dist(a[i - 1]!, p) : 0), 0));
@@ -722,7 +737,8 @@ class BattleScreen {
     }, { passive: false });
     on(window, 'keydown', (e) => this.key(e));
     on(window, 'keyup', (e) => { this.keys.delete(e.code); if (e.code === 'KeyL') this.pointerMoved = true; });
-    on(window, 'blur', () => this.keys.clear());
+    for (const type of ['keydown', 'keyup'] as const) on(window, type, (e) => { const now = e.ctrlKey || e.metaKey; if (now !== this.after) { this.after = now; this.pointerMoved = true; } });
+    on(window, 'blur', () => { this.keys.clear(); this.after = false; });
   }
   private down(e: PointerEvent): void {
     hideTip();
@@ -734,7 +750,7 @@ class BattleScreen {
     if (e.button === 2) { this.press = { ...base, kind: 'wheel' }; return; }
     if (e.button !== 0) return;
     const g = this.ground;
-    if (this.tool && this.tool !== 'sight') { this.press = null; this.give(this.tool, e.shiftKey); return; }
+    if (this.tool && this.tool !== 'sight') { this.press = null; this.give(this.tool, e.shiftKey, this.after); return; }
     if (this.phase === 'placing' && g?.team) {
       this.select(g.team, e.shiftKey);
       this.press = { ...base, kind: 'team', team: g.team };
@@ -745,6 +761,7 @@ class BattleScreen {
   private moved(e: PointerEvent): void {
     this.pointer = { x: e.offsetX, y: e.offsetY, inside: true };
     this.pointerMoved = true;
+    this.after = e.ctrlKey || e.metaKey;
     const p = this.press;
     if (!p) return;
     if (!p.moved && Math.hypot(e.offsetX - p.x, e.offsetY - p.y) > 6) p.moved = true;
@@ -805,7 +822,7 @@ class BattleScreen {
       this.pointerMoved = true;
       this.pointing();
       const kind: OrderKind = spoke ?? (this.ground && (this.ground as { contact?: string }).contact ? 'fire' : 'move');
-      this.give(kind, false);
+      this.give(kind, false, this.after);
       this.pointer = { x: e.offsetX, y: e.offsetY, inside: true };
       this.pointerMoved = true;
     } else if (p.kind === 'team' && p.moved && p.team && this.ground) {
@@ -944,6 +961,6 @@ class BattleScreen {
 const SUPPORT_NAME = { mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', airStrike: 'Aircraft', smokeBarrage: 'Smoke shells', flares: 'Flares' } as const;
 const KEYS: [string[], string][] = [
   [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
-  [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy'], [['Hold right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'],
+  [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy'], [['Hold right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
   [['Tab'], 'Next team'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
 ];

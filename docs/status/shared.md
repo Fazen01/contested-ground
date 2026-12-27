@@ -2,6 +2,7 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [screens] Optional `TeamView.later`: the orders that come after the current one, so that the map can show what is lined up. Only for own teams.
 - 2026-12-27 [enemy] `TeamRecord.vehicleLost` (optional): the battle result says which crew has lost its tank or gun, the campaign keeps it out until there is a new one.
 - 2026-12-27 [battle] `SideView.fires` (optional): burning fields (squares of 4 m) and houses, for the look and the sound.
 - 2026-12-27 [battle] Holes in house walls: optional `breaches` in `MapScars.buildings` and optional `breach` in the `buildingDamaged` event. Same meaning as

@@ -114,6 +114,7 @@ export class Marks {
     }
     this.places(s.view);
     for (const t of s.view.own) if (t.path.length && t.order !== 'none' && t.order !== 'cancel') this.order(t, s.selected.has(t.id));
+    for (const t of s.view.own) if (t.later?.length) this.later(t, s.selected.has(t.id));
     if (s.preview) this.preview(s.preview);
     if (s.sight) this.sight(s.sight);
     for (const c of s.view.contacts) this.contact(c, s.view.tick);
@@ -234,6 +235,17 @@ export class Marks {
     const end = pts.at(-1)!;
     this.arrow(pts.at(-2)!, end, colour, chosen ? 11 : 8, chosen ? 3 : 1.6);
     if (t.order !== 'move' && Math.hypot(end.x - pts[0]!.x, end.y - pts[0]!.y) > this.rem * 4) this.badge({ x: end.x, y: end.y - this.rem * 1.35 }, t.order, colour, chosen);
+  }
+  /** What comes after the current order: thin, one after the other, each with its sign at the end. */
+  private later(t: TeamView, chosen: boolean): void {
+    let from = t.path.at(-1) ?? t.at;
+    for (const l of t.later!) {
+      const colour = chosen ? INKS.pick : INKS.own;
+      const pts = [from, ...l.path].map((p) => this.px(p));
+      if (l.path.length) this.line(pts, colour, chosen ? 2 : 1.3, [6, 6], chosen ? 0.9 : 0.45);
+      if (chosen) this.badge(pts.at(-1)!, l.order, colour, true);
+      if (l.path.length && l.order !== 'fire' && l.order !== 'smoke') from = l.path.at(-1)!;
+    }
   }
   private badge(at: Vec2, kind: OrderKind, colour: string, chosen = false): void {
     const { ctx } = this;
