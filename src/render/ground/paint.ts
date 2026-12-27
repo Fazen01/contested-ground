@@ -187,6 +187,8 @@ void main() {${START}
   // Nettles and long grass at the foot, leaf litter below the bushes.
   Mat r = verge(p, middle);
   r.c = season(r.c);
+  // Along walls and fences only what the scythe does not reach, and it thins out softly.
+  if (kind > 2) { r.c *= vec3(0.86, 0.95, 0.84); r.h *= 0.45; reach *= smoothstep(0.0, 0.5, reach + gFine * 0.25 + gnoise(p / 0.9 + 8.0) * 0.3); }
   float patch0 = kind <= 2 ? 1.0 : smoothstep(-0.25, 0.2, gMid + gSm * 0.5);
   lay(r, reach * patch0 * (kind <= 2 ? 0.92 : 0.75) * ${(1 - winter * 0.8).toFixed(3)});
   if (kind <= 2) {
@@ -262,14 +264,19 @@ void main() {${START}
 }`;
 
 const CUTS: Record<number, string> = {
-  1: `float v = 1.0 - smoothstep(0.05, 1.0, q);
-    Mat r = meadow(p, middle); r.c *= vec3(0.78, 0.88, 0.66); r.h *= 0.6;
-    r = blend(r, mud(p, middle), 1.0 - smoothstep(0.1, 0.4, q));
+  1: `// Dug by hand and never straight: grown over from both sides, here and there choked, with a little water at the bottom.
+    q *= 1.0 + gnoise(p / 2.3 + 19.0) * 0.34 + gnoise(p / 0.8 + 3.0) * 0.16;
+    float choked = smoothstep(0.1, 0.5, gnoise(vec2(cut.y / 5.0, 7.0)) + gSm * 0.3);
+    deep *= 0.72 - choked * 0.3;
+    float v = 1.0 - smoothstep(0.0, 1.2, q); v = v * v * (3.0 - 2.0 * v);
+    Mat r = verge(p, middle); r.c *= vec3(0.80, 0.88, 0.70); r.h *= 0.55;
+    Mat wet = mud(p, middle); wet.c *= 1.25; wet.g = min(wet.g, 0.6);
+    r = blend(r, wet, (1.0 - smoothstep(0.08, 0.34, q + gFine * 0.08)) * (1.0 - choked * 0.85));
     // Blown full of snow, only the bottom stays open here and there.
 #if WINTER
     r = blend(r, snow(p, 0.45), clamp(uWinter * 1.25, 0.0, 1.0) * smoothstep(0.05, 0.42, q + gSm * 0.35 + gFine * 0.16 + gMid * 0.4));
 #endif
-    lay(r, 1.0 - smoothstep(0.7, 1.35, q));
+    lay(r, 1.0 - smoothstep(0.75, 1.5, q + gSm * 0.2));
     aH.x -= deep * v;`,
   2: `const float floorAt = 0.62;
     float v = 1.0 - smoothstep(floorAt, 1.0, q);

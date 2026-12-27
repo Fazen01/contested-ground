@@ -53,8 +53,8 @@ class Tool {
     for (let k = 0; k < 8; k++) this.bar([x, y, z], p((k * n) / 8, r), 0.022, stuff);
     this.bar([x - 0.12, y, z], [x + 0.12, y, z], 0.09, stuff);
   }
-  heap(w: number, d: number, h: number, stuff: number, rough = 0.5, seed = 0): void {
-    this.shape.mound(this.at, w, d, h, stuff, rough, seed);
+  heap(w: number, d: number, h: number, stuff: number, rough = 0.5, seed = 0, square = 0): void {
+    this.shape.mound(this.at, w, d, h, stuff, rough, seed, square);
   }
   /** Soft round thing like a haystack: (radius, height) from the ground to the top, lumpy and a little crooked. */
   stack(profile: [number, number][], stuff: number, rough: number, seed: number, sides = 44): void {
@@ -246,11 +246,13 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
     t.box(0, 0, 0, 0.95, 0.55, 0.6, STUFF.planks);
     for (const x of [-0.42, 0.42]) t.box(x, -0.01, 0, 0.08, 0.58, 0.64, STUFF.rail);
   },
-  grave: (t) => {
-    t.heap(0.95, 2.1, 0.34, STUFF.bank, 0.4, 7);
-    t.box(0, 0, 0.95, 0.07, 0.85, 0.05, STUFF.rail);
-    t.box(0, 0.55, 0.95, 0.46, 0.07, 0.05, STUFF.rail);
-    t.lathe(0, 0.95, [[0.13, 0.84], [0.115, 0.92], [0.07, 0.98], [0.01, 1.0]], STUFF.iron, 10);
+  /** A soldier buried where he fell: turned earth, two boards, his helmet. */
+  grave: (t, r) => {
+    t.heap(0.95, 2.15, 0.2, STUFF.earth, 0.35, r(0, 50), 0.85);
+    const lean = r(-0.06, 0.06);
+    t.bar([0, -0.1, 1.05], [lean, 0.85, 1.05], 0.035, STUFF.rail);
+    t.bar([lean * 0.6 - 0.24, 0.58, 1.05], [lean * 0.6 + 0.24, 0.6, 1.05], 0.032, STUFF.rail);
+    if (r(0, 1) < 0.6) t.lathe(lean, 1.05, [[0.14, 0.80], [0.125, 0.88], [0.08, 0.95], [0.01, 0.975]], STUFF.iron, 12);
   },
   signpost: (t) => {
     t.bar([0, -0.2, 0], [0, 2.4, 0], 0.05, STUFF.rail);
@@ -365,6 +367,60 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
   },
 };
 
+/** Old tombs around a church: low slabs with a small cross, in rows along the nave, sunken and leaning. Too low to hide behind, so the rules need not know them. */
+function churchyard(shape: Shape, map: BattleMap, church: BattleMap['buildings'][number], rng: { range(a: number, b: number): number; chance(p: number): boolean }): void {
+  const green = new Set(['grass', 'tallGrass', 'orchardFloor'].map((n) => (SURFACES as readonly string[]).indexOf(n)));
+  const o = church.outline;
+  let long = { x: 1, y: 0, l: 0 };
+  o.forEach((a, i) => { const b = o[(i + 1) % o.length]!; const l = Math.hypot(b.x - a.x, b.y - a.y); if (l > long.l) long = { x: (b.x - a.x) / l, y: (b.y - a.y) / l, l }; });
+  const mid = { x: o.reduce((n, p) => n + p.x, 0) / o.length, y: o.reduce((n, p) => n + p.y, 0) / o.length };
+  const toLine = (x: number, y: number, pts: { x: number; y: number }[], closed: boolean) => {
+    let d = Infinity;
+    for (let i = 0; i + (closed ? 0 : 1) < pts.length; i++) {
+      const a = pts[i]!;
+      const b = pts[(i + 1) % pts.length]!;
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      d = Math.min(d, Math.hypot(a.x + dx * t - x, a.y + dy * t - y));
+    }
+    return d;
+  };
+  for (let v = -24; v <= 24; v += 2.9) for (let u = -30; u <= 30; u += 1.75) {
+    const x = mid.x + long.x * u - long.y * v + rng.range(-0.25, 0.25);
+    const y = mid.y + long.y * u + long.x * v + rng.range(-0.3, 0.3);
+    if (!rng.chance(0.7) || x < 3 || y < 3 || x > map.width - 3 || y > map.height - 3) continue;
+    const near = toLine(x, y, o, true);
+    if (near < 3 || near > 12) continue;
+    if ([[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([dx, dy]) => !green.has(map.surface[Math.floor(y + dy!) * map.width + Math.floor(x + dx!)]!))) continue;
+    if (map.lines.some((l) => toLine(x, y, l.points, false) < 1.9 + l.width / 2) || (map.roads ?? []).some((l) => toLine(x, y, l.points, false) < 1.6 + l.width / 2)) continue;
+    // Not on the other side of the churchyard wall.
+    const cx = (x + mid.x) / 2;
+    const cy = (y + mid.y) / 2;
+    if (map.lines.some((l) => l.points.some((p, i) => { const q = l.points[i + 1]; if (!q) return false; const side = (ax: number, ay: number) => (q.x - p.x) * (ay - p.y) - (q.y - p.y) * (ax - p.x); const s1 = side(x, y) * side(cx, cy) < 0 || side(x, y) * side(mid.x, mid.y) < 0; const other = (ax: number, ay: number) => (mid.x - x) * (ay - y) - (mid.y - y) * (ax - x); return s1 && other(p.x, p.y) * other(q.x, q.y) < 0; }))) continue;
+    if (map.props.some((p) => Math.hypot(p.at.x - x, p.at.y - y) < 1.9) || map.buildings.some((b) => b !== church && toLine(x, y, b.outline, true) < 1.6)) continue;
+    const t = new Tool(shape, { kind: 'tomb', at: { x, y }, heading: Math.atan2(-long.y, long.x) + rng.range(-0.05, 0.05) } as Prop, map);
+    shape.hue = rng.range(0, 0.44);
+    const h = rng.range(0.04, 0.26);
+    const kind = rng.range(0, 1);
+    if (kind < 0.5) t.box(0, -0.1, 0, 0.74, 0.1 + h, 1.8, STUFF.tomb);
+    else if (kind < 0.8) {
+      // A frame of kerbs, with grass and gravel inside.
+      for (const q of [-1, 1]) t.box(q * 0.38, -0.1, 0, 0.11, 0.1 + h * 0.7, 1.86, STUFF.tomb);
+      for (const q of [-1, 1]) t.box(0, -0.1, q * 0.88, 0.66, 0.1 + h * 0.7, 0.11, STUFF.tomb);
+    }
+    if (kind >= 0.8 || rng.chance(0.7)) {
+      const l = rng.range(-0.07, 0.07);
+      const top = rng.range(0.5, 0.95);
+      if (rng.chance(0.4)) t.box(l, -0.1, 0.97, 0.56, 0.1 + top * 0.8, 0.12, STUFF.tomb, rng.range(-0.08, 0.08));
+      else {
+        t.bar([0, -0.1, 0.98], [l, h + top, 0.98], 0.055, STUFF.tomb, 0.8);
+        t.bar([l * 0.7 - 0.21, h + top * 0.68, 0.98], [l * 0.7 + 0.21, h + top * 0.68, 0.98], 0.05, STUFF.tomb, 0.8);
+      }
+    }
+    shape.hue = 0;
+  }
+}
+
 export function buildProps(shape: Shape, map: BattleMap): void {
   const rng = createRng(map.seed).fork('props');
   for (const p of map.props) {
@@ -374,4 +430,5 @@ export function buildProps(shape: Shape, map: BattleMap): void {
     MAKERS[p.kind]?.(new Tool(shape, p, map), (a, b) => rng.range(a, b));
   }
   shape.inside = 0;
+  for (const b of map.buildings) if (b.kind === 'church') churchyard(shape, map, b, rng.fork(`yard${b.id}`));
 }

@@ -245,6 +245,20 @@ void main() {
     n = normalize(n + vec3(lock + fine1 * 1.4, 0.0, -lock - fine1 * 1.4) * 0.36 + vec3(mess, 0.0, gnoise(vW.zx * 5.0 + 7.0)) * 0.4);
     ao = loose ? 0.9 : mix(0.62, 1.0, smoothstep(0.0, 1.1, vInfo.w));
   }
+  else if (s == 35) {
+    // Granite and slate that has stood in the rain for a hundred years: lichen, moss, green at the foot. The hue tells the stones apart.
+    float own = fract(vInfo.x + 0.001) * 2.2;
+    c = mix(K(118.0, 114.0, 104.0), K(82.0, 82.0, 80.0), own) * (0.9 + 0.2 * fine + mid * 0.12);
+    c = mix(c, K(156.0, 154.0, 132.0), smoothstep(0.30, 0.42, gnoise(vW.xz * 4.7 + own * 30.0) + (fine - 0.5) * 0.3) * 0.7);
+    c = mix(c, K(76.0, 88.0, 48.0), smoothstep(0.05, 0.4, gnoise(vW.xz * 2.1 + own * 50.0 + 9.0) + (fine - 0.5) * 0.3) * 0.65);
+    ao = 0.6 + 0.4 * smoothstep(-0.05, 0.2, vInfo.w);
+  }
+  else if (s == 34) {
+    // Dug earth, a few weeks old: dry crumbs, first weeds.
+    c = mix(K(132.0, 112.0, 82.0), K(98.0, 81.0, 59.0), clamp(0.5 + mid * 0.7 + (fine - 0.5) * 0.6, 0.0, 1.0));
+    c = mix(c, K(96.0, 106.0, 58.0), smoothstep(0.22, 0.5, gnoise(vW.xz * 2.3 + 11.0) + fine * 0.2) * 0.6);
+    n = normalize(n + vec3(gnoise(vW.xz * 6.0), 0.0, gnoise(vW.zx * 6.0 + 5.0)) * 0.35);
+  }
   else if (s == 33) {
     float ridge = gnoise(vec2(p.x * 9.0 + gnoise(p * 1.3) * 1.5, p.y * 1.1)) * 0.7 + gnoise(vec2(p.x * 23.0, p.y * 3.0)) * vis(0.06) * 0.5;
     c = mix(K(74.0, 64.0, 52.0), K(134.0, 120.0, 99.0), clamp(0.45 + ridge * 0.8 + mid * 0.3, 0.0, 1.0));

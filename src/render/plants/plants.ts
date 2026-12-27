@@ -373,6 +373,17 @@ export class Plants {
         add('weed', { x: x + rng.next(), y: y + rng.next(), rx: r, rz: r, ry: r * rng.range(0.5, 0.9), up: 0.2 }, 3);
       }
     }
+    // Nettles, docks and willow-herb lean over every ditch.
+    for (const line of map.lines) {
+      if (line.kind !== 'ditch') continue;
+      for (const part of solidParts(line)) for (const p of walk(part.points, 0.6)) for (const side of [-1, 1]) {
+        const group = noise01((part.from + p.along) / 3.6 + line.points[0]!.y, side * 5 + line.points[0]!.x, 10);
+        if (!rng.chance((group - 0.42) * (winter ? 0.6 : 1.7))) continue;
+        const d = line.width * 0.5 * rng.range(0.5, 1.25) * side;
+        const r = rng.range(0.22, 0.6);
+        add('weed', { x: p.x - p.dy * d, y: p.y + p.dx * d, rx: r, rz: r * rng.range(0.7, 1), ry: r * rng.range(0.6, 1), up: 0.12 }, 3);
+      }
+    }
     // Rushes stand in groups along brooks, and hang over the water.
     for (const line of map.lines) {
       if (line.kind !== 'stream') continue;

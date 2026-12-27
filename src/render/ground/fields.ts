@@ -11,7 +11,7 @@ export const SHORE = SURFACES.length + 1;
 export const TOWN = SURFACES.length + 2;
 const BARRIERS = new Set(['bocage', 'hedge', 'stoneWall', 'fence', 'ditch', 'sunkenLane', 'stream', 'railway']);
 
-export interface Field { id: number; code: number; area: number; angle: number; tone: number; extra: number; cx: number; cy: number; /** How much of its border is rubble. */ ruins: number }
+export interface Field { id: number; code: number; area: number; angle: number; tone: number; extra: number; cx: number; cy: number; /** How much of its border is rubble. */ ruins: number; /** Metres from edge to edge, more or less. */ wide: number }
 
 /**
  * Finds every field: connected ground of one surface, closed by hedges, walls, ditches or another surface. Each gets its own tone and
@@ -64,7 +64,7 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
       if (edge) rim.push(x, y);
     }
     fields.push({
-      id, code, area: tail, angle: tail > 40 ? longSide(rim) : 0, cx: sx / tail, cy: sy / tail, ruins: broken / Math.max(1, rim.length / 2),
+      id, code, area: tail, angle: tail > 40 ? longSide(rim) : 0, cx: sx / tail, cy: sy / tail, ruins: broken / Math.max(1, rim.length / 2), wide: (tail * 2) / Math.max(1, rim.length / 2),
       tone: hash01(Math.round(sx / tail), Math.round(sy / tail), map.seed), extra: hash01(Math.round(sx / tail), Math.round(sy / tail), map.seed + 9),
     });
   }
@@ -91,12 +91,13 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
   const long = SURFACES.indexOf('tallGrass');
   for (let i = 0; i < w * h; i++) {
     const f = fields[label[i]!];
-    if (!f || f.code !== long || f.area > 130) continue;
+    if (!f || f.code !== long || f.area > 130 && f.wide > 5.5) continue;
     for (const j of [i + 1, i - 1, i + w, i - w]) {
       const o = fields[label[j] ?? -1];
       if (o && o.id !== f.id && (o.area > (fields[around.get(f.id) ?? -1]?.area ?? 0))) around.set(f.id, o.id);
     }
   }
+  const sheet = sheets(map, long);
   const cells = new Uint8Array(w * h * 4);
   const [mud, shallow, deep] = ['mud', 'shallowWater', 'deepWater'].map((n) => (SURFACES as readonly string[]).indexOf(n)) as [number, number, number];
   const yard = SURFACES.indexOf('courtyard');
@@ -114,7 +115,7 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     const own = fields[label[i]!];
     const host = own && surface[i] === long ? around.get(own.id) : undefined;
     const f = host === undefined ? own : fields[host];
-    cells[i * 4] = host !== undefined ? TUFTS : surface[i] === mud && shore(i) ? SHORE : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : Math.min(surface[i]!, SURFACES.length - 1);
+    cells[i * 4] = host !== undefined || surface[i] === long && !sheet[i] ? TUFTS : surface[i] === mud && shore(i) ? SHORE : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : Math.min(surface[i]!, SURFACES.length - 1);
     cells[i * 4 + 1] = Math.round((((f?.angle ?? 0) / Math.PI + 2) % 1) * 255);
     cells[i * 4 + 2] = Math.round((f?.tone ?? 0.5) * 255);
     cells[i * 4 + 3] = Math.round((f?.extra ?? 0.5) * 255);
@@ -131,6 +132,41 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     }
   }
   return { cells, fields, label };
+}
+
+/** Where long grass stands as a meadow: every square of it lies in a piece of at least 5 x 5 m. The rest are strips along walls and houses. */
+function sheets(map: BattleMap, long: number): Uint8Array {
+  const { width: w, height: h, surface } = map;
+  const tall = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) tall[i] = surface[i] === long ? 1 : 0;
+  for (const b of map.buildings) {
+    const [xs, ys] = [b.outline.map((p) => p.x), b.outline.map((p) => p.y)];
+    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(h - 1, Math.max(...ys)); y++) for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= Math.min(w - 1, Math.max(...xs)); x++) {
+      let inside = false;
+      b.outline.forEach((p, k) => {
+        const q = b.outline[(k + 1) % b.outline.length]!;
+        if (p.y > y + 0.5 !== q.y > y + 0.5 && x + 0.5 < ((q.x - p.x) * (y + 0.5 - p.y)) / (q.y - p.y) + p.x) inside = !inside;
+      });
+      if (inside) tall[y * w + x] = 0;
+    }
+  }
+  // Shrink by two squares and grow again. Each way first along the rows, then along the columns.
+  const pass = (from: Uint8Array, want: 0 | 1): Uint8Array => {
+    const row = new Uint8Array(w * h);
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let v: number = 1 - want;
+      for (let d = -2; d <= 2; d++) if (from[y * w + Math.min(w - 1, Math.max(0, x + d))] === want) v = want;
+      row[y * w + x] = v;
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let v: number = 1 - want;
+      for (let d = -2; d <= 2; d++) if (row[Math.min(h - 1, Math.max(0, y + d)) * w + x] === want) v = want;
+      out[y * w + x] = v;
+    }
+    return out;
+  };
+  return pass(pass(tall, 0), 1);
 }
 
 /** Angle (from east, counter-clockwise) of the longer side of the smallest box around the points. */

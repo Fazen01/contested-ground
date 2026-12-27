@@ -30,6 +30,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Leaves make room above men exactly along the line of sight (`Openings` in `plants.ts` follows the camera), spray by spray.
 - The Red Army: `men-su.bin`, `weapons-su.bin`, `vehicles-east.bin` (T-34, SU-76, Tiger, ZiS-3, 45 mm). Loaded before the battle on maps with snow or thaw, otherwise when the first
   Soviet team shows up. Quilted jackets, fur caps or helmets, tent sheets worn as capes, drum pouches, ribbed tank helmets.
+- Churchyards (`churchyard()` in `props.ts`): old low tombs in rows on the grass around every church, only for the eye. Ditches are overgrown (weeds from `plants.ts`), marsh has dark pools
+  with rushes. Strips of long grass narrower than 5 m are drawn as tussocks (`sheets()` in `fields.ts`).
 - Minefields (`buildings/mines.ts`): lids in dug earth, white tape and a board around those of the enemy. Leaves open above men only when the camera is near.
 - Crows (`effects/crows.ts`): three flocks feed on open ground near the camera by day, fly up from people the player can see, shots and shells, circle and come down elsewhere. They follow battle time.
 - Weather and hours: rain, snow, fog, mist in hollows at dawn, moonlight. A flare takes over from the moon and throws shadows that spread out from it

@@ -94,9 +94,13 @@ Mat meadow(vec2 p, vec4 f) {
 /** Tufts of long grass, close together or not, with the short meadow showing between them. */
 Mat tufty(vec2 p, vec4 f) {
   Mat g = grass(p, f, 0.03), m = meadow(p, f);
-  float k = gnoise(p / 1.35 + 77.0) * 0.55 + gnoise(p / 0.62 + 33.0) * 0.4 + gSm * 0.35 + 0.16;
-  k = smoothstep(-0.02, 0.2, k);
-  return Mat(mix(g.c, m.c * vec3(0.9, 0.96, 0.86), k * 0.9), mix(g.h, m.h * 0.62, k), mix(g.g, m.g, k));
+  // Single tussocks that stand close or apart, never a sheet with holes in it.
+  vec4 t = cells(p / 0.85 + vec2(gnoise(p / 0.7), gnoise(p / 0.7 + 31.0)) * 0.4, 1.0);
+  float tuft = (1.0 - smoothstep(0.12, 0.42 + t.w * 0.3, t.x)) * step(0.28, t.z);
+  float k = clamp(tuft + smoothstep(0.05, 0.5, gnoise(p / 1.9 + 77.0) + gSm * 0.3) * 0.5, 0.0, 1.0) * smoothstep(-0.75, 0.1, gnoise(p / 1.2 + 33.0) + gFine * 0.3);
+  // Same grass as around it, only longer: a little paler at the tips.
+  vec3 c = mix(g.c, m.c * vec3(0.86, 0.95, 0.80), 0.68) * (0.92 + 0.26 * t.w);
+  return Mat(mix(g.c, c, k * 0.85), mix(g.h, m.h * 0.42 + tuft * 0.10, k), mix(g.g, m.g, k));
 }
 /** What grows where nobody mows: nettles, long grass, cow parsley. */
 Mat verge(vec2 p, vec4 f) {
@@ -477,10 +481,17 @@ Mat sand(vec2 p) {
   return m;
 }
 Mat marsh(vec2 p, vec4 f) {
-  Mat m = meadow(p, f);
-  Mat w = water(p, f, 0.5);
-  float k = smoothstep(0.1, 0.24, gMid + gSm * 0.4);
+  Mat m = meadow(p, f), e = verge(p, f);
+  Mat w = water(p, f, 0.92);
+  float low = gMid + gSm * 0.4 + gFine * 0.07 + gnoise(p / 1.1 + 45.0) * 0.08;
+  float k = smoothstep(0.15, 0.20, low);
+  // Rushes ring the pools, dark peat between them and the water.
   m.c *= vec3(0.8, 0.92, 0.72);
-  return Mat(mix(m.c, w.c, k), mix(m.h, 0.0, k), mix(0.12, 1.0, k));
+  float ring = smoothstep(-0.06, 0.08, low);
+  m = Mat(mix(m.c, e.c * vec3(0.78, 0.92, 0.72), ring * 0.8), mix(m.h, e.h, ring), 0.06);
+  float peat = smoothstep(0.08, 0.15, low);
+  m.c = mix(m.c, K(66.0, 58.0, 40.0), peat * 0.8); m.h *= 1.0 - peat * 0.8;
+  w.h = 0.0;
+  return Mat(mix(m.c, w.c, k), mix(m.h, 0.0, k), mix(0.1, 1.0, k));
 }
 `;

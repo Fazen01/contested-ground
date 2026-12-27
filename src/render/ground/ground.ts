@@ -80,21 +80,29 @@ void main() {
   float sun = sunlit(vW, vec3(0.0, 1.0, 0.0)) * mix(nrm.z, 1.0, uLamp);
   // The wind ruffles open water in long lanes and leaves the rest as smooth as glass.
   float lanes = 0.0;
-  if (wet > 0.8) {
+  if (wet > 0.45) {
     vec2 a = uWind / max(length(uWind), 1e-3), w = vec2(dot(vW.xz, a), dot(vW.xz, vec2(-a.y, a.x)));
     lanes = smoothstep(-0.15, 0.45, gnoise(vec2(w.x / 13.0 - uTime * 0.05, w.y / 3.6)) + gnoise(vec2(w.x / 4.0 - uTime * 0.1, w.y / 1.3)) * 0.3);
     vec2 q = vW.xz * 2.1;
     vec2 r = vec2(gnoise(q + uTime * 0.35), gnoise(q * 1.3 - uTime * 0.28)) * 0.05 + vec2(gnoise(vW.xz * 0.45 - uTime * 0.11), gnoise(vW.zx * 0.45 + uTime * 0.1)) * 0.05;
     r *= 0.45 + 0.9 * lanes;
-    n = normalize(mix(n, vec3(r.x, 1.0, r.y), smoothstep(0.8, 0.95, wet)));
+    n = normalize(mix(n, vec3(r.x, 1.0, r.y), smoothstep(0.62, 0.8, wet)));
   }
-  vec3 c = lit(col.rgb, n, sun, nrm.w, vW);
+  // The kept small shadows belong to the sun. Under a flare the slopes must tell the shape: lit on one side, dark on the other.
+  float open = nrm.w;
+  if (uLamp > 0.0 && wet < 0.8) {
+    n = normalize(vec3(n.x * (1.0 + 1.3 * uLamp), n.y, n.z * (1.0 + 1.3 * uLamp)));
+    open = mix(open, 0.45 + 0.55 * open, uLamp);
+    vec3 to = normalize(uFlarePos[0].xyz - vW);
+    sun *= mix(1.0, smoothstep(-0.05, 0.75, dot(n, to) / max(to.y, 0.3)), uLamp * 0.85);
+  }
+  vec3 c = lit(col.rgb, n, sun, open, vW);
   vec3 h = normalize(view + uSunDir);
   float f = 0.03 + 0.97 * pow(1.0 - max(dot(n, view), 0.0), 5.0);
   float shine = wet * wet;
   c += uSunCol * sun * pow(max(dot(n, h), 0.0), mix(18.0, 420.0, shine)) * mix(0.012, 2.6, shine * shine) * shine;
   // Broken sky in open water: brighter where the ripples lean towards the light.
-  if (wet > 0.9) c += (uSkyCol * 0.10 + uSunCol * sun * 0.05) * smoothstep(0.02, 0.09, n.x * uSunDir.x + n.z * uSunDir.z) * smoothstep(0.9, 1.0, wet);
+  if (wet > 0.9) c += (uSkyCol * 0.10 + uSunCol * sun * 0.05) * smoothstep(0.02, 0.09, n.x * uSunDir.x + n.z * uSunDir.z) * smoothstep(0.955, 0.985, wet);
   // What water mirrors: the sky, darker where trees and banks stand over it.
   float bright = wet > 0.8 ? (0.35 + 0.65 * sun) * nrm.w * (0.72 + 0.28 * lanes) : 1.0;
   c = mix(c, uSkyCol * mix(vec3(0.16, 0.20, 0.13), vec3(0.72, 0.78, 0.74), bright), clamp(shine * (0.1 + f * 1.6) * smoothstep(0.35, 0.9, wet), 0.0, 1.0));
