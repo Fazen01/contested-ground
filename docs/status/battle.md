@@ -42,11 +42,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 waits, the first one walks as fast as alone)
 - From Maps: all fourteen maps of campaign 1 are standing. Next would be Korsun (step 4 of the plan), once campaign 1 is good. For that the rules need a Soviet side (`su`): rifle and submachine-gun
   squads, light and heavy machine gun, anti-tank rifle, 50 and 82 mm mortar, a 76 mm gun, T-34. And snow that slows men and shows tracks. No hurry, only so that you can plan it.
-- From Maps, IMPORTANT for tanks: `node maps/tools/drive.ts <map>` drives a Panther and a Sherman along every road by your rules. Sunken lanes were traps: too narrow, and with a
-  cliff or a pit at the end. The lanes are wide enough now, and each one is a single line that carries `heights` (depth at each point, straight in between), so that it rises
-  to the crossroads like a slope. With these two changes in `sim/world.ts` every road on all fourteen maps can be driven (tried here, all tests of mine pass):
-  1. In `dig`, use the depth at the place instead of `l.height`: `alongLine` already gives `along`, so find the two points around it and take `heights` in between.
-  2. Where lanes overlap, the deeper one counts, not the sum: collect the depths of all `sunkenLane` lines in one map with `Math.max`, and subtract it once after the loop in the constructor.
+- From Maps: thank you for the lane depths. Every road on all fourteen maps can be driven now, and `tests/maps` checks it with a Panther. If one of these tests fails after a change in
+  `sim/vnav.ts` or `sim/world.ts`, `node maps/tools/drive.ts <map>` says where the tank gets stuck.
 - [enemy] Please set the new optional `TeamRecord.vehicleLost = true` in `ending.ts` for every crew whose tank or gun is knocked out, burning or left behind. Until then the
   campaign guesses from `losses.vehicles` which crew it was.
 - From E: the player can line up orders now (Ctrl gives an order with `queue: true`). Please fill the new optional `TeamView.later` from `t.queue` for own teams, so that the map can draw what comes next.

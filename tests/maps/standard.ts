@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { driveAll } from '../../maps/tools/driving.ts';
 import { check } from '../../src/mapgen/check.ts';
 import { compose, composeAll } from '../../src/mapgen/compose.ts';
 import type { MapPlan } from '../../src/mapgen/plan.ts';
@@ -11,6 +12,9 @@ export function meetsTheStandard(plan: MapPlan): void {
       const report = check(plan, made);
       expect(report.faults).toEqual([]);
       expect(report.numbers['long views nobody planned']).toBeLessThan(6);
+    });
+    it('lets a Panther drive every road, by the real battle rules', { timeout: 30_000 }, async () => {
+      expect(await driveAll(plan.id, ['panther'])).toEqual([]);
     });
     it('is the same every time', { timeout: 30_000 }, () => {
       const again = compose(plan);
