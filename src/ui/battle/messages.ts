@@ -4,15 +4,18 @@ import { keyCap } from '../parts/keys.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
 import { blowOf, struckBy } from '../game/causes.ts';
 import type { Blow } from '../game/causes.ts';
-import { clock, nerveLine, other, teamLabel, whyNerve } from '../game/words.ts';
+import { clock, nerveLine, other, standing, teamLabel, whyNerve } from '../game/words.ts';
 
 /** What reaches the player: few and important, placed on the map where it happened. */
 export interface Note { tick: number; at: Vec2; title: string; text: string; tone: 'own' | 'enemy' | 'loss' | 'plain'; weight: 1 | 2 | 3; key: string; team?: string;
   /** What they offer to do. */
-  offer?: Order }
+  offer?: Order;
+  /** With this man the whole team is out of the fight. */
+  last?: boolean }
 
 const SHOWN = 4;
 const SECONDS = { 1: 4, 2: 7, 3: 11 } as const;
+const NOBODY = 'Nobody of them is left';
 /** An offer waits long enough to be read and thought about. */
 const OFFER = 16;
 /** The yes to an offer, in the word for what happens then. Whoever asks a question gets his answer. */
@@ -73,7 +76,7 @@ export class Messages {
       if (e.type === 'casualty' && e.side === this.side && team) {
         const man = team.soldiers.find((s) => s.id === e.soldier);
         const word = e.health === 'dead' ? 'killed' : e.health === 'down' ? 'badly hurt' : 'wounded';
-        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${man?.name ?? 'A man'} ${word}${this.cause(e.at, e.tick)}`, tone: 'loss', weight: e.health === 'wounded' ? 2 : 3, team: team.id, key: `loss-${e.soldier}` }, 1e9);
+        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${man?.name ?? 'A man'} ${word}${this.cause(e.at, e.tick)}`, tone: 'loss', weight: e.health === 'wounded' ? 2 : 3, team: team.id, key: `loss-${e.soldier}`, ...(!team.vehicle && !team.soldiers.some(standing) ? { last: true } : {}) }, 1e9);
       } else if (e.type === 'nerve' && e.side === this.side && team && e.to !== 'steady') {
         if (e.to === 'fleeing' && named.has(e.team)) continue;
         say({ tick: e.tick, at: e.at, title: teamLabel(team), text: nerveLine(e.to, e.because), tone: 'loss', weight: e.to === 'shaken' ? 1 : 3, team: team.id, key: `nerve-${e.team}-${e.to}` }, 60);
@@ -112,6 +115,8 @@ export class Messages {
     return near ? ` ${near.by}` : '';
   }
   private add(n: Note, view: SideView): void {
+    // Whoever has asked for something cannot be answered any more.
+    if (n.last) for (const l of [...this.live]) if (l.note.offer && l.note.team === n.team) this.drop(l.el);
     this.notes.push(n);
     this.write(n, view);
     const kind = /^(loss|nerve|shout|veh)-/.exec(n.key)?.[1];
@@ -121,7 +126,9 @@ export class Messages {
     // An offer is a slip of its own, because it has an answer on it. Small talk makes room for it.
     if (own && n.offer) { if (own.note.weight < 3) this.drop(own.el); } else if (own) {
       if (kind === 'loss') own.hit++;
-      const text = kind === 'loss' && own.hit > 1 ? `${own.hit} men hit` : n.text;
+      const text = n.last ? NOBODY : kind === 'loss' && own.hit > 1 ? `${own.hit} men hit` : n.text;
+      // What they shouted before is over now.
+      if (n.last) for (const old of own.el.querySelectorAll('[data-line=shout], [data-line=nerve]')) old.remove();
       const line = own.el.querySelector<HTMLElement>(`[data-line=${kind}]`);
       if (line) line.textContent = text;
       // What happened to the tank comes first, then its men. Whoever takes over comes after the one who was hit, also when the shout was quicker than the news.
@@ -142,7 +149,7 @@ export class Messages {
       return;
     }
     const { offer } = n;
-    const el: HTMLElement = h(offer ? 'div.slip.offer' : 'button.slip', { type: offer ? undefined : 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', 'data-weight': String(n.weight), onpointerenter: offer && (() => { this.peek = offer; }), onpointerleave: offer && (() => { this.peek = null; }), onclick: () => { this.go(n.at, n.team); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text));
+    const el: HTMLElement = h(offer ? 'div.slip.offer' : 'button.slip', { type: offer ? undefined : 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', 'data-weight': String(n.weight), onpointerenter: offer && (() => { this.peek = offer; }), onpointerleave: offer && (() => { this.peek = null; }), onclick: () => { this.go(n.at, n.team); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text), n.last ? h('span', null, NOBODY) : null);
     this.layer.append(el);
     if (offer) el.append(h('button.yes', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); this.drop(el); this.agree(offer); } }, yes(offer, n.text), keyCap('Y')));
     this.live.push({ note: n, el, left: offer ? OFFER : SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
@@ -157,7 +164,8 @@ export class Messages {
   private write(n: Note, view: SideView): void {
     // The same news twice in a row is one line with a number.
     const top = this.log.firstElementChild as HTMLElement | null;
-    const same = `${clock(view.hour)}|${n.title}|${n.text}`;
+    const text = n.last ? `${n.text}. ${NOBODY}` : n.text;
+    const same = `${clock(view.hour)}|${n.title}|${text}`;
     if (top?.dataset['same'] === same) {
       const many = Number(top.dataset['n'] ?? 1) + 1;
       top.dataset['n'] = String(many);
@@ -165,7 +173,7 @@ export class Messages {
       mark.textContent = ` ×${many}`;
       return;
     }
-    this.log.prepend(h('li', { 'data-tone': n.tone, 'data-same': same }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at, n.team) }, h('b', null, n.title), ' ', n.text)));
+    this.log.prepend(h('li', { 'data-tone': n.tone, 'data-same': same }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at, n.team) }, h('b', null, n.title), ' ', text)));
     while (this.log.children.length > 60) this.log.lastElementChild!.remove();
   }
   /** Yes to what was offered last. */

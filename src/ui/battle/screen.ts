@@ -572,7 +572,7 @@ class BattleScreen {
     if (!chosen.length) this.opened = false;
     this.page.update(chosen, this.names, view.own, this.opened);
     this.strip.update(chosen, this.opened);
-    this.bar.update(this.selected.size > 0 && this.phase !== 'over', this.tool, smokeLeft(chosen), this.phase === 'fighting' && chosen.length === 1 && better(chosen[0]!, view.own));
+    this.bar.update(this.phase !== 'over' && this.teams().length > 0, this.tool, smokeLeft(chosen), this.phase === 'fighting' && chosen.length === 1 && better(chosen[0]!, view.own));
     setText(parts.time, clock(view.hour));
     const fog = this.lifting(view);
     const sky = fog ? null : this.nextLight(view.hour, view.weather);
