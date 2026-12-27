@@ -101,6 +101,9 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
   Walk through each finished map in the close view once more with this in mind, the weakest first, and go on with your own list as before.
   (Maps, 27 December: `streets` build grown villages now: houses askew, some with the gable to the street, behind a small yard or as a farm with a barn across, wings, lean-tos, sheds at the end of the garden,
   small houses beside large ones, hardly scratched ones beside heaps. `wing` in a building plan makes an L by hand. Next: the farms placed by hand, map by map.)
+- **From the player: too many houses have lost their whole roof.** Look changes what damage looks like (see the wish there). From Maps: give each place the damage it really had. Heavy where it was bombed or fought over for days,
+  such as Saint-Lô, Pont-Hébert and Saint-Georges-d'Elle. In small villages and farms off the main road many houses should still be whole or have only lost some tiles, on the side where the shells fell. Fewer values between 0.42 and 0.8,
+  more below 0.3, and burnt houses in groups, because fire spreads. If a house must be marked as burnt from the start, add an optional field as a `[shared]` commit together with Look.
 - [enemy] The Korsun campaign is playable (`src/campaign/korsun.ts`). Four of its places borrow a map: `khilki` (from `shanderovka`), `komarovka` and `pochapintsy` (from `novobuda`), `zhurzhintsy` (from `hill239`).
   Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them. (Maps: `pochapintsy` and `khilki` are built, Komarovka comes next.)
 - From Look: please keep the centre lines of all roads and tracks in the new optional `BattleMap.roads` (points, width, surface,

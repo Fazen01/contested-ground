@@ -132,6 +132,13 @@ Active run: k3v9 since 2026-12-26T22:47Z
   63,000 in `f5e7671`. The number of triangles has grown (Saint-Lô close: 0.9 million), please look at `&perf` there.*
   Most of this is form and baked texture, so it should cost little per picture. Compare with photographs of Saint-Lô and Norman farms from 1944. What is already good and should stay: the light, the
   shadows, the hedges, the churchyard, the garden plots.
+- **From the player: too many houses are a neat, bare frame of roof beams.** The reason is in `gone()` in `buildings/material.ts`: at damage 0.35 about 28 % of the tiles are gone, at 0.45 74 %, at 0.5 90 %, at 0.6 all, while the walls
+  and most beams still stand. About a third of all houses outside Saint-Lô (494 of 1,585 have damage 0.42 to 0.8) look like that, all in the same way. Make the **kind** of damage visible instead of one scale:
+  - **Blast nearby** (most common): tiles gone in patches, or one whole side of the roof, the other side still on. At damage 0.5 about half of the roof should remain. Battens and slipped tiles show.
+  - **Hit by a shell:** a hole, or one end of the house fallen in, with its rubble below. The rest of the roof is still on.
+  - **Burnt out:** no wood left at all. Bare walls, gables and chimneys, soot above the windows, ash and rubble inside. No clean floors and no standing rafters.
+  - **Collapsed:** a heap with one or two pieces of wall.
+  A complete bare frame should be seldom, and then broken and uneven. Two houses beside each other should not be damaged in the same way.
 - **From the player, right after those three: as realistic as a real aerial photograph, and still fast.** Both count. Speed comes first, then every step towards realism has to fit within 60 pictures
   per second in the normal view on that laptop. Prefer what is painted once (ground, normal maps, baked shade) over what costs time in every picture. Compare with real aerial photographs from 1944
   and with drone pictures of Normandy, side by side. Seen on the laptop, least real first:
