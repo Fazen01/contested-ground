@@ -63,6 +63,7 @@ export class RealBattle implements Battle {
     updateDanger(b, n % 2 ? 'allied' : 'axis');
     runSupport(b);
     if (b.charges.length) runCharges(b);
+    if (b.world.flush()) b.groundChanged();
     if (n % 10 === 7) care(b);
     if (n % 10 === 9) {
       for (const m of b.men) if (m.health === 'down' && m.bleedOut > 0 && m.bleedOut < n) m.health = 'dead';

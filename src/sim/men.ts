@@ -2,7 +2,7 @@ import type { Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { weapons } from './data/weapons.ts';
 import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
-import { fireShell } from './vehicles.ts';
+import { clearOfMuzzle, fireShell } from './vehicles.ts';
 import { DANGER_CELL } from './nav.ts';
 import { turnBetween, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
@@ -495,6 +495,7 @@ function antiTank(b: State, m: Man): boolean {
   m.aimed += 4;
   if (!m.up || b.tick < m.nextShot || m.aimed < (w.kind === 'atGun' ? 36 : 26) - m.level * 3 || (own && m.mag <= 0)) return true;
   const mils = (w.kind === 'atGun' ? 1.6 : 15) * (1.4 - 0.6 * m.rec.traits.aim) * (1 + 2 * m.pinned) * (Math.abs(best.speed) > 0.5 ? 1.5 : 1);
+  if (!clearOfMuzzle(b, { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house }, { x: best.x, y: best.y, z: best.z + best.def.size.height * 0.5 })) return true;
   if (own) m.mag--;
   else t.ammo['panzerfaust']!--;
   t.holdFire = false;
@@ -518,6 +519,10 @@ function heavyFire(b: State, m: Man): void {
   m.act = 'aim';
   m.aimed += 4;
   if (!m.up || b.tick < m.nextShot || m.aimed < 26 || m.mag <= 0 || friendInWay(b, m, f.x, f.y, f.z)) return;
+  if (!clearOfMuzzle(b, { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house }, f)) {
+    m.nextShot = b.tick + 20;
+    return;
+  }
   m.mag--;
   m.nextShot = b.tick + pause(b, m, 1.2);
   m.aimed = 8;

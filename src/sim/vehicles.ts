@@ -619,7 +619,7 @@ function shootAll(b: State, v: Vehicle): void {
     v.aimed += 5;
     const moving = Math.abs(v.speed) > 0.4;
     const worth = a.vehicle || a.spot || (d > 25 && d < 600);
-    if (!moving && worth && b.tick >= v.loaded && v.aimed > (v.bracket ? 10 : 28 - gunner.level * 3)) {
+    if (!moving && worth && b.tick >= v.loaded && v.aimed > (v.bracket ? 10 : 28 - gunner.level * 3) && clearOfMuzzle(b, { x: v.x, y: v.y, z: muzzle(v), house: -1 }, a)) {
       const ap = !!a.vehicle;
       const mils = 1.5 * (1.35 - 0.6 * gunner.rec.traits.aim) + (v.bracket ? 0.9 : 3.2) * (d / 500);
       t.ammo[gun.id]!--;
@@ -660,6 +660,13 @@ function shootAll(b: State, v: Vehicle): void {
     hearShot(b, by, t, v.x, v.y, z, w.kind, -1);
     b.tell({ type: 'shot', at: { x: v.x, y: v.y }, weapon: w.id, from: { x: v.x, y: v.y }, to: { x: last.x, y: last.y }, fromLift: z - v.z, toLift: Math.max(0, last.z - b.world.ground(last.x, last.y)), hit, shooter: by.rec.id }, undefined, by);
   });
+}
+
+/** Will a shell leave the own position? Nobody fires into the bank in front of his own gun. */
+export function clearOfMuzzle(b: State, from: { x: number; y: number; z: number; house: number }, at: { x: number; y: number; z: number }): boolean {
+  const d = Math.max(1, Math.hypot(at.x - from.x, at.y - from.y));
+  const free = b.world.fly(from.x, from.y, from.z, (at.x - from.x) / d, (at.y - from.y) / d, (at.z - from.z) / d, d, from.house, 1);
+  return free > Math.min(d - 5, 28);
 }
 
 /** One shell or rocket on a flat path: against armour, or against men and walls. */

@@ -342,14 +342,12 @@ export function openWall(b: State, index: number, x: number, y: number, storey: 
 export function hurtHouse(b: State, index: number, amount: number): void {
   const h = b.world.houses[index]!;
   const before = h.damage;
-  const version = b.world.version;
   const after = b.world.damageHouse(index, amount * (h.src.walls === 'timber' || h.src.walls === 'clay' ? 1.6 : 1));
   if (after === before) return;
   const mark = b.scars.buildings.find((x) => x.id === h.src.id);
   if (mark) mark.damage = after;
   else b.scars.buildings.push({ id: h.src.id, damage: after });
   b.tell({ type: 'buildingDamaged', at: { x: h.cx, y: h.cy }, building: h.src.id, damage: after });
-  if (b.world.version !== version) b.groundChanged();
   if (before < 0.75 && after >= 0.75) {
     for (const m of b.men) {
       if (m.house !== index || !fit(m) || m.inside) continue;

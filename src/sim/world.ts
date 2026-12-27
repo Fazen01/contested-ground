@@ -111,6 +111,8 @@ export class World {
   cleanVersion = 0;
   /** Which part of the ground changed with every new version, so that others need not look at all of it again. */
   readonly changes: { version: number; area: Area }[] = [];
+  /** Part of the ground that has to be worked out again before the next step. */
+  private pending: Area | null = null;
   /** Only squares in here are worked out. Normally the whole map. */
   private part: Area = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
@@ -590,6 +592,15 @@ export class World {
     return hole;
   }
 
+  /** Several houses can be hit in the same moment. The ground is worked out once for all of them. True if something changed. */
+  flush(): boolean {
+    const p = this.pending;
+    if (!p) return false;
+    this.pending = null;
+    this.rebuild(p);
+    return true;
+  }
+
   damageHouse(index: number, amount: number): number {
     const h = this.houses[index];
     if (!h) return 0;
@@ -598,7 +609,9 @@ export class World {
     // Rebuilding is only needed when walls fall or new holes open.
     if (Math.floor(before * 12) !== Math.floor(h.damage * 12)) {
       const r = h.radius + 5;
-      this.rebuild({ x0: Math.floor(h.cx - r), y0: Math.floor(h.cy - r), x1: Math.ceil(h.cx + r), y1: Math.ceil(h.cy + r) });
+      const a = { x0: Math.floor(h.cx - r), y0: Math.floor(h.cy - r), x1: Math.ceil(h.cx + r), y1: Math.ceil(h.cy + r) };
+      const p = this.pending;
+      this.pending = p ? { x0: Math.min(p.x0, a.x0), y0: Math.min(p.y0, a.y0), x1: Math.max(p.x1, a.x1), y1: Math.max(p.y1, a.y1) } : a;
     }
     return h.damage;
   }
