@@ -40,6 +40,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 - Alone at the enemy (`daring.ts`): when a team is held up by a gun, a man with strong nerves (trait 0.62 and up) sometimes goes for it alone, by a way they cannot see, with grenades, or with a
   Panzerfaust for a tank. The others cover him. Nobody orders it. About one try in two battles for each side, a third of them work, a third end badly. At most two a side in a battle
+- Tanks on `advance` stop for a quarter of a minute to shoot, then roll on for as long (before, one with targets never moved again). Crews spare their shells: fewer after the fourth at the same
+  place, none into mere guesses below 45%, unless a `fire` order says so. Own shells that fall close are called own shells
 - An order warns when it brings a fourth team to the same corner (`gathering`)
 
 ## Weak right now

@@ -205,6 +205,8 @@ export interface Team {
   inFight: boolean;
   /** When an ambush was sprung. The first volley is aimed in peace. */
   sprung: number;
+  /** The last mortar or artillery shell close enough to frighten them. */
+  lastBurst: number;
   /** Asleep except for the sentries, and when something will have woken them. */
   dozes: boolean;
   wakeAt: number;
@@ -239,6 +241,9 @@ export interface Vehicle {
   face: number | null;
   /** Stands still until this tick: to look, to shoot, or because somebody is in the way. */
   halt: number;
+  /** On an advance: when this stop began (-1 while rolling), and until when it does not stop again for infantry. */
+  stood: number;
+  roll: number;
   blocked: number;
   aim: { vehicle: Vehicle | null; man: Man | null; x: number; y: number; z: number; spot: boolean } | null;
   aimed: number;

@@ -13,7 +13,7 @@ const WEIGHT: Record<Known['guess'], number> = { machineGun: 3, tank: 4, gun: 4,
 
 /** Who keeps this team down, as far as the men can tell: "a machine gun in the house to the north", "shells", "fire from the west". */
 export function whoFires(b: State, t: Team): string {
-  if (t.shelled.length && b.tick - t.shelled[t.shelled.length - 1]! < 40) return 'shells';
+  if (b.tick - t.lastBurst < 40) return 'shells';
   let best: Known | null = null;
   let top = 0;
   for (const k of b.known[t.side]) {

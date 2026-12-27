@@ -467,9 +467,19 @@ function command(b: State, v: Vehicle): void {
     }
     if (!t.order && t.queue[0] && !t.queue[0].signal) startOrder(b, t, t.queue.shift()!);
   } else if (o?.kind === 'advance' || o?.kind === 'move') {
-    // Stay with the infantry, and stop to shoot.
-    if (v.aim && !v.back && o.kind === 'advance' && b.tick >= v.halt) v.halt = b.tick + 30;
-    else if (v.aim?.vehicle && !v.back) v.halt = b.tick + 15;
+    // Stay with the infantry. Stop, two or three shells, and on again: a tank that stands shooting until nothing moves any more never gets anywhere.
+    if (v.aim && !v.back && o.kind === 'advance') {
+      if (b.tick >= v.roll) {
+        if (v.stood < 0) v.stood = b.tick;
+        const deadly = v.aim.man && (v.aim.man.weapon.kind === 'atGun' || v.aim.man.weapon.kind === 'rocket');
+        if (v.aim.vehicle || b.tick - v.stood < (deadly ? 600 : 160)) v.halt = Math.max(v.halt, b.tick + 12);
+        else {
+          v.stood = -1;
+          v.roll = b.tick + 140;
+        }
+      }
+    } else v.stood = -1;
+    if (o.kind === 'move' && v.aim?.vehicle && !v.back) v.halt = b.tick + 15;
     // It may just have pulled aside for another one and stand there without a way.
     const next = v.way[0];
     if (o.kind === 'advance' && next) {
@@ -624,7 +634,7 @@ function shootAll(b: State, v: Vehicle): void {
   if (gun && gunner && v.state !== 'gunDisabled' && off < 0.03 && (t.ammo[gun.id] ?? 0) > 0) {
     v.aimed += 5;
     const moving = Math.abs(v.speed) > 0.4;
-    const worth = a.vehicle || a.spot || (d > 25 && d < 600);
+    const worth = a.vehicle || (sparing(b, v, a) && (a.spot || (d > 25 && d < 600)));
     if (!moving && worth && b.tick >= v.loaded && v.aimed > (v.bracket ? 10 : 28 - gunner.level * 3) && clearOfMuzzle(b, { x: v.x, y: v.y, z: muzzle(v), house: -1 }, a) && mayShell(b, v, a, gun)) {
       const ap = !!a.vehicle;
       const mils = 1.5 * (1.35 - 0.6 * gunner.rec.traits.aim) + (v.bracket ? 0.9 : 3.2) * (d / 500);
@@ -673,6 +683,22 @@ function shootAll(b: State, v: Vehicle): void {
     hearShot(b, by, t, v.x, v.y, z, w.kind, -1);
     b.tell({ type: 'shot', at: { x: v.x, y: v.y }, weapon: w.id, from: { x: v.x, y: v.y }, to: { x: last.x, y: last.y }, fromLift: z - v.z, toLift: Math.max(0, last.z - b.world.ground(last.x, last.y)), hit, shooter: by.rec.id }, undefined, by);
   });
+}
+
+/** Eighty shells are gone in a quarter of an hour. Without an order nobody shoots the last ones into a hedge where somebody may be. */
+function sparing(b: State, v: Vehicle, a: NonNullable<Vehicle['aim']>): boolean {
+  const t = v.team;
+  if (t.order?.kind === 'fire' || t.order?.kind === 'assault') return true;
+  const left = share(v);
+  const gun = a.man?.weapon.kind === 'atGun' || a.man?.weapon.kind === 'rocket';
+  // The first shells at a place come fast. After that one now and then keeps them down.
+  if (a.spot && v.bracket >= 4 && b.tick < v.loaded + 100 + v.bracket * 10) return false;
+  if (left > 0.45 || gun) return true;
+  if (!t.told['shells']) {
+    t.told['shells'] = b.tick;
+    b.shout(t, 'Less than half our shells left. We save them for what we can see', 2);
+  }
+  return left > 0.2 ? !a.spot : false;
 }
 
 const menAt = (b: State, side: Team['side'], p: Vec2, room: number): boolean =>

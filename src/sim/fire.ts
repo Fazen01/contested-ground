@@ -350,7 +350,13 @@ export function burst(b: State, s: Shell): void {
     }
     const bang = s.size === 'grenade' ? 0.75 : s.size === 'mortar' ? 0.9 : 1.1;
     const near = 1 - d / reach;
-    frighten(b, m, bang * near * (open < 0.2 ? 0.6 : 1), x, y);
+    // A tank shell has a direction: that of the tank. A mortar shell comes from the sky.
+    const gun = s.size === 'shell' ? s.by : null;
+    // Our own shells: the ears ring all the same, but nobody runs from them unless they really fall among the men.
+    const ours = s.side === m.side && s.size !== 'grenade';
+    frighten(b, m, bang * near * (open < 0.2 ? 0.6 : 1) * (ours && d > s.radius * 0.7 ? 0.35 : 1), gun?.x ?? x, gun?.y ?? y);
+    if (s.size === 'mortar' || s.size === 'heavy' || ours) m.team.lastBurst = b.tick;
+    if (ours && near > 0.35) b.shout(m.team, 'Those are our own shells! Much too close', 2, 120, 'own shells');
     if (s.size !== 'grenade' && d < 30) m.team.shelled.push(b.tick);
     if (near > 0.3) shake(b, m, 0.035 * near * (s.size === 'heavy' ? 2 : 1), 'shelled');
   }

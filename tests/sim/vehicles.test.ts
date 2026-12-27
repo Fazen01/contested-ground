@@ -23,6 +23,21 @@ describe('driving', () => {
     expect(q.x).toBeLessThan(20);
   });
 
+  it('on an advance it stops, shoots and rolls on, and keeps shells for later', () => {
+    let far = 0;
+    for (let s = 1; s <= 4; s++) {
+      const map = field({ lines: [bocage('h', 260)] });
+      const { battle, b, team } = duel(map, s, [['usSherman', { x: 150, y: 40 }], ['usRifle', { x: 170, y: 30 }]], [['deGrenadier', { x: 150, y: 262 }]], { digIn: 0.8 });
+      const start = team('us1').ammo['m3_75'] ?? 0;
+      battle.order('allied', { type: 'team', teams: ['us1', 'us2'], order: 'advance', path: [{ x: 150, y: 170 }] });
+      run(battle, 270);
+      if (b.vehicles[0]!.y > 100) far++;
+      // It would take 90 shells to fire all the time.
+      expect((team('us1').ammo['m3_75'] ?? 0)).toBeGreaterThan(start * 0.3);
+    }
+    expect(far).toBeGreaterThanOrEqual(3);
+  });
+
   it('a tank pushes through a garden wall, only the dozer goes through a bank', () => {
     for (const [kind, template, through] of [['stoneWall', 'usSherman', true], ['bocage', 'usSherman', false], ['bocage', 'usShermanDozer', true]] as const) {
       const map = field({ lines: [line('x', kind, [{ x: 0, y: 100 }, { x: 300, y: 100 }], kind === 'bocage' ? 3 : 0.5, kind === 'bocage' ? 3 : 1.2)] });
