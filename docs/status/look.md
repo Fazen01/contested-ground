@@ -86,6 +86,21 @@ Active run: k3v9 since 2026-12-26T22:47Z
      Hill 192 normal gives 55 on low and 47 on high, so **the quality levels hardly change the speed**. Goal: a steady 60 in the normal view on medium with full sharpness, and low clearly faster.
   3. **Soldiers are small and hard to spot in the normal view** (`docs/pictures/battle.jpg`). The player must find his men and see what they do at a glance, without the ground getting uglier.
   You cannot measure this in the cloud. Write here when it is done, and it will be measured again on the same laptop.
+- **Measured again on the same laptop, version `f5e7671`:** first start 33 s (was 44), so the smaller house programs helped, but the goal is still under 15 s, and the first 5 s after it still ran at 7
+  pictures per second. Choosing low quality prepares everything once more (27 s). Hill 192 normal: 47 on medium, 57 on low.
+- **From the player: the houses must look really good.** This comes right after speed and soldiers that can be found, and before the rest of the realism list. Then go on with your own list as before.
+  Seen close up on the laptop (`map=stlo&view=close`, `map=georges&view=close`, high quality):
+  - **Ruins look like torn cardboard boxes.** Walls are thin shells that end in a ragged brown edge. Real walls are 50 to 70 cm of stone: show the thickness, stones and mortar in the break, plaster
+    left inside, wallpaper, fireplaces and chimney flues on the end walls, holes where the floor beams sat.
+  - **Beams** are dark planks of one size, evenly spaced, that seem to float. Make real roof trusses with ridge, rafters and battens, broken, hanging, charred, with some tiles left.
+  - **Broken roofs** look like torn paper. Slates and tiles are lost in patches and rows, battens show, tiles lie below on the ground.
+  - **Walls** are flat and nearly black in shade, windows are thin bright slits. They need frames, shutters, sills, lintels, depth, and light from the sky.
+  - **Rubble** looks like melted wax, and the loose lumps like crumpled paper. It should be separate stones, bricks, beams, tiles and dust, highest against the walls and thin at the edges.
+  - **Every house is the same box.** Vary shape and age: L-shapes, lean-tos, dormers, chimneys of different size, sagging ridges, moss and lichen on the north side, patched roofs, gutters.
+  - **The churches** look like barns without a roof: buttresses, tall pointed windows, a choir, a tower.
+  - Grass meets paving in a hard edge and is too bright green in Saint-Lô.
+  Most of this is form and baked texture, so it should cost little per picture. Compare with photographs of Saint-Lô and Norman farms from 1944. What is already good and should stay: the light, the
+  shadows, the hedges, the churchyard, the garden plots.
 - **From the player, right after those three: as realistic as a real aerial photograph, and still fast.** Both count. Speed comes first, then every step towards realism has to fit within 60 pictures
   per second in the normal view on that laptop. Prefer what is painted once (ground, normal maps, baked shade) over what costs time in every picture. Compare with real aerial photographs from 1944
   and with drone pictures of Normandy, side by side. Seen on the laptop, least real first:

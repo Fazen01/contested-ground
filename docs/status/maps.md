@@ -94,6 +94,9 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Wishes from others
 
+- **From the player: the maps must look really good, the houses above all.** Look makes the houses themselves better. From Maps: places that grew by themselves instead of rows of equal boxes. Different sizes and
+  angles, farms around a yard, sheds and lean-tos against the house, gardens, walls, woodpiles, carts, a street with a narrow and a wide part, some houses nearly whole beside ruins where history allows it.
+  Walk through each finished map in the close view once more with this in mind, the weakest first, and go on with your own list as before.
 - [enemy] The Korsun campaign is playable (`src/campaign/korsun.ts`). Four of its places borrow a map: `khilki` (from `shanderovka`), `komarovka` and `pochapintsy` (from `novobuda`), `zhurzhintsy` (from `hill239`).
   Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them. (Maps: `pochapintsy` is built, Khilki comes next.)
 - From Look: please keep the centre lines of all roads and tracks in the new optional `BattleMap.roads` (points, width, surface,
