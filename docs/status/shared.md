@@ -2,6 +2,7 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [screens] `Battlegroup.full` (optional): the men it had when it came to the front, so that the area map can show how strong it still is. For Enemy, who sets it.
 - 2026-12-27 [screens] `shout` has an optional `offer: Order` (since 18:45, before `TeamOrder`): what the team proposes to do, also fire of a battery. The screen puts a yes on the slip, and a click gives this order. For Battle.
 - 2026-12-27 [screens] New event `aircraft` (`ticks` until the bombs land, `heading`): one hears them come before the bombs fall. The sound is ready, Battle has the wish to tell it, Look may let a shadow cross the field.
 - 2026-12-27 [battle] `TeamView.joined` (optional): the own team this one has become part of (`src/sim/join.ts`). Two small teams can be put together by an order `move`, `fast` or `sneak` with `targetTeam` set to an own team on foot.

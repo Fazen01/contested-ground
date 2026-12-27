@@ -50,6 +50,8 @@ export interface Battlegroup {
   tookDay?: number;
   /** One line on who they are, for the area map. */
   story?: string;
+  /** Men it had when it came to the front. Its strength today is measured by it. */
+  full?: number;
 }
 
 /** A man who will not be there tomorrow. For the roll at the end of the campaign. */
