@@ -23,6 +23,8 @@ export class Messages {
   readonly notes: Note[] = [];
   private live: { note: Note; el: HTMLElement; left: number; spot: number; first: boolean; names?: string[]; hit: number }[] = [];
   private last = new Map<string, number>();
+  /** Where the slips were drawn last. */
+  used: { x: number; y: number; w: number; h: number }[] = [];
   private met = false;
   /** Explosions and hits of the last moments, to say what struck a man. */
   private blows: Blow[] = [];
@@ -152,7 +154,7 @@ export class Messages {
 
   /** Keeps the slips beside their place, and inside the free part of the screen. */
   frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }, tags: { x: number; y: number; w: number; h: number }[] = [], panels: { left: number; top: number; right: number; bottom: number }[] = [], ping: (at: Vec2) => void = () => undefined): void {
-    const used: { x: number; y: number; w: number; h: number }[] = [];
+    const used: { x: number; y: number; w: number; h: number }[] = this.used = [];
     for (const l of [...this.live]) {
       l.left -= dt;
       if (l.left <= 0) { this.drop(l.el); continue; }

@@ -246,6 +246,8 @@ class Sound implements AudioModule {
         const line = { steady: null, shaken: 'pinned', frozen: 'pinned', fleeing: 'panic', surrendered: 'surrender' }[e.to];
         if (line) this.voice(e.side, line, e.at, listener, 12);
       } else if (e.type === 'shout') {
+        // Small moments between two fights are only written, never heard.
+        if (e.quiet) continue;
         const line = lineFor(e.text);
         // Not our man: a voice from over there, as far off as such cries are heard.
         const way = CRY.exec(e.text)?.[1];

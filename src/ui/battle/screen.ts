@@ -29,6 +29,7 @@ import { enemySlip, knownAbout } from './intel.ts';
 import type { Known } from './intel.ts';
 import { byCover, looks, teamLooks } from './look.ts';
 import { Messages } from './messages.ts';
+import { Moments } from './moments.ts';
 import { OrderBar, Roster, TeamPage, TeamStrip } from './panels.ts';
 import { drawPocket, paintPocket } from '../parts/pocket.ts';
 import { openSoldier } from '../parts/soldier.ts';
@@ -101,6 +102,7 @@ class BattleScreen {
   private scene: BattleScene;
   private marks: Marks;
   private messages: Messages;
+  private moments: Moments;
   private roster: Roster;
   private page = new TeamPage((id) => this.aboutMan(id));
   private bar: OrderBar;
@@ -154,6 +156,7 @@ class BattleScreen {
     const { map, forces } = run.plan.setup;
     this.marks = new Marks(top, scene, map);
     this.messages = new Messages(map, run.player, (at) => this.lookAt(at));
+    this.moments = new Moments(run.player);
     this.roster = new Roster(run.plan.platoons, (id, add) => this.select(id, add), (ids) => { this.select(null); ids.forEach((i) => this.selected.add(i)); audio.ui('click'); }, (id) => { this.hover = id; }, (id) => this.goToTeam(id));
     this.bar = new OrderBar(ORDER_ROW, (k) => this.choose(k));
     const { teams, reserves } = forces[run.player];
@@ -216,7 +219,7 @@ class BattleScreen {
     board.append(mini);
     this.messages.log.hidden = true;
     const dock = h('div.dock', null, this.page.el, hint, h('div.command-row', null, this.strip.el, this.bar.el, h('div.signals.slate', null, signals)), this.roster.el);
-    this.el.append(this.messages.layer, board, this.messages.log, dock, side, why, fps, refuse, about, box, wheel);
+    this.el.append(this.moments.layer, this.messages.layer, board, this.messages.log, dock, side, why, fps, refuse, about, box, wheel);
     if (this.sergeant) this.el.append(this.sergeant.el);
     return { time, left, sky, speeds, why, board, dock, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, about, fps, coming };
   }
@@ -341,6 +344,7 @@ class BattleScreen {
       this.scene.play(events);
       audio.play(events, { at: this.camera.centre, width: this.camera.width, pace: this.speed });
       top = this.messages.read(events, view);
+      this.moments.read(events);
       this.sergeant?.hear(events, view);
       if (this.speed && !run.auto) {
         const met = settings.pauseOnContact && events.some((e) => e.type === 'contact' && e.side === run.player && e.level !== 'sound') && !this.met;
@@ -361,6 +365,7 @@ class BattleScreen {
     const quarry = known && view.contacts.find((c) => c.id === this.asked!.id);
     this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view), reach: quarry && known.reach.length ? { at: quarry.at, from: known.reach.map((r) => ({ at: r.from, worth: r.worth })) } : undefined });
     this.messages.frame(this.scene, dt, { left: 12, top: 10, right: innerWidth - 12, bottom: this.floor - 8 }, [...this.marks.tags, ...this.marks.foes], this.pages, (at) => this.marks.ping(at));
+    this.moments.frame(this.scene, dt, { right: innerWidth, bottom: this.floor }, [...this.marks.tags, ...this.marks.foes, ...this.messages.used], this.pages);
     // Panels follow four times a second, that is all an eye needs.
     const now = Math.floor(performance.now() / 250);
     if (now !== this.lastPanel) {
