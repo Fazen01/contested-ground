@@ -39,6 +39,8 @@ export class Attack {
   private grouped = false;
   private pressing = false;
   private loud = false;
+  /** When they woke up. */
+  private alarm = -1e9;
   /** Where the holding groups met the enemy: no further than that before the others press as well. */
   private stops = new Map<Mover, number>();
   private feinted = false;
@@ -100,7 +102,17 @@ export class Attack {
   private listen(m: Mind): void {
     if (this.loud) return;
     this.loud = m.t.sight > 160 || [...m.units.values()].some((u) => u.pinned > 0.12 || u.strength < 0.999 || u.view.order === 'fire');
-    if (this.loud && m.silent) m.notes.push('They are awake now');
+    if (this.loud && m.silent) {
+      m.notes.push('They are awake now');
+      const here = this.main.where(m);
+      // They are still looking for their boots. That minute is all a night attack has.
+      if (here && this.stage === 'advance' && dist(here, this.goal.at) < 260) {
+        const near = this.reserve.units(m).filter((u) => dist(u.at, here) < 90).map((u) => u.id);
+        this.reserve.teams = this.reserve.teams.filter((id) => !near.includes(id));
+        if (near.length > 0) this.main.reinforce(m, near);
+        this.alarm = seconds(m);
+      }
+    }
     m.silent = !this.loud;
   }
 
@@ -196,7 +208,9 @@ export class Attack {
       const far = c.ahead[c.way[Math.min(this.main.next > this.main.at ? this.main.next : this.main.at, c.way.length - 1)]!]!;
       const way = g.course.way;
       let k = g.at;
-      while (k < way.length - 1 && g.course.ahead[way[k]!]! > Math.min(far, 200) - 35) k++;
+      // Those on another side of the village stay hidden until the main body is as close as they are.
+      const least = this.sides.includes(g) ? far - 20 : Math.min(far, 200) - 35;
+      while (k < way.length - 1 && g.course.ahead[way[k]!]! > least) k++;
       if (g.next <= g.at || k >= g.next) g.haltAt = Math.max(g.at, k);
       if (this.stops.has(g)) g.haltAt = Math.min(g.haltAt, this.stops.get(g)!);
     }
@@ -253,6 +267,7 @@ export class Attack {
       if (reserve.phase === 'closed') reserve.follow(m, reserve.course);
       reserve.think(m);
     }
+    if (now - this.alarm < 40 && main.phase !== 'flank') main.strike(m);
     const alive = main.units(m).length;
     // The main body does not overtake its scouts, but it does not wait for ever either.
     const led = scouts.units(m).length > 0 && scouts.course && (scouts.phase === 'lead' || scouts.phase === 'trail' || scouts.phase === 'look' || scouts.phase === 'gather');

@@ -264,6 +264,28 @@ export class Mover {
     const all = this.units(m);
     const close = all.filter((u) => dist(u.at, here) < 45).length;
     if (close < all.length * 0.9 && this.waited(m) < 75) return true;
+    this.charge(m);
+    return true;
+  }
+
+  /** The alarm is up. Some go straight at the nearest post, the others shoot. */
+  strike(m: Mind): void {
+    const here = this.where(m);
+    const us = this.units(m).filter((u) => u.pinned < 0.75);
+    const post = here && m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.35 && x.guess !== 'tank' && dist(x.at, here) < 120).sort((a, b) => dist(a.at, here) - dist(b.at, here))[0];
+    if (!here || !post || us.length < 2) return;
+    this.flank = Flank.plan(m, us, here, post, undefined, true);
+    if (!this.flank) return;
+    this.count(us);
+    this.enter(m, 'flank');
+  }
+  /** Everybody at once, straight to the goal. */
+  private charge(m: Mind): void {
+    const c = this.course;
+    const us = this.units(m).filter((u) => u.pinned < 0.75);
+    if (!c || us.length === 0) return;
+    this.flank = null;
+    this.spots.clear();
     this.next = c.way.length - 1;
     this.leg = c.way.slice(this.at, this.next + 1);
     this.lead = us.map((u) => u.id);
@@ -273,7 +295,6 @@ export class Mover {
     m.notes.push('All together now');
     this.enter(m, 'lead');
     this.settle(m, us, this.next, 'assault');
-    return true;
   }
 
   private go(m: Mind, us: Unit[], c: Course, run: boolean, probe = false): void {

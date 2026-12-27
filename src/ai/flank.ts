@@ -43,7 +43,7 @@ export class Flank {
    * Is there a post to take, enough men to hold it down, and a way around it that the others do not see?
    * In a counter-attack the target is known, and `stay` are the teams of the line: they shoot from where they are.
    */
-  static plan(m: Mind, us: Unit[], from: Vec2, only?: Track, stay?: Set<string>): Flank | null {
+  static plan(m: Mind, us: Unit[], from: Vec2, only?: Track, stay?: Set<string>, surprise = m.silent === true): Flank | null {
     const { t, beliefs: b } = m;
     const able = us.filter((u) => u.men >= 2 && u.pinned < 0.6);
     if (able.length < (only && only.strength < 0.7 ? 2 : 3)) return null;
@@ -53,7 +53,7 @@ export class Flank {
       const others = b.tracks.filter((x) => x !== post && !x.beaten && x.sure > 0.3 && dist(x.at, post.at) < 320).map((x) => ({ x, v: t.viewFrom(t.index(x.at)) }));
       // Too many friends beside it: whoever goes around one walks into the next.
       if (others.filter((o) => dist(o.x.at, post.at) < 55).length > 1) continue;
-      if (m.silent && dist(post.at, from) < 135) {
+      if (surprise && dist(post.at, from) < 135) {
         // They sleep. No preparation and no fire: up to three teams creep close and go in, the others lie ready.
         const go = [...able].filter((u) => u.kind !== 'platoonHq' && u.kind !== 'machineGun').sort((x, y) => score(y, post.at) - score(x, post.at) || x.id.localeCompare(y.id)).slice(0, Math.max(1, Math.min(3, able.length - 1)));
         const rest = able.filter((u) => !go.includes(u));
@@ -61,7 +61,7 @@ export class Flank {
         const raid = new Flank(m, post, rest, go, t.index(go[0]!.at));
         raid.creeping = true;
         raid.next(m, 'storm');
-        m.notes.push('Without a sound, straight at them');
+        m.notes.push(m.silent ? 'Without a sound, straight at them' : 'At the nearest ones, before they have their boots on');
         return raid;
       }
       if (dist(post.at, from) < 38) {
