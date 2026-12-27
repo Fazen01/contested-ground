@@ -178,7 +178,7 @@ export const plan: MapPlan = {
   },
   shelled: [{ at: [430, 160], radius: 90, craters: 70 }, { at: [330, 130], radius: 60, craters: 30 }, { at: [430, 530], radius: 80, craters: 44 }, { at: [520, 510], radius: 50, craters: 26 }, { at: [600, 280], radius: 70, craters: 34 }, { at: [640, 470], radius: 70, craters: 34 }, { at: [350, 360], radius: 110, craters: 40 }, { at: [470, 330], radius: 60, craters: 24 }],
   places: [
-    { id: 'mainStreet', name: 'The crossroads in the town', at: [632, 494], radius: 32, value: 3 },
+    { id: 'mainStreet', name: 'The crossroads in the town', at: [606, 492], radius: 34, value: 3 },
     { id: 'castle', name: 'The castle hill', at: [520, 508], radius: 32, value: 2 },
     { id: 'mill', name: 'The steam mill at the bridge', at: [466, 204], radius: 30, value: 2 },
     { id: 'southEnd', name: 'The fork above the bridge', at: [574, 246], radius: 28, value: 1 },

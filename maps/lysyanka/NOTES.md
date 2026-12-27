@@ -37,7 +37,7 @@ The full texts could not be opened from the machine this was written on. The fac
 ## What is invented
 
 - **The place of both fords**, and the ice jam in the north. That floes jam in the bends of a river in flood is common, that they did it here nobody has written down
-- The steam mill at the bridge, the school, the office at the crossroads, the market, the church beside the main street (the town had churches, where they stood in 1944 we have not found out), every homestead, the potters' ravine, the trenches, the wrecks
+- The tanner's store at the end of the washing lane, the steam mill at the bridge, the school, the office at the crossroads, the market, the church beside the main street (the town had churches, where they stood in 1944 we have not found out), every homestead, the potters' ravine, the trenches, the wrecks
 - That the town was defended with so little. The fight for it took the whole day
 
 ## Briefing
@@ -45,7 +45,7 @@ The full texts could not be opened from the machine this was written on. The fac
 *Lysyanka, 13 February 1944, two in the afternoon.* The bridge went up when the first tank was thirty metres away. Since then we have been sitting in the wrong half of the town. The sergeant has been in the water up to his chest and says that it carries a tank, under the hill and in
 the south. The grenadiers want to go over the girders. Both are right. Seventeen kilometres behind that town fifty thousand men are waiting, and in three hours it is dark.
 
-*For the other side:* They cannot come over the bridge any more. They have been walking up and down the bank all morning with poles. Somebody has to look at the water in the south, somebody at the hill, somebody at the mill, and there are ten teams. One
+*For the other side:* They cannot come over the bridge any more. They have been walking up and down the bank all morning with poles. Somebody has to look at the water in the south, somebody at the hill, somebody at the mill, and there are nine teams. One
 T-34, one gun. When the first tank comes out of the river it stands still for a moment, dripping, with its nose in the air. That is the moment.
 
 ## Walking through it
@@ -89,9 +89,19 @@ is under the guns on the other bank.
 
 ## Played
 
-At two in the afternoon, by computer, 24 battles: the attacker won 9, the defender 15, in 34 minutes on average, with 24 Soviet and 22 German men lost. All ways are used: over the girders most often, over the ice in a third of the battles, and the tanks go
-through both fords and wait for the men at the fork above the bridge. Before the mill had a start zone of its own, all Soviet teams stood in the main street, and the river was no obstacle (4 of 12). Around the market stand houses of brick since the evening of 27 December. With nine Soviet teams the attack won 18 of 24 there, with ten 9 of 24. A third outpost at the ice did not help them: spread that thin, they lost
-18 of 24 as well, only faster.
+At two in the afternoon, by computer, 24 battles: the attacker won 10, the defender 14, in 33 minutes on average, with 20 Soviet and 25 German men lost. All ways are used: over the girders, over the ice in about half of the battles, and the tanks go through both fords.
 
-The companies: for the Germans `['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier', 'dePzGrenadier', 'dePioneer', 'dePzGrenadier', 'dePanther', 'dePzGrenadier', 'deHmg', 'deScout', 'deHmg', 'deMortar80', 'dePzGrenadier']` with one air strike (240 seconds).
-For the Red Army `['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suSmg', 'suRifle', 'suZis3', 'suMg', 'suAtr', 'suRifle']`, dig-in 0.3, no support. Hour 14, weather `overcast`.
+**Once by hand**, as the Germans (seed 7): a Panther, a machine gun and the mortar silence the mill in four minutes, then a squad goes over the girders behind smoke, and at the same time the second Panther drives into the northern ford with two squads behind it. After
+twelve minutes the mill and the castle hill are taken, after eighteen the town is given up. Twenty men lost, most of them in the machine gun team and the squad that waited on the open meadow by the ford, and the second Panther burnt at the end of the washing lane.
+
+What was tried before:
+
+| What | Attacker wins | What happened |
+|---|---|---|
+| All Soviet teams in the main street | 4 of 12 | The river was no obstacle. Therefore the mill has a start zone of its own |
+| Houses of brick around the market | 18 of 24 | And by hand it took nineteen minutes and five men. **One gap was the reason:** past the castle hill, along the washing lane, a tank on the other bank looked right into the gardens of the main street. The Soviet side lost twelve men there before anybody had crossed |
+| The tanner's store for hides stands in that gap | 6 of 24 | One house, and three attacks of four turned into one of four. The attack comes into the town on both ways and dies in front of the last houses |
+| One Soviet team less | 6 of 24 | No difference |
+| The place that decides one block closer to the river | 10 of 24 | This is what we have now |
+
+The companies: for the Germans `deTown`, with one air strike (240 seconds, the computer never calls it). For the Red Army `suTown`, nine teams, dig-in 0.3, no support. Hour 14, weather `overcast`.

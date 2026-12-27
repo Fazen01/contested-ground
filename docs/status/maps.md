@@ -66,7 +66,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `pochapintsy` | German | 42 | 67 | 33 | At 06:00, half an hour of darkness left. Companies in its notes, Enemy must still set them |
   | `khilki` | Soviet | 67 | 58 | 40 | At 16:15, with tanks. Companies in its notes, Enemy must still set them |
   | `komarovka` | Soviet | 33 | | 44 | At 06:55. The reeds. Companies in its notes, Enemy must still set them |
-  | `lysyanka` | German | 33 | 42 | 34 | At 14:00, with ten Soviet teams. Enemy has nine so far, then it is 75 |
+  | `lysyanka` | German | 25 | 58 | 33 | At 14:00. Played once by hand as well |
   | `airfield` | Soviet | 75 | 50 | 41 | At 08:00 in fog |
   | `zhurzhintsy` | German | 42 | | 33 | At 06:25. A battery in all-round defence. Companies in its notes, Enemy must still set them |
 
@@ -99,6 +99,7 @@ All eight maps of the campaign stand: `novobuda`, `tikich`, `hill239`, `shandero
 | `node maps/tools/drive.ts <map>` | Drives a Panther and a Sherman along every road by the real battle rules and says where one does not fit |
 | `node maps/tools/ways.ts [<map>] [--vehicle panther] [--reach 20]` | Can a tank really follow each way that the plan describes? Compare with what the notes claim |
 | `node maps/tools/real.ts <map> "330,62,1.5" dollee "318,340>318,240"` | What the real battle rules let a post see of men along a line or way, standing, kneeling, lying |
+| `node maps/tools/hand.ts <map> <seed> axis 14 orders.mjs --truth` | Play a battle by hand with a list of orders, see below |
 | `node maps/tools/preview.ts <map> out.png --seen "tailleHouse;372,247,1.4"` | What these posts see together, by the real battle rules. A post is x,y,height of the eyes, or the id of a house |
 
 The ways in `approaches` are true by construction: where one meets a closed hedge, the tools open it (not with `closed: true`).
@@ -139,6 +140,9 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Notes for whoever continues
 
+- **Before you change companies, look for a gap.** On Lysyanka one line of sight that nobody had planned, a hundred per cent of forty metres of gardens seen from the other bank, decided three battles of four. The way to find it: play the first six minutes, see who has lost men before anybody
+  attacked, and measure from where they were seen (`node maps/tools/real.ts <map> "x,y,2.4" "x,y>x,y"`, 2.4 = a tank).
+- **`node maps/tools/hand.ts <map> <seed> <side> <minutes> <orders.mjs>`** plays a battle by hand: orders with times in a file, the computer leads the others, and the same file gives the same battle again. It prints what your side knows, `--truth` adds the others, and a map with all ways lies beside the file.
 - **After every change to houses, hedges or heights:** `node maps/tools/claims.ts` (is every sentence about sight still true?), `node maps/tools/tables.ts` (writes the sight tables of the Korsun notes again), and for Saint-Lô the heaps in `fronts`
   must still close the buried street (its test says so).
 - **Only believe the real battle rules.** `src/mapgen/sight.ts`, which the checker uses, ignores leaves. Of what it calls "seen", the battle rules say no to a fifth up to two fifths, depending on the map. Until 27 December the tools `posts.ts` and `preview.ts --seen`
