@@ -85,11 +85,11 @@ export const plan: MapPlan = {
     { id: 'wireBottom2', kind: 'wire', straight: true, points: [[120, 164], [70, 154], [30, 140]] },
   ],
   streets: [
-    { id: 'verdunNorth', line: [[14, 62], [90, 92.5], [120, 103], [150, 105], [184, 93]], side: 'left', front: [8, 12], deep: [7, 8.5], between: [0, 4], empty: 0.15, damage: [0.5, 0.95], plot: 0 },
-    { id: 'verdunSouth', line: [[18, 51], [93, 81], [122, 91], [148, 93], [180, 82]], side: 'right', front: [8, 12], deep: [7, 8.5], between: [0, 3], empty: 0.12, damage: [0.5, 0.95], plot: 24 },
+    { id: 'verdunNorth', line: [[14, 62], [90, 92.5], [120, 103], [150, 105], [184, 93]], side: 'left', front: [8, 12], deep: [7, 8.5], between: [0, 4], empty: 0.15, damage: [0.2, 0.8], plot: 0 },
+    { id: 'verdunSouth', line: [[18, 51], [93, 81], [122, 91], [148, 93], [180, 82]], side: 'right', front: [8, 12], deep: [7, 8.5], between: [0, 3], empty: 0.12, damage: [0.2, 0.8], plot: 24 },
     // These backs stand against the cemetery. Without them the northern height would look straight into the street.
     { id: 'gateEast', line: [[215.2, 50], [215, 22]], side: 'left', front: [8, 10], deep: [6, 7], between: [0.2, 1], damage: [0.45, 0.8], plot: 0 },
-    { id: 'gateWest', line: [[206, 50], [207, 30], [209, 4]], side: 'right', front: [8, 11], deep: [7, 8.5], between: [0, 2], empty: 0.1, damage: [0.5, 0.95], plot: 0 },
+    { id: 'gateWest', line: [[206, 50], [207, 30], [209, 4]], side: 'right', front: [8, 11], deep: [7, 8.5], between: [0, 2], empty: 0.1, damage: [0.25, 0.8], plot: 0 },
   ],
   villages: [[[-10, 30], [-10, 110], [120, 130], [216, 120], [216, -10], [-10, -10]], [[60, 160], [60, 210], [150, 230], [160, 170], [100, 150]]],
   // The bare slope and the bottom of the valley.
@@ -174,7 +174,7 @@ export const plan: MapPlan = {
   ],
   places: [
     { id: 'cemetery', name: 'The cemetery', at: [300, 36], radius: 34, value: 2 },
-    { id: 'gate', name: 'The way into the town', at: [208, 66], radius: 28, value: 3 },
+    { id: 'gate', name: 'The first street', at: [150, 98], radius: 34, value: 3 },
     { id: 'mill-place', name: "The cat's mill", at: [98, 198], radius: 28, value: 2 },
     { id: 'bridge', name: 'The highway bridge', at: [556, 198], radius: 30, value: 2 },
   ],
@@ -187,9 +187,9 @@ export const plan: MapPlan = {
     { name: 'cemetery', at: [330, 50], width: 160 }, { name: 'bridge', at: [560, 200], width: 150 }, { name: 'gate', at: [190, 70], width: 130 }, { name: 'slope', at: [300, 340], width: 220 },
   ],
   approaches: [
-    { name: 'Down to the mill and up the wood', path: [[118, 500], [96, 439], [82, 397], [98, 340], [106, 290], [110, 246], [114, 185], [150, 160], [180, 121], [206, 96], [236, 87], [300, 66], [350, 52]],
+    { name: 'Down to the mill and up the wood', path: [[118, 500], [96, 439], [82, 397], [98, 340], [106, 290], [110, 246], [114, 185], [150, 160], [178, 122], [172, 98], [150, 98]],
       drawback: 'The deep lane ends where the slope begins. The mill below is a fortress, and behind it the ground is as steep as stairs' },
-    { name: 'The highway', path: [[720, 286], [652, 262], [595, 229], [516, 174], [464, 144], [342, 117], [236, 87], [212, 62]],
+    { name: 'The highway', path: [[720, 286], [652, 262], [595, 229], [516, 174], [464, 144], [342, 117], [236, 87], [216, 78], [181, 88], [150, 98]],
       drawback: 'The only way for tanks, and the way it really went. For three hundred metres it climbs along the slope with the cemetery wall above it', vehicles: true },
     { name: 'Straight over the bottom', path: [[318, 490], [318, 466], [300, 400], [300, 340], [312, 300], [318, 240], [314, 180], [310, 141], [300, 100], [290, 60]],
       drawback: 'Shortest, and there is nothing between you and the wall except two streams and one rotten barn' },

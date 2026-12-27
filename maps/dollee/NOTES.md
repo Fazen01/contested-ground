@@ -43,8 +43,8 @@ town with more than a rearguard on that day, and if the attack had come straight
 ## Briefing
 
 *North of Saint-Lô, 18 July 1944, late afternoon.* That is the town, and it does not look like a town any more. We have looked at it for five weeks. Between
-us and it lies one valley. They hold the cemetery on the other side, and its wall looks straight into our faces. There is a gun that covers the highway. Get across the water, get up to the
-cemetery, and hold it as the way in for all who come after.
+us and it lies one valley. They hold the cemetery on the other side, and its wall looks straight into our faces. There is a gun that covers the highway. Get across the water and take the first street,
+as the way in for all who come after. And do not stay on the open ground behind the cemetery wall longer than you must.
 
 ## Walking through it
 
@@ -78,4 +78,7 @@ who stands there cannot get back up. Hard decision: when do you leave the wall?
 
 1. The lane was deep all the way down to the mill. In every battle the attack went that way, and the valley did not matter. Now its banks end where the slope begins.
 2. The attackers started in thick hedges right on the brow. They shot the defenders out of the cemetery without a single loss. Now the last hedges stand sixty metres further back, and hay stands on the brow.
-3. The main objective was the street at the gate, in the far west. Now it is the cemetery itself, in the middle, so that all four ways are worth thinking about.
+3. What decides the battle was moved five times, twelve battles each. The cemetery: 12 to 0 for the attacker, because on open ground the side with more guns and mortars wins, and the brow sees everybody
+   behind the wall. The mill: 0 to 12, it lies too deep and the time runs out. The highway bridge: 11 to 1, the mortars see straight down into the stream. Now it is the first street of the town, at the edge
+   of the terrace, where the defenders have a roof over their heads and still look over the whole valley: 8 to 4, in 33 minutes, and all four ways are used.
+4. Thick hedges in the east came down almost to the bridge. The last hundred and thirty metres are open there now, as everywhere else.
