@@ -10,14 +10,20 @@ export const COMPANIES = {
   usDefence: ['usPlatoonHq', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usRifle', 'usScout', 'usMg', 'usHmg', 'usBazooka', 'usMortar60', 'usMortar60'],
   deDefence: ['dePlatoonHq', 'deGrenadier', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deScout', 'deHmg', 'dePanzerschreck', 'deMortar80'],
   deAssault: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deHmg', 'deMortar80'],
+  usArmour: ['usPlatoonHq', 'usPlatoonHq', 'usSherman', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usEngineer', 'usSherman', 'usScout', 'usMg', 'usBazooka', 'usMortar60', 'usRifle'],
+  deArmour: ['dePlatoonHq', 'dePlatoonHq', 'dePanzer4', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle'],
+  deGuns: ['dePlatoonHq', 'deGrenadier', 'deGrenadier', 'dePak40', 'deGrenadier', 'deRifle', 'deScout', 'deHmg', 'dePanzerschreck', 'deMortar80'],
 } as const;
 export type Company = keyof typeof COMPANIES;
 
-export const BATTERIES: Record<'usAssault' | 'deAssault' | 'usDefence' | 'deDefence', Omit<SupportAsset, 'id'>[]> = {
+export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   usAssault: [{ kind: 'howitzerBattery', missions: 2, delaySeconds: 90 }, { kind: 'smokeBarrage', missions: 2, delaySeconds: 70 }],
   usDefence: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 100 }],
   deDefence: [],
   deAssault: [{ kind: 'mortarBattery', missions: 1, delaySeconds: 90 }],
+  usArmour: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 90 }, { kind: 'smokeBarrage', missions: 1, delaySeconds: 70 }],
+  deArmour: [{ kind: 'mortarBattery', missions: 1, delaySeconds: 90 }],
+  deGuns: [],
 };
 
 export function company(kind: Company, prefix: string, rng: Rng, morale = 0.8, digIn = 0): ForceSetup {
@@ -28,7 +34,12 @@ export function company(kind: Company, prefix: string, rng: Rng, morale = 0.8, d
 }
 
 /** A fair fight between an attacking company with its artillery and a weaker one that knows the ground. */
-export function assault(attacker: Side, rng: Rng): Record<Side, ForceSetup> {
+export function assault(attacker: Side, rng: Rng, armour = false): Record<Side, ForceSetup> {
+  if (armour) {
+    return attacker === 'allied'
+      ? { allied: company('usArmour', 'us', rng), axis: company('deGuns', 'de', rng, 0.8, 0.5) }
+      : { allied: company('usDefence', 'us', rng, 0.8, 0.5), axis: company('deArmour', 'de', rng) };
+  }
   return attacker === 'allied'
     ? { allied: company('usAssault', 'us', rng), axis: company('deDefence', 'de', rng, 0.8, 0.5) }
     : { allied: company('usDefence', 'us', rng, 0.8, 0.5), axis: company('deAssault', 'de', rng) };

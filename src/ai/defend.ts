@@ -58,6 +58,8 @@ export class Defence {
     for (const p of this.posts) {
       const u = m.units.get(p.id);
       if (!u || u.men === 0 || u.broken || this.strike?.teams.includes(u.id)) continue;
+      if (u.kind === 'antiTank' && this.support.hunt(m, u)) continue;
+      if (u.kind === 'vehicle' && this.armour(m, p, u, near)) continue;
       if (p.duty === 'outpost') this.outpost(m, p, u, near);
       else if (p.duty === 'line') this.line(m, p, u, near);
       else this.stand(m, p, u);
@@ -153,6 +155,20 @@ export class Defence {
   private safeWay(m: Mind, u: Unit, cell: number): boolean {
     const way = route(m.t, m.t.index(u.at), cell, carefully(m));
     return !!way && legRisk(m, way) < 5 * m.style.risk;
+  }
+
+  /** Own tanks wait hidden, then help where the line is pressed, or where the counter-attack goes. */
+  private armour(m: Mind, p: Post, u: Unit, near: Track[]): boolean {
+    if (!this.open && !this.strike) return false;
+    const targets = this.strike ? [{ at: this.strike.at, cell: m.t.index(this.strike.at), w: 1.5 }] : [];
+    for (const x of near) if (x.loose < 35) targets.push({ at: x.at, cell: m.t.index(x.at), w: x.guess === 'tank' ? 1.1 : 0.7 });
+    if (targets.length === 0) return false;
+    const line = Math.max(40, ...this.posts.filter((q) => q.duty === 'line').map((q) => m.ground.toGoal.cost[q.cell]!));
+    this.support.place(m, u, targets.sort((a, b) => b.w - a.w), (i) => m.ground.toGoal.cost[i]! < line + 5, null, 200);
+    if (u.moving) return true;
+    p.cell = m.t.index(u.at);
+    p.at = { ...u.at };
+    return this.support.shootAt(m, [u], near.filter((x) => x.loose < 35).map((x) => ({ id: x.id, at: x.at, cell: m.t.index(x.at), w: 1, sure: true }))) > 0;
   }
 
   private changePlace(m: Mind, p: Post, u: Unit): boolean {

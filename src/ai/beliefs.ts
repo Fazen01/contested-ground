@@ -26,6 +26,8 @@ export interface Track {
   beaten: boolean;
   /** Metres per second. */
   drift: Vec2;
+  /** Where a tank points its front, when somebody can see it. */
+  heading?: number;
 }
 
 /** Ground where own men were hit. Nobody is sent there again until the reason is gone. */
@@ -220,6 +222,7 @@ export class Beliefs {
           ? 0 : able.length / Math.max(1, c.team.soldiers.length);
         tr.pinned = able.reduce((a, s) => a + s.pinned, 0) / Math.max(1, able.length);
         tr.beaten = able.length === 0;
+        if (c.team.vehicle) tr.heading = c.team.vehicle.heading;
         if (tr.guess === 'unknown') tr.guess = guessOf(kindOf(c.team));
       }
     }

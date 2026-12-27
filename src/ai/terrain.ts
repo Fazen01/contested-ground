@@ -25,7 +25,7 @@ const SURFACE: Record<(typeof SURFACES)[number], Ground> = {
 const LINE: Record<LineFeature['kind'], { cross: number; vehicle: boolean; cover: number; hide: number; blocks: boolean }> = {
   bocage: { cross: 14, vehicle: false, cover: 0.85, hide: 0.9, blocks: true },
   hedge: { cross: 6, vehicle: true, cover: 0.3, hide: 0.8, blocks: true },
-  stoneWall: { cross: 4, vehicle: false, cover: 0.8, hide: 0.6, blocks: true },
+  stoneWall: { cross: 4, vehicle: true, cover: 0.8, hide: 0.6, blocks: true },
   fence: { cross: 3, vehicle: true, cover: 0.05, hide: 0.1, blocks: false },
   wire: { cross: 20, vehicle: true, cover: 0, hide: 0, blocks: false },
   ditch: { cross: 3, vehicle: true, cover: 0.65, hide: 0.65, blocks: false },
@@ -304,7 +304,9 @@ export class Terrain {
     this.hide[i] = Math.max(this.hide[i]!, k.hide);
     if (k.blocks) this.block[i] = Math.max(this.block[i]!, height);
     if (Number.isFinite(this.walk[i]!)) this.walk[i] = Math.max(this.walk[i]!, 1 / 1.3) + k.cross / Math.max(CELL, width);
-    if (!k.vehicle) this.drive[i] = Infinity;
+    // Tanks push over hedges and low garden walls, slowly. Banks and high walls stop them.
+    if (!k.vehicle || (k === LINE.stoneWall && height >= 1.7)) this.drive[i] = Infinity;
+    else if (k.blocks && Number.isFinite(this.drive[i]!)) this.drive[i] = this.drive[i]! + 2;
     if (k.cover > 0.2 || k.hide > 0.5) this.line[i] = 1;
   }
 
@@ -322,7 +324,10 @@ export class Terrain {
       return;
     }
     this.stroke(l.points, l.width / 2, (i, along) => {
-      if (!gaps.some((g) => along >= g.from - 1.5 && along <= g.to + 1.5)) this.asLine(i, k, l.height, l.width);
+      const gap = gaps.find((g) => along >= g.from - 1.5 && along <= g.to + 1.5);
+      if (!gap) this.asLine(i, k, l.height, l.width);
+      // A hole that men slip through does not let a tank pass. A gate does.
+      else if (l.kind === 'bocage' && gap.to - gap.from < 3) this.drive[i] = Infinity;
     });
   }
 

@@ -71,11 +71,15 @@ export class Desk {
         if (URGENT[pace]! <= URGENT[j.kind]! || (age < 80 && !now)) return true;
       } else if (age < 60 * (1 + j.tries)) return true;
     }
-    const cells = route(this.t, this.t.index(u.at), cell, price);
-    if (!cells) return false;
-    const path = wayPoints(this.t, cells);
-    path.shift();
-    if (path.length === 0) path.push(to);
+    let path: Vec2[] = [to];
+    // Drivers find their own way through the gates, they know best how wide their tank is.
+    if (u.kind !== 'vehicle') {
+      const cells = route(this.t, this.t.index(u.at), cell, price);
+      if (!cells) return false;
+      path = wayPoints(this.t, cells);
+      path.shift();
+      if (path.length === 0) path.push(to);
+    }
     this.note(u, key, pace, to);
     this.send(u, { order: pace, path });
     const last = path[path.length - 1]!;

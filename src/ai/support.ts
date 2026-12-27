@@ -24,6 +24,15 @@ export class Support {
     const { t, beliefs: b, desk } = m;
     if (seconds(m) - (this.moved.get(u.id) ?? -1e9) < 60) return;
     const tank = u.kind === 'vehicle';
+    // A tank alone near unsearched hedges is a dead tank. It stays where own infantry can watch its sides.
+    const friends = tank ? [...m.units.values()].filter((o) => o.men > 0 && !o.broken && (o.kind === 'rifle' || o.kind === 'engineer' || o.kind === 'scout' || o.kind === 'platoonHq')).map((o) => o.at) : [];
+    const doubts = tank ? b.suspects(16, 0.12) : [];
+    const exposed = (p: Vec2): number => {
+      let bad = friends.some((f) => dist(f, p) < 60) ? 0 : 1.2;
+      for (const s of doubts) if (dist(s.at, p) < 75) bad += s.p * 0.9;
+      for (const tr of b.tracks) if (!tr.beaten && tr.sure > 0.3 && tr.guess !== 'machineGun' && dist(tr.at, p) < 70) bad += 0.8;
+      return bad;
+    };
     const views = interests.slice(0, 8).map((x) => ({ ...x, v: t.viewFrom(x.cell) }));
     const worth = (i: number): number => {
       const p = t.centre(i);
@@ -33,7 +42,7 @@ export class Support {
         if (d < 35) s -= x.w * 0.6;
         s += x.w * (x.v[i]! / 255) * firepower(tank ? 'tank' : 'machineGun', d) * (d < 60 ? 0.5 : 1);
       }
-      return Math.min(s, 2.5) + (tank ? 0 : t.cover[i]! * 0.9 + t.hide[i]! * 0.3) - b.killingAt(i) * 0.6 - Math.min(1, b.known[i]!) * 0.25;
+      return Math.min(s, 2.5) + (tank ? 0 : t.cover[i]! * 0.9 + t.hide[i]! * 0.3) - b.killingAt(i) * 0.6 - Math.min(1, b.known[i]!) * (tank ? 0 : 0.25) - (tank ? exposed(p) : 0);
     };
     const now = worth(t.index(u.at));
     const price = tank ? driving(m) : carefully(m, 0.7);
@@ -56,6 +65,31 @@ export class Support {
     const aim = views.reduce((a, x) => (x.w * x.v[best]! > a.w * a.v[best]! ? x : a));
     this.moved.set(u.id, seconds(m) + 60);
     desk.go(u, best, 'move', price, headingTo(t.centre(best), aim.at));
+  }
+
+  /** Men with rockets against a known tank: from cover, from the side, from close by. Returns true while they are on it. */
+  hunt(m: Mind, u: Unit): boolean {
+    const now = seconds(m);
+    const prey = m.beliefs.tracks.filter((x) => x.guess === 'tank' && !x.beaten && x.sure > 0.3 && dist(x.at, u.at) < 260).sort((a, b) => dist(a.at, u.at) - dist(b.at, u.at))[0];
+    if (!prey || u.pinned > 0.6 || u.ammo < 0.1) return false;
+    const d = dist(prey.at, u.at);
+    const v = m.t.viewFrom(m.t.index(prey.at));
+    if (d < 110 && v[m.t.index(u.at)]! > 60 && !u.moving) {
+      m.desk.fire(u, prey.at, 'fire', prey.id);
+      return true;
+    }
+    if (now - (this.moved.get(u.id) ?? -1e9) < 40) return u.moving;
+    this.moved.set(u.id, now);
+    const spot = pickSpots(m.t, prey.at, 105, 1, (i, r) => {
+      if (r < 35 || v[i]! < 60 || m.t.cover[i]! < 0.3) return -Infinity;
+      const p = m.t.centre(i);
+      const side = prey.heading === undefined ? 0 : Math.abs(Math.sin(headingTo(prey.at, p) - prey.heading));
+      return m.t.cover[i]! + m.t.hide[i]! * 0.5 + side * 0.6 - m.beliefs.known[i]! * 0.3 - dist(p, u.at) * 0.007;
+    })[0];
+    if (spot === undefined || dist(m.t.centre(spot), u.at) > 230) return false;
+    m.notes.push('Rockets against a tank');
+    m.desk.go(u, spot, 'sneak', carefully(m), headingTo(m.t.centre(spot), prey.at));
+    return true;
   }
 
   /** Divides the targets among everyone who stands still and can see them. */

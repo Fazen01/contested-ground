@@ -1,6 +1,6 @@
 /**
  * Computer against computer.
- * npm run selfplay -- <map> <battles> [firstSeed] [--teams 14 | --attacker allied] [--jobs 4] [--minutes 40] [--explain] [--allied bold]
+ * npm run selfplay -- <map> <battles> [firstSeed] [--teams 14 | --attacker allied --armour] [--jobs 4] [--minutes 40] [--explain] [--allied bold]
  *                     [--axis careful] [--pictures shots]   (one after-action map per battle)
  * Without --teams an attacking company with artillery meets a weaker one that is dug in.
  * npm run selfplay -- <campaign> <seed> --campaign [--quick]   A whole campaign, every battle with the real rules (about 5 minutes).
@@ -20,7 +20,7 @@ const option = (name: string, or: string): string => {
   const i = args.indexOf(`--${name}`);
   return i < 0 ? or : (args[i + 1] ?? or);
 };
-const SWITCHES = ['--explain', '--campaign', '--quick'];
+const SWITCHES = ['--explain', '--campaign', '--quick', '--armour'];
 const plain = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1]?.startsWith('--') && !SWITCHES.includes(args[i - 1]!)));
 const [id = 'testfield', count = '20', first = '1'] = plain;
 const jobs = Math.min(Number(option('jobs', '4')), Number(count));
@@ -73,7 +73,7 @@ async function fight(seed: number): Promise<Line> {
   const setup = quickSetup(map, seed, Number(option('teams', '4')));
   if (!args.includes('--teams') && map.width > 300) {
     setup.attacker = option('attacker', 'allied') as Side;
-    setup.forces = assault(setup.attacker, createRng(seed));
+    setup.forces = assault(setup.attacker, createRng(seed), args.includes('--armour'));
   }
   const sheet = args.includes('--pictures') ? new Sheet(map) : null;
   const { battle, officers } = duel(setup, Number(option('minutes', '60')), sheet ? (b) => sheet.take(b) : undefined);

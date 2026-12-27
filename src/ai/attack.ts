@@ -271,6 +271,7 @@ export class Attack {
     for (const id of this.base) {
       const u = m.units.get(id);
       if (!u || u.men === 0 || u.broken) continue;
+      if (u.kind === 'antiTank' && this.support.hunt(m, u)) continue;
       // Guns and tanks stay level with the infantry or behind it.
       if (!u.moving && !(m.desk.firing(u) && crossing)) this.support.place(m, u, interests, (i) => course.field.cost[i]! > front - (u.kind === 'vehicle' ? 5 : 20), this.stage === 'scout' ? null : main.where(m));
     }
