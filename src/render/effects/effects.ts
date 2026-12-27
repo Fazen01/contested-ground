@@ -5,6 +5,8 @@ import { groundHeight } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import type { V3 } from '../men/model.ts';
 import type { Box } from '../plants/plants.ts';
+import type { Mark } from '../ground/bake.ts';
+import { Blazes } from './blazes.ts';
 import { Clouds } from './clouds.ts';
 import { PUFF, Particles } from './particles.ts';
 
@@ -27,17 +29,18 @@ function fire(weapon: string): Fire {
 }
 
 const BLAST = {
-  grenade: { size: 1, clods: 14, dust: 7, black: 1, fire: 2, linger: 5 },
-  mortar: { size: 1.45, clods: 26, dust: 11, black: 2, fire: 2, linger: 8 },
-  shell: { size: 2.3, clods: 42, dust: 17, black: 4, fire: 4, linger: 11 },
-  heavy: { size: 3.6, clods: 64, dust: 26, black: 8, fire: 7, linger: 16 },
-  charge: { size: 2.6, clods: 46, dust: 22, black: 5, fire: 6, linger: 12 },
+  grenade: { size: 1, clods: 14, dust: 7, black: 1, fire: 0, linger: 5 },
+  mortar: { size: 1.45, clods: 26, dust: 11, black: 2, fire: 1, linger: 8 },
+  shell: { size: 2.3, clods: 42, dust: 17, black: 4, fire: 2, linger: 11 },
+  heavy: { size: 3.6, clods: 64, dust: 26, black: 8, fire: 4, linger: 16 },
+  charge: { size: 2.6, clods: 46, dust: 22, black: 5, fire: 3, linger: 12 },
 } as const;
 
 /** Tracers, flashes, dust, smoke, explosions and burning things. Only looks: chance here never touches the battle. */
 export class Effects {
   private p: Particles;
   private clouds: Clouds;
+  readonly blazes: Blazes;
   private map: BattleMap;
   private env: Env;
   private seed = 1;
@@ -50,6 +53,7 @@ export class Effects {
     this.env = env;
     this.p = new Particles(env, scene, puffs);
     this.clouds = new Clouds(map, env, scene, puffs);
+    this.blazes = new Blazes(map, env, this.p, (a, b) => this.r(a, b));
   }
 
   private r(a = 0, b = 1): number {
@@ -93,7 +97,7 @@ export class Effects {
       const delay = k * f.every;
       const wob = this.r(-0.25, 0.25);
       const [x, y, z] = [from[0] + u[0] * f.flash * 0.6, from[1] + u[1] * f.flash * 0.6, from[2] + u[2] * f.flash * 0.6];
-      this.p.add({ kind: PUFF.flash, x, y, z, life: 0.055, from: f.flash * this.r(0.75, 1.15), to: f.flash * 0.9, delay, alpha: 1.2 });
+      this.p.add({ kind: PUFF.flash, x, y, z, vx: u[0] * 0.3, vy: u[1] * 0.3, vz: u[2] * 0.3, life: 0.055, from: f.flash * this.r(0.75, 1.15), to: f.flash * 0.9, delay, alpha: 1.2 });
       this.p.add({ kind: PUFF.glow, x, y, z, life: 0.07, from: f.flash * (5 + dark * 7), to: f.flash * (5 + dark * 7), delay, alpha: 0.35 + dark * 0.9 });
       const spread = 0.006 * far * (f.rounds > 1 ? 1 : 0.2);
       const end: V3 = [to[0] + this.r(-spread, spread), to[1], to[2] + this.r(-spread, spread)];
@@ -152,7 +156,7 @@ export class Effects {
     const dark = this.env.uNight.value;
     this.p.add({ kind: PUFF.flash, x, y: y + s * 0.4, z, life: 0.1, from: s * 1.1, to: s * 2, alpha: 1.6 });
     this.p.add({ kind: PUFF.glow, x, y: y + 0.5, z, life: 0.26, from: s * (5 + dark * 8), to: s * (4 + dark * 6), alpha: 0.7 + dark });
-    for (let i = 0; i < b.fire; i++) this.p.add({ kind: PUFF.fire, x: x + this.r(-0.3, 0.3) * s, y: y + this.r(0, 0.6) * s, z: z + this.r(-0.3, 0.3) * s, vy: this.r(1, 3), life: this.r(0.12, 0.3), from: s * 0.4, to: s * this.r(0.7, 1.1), alpha: 1.1 });
+    for (let i = 0; i < b.fire; i++) this.p.add({ kind: PUFF.fire, x: x + this.r(-0.3, 0.3) * s, y: y + this.r(0, 0.6) * s, z: z + this.r(-0.3, 0.3) * s, vy: this.r(1, 3), life: this.r(0.08, 0.2), from: s * 0.35, to: s * this.r(0.5, 0.8), alpha: 0.9 });
     // Earth thrown up and out, in rays.
     for (let i = 0; i < b.clods; i++) {
       const a = this.r(0, 6.28);
@@ -250,6 +254,12 @@ export class Effects {
       }
     }
     this.flares(view, now);
+    this.blazes.update(view.fires, now, box);
+  }
+
+  /** What fires leave on the ground. */
+  takeMarks(): Mark[] {
+    return this.blazes.takeMarks(this.p.now);
   }
 
   /** Burning flares hang below small parachutes and light the ground from the side. */

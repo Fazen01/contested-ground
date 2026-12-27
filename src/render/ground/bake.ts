@@ -24,13 +24,16 @@ const CUTS: Partial<Record<LineFeature['kind'], number>> = { ditch: 1, sunkenLan
 export type Mark =
   | { kind: 'crater'; at: Vec2; radius: number }
   | { kind: 'burn'; at: Vec2; radius: number }
+  /** A patch of a field that has burnt down. Patches side by side join into one black field. */
+  | { kind: 'scorch'; at: Vec2; radius: number }
   | { kind: 'bare'; at: Vec2; radius: number }
   | { kind: 'path'; points: Vec2[]; width: number; strength: number }
   /** Corn and long grass trodden down by men who walked through. */
   | { kind: 'trod'; points: Vec2[]; width: number; strength: number }
   | { kind: 'tracks'; points: Vec2[]; width: number; gauge: number; strength: number };
 
-interface Strip { points: Vec2[]; half: number; value: number }
+/** values: when the number differs from point to point, as in a lane that rises to a crossroads. */
+interface Strip { points: Vec2[]; half: number; value: number; values?: number[] | undefined }
 
 /** Distance to the nearest line, drawn as tents: the depth test keeps the closest one. */
 function tents(strips: Strip[]): THREE.BufferGeometry {
@@ -38,20 +41,20 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
   const data: number[] = [];
   const index: number[] = [];
   // Compared by distance to the EDGE of the line, so that a wide road wins over a narrow track inside its own width.
-  const put = (x: number, y: number, d: number, along: number, s: Strip): number => {
+  const put = (x: number, y: number, d: number, along: number, s: Strip, at: number): number => {
     pos.push(x, y, d - s.half + 6);
-    data.push(d, along, s.half, s.value);
+    data.push(d, along, s.half, s.values?.[at] ?? s.value);
     return pos.length / 3 - 1;
   };
   for (const s of strips) {
     let along = 0;
     for (let i = 0; i < s.points.length; i++) {
       const p = s.points[i]!;
-      const apex = put(p.x, p.y, 0, along, s);
+      const apex = put(p.x, p.y, 0, along, s, i);
       let last = -1;
       for (let k = 0; k <= 20; k++) {
         const a = (k / 20) * Math.PI * 2;
-        const v = put(p.x + (Math.cos(a) * REACH) / Math.cos(Math.PI / 20), p.y + (Math.sin(a) * REACH) / Math.cos(Math.PI / 20), REACH, along, s);
+        const v = put(p.x + (Math.cos(a) * REACH) / Math.cos(Math.PI / 20), p.y + (Math.sin(a) * REACH) / Math.cos(Math.PI / 20), REACH, along, s, i);
         if (last >= 0) index.push(apex, last, v);
         last = v;
       }
@@ -61,11 +64,11 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
       if (length < 1e-6) continue;
       const nx = (-(q.y - p.y) / length) * REACH;
       const ny = ((q.x - p.x) / length) * REACH;
-      const a0 = put(p.x, p.y, 0, along, s);
-      const b0 = put(q.x, q.y, 0, along + length, s);
+      const a0 = put(p.x, p.y, 0, along, s, i);
+      const b0 = put(q.x, q.y, 0, along + length, s, i + 1);
       for (const side of [1, -1]) {
-        const a1 = put(p.x + nx * side, p.y + ny * side, REACH, along, s);
-        const b1 = put(q.x + nx * side, q.y + ny * side, REACH, along + length, s);
+        const a1 = put(p.x + nx * side, p.y + ny * side, REACH, along, s, i);
+        const b1 = put(q.x + nx * side, q.y + ny * side, REACH, along + length, s, i + 1);
         index.push(a0, b0, b1, a0, b1, a1);
       }
       along += length;
@@ -92,6 +95,21 @@ function extend(points: Vec2[], map: BattleMap): Vec2[] {
   if (a) out.unshift(a);
   if (b) out.push(b);
   return out;
+}
+
+/** Height or depth of a line at a distance along it. */
+export function heightAlong(line: LineFeature, along: number): number {
+  const { points, heights } = line;
+  if (!heights?.length) return line.height;
+  let at = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const l = Math.hypot(points[i + 1]!.x - points[i]!.x, points[i + 1]!.y - points[i]!.y);
+    const a = heights[i] ?? line.height;
+    const b = heights[i + 1] ?? a;
+    if (along <= at + l) return a + (b - a) * clamp(l > 1e-6 ? (along - at) / l : 0, 0, 1);
+    at += l;
+  }
+  return heights[heights.length - 1]!;
 }
 
 /** The parts of a line between its openings. */
@@ -159,7 +177,7 @@ layout(location = 1) out vec4 o1;
 void main() {
   o0 = vec4(0.0); o1 = vec4(0.0);
   float wob = gnoise(vP * 1.3) * 0.5 + gnoise(vP * 4.1) * 0.25;
-  if (vKind <= 2) {
+  if (vKind <= 2 || vKind == 6) {
     vec2 d = vData.xy; float r = length(d), size = vData.z, seed = vData.w;
     float a = atan(d.y, d.x);
     float ray = noise(vec2(a * 7.0 + seed * 40.0, seed * 9.0)) * 0.6 + noise(vec2(a * 17.0 + seed * 70.0, r)) * 0.4;
@@ -176,6 +194,11 @@ void main() {
       o0.b = 1.0 - smoothstep(0.35, 0.7 + ray * 0.45, q);
       o0.g = (1.0 - smoothstep(0.3, 0.8, q)) * 0.5;
       o1.b = 1.0 - smoothstep(0.5, 0.9, q);
+    } else if (vKind == 6) {
+      // Bent by the same noise everywhere, so that neighbouring patches join without showing that they are round.
+      vec2 bent = d + vec2(gnoise(vP * 0.33), gnoise(vP * 0.33 + 50.0)) * 1.7 + vec2(gnoise(vP * 1.1), gnoise(vP * 1.1 + 50.0)) * 0.8;
+      o0.b = 1.0 - smoothstep(0.86, 1.04, length(bent) / size + wob * 0.16);
+      o1.b = o0.b;
     } else {
       o0.a = (1.0 - smoothstep(0.25, 1.0, q)) * 0.95;
     }
@@ -360,10 +383,19 @@ export class GroundBake {
     for (const line of map.lines) {
       const cut = CUTS[line.kind];
       const bank = BANKS[line.kind];
-      const whole = line.gaps.length ? solidParts(line).map((p) => p.points) : [line.points];
-      for (const points of whole) {
-        const s = { points: line.gaps.length ? points : extend(points, map), half: line.width / 2, value: 0 };
-        if (cut) cuts.push({ ...s, value: cut * 8 + clamp(line.height, 0, 6) });
+      const whole = line.gaps.length ? solidParts(line) : [{ points: line.points, from: 0 }];
+      for (const part of whole) {
+        const s = { points: line.gaps.length ? part.points : extend(part.points, map), half: line.width / 2, value: 0 };
+        if (cut) {
+          // Extended lines start before the first real point.
+          const before = s.points[0]!.x === part.points[0]!.x && s.points[0]!.y === part.points[0]!.y ? 0 : Math.hypot(s.points[1]!.x - s.points[0]!.x, s.points[1]!.y - s.points[0]!.y);
+          let along = part.from - before;
+          const values = line.heights && s.points.map((p, i) => {
+            if (i) along += Math.hypot(p.x - s.points[i - 1]!.x, p.y - s.points[i - 1]!.y);
+            return cut * 8 + clamp(heightAlong(line, along), 0, 6);
+          });
+          cuts.push({ ...s, value: cut * 8 + clamp(line.height, 0, 6), values });
+        }
         if (bank) banks.push({ ...s, half: bank >= 3 ? Math.min(line.width / 2, 0.3) : line.width / 2, value: bank });
       }
     }
@@ -596,7 +628,7 @@ export class GroundBake {
     this.spots = this.marks.map((m) => {
       const pts = 'points' in m ? m.points : [m.at];
       const r = 'radius' in m ? m.radius * 3 : 3;
-      return { x0: Math.min(...pts.map((p) => p.x)) - r, y0: Math.min(...pts.map((p) => p.y)) - r, x1: Math.max(...pts.map((p) => p.x)) + r, y1: Math.max(...pts.map((p) => p.y)) + r, hole: m.kind === 'crater' || m.kind === 'burn' };
+      return { x0: Math.min(...pts.map((p) => p.x)) - r, y0: Math.min(...pts.map((p) => p.y)) - r, x1: Math.max(...pts.map((p) => p.x)) + r, y1: Math.max(...pts.map((p) => p.y)) + r, hole: m.kind === 'crater' || m.kind === 'burn' || m.kind === 'scorch' };
     });
     const pos: number[] = [];
     const data: number[] = [];
@@ -610,8 +642,8 @@ export class GroundBake {
     };
     this.marks.forEach((m, n) => {
       if ('at' in m) {
-        const k = m.kind === 'crater' ? 0 : m.kind === 'burn' ? 1 : 2;
-        const r = m.radius * (k === 0 ? 3 : 1.3);
+        const k = m.kind === 'crater' ? 0 : m.kind === 'burn' ? 1 : m.kind === 'scorch' ? 6 : 2;
+        const r = m.radius * (k === 0 ? 3 : k === 6 ? 1.8 : 1.3);
         const seed = (n * 0.618 + m.at.x * 0.13) % 1;
         const [a, b, c, d] = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => put(m.at.x + x!, m.at.y + y!, x!, y!, m.radius, Math.abs(seed), k)) as [number, number, number, number];
         index.push(a, b, c, a, c, d);

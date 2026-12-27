@@ -71,7 +71,10 @@ Mat meadow(vec2 p, vec4 f) {
   c = mix(c, K(158.0, 141.0, 98.0), smoothstep(0.75, 1.25, n + gFine * 0.2) * 0.8);
   float a = flow(p) + f.y * 3.14159;
   float s = strands(p, a, 0.05, 0.42), m = gnoise(p * 2.2) * vis(0.45);
-  vec3 k = clumps(p, 0.46);
+  // Clumps of two sizes, thick in some places and hardly there in others.
+  vec3 k = clumps(p, 0.46), k2 = clumps(p + 31.0, 0.95);
+  float rough = smoothstep(-0.35, 0.3, gnoise(p / 5.3 + 17.0) + gSm * 0.35);
+  k.x = mix(k.x * (0.25 + 0.6 * rough), k2.x, step(0.45, k2.z) * 0.65);
   float seed = (noise(p * 15.0) - 0.5) * vis(0.08) + (noise(p * 7.0 + 3.0) - 0.5) * vis(0.15);
   c *= 1.0 + (k.y - 0.5) * 0.42 * k.x;
   c = mix(c, c * vec3(1.18, 1.1, 0.98), step(0.7, k.z) * k.x);

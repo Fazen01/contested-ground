@@ -137,7 +137,7 @@ vec3 flareLight(vec3 wp, vec3 n, float sh) {
   for (int i = 0; i < int(uFlares); i++) {
     vec3 d = uFlarePos[i].xyz - wp;
     float l = length(d);
-    sum += uFlareCol[i] * max(dot(n, d / l) * 0.85 + 0.15, 0.0) / (1.0 + l * l / (uFlarePos[i].w * uFlarePos[i].w)) * (i == 0 ? 0.06 + 0.94 * sh : 1.0);
+    sum += uFlareCol[i] * max(dot(n, d / l) * 0.85 + 0.15, 0.0) / (1.0 + l * l / (uFlarePos[i].w * uFlarePos[i].w)) * (i == 0 && uLamp > 0.0 ? 0.06 + 0.94 * sh : 1.0);
   }
   return sum;
 }

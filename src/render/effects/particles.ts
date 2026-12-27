@@ -64,6 +64,13 @@ void main() {
     vec3 side = normalize(cross(dir, eye));
     p += dir * position.y * aSize.y + side * position.x * aSize.x;
     vLook = vec4(aSize.z);
+  } else if (vKind == 12 || vKind == 11 && dot(aSpeed.xyz, aSpeed.xyz) > 0.0) {
+    // Flames lean with the wind, a muzzle flash points where the barrel points.
+    vec2 w = normalize(uDrift + vec2(0.001, 0.0));
+    vec3 along = vKind == 11 ? normalize(aSpeed.xyz) : normalize(vec3(w.x, 0.8, w.y) + (vec3(seed, h1(seed + 3.0), h1(seed + 5.0)) - 0.5) * vec3(1.3, 0.4, 1.3));
+    vec3 side = normalize(cross(along, normalize(cameraPosition - p)));
+    p += (side * position.x * (vKind == 11 ? 0.55 : 0.8) + along * (position.y + (vKind == 11 ? 0.6 : 0.4)) * 1.35) * size;
+    vLook = vec4(aSize.z * (1.0 - t * t));
   } else {
     p += (right * position.x + up * position.y) * size;
     float fade = vKind == 0 || vKind == 1 || vKind == 2 ? smoothstep(0.0, 0.06, t) * pow(1.0 - t, 1.35) : vKind == 3 || vKind == 4 ? 1.0 : 1.0 - t * t;
@@ -83,19 +90,26 @@ void main() {
     vec3 c = vec3(1.0, 0.62, 0.22);
     float g;
     if (vKind == 11) {
-      float a = atan(vQ.y, vQ.x) + vTurn.z * 6.0;
-      float star = 0.45 + 0.55 * pow(abs(cos(a * 2.5)), 3.0);
-      g = smoothstep(star, 0.0, r) * 2.2;
+      // Torn gas: uneven tongues, white hot in the middle.
+      float a = atan(vQ.y, vQ.x);
+      vec2 way = vec2(cos(a), sin(a));
+      float torn = 0.3 + 0.7 * smoothstep(0.2, 0.8, noise(way * 2.3 + vTurn.z * 40.0) * 0.7 + noise(way * 6.0 + vTurn.z * 70.0) * 0.3);
+      g = smoothstep(torn, 0.0, r) * 2.0;
       c = mix(c, vec3(1.0, 0.93, 0.74), smoothstep(0.7, 0.0, r));
     } else if (vKind == 13) { g = pow(max(1.0 - r, 0.0), 2.0) * 0.42; }
     else if (vKind == 14) { g = smoothstep(1.0, 0.0, abs(vQ.x)) * smoothstep(-1.0, 0.8, vQ.y) * smoothstep(1.0, 0.92, vQ.y) * 1.7; c = mix(vec3(1.0, 0.45, 0.16), vec3(1.0, 0.92, 0.6), smoothstep(0.6, 0.0, abs(vQ.x))); c = mix(c, c.grb * vec3(0.7, 1.0, 0.5), step(0.5, vTint.x)); }
     else if (vKind == 12) {
-      vec2 q = mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x) * vQ;
-      float n = noise(q * 3.0 + vTurn.z * 40.0) * 0.6 + noise(q * 7.0 - vTurn.w * 3.0) * 0.4;
-      g = smoothstep(0.25, 0.75, n + 0.75 - r * 1.1) * 1.3;
-      c = mix(vec3(0.75, 0.16, 0.03), vec3(1.0, 0.72, 0.3), smoothstep(0.4, 1.2, n + 0.7 - r - vTurn.w * 0.5));
+      // A tongue: broad and yellow at the root, red and ragged at the tip.
+      float up = vQ.y * 0.5 + 0.5;
+      vec2 q = vec2(vQ.x / (1.05 - up * 0.6), vQ.y);
+      float n = noise(vec2(vQ.x * 3.2, vQ.y * 2.2 - vTurn.w * 4.0) + vTurn.z * 40.0) * 0.62 + noise(vec2(vQ.x * 7.0, vQ.y * 5.0 - vTurn.w * 7.0) + vTurn.z * 80.0) * 0.38;
+      float body = n * 1.15 + 0.62 - length(q) * 1.25 - up * 0.22;
+      g = smoothstep(0.0, 0.5, body) * 0.95;
+      c = mix(vec3(0.8, 0.17, 0.03), vec3(1.0, 0.56, 0.16), smoothstep(0.1, 0.6, body));
+      c = mix(c, vec3(1.0, 0.86, 0.5), smoothstep(0.55, 1.0, body + (1.0 - up) * 0.2));
     } else { g = smoothstep(1.0, 0.2, r) * 1.5; }
-    o = vec4(c * g * alpha, 0.0);
+    // Added to the picture, so alpha must be 1: the card multiplies by it.
+    o = vec4(c * g * alpha, 1.0);
     return;
   }
   if (vKind >= 3) {

@@ -203,7 +203,9 @@ const CUTS: Record<number, string> = {
     side.c = mix(side.c, K(74.0, 88.0, 44.0), smoothstep(-0.2, 0.3, gSm + gFine * 0.5) * 0.7);
     Mat lane = dirt(p, middle, d, cut.y, hw * floorAt, 0.3);
     lane.c *= 0.9;
-    lay(blend(lane, side, smoothstep(floorAt - 0.08, floorAt + 0.05, q)), 1.0 - smoothstep(0.95, 1.25, q));
+    // Where the lane comes up to the level of a crossroads it has no sides any more.
+    float sunk = smoothstep(0.0, 0.55, deep);
+    lay(blend(lane, side, smoothstep(floorAt - 0.08, floorAt + 0.05, q) * sunk), (1.0 - smoothstep(0.95, 1.25, q)) * mix(1.0 - smoothstep(floorAt - 0.1, floorAt + 0.1, q), 1.0, sunk) * smoothstep(0.0, 0.2, deep));
     aH.x -= deep * v;`,
   3: `float v = 1.0 - smoothstep(0.55, 1.0, q);
     Mat r = mud(p, middle); r.g = min(r.g, 0.5);
@@ -268,7 +270,9 @@ void main() {${START}
   e.h += (1.0 - smoothstep(0.1, 0.5, t.x)) * 0.08 * t.z;
   lay(e, clamp(m0.g * 1.25 + gFine * 0.3 * step(0.05, m0.g), 0.0, 1.0));
   aH.x += m1.r - m0.r;
-  tone(K(46.0, 42.0, 37.0) * (1.0 + gFine * 0.3), clamp(m0.b + gFine * 0.12 * step(0.02, m0.b), 0.0, 1.0) * 0.8);
+  // Soot, with pale ash where it burnt hottest.
+  float ash = smoothstep(0.05, 0.5, gnoise(p / 1.9 + 51.0) + gFine * 0.5 + (noise(p * 6.0) - 0.5) * vis(0.3) * 0.35);
+  tone(mix(K(44.0, 40.0, 36.0), K(118.0, 112.0, 104.0), ash * 0.5) * (1.0 + gFine * 0.3), clamp(m0.b + gFine * 0.12 * step(0.02, m0.b), 0.0, 1.0) * mix(0.8, 0.95, smoothstep(0.8, 1.0, m0.b)));
   finish();
 }`;
 

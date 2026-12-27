@@ -32,8 +32,9 @@ bool gone(vec4 info, vec2 spot, vec3 w, vec4 st, out float edge) {
 const VERTEX = /* glsl */ `
 in vec4 aInfo; in vec2 aSpot;
 uniform highp sampler2D uState;
-out vec3 vW; out vec3 vN; out vec4 vInfo; out vec2 vSpot; flat out vec4 vState;
+out vec3 vW; out vec3 vN; out vec4 vInfo; out vec2 vSpot; flat out vec4 vState; flat out vec2 vBurnt;
 void main() {
+  vBurnt = aInfo.y > 0.5 ? texelFetch(uState, ivec2(int(aInfo.y + 0.5), 1), 0).xy : vec2(0.0);
   vState = aInfo.y > 0.5 ? texelFetch(uState, ivec2(int(aInfo.y + 0.5), 0), 0) : vec4(1000.0, 0.0, 0.0, 0.5);
   vW = position; vN = normal; vInfo = aInfo; vSpot = aSpot;
   // Rubble rises as the house falls.
@@ -42,7 +43,7 @@ void main() {
 }`;
 
 const FRAGMENT = /* glsl */ `
-in vec3 vW; in vec3 vN; in vec4 vInfo; in vec2 vSpot; flat in vec4 vState;
+in vec3 vW; in vec3 vN; in vec4 vInfo; in vec2 vSpot; flat in vec4 vState; flat in vec2 vBurnt;
 ${LEFT_GLSL}
 uniform float uSnow;
 layout(location = 0) out vec4 o;
@@ -177,6 +178,14 @@ void main() {
   // Fire and dust around holes.
   c = mix(c, K(46.0, 41.0, 37.0), edge * 0.6);
   c *= 1.0 - vState.y * 0.18;
+  float ember = 0.0;
+  if (vBurnt.x > 0.0 && s != 17) {
+    // Soot spreads over the roof from where it burns, and licks up the walls above doors and windows.
+    float soot = clamp(vBurnt.x * 1.7 - 0.55 + big * 0.6 + mid * 0.5 + edge * 0.8 + (s <= 4 ? smoothstep(0.4, 2.6, vInfo.w) * 0.5 - 0.5 : 0.0), 0.0, 1.0);
+    c = mix(c, K(38.0, 34.0, 31.0) * (0.7 + 0.6 * fine), soot * 0.86);
+    ember = edge * vBurnt.y * smoothstep(0.3, 0.75, noise(vW.xz * 3.1 + vec2(uTime * 0.5, -uTime * 0.3)));
+    gloss *= 1.0 - soot;
+  }
   // Damp and dirt at the foot of walls.
   if (s <= 4 && !indoor && vInfo.y > 0.5) { c = mix(c, c * vec3(0.72, 0.74, 0.66), smoothstep(0.9, 0.0, vInfo.w + mid * 0.4) * 0.7); ao *= 0.72 + 0.28 * smoothstep(0.0, 1.2, vInfo.w); }
   if (uSnow > 0.0 && !indoor) c = mix(c, vec3(0.80, 0.84, 0.90), smoothstep(0.45, 0.72, n.y + mid * 0.16) * uSnow * 0.92);
@@ -186,6 +195,7 @@ void main() {
   vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
   gloss = max(gloss, uWet * 0.5);
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 22.0) * 0.14 + uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.3;
+  l += vec3(1.7, 0.42, 0.07) * ember;
   o = vec4(develop(l, vW), 1.0);
 }`;
 

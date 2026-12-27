@@ -166,8 +166,9 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       ground.bake.addMarks(men.takeTrails().map((points) => ({ kind: 'trod' as const, points, width: 0.75, strength: 0.95 })));
       const inside = new Map<string, number>();
       for (const t of view.own) for (const s of t.soldiers) if (s.inBuilding && s.health !== 'dead') inside.set(s.inBuilding, Math.max(inside.get(s.inBuilding) ?? 0, s.lift));
-      buildings.update(inside, view.scars, first ? 0 : dt);
+      buildings.update(inside, view.scars, first ? 0 : dt, effects.blazes.burnt);
       effects.update(view, blend, box);
+      ground.bake.addMarks(effects.takeMarks());
       weatherShow.update(weather, hour, box, perPixel);
       marks(view.scars);
       ground.bake.update(renderer, box, perPixel, first ? 'all' : 2, dt || 0.016);
