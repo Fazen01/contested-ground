@@ -583,7 +583,9 @@ Mat paved(vec2 p, vec4 f, float y, float along, float hw) {
   // Tarred macadam of the thirties: grey stone chips, bleached by the sun, that six weeks of army traffic have covered with dust and scars.
   Look b = gravel_(p, uTexel);
   float lat = abs(y);
-  vec3 c = K(106.0, 104.0, 99.0) * (1.0 + gMid * 0.14 + gSm * 0.08) * mix(vec3(1.0), b.c, 0.65);
+  // Tarred anew every few years, a stretch at a time: here it is still dark, there the stones have come through and it is pale.
+  float tarred = smoothstep(-0.12, 0.12, gnoise(vec2(along / 31.0, 4.0 + sign(y) * 0.13)) + gnoise(p / 6.0 + 70.0) * 0.16);
+  vec3 c = mix(K(119.0, 112.0, 99.0), K(97.0, 92.0, 84.0), tarred) * (1.0 + gMid * 0.16 + gSm * 0.10) * mix(vec3(1.0), b.c, mix(0.9, 0.55, tarred));
   // Wheels polish two lanes on each side of the middle. What they throw up settles between them and at the edge, drawn out along the way they drive.
   float wind1 = gnoise(p / 9.0) * 0.5;
   float smear = gnoise(vec2(along / 8.5, y * 2.3 + wind1)) * 0.5 + gnoise(vec2(along / 3.4 + 9.0, y * 5.9 + wind1)) * 0.42 + gnoise(vec2(along / 1.5 + 31.0, y * 15.0)) * 0.3 * vis(0.09);
