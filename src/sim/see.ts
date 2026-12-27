@@ -103,14 +103,14 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     const quiet = b.tick - e.lastMoved > 8;
     // In an ambush nobody even scratches his nose.
     const move = b.tick - e.lastShot < 12 ? 5 : quiet ? (t.holdFire ? 0.17 : 0.3) : e.gait === 'run' ? 2.6 : e.gait === 'walk' ? 1.5 : 0.6;
-    // Dark corners: inside a room, under a hedge.
-    const shade = e.house >= 0 ? 0.35 : e.inSlot && e.slot!.kind === 'bank' ? 0.5 : 1;
+    // Dark corners: inside a room, under a hedge, flat in the grass.
+    const shade = e.house >= 0 ? 0.35 : e.inSlot && e.slot!.kind === 'bank' ? 0.5 : quiet && (e.hole > 0 || e.pose === 'prone') ? 0.55 : 1;
     const known = e.known >= SEEN ? 4 : 1;
     // A muzzle flash needs no daylight.
     const light = b.tick - e.lastShot < 12 ? 1 : 0.25 + 0.75 * b.lightAt(e.x, e.y);
     const best = 2.4 * bodyArea(e) * (100 / dist) ** 2 * looking * move * shade * attention * light * known * alive.length * (1 + 0.3 * steady);
     // A hint this small is lost among a hundred other shadows. Men who lie still in a hedge are not found from far away, however long one looks.
-    const least = known === 1 ? Math.max(0.004, 0.009 * alive.length) : 0.004;
+    const least = known === 1 ? Math.max(0.004, 0.0095 * alive.length) : 0.004;
     if (best < least) continue;
     const top = topOf(b, e);
     const free = who ? lineTo(b, who, e) : w.clear(x, y, eye, e.x, e.y, e.z + top - Math.min(0.12, top * 0.3), house, e.house);

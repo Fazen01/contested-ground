@@ -126,7 +126,9 @@ export function deploy(b: State, side: Side): void {
     const at = wish ? pullIntoZone(b, side, wish.at) : spots!.get(t)!;
     const facing = wish?.facing ?? headingTo(at, homeOf(b, enemyOf(side)));
     putDown(b, t, at, facing);
-    if ((force.digIn ?? 0) > 0 && !t.vehicle) prepare(b, t, force.digIn!);
+    // Whoever waits for an attack has at least scraped a hole.
+    const digIn = force.digIn ?? (b.setup.attacker === side ? 0 : 0.4);
+    if (digIn > 0 && !t.vehicle) prepare(b, t, digIn);
   }
 }
 

@@ -19,7 +19,7 @@ export function duel(map: BattleMap, seed: number, us: Who[], de: Who[], more: P
   const { support, digIn, ...rest } = more;
   const force = (list: Who[], p: string): ForceSetup => ({
     teams: list.map((x, i) => sim.raiseTeam(x[0], `${p}${i + 1}`, rng.fork(`${p}${i}`))), reserves: [], support: p === 'us' ? support ?? [] : [], morale: 0.8,
-    placement: Object.fromEntries(list.map((x, i) => [`${p}${i + 1}`, { at: x[1], facing: x[2] ?? (p === 'us' ? 0 : Math.PI) }])), ...(p === 'de' && digIn ? { digIn } : {}),
+    placement: Object.fromEntries(list.map((x, i) => [`${p}${i + 1}`, { at: x[1], facing: x[2] ?? (p === 'us' ? 0 : Math.PI) }])), digIn: p === 'de' ? digIn ?? 0 : 0,
   });
   const battle = new RealBattle({ seed, map, startHour: 9, weather: 'clear', minutes: 60, attacker: 'allied', forces: { allied: force(us, 'us'), axis: force(de, 'de') }, ...rest });
   const b = battle.state;

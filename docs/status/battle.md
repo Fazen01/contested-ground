@@ -59,8 +59,13 @@ Active run: b7q4 since 2026-12-26T22:45Z
   Teams with an order to fire shoot faster while friends cross, move their fire along the hedge past them and stop shooting where friends already are.
 - An assault gathers under cover first, rushes to where the enemy was last seen near the goal, not to the exact point, and then clears the place
   step by step. Defenders with their heads down lose nerve fast when men come over the bank.
-- Whole battles, computer against computer with `assault` forces, 29 battles on ten maps: 22 minutes on average, 30 American and 27 German losses,
-  attacker wins 20. Hit by rifles and submachine guns 38%, machine guns 22%, mortars 23%, grenades 8%, guns 7%.
+- Whole battles, computer against computer with `assault` forces (27 December, about 40 battles): 23 to 25 minutes on average, 26 to 38 of 80 American and 25 of
+  51 German losses, both sides win about as often. Hit by rifles and submachine guns 25 to 50%, machine guns 20 to 40%, mortars 16 to 32%, grenades 5 to 10%.
+- A force that defends and says nothing about `digIn` gets 0.4: scraped holes. Pass 0 for men who were caught on the march.
+- Men in an ambush lie still under stray bullets and are not found beyond about 120 m as long as they hold fire. A defender who opens fire at 200 m
+  on a company with tanks is beaten in five minutes, one who waits for 90 m holds for half an hour.
+- Playing by hand finds more than statistics: write a list of orders with times, run the battle from its seed to a time, look at the messages and a picture of
+  what one side knows, add orders, run it again. Every run gives the same battle.
 - Artillery and mortars can be called on a place nobody sees, by a platoon or company command: `ok` with a warning, up to 80 m off, no correction.
   Good against a mortar that is only heard. Other teams are still refused. A mortar stops by itself when own men come within 28 m of its target.
 - Losses until a side pulls out are now about 30 of 80 and 25 of 50 men (whole battles, seeds 71 and 72).
