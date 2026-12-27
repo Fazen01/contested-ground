@@ -431,8 +431,11 @@ class BattleScreen {
     signals.hidden = this.phase === 'over' || (!this.selected.size && !waiting.some(Boolean));
     parts.signals.forEach((b, i) => {
       setClass(b, 'on', this.signal === i + 1);
-      setClass(b, 'ready', waiting[i]! > 0);
-      setText(b.lastElementChild!, waiting[i] ? `${count(waiting[i]!, 'team')} waiting` : this.tool ? 'wait for it' : '');
+      // Whoever is still walking joins in when he arrives, but then it is no longer one moment.
+      const late = waiting[i] ? view.own.filter((t) => t.waitsFor === i + 1 && t.order !== 'none').length : 0;
+      setClass(b, 'ready', waiting[i]! > 0 && !late);
+      setClass(b, 'late', late > 0);
+      setText(b.lastElementChild!, waiting[i] ? (late ? `${waiting[i]! - late} ready, ${late} on the way` : `${count(waiting[i]!, 'team')} ready`) : this.tool ? 'wait for it' : '');
     });
     const assets = view.support.map((s) => `${s.asset.id}:${s.state}:${s.asset.missions}`).join() + this.supportAsset;
     if (parts.support.dataset['v'] !== assets) {

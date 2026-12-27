@@ -146,7 +146,7 @@
 .signal b, .signal span { padding-top: .15rem; }
 .signal span:empty { display: none; }
 .signal:hover { background: var(--slate-3); color: var(--chalk); }
-.signal.ready { color: var(--yellow); }
+.signal.ready { color: var(--yellow); } .signal.late { color: var(--chalk); }
 .signal.on { background: var(--yellow); color: var(--ink); }
 
 /* Bottom right: the staff map and what has happened */
