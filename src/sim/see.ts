@@ -114,7 +114,7 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     const looking = off < 0.9 ? 1 : off < 1.7 ? 0.45 : 0.12;
     const quiet = b.tick - e.lastMoved > 8;
     // In an ambush nobody even scratches his nose.
-    const move = b.tick - e.lastShot < 12 ? 5 : quiet ? (t.holdFire ? 0.17 : 0.3) : e.gait === 'run' ? 2.6 : e.gait === 'walk' ? 1.5 : 0.6;
+    const move = b.tick - e.lastShot < 12 ? (e.weapon.kind === 'sniper' ? 1.4 : 5) : quiet ? (t.holdFire ? 0.17 : 0.3) : e.gait === 'run' ? 2.6 : e.gait === 'walk' ? 1.5 : 0.6;
     // Dark corners: inside a room, under a hedge, flat in the grass.
     const shade = (e.house >= 0 ? 0.35 : e.inSlot && e.slot!.kind === 'bank' ? 0.5 : quiet && (e.hole > 0 || e.pose === 'prone') ? 0.55 : 1) * smock(b, e);
     const known = e.known >= SEEN ? 4 : 1;
@@ -274,6 +274,11 @@ export function hearShot(b: State, m: Man | null, t: Team, x: number, y: number,
   const bursts = (old?.bursts ?? 0) + 1;
   // The more often it fires, the better they know. A flash or smoke says much more than the noise.
   const learn = Math.pow(0.9, Math.min(bursts, 14));
+  // One shot from deep inside a hedge. The crack comes from everywhere, and before anybody looks it is quiet again.
+  if (kind === 'sniper' && best > 70 && (bursts % 4 !== 0 || !flash)) {
+    flash = false;
+    best *= 1.5;
+  }
   const unc = flash ? clamp(best * 0.07 * learn, 3, 16) : clamp(best * 0.2 * learn, 9, 70);
   const k = note(b, side, t, x, y, unc, flash && unc < 14 ? 'suspected' : 'sound', false);
   if (!k) return;

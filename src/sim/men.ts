@@ -521,6 +521,14 @@ function fight(b: State, m: Man): void {
   }
   if (!INFANTRY.has(m.weapon.kind)) return;
   const e = chooseTarget(b, m);
+  const marksman = m.weapon.kind === 'sniper';
+  // The second man of a sniper team watches. One burst of his would give them both away.
+  const watcher = t.tpl.kind === 'sniper' && !marksman;
+  if (watcher && (!e || Math.hypot(e.x - m.x, e.y - m.y) > 45)) {
+    m.target = null;
+    m.act = 'aim';
+    return;
+  }
   if (e) {
     const d = Math.hypot(e.x - m.x, e.y - m.y);
     // Nobody wakes a village with a shot at a sleeping man.
@@ -537,7 +545,7 @@ function fight(b: State, m: Man): void {
     m.heading += clamp(turnBetween(m.heading, Math.atan2(e.x - m.x, e.y - m.y)), -0.8, 0.8);
     m.act = b.tick - m.lastShot < 4 ? 'fire' : 'aim';
     m.aimed += 4;
-    const steady = m.weapon.kind === 'sniper' ? 30 : d < 40 ? 4 : d < 120 ? 9 : 14;
+    const steady = marksman ? 30 : d < 40 ? 4 : d < 120 ? 9 : 14;
     if (!m.up || b.tick < m.nextShot || m.aimed < steady) return;
     const top = topOf(b, e);
     const z = e.z + (e.inSlot && e.up ? top - 0.14 : e.pose === 'prone' ? 0.17 : top * 0.62);
@@ -551,7 +559,8 @@ function fight(b: State, m: Man): void {
     const off = Math.hypot(lead, vague) * (b.tick - t.sprung < 40 ? 0.5 : 1);
     shoot(b, m, e.x + gauss(b.rngFire.next(), b.rngFire.next()) * off, e.y + gauss(b.rngFire.next(), b.rngFire.next()) * off, z + gauss(b.rngFire.next(), b.rngFire.next()) * vague * 0.3,
       Math.min(m.mag, burstOf(m, d)));
-    m.nextShot = b.tick + pause(b, m, 1);
+    // One shot, and then quite still until they have stopped looking.
+    m.nextShot = b.tick + pause(b, m, marksman && d > 60 ? 1.7 : 1);
     duckBetween(b, m, d);
     return;
   }
@@ -768,10 +777,12 @@ function chooseTarget(b: State, m: Man): Man | null {
     if (d > limit || (e.errand?.spared && m.target !== e)) continue;
     const p = hitChance(b, m, e, Math.max(3, d));
     if (p * w.roundsPerBurst < (ammoLow ? 0.05 : 0.012) && b.tick - t.lastFire > 100 && t.order?.kind !== 'fire') continue;
+    // A marksman waits for a shot that is worth being found for.
+    if (w.kind === 'sniper' && p < 0.14 && d > 60 && t.order?.kind !== 'fire') continue;
     let v = p * (1 + 40 / (d + 20));
     if (b.tick - e.lastShot < 80) v *= 1.5;
     if (e.weapon.kind === 'lmg' || e.weapon.kind === 'mmg') v *= 1.5;
-    if (w.kind === 'sniper' && (e.leads || e.weapon.kind === 'mmg' || e.weapon.kind === 'lmg')) v *= 2;
+    if (w.kind === 'sniper' && (e.leads || e.weapon.kind === 'mmg' || e.weapon.kind === 'lmg')) v *= e.leads && d < 400 ? 3 : 2;
     if (e.mood === 'fleeing') v *= 0.4;
     if (e.pinned > 0.7 && !e.up) v *= 0.5;
     if (m.target === e) v *= 1.6;

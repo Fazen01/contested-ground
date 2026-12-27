@@ -28,6 +28,11 @@ export function whoFires(b: State, t: Team): string {
   }
   if (!best) return t.fireFrom && b.tick - t.lastFire < 150 ? `fire from the ${compass(headingTo(t.centre, t.fireFrom as Vec2))}` : 'somebody we cannot see';
   const way = compass(headingTo(t.centre, best));
+  // One rifle, and nobody to be seen behind it. Every soldier had the same word for that.
+  if (best.guess === 'infantry' && best.level !== 'seen' && best.level !== 'identified' && best.unc < 30) {
+    const rifles = best.team.men.filter((m) => b.tick - m.lastShot < 400);
+    if (rifles.length === 1 && (rifles[0]!.weapon.kind === 'sniper' || rifles[0]!.weapon.kind === 'rifle')) return `a sniper to the ${way}`;
+  }
   return `${NAMES[best.guess]} ${likelySpot(b, best, t.centre).house >= 0 ? 'in the house ' : ''}to the ${way}`;
 }
 

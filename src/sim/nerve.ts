@@ -1,6 +1,7 @@
 import type { Nerve } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { kits } from './data/kit.ts';
+import { weapons } from './data/weapons.ts';
 import { whereabouts } from './deeds.ts';
 import type { Man, State, Team } from './state.ts';
 import { able, enemyOf, fit, leaderOf } from './state.ts';
@@ -43,6 +44,8 @@ export function leaderNear(b: State, m: Man): number {
 /** A friend is hit. Those who see it lose heart, most of all when it is their leader. */
 export function shockFriends(b: State, hit: Man): void {
   const leader = hit.leads;
+  // One shot out of nowhere, and always the right man. Nobody wants to be the next.
+  const sniper = weapons[hit.lastCause]?.kind === 'sniper';
   for (const m of b.men) {
     if (m === hit || m.side !== hit.side || !fit(m) || m.inside) continue;
     const d = Math.hypot(m.x - hit.x, m.y - hit.y);
@@ -50,7 +53,8 @@ export function shockFriends(b: State, hit: Man): void {
     const same = m.team === hit.team;
     if (!same && d > 22) continue;
     const near = 1 - d / 50;
-    shake(b, m, (same ? 0.125 : 0.045) * near * (leader && same ? 1.7 : 1) * (hit.health === 'wounded' ? 0.4 : 1), 'friend');
+    shake(b, m, (same ? 0.125 : 0.045) * near * (leader && same ? 1.7 : 1) * (hit.health === 'wounded' ? 0.4 : 1) * (sniper ? 1.5 : 1), 'friend');
+    if (sniper && same) m.pinned = Math.min(1, m.pinned + 0.3 * near);
   }
   if (leader && hit.health !== 'wounded') {
     const t = hit.team;
@@ -62,9 +66,10 @@ export function shockFriends(b: State, hit: Man): void {
       hit.leads = false;
       next.leads = true;
       next.book.led = { tick: b.tick, from: hit.rec.name, where: whereabouts(b, hit), under: 0, took: false };
-      b.shout(t, `${hit.rec.name} is hit. ${next.rec.name} takes over`, 2, 5);
+      b.shout(t, `${sniper ? 'Sniper! ' : ''}${hit.rec.name} is hit. ${next.rec.name} takes over`, 2, 5);
     }
   }
+  if (sniper && !leader && hit.health !== 'wounded') b.shout(hit.team, `Sniper! ${hit.rec.name} is hit. ${b.known[hit.side].some((k) => k.team.tpl.kind === 'sniper' && (k.level === 'seen' || k.level === 'identified')) ? 'Stay down' : 'Nobody saw where it came from'}`, 3, 40, 'sniper');
   // Seeing the enemy fall gives a little courage back.
   for (const m of b.men) {
     if (m.side === hit.side || !fit(m) || m.inside) continue;

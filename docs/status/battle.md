@@ -92,6 +92,10 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - An officer within 30 m of a team that lies stuck may get it going again: he is up first, and seen (`drivenOn` in `teams.ts`). Near a leader heads come up faster (`Man.led`). In duels neither changes who wins by more than chance,
   what counts is a team's own leader: without him 8 assaults of 24 work, with him 11
 - A man who stopped to help a friend, or lay under fire when the others left, goes after them (`catchUp`). Before, he stood alone in the old hedge for the rest of the battle
+- Snipers: one shot, then still. He waits for a good one, looks for leaders and machine gunners, and his friend with the submachine gun only shoots when somebody is upon them. The crack tells the direction and little more, and the
+  muzzle flash of a single shot is mostly missed. The men say "Sniper! Howard Bianchi is hit. Nobody saw where it came from" and lie flat. They also call any lone rifle a sniper that they cannot see, as soldiers did. Against a
+  squad that walks towards him over 200 m he gets two or three men, a leader in every second duel, and is seen after two minutes instead of one (`tests/sim/sniper.test.ts`)
+- One glance over the bank is not enough to say "They have left": it takes eight quiet seconds, and nobody says it in the middle of an assault. Twice in one battle a prisoner was taken there right after it
 - An order warns when it brings a fourth team to the same corner (`gathering`)
 
 ## Weak right now
@@ -127,6 +131,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `tikich`, Soviet defence of the bend | won, 28 min, 19 to 40 | one squad forward at the carts or everybody on the spur | yes: su2 lay beside the house at the carts, not in it | no, it shot across the river for 25 minutes and never came | Timur Bekov, last of nine, frozen in the road | yes |
 | `ponthebert`, American attack on the church | won, 18 min, 18 to about 25 | left of the hedge, out of sight of the gun across the river, or on through its fire | yes: a machine gun 270 m away on the far bank, along my own hedge | that gun, and a mortar that waited until three scouts lay on its mark | the scouts, all three with one shell | yes |
 | `georges`, German defence against two Shermans | lost, 12 min, 28 to about 14 | hold the church or give up the village at once | yes: I moved a squad across the street in view of a tank, and turned everything to the west too late | came around the west through three fields, tanks on the lane beside it | Oskar Wiese, who joined the gunners when his team was gone | yes, with the gun looking west |
+| `hautsvents`, American attack on the hamlet and the crossroads | won, 29:45, 22 to 30 | the orchards in front of the hamlet or the long way through the wood | yes: a man in the first house saw everything, and their mortar came to every hedge I sat on | machine guns behind the houses that stayed silent until I was between them | Curtis Hollis, who went out for Milton Medina under fire and brought him in | yes |
 
 What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
 
