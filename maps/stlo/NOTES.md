@@ -69,7 +69,7 @@ the crossroads: their guns have it measured to the metre.
 | The stud farm wall at (384, 370) | the square | nothing: one must stand at the wall itself or in a hole |
 | The wall at the top of the lane from the valley | the lane | 73 to 98% |
 
-**No tank gets into the old street**, not even a Stuart. Ninety heaps of stone lie in the gaps between its houses, 1.25 m high: men climb over them slowly. `tests/maps/stlo.test.ts` keeps watch over this. For a
+**No tank gets into the old street**, not even a Stuart. A hundred heaps of stone lie in the gaps between its houses, 1.25 m high: men climb over them slowly. `tests/maps/stlo.test.ts` keeps watch over this. For a
 while it was only written here and not true: in self-play Shermans stood in the middle of the ruins.
 
 **The attacker's hard decision:** the two streets are only forty-five metres apart, and the courts between them are full of holes. Every squad that walks beside the tanks is missing in the ruins, and without men in
@@ -80,7 +80,7 @@ windows around the Champ de Mars and shoot at whoever steps out on it. The hard 
 
 ## Played
 
-With tanks (Task Force C had them), by computer, 24 battles: the attacker won 14, the defender 10, in 22 minutes on average, with 28 American and 24 German men lost. Decided at the crossing in the middle of rue du Neufbourg.
+With tanks (Task Force C had them), by computer, 24 battles with the rules of 27 December, 15:00: the attacker won 10, the defender 14, in 26 minutes on average, with 37 American and 25 German men lost. Decided at the first crossing in rue du Neufbourg.
 They fight from house to house through the ruins, some go through the gardens in the south, a few around the north. The tanks use the open street.
 
 What was tried before, always the same 24 battles:
@@ -92,4 +92,8 @@ What was tried before, always the same 24 battles:
 | The same with tanks, before the heaps | 12 of 24 | The tanks drove through the ruins, where no tank should be |
 | The same with the heaps | 7 of 24 | Right in every way, but too deep in the town |
 | The beginning of the street (424, 252) | 16 of 24 | Over after a quarter of an hour, at the edge of the town |
-| The crossing in the middle (380, 252) | 14 of 24 | This is what we have now |
+| The crossing in the middle (380, 252) | 14 of 24 | House to house, twenty-two minutes |
+| The same with the rules of the afternoon of 27 December | 9 of 24 | Attacks have become harder everywhere |
+| The same, with courts and wings behind the fronts instead of rows | 5 of 24 | It looks like a town now, and every court is one more room to take |
+| The defenders start one block further back | 4 of 24 | No help, they only stand closer together |
+| The first crossing (416, 252) | 10 of 24 | This is what we have now |

@@ -86,6 +86,7 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
     const r = rng.fork(s.id);
     const side = s.side === 'left' ? 1 : -1;
     const town = s.between[1] < 1.2;
+    const before = buildings.length;
     const room = s.plot ?? 0;
     let along = r.range(...s.between) / 2;
     let n = 0;
@@ -154,14 +155,14 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
             // Stables, workshops, rooms for the apprentices: a wing along the wall of the neighbour, as long as the court allows.
             const slope = own.range(-4, 4);
             const d = +own.range(4.4, 6.2).toFixed(1);
-            let l = own.range(0.5, 1) * reach;
+            let l = own.range(0.42, 0.88) * reach;
             while (l > 5.5 && own.chance(0.82) && !add('w', { kind: own.pick(['house', 'house', 'shed', 'barn']), at: at(hand * (wide / 2 - d / 2 - 0.1), first + l / 2), size: [+l.toFixed(1), d], front: +(inner + slope).toFixed(1), storeys: own.chance(0.4) ? 2 : 1, roof: own.chance(0.6) ? 'slate' : 'tile' })) l -= 2.5;
             // Something across at the far end, seldom exactly square to the rest.
             if (own.chance(0.4)) {
               const [w, t] = [+own.range(5, 8.5).toFixed(1), +own.range(4, 5.4).toFixed(1)];
               add('x', { kind: own.pick(['shed', 'shed', 'barn']), at: at(-hand * own.range(-0.5, 1.5), first + reach * own.range(0.75, 1.05)), size: [w, t], front: +(street + own.range(-12, 12)).toFixed(1), storeys: 1 });
             }
-            if (own.chance(0.55)) lines.push({ id: `${name}-court`, kind: 'stoneWall', straight: true, loose: true, points: [at(-hand * wide / 2, end + 0.8), at(-hand * wide / 2 + own.range(-1, 1), end + reach * own.range(0.45, 0.9))], height: +own.range(1.2, 2.1).toFixed(1), trees: 0 });
+            if (own.chance(0.26)) lines.push({ id: `${name}-court`, kind: 'stoneWall', straight: true, loose: true, points: [at(-hand * wide / 2, end + 0.8), at(-hand * wide / 2 + own.range(-1, 1), end + reach * own.range(0.45, 0.9))], height: +own.range(1.2, 2.1).toFixed(1), trees: 0 });
           });
         }
         if (!heap && !town && way !== 'gable' && r.chance(0.34)) {
@@ -227,6 +228,14 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
         }
       }
       along += wide + r.range(...s.between);
+    }
+    for (let i = before; i < buildings.length; i++) {
+      const [b, own] = [buildings[i]!, rng.fork(`stuff ${s.id} ${i - before}`)];
+      const small = b.kind === 'shed' || b.kind === 'barn';
+      buildings[i] = {
+        ...b, ...(s.walls && b.kind !== 'ruin' ? { walls: small && own.chance(0.6) ? 'timber' as const : own.pick(s.walls) } : {}), ...(s.roofs ? { roof: own.pick(s.roofs) } : {}),
+        ...(s.single !== undefined ? { storeys: small || own.chance(s.single) ? 1 : 2 } : {}),
+      };
     }
     if (s.plot) {
       const count = Math.max(2, Math.round(total / 18) + 1);

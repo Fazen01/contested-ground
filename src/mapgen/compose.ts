@@ -830,7 +830,7 @@ export function composeAll(written: MapPlan): Composed {
     }
     for (const b of bridges) {
       const roadway = roads.find((r) => nearest(r.line, b.a).d < 6 && nearest(r.line, b.b).d < 6);
-      brush([b.a, b.b], b.width / 2, b.kind === 'ruined' ? 'rubble' : b.kind === 'stone' ? (roadway?.surface ?? 'pavedRoad') : b.kind === 'wreck' ? 'shallowWater' : 'track', 0);
+      brush([b.a, b.b], b.width / 2, b.kind === 'ruined' ? 'rubble' : b.kind === 'stone' ? (roadway?.surface ?? 'pavedRoad') : b.kind === 'wreck' ? 'shallowWater' : b.kind === 'floes' ? 'ice' : 'track', b.kind === 'floes' ? 2.6 : 0);
     }
   }
   for (const p of pieces) if (p.kind === 'stream') brush(p.points, p.width / 2, 'shallowWater', 0.4);

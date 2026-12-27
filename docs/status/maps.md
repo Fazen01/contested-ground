@@ -48,7 +48,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `fromond` | American | 58 | | 15 | Short |
   | `martinville` | American | 58 | | 21 | |
   | `villiers` | American | 83 | 50 | 25 | |
-  | `stlo` | American | 42 | 75 | 22 | With tanks, which Enemy must still set. Repaired on 27 December, its notes tell the whole story |
+  | `stlo` | American | 25 | 58 | 26 | With tanks, which Enemy must still set. Courts and wings since 27 December, and with them it is measured with the harder rules of the afternoon. The old one had 25 and 50 with the same rules |
   | `hautsvents` | American | 50 | | 24 | |
   | `hill122` | American | 33 | | 30 | |
   | `cavigny` | American | 67 | | 19 | |

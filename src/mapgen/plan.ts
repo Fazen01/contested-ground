@@ -131,8 +131,8 @@ export interface BridgePlan {
   from: P;
   to: P;
   width: number;
-  /** Stone bridges have walls at the side that give cover. A footbridge lies just above the water. A ruined one hangs in the river: men only. */
-  kind: 'stone' | 'footbridge' | 'wreck' | 'ruined';
+  /** Stone bridges have walls at the side that give cover. A footbridge lies just above the water. A ruined one hangs in the river: men only. Floes: ice that has jammed in a bend, men only as well. */
+  kind: 'stone' | 'footbridge' | 'wreck' | 'ruined' | 'floes';
   /** How much higher the middle is than the ends. */
   rise?: number;
 }
@@ -169,6 +169,11 @@ export interface StreetPlan {
   plot?: number;
   /** In a town: how far the courts behind the houses reach. Long wings run into them from the street houses, some end in a building across, and walls stand between neighbours. */
   courts?: number;
+  /** What the walls and roofs are made of, one of these for each house. Without it: stone, slate and tiles, as in Normandy. */
+  walls?: NonNullable<BuildingPlan['walls']>[];
+  roofs?: NonNullable<BuildingPlan['roof']>[];
+  /** Share of the houses that have only one floor. Without it about a quarter. */
+  single?: number;
   kinds?: Building['kind'][];
 }
 
