@@ -163,7 +163,7 @@ export const plan: MapPlan = {
     { name: 'Up the manor road through the hamlet', path: [[250, 536], [291, 475], [317, 436], [339, 408], [373, 370], [399, 344], [442, 280], [459, 252]],
       drawback: 'Houses carry you to within a hundred metres, but they are the first thing the mortars in the south know by heart', vehicles: true },
     { name: 'Around the west slope and through the wood', path: [[200, 500], [170, 440], [192, 340], [188, 290], [270, 250], [330, 215], [400, 214], [445, 240]],
-      drawback: 'Out of sight until the last fifty metres, but long and steep, and no gun or tank can follow' },
+      drawback: 'Out of sight until the last fifty metres, but long and steep, no gun can follow, and a tank only at a crawl between the trees' },
     { name: 'Hedge by hedge between the roads', path: [[470, 540], [470, 522], [500, 453], [460, 406], [480, 361], [504, 312]],
       drawback: 'Straight to the quarry with cover all the way to the rim, but every hedge on it was dug in' },
   ],

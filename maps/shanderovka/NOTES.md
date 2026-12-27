@@ -47,7 +47,7 @@ with a tank, forget it. There is light for half an hour. After that every cart l
 
 | Way | Good | Bad |
 |---|---|---|
-| Along the full street | Cover from cart to cart, and nobody outside the street sees into it | Everybody who waits there has the same cover. No tank gets in |
+| Along the full street | Cover from cart to cart, and nobody outside the street sees into it | Everybody who waits there has the same cover. No tank can drive in it, only slowly through the gardens beside it, from fence to fence |
 | Down the hill | Short, and open for tanks | Two hundred and fifty metres of bare slope, and the whole west of the village watches it |
 | Past the ponds | To the backs of the houses | On the ice there is no hole to lie down in. It does not carry a tank |
 | Over the farm and the dam | Firm for tanks all the way | A kilometre long, along the sheds of the farm, and at the end one dam |

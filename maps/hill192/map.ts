@@ -219,7 +219,7 @@ export const plan: MapPlan = {
     { name: 'The hollow lane', path: [[620, 590], [611, 545], [612, 490], [612, 440], [580, 390], [563, 322], [548, 240]],
       drawback: 'Nobody on the hill sees into it, but it is a tunnel: one machine gun at its head closes it, and there is one way out' },
     { name: 'Up the wet fold', path: [[190, 350], [240, 322], [300, 290], [345, 262]],
-      drawback: 'From Cloville men can climb unseen from the shoulder, but no vehicle can follow and Dodge Woods looks straight down it' },
+      drawback: 'From Cloville men can climb unseen from the shoulder, but the ground is wet, a tank is slow there, and Dodge Woods looks straight down it' },
   ],
   longViews: [
     { name: 'The loft of la Taille over the north slope', from: [552, 447], radius: 60, eye: 6.5 },

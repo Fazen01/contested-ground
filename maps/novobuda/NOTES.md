@@ -48,7 +48,7 @@ other side. We go in with the bayonet, house by house, and we are through the fi
 
 | Way | Good | Bad |
 |---|---|---|
-| Straight over the snow, then the dam | The only way for guns | A dam one cart wide, and the whole western rim looks at it |
+| Straight over the snow, then the dam | The shortest way for guns | A dam one cart wide, and the whole western rim looks at it |
 | Around the head of the ravine | No climb, level ground, and nobody on the rim by the dam sees it (0 to 5%) | Twice as long, and the western street wakes up house by house |
 | Down one slope and up the other | Short | Fifteen metres down and fifteen up towards the muzzles, with a frozen bog in between |
 | Up the ravine from the south | Hidden from both streets for most of the way | Long, and in the bottom nobody can help you |
@@ -73,5 +73,7 @@ they still run, or wait for the guns?
 
 ## Played
 
-In the dark at 04:30, a German assault company against a Soviet company, by computer, 12 battles: the attacker won 7, the defender 5, in 31 minutes on average, with 32 Soviet and 34 German men lost on average. All four ways were used, and the
-fighting was in the ravine and on its western rim.
+In the dark at 04:30, a German assault company against a Soviet company, by computer, 24 battles: the attacker won 9, the defender 15, in 35 minutes on average, with 29 Soviet and 34 German men lost. A few Soviet teams sleep in
+the eastern street. When they wake up they fall back over the ravine, and the fighting ends in the western street. The attackers come around the head of the ravine, straight across it, or up from the south.
+
+Before the eastern street had start zones of its own, all Soviet teams stood in the western one, and the first half of the idea never happened.

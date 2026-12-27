@@ -1,4 +1,5 @@
 import { mapgen } from '../../src/mapgen/index.ts';
+import { length, nearest, pointAt, vecs } from '../../src/mapgen/geometry.ts';
 import type { MapPlan } from '../../src/mapgen/plan.ts';
 import type { VehicleDef } from '../../src/shared/index.ts';
 import { quickSetup, sim } from '../../src/sim/index.ts';
@@ -59,5 +60,43 @@ export async function reaches(id: string, kind: string, from: Spot, points: Spot
     if (!nav.fits(def, p.x, p.y)) return false;
     const end = nav.find(def, start, p)?.at(-1);
     return end !== undefined && Math.hypot(end.x - p.x, end.y - p.y) < 3;
+  });
+}
+
+export interface Followed { name: string; plan?: boolean; total: number; far: number; stops: Spot; all: boolean }
+
+/** How far a vehicle can follow each way to attack that the plan describes, by the real battle rules, without going further aside than `reach` metres. */
+export async function follow(id: string, kind: string, reach: number): Promise<Followed[]> {
+  const map = await mapgen.loadMap(id);
+  const { plan } = (await import(`../${id}/map.ts`)) as { plan: MapPlan };
+  const def = sim.vehicles[kind]!;
+  const nav = (sim.createBattle(quickSetup(map, 1, 1)) as unknown as { state: { roads: Nav } }).state.roads;
+  const W = map.width;
+  return plan.approaches.map((way) => {
+    const line = vecs(way.path);
+    const total = length(line);
+    // Everything near the way that the vehicle can stand on, filled from its beginning.
+    const seen = new Uint8Array(W * map.height);
+    const queue: number[] = [];
+    const visit = (x: number, y: number, room: number): void => {
+      if (x < 2 || y < 2 || x >= W - 2 || y >= map.height - 2 || seen[y * W + x]) return;
+      seen[y * W + x] = 1;
+      if (nearest(line, { x: x + 0.5, y: y + 0.5 }).d < room && nav.fits(def, x + 0.5, y + 0.5)) queue.push(y * W + x);
+    };
+    const start = pointAt(line, 0).at;
+    for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) visit(Math.floor(start.x) + dx, Math.floor(start.y) + dy, 20);
+    let far = 0;
+    let stops: Spot = start;
+    for (let k = 0; k < queue.length; k++) {
+      const x = queue[k]! % W;
+      const y = Math.floor(queue[k]! / W);
+      const n = nearest(line, { x: x + 0.5, y: y + 0.5 });
+      if (n.along > far) [far, stops] = [n.along, { x, y }];
+      visit(x - 1, y, reach);
+      visit(x + 1, y, reach);
+      visit(x, y - 1, reach);
+      visit(x, y + 1, reach);
+    }
+    return { name: way.name, total: Math.round(total), far: Math.round(far), stops, all: far > total - 12, ...(way.vehicles === undefined ? {} : { plan: way.vehicles }) };
   });
 }

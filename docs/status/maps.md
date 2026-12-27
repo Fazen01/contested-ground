@@ -55,9 +55,9 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `madeleine` | German | 83 | 33 | 13 | Short |
   | `daye` | American | 58 | | 31 | |
   | `dollee` | American | 58 | | 34 | |
-  | `novobuda` | German | 33 | | 30 | At 04:30 |
+  | `novobuda` | German | 42 | 33 | 35 | At 04:30. Some Soviet teams sleep in the eastern street now |
   | `tikich` | German | 25 | 42 | 29 | At 07:00, no artillery |
-  | `hill239` | German | 25 | 58 | 37 | |
+  | `hill239` | German | 33 | 58 | 36 | A gully keeps tanks out of the valley |
   | `shanderovka` | Soviet | 42 | | 41 | At 17:30, while the light goes. By day 11 to 1 |
 
 - Props are only names until Look has models for them
@@ -81,6 +81,7 @@ Four maps stand, `novobuda`, `tikich`, `hill239` and `shanderovka`. What is know
 | `node maps/tools/preview.ts <map> out.png 150 390 170` | The same, zoomed: middle x, y and width |
 | `node maps/tools/posts.ts <map> 640,350,90` | Where would you put the machine gun? The ten spots that see most of the 90 m around (640, 350) |
 | `node maps/tools/drive.ts <map>` | Drives a Panther and a Sherman along every road by the real battle rules and says where one does not fit |
+| `node maps/tools/ways.ts [<map>] [--vehicle panther] [--reach 20]` | Can a tank really follow each way that the plan describes? Compare with what the notes claim |
 | `node maps/tools/real.ts <map> "330,62,1.5" dollee "318,340>318,240"` | What the real battle rules let a post see of men along a line or way, standing, kneeling, lying |
 | `node maps/tools/preview.ts <map> out.png --seen 552,452,6.6` | What can be seen from x, y with the eyes at this height |
 
@@ -95,8 +96,6 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
   Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them.
 - [battle] `hill239`: the notes say that no vehicle can follow through the valley, but tanks do. The way for a Panther goes 247,569 > 347,615 > 389,623 > 485,603 > 539,561 > 571,521 > 621,495 along the path in the wood, up to 20 m wide of it,
   and two Panthers came out behind the hill at 690,490 (seed 61, computer attacks). The slope is 12 degrees, so the rules let them. If it should be a way for men only: a few felled trunks or a ditch across the path at the edge of the wood
-- [battle] For Novo-Buda: defenders sleep at night now except for two sentries in a team, creeping men are found at 35 to 45 m, white smocks hide them on snow (`season: 'winter'`), and an assault goes in
-  without a shot. The officers put all eleven Soviet teams into the western street. Your idea of the map needs a few asleep in the eastern one (a `start` zone there, or a wish to Enemy).
 - From Look: please keep the centre lines of all roads and tracks in the new optional `BattleMap.roads` (points, width, surface,
   traffic). Wheel ruts, grass strips and verges are drawn along them. Close points on bends (every 3 to 5 m) look best.
 - From Look: crops, meadows, ploughed land and gardens get their own colour and row direction for each closed area of one surface,
@@ -104,6 +103,8 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Notes for whoever continues
 
+- **Words must be measured too.** The notes of Saint-Lô, Hill 239 and five other maps said that no tank gets through somewhere, and tanks drove through. Every way in the plan with `vehicles: true` or `false` is tested now
+  (`tests/maps/standard.ts`). Do not write such a sentence without the flag.
 - Look for the idea first, then test it with `--seen`. On Hill 192 the first draft failed, because from a rounded top nobody sees over the
   hedges. The view comes from the shoulder of a hill.
 - Never write in the notes that a post sees something before `posts.ts` has shown it. On Hauts-Vents and Martinville the first idea was wrong both times.

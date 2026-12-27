@@ -156,7 +156,7 @@ export const plan: MapPlan = {
   ],
   approaches: [
     { name: 'Over the churchyard wall', path: [[300, 462], [289, 446], [284, 433], [280, 415]],
-      drawback: 'Twenty metres of road, then graves and a wall, all under the windows of the church', vehicles: false },
+      drawback: 'Twenty metres of road, then graves and a wall, all under the windows of the church' },
     { name: 'Down the main road to the crossroads', path: [[150, 392], [180, 388], [216, 400], [240, 403], [262, 408]],
       drawback: 'A tank can come, but the road is straight and every southern garden can hold a rocket', vehicles: true },
     { name: 'From garden to garden', path: [[176, 392], [180, 366], [204, 350], [226, 330], [250, 300], [262, 262]],

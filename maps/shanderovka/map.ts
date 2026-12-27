@@ -169,7 +169,7 @@ export const plan: MapPlan = {
   ],
   approaches: [
     { name: 'Along the full street', path: [[410, 50], [376, 97], [345, 139], [310, 201], [266, 298], [225, 402], [195, 445], [166, 479]],
-      drawback: 'Cover at every step, from cart to cart, and so has everybody who waits there. No tank gets in', vehicles: false },
+      drawback: 'Cover at every step, from cart to cart, and so has everybody who waits there. A tank can only creep through the gardens beside it', vehicles: false },
     { name: 'Down the hill', path: [[126, 60], [112, 150], [104, 240], [112, 330], [100, 400], [96, 440], [93, 480], [124, 488], [146, 495]],
       drawback: 'Two hundred seconds for a tank, straight at the crossroads. But the slope is bare, and the whole west of the village watches it' },
     { name: 'Over the ponds', path: [[430, 60], [436, 106], [446, 140], [450, 240], [436, 290], [410, 330], [400, 420], [384, 450], [340, 500], [270, 510], [200, 500]],

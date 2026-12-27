@@ -179,7 +179,7 @@ export const plan: MapPlan = {
     { name: 'Down the Roman road and the steps', path: [[128, 500], [139, 470], [172, 415], [219, 364], [262, 366], [304, 352], [305, 327], [297, 315], [287, 303], [293, 287], [342, 272]],
       drawback: 'Houses give cover all the way, but the steps are narrow and every man comes out at the same corner' },
     { name: 'The main street', path: [[76, 480], [60, 440], [65, 366], [131, 349], [216, 328], [293, 286], [342, 272], [386, 268], [420, 237]],
-      drawback: 'The only way for tanks from the west, and the guns on the far bank see it turn by turn', vehicles: true },
+      drawback: 'The quick way for tanks from the west, but the guns on the far bank see it turn by turn', vehicles: true },
     { name: 'The river road from the north', path: [[556, 500], [519, 447], [512, 420], [516, 392], [508, 361], [492, 333], [472, 300], [451, 269], [434, 240]],
       drawback: 'Flat and quick, not seen from the upper street, but side on to the far bank at a hundred metres', vehicles: true },
     { name: 'Around the plateau and up the river road', path: [[20, 470], [24, 330], [90, 230], [150, 176], [234, 156], [322, 118], [357, 111], [389, 160], [416, 201]],

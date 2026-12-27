@@ -37,6 +37,7 @@ the hamlet could be Oktyabr. A map of the time would settle it.
 - The dell in the south-west is four metres deeper than on the height model, and the field banks are ours: a slope that has been ploughed for centuries has such steps, but nobody measured them.
 - The wrecks, the straw stacks, the trenches, and every single homestead.
 - The post at the edge of the wood.
+- The gully (a *yar*) in the bottom of the valley, three metres deep. The country is full of them, but this one is ours. Without it a Panther drove through the valley as on a road, and the decision below was none.
 
 ## Briefing
 
@@ -51,7 +52,7 @@ slope: we can shoot as far as we like, and nobody comes near us. But from here y
 |---|---|---|
 | The hollow road | Hidden for a hundred metres | It comes out on the shoulder, in front of every gun on the top |
 | The dell | The only covered way for tanks | Long, one behind the other, and it ends where the wrecks are standing |
-| Through the valley | Nobody on the hill sees it | Two hundred metres of open meadow first, if somebody sits at the edge of the wood. No vehicle can follow, and the climb is forty metres |
+| Through the valley | Nobody on the hill sees it | Two hundred metres of open meadow first, if somebody sits at the edge of the wood. No vehicle can follow: a gully with steep walls runs through the bottom of the valley. The climb is forty metres |
 | The high road | Firm ground, straight into the back of the hill | The flank lies open to the grove and to everything that comes from the east |
 
 **Measured with the real battle rules**, how much of a way each post sees of a man on his knees:
@@ -85,8 +86,8 @@ first, alone?
 
 ## Played
 
-At 10:00, by computer, 12 battles: the attacker won 5, the defender 7, in 41 minutes on average, with 33 Soviet and 36 German men lost. The infantry always goes through the valley, sometimes close to the edge of the wood,
-sometimes wide around to the north. The tanks use the dell, the hollow road and once the high road, and stop at the edge.
+At 10:00, by computer, 24 battles: the attacker won 11, the defender 13, in 36 minutes on average, with 35 men lost on each side. The infantry goes through the valley, sometimes close to the edge of the wood, sometimes
+wide around to the north. The tanks use the dell, the hollow road and once the high road, and stop at the edge.
 
 - Germans: two platoon leaders, two Panthers and a Panzer IV, two squads of armoured infantry, three rifle squads, a grenadier squad, scouts, engineers, a heavy machine gun, a mortar, one mission of a mortar battery.
 - Soviets: a platoon leader, two T-34, two rifle squads, two squads with submachine guns, two machine guns, an anti-tank rifle, an 82 mm mortar.

@@ -50,7 +50,7 @@ Whatever you can see up there can see you.
 |---|---|---|
 | The sunken road | The way for tanks | One behind the other, and it ends on the bare top |
 | The manor road and the hamlet | Houses to within a hundred metres | The mortars in the south know them by heart |
-| Around the west slope and through the wood | Unseen until the last fifty metres | Long and steep, no guns, no tanks |
+| Around the west slope and through the wood | Unseen until the last fifty metres | Long and steep. No gun can follow, and a tank only at a crawl between the trees, alone |
 | Hedge by hedge between the roads | Cover to the rim, straight to the quarry | Every hedge was dug in |
 
 **Measured:** from the southern ridge a man sees 50 to 60% of the bare top, from the eastern hedge 75%, from the windmill nearly all of it. The slope north of the

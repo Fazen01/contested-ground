@@ -66,7 +66,7 @@ in the east. Dodge Woods sees Cloville, the draw and the west slope.
 | The draw to Cloville | Low ground, hardly seen from the farm. A road for tanks. Stone walls as cover | Kraut Corner fires into the side of it. Rubble costs time |
 | The middle | Shortest. Tanks can follow if somebody opens the hedges | The loft sees every field. The four fields support each other |
 | The hollow lane | Nobody sees into it | One machine gun at its head closes it. Hardly a way out |
-| The wet fold (after Cloville) | Not seen from the shoulder | No vehicles. Dodge Woods looks straight down it |
+| The wet fold (after Cloville) | Not seen from the shoulder | Wet ground, slow for a tank. Dodge Woods looks straight down it |
 
 The hard decision: smoke is short. Blind the loft and go up the middle, or leave the loft alone and pay with time in Cloville?
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { driveAll } from '../../maps/tools/driving.ts';
+import { driveAll, follow } from '../../maps/tools/driving.ts';
 import { check } from '../../src/mapgen/check.ts';
 import { compose, composeAll } from '../../src/mapgen/compose.ts';
 import type { MapPlan } from '../../src/mapgen/plan.ts';
@@ -15,6 +15,12 @@ export function meetsTheStandard(plan: MapPlan): void {
     });
     it('lets a Panther drive every road, by the real battle rules', { timeout: 30_000 }, async () => {
       expect(await driveAll(plan.id, ['panther'])).toEqual([]);
+    });
+    // `vehicles: true` promises that a tank gets through, `false` that none does (it may still go around, further than 5 m aside).
+    it('keeps its word about tanks', { timeout: 30_000 }, async () => {
+      const open = (await follow(plan.id, 'sherman', 20)).filter((w) => w.plan === true && !w.all);
+      const closed = (await follow(plan.id, 'sherman', 5)).filter((w) => w.plan === false && w.all);
+      expect([...open, ...closed]).toEqual([]);
     });
     it('is the same every time', { timeout: 30_000 }, () => {
       const again = compose(plan);

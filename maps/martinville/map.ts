@@ -179,9 +179,9 @@ export const plan: MapPlan = {
   ],
   approaches: [
     { name: 'The road on the crest', path: [[743, 475], [692, 468], [588, 446], [512, 435], [424, 418], [375, 403], [269, 347], [190, 297], [104, 244]],
-      drawback: 'The only way for tanks, and deep enough to hide in, but every bend has its gun and both slopes can shell it', vehicles: true },
+      drawback: 'The best way for tanks, and deep enough to hide in, but every bend has its gun and both slopes can shell it', vehicles: true },
     { name: 'The overgrown north', path: [[736, 585], [684, 576], [596, 539], [532, 502], [510, 480], [450, 490], [340, 470], [250, 420], [200, 330], [150, 290]],
-      drawback: 'Nobody sees you, but you see nobody: behind every hedge a machine gun can wait at twenty metres, and tanks cannot come down' },
+      drawback: 'Nobody sees you, but you see nobody: behind every hedge a machine gun can wait at twenty metres, and a tank has to find its way from gate to gate' },
     { name: 'The open south', path: [[712, 405], [676, 358], [641, 312], [560, 300], [500, 300], [440, 300], [340, 290], [240, 270], [150, 230]],
       drawback: 'Room to spread out and to use tanks, but the posts on the brow, by the field barn, see every man on it', vehicles: true },
     { name: 'Down through the valley to the lower hamlet', path: [[700, 200], [640, 170], [581, 152], [497, 109], [404, 68], [330, 50], [230, 60], [170, 120], [110, 232]],

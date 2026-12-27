@@ -39,7 +39,7 @@ export const plan: MapPlan = {
     { id: 'southWestStreet', points: [[145, 242], [178, 178], [275, 1], [276, -3]], surface: 'mud', width: 4.2, traffic: 0.4 },
     { id: 'highRoad', points: [[77, 643], [73, 576], [59, 426], [56, 390], [52, 325], [57, 248], [61, 236], [75, 159], [134, -3]], surface: 'mud', width: 5.4, traffic: 0.8 },
     { id: 'councilRoad', points: [[61, 236], [100, 231], [145, 242]], surface: 'mud', width: 4.6, traffic: 0.6 },
-    // Over the ravine on a dam of earth: the only way for anything with an engine.
+    // Over the ravine on a dam of earth: the short way for anything with an engine.
     { id: 'damRoad', points: [[166, 281], [190, 304], [218, 325], [258, 346], [271, 351], [322, 367], [374, 385], [412, 394], [475, 397]], surface: 'mud', width: 4.6, traffic: 0.6 },
     { id: 'headRoad', points: [[467, 551], [400, 557], [304, 569], [250, 584], [198, 589]], surface: 'mud', width: 4, traffic: 0.4 },
     { id: 'sukhinyTrack', points: [[493, 327], [560, 336], [640, 352], [723, 360]], surface: 'track', width: 3.6, traffic: 0.4 },
@@ -143,7 +143,10 @@ export const plan: MapPlan = {
   ],
   zones: [
     { role: 'attacker', name: 'Out in the snow', outline: [[668, 0], [720, 0], [720, 640], [664, 640], [672, 480], [676, 320], [670, 160]] },
-    { role: 'defender', name: 'The village', outline: [[0, 0], [572, 0], [572, 200], [576, 330], [566, 480], [560, 640], [0, 640]] },
+    { role: 'defender', name: 'The western village', outline: [[0, 0], [392, 0], [392, 640], [0, 640]] },
+    // Two halves of the eastern street, each with men of its own. They sleep, and the snow begins behind their gardens.
+    { role: 'defender', use: 'start', name: 'The eastern street, south', outline: [[424, 0], [572, 0], [572, 200], [575, 300], [424, 300]] },
+    { role: 'defender', use: 'start', name: 'The eastern street, north', outline: [[424, 336], [576, 336], [566, 480], [560, 640], [424, 640]] },
   ],
   views: [
     { name: 'far', at: [360, 320], width: 1040 }, { name: 'normal', at: [500, 330], width: 220 }, { name: 'close', at: [500, 372], width: 85 },
@@ -151,7 +154,7 @@ export const plan: MapPlan = {
   ],
   approaches: [
     { name: 'Straight over the snow, then the dam', path: [[694, 356], [640, 352], [560, 336], [493, 327], [475, 397], [412, 394], [322, 367], [271, 351], [218, 325], [180, 310]],
-      drawback: 'The only way for guns and tanks. Two hundred metres without a bush, and then a dam one cart wide with a trench above its end', vehicles: true },
+      drawback: 'The short way for guns and tanks. Two hundred metres without a bush, and then a dam one cart wide with a trench above its end', vehicles: true },
     { name: 'Around the head of the ravine', path: [[690, 600], [604, 590], [540, 584], [470, 575], [420, 554], [304, 569], [250, 584], [200, 580], [194, 500], [189, 440], [182, 350]],
       drawback: 'Level ground all the way and no climb, but twice as long, and the western street wakes up house by house' },
     { name: 'Down one slope and up the other', path: [[690, 180], [600, 180], [540, 172], [495, 172], [440, 214], [370, 250], [300, 290], [268, 304], [236, 306], [196, 303]],

@@ -51,7 +51,7 @@ Take the church, open the way to the school, clear the southern houses, and take
 | Way | Good | Bad |
 |---|---|---|
 | Over the churchyard wall | Twenty metres and you are there | Road, graves and wall, all under the windows of the church |
-| The main road | The only way for a tank | Straight, and every garden can hold a rocket |
+| The main road | The straight way for a tank | Straight, and every garden can hold a rocket |
 | From garden to garden | Close and hidden | Wall by wall it eats men, grenades and time |
 | The wash-house lane | Unseen from the village, comes up behind the southern houses | Its lower end is swept from the far bank |
 | Out of the school | Strikes from behind | Only the few men who are already there |

@@ -190,7 +190,7 @@ export const plan: MapPlan = {
     { name: 'Down to the mill and up the wood', path: [[118, 500], [96, 439], [82, 397], [98, 340], [106, 290], [110, 246], [114, 185], [150, 160], [178, 122], [172, 98], [150, 98]],
       drawback: 'The deep lane ends where the slope begins. The mill below is a fortress, and behind it the ground is as steep as stairs' },
     { name: 'The highway', path: [[720, 286], [652, 262], [595, 229], [516, 174], [464, 144], [342, 117], [236, 87], [216, 78], [181, 88], [150, 98]],
-      drawback: 'The only way for tanks, and the way it really went. For three hundred metres it climbs along the slope with the cemetery wall above it', vehicles: true },
+      drawback: 'The quick way for tanks, and the way it really went. For three hundred metres it climbs along the slope with the cemetery wall above it', vehicles: true },
     { name: 'Straight over the bottom', path: [[318, 490], [318, 466], [300, 400], [300, 340], [312, 300], [318, 240], [314, 180], [310, 141], [300, 100], [290, 60]],
       drawback: 'Shortest, and there is nothing between you and the wall except two streams and one rotten barn' },
     { name: 'In the bed of the stream', path: [[640, 420], [624, 370], [622, 330], [606, 290], [588, 240], [562, 212], [524, 207], [462, 213], [429, 230], [366, 225], [317, 218], [262, 214], [212, 227], [150, 254], [110, 246]],

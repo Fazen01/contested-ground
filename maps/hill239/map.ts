@@ -71,6 +71,9 @@ export const plan: MapPlan = {
     { id: 'cornerTrench', kind: 'trench', straight: true, points: [[410, 461], [420, 470], [433, 476]], width: 1, height: 1.1 }, { id: 'roadTrench', kind: 'trench', straight: true, points: [[634, 246], [644, 236], [646, 222]], width: 1, height: 1.1 },
     { id: 'groveTrench', kind: 'trench', straight: true, points: [[682, 126], [688, 112], [698, 104]], width: 1, height: 1.1 }, { id: 'shoulderTrench', kind: 'trench', straight: true, points: [[498, 440], [494, 424], [498, 410]], width: 1, height: 1.1 },
     { id: 'valleyTrench', kind: 'trench', straight: true, points: [[384, 550], [389, 566], [387, 582]], width: 1, height: 1.1 }, { id: 'climbTrench', kind: 'trench', straight: true, points: [[556, 508], [566, 500], [580, 498]], width: 1, height: 1.1 },
+    // The yar: rain has cut it into the bottom of the valley, with walls as steep as a house. Men slide down and climb out. Nothing on tracks does.
+    { id: 'yar', kind: 'ditch', points: [[418, 724], [412, 680], [420, 640], [414, 606], [420, 570], [428, 536], [446, 508], [452, 484], [446, 470]], width: 4, height: 2.8 },
+    { id: 'yarArm', kind: 'ditch', points: [[446, 470], [436, 458], [418, 452], [400, 452]], width: 3.4, height: 2.2 },
     { id: 'pastureFence', kind: 'fence', points: [[282, 262], [276, 222], [240, 196], [196, 186], [152, 194]], height: 1.2 },
   ],
   homesteads: [

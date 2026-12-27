@@ -175,7 +175,7 @@ export const plan: MapPlan = {
     { name: 'The mill dam', path: [[640, 600], [560, 610], [470, 610], [390, 600], [330, 575], [262, 578], [232, 574], [202, 580], [186, 540], [176, 470], [190, 410], [240, 340], [280, 280], [310, 250]],
       drawback: 'The only firm way over. Therefore they sit in the mill, in the houses, and in the trench above them' },
     { name: 'The ford, for whatever still has an engine', path: [[720, 520], [700, 440], [690, 400], [672, 300], [640, 246], [610, 160], [560, 118], [518, 106], [440, 104], [380, 130], [340, 190], [324, 226]],
-      drawback: 'Tanks can pass, but it is twice as far, and the last three hundred metres are a white meadow under the spur', vehicles: false },
+      drawback: 'Tanks can pass, but it is twice as far, and the last three hundred metres are a white meadow under the spur', vehicles: true },
   ],
   longViews: [
     { name: 'The slope to the river', from: [560, 420], radius: 230 },

@@ -51,7 +51,7 @@ as the way in for all who come after. And do not stay on the open ground behind 
 | Way | Good | Bad |
 |---|---|---|
 | The lane, the mill, the wood | Hidden down to the edge of the slope, and the wood hides you again on the other side | Between them two hundred metres of bare hill, and the mill is three storeys of stone, exactly where you must cross |
-| The highway | The only way for tanks, and quick | It climbs along the slope, below the cemetery wall, for three hundred metres |
+| The highway | The quick way for tanks | It climbs along the slope, below the cemetery wall, for three hundred metres |
 | Straight down over the bottom | Short, and your own machine guns on the brow can shoot over your heads all the way | Nothing to lie behind except heaps of hay, one rotten barn and two streams |
 | In the bed of the stream | See below | Slow. Whoever is found there by mortars has nowhere to go |
 

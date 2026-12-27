@@ -49,7 +49,7 @@ tank, and full of what is left of those who hid there before. Take Martinville, 
 | Way | Good | Bad |
 |---|---|---|
 | The road on the crest | The only good way for tanks, deep enough to hide in | A gun at every bend |
-| The overgrown north | Nobody sees you | You see nobody, and tanks cannot come down |
+| The overgrown north | Nobody sees you | You see nobody, and a tank has to find its way from gate to gate |
 | The open south | Room to spread out, tanks can use it | The posts on the brow see every man on it |
 | Through the valley and up from below | Comes up under the brow, where its posts cannot see | Leads away from the ridge, the way back up is steep |
 
