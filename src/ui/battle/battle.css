@@ -121,7 +121,8 @@
 .order.none::after { color: var(--red-l, #ff8f74); }
 .order .icon { width: 1.6rem; height: 1.6rem; }
 .order span { font-size: .84rem; font-weight: 600; line-height: 1; white-space: nowrap; }
-.order kbd { position: absolute; right: .34rem; top: .34rem; font-size: .84rem; box-shadow: none; padding: 0; line-height: 1; color: var(--chalk-2); }
+.order > .icon { translate: -.24rem 0; }
+.order kbd { position: absolute; right: .26rem; top: .3rem; font-size: .84rem; box-shadow: none; padding: 0; line-height: 1; color: var(--chalk-2); }
 .order-bar .order + .order { box-shadow: inset .06rem 0 0 var(--line); }
 .order:hover:not(:disabled) { background: var(--slate-3); }
 .order.on { background: var(--yellow); color: var(--ink); }
