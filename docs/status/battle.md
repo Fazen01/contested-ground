@@ -76,6 +76,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `villiers`, evening attack over the stream | broken off while winning | tanks at the ford or infantry through the wood | yes | mines at the only gap, a gun that fired first | Haskins, alone with grenades | yes |
 | `shanderovka`, Soviet attack at dusk | won, 35 min, 27 to 26 | street or fields | yes | no, nobody in the street for 20 min | Makarov, who did not come back | yes |
 | `martinville`, attack at dawn in rain | won, 13:27, 12 to 29 | orchard or road | yes | mortar at 2:04, as always | - | yes |
+| `hill122`, American evening attack on the crest | lost, 20 min, 35 to 9 | lane or orchard | yes: three machine guns at the fork that I never pinned, and a refused barrage I did not ask again for | mines at the gate, a wheat field set on fire, guns that waited until I was at 60 m | us16, half of them gone in the burning field | yes, slower |
 | `dezert`, German morning attack with two Panzer IV | won, 30 min, about 20 to 35 | road or orchard | yes, a squad sent alone to a hedge with the enemy behind it | mortars on every halt, nothing after the first houses fell | de8, who said "we are not going back there" | yes |
 | `hill239`, Soviet defence of the hill | lost, 32 min, 41 to 24 | stay behind the crest or go for the tanks | yes: I showed a T-34 to a Panther at 90 m | yes, two Panthers through the wood into my back | the squad in the wood, nine of nine | yes, and never leave the crest |
 

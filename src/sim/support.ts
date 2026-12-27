@@ -133,7 +133,9 @@ function runMortar(b: State, m: Mission): boolean {
       m.ey += Math.cos(angle) * moved * 0.35;
     }
   }
-  if (!m.smoke && !m.risky && b.men.some((x) => x.side === t.side && able(x) && !x.inside && dist(x, m.at) < 28)) {
+  // The player was warned and wanted it all the same. Even so nobody drops shells on the heads of his own people.
+  const least = m.risky ? 15 : 28;
+  if (!m.smoke && b.men.some((x) => x.side === t.side && able(x) && !x.inside && dist(x, m.at) < least)) {
     b.shout(t, 'Our own men are there. We stop', 2, 20);
     t.order = null;
     return false;
