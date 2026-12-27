@@ -9,6 +9,8 @@ export interface SnowPlan {
   wind: number;
   /** Ponds carry ice. */
   frozen?: boolean;
+  /** For `season: 'thaw'`: how wet the bare ground is. 0.5 = mud in the hollows, 1 = mud nearly everywhere and water in every dip. Dead grass stands on what is left. */
+  wet?: number;
   /** Where many men, horses and wheels went: snow trodden down to the earth, in streaks along the way. `much` 1 = an army, 0.4 = a company. */
   trampled?: { line: [x: number, y: number][]; width: number; much?: number }[];
 }
@@ -83,6 +85,10 @@ export function snowfall(
       if (open.has(s)) {
         if (much > 1.22) surface[i] = code.deepSnow;
         else if (much > 0.42) surface[i] = code.snow;
+        else if (snow.wet !== undefined) {
+          const mire = snow.wet - 0.5 + bowl * 1.5 + 0.62 * layers(x / 46, y / 38, seed + 305, 3) + 0.16 * noise2(x / 2.6, y / 2.6, seed + 306);
+          surface[i] = mire > 0.62 ? code.shallowWater : mire > 0 ? code.mud : s === code.ploughed ? s : code.tallGrass;
+        }
         else if (trod[i]! > 0.25) surface[i] = much < 0.12 ? code.mud : code.track;
         else if (s === code.grass || s === code.orchardFloor) surface[i] = code.tallGrass;
       } else if (s === code.courtyard) surface[i] = much > 0.8 ? code.snow : much > 0.5 ? code.mud : code.courtyard;

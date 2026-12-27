@@ -240,5 +240,7 @@ export const SOLID: Record<string, NonNullable<Prop['solid']>> = {
   calvary: { radius: 0.6, height: 3.2 }, deadCow: { radius: 0.9, height: 0.7 }, deadHorse: { radius: 0.9, height: 0.7 }, rubblePile: { radius: 1.8, height: 1.25 },
   barrel: { radius: 0.4, height: 0.9 }, boat: { radius: 1.2, height: 0.7 }, pump: { radius: 0.4, height: 1.2 }, planks: { radius: 1.2, height: 0.8 },
   millstone: { radius: 0.9, height: 0.4 },
+  // A transport aircraft: the fuselage in the middle, and its two ends as parts of their own that nobody draws. Wings stop no bullet.
+  ju52: { radius: 1.7, height: 2.4 }, ju52Burnt: { radius: 1.6, height: 1.2 }, ju52Part: { radius: 1.5, height: 2.1 },
   sandbags: { radius: 0.9, height: 0.9 }, henhouse: { radius: 1.2, height: 1.6 }, roller: { radius: 0.8, height: 0.9 },
 };

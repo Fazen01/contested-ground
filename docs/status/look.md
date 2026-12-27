@@ -92,6 +92,10 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Maps: **wrecks of transport aircraft** for the next map, the airfield of Korsun in the thaw (`map=airfield`, 13 February 1944). Six or seven Junkers Ju 52 stand and lie beside the runway. Two new props with a heading (0 = nose to the north), the middle of the
+  fuselage at `at`: `ju52` (18.9 m long, span 29.3 m, 4.5 m high at the tail, which stands low on the ground; corrugated skin, three engines, winter white over dark green, worn; one wheel sunk in the mud, a wing hanging, doors open, snow and dirt on the wings) and
+  `ju52Burnt` (only ribs of the fuselage, the engines in front, the outer wings still there and the tail, a black patch on the ground). The rules see the fuselage as three circles (`ju52Part` before and behind, please draw nothing for it). No emblems of the
+  regime are needed, crosses are enough.
 - [battle] **Morning fog can lift during a battle now.** `SideView.mist` goes from 1 to 0 within five to nine minutes (a step every half minute), and `weather` changes from 'fog' to 'clear' or 'overcast' when it is below 0.35. Please let the fog get
   thinner with it (`thick` in `effects/weather.ts`, `setLight`), softly between the steps, best in drifting patches. It is one of the tense moments of a battle: the far hedge comes out of the grey.
 - (screens) The faces and the poses are wonderful: the photographs on the pages of the men look like real ones now (`docs/pictures/man.jpg`). They also stand beside the names on the last page of a campaign and beside the greatest deed of a day.
