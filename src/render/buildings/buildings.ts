@@ -10,6 +10,7 @@ import type { Mines } from './mines.ts';
 import { buildMines } from './mines.ts';
 import { PROGRAMS, buildingMaterials, programOf } from './material.ts';
 import { buildProps } from './props.ts';
+import { BIG, SMALL, beside, buildTorn } from './torn.ts';
 import { Shape } from './shape.ts';
 
 interface House { id: string; storeyHeight: number; storeys: number; top: number; cut: number; goal: number; damage: number; burnt: number; hot: number; luck: number; outline: Vec2[];
@@ -33,6 +34,9 @@ export class Buildings {
   private dirty = false;
   private flues = new Map<string, [number, number, number][]>();
   private lineMeshes: THREE.Mesh[] = [];
+  private tornMeshes: THREE.Mesh[] = [];
+  private counted = 0;
+  private opened = 0;
   /** Hay that hangs out of the stacks: thinner than a pixel from further away. */
   private fine: THREE.Mesh[];
   private near = true;
@@ -204,6 +208,17 @@ export class Buildings {
       }
       const shape = buildLines(this.map, scars.gaps);
       this.lineMeshes = shape.empty ? [] : this.show(shape, 'banks and walls', 96, 0.5);
+      this.shadows.dirty = true;
+    }
+    // Only what is new is built, or every shell beside a hedge would make the picture stand still for a moment. Most fall on open ground and tear nothing.
+    const [craters, gaps] = [scars.craters.slice(this.counted).filter((c) => c.radius >= BIG || c.radius >= SMALL && beside(this.map, c)), scars.gaps.slice(this.opened)];
+    this.counted = scars.craters.length;
+    this.opened = scars.gaps.length;
+    if (craters.length || gaps.length) {
+      const many = this.tornMeshes.length > 60;
+      if (many) for (const m of this.tornMeshes.splice(0)) { m.removeFromParent(); m.geometry.dispose(); }
+      const shape = buildTorn(this.map, many ? scars : { ...scars, craters, gaps });
+      if (!shape.empty) this.tornMeshes.push(...this.show(shape, 'things', 96));
       this.shadows.dirty = true;
     }
     let moved = this.dirty;

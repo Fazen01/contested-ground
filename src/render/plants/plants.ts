@@ -1,19 +1,28 @@
 import * as THREE from 'three';
-import type { BattleMap, Quality, Vec2 } from '../../shared/index.ts';
+import type { BattleMap, MapScars, Quality, Vec2 } from '../../shared/index.ts';
 import { SURFACES, clamp, createRng } from '../../shared/index.ts';
+import { BIG, SMALL, felled } from '../buildings/torn.ts';
 import { groundHeight, walk } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 import { noise01 } from '../core/noise.ts';
 import type { Shadows } from '../core/shadows.ts';
 import { depthMaterial } from '../core/shadows.ts';
-import { solidParts } from '../ground/bake.ts';
+import { slice, solidParts } from '../ground/bake.ts';
 import { dustOf } from '../ground/paint.ts';
 import type { Plant } from './crowns.ts';
 import { LOOKS, buildCrown } from './crowns.ts';
 
 /** Where the ground is: x, height, y. Crown: radius, half height, middle above ground. */
-interface Placed { x: number; h: number; y: number; turn: number; rx: number; ry: number; rz: number; up: number; tone: number; warm: number }
+interface Placed {
+  x: number; h: number; y: number; turn: number; rx: number; ry: number; rz: number; up: number; tone: number; warm: number;
+  /** Which hedge it belongs to, and how far along. */
+  line?: string; along?: number;
+  /** The trunk of a tree, which only a big shell removes. */
+  trunk?: boolean;
+}
+/** Room for boughs that shells throw about. */
+const SPARE = 160;
 
 const PLACE_GLSL = /* glsl */ `
 in vec3 off;
@@ -125,15 +134,21 @@ const photo = (c: [number, number, number]) => new THREE.Vector3(...c.map((v) =>
 class Bed {
   readonly plant: Plant;
   items: Placed[] = [];
+  /** Everything that grew here before the first shot. */
+  readonly all: Placed[];
+  /** The same, as it is now. */
+  readonly now: (Placed | null)[];
   private seen: Drawn[] = [];
   private shade: Drawn;
   constructor(plant: Plant, variant: number, bare: boolean, material: THREE.Material, dark: THREE.Material, scene: THREE.Scene, shadeScene: THREE.Scene, items: Placed[], fine: number) {
     this.plant = plant;
-    this.items = items;
+    this.items = this.all = items;
+    this.now = items.slice();
+    const room = items.length + (plant === 'bramble' ? SPARE : 0);
     // As close as the player can go, close, normal, zoomed out, whole map.
     const shapes = [buildCrown(plant, variant, 0, bare, Math.max(fine, 2.2)), buildCrown(plant, variant, 0, bare, fine), ...([0, 1, 2] as const).map((d) => buildCrown(plant, variant, d, bare))];
-    this.seen = shapes.map((g) => new Drawn(g, items.length, material, scene));
-    this.shade = new Drawn(shapes[3]!, items.length, dark, shadeScene);
+    this.seen = shapes.map((g) => new Drawn(g, room, material, scene));
+    this.shade = new Drawn(shapes[3]!, room, dark, shadeScene);
   }
   show(level: number, box: Box, pad: number): void {
     this.seen.forEach((d, i) => (i === level ? d.fill(this.items, box, pad) : d.clear()));
@@ -218,6 +233,7 @@ class Openings {
     this.texture = new THREE.DataTexture(this.data, this.n, this.n, THREE.RGBAFormat);
     this.texture.minFilter = this.texture.magFilter = THREE.LinearFilter;
   }
+  clear(): void { this.leafy.fill(0); }
   grow(x: number, y: number, r: number): void {
     for (let j = Math.max(0, Math.floor((y - r) / 2)); j <= Math.min(this.lh - 1, (y + r) / 2); j++) {
       for (let i = Math.max(0, Math.floor((x - r) / 2)); i <= Math.min(this.lw - 1, (x + r) / 2); i++) {
@@ -298,12 +314,14 @@ class Openings {
 export class Plants {
   private beds: Bed[] = [];
   private openings: Openings;
+  private map: BattleMap;
   private lastView = '';
   private sun: THREE.Vector3;
   private coarser: number;
   constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture, fine = 1.3, quality: Quality = 'high') {
     // The normal view (7 cm for each pixel) gets the second finest crowns on high, and the lighter ones on medium.
     this.coarser = { low: 1.8, medium: 1, high: 0.75 }[quality];
+    this.map = map;
     this.openings = new Openings(map);
     this.sun = env.uSunDir.value;
     const winter = map.season === 'winter' || map.season === 'thaw';
@@ -321,11 +339,11 @@ export class Plants {
     for (const t of map.trees) {
       const tall = t.kind === 'poplar' ? t.height * 0.45 : t.kind === 'pine' || t.kind === 'birch' ? Math.min(t.height * 0.42, t.crown * 1.7) : Math.min(t.height * 0.42, t.crown * 0.85);
       const at = { x: t.at.x, y: t.at.y };
-      if (t.kind === 'stump') add('stump', { ...at, rx: t.crown, rz: t.crown, ry: 0.1, up: Math.max(0.35, t.height) });
+      if (t.kind === 'stump') add('stump', { ...at, rx: t.crown, rz: t.crown, ry: 0.1, up: Math.max(0.35, t.height), trunk: true });
       else {
         // No two trees of an orchard are alike, even if they were planted on the same day.
         const own = t.kind === 'apple' ? rng.range(0.86, 1.14) : 1;
-        add(t.kind, { ...at, rx: t.crown * own, rz: t.crown * own * rng.range(0.88, 1.12), ry: tall, up: t.kind === 'bush' ? tall * 0.7 : t.height - tall }, t.kind === 'apple' ? 5 : 3);
+        add(t.kind, { ...at, rx: t.crown * own, rz: t.crown * own * rng.range(0.88, 1.12), ry: tall, up: t.kind === 'bush' ? tall * 0.7 : t.height - tall, trunk: true }, t.kind === 'apple' ? 5 : 3);
       }
     }
     for (const line of map.lines) {
@@ -345,14 +363,14 @@ export class Plants {
           // The rotation turns the long side of the clump along the line.
           add('hedge', {
             x, y, h: groundHeight(map, x, y) + bank * 0.75, turn: -Math.atan2(p.dy, p.dx) + rng.range(-0.3, 0.3) + (rng.chance(0.5) ? Math.PI : 0),
-            rx: step * rng.range(0.85, 1.15), rz: wide, ry: high * 0.5, up: high * 0.48, warm: (noise01(along / 11, line.points[0]!.y, 7) - 0.4) * 1.8 + rng.range(-0.4, 0.4),
+            rx: step * rng.range(0.85, 1.15), rz: wide, ry: high * 0.5, up: high * 0.48, warm: (noise01(along / 11, line.points[0]!.y, 7) - 0.4) * 1.8 + rng.range(-0.4, 0.4), line: line.id, along,
           }, 4);
           if (wild && rng.chance(0.62)) {
             const s = rng.chance(0.5) ? 1 : -1;
             const d = line.width * 0.5 + rng.range(-0.1, 0.65);
             const bx = p.x - p.dy * d * s;
             const by = p.y + p.dx * d * s;
-            add('bramble', { x: bx, y: by, rx: rng.range(0.6, 1.2), rz: rng.range(0.5, 0.8), ry: rng.range(0.35, 0.75), up: 0.3 });
+            add('bramble', { x: bx, y: by, rx: rng.range(0.6, 1.2), rz: rng.range(0.5, 0.8), ry: rng.range(0.35, 0.75), up: 0.3, line: line.id, along });
           }
         }
       }
@@ -361,7 +379,6 @@ export class Plants {
     // The light needs to know the openings too: sun falls in where the leaves draw back.
     env.uOpen.value = this.openings.texture;
     env.uOpenBox.value = this.openings.box;
-    for (const [key, items] of lists) if (!/^(weed|reed|bramble|stump)/.test(key)) for (const i of items) this.openings.grow(i.x, i.y, Math.max(i.rx, i.rz));
     const uniforms = { uDust: { value: dustOf(map) }, uLeaves: { value: leaves }, uRough: { value: quality === 'low' ? 1 : 0 } };
     const materials = new Map<Plant, [THREE.Material, THREE.Material]>();
     for (const [key, items] of lists) {
@@ -383,9 +400,108 @@ export class Plants {
       const [material, dark] = materials.get(plant)!;
       this.beds.push(new Bed(plant, Number(variant), bare, material, dark, scene, shadows.still, items, fine));
     }
+    this.shade();
     shadows.onStill.push((box) => {
       for (const b of this.beds) b.shadow(box);
     });
+  }
+
+  private gapped = 0;
+  private holed = 0;
+  /** What the war has done: no leaves above an opened hedge or in a big hole, thin ones beside a smaller one. True when something has changed. */
+  hurt(scars: MapScars): boolean {
+    if (scars.gaps.length === this.gapped && scars.craters.length === this.holed) return false;
+    const [fresh, torn] = [scars.craters.slice(this.holed), new Set(scars.gaps.slice(this.gapped).map((g) => g.lineId))];
+    this.gapped = scars.gaps.length;
+    this.holed = scars.craters.length;
+    const gaps = new Map<string, { from: number; to: number }[]>();
+    for (const g of scars.gaps) (gaps.get(g.lineId) ?? gaps.set(g.lineId, []).get(g.lineId)!).push(g);
+    // Craters by squares of 8 m.
+    const grid = new Map<number, MapScars['craters']>();
+    const square = (x: number, y: number) => Math.floor(x / 8) * 4096 + Math.floor(y / 8);
+    for (const c of scars.craters) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const k = square(c.at.x + i * 8, c.at.y + j * 8);
+      (grid.get(k) ?? grid.set(k, []).get(k)!).push(c);
+    }
+    const after = (p: Placed): Placed | null => {
+      const open = p.line === undefined ? undefined : gaps.get(p.line);
+      if (open?.some((g) => p.along! > g.from - 0.25 && p.along! < g.to + 0.25)) return null;
+      let left = 1;
+      let [mx, my] = [0, 0];
+      // The leaves at the ends of a gap are torn as well.
+      for (const g of open ?? []) { const d = Math.max(g.from - p.along!, p.along! - g.to); if (d < 1.7) left *= 0.62 + d * 0.18; }
+      for (const c of grid.get(square(p.x, p.y)) ?? []) {
+        const d = Math.hypot(c.at.x - p.x, c.at.y - p.y);
+        if (p.trunk) { if (c.radius >= BIG && d < c.radius * 0.95) return null; continue; }
+        // Nothing small grows in a hole that has just been dug.
+        if (p.line === undefined) { if (d < c.radius * 1.05) return null; continue; }
+        const reach = c.radius * 1.5 + 0.9;
+        if (c.radius < SMALL || d > reach) continue;
+        const k = 1 - d / reach;
+        left *= 1 - 0.42 * k;
+        mx += ((p.x - c.at.x) / (d || 1)) * k * 0.35;
+        my += ((p.y - c.at.y) / (d || 1)) * k * 0.35;
+      }
+      left = Math.max(left, 0.5);
+      return left === 1 ? p : { ...p, x: p.x + mx, y: p.y + my, rx: p.rx * (0.4 + 0.6 * left), rz: p.rz * left, ry: p.ry * (0.35 + 0.65 * left), up: p.up * (0.45 + 0.55 * left), warm: p.warm + (1 - left) * 1.2, tone: p.tone - (1 - left) * 0.5 };
+    };
+    // Only what stands near something new can have changed.
+    let [changed, fell] = [false, false];
+    for (const b of this.beds) for (let i = 0; i < b.all.length; i++) {
+      const p = b.all[i]!;
+      if (!(p.line !== undefined && torn.has(p.line)) && !fresh.some((c) => Math.abs(c.at.x - p.x) < 7 && Math.abs(c.at.y - p.y) < 7)) continue;
+      const now = after(p);
+      if (now === b.now[i]) continue;
+      if (!now && b.now[i]) fell = true;
+      b.now[i] = now;
+      changed = true;
+    }
+    if (!changed) return false;
+    for (const b of this.beds) b.items = b.now.filter((p) => p !== null);
+    this.throwAbout(scars);
+    if (fell) this.shade();
+    this.lastView = '';
+    return true;
+  }
+  /** Where leaves hang over the ground. */
+  private shade(): void {
+    this.openings.clear();
+    for (const b of this.beds) if (!/^(weed|reed|bramble|stump)$/.test(b.plant)) for (const i of b.items) this.openings.grow(i.x, i.y, Math.max(i.rx, i.rz));
+  }
+  /** Boughs with their leaves still on, flat on the ground beside an opened hedge and along a fallen tree. */
+  private throwAbout(scars: MapScars): void {
+    const beds = this.beds.filter((b) => b.plant === 'bramble');
+    if (!beds.length) return;
+    const own = new Map(beds.map((b) => [b, b.items.slice()]));
+    const lines = new Map(this.map.lines.map((l) => [l.id, l]));
+    let n = 0;
+    const big = scars.craters.filter((c) => c.radius >= BIG);
+    const lay = (x: number, y: number, r: number, rng: ReturnType<typeof createRng>) => {
+      // Not in the water of the hole, but on its rim.
+      const c = big.find((q) => Math.hypot(q.at.x - x, q.at.y - y) < q.radius * 0.95);
+      if (c) { const [a, d] = [Math.atan2(y - c.at.y, x - c.at.x), c.radius * rng.range(1, 1.45)]; [x, y] = [c.at.x + Math.cos(a) * d, c.at.y + Math.sin(a) * d]; }
+      const bed = beds[n++ % beds.length]!;
+      const list = own.get(bed)!;
+      if (list.length >= bed.all.length + SPARE) return;
+      list.push({ x, y, h: groundHeight(this.map, x, y), turn: rng.range(0, 6.283), rx: r * rng.range(0.9, 1.5), rz: r * rng.range(0.5, 0.8), ry: r * 0.32, up: 0.08, tone: rng.range(-0.7, 0.1), warm: rng.range(0.2, 1.4) });
+    };
+    for (const g of scars.gaps) {
+      const line = lines.get(g.lineId);
+      if (!line || line.kind !== 'bocage' && line.kind !== 'hedge') continue;
+      const rng = createRng(this.map.seed).fork(`thrown ${g.lineId} ${Math.round(g.from * 2)}`);
+      for (const p of walk(slice(line.points, g.from, g.to), 1.5)) for (const side of [-1, 1]) if (rng.chance(0.7)) {
+        const d = side * (line.width * 0.5 + 0.5 + 2.6 * rng.next() ** 1.4);
+        lay(p.x - p.dy * d + rng.range(-0.7, 0.7), p.y + p.dx * d + rng.range(-0.7, 0.7), rng.range(0.28, 0.7), rng);
+      }
+    }
+    for (const { tree, crater } of felled(this.map, scars)) {
+      if (tree.kind === 'stump' || tree.kind === 'deadTree') continue;
+      const rng = createRng(this.map.seed).fork(`boughs ${tree.at.x.toFixed(1)}`);
+      const a = Math.atan2(tree.at.y - crater.at.y, tree.at.x - crater.at.x);
+      const long = tree.kind === 'bush' ? 1.5 : Math.min(tree.height * 0.7, 9);
+      for (let k = 0; k < (tree.kind === 'bush' ? 2 : 9); k++) { const [t, s] = [crater.radius * 0.8 + long * rng.range(0.4, 1.05), rng.range(-1, 1) * long * 0.22]; lay(crater.at.x + Math.cos(a) * t - Math.sin(a) * s, crater.at.y + Math.sin(a) * t + Math.cos(a) * s, rng.range(0.6, 1.2), rng); }
+    }
+    for (const [bed, items] of own) bed.items = items;
   }
 
   /** Nettles, ferns and rough tufts in long grass, ditches and forgotten corners. */

@@ -282,7 +282,7 @@ void main() {
 const MARK_FRAGMENT = /* glsl */ `
 precision highp float;
 ${NOISE_GLSL}
-uniform float uTexel;
+uniform float uTexel, uFrost;
 in vec4 vData;
 in vec2 vP;
 flat in int vKind;
@@ -319,6 +319,8 @@ void main() {
       o0.b = ((1.0 - smoothstep(0.2, 1.05, bowl)) * 0.55 + (1.0 - smoothstep(0.9, 1.3 + streak * 1.7, bowl)) * 0.35 * smoothstep(0.3, 0.7, clods)) * smoothstep(0.55, 0.95, fresh);
       o1.r = exp(-pow((bowl - 1.13) / 0.2, 2.0)) * size * 0.15 * (0.25 + 1.2 * ahead * (0.4 + streak)) * (0.35 + 0.65 * fresh);
       // The blast has laid down whatever stood around it.
+      // Ground water stands in some, in others not. Decided for the whole hole and its neighbours, or it would end in the middle of it. (In snow this place belongs to footprints.)
+      if (uFrost < 0.5) o1.a = bowl < 1.5 && hash1(floor((vP - d) / 13.0 + 0.0137)) < 0.38 ? 1.0 : 0.0;
       o1.b = (1.0 - smoothstep(1.1, 2.2, bowl + gnoise(vP * 1.9) * 0.4 + gnoise(vP * 0.8) * 0.3)) * 0.95;
     } else if (vKind == 1) {
       o0.b = 1.0 - smoothstep(0.35, 0.7 + ray * 0.45, q);
@@ -580,7 +582,7 @@ export class GroundBake {
 
     this.marksTarget = floats(2, false);
     this.markMaterial = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, uniforms: { uTile: this.tile, uTexel: this.texel, ...noiseUniforms() }, vertexShader: `precision highp float;${MARK_VERTEX}`,
+      glslVersion: THREE.GLSL3, uniforms: { uTile: this.tile, uTexel: this.texel, uFrost: { value: map.season === 'winter' || map.season === 'thaw' ? 1 : 0 }, ...noiseUniforms() }, vertexShader: `precision highp float;${MARK_VERTEX}`,
       fragmentShader: MARK_FRAGMENT, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true,
       blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     });

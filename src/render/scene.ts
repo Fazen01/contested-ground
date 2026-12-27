@@ -256,6 +256,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       const paintCalls = renderer.info.render.calls;
       meter?.gpu(null);
       meter?.cpu('plants');
+      if (plants.hurt(view.scars)) shadows.dirty = true;
       plants.update(box, perPixel, [...men.spots(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, reach: v.length * 0.5 + 0.9 }))],
         [...men.casters(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, up: 0, tall: 3.2, reach: v.length * 0.5 + 2.6 })), ...crows.casters()], first ? 0 : dt);
       meter?.cpu('marks');

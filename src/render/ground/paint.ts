@@ -198,7 +198,7 @@ void main() {
   c = mix(c, c * (0.80 + gFine * 0.16) + K(168.0, 152.0, 108.0) * 0.06, press * smoothstep(0.2, 0.5, crop));
   h *= 1.0 - clamp(burn, 0.0, 1.0) * 0.5 * step(0.2, h);
   // Prints in the snow: hollows with blue shade in them.
-  float foot = clamp(texelFetch(uMark1, px, 0).a, 0.0, 1.0);
+  float foot = uWinter > 0.0 ? clamp(texelFetch(uMark1, px, 0).a, 0.0, 1.0) : 0.0;
   h -= foot * 0.13;
   c *= mix(vec3(1.0), vec3(0.70, 0.76, 0.86), foot);
   o0 = vec4(c, 1.0);
@@ -469,10 +469,14 @@ void main() {${START}
     float weeds = smoothstep(0.48, 0.62, place + gSm * 0.12 + gFine * 0.1) * smoothstep(0.9, 0.2, deep);
     Mat g = grass(p, middle, 0.12);
     lay(g, weeds * (under == 20 || under == 6 ? 0.22 : 0.62) * step(0.02, m0.r + m0.g));
-    float pool = smoothstep(0.42, 0.50, m0.r + gFine * 0.03) * smoothstep(0.42, 0.36, place);
-    if (pool > 0.0) lay(Mat(mix(K(78.0, 72.0, 52.0), K(96.0, 92.0, 70.0), 0.5 + gSm), 0.0, 1.0), pool * 0.96);
   }
   aH.x += m1.r - m0.r;
+  // Ground water stands in the deepest, whatever grew above. It is level, muddy at the edge and dark in the middle.
+  if (uWinter <= 0.0) {
+    float pool = smoothstep(0.43, 0.49, m0.r + gFine * 0.05 + gSm * 0.04) * step(0.5, m1.a), down = smoothstep(0.46, 0.85, m0.r + gSm * 0.05);
+    vec3 silt = mix(mix(K(112.0, 98.0, 70.0), K(94.0, 86.0, 62.0), 0.5 + gSm), K(52.0, 52.0, 38.0), down * 0.85);
+    if (pool > 0.0) lay(Mat(silt, -0.45, 1.0), pool * 0.97);
+  }
   // Soot, with pale ash where it burnt hottest.
   float ash = smoothstep(0.05, 0.5, gnoise(p / 1.9 + 51.0) + gFine * 0.5 + (noise(p * 6.0) - 0.5) * vis(0.3) * 0.35);
   tone(mix(K(44.0, 40.0, 36.0), K(118.0, 112.0, 104.0), ash * 0.5) * (1.0 + gFine * 0.3), clamp(m0.b + gFine * 0.12 * step(0.02, m0.b), 0.0, 1.0) * mix(0.8, 0.95, smoothstep(0.8, 1.0, m0.b)));
