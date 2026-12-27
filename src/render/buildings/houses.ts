@@ -1,6 +1,6 @@
 import type { BattleMap, Building, Rng, Vec2 } from '../../shared/index.ts';
 import { clamp } from '../../shared/index.ts';
-import { groundHeight } from '../core/height.ts';
+import { floorHeight, groundHeight } from '../core/height.ts';
 import { noise01 } from '../core/noise.ts';
 import type { P } from './shape.ts';
 import { STUFF, Shape } from './shape.ts';
@@ -65,7 +65,7 @@ export const cutAbove = (storeyHeight: number): number => Math.min(1.75, storeyH
  * bits: a second shape for small things that nobody sees from far away. */
 export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, bits: Shape): number {
   const ground = Math.min(...b.outline.map((p) => groundHeight(map, p.x, p.y)));
-  const floor = Math.max(ground, b.outline.reduce((n, p) => n + groundHeight(map, p.x, p.y), 0) / b.outline.length - 0.1);
+  const floor = floorHeight(map, b.outline);
   shape.base = bits.base = floor;
   const H = b.storeyHeight;
   const eaves = b.storeys * H + 0.15;

@@ -153,9 +153,9 @@ Mat stubble(vec2 p, vec4 f) {
   vec2 q = rot(f.y * 3.14159) * p;
   q.y += gnoise(vec2(q.x / 26.0, q.y / 60.0)) * 1.3 + gnoise(vec2(q.x / 7.0, q.y / 15.0) + 4.0) * 0.22;
   float n = 0.5 + gMid * 0.75 + gBig * 0.5 + gSm * 0.2 + (f.z - 0.5) * 0.25;
-  vec3 c = mix(K(118.0, 122.0, 68.0), K(162.0, 150.0, 98.0), smoothstep(0.05, 0.95, n));
+  vec3 c = mix(K(120.0, 115.0, 72.0), K(156.0, 142.0, 100.0), smoothstep(0.05, 0.95, n));
   // Damp places are green again after a week.
-  c = mix(c, K(92.0, 106.0, 54.0), smoothstep(0.08, 0.6, gnoise(p / 9.5 + 27.0) * 0.8 + gSm * 0.3 + gFine * 0.12) * 0.62);
+  c = mix(c, K(90.0, 100.0, 57.0), smoothstep(0.08, 0.6, gnoise(p / 9.5 + 27.0) * 0.8 + gSm * 0.3 + gFine * 0.12) * 0.62);
   // Each pass of the mower lays the stalks the other way, so it catches the light differently.
   float lane = q.y / 1.4, at = floor(lane);
   float way = mod(at, 2.0) * 2.0 - 1.0;

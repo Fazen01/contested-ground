@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BattleMap, SideView, SoldierView, TeamView, Vec2 } from '../../shared/index.ts';
 import { SURFACES, clamp } from '../../shared/index.ts';
-import { Banks } from '../core/height.ts';
+import { Banks, floorHeight } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 import { hash01 } from '../core/noise.ts';
@@ -270,6 +270,8 @@ export class Men {
   private frame = 0;
   private near: boolean;
   private banks: Banks;
+  /** Height of the ground floor of every house. */
+  private floors = new Map<string, number>();
   private boost = { value: 1 };
   private detail = { value: 1 };
   private world = m3();
@@ -280,6 +282,7 @@ export class Men {
   constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, a: MenAssets, near = false) {
     this.map = map;
     this.banks = new Banks(map);
+    for (const b of map.buildings) this.floors.set(b.id, floorHeight(map, b.outline) + 0.03);
     this.near = near;
     this.assets = a;
     this.picture = new THREE.DataTexture(this.bones, SLOTS * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
@@ -367,7 +370,7 @@ export class Men {
         const mind = this.mind(s, view.tick);
         const x = hatch ? hatch.at[0] : mind.x0 + (mind.x1 - mind.x0) * blend;
         const y = hatch ? -hatch.at[2] : mind.y0 + (mind.y1 - mind.y0) * blend;
-        const h = hatch ? hatch.at[1] - 1.3 : this.banks.at(x, y) + s.lift;
+        const h = hatch ? hatch.at[1] - 1.3 : (this.floors.get(s.inBuilding ?? '') ?? this.banks.at(x, y)) + s.lift;
         if (!hatch) this.seen.push({ id: s.id, team: t.id, own, x, y, h });
         this.advance(mind, hatch ? { ...s, posture: 'stand', action: 'idle', heading: hatch.heading, weapon: '', inBuilding: 'hatch' } : loads.has(s.id) ? { ...s, heading: loads.get(s.id)!.heading } : s, dt, loads.has(s.id) ? 'load' : bearers.has(s.id) ? 'bearer' : null);
         if (x < box.x0 - 3 || x > box.x1 + 3 || y < box.y0 - 3 || y > box.y1 + 3 || row >= ROWS) continue;

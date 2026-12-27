@@ -53,6 +53,27 @@ export function groundHeight(map: BattleMap, x: number, y: number): number {
   return (a * (1 - fx) + b * fx) * (1 - fy) + (d * (1 - fx) + e * fx) * fy;
 }
 
+const floors = new WeakMap<object, number>();
+/** The ground floor of a house: level, and never below the ground that it stands on, so that no grass looks through the boards on a slope. */
+export function floorHeight(map: BattleMap, outline: Vec2[]): number {
+  const known = floors.get(outline);
+  if (known !== undefined) return known;
+  const low = Math.min(...outline.map((p) => groundHeight(map, p.x, p.y)));
+  let high = Math.max(...outline.map((p) => groundHeight(map, p.x, p.y)));
+  const [xs, ys] = [outline.map((p) => p.x), outline.map((p) => p.y)];
+  for (let y = Math.min(...ys); y <= Math.max(...ys); y += 1) for (let x = Math.min(...xs); x <= Math.max(...xs); x += 1) {
+    let inside = false;
+    outline.forEach((p, k) => {
+      const q = outline[(k + 1) % outline.length]!;
+      if (p.y > y !== q.y > y && x < ((q.x - p.x) * (y - p.y)) / (q.y - p.y) + p.x) inside = !inside;
+    });
+    if (inside) high = Math.max(high, groundHeight(map, x, y));
+  }
+  const floor = Math.min(high, low + 2.2);
+  floors.set(outline, floor);
+  return floor;
+}
+
 /** A line cut into even steps, with the distance along it. */
 export function walk(points: Vec2[], step: number): { x: number; y: number; along: number; dx: number; dy: number }[] {
   const out: { x: number; y: number; along: number; dx: number; dy: number }[] = [];
