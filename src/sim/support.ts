@@ -1,9 +1,9 @@
 import type { Order, OrderReply, Side, SupportAsset, Vec2 } from '../shared/index.ts';
-import { clamp, dist } from '../shared/index.ts';
+import { clamp, dist, headingTo } from '../shared/index.ts';
 import { shells as KINDS, weapons } from './data/weapons.ts';
 import { whereabouts } from './deeds.ts';
 import { gauss } from './fire.ts';
-import { leaveSlot, send, takeCover } from './men.ts';
+import { homeOf, leaveSlot, send, takeCover } from './men.ts';
 import { hearShot } from './see.ts';
 import type { ActiveOrder, Known, Man, State, Team } from './state.ts';
 import { able, commands, eyeOf, fit, leaderOf } from './state.ts';
@@ -26,6 +26,9 @@ export interface Mission {
   ex: number;
   ey: number;
   phase: 'waiting' | 'ranging' | 'effect';
+  /** Aircraft: where they fly to, and how many metres too far or too short. */
+  heading?: number;
+  miss?: number;
   next: number;
   left: number;
   ranged: number;
@@ -294,7 +297,16 @@ function runBattery(b: State, m: Mission): boolean {
     return --m.left > 0 ? true : done();
   }
   if (kind === 'airStrike') {
-    for (let i = 0; i < 2; i++) fall(b, m, m.at.x + m.ex + g() * 9, m.at.y + m.ey + g() * 9, 30 + i * 6, { ...KINDS.bomb, dig: 3.2 }, 'heavy');
+    if (m.phase === 'waiting') {
+      comeIn(b, m);
+      return true;
+    }
+    for (let i = 0; i < 2; i++) {
+      const far = m.miss! + (i - 0.5) * 14 + g() * 7;
+      const wide = g() * 6;
+      fall(b, m, m.at.x + Math.sin(m.heading!) * far + Math.cos(m.heading!) * wide, m.at.y + Math.cos(m.heading!) * far - Math.sin(m.heading!) * wide, DROP + i * 5, { ...KINDS.bomb, dig: 3.2 }, 'heavy');
+    }
+    everybodyDown(b, m.at, 130, DROP + 12);
     return done();
   }
   const shell = kind === 'howitzerBattery' ? KINDS.howitzer : KINDS.mortar;
@@ -340,6 +352,41 @@ function runBattery(b: State, m: Mission): boolean {
   }
   m.next = b.tick + Math.max(2, Math.round((plan.seconds * 10) / plan.rounds * b.rngFire.range(0.4, 1.6)));
   return --m.left > 0 ? true : done();
+}
+
+/** Ticks from the first sound of the engines to the bombs, and from the bombs leaving the aircraft to the ground. */
+const HEARD = 110;
+const DROP = 30;
+
+/** Low over the trees, along the front and not across it, so that what misses does not fall among their own. A bomb that misses falls too short or too far, seldom to the side. */
+function comeIn(b: State, m: Mission): void {
+  const side = b.rngFire.chance(0.5) ? 1 : -1;
+  m.heading = headingTo(homeOf(b, m.side), m.at) + side * (Math.PI / 2 - b.rngFire.range(0, 0.5));
+  m.miss = Math.hypot(m.ex, m.ey) * (b.rngFire.chance(0.5) ? 1 : -1);
+  m.phase = 'effect';
+  m.next = b.tick + HEARD - DROP;
+  b.tell({ type: 'aircraft', at: { ...m.at }, ticks: HEARD, heading: m.heading });
+  for (const own of [false, true]) {
+    let voice: Team | null = null;
+    for (const t of b.teams) if ((t.side === m.side) === own && !t.gone && t.men.some(able) && dist(t.centre, m.at) < (own ? 300 : 170) && (!voice || dist(t.centre, m.at) < dist(voice.centre, m.at))) voice = t;
+    if (voice) b.shout(voice, own ? 'Here they come! Heads down!' : 'Aircraft! Get down!', own ? 2 : 3, 30);
+  }
+}
+
+/** The howl of a diving aircraft leaves nobody on his feet, and nobody with his head over the edge. */
+function everybodyDown(b: State, at: Vec2, reach: number, ticks: number): void {
+  for (const m of b.men) {
+    if (!able(m) || m.inside || dist(m, at) > reach) continue;
+    m.duckUntil = Math.max(m.duckUntil, b.tick + ticks);
+    m.up = false;
+    m.pinned = Math.max(m.pinned, 0.3);
+    if (m.inSlot || m.house >= 0 || m.rides) continue;
+    m.pose = 'prone';
+    if (m.busy === 0) {
+      m.busy = ticks - 6;
+      m.then = null;
+    }
+  }
 }
 
 function fall(b: State, m: Mission, x: number, y: number, after: number, shell: { radius: number; fragments: number; dig?: number }, size: 'mortar' | 'heavy'): void {

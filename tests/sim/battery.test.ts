@@ -65,3 +65,36 @@ it('a mortar crew with nothing to do says when it could hit what the others see,
   expect(offers(210)).toBe(1);
   expect(offers(150)).toBe(0);
 });
+
+it('aircraft are heard by both sides eleven seconds before their bombs, and nobody stays on his feet', () => {
+  let far = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const { battle, team } = called(seed, { support: [{ kind: 'airStrike', missions: 1, delaySeconds: 20, id: 'air' }] });
+    // They walk about in the open.
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'move', path: [{ x: 150, y: 290 }, { x: 290, y: 290 }, { x: 150, y: 290 }] });
+    expect(battle.order('allied', { type: 'support', asset: 'air', at: { x: 240, y: 285 }, spotter: 'us1', radius: 30 }).ok).toBe(true);
+    let heard = 0;
+    let lands = 0;
+    let fell = 0;
+    const words: string[] = [];
+    run(battle, 60, (tick) => {
+      const [us, de] = [battle.events('allied'), battle.events('axis')];
+      const come = de.find((e) => e.type === 'aircraft');
+      if (come?.type === 'aircraft') {
+        heard = tick;
+        lands = tick + come.ticks;
+        expect(us.some((e) => e.type === 'aircraft')).toBe(true);
+      }
+      for (const e of de) if (e.type === 'shout') words.push(e.text);
+      if (!fell && de.some((e) => e.type === 'explosion' && e.size === 'heavy')) {
+        fell = tick;
+        far = Math.max(far, ...de.filter((e) => e.type === 'explosion' && e.size === 'heavy').map((e) => Math.hypot(e.at.x - 240, e.at.y - 285)));
+        for (const m of team('de1').men) if (m.health === 'fit' && Math.hypot(m.x - 240, m.y - 285) < 110) expect(m.pose, `seed ${seed}`).toBe('prone');
+      }
+    });
+    expect(heard, `seed ${seed}`).toBeGreaterThan(0);
+    expect(Math.abs(fell - lands)).toBeLessThan(6);
+    expect(words.some((w) => w.startsWith('Aircraft!'))).toBe(true);
+  }
+  expect(far).toBeLessThan(75);
+});

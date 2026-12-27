@@ -25,10 +25,9 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Wishes from others
 
-- [screens] **Bombs fall out of a silent sky.** The computer calls aircraft now (`support.ts`), but nobody hears them come. The event is in `src/shared/battle.ts`: `{ type: 'aircraft', at, ticks, heading }`. Please tell it to both sides 11 seconds before the bombs land (`runBattery`, `airStrike`: a phase of its own before `fall`). The sound is ready and is over the place a second before the bombs. Men who hear it could throw themselves down, as they do for a heavy shell, and a team could shout "Aircraft! Get down!".
 Nothing open. Of the two ideas from Screens for the minutes after the battle, helpers now carry their wounded to the platoon command. People who come out of their houses would have to be drawn first, and nobody has a figure of one.
 
-Done so far, newest first: "breaking" only when enough of them have been seen, places that the attacker already holds at the start (`firstHolders`), own bullets on an own tank, teams stay down in sunken lanes, big shells open the line above their hole (`tearLine`), `SoldierView.bleeding`, shorter tests, reeds, deeds, `DeployZone.home`, the Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`,
+Done so far, newest first: aircraft that one hears eleven seconds before their bombs (`comeIn` in `support.ts`), "breaking" only when enough of them have been seen, places that the attacker already holds at the start (`firstHolders`), own bullets on an own tank, teams stay down in sunken lanes, big shells open the line above their hole (`tearLine`), `SoldierView.bleeding`, shorter tests, reeds, deeds, `DeployZone.home`, the Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`,
 columns on one lane, own fire that is called own fire, places that change hands unseen, shells one hears coming, men who are heard.
 
 ## Notes for whoever continues
