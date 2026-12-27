@@ -494,7 +494,11 @@ function openGround(b: State, at: Vec2, fx: number, fy: number, inside: number):
       if (w.clear(px, py, far, x, y, z + 0.2) < 0.3) v += 0.3;
       if (inside < 0 && w.clear(at.x, at.y, eye, x, y, z + 0.8) < 0.05) v -= 2;
       // The bank belongs between them and the enemy. Whoever lies in front of it has nothing, and the way back is a climb in full view.
-      const climb = (bx: number, by: number): boolean => b.nav.straight(x, y, clamp(bx, 1, w.W - 1), clamp(by, 1, w.H - 1)) > Math.hypot(bx - x, by - y) * 2.6 + 4;
+      const climb = (bx: number, by: number): boolean => {
+        const cost = b.nav.straight(x, y, clamp(bx, 1, w.W - 1), clamp(by, 1, w.H - 1));
+        // The wall of a house is no bank: behind it a man sees nothing.
+        return cost < Infinity && cost > Math.hypot(bx - x, by - y) * 2.6 + 4;
+      };
       if (climb(x + fx * 5, y + fy * 5)) v += 0.4;
       else if (climb(x - fx * 5, y - fy * 5)) v -= 0.8;
       out.push({ x, y, along, v, used: false });

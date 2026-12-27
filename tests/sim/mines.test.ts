@@ -25,7 +25,7 @@ describe('mines', () => {
   it('a team that goes through a mined gate learns it the hard way and then takes another way', () => {
     let hurt = 0;
     let found = 0;
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
       const { battle, b, team } = start(0, 'usRifle', seed);
       b.mines.push({ side: 'axis', x: 100, y: 140, r: 2.7, left: 6, found: false });
       battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 100, y: 160 }] });
@@ -35,8 +35,8 @@ describe('mines', () => {
       const way = battle.route('us1', 'move', [{ x: 100, y: 175 }])?.points;
       if (b.mines[0]?.found && way && team('us1').centre.y < 135) expect(way.some((p) => Math.hypot(p.x - 100, p.y - 140) < 2)).toBe(false);
     }
-    expect(found).toBeGreaterThanOrEqual(4);
-    expect(hurt).toBeGreaterThanOrEqual(3);
+    expect(found).toBeGreaterThanOrEqual(8);
+    expect(hurt).toBeGreaterThanOrEqual(8);
   });
 
   it('engineers find them first and take them out, as long as nobody shoots', () => {
