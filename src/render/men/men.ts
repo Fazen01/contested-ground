@@ -19,7 +19,7 @@ import { K, KEYS, SLOTS, SLOT_OTHER, SLOT_WEAPON, Solver, apply, euler, m3, mul 
 export type Nation = 'us' | 'de' | 'su';
 /** Colours as on a photo, in the order of the materials in art/men/soldier.py. */
 const COLOURS: Record<Nation, V3[]> = {
-  us: [[196, 148, 118], [78, 58, 40], [255, 255, 255], [124, 113, 80], [88, 77, 52], [116, 107, 76], [84, 53, 33], [122, 115, 76], [74, 76, 49], [50, 51, 50], [96, 62, 38], [84, 58, 36], [122, 116, 78], [104, 102, 76], [120, 36, 30], [228, 226, 218]],
+  us: [[196, 148, 118], [78, 58, 40], [255, 255, 255], [111, 105, 83], [86, 77, 56], [110, 104, 80], [84, 53, 33], [110, 106, 78], [74, 76, 49], [50, 51, 50], [96, 62, 38], [84, 58, 36], [122, 116, 78], [104, 102, 76], [120, 36, 30], [228, 226, 218]],
   su: [[198, 150, 120], [88, 68, 46], [255, 255, 255], [118, 110, 82], [104, 98, 73], [100, 96, 74], [44, 38, 33], [130, 118, 88], [62, 69, 46], [52, 53, 53], [112, 66, 38], [62, 42, 29], [118, 114, 79], [112, 108, 102], [150, 30, 25], [228, 226, 218]],
   de: [[196, 148, 118], [96, 74, 48], [255, 255, 255], [91, 95, 82], [82, 84, 79], [102, 102, 84], [42, 37, 33], [104, 104, 78], [74, 79, 70], [42, 43, 46], [80, 54, 36], [44, 36, 30], [112, 110, 84], [80, 60, 42], [66, 76, 65], [228, 226, 218]],
 };
@@ -614,6 +614,8 @@ export class Men {
     const { width: w, height: h, surface } = this.map;
     return /snow/i.test(SURFACES[surface[clamp(Math.floor(y), 0, h - 1) * w + clamp(Math.floor(x), 0, w - 1)] ?? 0] ?? '');
   }
+  /** Army screen: which way each man stands. */
+  portraits: Map<string, number> | null = null;
   private flushed = 0;
   private size = 1;
   /** Fresh trails, handed over every few seconds because painting the ground costs time. */
@@ -638,6 +640,7 @@ export class Men {
     p.walked += p.speed * dt;
     p.sinceShot = this.now - m.shotAt;
     p.hold = this.assets.weapons[s.weapon]?.hold ?? null;
+    p.portrait = this.portraits?.get(s.id);
     const moving = s.action === 'walk' || s.action === 'run' || s.action === 'crawl';
     p.atGun = p.hold?.ground !== undefined && !moving && s.health !== 'down' && s.health !== 'dead' && (s.posture === 'prone' || p.hold.ground > 0.3 || p.hold.ground === 0);
     const act = s.action === 'fire' ? 'aim' : s.action === 'fall' ? 'hide' : s.action;

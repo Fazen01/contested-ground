@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { BattleMap } from '../../shared/index.ts';
+import { SURFACES } from '../../shared/index.ts';
 import { NOISE_GLSL, folded, noiseUniforms } from '../core/noise.ts';
 import type { Looks } from './looks.ts';
 import { LOOKS_GLSL, lookUniforms } from './looks.ts';
@@ -22,10 +23,13 @@ ${NOISE_GLSL}
 ${LOOKS_GLSL()}
 ${SURFACES_GLSL}
 uniform sampler2D uNoise, uWho, uWho2;
+uniform float uDust;
 /** Everything green has withered in winter. */
 vec3 season(vec3 c) {
-  if (uWinter <= 0.0) return c;
   float l = dot(c, vec3(0.3, 0.6, 0.1));
+  // The dust of fallen houses lies on every blade in town.
+  if (uDust > 0.0) c = mix(c, l * vec3(1.42, 1.18, 0.84), uDust * smoothstep(0.0, 0.12, (c.g - max(c.r * 0.86, c.b * 1.12)) / max(l, 1e-3)));
+  if (uWinter <= 0.0) return c;
   // Only what is greener than it is red or blue: snow, stone and earth keep their colour.
   float green = (c.g - max(c.r * 0.86, c.b * 1.12)) / max(l, 1e-3);
   c = mix(c, l * vec3(1.15, 0.99, 0.74), min(uWinter * 1.6, 0.96) * smoothstep(0.0, 0.12, green));
@@ -411,11 +415,11 @@ void main() {${START}
   if (hard) wear *= 0.3;
   Mat e = soil(p, 0.12 + gMid * 0.3 + m1.g * 0.35);
   e.c = mix(e.c, K(154.0, 140.0, 104.0), 0.5) * (1.0 + (noise(p * 19.0) - 0.5) * 0.22 * vis(0.07) + gSm * 0.1);
-  // Trodden flat, with small stones in it.
-  vec4 grit = cells(p / 0.16, 1.0);
-  e.h = e.h * 0.18 + step(0.72, grit.z) * (1.0 - smoothstep(0.05, 0.3, grit.x)) * 0.012;
-  e.c = mix(e.c, K(176.0, 164.0, 138.0), step(0.72, grit.z) * (1.0 - smoothstep(0.1, 0.3, grit.x)) * 0.6 * vis(0.16));
-  lay(e, smoothstep(0.12, 0.72, wear + gFine * 0.18 + gSm * 0.08) * 0.84);
+  // Trodden flat, with small stones in it. At the edges the grass leans in, blade by blade.
+  Look grit = gravel_(p, uTexel);
+  e.c *= mix(vec3(1.0), grit.c, 0.8);
+  e.h = e.h * 0.15 + grit.h * 0.8;
+  lay(e, smoothstep(0.12, 0.72, wear + gFine * 0.18 + gSm * 0.08 - grass_(p, uTexel).h * 4.0) * 0.86);
   aH.x -= wear * 0.035 + m1.g * 0.05;
   aC *= 1.0 - m1.g * 0.34;
   finish();
@@ -433,12 +437,22 @@ void main() {${START}
     finish();
     return;
   }
-  // Thrown-up subsoil is pale and dry, only the bottom stays damp.
-  Mat e = soil(p, clamp(0.02 + m0.r * 0.55 + gMid * 0.2, 0.0, 1.0));
-  e.c = mix(e.c, K(158.0, 143.0, 114.0) * (1.0 + gFine * 0.1), 0.42 * (1.0 - clamp(m0.r * 1.6, 0.0, 1.0)));
-  vec4 t = cells(p * 3.1, 1.0);
-  e.h += (1.0 - smoothstep(0.1, 0.5, t.x)) * 0.08 * t.z;
+  // Thrown-up subsoil is paler than the turf and dries in the sun, the hole itself stays dark and damp. Every place has its own earth.
+  float deep = clamp(m0.r * 1.5, 0.0, 1.0), here = gBig * 0.5 + gMid * 0.4;
+  Mat e = soil(p, clamp(0.22 + deep * 0.75 + here * 0.6, 0.0, 1.0));
+  e.c = mix(e.c, mix(K(134.0, 114.0, 84.0), K(152.0, 136.0, 108.0), clamp(0.5 + here, 0.0, 1.0)) * soil_(p, uTexel).c, 0.45 * (1.0 - deep));
+  e.h *= 1.5;
   lay(e, clamp(m0.g * 1.25 + gFine * 0.3 * step(0.05, m0.g), 0.0, 1.0));
+  // Older ones: grass comes back from the edge, and ground water stands in the deepest.
+  float place = noise(p * 0.055 + 13.0);
+  bool turf = under <= 1 || under == 6 || under == 7 || under == 8 || under >= 18 && under <= 23;
+  if (uWinter <= 0.0 && turf) {
+    float weeds = smoothstep(0.48, 0.62, place + gSm * 0.12 + gFine * 0.1) * smoothstep(0.9, 0.2, deep);
+    Mat g = grass(p, middle, 0.12);
+    lay(g, weeds * 0.62 * step(0.02, m0.r + m0.g));
+    float pool = smoothstep(0.42, 0.50, m0.r + gFine * 0.03) * smoothstep(0.42, 0.36, place);
+    if (pool > 0.0) lay(Mat(mix(K(78.0, 72.0, 52.0), K(96.0, 92.0, 70.0), 0.5 + gSm), 0.0, 1.0), pool * 0.96);
+  }
   aH.x += m1.r - m0.r;
   // Soot, with pale ash where it burnt hottest.
   float ash = smoothstep(0.05, 0.5, gnoise(p / 1.9 + 51.0) + gFine * 0.5 + (noise(p * 6.0) - 0.5) * vis(0.3) * 0.35);
@@ -449,6 +463,14 @@ void main() {${START}
 export interface TileContent { codes: Set<number>; banks: boolean; roads: { soft: boolean; hard: boolean }; cuts: Set<number>; wear: boolean; holes: boolean }
 /** One thing to do on the graphics card. Weight: about how long it takes compared with one surface. */
 export interface Step { run: (renderer: THREE.WebGLRenderer) => void; weight: number }
+
+/** 0 in the country, up to 0.6 in a town that has been shot to pieces. */
+export function dustOf(map: BattleMap): number {
+  const town = new Set(['rubble', 'courtyard', 'pavedRoad'].map((n) => (SURFACES as readonly string[]).indexOf(n)));
+  let n = 0;
+  for (const s of map.surface) if (town.has(s)) n++;
+  return map.season === 'winter' ? 0 : Math.min(0.6, Math.max(0, n / map.surface.length - 0.05) * 3.2);
+}
 
 type Mode = 'plain' | 'add' | 'over';
 interface Wanted { name: string; fragment: () => string; mode: Mode; code?: number }
@@ -475,7 +497,7 @@ export class Painter {
     this.uniforms = {
       ...uniforms, ...noiseUniforms(), ...lookUniforms(looks), uNoise: { value: this.common.textures[0] }, uWho: { value: this.common.textures[1] }, uWho2: { value: this.common.textures[2] },
       uSum0: { value: this.sum.textures[0] }, uSum1: { value: this.sum.textures[1] }, uWinter: { value: this.winter },
-      uCode: { value: 0 }, uLate: { value: 0 }, uAverage: { value: AVERAGES.map((v) => new THREE.Vector4(...v)) },
+      uDust: { value: dustOf(map) }, uCode: { value: 0 }, uLate: { value: 0 }, uAverage: { value: AVERAGES.map((v) => new THREE.Vector4(...v)) },
     };
   }
 

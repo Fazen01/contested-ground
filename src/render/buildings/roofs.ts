@@ -3,7 +3,7 @@ import { hash01, noise01 } from '../core/noise.ts';
 import type { P } from './shape.ts';
 import { STUFF } from './shape.ts';
 import type { RoofPlan, Site } from './plan.ts';
-import { stands } from './walls.ts';
+import { buildWall, stands } from './walls.ts';
 
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -292,21 +292,25 @@ export function tower(site: Site): number {
   const wide = Math.min(r.x1 - r.x0, r.y1 - r.y0) * 0.62;
   const cx = alongX ? r.x0 + (r.x1 - r.x0) * 0.62 : (r.x0 + r.x1) / 2;
   const cy = alongX ? (r.y0 + r.y1) / 2 : r.y0 + (r.y1 - r.y0) * 0.62;
-  // Shot through, it ends in a jagged stump.
-  const h = d > 0.45 ? eaves + 9 * clamp(1.35 - d * 1.1, 0.25, 1) : eaves + 9;
-  const o = world(cx, 0, cy);
-  shape.box(o[0], floor, o[2], wide / 2, h, wide / 2, angle, STUFF.stone);
   const a = wide / 2;
+  const o = world(cx, 0, cy);
+  const h = eaves + 9;
   if (d > 0.45) {
-    for (let k = 0; k < 26; k++) {
-      const t = k / 26 * 4;
-      const [side, f] = [Math.floor(t), t % 1];
-      const [x, y] = [[-a + f * wide, -a + 0.3], [a - 0.3, -a + f * wide], [a - f * wide, a - 0.3], [-a + 0.3, a - f * wide]][side]! as [number, number];
-      const p = world(cx + x, h, cy + y);
-      shape.box(p[0], p[1] - 0.1, p[2], 0.34, 0.2 + 1.9 * hash01(k, Math.round(site.luck * 999), 46) ** 2, 0.3, angle, STUFF.stone);
+    // Shot through: hollow, open to the sky, one corner still high, the rest broken off.
+    const luck = Math.round(site.luck * 9999);
+    const stays = Math.floor(site.luck * 4);
+    const stump = eaves + 9 * clamp(1.2 - d * 1.15, 0.1, 0.8);
+    const flat = (x: number, y: number) => { const p = world(cx + x, 0, cy + y); return { x: p[0], y: -p[2] }; };
+    const corners = [[-a, -a], [a, -a], [a, a], [-a, a]].map(([x, y]) => flat(x!, y!));
+    for (let k = 0; k < 4; k++) {
+      const near = (u: number) => (k === stays ? u : (k + 1) % 4 === stays ? wide - u : 99);
+      const left = (u: number) => stump * (0.72 + 0.5 * noise01(u * 0.5 + k * 9 + luck, 3, 46)) + 0.5 * noise01(u * 1.9 + luck, k, 47) + (h - stump) * 0.85 * Math.exp(-near(u) / 1.4);
+      buildWall(site, { p: corners[k]!, q: corners[(k + 1) % 4]!, from: 0, to: -0.7, outside: STUFF.stone, inside: STUFF.stone, holes: [], full: () => h, left, corners: [], foot: eaves * 0.3, cap: true, seed: luck + k * 17, indoor: false });
     }
-    return h + 2.2;
+    shape.box(o[0], floor + eaves * 0.8, o[2], a - 0.2, 0.2, a - 0.2, angle, STUFF.fallen);
+    return h;
   }
+  shape.box(o[0], floor, o[2], a, h, a, angle, STUFF.stone);
   const rise = wide * 1.05;
   const e = a + 0.25;
   const p = (x: number, y: number, hh: number) => world(cx + x, hh, cy + y);

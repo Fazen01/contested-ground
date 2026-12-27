@@ -423,11 +423,11 @@ Mat paved(vec2 p, vec4 f, float lat, float along, float hw) {
   c *= 1.0 + grit * 0.34;
   float lane = exp(-sq((lat - hw * 0.5) / 0.45));
   c *= 1.0 - lane * 0.07;
-  // Repairs and cracks. The patches lie in the world and not along the road, so that they are not the same on both sides.
-  vec4 r = cells(p / 5.3 + 3.0, 0.8);
-  vec2 q = rot(floor(r.w * 5.0) * 0.7) * p;
-  float patch1 = step(0.68, r.z) * smoothstep(0.30, 0.26, max(r.x + gFine * 0.03, 0.18 + 0.12 * step(0.75, noise(q / 1.3))));
-  c *= 1.0 - patch1 * (0.08 + r.w * 0.16);
+  // Repairs with straight edges, each in its own grey, and cracks. They lie in the world and not along the road, so that they are not the same on both sides.
+  vec2 q = rot(0.6) * p / vec2(3.7, 2.9), id = floor(q), in1 = abs(fract(q) - 0.5);
+  vec3 r = hash3(id + 5.0);
+  float patch1 = step(0.80, r.z) * (1.0 - smoothstep(-0.01, 0.02, max(in1.x - 0.16 - r.x * 0.24, in1.y - 0.14 - r.y * 0.26) + gFine * 0.012));
+  c *= 1.0 - patch1 * (0.06 + r.x * 0.16);
   vec4 t = cells(p / 1.5 + gFine * 0.2, 1.0);
   float crack = (1.0 - smoothstep(0.0, 0.035, t.y - t.x)) * smoothstep(0.1, 0.5, gMid + 0.25) * vis(0.05);
   c *= 1.0 - crack * 0.45;

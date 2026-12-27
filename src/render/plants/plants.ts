@@ -8,6 +8,7 @@ import { noise01 } from '../core/noise.ts';
 import type { Shadows } from '../core/shadows.ts';
 import { depthMaterial } from '../core/shadows.ts';
 import { solidParts } from '../ground/bake.ts';
+import { dustOf } from '../ground/paint.ts';
 import type { Plant } from './crowns.ts';
 import { LOOKS, buildCrown } from './crowns.ts';
 
@@ -72,7 +73,7 @@ in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vData;
 flat in vec2 vTone;
 uniform sampler2D uLeaves;
 uniform vec3 uDark, uLight;
-uniform float uSnow, uBare, uRough;
+uniform float uSnow, uBare, uRough, uDust;
 layout(location = 0) out vec4 o;
 void main() {
   vec4 t = texture(uLeaves, vUv, -0.4);
@@ -102,7 +103,7 @@ void main() {
     c = mix(uDark, uLight, b * (0.45 + 0.55 * ao));
     c *= vec3(1.0 + vTone.y * 0.12, 1.0 + vTone.y * 0.02, 1.0 - vTone.y * 0.12) * (1.0 + vTone.x * 0.2);
     // Seen from the air a tree is darker and greyer than the meadow around it: half of what one looks at is the shade between its leaves.
-    c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.84) * (uBare > 0.5 ? 1.0 : 0.76);
+    c = mix(dot(c, vec3(0.3, 0.6, 0.1)) * mix(vec3(1.0), vec3(1.35, 1.14, 0.86), uDust), c, 0.84 - uDust) * (uBare > 0.5 ? 1.0 : 0.76);
   }
   c *= 1.0 - uWet * 0.2;
   if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (wood ? 0.5 : uBare > 0.5 ? 0.12 : 0.55));
@@ -361,7 +362,7 @@ export class Plants {
     env.uOpen.value = this.openings.texture;
     env.uOpenBox.value = this.openings.box;
     for (const [key, items] of lists) if (!/^(weed|reed|bramble|stump)/.test(key)) for (const i of items) this.openings.grow(i.x, i.y, Math.max(i.rx, i.rz));
-    const uniforms = { uLeaves: { value: leaves }, uRough: { value: quality === 'low' ? 1 : 0 } };
+    const uniforms = { uDust: { value: dustOf(map) }, uLeaves: { value: leaves }, uRough: { value: quality === 'low' ? 1 : 0 } };
     const materials = new Map<Plant, [THREE.Material, THREE.Material]>();
     for (const [key, items] of lists) {
       const [plant, variant] = key.split(':') as [Plant, string];

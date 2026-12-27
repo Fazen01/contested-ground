@@ -259,19 +259,28 @@ void main() {
     float ray = noise(vec2(a * 7.0 + seed * 40.0, seed * 9.0)) * 0.6 + noise(vec2(a * 17.0 + seed * 70.0, r)) * 0.4;
     float q = r / size + wob * 0.13;
     if (vKind == 0) {
-      o0.r = max(0.0, 1.0 - q * q * 1.02) * size * 0.42;
-      // Thrown out in a few broad tongues, thick at the rim, then clod by clod.
-      float tongue = noise(vec2(a * 2.6 + seed * 40.0, seed * 9.0)) * 0.55 + noise(vec2(a * 6.0 + seed * 70.0, r * 0.7)) * 0.45;
-      float clods = 0.5 + gnoise(vP * 2.7 + seed * 20.0) * 0.5 + gnoise(vP * 6.9 + seed * 9.0) * 0.42;
-      float reach = smoothstep(0.92, 1.45 + tongue * 1.35, q + wob * 0.12);
-      o0.g = max(1.0 - reach, 0.0) * smoothstep(reach - 0.38, reach + 0.20, clods * 1.05 + 0.02);
-      // Fresh and old holes: some are burnt black, some are half grown over.
-      float fresh = fract(seed * 7.7);
-      o0.g *= 0.62 + 0.38 * fresh;
-      o0.b = (max(0.0, 1.0 - q * (1.05 + ray * 0.5)) * 0.6 + (1.0 - smoothstep(0.9, 1.6 + tongue * 1.9, q)) * 0.2 * smoothstep(0.3, 0.6, clods)) * fresh * fresh;
-      o1.r = exp(-pow((q - 1.12) / 0.2, 2.0)) * size * 0.13 * (0.6 + ray * 0.8);
+      // No shell comes straight down: the hole is longer one way, its edge has slumped here and stands steep there, and most of the earth flies forwards.
+      float way = seed * 40.0, fresh = fract(seed * 7.7);
+      vec2 lie = vec2(cos(way), sin(way)), e = vec2(dot(d, lie), dot(d, vec2(-lie.y, lie.x)));
+      float turn = atan(e.y, e.x), ahead = 0.5 + 0.5 * cos(turn);
+      vec2 round1 = vec2(cos(turn), sin(turn));
+      float ragged = gnoise(round1 * 1.1 + seed * 31.0) * 0.30 + gnoise(round1 * 2.9 + seed * 17.0) * 0.15 + gnoise(vP * 2.3 / max(size * 0.5, 0.6)) * 0.10;
+      float bowl = length(e * vec2(0.90 - 0.1 * fract(seed * 5.0), 1.08)) / size * (1.0 + ragged) + wob * 0.05;
+      // Steep sides and a flat, crumbled floor.
+      float slump = 0.75 + 0.35 * gnoise(round1 * 1.7 + seed * 53.0);
+      o0.r = max(0.0, 1.0 - pow(min(bowl, 1.0), 2.6 * slump + 0.4)) * size * 0.46 * (0.62 + 0.38 * fresh);
+      // Thrown out in tongues and single streaks, thick at the rim, then clod by clod.
+      float streak = noise(vec2(turn * 5.5 + seed * 40.0, bowl * 0.35 + seed * 9.0)) * 0.55 + noise(vec2(turn * 13.0 + seed * 70.0, bowl * 0.6)) * 0.45;
+      float clods = 0.5 + gnoise(vP * 2.7 + seed * 20.0) * 0.5 + gnoise(vP * 6.9 + seed * 9.0) * 0.45 + gnoise(vP * 15.0) * 0.2;
+      float far = 1.18 + (0.25 + 1.75 * ahead * ahead) * pow(streak, 1.6) * 1.7 + ragged * 0.4;
+      float cover = 1.0 - smoothstep(0.96, far, bowl);
+      o0.g = cover * smoothstep(-0.30, 0.25, clods * 0.9 + cover * 1.1 - 0.62);
+      o0.g *= 0.42 + 0.58 * smoothstep(0.08, 0.5, fresh);
+      // Only the newest are still black from the powder, more on one side.
+      o0.b = ((1.0 - smoothstep(0.2, 1.05, bowl)) * 0.55 + (1.0 - smoothstep(0.9, 1.3 + streak * 1.7, bowl)) * 0.35 * smoothstep(0.3, 0.7, clods)) * smoothstep(0.55, 0.95, fresh);
+      o1.r = exp(-pow((bowl - 1.13) / 0.2, 2.0)) * size * 0.15 * (0.25 + 1.2 * ahead * (0.4 + streak)) * (0.35 + 0.65 * fresh);
       // The blast has laid down whatever stood around it.
-      o1.b = (1.0 - smoothstep(1.2, 2.5, q + gnoise(vP * 1.9) * 0.45 + gnoise(vP * 5.3) * 0.16 + (ray - 0.5) * 0.3)) * 0.95;
+      o1.b = (1.0 - smoothstep(1.2, 2.5, bowl + gnoise(vP * 1.9) * 0.45 + (streak - 0.5) * 0.4)) * 0.95;
     } else if (vKind == 1) {
       o0.b = 1.0 - smoothstep(0.35, 0.7 + ray * 0.45, q);
       o0.g = (1.0 - smoothstep(0.3, 0.8, q)) * 0.5;
@@ -639,7 +648,7 @@ export class GroundBake {
     this.marksDirty = true;
     for (const m of marks) {
       const pts = 'points' in m ? m.points : [m.at];
-      const pad = 'radius' in m ? m.radius * 3 : 3;
+      const pad = 'radius' in m ? m.radius * 3.7 : 3;
       this.touch(Math.min(...pts.map((p) => p.x)) - pad, Math.min(...pts.map((p) => p.y)) - pad, Math.max(...pts.map((p) => p.x)) + pad, Math.max(...pts.map((p) => p.y)) + pad);
     }
   }
@@ -824,7 +833,7 @@ export class GroundBake {
     this.marksDirty = false;
     this.spots = this.marks.map((m) => {
       const pts = 'points' in m ? m.points : [m.at];
-      const r = 'radius' in m ? m.radius * 3 : 3;
+      const r = 'radius' in m ? m.radius * 3.7 : 3;
       return { x0: Math.min(...pts.map((p) => p.x)) - r, y0: Math.min(...pts.map((p) => p.y)) - r, x1: Math.max(...pts.map((p) => p.x)) + r, y1: Math.max(...pts.map((p) => p.y)) + r, hole: m.kind === 'crater' || m.kind === 'burn' || m.kind === 'scorch' };
     });
     const pos: number[] = [];
@@ -840,7 +849,7 @@ export class GroundBake {
     this.marks.forEach((m, n) => {
       if ('at' in m) {
         const k = m.kind === 'crater' ? 0 : m.kind === 'burn' ? 1 : m.kind === 'scorch' ? 6 : 2;
-        const r = m.radius * (k === 0 ? 3 : k === 6 ? 1.8 : 1.3);
+        const r = m.radius * (k === 0 ? 3.7 : k === 6 ? 1.8 : 1.3);
         const seed = (n * 0.618 + m.at.x * 0.13) % 1;
         const [a, b, c, d] = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => put(m.at.x + x!, m.at.y + y!, x!, y!, m.radius, Math.abs(seed), k)) as [number, number, number, number];
         index.push(a, b, c, a, c, d);

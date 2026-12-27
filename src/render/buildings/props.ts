@@ -2,6 +2,7 @@ import type { BattleMap, Prop } from '../../shared/index.ts';
 import { SURFACES, createRng } from '../../shared/index.ts';
 import { fallenTrunk, groundHeight } from '../core/height.ts';
 import { noise01 } from '../core/noise.ts';
+import { rock } from './ruins.ts';
 import type { P } from './shape.ts';
 import { STUFF, Shape } from './shape.ts';
 
@@ -55,6 +56,33 @@ class Tool {
   }
   heap(w: number, d: number, h: number, stuff: number, rough = 0.5, seed = 0, square = 0): void {
     this.shape.mound(this.at, w, d, h, stuff, rough, seed, square);
+  }
+  /** Rubble shovelled aside: runs out into single stones, with larger ones and a beam or two on top. */
+  pile(w: number, d: number, h: number, r: (a: number, b: number) => number): void {
+    const seed = r(0, 50);
+    const n = 9;
+    const high = (u: number, v: number) => {
+      const q = Math.hypot(u, v) * (1 + (noise01(u * 1.3 + seed, v * 1.3, 61) - 0.5) * 0.9);
+      return h * Math.max(0, 1 - q * q) * (0.55 + 0.9 * noise01(u * 2.2 + seed, v * 2.2, 62)) - (q > 0.95 ? 0.3 : 0);
+    };
+    const rows = Array.from({ length: n + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i): [number, number] => [(i / n) * 2.2 - 1.1, (j / n) * 2.2 - 1.1]));
+    this.shape.sheet(rows.map((l) => l.map(([u, v]) => this.at((u * w) / 2, high(u, v), (v * d) / 2))), STUFF.rubble, (j, i) => [high(...rows[j]![i]!), 0]);
+    const rng = { range: r, next: () => r(0, 1) };
+    for (let k = 0; k < 16; k++) {
+      const [u, v] = [r(-0.95, 0.95), r(-0.95, 0.95)];
+      const up = high(u, v);
+      if (up < -0.05) continue;
+      const size = 0.10 + 0.32 * r(0, 1) ** 2.4;
+      const [x, y, z] = this.at((u * w) / 2, Math.max(0, up) + size * 0.15, (v * d) / 2);
+      this.shape.hue = r(0, 0.44);
+      rock(this.shape, x, y, z, [size * r(0.8, 1.3), size * r(0.5, 0.8), size], rng, STUFF.block);
+    }
+    this.shape.hue = 0;
+    for (let k = 0; k < 2; k++) {
+      const [u, v, a, l] = [r(-0.5, 0.5), r(-0.5, 0.5), r(0, 6.3), r(0.4, 0.9)];
+      const [u1, v1] = [u + Math.cos(a) * l, v + Math.sin(a) * l];
+      this.bar([(u * w) / 2, Math.max(0, high(u, v)) + 0.12, (v * d) / 2], [(u1 * w) / 2, Math.max(0, high(u1, v1)) + 0.05, (v1 * d) / 2], r(0.035, 0.08), STUFF.fallen);
+    }
   }
   /** Soft round thing like a haystack: (radius, height) from the ground to the top, lumpy and a little crooked. */
   stack(profile: [number, number][], stuff: number, rough: number, seed: number, sides = 44): void {
@@ -210,7 +238,7 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
     t.bar([0, 0.8, 0], [2.4, 0.8, 0], 0.07, STUFF.wood);
   },
   dungHeap: (t) => t.heap(5.2, 3.8, 1.0, STUFF.dung, 0.7, 3),
-  rubblePile: (t, r) => t.heap(r(2.6, 4), r(2.2, 3.4), r(0.6, 1.1), STUFF.rubble, 0.9, r(0, 50)),
+  rubblePile: (t, r) => t.pile(r(3.2, 5), r(2.8, 4.2), r(0.55, 1.0), r),
   calvary: (t) => {
     t.box(0, 0, 0, 2.0, 0.28, 2.0, STUFF.trim);
     t.box(0, 0.28, 0, 1.3, 0.28, 1.3, STUFF.trim);

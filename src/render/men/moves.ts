@@ -13,6 +13,27 @@ const easy: Pose[] = [
   pose({ wx: 0.20, wy: 1.17, wz: -0.17, wyaw: 176, wpitch: 42, lw: 0, lhx: -0.27, lhy: 0.86, lhz: 0.02, lez: 1, lex: -0.8, sp: 1, rfyaw: 20, hy: -8 }),
   pose({ wx: 0.215, wy: 0.93, wz: 0.205, wyaw: 0, wpitch: 86, lw: 0, rw: 0, lhx: -0.26, lhy: 0.87, lhz: -0.02, lez: 1, lex: -0.7, rhx: 0.188, rhy: 1.225, rhz: -0.165, rex: 0.55, rey: -1, rez: 0.45, sp: 0, rfyaw: 22 }),
 ];
+/**
+ * How men stand for a photograph, on the army screen. The first is for whoever has something special to show: across the chest, its side to the camera.
+ * Weight on one leg, the other knee loose, shoulders against the hips, elbows bent.
+ */
+export const portrait: Pose[] = [
+  pose({ wx: 0.09, wy: 1.13, wz: -0.25, wyaw: -68, wpitch: 26, px: 0.035, proll: 3, sr: -4, sy: -5, sp: 0, hp: 2, hy: 4, lfx: -0.18, lfz: -0.12, lfyaw: -24, rfx: 0.12, rfz: 0.04, lex: -0.9, ley: -1, lez: 0.2, rex: 1, rey: -1, rez: 0.4 }),
+  // Butt on the ground, thumb in the belt.
+  pose({ wx: 0.37, wy: 0.44, wz: -0.19, wyaw: 10, wpitch: 83, rm: 1, rw: 0, lw: 0, lhx: -0.17, lhy: 1.02, lhz: -0.155, lex: -1.2, ley: -0.4, lez: 0.5, px: -0.045, proll: -3.5, sr: 4.5, sp: 1, rfx: 0.21, rfz: -0.10, rfyaw: 32, lfx: -0.10, lfz: 0.03, rex: 1, rey: -0.7, rez: 0.5 }),
+  // On the sling, the hand on the strap, the other hanging loose.
+  pose({ wx: 0.215, wy: 0.93, wz: 0.205, wpitch: 86, lw: 0, rw: 0, lhx: -0.29, lhy: 0.90, lhz: -0.07, lex: -0.9, ley: -0.8, lez: 0.8, rhx: 0.188, rhy: 1.225, rhz: -0.165, rex: 0.55, rey: -1, rez: 0.45, px: 0.04, proll: 3.5, sr: -5, sp: 0, sy: 6, lfx: -0.19, lfz: -0.14, lfyaw: -30 }),
+  // Both hands on the muzzle, leaning on it a little.
+  pose({ wx: 0.02, wy: 0.44, wz: -0.31, wyaw: 0, wpitch: 86, rm: 1, rw: 0, lw: 0, lhx: 0.01, lhy: 1.10, lhz: -0.285, lex: -1, ley: -0.7, lez: 0.2, rex: 1, rey: -0.7, rez: 0.2, sp: -7, hp: 5, lfx: -0.20, rfx: 0.20, lfyaw: -26, rfyaw: 26, lfz: 0.03, rfz: 0.05 }),
+  // Hanging in the right hand by its balance.
+  pose({ wx: 0.325, wy: 0.80, wz: -0.10, wyaw: 4, wpitch: -7, lw: 0, lhx: -0.21, lhy: 0.985, lhz: -0.10, lex: -1.2, ley: -0.3, lez: 0.6, rex: 0.9, rey: -0.8, rez: 0.8, px: -0.04, proll: -3, sr: 4, sy: -4, sp: -1, rfx: 0.20, rfz: -0.13, rfyaw: 28, lfx: -0.10 }),
+  // Over the shoulder like a spade.
+  pose({ wx: 0.20, wy: 1.15, wz: -0.19, wyaw: 176, wpitch: 40, lw: 0, lhx: -0.285, lhy: 0.91, lhz: -0.05, lex: -0.9, ley: -0.7, lez: 0.8, px: 0.04, proll: 3, sr: -5, sp: 2, hy: -6, lfx: -0.18, lfz: -0.11, lfyaw: -26, rfyaw: 20 }),
+  // Upright against the shoulder, the left hand on the hip.
+  pose({ wx: 0.185, wy: 0.93, wz: -0.17, wyaw: 6, wpitch: 80, lw: 0, lhx: -0.225, lhy: 1.03, lhz: 0.03, lex: -1.3, ley: 0.1, lez: 0.5, rex: 1, rey: -0.9, rez: 0.6, px: -0.04, proll: -3, sr: 4, sp: 1, sy: 5, rfx: 0.19, rfz: -0.10, rfyaw: 30, lfx: -0.10 }),
+  // Low across the thighs, for a second special weapon beside the first.
+  pose({ wx: 0.17, wy: 0.95, wz: -0.25, wyaw: -74, wpitch: -10, px: -0.04, proll: -3, sr: 4, sy: 4, sp: -1, hp: 1, rfx: 0.21, rfz: -0.12, rfyaw: 30, lfx: -0.10, lex: -1, ley: -0.8, lez: 0.4, rex: 1, rey: -0.8, rez: 0.7 }),
+];
 const aimStand = pose({
   ws: 1, wyaw: 0, wpitch: 0, pyaw: 34, sy: -6, sp: -7, hp: -4, hy: -3, hr: 9, lfx: -0.1, lfz: -0.24, lfyaw: 4, rfx: 0.15, rfz: 0.22, rfyaw: 48, py: 0.905,
   lex: -0.25, ley: -1, lez: 0.05, rex: 0.8, rey: -0.6, rez: 0.35,
@@ -72,6 +93,8 @@ const asleep: Pose[] = [
 ];
 
 export interface Person {
+  /** Which way he stands for the photograph (army screen only). */
+  portrait?: number;
   /** His rifle hangs on the shoulder right now. */
   slung?: boolean;
   view: SoldierView;
@@ -264,10 +287,21 @@ export function moment(m: Person): Pose {
       let way = relaxed ? easy[Math.floor(((m.luck * 23) % 1) * easy.length)]! : stand;
       // Only a long rifle can be rested on the ground and held by the muzzle.
       if (way === easy[2] && Math.abs(m.hold!.muzzle[2] - m.hold!.butt[2]) < 1.02) way = easy[1]!;
-      m.slung = way === easy[4] && !low && !mid;
+      if (relaxed && m.portrait !== undefined) way = portrait[m.portrait]!;
+      const rests = way === easy[2] || way === portrait[1] || way === portrait[3];
+      m.slung = (way === easy[4] || way === portrait[2]) && !low && !mid;
       p.set(low ? prone : mid ? crouch : way);
       // The butt stands on the ground, whatever its length.
-      if (way === easy[2] && !low && !mid) p[K.wy] = m.hold!.butt[2] * 0.9945 - m.hold!.butt[1] * 0.1045 + 0.012;
+      if (rests && !low && !mid) p[K.wy] = m.hold!.butt[2] * 0.9945 - m.hold!.butt[1] * 0.1045 + 0.012;
+      // Machine guns are held at the stock when they fire. For the photograph the left hand lies below the barrel.
+      if ((way === portrait[0] || way === portrait[7]) && Math.hypot(m.hold!.left[0], m.hold!.left[2]) < 0.2 + (m.hold!.left[2] > 0 ? 9 : 0)) {
+        const [yaw, up] = [(p[K.wyaw]! * Math.PI) / 180, (p[K.wpitch]! * Math.PI) / 180];
+        const far = Math.min(0.40, Math.abs(m.hold!.muzzle[2]) * 0.55);
+        p[K.lw] = 0;
+        p[K.lhx] = p[K.wx]! + Math.sin(yaw) * Math.cos(up) * far;
+        p[K.lhy] = p[K.wy]! + Math.sin(up) * far - 0.045;
+        p[K.lhz] = p[K.wz]! - Math.cos(yaw) * Math.cos(up) * far;
+      }
       if (!m.hold) {
         // Empty hands rest on the rim of the hatch, or hang down.
         const rim = s.inBuilding === 'hatch';
@@ -276,13 +310,13 @@ export function moment(m: Person): Pose {
       }
       // He looks around.
       const look = Math.sin(t * 0.31) + Math.sin(t * 0.83 + 2);
-      p[K.hy]! += look * 17;
+      p[K.hy]! += look * (m.portrait === undefined ? 17 : 6);
       p[K.sp]! += breath * 0.5;
       if (way === stand || way === easy[1]) {
         p[K.wyaw]! += m.luck * 14 - 7;
         p[K.wpitch]! += ((m.luck * 71) % 1) * 10 - 5;
       }
-      if (!low && !mid) {
+      if (!low && !mid && m.portrait === undefined) {
         // Weight on one leg.
         const lean = ((m.luck * 41) % 1) * 2 - 1;
         p[K.px]! += lean * 0.035;

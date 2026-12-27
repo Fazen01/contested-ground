@@ -140,7 +140,9 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
       const side = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2);
       const luck = hash01(k * 7 + n, s.id.length * 13 + s.name.length, 3);
       const heavy = !vehicle && /m1919a4|m1917a1|mg42heavy|mortar|grw|sg43|ptrd|rm41|bm82/.test(s.weapon);
-      const low = heavy || (/^(bar|mg42|bazooka|panzerschreck|dp27)$/.test(s.weapon) && k > 1);
+      // In a large team one or two kneel in front, as in every group photograph.
+      const plain = /^(m1|kar98k|k98|mosin|carbine|m1903|g43|svt40)$/i.test(s.weapon);
+      const low = heavy || plain && n > 5 && k > 2 && k >= n - 2;
       // A crew stands beside its tank, so that both are seen whole.
       const x = vehicle ? middle.x + 2.35 + side * Math.min(0.62, 2.6 / n) + (luck - 0.5) * 0.2 : middle.x + side * wide + (luck - 0.5) * 0.22;
       const y = middle.y + (k === 0 ? -0.35 : 0.15 + Math.abs(side) * 0.16 + (k % 3) * 0.24) - (low ? 0.55 : 0);
@@ -149,6 +151,21 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
         health: s.health === 'dead' || s.health === 'captured' || s.health === 'missing' ? 'dead' : 'fit', nerve: 'steady', pinned: 0, tired: t.fatigue * 0.6, rounds: 1,
       };
     }).filter((s) => s.health !== 'dead');
+    // Whoever has a special weapon shows it. The others stand in turn, so that no two neighbours stand alike.
+    const ways = new Map<string, number>();
+    const row = soldiers.filter((s) => s.posture === 'stand').sort((a, b) => a.at.x - b.at.x);
+    const turns = [1, 4, 2, 6, 3, 5];
+    let next = Math.floor(hash01(t.id.length * 31 + n, t.id.charCodeAt(t.id.length - 1), 9) * turns.length);
+    row.forEach((s) => {
+      const gun = menAssets.weapons[s.weapon]?.hold;
+      const long = gun ? Math.abs(gun.muzzle[2] - gun.butt[2]) : 0;
+      const special = !/^(m1|kar98k|k98|mosin|carbine|m1903|g43|svt40)$/i.test(s.weapon);
+      let way = special ? (ways.get(row[row.indexOf(s) - 1]?.id ?? '') === 0 ? 7 : 0) : turns[next++ % turns.length]!;
+      // Only a long rifle can be rested on the ground.
+      if (long < 1.02 && (way === 1 || way === 3)) way = 5;
+      ways.set(s.id, way);
+    });
+    world!.men.portraits = ways;
     const view: TeamView = {
       id: t.id, template: t.template, name: '', side: german ? 'axis' : 'allied', at: middle, soldiers, order: 'none', path: [], status: { text: '', tone: 'calm' }, ammo: 1, inCommand: true,
       ...(/At57|Pak40|Gun45|Zis3/.test(t.template) ? { kind: 'gun' as const } : {}),

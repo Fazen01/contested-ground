@@ -79,7 +79,7 @@ export function buildFloors(site: Site): void {
 }
 
 /** A rough stone: a box whose corners have been knocked about. */
-export function rock(shape: Shape, x: number, y: number, z: number, r: [number, number, number], rng: Rng, stuff: number, tilt = 0.5): void {
+export function rock(shape: Shape, x: number, y: number, z: number, r: [number, number, number], rng: Pick<Rng, 'range'>, stuff: number, tilt = 0.5): void {
   const [turn, a, b] = [rng.range(0, Math.PI * 2), rng.range(-tilt, tilt), rng.range(-tilt, tilt)];
   const [c, s] = [Math.cos(turn), Math.sin(turn)];
   const at = (i: number, j: number, k: number): P => {
