@@ -75,7 +75,7 @@ export const plan: MapPlan = {
   // The river meadows.
   open: [[[610, 210], [640, 200], [694, 200], [706, 260], [690, 292], [640, 326], [642, 350], [660, 390], [686, 440], [694, 478], [620, 494], [632, 440], [626, 384], [612, 340], [614, 270]]],
   divide: { largest: 5200, smallest: 1900, hedge: { height: 3 } },
-  mix: { lowOrchard: 5, orchard: 1.6, oldOrchard: 1.6, pasture: 1.6, meadow: 1 },
+  mix: { lowOrchard: 3, orchard: 1.4, oldOrchard: 2.2, pasture: 2.8, meadow: 1.6, cutHay: 0.9, crops: 0.8, wheat: 0.6 },
   fields: [
     // The heart of the orchards: low branches.
     { at: [262, 362], use: 'lowOrchard' }, { at: [318, 376], use: 'lowOrchard' }, { at: [430, 380], use: 'lowOrchard' }, { at: [500, 392], use: 'lowOrchard' }, { at: [250, 290], use: 'lowOrchard' }, { at: [330, 312], use: 'lowOrchard' }, { at: [440, 290], use: 'lowOrchard' }, { at: [540, 330], use: 'lowOrchard' },

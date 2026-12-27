@@ -119,6 +119,35 @@ export function composeAll(written: MapPlan): Composed {
     });
   };
 
+  /** Old hedges follow the plough and forgotten plots: many bow a little, some have a step in the middle, only the young ones are straight. */
+  const bent = (ends: Vec2[], name: string, free: (p: Vec2) => boolean): Vec2[] => {
+    const [a, b] = [ends[0]!, ends[ends.length - 1]!];
+    const len = dist(a, b);
+    const bentRng = root.fork(`bent ${name}`);
+    const most = Math.min(7, len * 0.09);
+    const side = bentRng.chance(0.5) ? 1 : -1;
+    const size = side * most * bentRng.range(0.25, 1);
+    const luck = bentRng.next();
+    const at = bentRng.range(0.35, 0.65);
+    const shape = (t: number): number => {
+      if (luck < 0.2 || len < 35) return 0;
+      // One bow, a double bend, or a step between two straight halves.
+      if (luck < 0.62) return Math.sin(Math.PI * t) * size;
+      if (luck < 0.82) return Math.sin(2 * Math.PI * t) * size * 0.6;
+      const turn = clamp((t - at) * (len / 9) + 0.5, 0, 1);
+      return (turn - t) * size * 1.3;
+    };
+    const [nx, ny] = [-(b.y - a.y) / (len || 1), (b.x - a.x) / (len || 1)];
+    const n = Math.max(1, Math.round(len / 5));
+    const line = Array.from({ length: n + 1 }, (_, i) => {
+      const t = i / n;
+      return { x: a.x + (b.x - a.x) * t + nx * shape(t), y: a.y + (b.y - a.y) * t + ny * shape(t) };
+    });
+    // Only over open ground of this field.
+    const clear = line.slice(1, -1).every((p) => [3, -3].every((d) => free({ x: p.x + nx * d, y: p.y + ny * d }) || dist(p, a) < 6 || dist(p, b) < 6));
+    return clear ? line : ends;
+  };
+
   const villages = (plan.villages ?? []).map(vecs);
   const houses = plan.buildings.map((b) => rectangle(vec(b.at), b.size[0], b.size[1], (b.front * Math.PI) / 180)).map((shape) => ({ shape, box: bounds(shape, 3) }));
   const pieces: Piece[] = [];
@@ -411,7 +440,7 @@ export function composeAll(written: MapPlan): Composed {
         const back = (p: Vec2): number => ([ROAD, YARD].includes(area[cell(p)]!) ? 1.6 : 0);
         const ends = slice([best.a, best.b], back(best.a), total - back(best.b));
         const id2 = `field-${Math.round((best.a.x + best.b.x) / 2)}-${Math.round((best.a.y + best.b.y) / 2)}`;
-        const piece: Piece = { id: id2, kind, points: natural(ends, 1.3, Math.round(best.a.x + best.a.y * 3)), ...shaped(id2, kind, plan.divide.hedge ?? {}), gaps: [] };
+        const piece: Piece = { id: id2, kind, points: natural(bent(ends, id2, (p) => within(p) && area[cell(p)] === id), 1.3, Math.round(best.a.x + best.a.y * 3)), ...shaped(id2, kind, plan.divide.hedge ?? {}), gaps: [] };
         pieces.push(piece);
         stamp(piece.points, Math.max(1, piece.width / 2), LINE);
         const parts = cells.filter((i) => area[i] === id);
@@ -843,6 +872,9 @@ export function composeAll(written: MapPlan): Composed {
       const row = treeRng.range(7.5, 8.8) * (old ? 1.12 : low ? 0.8 : 1);
       const step = treeRng.range(6.5, 7.8) * (old ? 1.15 : low ? 0.82 : 1);
       const miss = old ? 0.3 : 0.08;
+      // One farmer planted ten years ago, the next one forty. In old orchards whole corners have died out.
+      const grown = treeRng.range(0.72, 1.22);
+      const thin = treeRng.range(0.3, 0.75);
       const reach = Math.ceil(Math.sqrt(f.cells.length) * 1.6 / step);
       const [ux, uy] = [Math.cos(f.axis), Math.sin(f.axis)];
       for (let a = -reach; a <= reach; a++) {
@@ -850,9 +882,10 @@ export function composeAll(written: MapPlan): Composed {
           const [du, dv] = [a * step + (b % 2 === 0 ? 0 : step / 2) * (old ? 1 : 0) + treeRng.range(-0.5, 0.5), b * row + treeRng.range(-0.4, 0.4)];
           const at = { x: f.centre.x + ux * du - uy * dv, y: f.centre.y + uy * du + ux * dv };
           if (!inField(at, 3) || treeRng.chance(miss) || paved.includes(surface[cell(at)]!)) continue;
+          if (old && noise2(at.x / 19, at.y / 19, seed + 57) > thin) continue;
           const size = treeRng.range(old ? 0.3 : 0.1, old ? 1 : 0.8);
           if (low) plant(at, 'apple', 2.45 + 0.35 * size, 3 + 0.45 * size, 1.5);
-          else plant(at, 'apple', 1.9 + 1.5 * size, 3.6 + 2.4 * size, 1.5);
+          else plant(at, 'apple', (1.9 + 1.5 * size) * grown, (3.6 + 2.4 * size) * Math.min(1.1, grown), 1.5);
         }
       }
     } else if (f.use === 'waste') {
