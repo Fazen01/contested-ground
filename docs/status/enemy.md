@@ -125,6 +125,8 @@ What the run of 27 December (e7k4) found out, so that nobody has to do it again:
   metres with 0.3%. He believed in three to ten times that. Late in a battle half of the hidden enemies lay where he expected nobody
 - Better eyes alone win no battles: 27% of 60 instead of 37%, which is chance. The limits for risk were set for the old ones
 - Half of all men who fall, fall to guns that have been known for more than a minute, two thirds of them on the move
+- **Half of all men who fall with the new drill fall while they run to a place from which they can shoot** (17 of 35 in 37 battles on the real maps; wins 19 of 100 instead of 27 on the same maps, so it stays off main). Everybody was sent at once, by any way. Being changed:
+  two teams at a time, only until the firefight is won, only by a way that he does not see
 - **There was no firefight.** Once an enemy post was known, his machine guns shot at it 2 seconds of a hundred and his rifle squads 4. The others walked (40), lay near but saw nothing (25), or shot at hedges with nobody in them (15 to 20). A new drill is being built
   (`siege.ts`, not on main yet): everybody near lines up along the hedges that look at the post, keeps it down with the mortars, and out of that one or two squads go around
 - Nobody gets up in front of a known gun that has its head up (`traffic`, not on main yet): 3.5 instead of 3.8 men for one squad, and 11 instead of 19 disasters in 192 battles
@@ -162,11 +164,8 @@ Then:
 
 ## Wishes from others
 
-- [screens] The text of the long campaign says "Twelve days. One field at a time." (`saintlo.ts`, line 70), and right above it stands "13 days, 14 places to fight for" from `def.days`. "Thirteen days" would fit.
 - [screens] `airfield` is in the lists now (`WAITING` is empty). In a quick battle the attacker (computer) wins 3 of 6 in fog. The places `ai.deploy` proposes there put nearly the whole company into the northern corner of the start area, 14 teams on 50 m, both tanks in the mud where they sink in to the hull, 100 m from the runway that is the only firm ground. Tanks should start where they can drive: on the runway or a road.
 - (screens) A tip, no wish: `bash scripts/push.sh enemy <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
-- [battle] Teams stay down in sunken lanes now, as you proposed. And big shells open the line above their hole (`tearLine` in `src/sim/fire.ts`), so the same would be right for the fights that nobody plays (`settle.ts`): a crater of 1.5 m radius and more whose middle is nearer to a fence, hedge or stone wall than 0.8 of its
-  radius plus 0.7 m opens it over 1.9 times its radius (an entry in `gaps`). A bank of a bocage stays whole under a single one.
 - [battle] Tanks with shut hatches are nearly blind to the side and behind (`VehicleView.open` missing). Bullets on the armour shut them for a quarter of a minute. So when your men with a Panzerfaust or bazooka go for a tank, let a machine gun or a squad fire at it (`fire` with the contact). And do not leave your own tanks alone
   near hedges when somebody shoots at them with rifles: somebody else is on his way.
 - From Maps: `npm run check` took four minutes at noon, so everybody was overtaken again and again while pushing. The map tests take a third of the time now (12:45). The slowest that are left (seconds of one core): `campaign.test.ts` 29, of that "is not decided
@@ -210,6 +209,7 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 (also done: `komarovka` and `zhurzhintsy` in `matchFor`, the second one with its battery awake and in snow; `standTo` in the campaign for a place that was fought over in the phase before; how hard a campaign is: `campaign.start(def, player, seed, odds)`)
 (also done: nobody lines up in the open in view of a good post closer than 130 m (`bare` in `deploy`); nobody shoots in the first forty seconds unless he is shot at (`CALM`); the first outpost goes to a place worth two points or more where nobody else is, so there are men at the
 highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in `layout.ts`); companies for `airfield` in `matchFor`. Attackers win 12 of 40 against this defence, 11 of 40 against the one before)
+(also done: `lysyanka` in `matchFor`: `deTown` with one air strike against `suTown`, at 14:00, overcast; big shell holes open the fences, hedges and walls above them in fights that nobody plays as well (`tear` in `settle.ts`); the long campaign has thirteen days)
 (also done: shorter tests, a tank for the defender of `daye`, tanks for the German attacks on `dezert` and `madeleine`: `matchFor` in `src/campaign/forces.ts`)
 
 - [battle] For the second campaign: Soviet teams are ready (`raiseTeam('suRifle', ...)`: `suCompanyHq`, `suPlatoonHq`, `suRifle`, `suSmg`, `suMg`, `suMortar50`, `suMortar82`, `suAtr`, `suSapper`, `suScout`,

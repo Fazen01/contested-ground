@@ -1,5 +1,5 @@
-import type { BattleResult, CampaignState, Deed, PendingBattle, Rng, Side, SoldierRecord, TeamRecord } from '../shared/index.ts';
-import { clamp, createRng } from '../shared/index.ts';
+import type { BattleMap, BattleResult, CampaignState, Deed, LineFeature, MapScars, PendingBattle, Rng, Side, SoldierRecord, TeamRecord, Vec2 } from '../shared/index.ts';
+import { clamp, createRng, dist } from '../shared/index.ts';
 import { sim } from '../sim/index.ts';
 import { chance, other } from './board.ts';
 import { SIDES, planOf } from './turn.ts';
@@ -101,6 +101,33 @@ function remarkable(t: TeamRecord, rng: Rng): void {
   m.history.push({ day: '', place: '', text: `${d.text[0]!.toUpperCase()}${d.text.slice(1)}` });
 }
 
+/** How big a hole must be to open a line right above it. The bank of a bocage stays whole under a single shell. */
+const TORN: Partial<Record<LineFeature['kind'], number>> = { fence: 1, wire: 1, hedge: 1.5, stoneWall: 1.5 };
+
+/** No fence, hedge or garden wall stands over a big hole. The same measures as in a battle that is played (`tearLine` in `src/sim/fire.ts`). */
+export function tear(map: BattleMap, scars: MapScars, at: Vec2, radius: number): void {
+  let near = radius * 0.8 + 0.7;
+  let found: { id: string; along: number } | null = null;
+  for (const l of map.lines) {
+    if (radius < (TORN[l.kind] ?? Infinity)) continue;
+    let done = 0;
+    for (let k = 0; k + 1 < l.points.length; k++) {
+      const a = l.points[k]!;
+      const b = l.points[k + 1]!;
+      const len = dist(a, b);
+      const f = len ? clamp(((at.x - a.x) * (b.x - a.x) + (at.y - a.y) * (b.y - a.y)) / (len * len), 0, 1) : 0;
+      const d = Math.hypot(at.x - a.x - (b.x - a.x) * f, at.y - a.y - (b.y - a.y) * f);
+      const along = done + f * len;
+      done += len;
+      if (d > near || l.gaps.some((g) => along >= g.from && along <= g.to) || scars.gaps.some((g) => g.lineId === l.id && along >= g.from && along <= g.to)) continue;
+      near = d;
+      found = { id: l.id, along };
+    }
+  }
+  const half = clamp(radius * 1.9, 2, 6.5) / 2;
+  if (found) scars.gaps.push({ lineId: found.id, from: Math.max(0, found.along - half), to: found.along + half });
+}
+
 /** Shell holes near the places that were fought over, so that the ground remembers this battle as well. */
 function scarred(battle: PendingBattle, rng: Rng): BattleResult['scars'] {
   const map = battle.setup.map;
@@ -110,7 +137,9 @@ function scarred(battle: PendingBattle, rng: Rng): BattleResult['scars'] {
     const n = rng.int(4, 14) * p.value;
     for (let i = 0; i < n; i++) {
       const at = { x: clamp(p.at.x + rng.range(-1, 1) * 70, 2, map.width - 2), y: clamp(p.at.y + rng.range(-1, 1) * 70, 2, map.height - 2) };
-      s.craters.push({ at, radius: rng.range(0.7, 1.7) });
+      const radius = rng.range(0.7, 1.7);
+      s.craters.push({ at, radius });
+      tear(map, s, at, radius);
     }
     for (const b of map.buildings) {
       const c = b.outline[0]!;

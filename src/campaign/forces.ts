@@ -44,6 +44,9 @@ export const COMPANIES = {
   /** The airfield of Korsun, 13 February, in the fog: two T-34 and two mortars for a kilometre of open ground, and those who still guard it. */
   suField: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suT34', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suMortar82', 'suRifle'],
   deField: ['dePlatoonHq', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg'],
+  /** Lysyanka, 13 February, in the afternoon: two Panthers for the ford, armoured infantry for the broken bridge, and a town that nobody expected to defend already. */
+  deTown: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier', 'dePzGrenadier', 'dePioneer', 'dePzGrenadier', 'dePanther', 'dePzGrenadier', 'deHmg', 'deScout', 'deHmg', 'deMortar80', 'dePzGrenadier'],
+  suTown: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suSmg', 'suRifle', 'suZis3', 'suMg', 'suAtr'],
   /** Zhurzhintsy, 17 February: a battery that has to defend itself, with drivers and clerks in the line. */
   suBattery: ['suPlatoonHq', 'suZis3', 'suRifle', 'suZis3', 'suMg', 'suRifle', 'suSmg'],
   /** Armoured infantry on the open steppe: their half-tracks take them to the last cover. */
@@ -84,6 +87,8 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   suBattery: [],
   suField: [{ kind: 'howitzerBattery', missions: 2, delaySeconds: 110 }],
   deField: [],
+  deTown: [{ kind: 'airStrike', missions: 1, delaySeconds: 240 }],
+  suTown: [],
 };
 
 export function company(kind: Company, prefix: string, rng: Rng, morale = 0.8, digIn = 0): ForceSetup {
@@ -116,6 +121,7 @@ export function matchFor(map: string, rng: Rng, armour = false): { attacker: Sid
   if (map === 'pochapintsy') return { attacker: 'axis', forces: { allied: company('suRoad', 'su', rng, 0.8, 0.3), axis: company('deColumn', 'de', rng) }, hour: 6 };
   if (map === 'komarovka') return { attacker: 'allied', forces: { allied: company('suBog', 'su', rng), axis: company('deBog', 'de', rng, 0.8, 0.3) }, hour: 6.92 };
   if (map === 'airfield') return { attacker: 'allied', forces: { allied: company('suField', 'su', rng), axis: company('deField', 'de', rng, 0.8, 0.3) }, hour: 8, weather: 'fog' };
+  if (map === 'lysyanka') return { attacker: 'axis', forces: { allied: company('suTown', 'su', rng, 0.8, 0.3), axis: company('deTown', 'de', rng) }, hour: 14, weather: 'overcast' };
   // The guns have been firing into the hollow since four o'clock, so nobody up there is asleep.
   if (map === 'zhurzhintsy') return { attacker: 'axis', forces: { allied: { ...company('suBattery', 'su', rng, 0.8, 0.3), standTo: true }, axis: company('dePocket', 'de', rng) }, hour: 6.42, weather: 'snow' };
   // Fifteen kilometres short of the pocket, in the morning before the breakout.

@@ -67,7 +67,7 @@ const full: CampaignPlan = {
     ...build(REGIONS, ROADS, GROUND),
     supply: { allied: ['airel', 'clair'], axis: ['gilles', 'south'] },
     intro: 'July 1944. The beaches are full of men and trucks, and all of them must go through one town. Between us and Saint-Lô lie fifteen kilometres '
-      + 'of small fields, each closed by an earth bank and a hedge, and behind every hedge there may be a machine gun. Twelve days. One field at a time.',
+      + 'of small fields, each closed by an earth bank and a hedge, and behind every hedge there may be a machine gun. Thirteen days. One field at a time.',
   },
   goals: ['saintlo'],
   conditions: NORMANDY,

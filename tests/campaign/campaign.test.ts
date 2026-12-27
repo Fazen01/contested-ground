@@ -3,10 +3,11 @@ import { advanceBoth, campaign, loadCampaign } from '../../src/campaign/index.ts
 import { Terrain } from '../../src/ai/terrain.ts';
 import { startAreas } from '../../src/ai/sites.ts';
 import { fieldFor } from '../../src/campaign/field.ts';
+import { tear } from '../../src/campaign/settle.ts';
 import { advance } from '../../src/campaign/turn.ts';
 import { mapgen } from '../../src/mapgen/index.ts';
 import { sim } from '../../src/sim/index.ts';
-import type { CampaignOrder, CampaignState, Side, Vec2 } from '../../src/shared/index.ts';
+import type { BattleMap, CampaignOrder, CampaignState, LineFeature, MapScars, Side, Vec2 } from '../../src/shared/index.ts';
 
 const ids = Object.keys(campaign.campaigns);
 const none: Record<Side, CampaignOrder[]> = { allied: [], axis: [] };
@@ -145,6 +146,17 @@ describe('what makes the choices matter', () => {
     const g = after.groups.find((x) => x.id === 'g23')!;
     const again = advance(after, { allied: after.holders.hill192 === 'allied' ? [] : [{ type: 'move', group: g.id, to: 'hill192' }], axis: after.holders.hill192 === 'allied' ? [{ type: 'move', group: 'fj5', to: 'hill192' }] : [] });
     expect(again.battles[0]?.setup.scars?.craters.length).toBe(after.scars.hill192!.craters.length);
+  });
+  it('leaves no hedge or fence standing over a big hole', () => {
+    const row = (kind: LineFeature['kind'], y: number): LineFeature => ({ id: kind, kind, points: [{ x: 0, y }, { x: 60, y }, { x: 100, y }], width: 1, height: 1.5, gaps: [] });
+    const map = { lines: [row('fence', 10), row('hedge', 30), row('bocage', 50)] } as unknown as BattleMap;
+    const scars: MapScars = { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] };
+    for (const y of [10, 30, 50]) for (const radius of [0.8, 1.2, 1.7]) tear(map, scars, { x: 80, y: y + 0.5 }, radius);
+    // The fence goes with the middle one, the hedge only with the biggest, the bank of the bocage stays. And nothing is torn twice.
+    expect(scars.gaps.map((g) => g.lineId)).toEqual(['fence', 'hedge']);
+    expect(scars.gaps[1]!.from).toBeCloseTo(80 - 1.6, 0);
+    tear(map, scars, { x: 20, y: 34 }, 1.7);
+    expect(scars.gaps.length).toBe(2);
   });
   it('rewards rest, digging in and patrols', () => {
     const s = campaign.start('firstfive', 'allied', 5);
