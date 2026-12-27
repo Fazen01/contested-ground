@@ -173,6 +173,17 @@
 .slip.off { padding-right: 2.1rem; }
 .slip.off::after { left: auto; right: .55rem; top: calc(50% - .5rem); width: 1rem; height: 1rem; background: var(--ink); clip-path: polygon(0 38%, 55% 38%, 55% 8%, 100% 50%, 55% 92%, 55% 62%, 0 62%); transform: rotate(var(--turn)); }
 
+/* What our men know about the enemy under the pointer. */
+.about-foe { position: fixed; z-index: 5; width: 17.5rem; padding: .7rem .95rem .7rem; border-left: .32rem solid var(--red); box-shadow: 0 .3rem 1.2rem rgb(0 0 0 / .5); pointer-events: none; font-size: .92rem; line-height: 1.36; }
+.about-foe[hidden] { display: none; }
+.about-foe h3 { font: 400 1.4rem/1.1 var(--map); margin-bottom: .2rem; }
+.about-foe p { color: var(--ink-2); }
+.about-foe dl { margin-top: .5rem; border-top: .06rem solid var(--rule); }
+.about-foe dl div { padding: .3rem 0 .18rem; border-bottom: .06rem solid var(--rule); }
+.about-foe dt { font-weight: 650; color: var(--blue); }
+.about-foe dd { color: var(--ink-2); font-size: .88rem; }
+.about-foe .none { margin-top: .5rem; padding-top: .45rem; border-top: .06rem solid var(--rule); }
+.about-foe .quiet { margin-top: .3rem; font-size: .88rem; }
 .refuse { position: fixed; max-width: 19rem; padding: .5rem .8rem .4rem; font-weight: 600; border-left: .32rem solid var(--yellow-d); box-shadow: 0 .3rem 1.2rem rgb(0 0 0 / .5); pointer-events: none; z-index: 5; }
 .box { position: absolute; border: .1rem solid var(--yellow); background: rgb(237 196 82 / .1); pointer-events: none; }
 

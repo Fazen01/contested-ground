@@ -6,6 +6,8 @@ import { remembered, tellAgain } from '../../src/ui/area/retell.ts';
 import { shortGroup } from '../../src/ui/area/names.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
 import { fits } from '../../src/ui/game/kept.ts';
+import { looks, teamLooks } from '../../src/ui/battle/look.ts';
+import { knownAbout } from '../../src/ui/battle/intel.ts';
 import { EnemyDiary } from '../../src/ui/game/enemyplan.ts';
 import { pointsFor, raise, suggestForce, supportFor, templatesAt } from '../../src/ui/game/forces.ts';
 import { lessonPlan } from '../../src/ui/game/lesson.ts';
@@ -77,6 +79,31 @@ describe('the first battle', () => {
     for (let i = 0; i < 1500 && !met; i++) { run.step(); if (run.view().contacts.length) met = run.battle.tick; }
     expect(met).toBeGreaterThan(150);
     expect(met).toBeLessThan(1500);
+  });
+});
+
+describe('what is known about an enemy', () => {
+  it('tells who could hit him, and only what our men know', async () => {
+    const run = new BattleRun(await lessonPlan());
+    const [bar, rifles] = run.view().own;
+    run.order({ type: 'team', teams: [bar!.id], order: 'move', path: [{ x: 58, y: 65 }] });
+    run.order({ type: 'team', teams: [rifles!.id], order: 'move', path: [{ x: 84, y: 64 }] });
+    for (let i = 0; i < 1500 && !run.view().contacts.some((c) => c.level === 'identified'); i++) run.step();
+    const view = run.view();
+    const c = view.contacts.find((x) => x.level === 'identified')!;
+    const k = knownAbout(c, view, view.tick, run.battle);
+    expect(k.title).toContain('rifle');
+    expect(k.reach.length).toBeGreaterThan(0);
+    for (const r of k.reach) { expect(view.own.some((t) => t.id === r.id)).toBe(true); expect(r.metres).toBeLessThan(200); }
+    // Men at the first hedge look over it, and not at it.
+    const far = { x: view.own[0]!.at.x, y: 100 };
+    expect(teamLooks(run.battle, view.own[0]!.soldiers, far).clear).toBeGreaterThan(0.5);
+    expect(looks(run.battle, view.own[0]!.at, { x: far.x, y: 160 }).clear).toBeLessThan(0.5);
+    // Later, when nobody sees him: only the guess is left, and it says how old it is.
+    const old = knownAbout({ ...c, team: undefined, level: 'suspected', uncertainty: 24 } as never, view, view.tick - 900, run.battle);
+    expect(old.title).toBe('Infantry');
+    expect(old.sure).toContain('2 min ago');
+    expect(old.sure).toContain('within 25 metres');
   });
 });
 

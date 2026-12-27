@@ -38,6 +38,8 @@ export interface MarkState {
   foe?: Expected | undefined;
   /** A team that is being dragged to a new place. */
   ghost?: { kind: TeamKind; at: Vec2; allowed: boolean } | undefined;
+  /** Own teams that could fire at the enemy under the pointer. */
+  reach?: { at: Vec2; from: { at: Vec2; worth: number }[] } | undefined;
   /** A place the lesson points at. */
   spot?: { at: Vec2; radius: number } | undefined;
 }
@@ -82,7 +84,7 @@ export class Marks {
   /** Where team tags were drawn last, for clicking on them. */
   tags: { id: string; x: number; y: number; w: number; h: number }[] = [];
   /** The same for enemy markers with their words, so that no slip lies on them. */
-  foes: { x: number; y: number; w: number; h: number }[] = [];
+  foes: { id: string; x: number; y: number; w: number; h: number }[] = [];
 
   constructor(canvas: HTMLCanvasElement, scene: BattleScene, map: BattleMap) {
     this.canvas = canvas;
@@ -133,6 +135,7 @@ export class Marks {
     this.words = [];
     this.foes = [];
     // The surest and newest first, so that they keep their place.
+    if (s.reach) for (const r of s.reach.from) this.line([this.px(r.at), this.px(s.reach.at)], INKS.own, r.worth >= 0.8 ? 1.6 : 1.1, r.worth >= 0.8 ? [] : [3, 7], r.worth >= 0.8 ? 0.75 : 0.5);
     for (const c of [...s.view.contacts].sort((a, b) => a.uncertainty - b.uncertainty || b.lastSeenTick - a.lastSeenTick)) this.contact(c, s.view.tick);
     const now = performance.now();
     this.pings = this.pings.filter((p) => now - p.from < 2400);
@@ -423,7 +426,7 @@ export class Marks {
 
   /** When something was last learned about an enemy. One that was only heard has never been seen, so the screen remembers when his place became clearer. */
   private news = new Map<string, { at: Vec2; unsure: number; tick: number }>();
-  private known(c: Contact, tick: number): number {
+  known(c: Contact, tick: number): number {
     const n = this.news.get(c.id);
     if (!n || dist(n.at, c.at) > 1 || c.uncertainty < n.unsure - 0.5 || n.tick > tick) {
       const tock = { at: { ...c.at }, unsure: c.uncertainty, tick };
@@ -447,7 +450,7 @@ export class Marks {
       this.ring(c.at, c.uncertainty, INKS.enemy, c.level === 'sound' ? 1.6 : 2, c.level === 'sound' ? [2, 9] : [10, 7], 0, Math.PI * 2, alpha);
       if (c.level === 'sound') this.ring(c.at, c.uncertainty * 0.6, INKS.enemy, 1.3, [2, 9], 0, Math.PI * 2, alpha * 0.7);
     }
-    this.foes.push({ x: at.x - size * 2, y: at.y - size, w: size * 4, h: size * 2 + this.rem });
+    this.foes.push({ id: c.id, x: at.x - size * 2, y: at.y - size, w: size * 4, h: size * 2 + this.rem });
     // A diamond, so that own and enemy differ in shape and not only in colour.
     ctx.beginPath();
     ctx.moveTo(at.x, at.y - size);

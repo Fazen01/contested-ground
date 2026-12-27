@@ -24,6 +24,9 @@ import { Sergeant } from './sergeant.ts';
 import { settle } from './settle.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
+import { enemySlip, knownAbout } from './intel.ts';
+import type { Known } from './intel.ts';
+import { byCover, looks, teamLooks } from './look.ts';
 import { Messages } from './messages.ts';
 import { OrderBar, Roster, TeamPage } from './panels.ts';
 import './battle.css';
@@ -129,7 +132,7 @@ class BattleScreen {
   private adviceAt = 0;
   private parts: {
     time: HTMLElement; left: HTMLElement; speeds: HTMLElement[]; why: HTMLElement; places: HTMLElement; own: HTMLElement; foe: HTMLElement; hint: HTMLElement; box: HTMLElement;
-    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement; corner: HTMLElement; fps: HTMLElement; coming: HTMLElement;
+    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement; about: HTMLElement; corner: HTMLElement; fps: HTMLElement; coming: HTMLElement;
   };
 
   constructor(run: BattleRun, o: BattleOptions, el: HTMLElement, canvas: HTMLCanvasElement, top: HTMLCanvasElement, scene: BattleScene) {
@@ -188,6 +191,7 @@ class BattleScreen {
     const { support, coming } = this.roster;
     const hint = h('p.hint.slate', { hidden: true });
     const refuse = h('p.refuse.paper', { hidden: true, role: 'status' });
+    const about = h('aside.about-foe.paper', { hidden: true });
     const box = h('div.box', { hidden: true });
     const wheel = h('div.wheel', { hidden: true }, WHEEL.map((k, i) => h('span.spoke', { style: `--a:${i * 45}deg`, 'data-k': k }, orderIcon(k), h('b', null, ORDERS[k].name))));
     const side = h('aside.side');
@@ -198,9 +202,9 @@ class BattleScreen {
     this.sheet.el.addEventListener('pointermove', jump);
     const corner = h('div.corner', null, this.messages.log, mini);
     const bottom = h('div.bottom', null, this.page.el, h('div.command-row', null, h('div.notes', null, h('div.signals.slate', null, signals), hint), this.bar.el));
-    this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, corner, refuse, box, wheel);
+    this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, corner, refuse, about, box, wheel);
     if (this.sergeant) this.el.append(this.sergeant.el);
-    return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, corner, fps, coming };
+    return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, about, corner, fps, coming };
   }
 
   private startPlacing(): void {
@@ -292,7 +296,10 @@ class BattleScreen {
     this.pointing();
     this.scene.overlay.selected = [...this.selected];
     this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
-    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view) });
+    this.askAbout(view);
+    const known = this.asked?.known;
+    const quarry = known && view.contacts.find((c) => c.id === this.asked!.id);
+    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view), reach: quarry && known.reach.length ? { at: quarry.at, from: known.reach.map((r) => ({ at: r.from, worth: r.worth })) } : undefined });
     const strip = this.roster.el.getBoundingClientRect();
     const corner = this.parts.corner.getBoundingClientRect();
     this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner, [...this.marks.tags, ...this.marks.foes], this.pages, (at) => this.marks.ping(at));
@@ -661,13 +668,14 @@ class BattleScreen {
     const teams = this.teams();
     const looking = this.tool === 'sight' || this.keys.has('KeyL') || this.press?.kind === 'team';
     if (looking) {
-      const from = this.press?.kind === 'team' || !teams.length ? null : teams[0]!.at;
+      const from = this.press?.kind === 'team' || !teams.length ? null : teamLooks(run.battle, teams[0]!.soldiers.filter(standing), g.at).from;
       if (from) this.sight = this.sightLine(from, g.at);
       else {
         // No team chosen: light up what a man could see from the pointer.
         this.sight = null;
         const at = { ...g.at };
-        this.scene.overlay.sight = { from: at, eyeHeight: 1.6, clear: (to) => run.battle.sight(at, 1.6, to).clear };
+        const cover = byCover(run.plan.setup.map, at);
+        this.scene.overlay.sight = { from: at, eyeHeight: 1.6, clear: cover ? (to) => looks(run.battle, at, to).clear : (to) => run.battle.sight(at, 1.6, to).clear };
       }
       this.preview = null;
       return;
@@ -718,7 +726,7 @@ class BattleScreen {
     const { battle } = this.run;
     const list = this.run.view().own.filter((t) => t.soldiers.some(standing)).map((team) => {
       // Any man will do who keeps his head up, and men in a line see different things. The same limits as in the rules (src/sim/support.ts).
-      const clear = Math.max(0, ...team.soldiers.filter((s) => standing(s) && s.pinned <= 0.75).map((s) => battle.sight(s.at, 1.2 + s.lift, at).clear));
+      const { clear } = teamLooks(battle, team.soldiers.filter(standing), at);
       const kind = kindOf(team);
       const officer = kind === 'platoonHq' || kind === 'companyHq';
       return { team, sees: clear > 0.05, officer, score: (clear > 0.05 ? 100 : 0) + (this.selected.has(team.id) ? 40 : 0) + (officer ? 30 : 0) + clear * 5 - dist(team.at, at) / 100 };
@@ -729,14 +737,14 @@ class BattleScreen {
   }
   private sightLine(from: Vec2, to: Vec2): SightLine {
     const { battle } = this.run;
-    const end = battle.sight(from, 1.6, to);
+    const end = looks(battle, from, to);
     if (end.clear > 0.5) return { from, to, clear: 1, note: end.clear > 0.9 ? 'In clear sight' : 'Partly hidden' };
     let lo = 0;
     let hi = 1;
     let by = end.blockedBy;
     for (let i = 0; i < 7; i++) {
       const mid = (lo + hi) / 2;
-      const s = battle.sight(from, 1.6, { x: from.x + (to.x - from.x) * mid, y: from.y + (to.y - from.y) * mid });
+      const s = looks(battle, from, { x: from.x + (to.x - from.x) * mid, y: from.y + (to.y - from.y) * mid });
       if (s.clear > 0.5) lo = mid;
       else { hi = mid; by = s.blockedBy ?? by; }
     }
@@ -906,6 +914,29 @@ class BattleScreen {
       this.dropTeam(p.team, this.ground.at);
     }
   }
+  /** What is known about the enemy under the pointer: a slip beside his sign, and lines from those who could hit him. */
+  private asked: { id: string; since: number; known: Known | null; read: number } | null = null;
+  private askAbout(view: SideView): void {
+    const { about } = this.parts;
+    const { x, y } = this.pointer;
+    const sign = this.pointer.inside && !this.press && this.phase === 'fighting' && this.tool !== 'support' ? this.marks.foes.findLast((f) => x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h) : undefined;
+    const c = sign && view.contacts.find((q) => q.id === sign.id);
+    const now = performance.now();
+    if (!sign || !c) { this.asked = null; about.hidden = true; return; }
+    if (this.asked?.id !== c.id) this.asked = { id: c.id, since: now, known: null, read: 0 };
+    // A moment of rest first, so that a pointer on its way does not leave a trail of slips.
+    if (now - this.asked.since < 180) return;
+    if (!this.asked.known || now - this.asked.read > 300) {
+      this.asked.known = knownAbout(c, view, this.marks.known(c, view.tick), this.run.battle);
+      this.asked.read = now;
+      about.replaceChildren(...enemySlip(this.asked.known));
+      about.hidden = false;
+    }
+    const { offsetWidth: w, offsetHeight: tall } = about;
+    const left = sign.x + sign.w + 14;
+    about.style.left = `${left + w > innerWidth - 12 ? sign.x - w - 14 : left}px`;
+    about.style.top = `${clamp(sign.y - 10, 60, innerHeight - tall - 12)}px`;
+  }
   /** Something about the game itself, not the battle. */
   tell(text: string): void {
     this.pointer = { x: innerWidth / 2 - 170, y: innerHeight / 3, inside: false };
@@ -1042,6 +1073,6 @@ class BattleScreen {
 
 const KEYS: [string[], string][] = [
   [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['4'], 'Wait until something happens'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
-  [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy'], [['Hold right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
+  [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy'], [['Rest on an enemy'], 'What we know, and who can hit him'], [['Hold right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
   [['Tab'], 'Next team'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
 ];
