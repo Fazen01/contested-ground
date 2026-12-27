@@ -2,6 +2,7 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [screens] New event `aircraft` (`ticks` until the bombs land, `heading`): one hears them come before the bombs fall. The sound is ready, Battle has the wish to tell it, Look may let a shadow cross the field.
 - 2026-12-27 [battle] `SoldierView.burden` (optional): 'shells' while a bearer comes back with mortar or gun shells (`src/sim/carriers.ts`). For the look.
 - 2026-12-27 [battle] `SoldierView.bleeding` (optional): 'slow' or 'bad' while a wounded man loses blood and nobody has helped him. For the look (blood) and the card of a team. It uses no random numbers.
 - 2026-12-27 [battle] `VehicleView.open` (optional): somebody looks out of the hatch. Missing = shut, and the crew hardly sees anything.
