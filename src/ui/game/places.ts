@@ -489,12 +489,35 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'Hold the western end until noon, says the note. The carts with the last stores left at five and have not come far. In the fog the gun must stand at the runway, and it has one shot. When it clears, it would be better almost anywhere else. Whoever moves in time wins.',
     },
     enemy: {
-      allied: 'A few men who still loaded crates yesterday, with a gun and two machine guns. They aim down the runway even when they see nothing. The last aircraft took off three days ago.',
+      allied: 'A few men who still loaded crates yesterday, with a gun and a machine gun or two. They aim down the runway even when they see nothing. The last aircraft took off three days ago.',
       axis: 'A rifle company, many submachine guns, two tanks. Somewhere out there an engine is running. In fog nobody can tell where.',
     },
     turned: {
       allied: 'Grenadiers who come back for what they left here. They have worked on this field for two weeks and find their way without seeing it.',
       axis: 'Riflemen between the crates. They have only just arrived, and have not looked into every shed yet.',
+    },
+  },
+  lysyanka: {
+    title: 'Lysyanka', where: 'Ukraine, on the Gniloy Tikich', when: '13 February 1944', hour: 14, attacker: 'axis', against: 'su', winter: true,
+    gone: { allied: { kinds: [], why: '' } },
+    share: 0.47,
+    armour: { size: 280, first: { axis: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier', 'dePzGrenadier', 'dePioneer', 'dePzGrenadier', 'dePanther', 'dePzGrenadier', 'deHmg', 'deScout'], allied: ['suPlatoonHq', 'suT34', 'suZis3', 'suRifle', 'suMg', 'suSmg', 'suRifle'] } },
+    ground: 'A town on a high bank, and in front of it a river in flood that carries ice. The bridge has been blown up. A man can still climb over its girders, a tank cannot. For tanks there are two fords, one below the castle hill and one behind the bend in the south.',
+    attack: {
+      allied: 'Take the town on the high bank. Whoever has it cuts the only road by which help can come to the pocket.',
+      axis: 'Into the town, and in three hours it is dark. The grenadiers go over the girders, the tanks through the water. Whoever is across first is alone until the others come. Seventeen kilometres behind these houses fifty thousand men are waiting.',
+    },
+    defend: {
+      allied: 'Hold the town. Nobody drives over that bridge any more, so they will come through the water. A tank that climbs out of a river stands still for a moment, with its nose in the air. That is your moment. Somebody must watch the south, somebody the hill, somebody the mill, and there are not many of you.',
+      axis: 'Hold the town until the men from the pocket have come through.',
+    },
+    enemy: {
+      allied: 'Panthers, and armoured grenadiers who will not wait for them. They have walked up and down the bank all morning with poles.',
+      axis: 'Riflemen with one tank and one gun. Somebody sits in the steam mill at the bridge and sees the girders and the southern ford. No place over there sees both fords.',
+    },
+    turned: {
+      allied: 'Panthers between the houses with hardly any fuel left, and grenadiers around them. They have nowhere else to go.',
+      axis: 'Riflemen who know every garden here, and tanks that are looking for the same fords as we were.',
     },
   },
   tikich: {

@@ -33,11 +33,13 @@ export function suggestForce(map: string, side: Side, attack: boolean, points: n
   const picks: string[] = [];
   let left = points;
   const taste = TASTE[`${nationOn(map, side)}-${attack ? 'attack' : 'defend'}`] ?? [];
-  // With only a platoon to spend, one tank would be all there is.
-  const first = points > pointsFor(map, 120, attack) && points >= 95 ? armourAt(map)?.first[side] ?? [] : [];
+  // With only a platoon to spend, one tank would be all there is. The same when a tank would take half of what a small defence has.
+  const first = points > pointsFor(map, 120, attack) ? (armourAt(map)?.first[side] ?? []).filter((id) => (sim.templates[id]?.cost ?? 0) <= points * 0.45) : [];
   for (const id of [...first, ...taste]) {
     const t = there.find((x) => x.id === id);
     if (!t || t.cost > left || picks.length >= MAX_TEAMS) continue;
+    // Two commands for half a dozen teams would be one too many.
+    if (t.kind === 'platoonHq' && points < 150 && picks.includes(id)) continue;
     picks.push(id);
     left -= t.cost;
   }
