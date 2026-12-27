@@ -1,7 +1,7 @@
 import type { BattleMap } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import type { Screen } from '../app.ts';
-import { h } from '../parts/dom.ts';
+import { everyFrame, h } from '../parts/dom.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { placeText } from '../game/places.ts';
 import './sheets.css';
@@ -12,14 +12,17 @@ export interface MenuItem { label: string; note: string; go: () => void; off?: b
 export function menuScreen(map: BattleMap, items: MenuItem[], small: MenuItem[]): Screen {
   const text = placeText(map.id, map.name);
   const sheet = new SheetView(map, { scars: map.before, cover: true });
-  sheet.marks = (ctx, v) => pencilPlan(ctx, v, map);
+  const born = performance.now();
+  sheet.marks = (ctx, v) => pencilPlan(ctx, v, map, Math.min(1, (performance.now() - born - 500) / 2600));
+  // The plan is drawn while you look, then the sheet is still.
+  const stop = everyFrame(() => { if (performance.now() - born < 3400) sheet.draw(); });
   const el = h('main.screen.paper.sheet-screen', null,
     h('div.margin', null,
       h('header', null, h('h1.game-title', null, 'Contested', h('br'), 'Ground'), h('p.head', null, 'Normandy, July 1944')),
       h('nav.big-menu', null, items.map((i) => h('button', { type: 'button', disabled: i.off, onclick: () => { audio.ui('page'); i.go(); } }, h('b', null, i.label), h('span', null, i.note)))),
       h('footer', null, small.map((i) => h('button.link', { type: 'button', onclick: () => { audio.ui('page'); i.go(); } }, i.label)))),
     h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), scaleBar(() => sheet.scale), h('span', null, 'Blue: Americans. Red: Germans.'))));
-  return { el, dispose: () => sheet.dispose() };
+  return { el, dispose: () => { stop(); sheet.dispose(); } };
 }
 
 /** A printed scale: 100 metres long, whatever the size of the sheet. */
@@ -31,7 +34,10 @@ export function scaleBar(scale: () => number): HTMLElement {
 }
 
 /** The plan of the day, drawn on the sheet with blue and red pencils. */
-function pencilPlan(ctx: CanvasRenderingContext2D, v: SheetView, map: BattleMap): void {
+function pencilPlan(ctx: CanvasRenderingContext2D, v: SheetView, map: BattleMap, drawn: number): void {
+  if (drawn <= 0) return;
+  /** Each stroke has its own time within the whole. */
+  const part = (from: number, to: number) => Math.max(0, Math.min(1, (drawn - from) / (to - from)));
   const own = map.zones.find((z) => z.role === 'attacker');
   const goal = [...map.places].sort((a, b) => b.value - a.value)[0];
   if (!own || !goal) return;
@@ -62,21 +68,23 @@ function pencilPlan(ctx: CanvasRenderingContext2D, v: SheetView, map: BattleMap)
     }
     ctx.globalAlpha = 1;
   };
-  const arrow = (from: [number, number], via: [number, number], to: [number, number]) => {
+  const arrow = (from: [number, number], via: [number, number], to: [number, number], share: number) => {
+    if (share <= 0.02) return;
     const pts = Array.from({ length: 13 }, (_, i) => {
-      const t = i / 12;
+      const t = (i / 12) * share;
       const m = (k: 0 | 1) => (1 - t) ** 2 * from[k] + 2 * t * (1 - t) * via[k] + t * t * to[k];
       return at(m(0), m(1));
     });
     pencil(pts, '#2a5ea8', 6);
+    if (share < 1) return;
     const e = pts.at(-1)!;
     const b = pts.at(-3)!;
     const a = Math.atan2(e.y - b.y, e.x - b.x);
     pencil([-0.55, 0, 0.55].map((d) => (d ? { x: e.x - Math.cos(a + d) * 26, y: e.y - Math.sin(a + d) * 26 } : e)), '#2a5ea8', 6);
   };
-  arrow([20, -len * 0.42], [len * 0.45, -len * 0.62], [len * 0.72, -len * 0.3]);
-  arrow([10, len * 0.12], [len * 0.35, len * 0.02], [len * 0.62, len * 0.1]);
-  const line = Array.from({ length: 15 }, (_, i) => { const s = (i / 14 - 0.5) * len * 1.9; return at(len * 0.8 + Math.cos(i * 0.9) * 7 - (s / len) ** 2 * len * 0.16, s); });
+  arrow([20, -len * 0.42], [len * 0.45, -len * 0.62], [len * 0.72, -len * 0.3], part(0.62, 0.92));
+  arrow([10, len * 0.12], [len * 0.35, len * 0.02], [len * 0.62, len * 0.1], part(0.4, 0.68));
+  const line = Array.from({ length: Math.max(2, Math.round(15 * part(0, 0.42))) }, (_, i) => { const s = (i / 14 - 0.5) * len * 1.9; return at(len * 0.8 + Math.cos(i * 0.9) * 7 - (s / len) ** 2 * len * 0.16, s); });
   pencil(line, '#b23a29', 6);
   for (let i = 1; i < line.length - 1; i++) {
     const p = line[i]!;

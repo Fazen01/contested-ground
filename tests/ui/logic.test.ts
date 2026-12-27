@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { mapgen } from '../../src/mapgen/index.ts';
+import { campaign } from '../../src/campaign/index.ts';
+import { quickSetup, sim } from '../../src/sim/index.ts';
+import { shortGroup } from '../../src/ui/area/names.ts';
+import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
+import { NATION, pointsFor, raise, suggestForce } from '../../src/ui/game/forces.ts';
+import { BattleRun } from '../../src/ui/game/run.ts';
+import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
+
+const plan = async (seed: number) => {
+  const setup = quickSetup(await mapgen.loadMap('testfield'), seed);
+  return { setup, player: 'allied' as const, title: 'Test', briefing: { ground: '', goal: '', enemy: '' } };
+};
+
+describe('a battle on the screen', () => {
+  it('goes on exactly where it was saved', async () => {
+    const a = new BattleRun(await plan(4));
+    const team = a.view().own[0]!;
+    a.order({ type: 'team', teams: [team.id], order: 'move', path: [{ x: team.at.x, y: team.at.y + 30 }] });
+    for (let i = 0; i < 240; i++) a.step();
+    a.order({ type: 'team', teams: [team.id], order: 'hold', facing: 0 });
+    for (let i = 0; i < 60; i++) a.step();
+    const saved = JSON.parse(JSON.stringify(a.snapshot())) as ReturnType<BattleRun['snapshot']>;
+    const b = new BattleRun(await plan(4));
+    expect(await b.resume(saved, () => undefined)).toBe(true);
+    expect(b.battle.tick).toBe(300);
+  });
+
+  it('is remembered for the review, with everybody where they were', async () => {
+    const run = new BattleRun(await plan(6), true);
+    for (let i = 0; i < 200; i++) run.step();
+    const now = [...run.battle.view('allied').own, ...run.battle.view('axis').own].flatMap((t) => t.soldiers);
+    const again = run.recorder.at(200, run.view());
+    const seen = [...again.own, ...again.contacts.flatMap((c) => (c.team ? [c.team] : []))].flatMap((t) => t.soldiers);
+    expect(seen.length).toBe(now.length);
+    for (const s of now) {
+      const m = seen.find((x) => x.id === s.id)!;
+      expect(Math.hypot(m.at.x - s.at.x, m.at.y - s.at.y)).toBeLessThan(0.05);
+      expect([m.health, m.posture, m.nerve]).toEqual([s.health, s.posture, s.nerve]);
+    }
+  });
+});
+
+describe('forces', () => {
+  it.each([['allied', true], ['allied', false], ['axis', true], ['axis', false]] as const)('officers of %s stay within their points (attack: %s)', (side, attack) => {
+    for (const size of [110, 200, 280]) {
+      const points = pointsFor(size, attack);
+      const ids = suggestForce(NATION[side], attack, points);
+      expect(ids.reduce((n, id) => n + sim.templates[id]!.cost, 0)).toBeLessThanOrEqual(points);
+      expect(ids.length).toBeGreaterThan(4);
+      const leaders = raise(ids, 'x', 5).map((t) => t.soldiers[0]!.name.split(' ').at(-1));
+      expect(new Set(leaders).size).toBe(leaders.length);
+    }
+  });
+});
+
+describe('the area map', () => {
+  it.each(Object.keys(campaign.campaigns))('%s has a front line without gaps, and every place is in its own region', (id) => {
+    const def = campaign.campaigns[id]!;
+    const grid = regionGrid(def);
+    def.regions.forEach((r, i) => expect(regionAt(grid, r.centre), r.name).toBe(i));
+    const state = campaign.start(id, 'allied', 1);
+    const lines = frontLines(def, grid, state.holders);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.length).toBeLessThan(5);
+    for (const l of lines) for (let i = 1; i < l.length; i++) expect(Math.hypot(l[i]!.x - l[i - 1]!.x, l[i]!.y - l[i - 1]!.y)).toBeLessThan(12);
+  });
+});
+
+describe('names on the area map', () => {
+  it('are short and tell the groups apart', () => {
+    expect(shortGroup('Company E, 117th Infantry')).toBe('E/117');
+    expect(shortGroup('3rd Company, Grenadier Regiment 984')).toBe('3/984');
+    expect(shortGroup('Battlegroup Heintz')).toBe('Heintz');
+    for (const id of Object.keys(campaign.campaigns)) {
+      const names = campaign.start(id, 'allied', 1).groups.map((g) => shortGroup(g.name));
+      expect(new Set(names).size).toBe(names.length);
+    }
+  });
+});
+
+describe('sounds', () => {
+  it('has a sound for every weapon in the game', () => {
+    const names = new Set(SOUNDS.map((s) => s.name));
+    for (const id of Object.keys(sim.weapons)) {
+      const sound = WEAPON_SOUND[id]?.sound;
+      expect(sound, id).toBeDefined();
+      expect(names.has(sound!) || (names.has(`${sound}-near`) && names.has(`${sound}-far`)), id).toBe(true);
+    }
+  });
+});

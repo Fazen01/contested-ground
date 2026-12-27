@@ -36,6 +36,8 @@ export class CampaignFlow {
   private host: Host;
   private state: CampaignState;
   private queue: PendingBattle[] = [];
+  /** The map when the player last gave orders. */
+  private seen: CampaignState | undefined;
 
   constructor(host: Host, state: CampaignState) {
     this.host = host;
@@ -87,8 +89,9 @@ export class CampaignFlow {
   private overview(): void {
     void this.keep(true).catch(() => undefined);
     this.host.show(campaignScreen({
-      state: this.state, menu: this.host.menu, save: () => this.keep(true),
+      state: this.state, before: this.seen, menu: this.host.menu, save: () => this.keep(true),
       advance: (orders: CampaignOrder[]) => {
+        this.seen = this.state;
         const next = campaign.advance(this.state, orders);
         this.state = next.state;
         this.queue = next.battles;

@@ -9,6 +9,7 @@ import type { Child } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { WEATHER, count, other, shortTeam } from '../game/words.ts';
 import { drawArea, frontLines, loadArea, regionAt, regionGrid } from './areaSheet.ts';
+import { shortGroup } from './names.ts';
 import './campaign.css';
 
 const BLUE = '#2a5ea8';
@@ -33,6 +34,8 @@ const groupOf = (o: CampaignOrder): string | null => ('group' in o ? o.group : n
 
 export interface CampaignOptions {
   state: CampaignState;
+  /** The map as the player saw it last. What changed since then is shown as movement and news. */
+  before?: CampaignState | undefined;
   /** Ends the phase with these orders. The app plays the battles and comes back with a new screen. */
   advance: (orders: CampaignOrder[]) => void;
   menu: () => void;
@@ -66,17 +69,34 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const canvas = h<HTMLCanvasElement>('canvas.area-map');
   const left = h('div.margin.orders-page');
   const right = h('aside.region-page.scroll');
-  const el = h('main.screen.paper.campaign-screen', null, left, h('figure.neat', null, canvas), right);
+  const news = o.before ? state.diary.slice(o.before.diary.length) : [];
+  const slip = news.length ? h('aside.news.paper', null, h('p.head', null, 'Since then'), news.slice(-5).map((d) => h('p', null, d.text)), h('button.link', { type: 'button', onclick: () => { slip?.remove(); audio.ui('page'); } }, 'Put it away')) : null;
+  const el = h('main.screen.paper.campaign-screen', null, left, h('figure.neat', null, canvas, slip), right);
   const own = () => state.groups.filter((g) => g.side === me);
   const at = (p: Vec2): Vec2 => ({ x: p.x * scale, y: (1000 - p.y) * scale });
   /** Where a group's marker stands. Several in one region stand beside each other, the enemy above our own. */
-  const spots = new Map<string, Vec2>();
-  for (const r of def.regions) {
-    for (const side of [me, foe]) {
-      const here = state.groups.filter((g) => g.region === r.id && g.side === side && (side === me || known(g.id)));
-      here.forEach((g, i) => spots.set(g.id, { x: r.centre.x + (i - (here.length - 1) / 2) * 46, y: r.centre.y + (side === me ? -26 : 34) }));
+  const place = (st: CampaignState): Map<string, Vec2> => {
+    const out = new Map<string, Vec2>();
+    for (const r of def.regions) {
+      for (const side of [me, foe]) {
+        const here = st.groups.filter((g) => g.region === r.id && g.side === side && (side === me || st.intel[me].some((i) => i.group === g.id && i.region === r.id)));
+        here.forEach((g, i) => out.set(g.id, { x: r.centre.x + (i - (here.length - 1) / 2) * 46, y: r.centre.y + (side === me ? -34 : 34) }));
+      }
     }
-  }
+    return out;
+  };
+  const spots = place(state);
+  const from = o.before ? place(o.before) : null;
+  const oldFront = o.before ? frontLines(def, grid, o.before.holders) : null;
+  /** 0 to 1 while the last phase is played back on the map. */
+  const played = () => (o.before ? clamp((clock - 0.35) / 1.5, 0, 1) : 1);
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const standing = (id: string): Vec2 => {
+    const b = spots.get(id)!;
+    const a = from?.get(id);
+    const t = ease(played());
+    return a && t < 1 ? { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t } : b;
+  };
   function known(id: string): { confidence: number; day: number } | undefined {
     return state.intel[me].filter((i) => i.group === id && i.region === state.groups.find((g) => g.id === id)?.region).sort((a, b) => b.day - a.day)[0];
   }
@@ -248,11 +268,13 @@ export function campaignScreen(o: CampaignOptions): Screen {
     for (const id of [hover, lookingAt]) if (id) { outline(region(id)); ctx.fillStyle = 'rgb(237 196 82 / .2)'; ctx.fill(); ctx.strokeStyle = 'rgb(143 103 8 / .7)'; ctx.lineWidth = 1.6; ctx.stroke(); }
     if (battery) for (const a of allowed) if (a.type === 'assignSupport' && a.asset === battery) { outline(region(a.region)); ctx.fillStyle = `rgb(237 196 82 / ${a.region === hover ? 0.42 : 0.22})`; ctx.fill(); ctx.strokeStyle = 'rgb(143 103 8 / .8)'; ctx.lineWidth = 2; ctx.stroke(); }
     // The front, two pencils side by side.
-    for (const l of front) {
+    const t = played();
+    for (const [lines, alpha] of [[oldFront ?? [], 1 - t], [front, t]] as const) for (const l of lines) {
+      if (alpha < 0.02) continue;
       const pts = l.map(at);
       const off = (d: number) => pts.map((p, i) => { const a = pts[Math.max(0, i - 2)]!; const b = pts[Math.min(pts.length - 1, i + 2)]!; const n = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: p.x + ((b.y - a.y) / n) * d, y: p.y - ((b.x - a.x) / n) * d }; });
-      pencil(ctx, off(3.4), BLUE, 5.5, 0.95);
-      pencil(ctx, off(-3.4), RED, 5.5, 0.95);
+      pencil(ctx, off(3.4), BLUE, 5.5, 0.95 * alpha);
+      pencil(ctx, off(-3.4), RED, 5.5, 0.95 * alpha);
     }
     // Supply creeps along the roads we hold.
     ctx.strokeStyle = 'rgb(41 89 156 / .8)';
@@ -297,7 +319,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
     }
   };
   const marker = (ctx: CanvasRenderingContext2D, g: Battlegroup) => {
-    const p = at(spots.get(g.id)!);
+    const p = at(standing(g.id));
     const mine = g.side === me;
     const colour = g.side === 'allied' ? BLUE : RED;
     const w = rem * 2.3;
@@ -322,6 +344,16 @@ export function campaignScreen(o: CampaignOptions): Screen {
     if (mine) { ctx.moveTo(-w / 2, -hgt / 2); ctx.lineTo(w / 2, hgt / 2); ctx.moveTo(w / 2, -hgt / 2); ctx.lineTo(-w / 2, hgt / 2); } else { ctx.moveTo(-w * 0.2, -hgt * 0.26); ctx.lineTo(w * 0.2, hgt * 0.26); ctx.moveTo(w * 0.2, -hgt * 0.26); ctx.lineTo(-w * 0.2, hgt * 0.26); }
     ctx.stroke();
     ctx.restore();
+    // Its short name on the side away from its neighbours.
+    ctx.font = `650 ${rem * 0.78}px Overpass, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgb(233 232 218 / .92)';
+    ctx.lineWidth = rem * 0.26;
+    ctx.strokeText(shortGroup(g.name), p.x, p.y - hgt * (mine ? 0.5 : 0.78) - 5);
+    ctx.fillStyle = mine ? '#1d4a86' : '#8f2a1c';
+    ctx.fillText(shortGroup(g.name), p.x, p.y - hgt * (mine ? 0.5 : 0.78) - 5);
     ctx.globalAlpha = 1;
     if (mine) {
       // Supply and strength as two short lines under the marker.

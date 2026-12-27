@@ -1,5 +1,5 @@
 .campaign-screen { display: grid; grid-template-columns: minmax(0, 1fr) calc(100vh - 3.4rem) minmax(0, 1fr); }
-.campaign-screen .neat { margin: 1.7rem 0; padding: .35rem; display: block; aspect-ratio: 1; height: calc(100vh - 3.4rem); }
+.campaign-screen .neat { margin: 1.7rem 0; padding: .35rem; display: block; position: relative; aspect-ratio: 1; height: calc(100vh - 3.4rem); }
 .area-map { display: block; width: 100%; height: 100%; }
 .orders-page { padding: 1.7rem 1.6rem 1.6rem 1.8rem; gap: 1.1rem; }
 .orders-page header .head { margin: 0; font-size: 1.15rem; }
@@ -50,3 +50,6 @@
 .chips button { padding: .28rem .7rem .14rem; border-radius: .12rem; box-shadow: inset 0 0 0 .07rem var(--rule-2); font-size: .93rem; font-weight: 550; }
 .chips button:hover { box-shadow: inset 0 0 0 .07rem var(--ink), inset 0 -.18rem 0 var(--yellow); }
 .chips button[aria-pressed=true] { background: var(--blue); color: #fff; box-shadow: none; }
+.news { position: absolute; left: 1.1rem; bottom: 1.1rem; width: min(21rem, 60%); font-size: .95rem; padding: .9rem 1.1rem .85rem; display: grid; gap: .45rem; justify-items: start; border-left: .32rem solid var(--ink); box-shadow: 0 .3rem 1.4rem rgb(0 0 0 / .4); animation: slip .3s ease-out .2s backwards; line-height: 1.35; }
+.news .head { font-size: 1.3rem; }
+@keyframes slip { from { opacity: 0; transform: translateY(.8rem); } }
