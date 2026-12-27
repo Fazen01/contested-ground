@@ -6,18 +6,14 @@
  *        npm run walk -- quick shots   also saves a picture of every screen in that folder
  * Without a graphics card drawing is slow, so the picture is only drawn when it is needed, and battle time is stepped directly.
  */
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
 import { createServer } from 'vite';
+import { browserPath } from './browser.ts';
 
 const [part = 'all', folder] = process.argv.slice(2);
-const cache = process.env['PLAYWRIGHT_BROWSERS_PATH'] ?? join(process.env['HOME'] ?? '', '.cache/ms-playwright');
-const cached = existsSync(cache) ? readdirSync(cache).flatMap((d) => ['chrome-linux64/chrome', 'chrome-linux/chrome', 'chrome'].map((p) => join(cache, d, p))) : [];
-const browserPath = [process.env['CHROME_PATH'] ?? '', ...cached, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => p && existsSync(p));
-if (!browserPath) throw new Error('No browser found. Set CHROME_PATH to a Chrome or Chromium program.');
 
 const server = await createServer({ server: { port: 0 }, logLevel: 'error' });
 await server.listen();

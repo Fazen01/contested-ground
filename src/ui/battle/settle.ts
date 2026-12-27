@@ -35,3 +35,8 @@ export function watchCard(canvas: HTMLCanvasElement, tell: (share: number) => vo
   }, 200);
   return () => { clearInterval(timer); Reflect.deleteProperty(canvas, 'getContext'); };
 }
+
+/** What has just been written on the page can be seen after this. */
+export async function twoPictures(): Promise<void> {
+  for (let i = 0; i < 2; i++) await new Promise((r) => { requestAnimationFrame(r); });
+}

@@ -22,7 +22,7 @@ import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, mayLift, 
 import { nationOn } from '../game/places.ts';
 import { Guide } from './guide.ts';
 import { Sergeant } from './sergeant.ts';
-import { settle, watchCard } from './settle.ts';
+import { settle, twoPictures, watchCard } from './settle.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
 import { enemySlip, knownAbout } from './intel.ts';
@@ -52,7 +52,7 @@ export interface BattleOptions {
   quality?: Quality;
   /** Go on with a saved battle. */
   resume?: SavedBattle;
-  progress?: (share: number) => void;
+  progress?: (share: number, doing?: string) => void;
   /** Keeps the battle. `auto` = the copy the game keeps by itself. */
   save?: (run: BattleRun, auto: boolean, at?: SavedBattle) => Promise<void>;
   /** Begins again from an earlier moment. */
@@ -73,6 +73,9 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   audio.between(nationOn(map.id, 'allied'), nationOn(map.id, 'axis'));
   const watched = watchCard(canvas, (share) => o.progress?.(share));
   const scene = await render.createBattleScene(canvas, map, o.quality ?? settings.quality).finally(watched);
+  // The first picture paints all the ground in sight at once, and the page stands still for it. So it says what is going on, and is drawn once more before that.
+  o.progress?.(1, 'Painting the fields and the hedges');
+  if (o.progress) await twoPictures();
   const screen = new BattleScreen(run, o, el, canvas, top, scene);
   // For tests in the browser: the running battle, only on a developer's machine.
   if (import.meta.env.DEV) (globalThis as { battleScreen?: unknown }).battleScreen = screen;
