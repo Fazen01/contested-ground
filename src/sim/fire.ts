@@ -4,7 +4,7 @@ import { sparks } from './burning.ts';
 import { spreadMils, weapons } from './data/weapons.ts';
 import { hearCry, hearShot } from './see.ts';
 import type { Man, Shell, State, Team } from './state.ts';
-import { able, bodyArea, eyeOf, fit, topOf } from './state.ts';
+import { able, bodyArea, drives, eyeOf, fit, topOf } from './state.ts';
 import { shockFriends, shake } from './nerve.ts';
 import { strikeVehicle, vehicleNearLine } from './vehicles.ts';
 import { drowsy, noise } from './watch.ts';
@@ -60,6 +60,17 @@ export function friendOnLine(b: State, side: Man['side'], ax: number, ay: number
     if (at > f.z + topOf(b, f) + 0.35 + s * grow * 0.8 || at < f.z - 0.3) continue;
     // What misses flies on, a hundred metres and more, unless something stops it.
     if (s < d + 15 || b.world.clear(ax, ay, az, f.x, f.y, f.z + topOf(b, f) * 0.7, by?.house ?? -1, f.house) > 0.05) return true;
+  }
+  // Nor against the steel of one of our own. It does not hurt him, but he shuts his hatches and sees nothing.
+  for (const v of b.vehicles) {
+    if (v.team.side !== side || v === from || !drives(v.team)) continue;
+    const s = ((v.x - ax) * dx + (v.y - ay) * dy) / d;
+    if (s < 2 || s > d + Math.min(beyond, 20)) continue;
+    // From the side it is longer than from behind.
+    const along = Math.abs(Math.cos(v.heading - Math.atan2(dx, dy)));
+    const half = (v.def.size.width * along + v.def.size.length * (1 - along)) / 2;
+    if (Math.abs((v.x - ax) * dy - (v.y - ay) * dx) / d > half + 0.3 + s * grow + Math.min(2, Math.abs(v.speed) * 0.8) || az + ((z - az) * s) / d > v.z + v.def.size.height + 0.3 + s * grow * 0.8) continue;
+    return true;
   }
   return false;
 }
@@ -432,7 +443,7 @@ export function burst(b: State, s: Shell): void {
     const ours = s.side === m.side && s.size !== 'grenade';
     frighten(b, m, bang * near * (open < 0.2 ? 0.6 : 1) * (ours && d > s.radius * 0.7 ? 0.35 : 1), gun?.x ?? x, gun?.y ?? y, !gun);
     if (s.size === 'mortar' || s.size === 'heavy' || ours) m.team.lastBurst = b.tick;
-    if (ours && d < Math.min(17, s.radius * 0.7) && open > 0.2) b.shout(m.team, 'Those are our own shells! Much too close', 2, 120, 'own shells');
+    if (ours && !s.smoke && d < Math.min(17, s.radius * 0.7) && open > 0.2) b.shout(m.team, 'Those are our own shells! Much too close', 2, 120, 'own shells');
     if (s.size !== 'grenade' && d < 30) m.team.shelled.push(b.tick);
     if (gun && s.size === 'shell' && d < 14) {
       const g = m.team.gunned;

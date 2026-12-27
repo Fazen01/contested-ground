@@ -231,6 +231,8 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
   the field in front of a house is while the tank fires at it
 - [battle] Played by hand: `dezert` (seed 12, `matchFor` with armour, German attack in the morning). Your infantry was good: down the lane, along the orchard hedge and then around me in the east. But both Panzer IV stood without an order for the first
   five minutes, drove about in the fields 90 m from their start for another eight, and fired their first shell at 13:39, when the infantry had already lost 30 men. One of them behind the squads at minute five would have cost me the middle lane
+- [battle] Played by hand: `georges` (seed 21, `matchFor` with armour, I attack with two Shermans against your defence) was the best battle so far, together with `villiers`. You gave the village up one post after the other, and behind the mined gate of the
+  lane everything opened up at once: a gun 90 m to the side, a sniper in the farm, two machine guns. 41 minutes, lost. Please keep this
 
 ## Notes for whoever continues
 

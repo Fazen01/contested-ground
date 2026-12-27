@@ -5,7 +5,7 @@ import { gauss } from './fire.ts';
 import { leaveSlot, send, takeCover } from './men.ts';
 import { hearShot } from './see.ts';
 import type { ActiveOrder, Man, State, Team } from './state.ts';
-import { able, commands, eyeOf, leaderOf } from './state.ts';
+import { able, commands, eyeOf, fit, leaderOf } from './state.ts';
 
 export type SupportOrder = Extract<Order, { type: 'support' }>;
 
@@ -30,6 +30,13 @@ export interface Mission {
   contact?: string | undefined;
   /** Whoever gave the order knew that own men are close. */
   risky?: boolean;
+  /** A battery that shoots by the map. Nobody corrects it, and whoever ordered it knew that. */
+  byMap?: boolean;
+  /** Its spotter has seen a shell land and corrected it. */
+  seen?: boolean;
+  /** Shells that have come down among own men, and when the battery will have heard of it. */
+  among?: number;
+  stop?: number;
 }
 
 const missions = new WeakMap<State, Mission[]>();
@@ -229,10 +236,16 @@ export function callSupport(b: State, side: Side, o: SupportOrder): OrderReply {
   const error = blind ? b.rngFire.range(15, 80) : plan.error * (hq ? 1 : 1.5) * b.rngFire.range(0.6, 1.2);
   missionsOf(b).push({
     side, team: null, asset: a, spotter, at, radius: clamp((o.radius || 30) * (blind ? 1.3 : 1), 15, 80), smoke: a.asset.kind === 'smokeBarrage', ex: Math.sin(angle) * error, ey: Math.cos(angle) * error,
-    phase: 'waiting', next: b.tick + Math.round(a.asset.delaySeconds * 10 * (hq ? 1 : 1.5)), left: plan.rounds, ranged: blind ? plan.ranging : 0,
+    phase: 'waiting', next: b.tick + Math.round(a.asset.delaySeconds * 10 * (hq ? 1 : 1.5)), left: plan.rounds, ranged: blind ? plan.ranging : 0, byMap: blind,
   });
   b.shout(spotter, blind ? `${plan.name} called, by the map` : `${plan.name} called`, 1, 5);
   return { ok: true, warnings };
+}
+
+/** A team with own men so close to this point. */
+function ownNear(b: State, side: Side, x: number, y: number, reach: number): Team | null {
+  for (const m of b.men) if (m.side === side && fit(m) && !m.inside && Math.hypot(m.x - x, m.y - y) < reach) return m.team;
+  return null;
 }
 
 function runBattery(b: State, m: Mission): boolean {
@@ -257,6 +270,12 @@ function runBattery(b: State, m: Mission): boolean {
   }
   const shell = kind === 'howitzerBattery' ? KINDS.howitzer : KINDS.mortar;
   const size = kind === 'howitzerBattery' ? 'heavy' : 'mortar';
+  // He does not see where they land, and own men are close enough to be under them: no observer lets twenty shells go into that.
+  if (m.phase !== 'effect' && m.ranged > 0 && !m.seen && !m.byMap && !m.smoke && m.spotter && ownNear(b, m.side, m.at.x, m.at.y, plan.error * 1.2 + 25)) {
+    b.shout(m.spotter, 'Check fire! I cannot see where they land, and our own men are too close', 3, 5);
+    a.missions++;
+    return done();
+  }
   if (m.phase !== 'effect' && m.ranged < plan.ranging) {
     m.phase = 'ranging';
     fall(b, m, m.at.x + m.ex + g() * 6, m.at.y + m.ey + g() * 6, 20, shell, size);
@@ -266,6 +285,7 @@ function runBattery(b: State, m: Mission): boolean {
     if (m.spotter && !m.spotter.gone && overlooks(b, m.spotter, m.at)) {
       m.ex *= 0.3;
       m.ey *= 0.3;
+      m.seen = true;
     } else if (m.spotter) b.shout(m.spotter, 'I cannot see where they land', 3, 40);
     return true;
   }
@@ -273,7 +293,20 @@ function runBattery(b: State, m: Mission): boolean {
     m.phase = 'effect';
     if (m.spotter && !m.spotter.gone) b.shout(m.spotter, 'Fire for effect', 2, 5);
   }
-  fall(b, m, m.at.x + m.ex + g() * m.radius * 0.6, m.at.y + m.ey + g() * m.radius * 0.6, 12, shell, size);
+  // The shells in the air still come down when they hear that it goes wrong.
+  if (m.stop && b.tick >= m.stop) return done();
+  const x = m.at.x + m.ex + g() * m.radius * 0.6;
+  const y = m.at.y + m.ey + g() * m.radius * 0.6;
+  fall(b, m, x, y, 12, shell, size);
+  if (!m.smoke && !m.stop) {
+    const hit = ownNear(b, m.side, x, y, size === 'heavy' ? 20 : 12);
+    if (hit) m.among = (m.among ?? 0) + 1;
+    if (hit && m.among! >= 2) {
+      const radio = commands(b, hit) || b.teams.some((t) => t.side === m.side && !t.gone && commands(b, t) && dist(t.centre, hit.centre) < 75);
+      m.stop = b.tick + (radio ? 60 : 160);
+      b.shout(hit, 'Cease fire! Cease fire! You are hitting your own men!', 3, 5);
+    }
+  }
   m.next = b.tick + Math.max(2, Math.round((plan.seconds * 10) / plan.rounds * b.rngFire.range(0.4, 1.6)));
   return --m.left > 0 ? true : done();
 }
