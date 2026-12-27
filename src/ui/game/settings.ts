@@ -13,13 +13,15 @@ export interface Settings {
   /** Always show the names of own teams on the map. */
   names: boolean;
   lessonDone: boolean;
+  /** Show how fast the picture is drawn. */
+  fps: boolean;
   /** Army screen: the team in the field, instead of drawings of their weapons. */
   stage: boolean;
 }
 const KEY = 'contested-ground.settings';
 const DEFAULTS: Settings = {
   quality: 'medium', scale: 1, volume: { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.55, ui: 0.5 },
-  slowDown: true, pauseOnContact: true, edgeScroll: false, names: true, lessonDone: false, stage: true,
+  slowDown: true, pauseOnContact: true, edgeScroll: false, names: true, lessonDone: false, fps: false, stage: true,
 };
 
 function read(): Settings {

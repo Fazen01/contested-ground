@@ -181,7 +181,7 @@ class App {
       await writeSave({ id: auto ? AUTO : newId(), name: `${plan.title}, ${clock(run.view().hour)}`, when: Date.now(), about: plan.finish ? 'In the middle of a battle' : plan.setup.attacker === run.player ? 'Attack' : 'Defence', data: plan.keep!(at) });
     });
     try {
-      this.show(await battleScreen(plan, { quality: this.quality(), leave: () => void this.menu(), over, progress: wait.progress, ...(save && { save }), ...extra }));
+      this.show(await battleScreen(plan, { ...(this.query.has('quality') && { quality: this.quality() }), leave: () => void this.menu(), over, progress: wait.progress, ...(save && { save }), ...extra }));
     } catch (error) {
       console.error(error);
       this.show({ el: h('main.screen.paper.sheet-screen', null, h('div.margin', null, h('h1.map-title', null, 'The ground could not be built'), h('p', { style: 'margin:1rem 0' }, error instanceof Error ? error.message : String(error)),

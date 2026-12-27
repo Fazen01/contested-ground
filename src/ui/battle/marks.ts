@@ -83,6 +83,10 @@ export class Marks {
     this.map = map;
     this.resize();
   }
+  /** The picture below was built again. */
+  use(scene: BattleScene): void {
+    this.scene = scene;
+  }
   resize(): void {
     this.dpr = Math.min(devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(this.canvas.clientWidth * this.dpr);

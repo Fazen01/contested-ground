@@ -10,7 +10,7 @@ import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { BattleRun } from '../game/run.ts';
 import type { SavedBattle } from '../game/saves.ts';
-import { settings } from '../game/settings.ts';
+import { saveSettings, settings } from '../game/settings.ts';
 import { manualPage } from '../screens/manual.ts';
 import { paperPage } from '../screens/saves.ts';
 import { settingsPage } from '../screens/settings.ts';
@@ -50,7 +50,7 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   const { map } = plan.setup;
   const canvas = h<HTMLCanvasElement>('canvas.battlefield');
   const top = h<HTMLCanvasElement>('canvas.marks');
-  const el = h('main.screen.battle', { tabindex: '-1' }, canvas, top);
+  const el = h('main.screen.battle', { tabindex: '-1' }, h('div.field', null, canvas, top));
   // The scene needs the size of its canvas, so the page must be in place first.
   document.body.append(el);
   const scene = await render.createBattleScene(canvas, map, o.quality ?? settings.quality);
@@ -66,6 +66,8 @@ class BattleScreen {
   private o: BattleOptions;
   private el: HTMLElement;
   private canvas: HTMLCanvasElement;
+  /** Holds the picture and the marks above it, and takes the mouse. */
+  private field: HTMLElement;
   private scene: BattleScene;
   private marks: Marks;
   private messages: Messages;
@@ -97,14 +99,16 @@ class BattleScreen {
   private lastPanel = -1;
   private parts: {
     time: HTMLElement; left: HTMLElement; speeds: HTMLElement[]; why: HTMLElement; places: HTMLElement; own: HTMLElement; foe: HTMLElement; hint: HTMLElement; box: HTMLElement;
-    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement; corner: HTMLElement;
+    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement; corner: HTMLElement; fps: HTMLElement;
   };
 
   constructor(run: BattleRun, o: BattleOptions, el: HTMLElement, canvas: HTMLCanvasElement, top: HTMLCanvasElement, scene: BattleScene) {
     this.run = run;
     this.o = o;
+    this.quality = o.quality ?? settings.quality;
     this.el = el;
     this.canvas = canvas;
+    this.field = canvas.parentElement!;
     this.scene = scene;
     const { map, forces } = run.plan.setup;
     this.marks = new Marks(top, scene, map);
@@ -137,8 +141,9 @@ class BattleScreen {
     const own = h('b');
     const foe = h('b');
     const weather = WEATHER[plan.setup.weather];
+    const fps = h('span.quiet.fps');
     const strip = h('header.strip.slate', null,
-      h('div.name', null, h('span.head', null, plan.title), h('span.quiet', { tip: weather.note }, icon(plan.setup.weather === 'clear' && (plan.setup.startHour < 5 || plan.setup.startHour > 21.5) ? 'moon' : weather.icon), weather.name)),
+      h('div.name', null, h('span.head', null, plan.title), h('span.quiet', { tip: weather.note }, icon(plan.setup.weather === 'clear' && (plan.setup.startHour < 5 || plan.setup.startHour > 21.5) ? 'moon' : weather.icon), weather.name), fps),
       h('div.pace', null, time, h('div.speeds', { role: 'group', 'aria-label': 'Speed' }, speeds), left, why),
       h('div.stand', null, places,
         h('span', { tip: 'How much more our men will take.' }, 'Our men: ', own), h('span', { tip: 'Only an impression, from what your men can see.' }, 'The enemy: ', foe),
@@ -161,7 +166,7 @@ class BattleScreen {
     const corner = h('div.corner', null, this.messages.log, mini);
     const bottom = h('div.bottom', null, this.page.el, h('div.command-row', null, h('div.notes', null, h('div.signals.slate', null, signals), hint), this.bar.el));
     this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, corner, refuse, box, wheel);
-    return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, corner };
+    return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, corner, fps };
   }
 
   private startPlacing(): void {
@@ -240,6 +245,8 @@ class BattleScreen {
         else if (top === 3 && settings.slowDown && this.speed > 1) this.setSpeed(1, 'Slowed down: something happened');
       }
     }
+    this.measure();
+    if (settings.quality !== this.quality && !this.o.quality && !this.parts.veil) void this.rebuild(settings.quality);
     this.moveCamera(dt);
     this.pointing();
     this.scene.overlay.selected = [...this.selected];
@@ -275,6 +282,53 @@ class BattleScreen {
       return a.y > at.y !== b.y > at.y && at.x < ((b.x - a.x) * (at.y - a.y)) / (b.y - a.y) + a.x ? !yes : yes;
     }, false);
     return team && { kind: kindOf(team), at, allowed: this.zone().some((z) => inside(z.outline)) };
+  }
+  private quality: Quality = settings.quality;
+  private building = false;
+  /** Builds the picture again with another amount of detail, while the battle stands still. */
+  private async rebuild(quality: Quality): Promise<void> {
+    if (this.building || quality === this.quality) return;
+    this.building = true;
+    const canvas = h<HTMLCanvasElement>('canvas.battlefield');
+    this.canvas.after(canvas);
+    try {
+      const scene = await render.createBattleScene(canvas, this.run.plan.setup.map, quality);
+      Object.assign(scene.camera, { ...this.scene.camera, centre: { ...this.scene.camera.centre } });
+      Object.assign(scene.overlay, this.scene.overlay);
+      const old = { scene: this.scene, canvas: this.canvas };
+      this.scene = scene;
+      this.canvas = canvas;
+      this.marks.use(scene);
+      this.quality = quality;
+      old.scene.dispose();
+      old.canvas.remove();
+    } catch (e) {
+      console.error(e);
+      canvas.remove();
+      this.tell('The picture could not be changed.');
+    } finally {
+      this.building = false;
+      this.pace = { from: performance.now(), frames: 0, slow: 0 };
+    }
+  }
+  private pace = { from: performance.now(), frames: 0, slow: 0 };
+  private offered = false;
+  /** Measures the real speed of the picture, and offers less detail when it stays slow. Never while the page is in the background. */
+  private measure(): void {
+    const now = performance.now();
+    const p = this.pace;
+    p.frames++;
+    if (document.hidden || this.building || now - p.from > 8000) { this.pace = { from: now, frames: 0, slow: 0 }; return; }
+    if (now - p.from < 4000) return;
+    const fps = (p.frames * 1000) / (now - p.from);
+    setText(this.parts.fps, settings.fps ? `${Math.round(fps)} pictures a second` : '');
+    this.pace = { from: now, frames: 0, slow: fps < 28 ? p.slow + 1 : 0 };
+    if (this.pace.slow < 3 || this.offered || this.quality === 'low' || this.phase !== 'fighting' || this.run.auto || this.parts.side.childElementCount) return;
+    this.offered = true;
+    const less: Quality = this.quality === 'high' ? 'medium' : 'low';
+    const close = () => this.parts.side.replaceChildren();
+    this.parts.side.replaceChildren(h('section.brief.paper', null, h('h1.map-title', null, 'The picture is slow'), h('p', null, `This computer draws about ${Math.round(fps)} pictures a second. Less detail makes it smoother. The battle itself does not change.`),
+      h('div.row', null, h('button.btn.main', { type: 'button', onclick: () => { settings.quality = less; saveSettings(); close(); void this.rebuild(less); } }, 'Use less detail'), h('button.btn', { type: 'button', onclick: close }, 'Leave it'))));
   }
   private met = false;
   private guide: Guide | null = null;
@@ -640,13 +694,13 @@ class BattleScreen {
     };
     on(window, 'resize', () => { this.scene.resize(); this.marks.resize(); });
     on(this.el, 'contextmenu', (e) => e.preventDefault());
-    on(this.canvas, 'pointerenter', () => { this.pointer.inside = true; });
-    on(this.canvas, 'pointerleave', () => { if (!this.press) this.pointer.inside = false; });
-    on(this.canvas, 'pointermove', (e) => this.moved(e));
-    on(this.canvas, 'pointerdown', (e) => this.down(e));
-    on(this.canvas, 'pointerup', (e) => this.up(e));
-    on(this.canvas, 'pointercancel', () => this.endPress());
-    on(this.canvas, 'wheel', (e) => {
+    on(this.field, 'pointerenter', () => { this.pointer.inside = true; });
+    on(this.field, 'pointerleave', () => { if (!this.press) this.pointer.inside = false; });
+    on(this.field, 'pointermove', (e) => this.moved(e));
+    on(this.field, 'pointerdown', (e) => this.down(e));
+    on(this.field, 'pointerup', (e) => this.up(e));
+    on(this.field, 'pointercancel', () => this.endPress());
+    on(this.field, 'wheel', (e) => {
       e.preventDefault();
       const { map } = this.run.plan.setup;
       const g = this.scene.pick(e.offsetX, e.offsetY)?.at;
@@ -667,7 +721,7 @@ class BattleScreen {
     hideTip();
     this.moved(e);
     this.pointing();
-    this.canvas.setPointerCapture(e.pointerId);
+    this.field.setPointerCapture(e.pointerId);
     const base = { button: e.button, x: e.offsetX, y: e.offsetY, at: performance.now(), moved: false };
     if (e.button === 1) { e.preventDefault(); this.press = { ...base, kind: 'pan' }; return; }
     if (e.button === 2) { this.press = { ...base, kind: 'wheel' }; return; }

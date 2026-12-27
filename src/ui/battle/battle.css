@@ -1,8 +1,8 @@
 .battle { overflow: hidden; background: #1d241c; }
-.battlefield, .marks { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.battlefield { cursor: default; }
+.field, .battlefield, .marks { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.field { cursor: default; touch-action: none; }
 .marks, .slips { pointer-events: none; }
-.battle[data-tool=fire] .battlefield, .battle[data-tool=smoke] .battlefield, .battle[data-tool=support] .battlefield { cursor: crosshair; }
+.battle[data-tool=fire] .field, .battle[data-tool=smoke] .field, .battle[data-tool=support] .field { cursor: crosshair; }
 .battle .slate { box-shadow: 0 0 0 .06rem rgb(0 0 0 / .35); }
 
 /* Top strip */
@@ -183,7 +183,7 @@
 .menu-list { display: grid; gap: .6rem; align-content: start; }
 .keys { grid-column: 1 / -1; display: grid; grid-template-columns: 7rem 1fr 7rem 1fr 7rem 1fr; gap: .4rem .8rem; padding-top: 1.1rem; border-top: .09rem solid var(--ink); font-size: .94rem; }
 .keys dt { display: flex; gap: .2rem; justify-content: end; align-items: start; }
-.bare > :not(.battlefield) { display: none; }
+.bare > :not(.field), .bare .marks { display: none; }
 .guide { gap: .7rem; }
 .guide .map-title { font-size: 2.1rem; }
 .guide .link { justify-self: start; font-size: .92rem; }
@@ -191,7 +191,7 @@
 .lesson-text { line-height: 1.55; }
 .ringed { box-shadow: 0 0 0 .22rem var(--yellow) !important; animation: ringed 1.3s infinite ease-in-out; z-index: 2; }
 @keyframes ringed { 50% { box-shadow: 0 0 0 .34rem rgb(237 196 82 / .6); } }
-.no-panels > :not(.battlefield, .marks, .veil) { display: none; }
+.no-panels > :not(.field, .veil) { display: none; }
 
 /* With large text or a small window the page of the team stands above the orders instead of beside them. */
 .battle { container: battle / size; }
@@ -210,3 +210,4 @@
 /* While you aim at the ground, the page of the team steps aside. */
 .team-page { transition: opacity .12s; }
 .battle[data-tool]:not([data-tool='']) .team-page { opacity: 0; pointer-events: none; }
+.strip .fps { font-size: .84rem; white-space: nowrap; }
