@@ -44,6 +44,8 @@ in vec2 vP;
 layout(location = 0) out vec4 oNoise;
 layout(location = 1) out vec4 oWho;
 layout(location = 2) out vec4 oWho2;
+/** Grass runs into long grass gradually, a field of corn ends sharply. */
+bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 22; }
 float packUp(int code, vec4 c) { return float(code + (int(c.g * 127.0 + 0.5) << 5) + (int(c.b * 63.0 + 0.5) << 12) + (int(c.a * 63.0 + 0.5) << 18)); }
 void main() {
   vec2 p = vP;
@@ -72,12 +74,16 @@ void main() {
   // More road than the street itself needs: a square or a wide crossing.
   if (road.x > road.z + 0.2 && paved > 0.62) { par[0] = texelFetch(uCells, ivec2(b), 0); code[0] = int(par[0].r * 255.0 + 0.5); wgt[0] = 1.0; n = 1; }
   if (n == 0) { code[0] = 0; wgt[0] = 1.0; par[0] = texelFetch(uCells, ivec2(b), 0); }
-  float best = max(wgt[0], max(wgt[1], wgt[2]));
+  float best = 0.0;
+  // Long grass thins out into the meadow in tufts, not along a line.
+  float tufts = gSm * 0.7 + gnoise(p / 1.15 + 13.0) * 0.75 + gFine * 0.45;
   float sharp[3];
   for (int k = 0; k < 3; k++) {
-    // Grass runs into long grass gradually, a field of corn ends sharply.
-    bool soft = code[k] <= 1 || code[k] == 7 || code[k] == 8;
-    float w = smoothstep(best * (soft ? 0.12 : 0.55), best, wgt[k] * (1.0 + gFine * 0.25 + (soft ? gSm * 0.5 : 0.0)));
+    if (n > 1) wgt[k] *= max(1.0 + (soft(code[k]) ? tufts * (code[k] == 1 || code[k] == 22 ? 0.9 : -0.3) : gFine * 0.25), 0.02);
+    best = max(best, wgt[k]);
+  }
+  for (int k = 0; k < 3; k++) {
+    float w = smoothstep(best * (soft(code[k]) ? 0.34 : 0.55), best, wgt[k]);
     sharp[k] = w <= 0.01 ? 0.0 : w;
   }
   oWho = vec4(packUp(code[0], par[0]), sharp[0], packUp(code[1], par[1]), sharp[1]);
@@ -86,10 +92,10 @@ void main() {
 
 /** How each surface is called. Same numbers as SURFACES. */
 const CALLS = [
-  'grass(p, f, 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.6)', 'paved(p, f, 1.0 + gSm, p.x + p.y, 3.0)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.2)',
+  'grass(p, f, 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.6)', 'square(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.2)',
   'ploughed(p, f)', 'wheat(p, f)', 'grass(p, f, 0.16)', 'forest(p, f)', 'mud(p, f)', 'water(p, 0.35 + gSm * 0.2)', 'water(p, 1.0)',
   'debris(p, f)', 'yard(p, f)', 'sand(p)', 'snow(p, 0.0)', 'snow(p, 1.0)', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
-  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)',
+  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'tufty(p, f)',
 ];
 const surfaceStep = (code: number) => /* glsl */ `${HEAD}
 layout(location = 0) out vec4 o0;
@@ -302,6 +308,10 @@ void main() {${START}
   if (m0.a <= 0.0 && m1.g <= 0.0) discard;
   begin(px);
   float wear = clamp(m0.a, 0.0, 1.0);
+  // On paving people carry only a little dust about.
+  vec4 road = texelFetch(uRoad, px, 0), who = texelFetch(uWho, px, 0), spare;
+  bool hard = int(floor(road.w - 1.0)) == 3 && road.x < road.z + 1.6 || unpack(who.x, spare) == 3 && who.y > 0.5;
+  if (hard) wear *= 0.3;
   Mat e = soil(p, 0.12 + gMid * 0.3 + m1.g * 0.35);
   e.c = mix(e.c, K(161.0, 143.0, 107.0), 0.45);
   lay(e, smoothstep(0.12, 0.72, wear + gFine * 0.18 + gSm * 0.08) * 0.84);

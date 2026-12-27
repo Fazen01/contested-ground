@@ -347,6 +347,7 @@ export class GroundBake {
   private bakedSun = new THREE.Vector3();
   private marks: Mark[] = [];
   private marksDirty = false;
+  private cells: Uint8Array;
   private clock = 0;
   private cuts: Strip[];
   private nearOn: boolean;
@@ -359,6 +360,7 @@ export class GroundBake {
     this.env = env;
     const { cells, fields, label } = findFields(map);
     this.fields = fields;
+    this.cells = cells;
     this.label = label;
     this.span = Math.max(map.width, map.height) + MARGIN * 2;
     this.origin = { x: map.width / 2 - this.span / 2, y: map.height / 2 - this.span / 2 };
@@ -457,10 +459,10 @@ export class GroundBake {
 
   /** What there is to paint in this box, so that nothing else is drawn. */
   private content(x0: number, y0: number, x1: number, y1: number): TileContent {
-    const { width: w, height: h, surface } = this.map;
+    const { width: w, height: h } = this.map;
     const codes = new Set<number>();
     const at = (v: number, max: number) => clamp(Math.floor(v), 0, max - 1);
-    for (let y = at(y0 - 2, h); y <= at(y1 + 2, h); y++) for (let x = at(x0 - 2, w); x <= at(x1 + 2, w); x++) codes.add(surface[y * w + x]!);
+    for (let y = at(y0 - 2, h); y <= at(y1 + 2, h); y++) for (let x = at(x0 - 2, w); x <= at(x1 + 2, w); x++) codes.add(this.cells[(y * w + x) * 4]!);
     const near = (s: Strip) => s.points.some((p, i) => {
       const q = s.points[i + 1] ?? p;
       const r = s.half + 3;

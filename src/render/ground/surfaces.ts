@@ -51,6 +51,11 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   c *= 1.0 + graze * 0.2;
   c = mix(c, c * vec3(1.16, 1.06, 0.92), smoothstep(0.1, 0.6, graze) * 0.6);
   h += max(-graze, 0.0) * 0.05;
+  // Narrow ways that cattle have trodden, a line here and there that starts and ends in the grass.
+  float way = gnoise(p / 21.0 + vec2(gMid, gBig) * 0.7 + f.zw * 40.0);
+  float cow = (1.0 - smoothstep(0.004, 0.015, abs(way) + gFine * 0.003)) * smoothstep(-0.05, 0.3, gnoise(p / 26.0 + f.wz * 30.0 + 7.0)) * vis(0.35);
+  c = mix(c, K(134.0, 118.0, 86.0) * (1.0 + m * 0.3), cow * 0.5);
+  h -= cow * 0.04;
   // Bare, trodden spots and yellowed grass.
   float thin = smoothstep(0.42, 0.75, gnoise(p / 1.3 + 33.0) + gMid * 0.7 + m * 0.35);
   c = mix(c, K(132.0, 114.0, 82.0) * (1.0 + s * 0.4), thin * 0.42);
@@ -85,6 +90,13 @@ Mat meadow(vec2 p, vec4 f) {
   float weed = step(0.97 - smoothstep(-0.1, 0.5, patchy) * 0.4, t.z) * (1.0 - smoothstep(0.05, 0.14 + t.w * 0.34, t.x + gFine * 0.1 + gSm * 0.05));
   c = mix(c, mix(K(76.0, 90.0, 46.0), K(112.0, 112.0, 62.0), fract(t.z * 23.0)) * (1.0 + seed * 0.5), weed * 0.62);
   return Mat(c, 0.34 + k.x * 0.16 + s * 0.07 + m * 0.08 + seed * 0.07 + gSm * 0.1 + weed * 0.15, 0.04);
+}
+/** Tufts of long grass, close together or not, with the short meadow showing between them. */
+Mat tufty(vec2 p, vec4 f) {
+  Mat g = grass(p, f, 0.03), m = meadow(p, f);
+  float k = gnoise(p / 1.35 + 77.0) * 0.55 + gnoise(p / 0.62 + 33.0) * 0.4 + gSm * 0.35 + 0.16;
+  k = smoothstep(-0.02, 0.2, k);
+  return Mat(mix(g.c, m.c * vec3(0.9, 0.96, 0.86), k * 0.9), mix(g.h, m.h * 0.62, k), mix(g.g, m.g, k));
 }
 /** What grows where nobody mows: nettles, long grass, cow parsley. */
 Mat verge(vec2 p, vec4 f) {
@@ -338,6 +350,38 @@ Mat paved(vec2 p, vec4 f, float lat, float along, float hw) {
   Mat e = soil(p, 0.15);
   c = mix(c, mix(e.c * 1.12, K(168.0, 152.0, 124.0), 0.45), edge * 0.85);
   return Mat(c, 0.05 * (1.0 - sq(lat / hw)) + grit * 0.01 - crack * 0.015 + edge * e.h * 0.6, 0.14);
+}
+/** The square of a town: panels of small granite setts between bands of flat stones, sunk here and there, with sand and weeds in the joints. */
+Mat square(vec2 p, vec4 f) {
+  vec2 q = rot(f.y * 3.14159) * p + vec2(gSm, gFine) * 0.025;
+  const float P = 6.6;
+  vec2 cell = floor(q / P), in1 = q - (cell + 0.5) * P, e = P * 0.5 - abs(in1);
+  vec3 panel = hash3(cell + 71.0);
+  float band = 1.0 - smoothstep(0.25, 0.28, min(e.x, e.y));
+  vec2 s = mod(cell.x + cell.y, 2.0) > 0.5 ? q.yx : q;
+  float row = floor(s.y / 0.17);
+  float x = s.x / 0.24 + hash1(vec2(row, 3.0) + cell);
+  vec2 id = vec2(floor(x), row);
+  float joint = smoothstep(0.004, 0.03, min(min(fract(x), 1.0 - fract(x)) * 0.24, min(fract(s.y / 0.17), 1.0 - fract(s.y / 0.17)) * 0.17));
+  vec3 r = hash3(id + cell * 37.0);
+  vec3 stone = mix(K(150.0, 142.0, 127.0), K(116.0, 113.0, 107.0), r.x * 0.8 + panel.x * 0.3);
+  stone = mix(stone, K(140.0, 122.0, 104.0), step(0.86, r.y) * 0.7) * (0.92 + 0.16 * r.z);
+  // The bands: long flat stones, paler with use.
+  float lie = e.x < e.y ? q.y : q.x;
+  float slab = floor(lie / 0.7), seam = smoothstep(0.0, 0.02, min(fract(lie / 0.7), 1.0 - fract(lie / 0.7)) * 0.7);
+  vec3 flat1 = K(168.0, 160.0, 143.0) * (0.9 + 0.2 * hash1(vec2(slab, cell.x + cell.y * 7.0)));
+  float gap = mix(joint, seam, band);
+  vec3 c = mix(K(104.0, 95.0, 78.0), mix(stone, flat1, band), mix(0.72, gap, vis(0.14)));
+  // Trodden ways are cleaner, sand gathers in the sunken panels, weeds where nobody walks.
+  float sink = (panel.y - 0.5) * 0.06 + gMid * 0.05 + gSm * 0.03;
+  float sand1 = smoothstep(-0.02, 0.09, -sink + gFine * 0.02 + gSm * 0.02);
+  c = mix(c, K(172.0, 156.0, 128.0) * (1.0 + gFine * 0.1 + (noise(p * 17.0) - 0.5) * 0.12), sand1 * mix(0.62, 0.34, joint));
+  float weeds = smoothstep(0.12, 0.5, gnoise(p / 6.1 + 91.0) + gFine * 0.25 + band * 0.12) * (1.0 - joint * 0.72);
+  c = mix(c, K(92.0, 102.0, 56.0) * (0.8 + 0.4 * noise(p * 13.0)), weeds * 0.8);
+  // Oil, puddles that have dried, soot.
+  c *= 1.0 - smoothstep(0.25, 0.62, gnoise(p / 3.4 + 15.0) + gFine * 0.18) * 0.2;
+  c *= 1.0 + gBig * 0.12 + gMid * 0.1;
+  return Mat(c, 0.05 + sink + gap * 0.016 * vis(0.14) + weeds * 0.02 - r.z * 0.004, 0.12);
 }
 Mat sand(vec2 p) {
   Mat m = soil(p, 0.0);

@@ -3,6 +3,8 @@ import { SURFACES } from '../../shared/index.ts';
 import { hash01 } from '../core/noise.ts';
 import { walk } from '../core/height.ts';
 
+/** Painted as tufts in the meadow around them: small patches of long grass that cattle leave standing. Follows after the last of SURFACES. */
+export const TUFTS = SURFACES.length;
 const BARRIERS = new Set(['bocage', 'hedge', 'stoneWall', 'fence', 'ditch', 'sunkenLane', 'stream', 'railway']);
 
 export interface Field { id: number; code: number; area: number; angle: number; tone: number; extra: number; cx: number; cy: number }
@@ -78,10 +80,23 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     }
     front = next;
   }
-  const cells = new Uint8Array(w * h * 4);
+  // Small patches of long grass take the tone of the field they stand in.
+  const around = new Map<number, number>();
+  const long = SURFACES.indexOf('tallGrass');
   for (let i = 0; i < w * h; i++) {
     const f = fields[label[i]!];
-    cells[i * 4] = Math.min(surface[i]!, SURFACES.length - 1);
+    if (!f || f.code !== long || f.area > 130) continue;
+    for (const j of [i + 1, i - 1, i + w, i - w]) {
+      const o = fields[label[j] ?? -1];
+      if (o && o.id !== f.id && (o.area > (fields[around.get(f.id) ?? -1]?.area ?? 0))) around.set(f.id, o.id);
+    }
+  }
+  const cells = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    const own = fields[label[i]!];
+    const host = own && surface[i] === long ? around.get(own.id) : undefined;
+    const f = host === undefined ? own : fields[host];
+    cells[i * 4] = host === undefined ? Math.min(surface[i]!, SURFACES.length - 1) : TUFTS;
     cells[i * 4 + 1] = Math.round((((f?.angle ?? 0) / Math.PI + 2) % 1) * 255);
     cells[i * 4 + 2] = Math.round((f?.tone ?? 0.5) * 255);
     cells[i * 4 + 3] = Math.round((f?.extra ?? 0.5) * 255);
