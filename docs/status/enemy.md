@@ -91,6 +91,14 @@ Active run: e7k4 since 2026-12-27T11:20Z
 - One short campaign with every battle fought by the real rules: the Americans take both goals on day 7, 13 battles, no faults.
 - The same 24 battles with a change that should hardly matter: 20, 16, 14 and 13 wins. So 24 battles tell nothing about differences smaller than six wins. Take 48, and look at the losses as well
 - 24 battles move the wins by about 20% from one set of seeds to the next. Only compare versions with the same seeds, and change one side at a time.
+- **Real battles of the campaign against the quick calculation** (`odds` in `settle.ts`, `chance` in `board.ts`), 36 battles from two runs each of `firstfive` and `korsun`, played by both computers (11:00, before `dares` and the new
+  start areas): the calculation expects 12.5 successful attacks, 4 succeed, with 35 against 17 men lost. `firstfive` 4 of 18 (expected 5.7), **`korsun` 0 of 18 (expected 6.8)**. Where the calculation gives the attacker less than half
+  a chance: 0 of 21 (expected 3.6). So the campaign, and the opponent who plans with the same numbers, think attacks are easier than they are.
+- Campaign battles as a fixed set, 24 battles on six pairings, 4 seeds each (attackers of this version against the defence of 9d0d356): 7 won before `dares`, 8 with it, 7 with the new start areas as well. Men lost 37 to 20, 37 to 22, 34 to 16.
+  With the new start areas `shanderovka` attacked by Germans still loses 44 against 8 (0 of 4), `novobuda` by day 47 against 10 (0 of 4). Both are attacks over open snow.
+- Fog, 24 battles, the usual six maps: 0 won before, 1 without the night attack, 3 with one squad ahead. Men lost 39 to 16, then 38 to 16, then 38 to 18.
+- Clear weather, the usual six maps: the version before the fog work won 7 of 24 (36 to 20), the one of 9d0d356 10 of 24 (34 to 20). That is within chance, but **nothing shows that the newest version is better in clear weather**, and with `dares`
+  it has not been measured there at all.
 
 ## Weak right now
 
@@ -103,6 +111,16 @@ Active run: e7k4 since 2026-12-27T11:20Z
 - Many battles: about 15 in the short campaign, 48 in the long one. The player can leave the smaller ones to his officers
 
 ## Next, in this order
+
+To measure first (left over from the run before, 27 December, 11:22):
+
+- The newest version in clear weather against 9d0d356 with 48 battles and fresh seeds (921 and up). If it is worse, look at `dares` and at `met` in `mover.ts` first.
+- Night attacks (23:00) over open ground: `novobuda` and `shanderovka` attacked by `dePocket` against `suOutpost`, and `hill192` and `ponthebert` as counter-attacks. If they succeed much more often than by day, `chance` should know the hour, and
+  the opponent should wait for the night where the ground is open.
+- After that, bring `chance` in line with the real battles: at the moment it promises about three times as much as comes true. Better attacks are the better cure, so do it last.
+- A weather term for fog in `chance`, so that nobody attacks into it without need.
+
+Then:
 
 1. `docs/BALANCE.md` shows every map. Lopsided: `madeleine`, `novobuda`, `tikich` too hard, `cavigny`, `daye`, `ponthebert`, `dollee` too easy for the attacker. Make it again when this is better.
 2. Fog (see the wish from Battle). Tried in fog and measured without any use (24 battles each): one team far ahead (6 wins instead of 10), reckoning with more unseen enemies near a known one (9), a wide berth around the place of
