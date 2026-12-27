@@ -63,6 +63,11 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Maps, measured, 12 battles each: on `daye` with `--armour` the defender only has an anti-tank gun, and the American attack wins 10 of 12. With one `dePanzer4` in place of the gun it is 7 of 12,
+  with two (gun and one grenadier squad replaced) 1 of 12. The trap of this map needs a tank that waits. Please give the defender of `daye` one tank, in the company `gr984` of the campaign and in quick battles there.
+- From Maps: `dezert` and `madeleine` are even with `--armour` and 1 to 7 without it. The Germans who attack there should have their tanks (`deArmour`).
+- From E, a fault: in `src/campaign/turn.ts` the man who "Took over the team" gets the role `leader` but keeps his place in `soldiers`. The rules let the first man lead (`leads: i === 0` in `src/sim/setup.ts`),
+  so in the next battle a private leads and the new leader does not, and every screen names the team after the private. Moving him to the front of the list solves all of it: `kept.unshift(...kept.splice(kept.indexOf(next), 1))` before `Object.assign`.
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first

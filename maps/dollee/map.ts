@@ -7,7 +7,7 @@ import type { BattleMap } from '../../src/shared/index.ts';
  * North is up. The Americans come down the bare northern slope. On the terrace in the south stands Saint-Lô.
  */
 /** The hay of the northern height stands in heaps. They are all there is to hide behind on the brow. */
-const hay: [string, number, number][] = [[30, 452], [60, 458], [124, 456], [150, 470], [168, 448], [196, 472], [206, 446], [236, 462], [248, 440], [282, 452], [300, 436], [344, 444], [362, 430], [392, 446], [410, 428], [230, 392], [280, 376], [340, 380], [470, 380], [520, 412], [548, 388], [536, 350], [100, 366], [86, 330]]
+const hay: [string, number, number][] = [[30, 452], [60, 458], [124, 456], [150, 470], [168, 448], [196, 472], [206, 446], [236, 462], [248, 440], [282, 452], [300, 436], [344, 444], [362, 430], [392, 446], [410, 428], [230, 392], [280, 376], [340, 380], [470, 380], [520, 412], [548, 388], [536, 350], [628, 306], [664, 312], [690, 300], [582, 300], [100, 366], [86, 330]]
   .map(([x, y]) => ['haystack', x!, y!]);
 
 export const plan: MapPlan = {
@@ -64,7 +64,7 @@ export const plan: MapPlan = {
     { id: 'slopeFence3', kind: 'fence', points: [[200, 426], [208, 340], [196, 262]] },
     { id: 'slopeHedge', points: [[596, 404], [604, 366], [602, 330], [640, 330], [720, 336]], height: 2.6 },
     { id: 'slopeHedge3', points: [[640, 330], [652, 300], [648, 272]], height: 2.4 },
-    { id: 'slopeHedge2', points: [[602, 330], [600, 290], [606, 262]], height: 2.6 },
+    { id: 'slopeFence4', kind: 'fence', points: [[640, 330], [646, 296], [652, 270]] },
     // The water: the stream in the north, the mill race in the south, and wet meadows between them.
     { id: 'dollee', kind: 'stream', points: [[720, 209], [704, 213], [689, 204], [668, 203], [650, 191], [628, 192], [612, 180], [594, 178], [574, 190], [554, 192], [540, 204], [524, 201], [508, 211], [492, 203], [476, 214], [462, 211], [446, 225], [429, 224], [412, 234], [396, 223], [378, 230], [362, 219], [342, 226], [324, 214], [304, 214], [292, 201], [276, 212], [260, 211], [244, 224], [224, 219], [208, 233], [190, 234], [178, 250], [158, 248], [146, 257], [128, 249], [108, 249], [90, 233], [74, 226], [62, 206], [44, 200], [30, 182], [14, 180], [0, 170]], curved: true, width: 4, height: 1.8 },
     { id: 'millRace', kind: 'stream', points: [[510, 184], [455, 176], [379, 174], [324, 165], [290, 156], [250, 156], [218, 172], [197, 190], [172, 210], [150, 232], [136, 250]], curved: true, width: 2.4, height: 1 },
@@ -93,7 +93,7 @@ export const plan: MapPlan = {
   ],
   villages: [[[-10, 30], [-10, 110], [120, 130], [216, 120], [216, -10], [-10, -10]], [[60, 160], [60, 210], [150, 230], [160, 170], [100, 150]]],
   // The bare slope and the bottom of the valley.
-  open: [[[0, 470], [92, 470], [104, 480], [178, 498], [318, 460], [426, 454], [484, 458], [530, 446], [580, 424], [594, 400], [598, 320], [598, 240], [560, 200], [486, 150], [400, 130], [260, 96], [214, 120], [40, 120], [0, 140], [0, 210]], [[500, 92], [720, 136], [720, 260], [600, 226]],
+  open: [[[0, 470], [92, 470], [104, 480], [178, 498], [318, 460], [426, 454], [484, 458], [530, 446], [580, 424], [594, 400], [598, 326], [724, 332], [724, 292], [700, 276], [650, 266], [598, 240], [560, 200], [486, 150], [400, 130], [260, 96], [214, 120], [40, 120], [0, 140], [0, 210]], [[500, 92], [720, 136], [720, 260], [600, 226]],
     // The cemetery is one place, from wall to wall.
     [[222, 0], [222, 36], [226, 54], [376, 74], [488, 90], [510, 44], [512, 0]]],
   divide: { largest: 5400, smallest: 1900 },
@@ -134,7 +134,7 @@ export const plan: MapPlan = {
     { id: 'slopeBarn', kind: 'barn', at: [250, 352], size: [13, 7], front: 176, damage: 0.6, walls: 'timber' },
   ],
   gaps: [
-    { at: [680, 334] }, { at: [530, 452] }, { at: [576, 432], kind: 'hole' }, { at: [604, 360] }, { at: [660, 397], kind: 'hole' }, { at: [601, 300], kind: 'hole' },
+    { at: [680, 334] }, { at: [530, 452] }, { at: [576, 432], kind: 'hole' }, { at: [604, 360] }, { at: [660, 397], kind: 'hole' },
     // The cemetery wall: one gate, and what shells have done to it.
     { at: [222, 14], width: 4 }, { at: [290, 60], kind: 'hole' }, { at: [350, 68], kind: 'hole' }, { at: [430, 79], kind: 'hole' }, { at: [500, 60], width: 3.6 }, { at: [80, 125], kind: 'hole' }, { at: [180, 121] }, { at: [560, 110] }, { at: [650, 128], kind: 'hole' }, { at: [600, 54] },
     { at: [84, 370] }, { at: [70, 330], kind: 'hole' },
@@ -174,12 +174,12 @@ export const plan: MapPlan = {
   ],
   places: [
     { id: 'cemetery', name: 'The cemetery', at: [300, 36], radius: 34, value: 2 },
-    { id: 'gate', name: 'The way into the town', at: [208, 66], radius: 26, value: 2 },
-    { id: 'mill-place', name: "The cat's mill", at: [100, 196], radius: 32, value: 3 },
-    { id: 'bridge', name: 'The highway bridge', at: [566, 204], radius: 26, value: 1 },
+    { id: 'gate', name: 'The way into the town', at: [208, 66], radius: 28, value: 3 },
+    { id: 'mill-place', name: "The cat's mill", at: [98, 198], radius: 28, value: 2 },
+    { id: 'bridge', name: 'The highway bridge', at: [556, 198], radius: 30, value: 2 },
   ],
   zones: [
-    { role: 'attacker', name: 'The northern height', outline: [[0, 478], [96, 476], [126, 502], [180, 508], [250, 490], [320, 470], [430, 464], [484, 474], [534, 458], [584, 436], [604, 408], [720, 400], [720, 600], [0, 600]] },
+    { role: 'attacker', name: 'The northern height', outline: [[0, 478], [96, 476], [126, 502], [180, 508], [250, 490], [320, 470], [430, 464], [484, 474], [534, 460], [560, 470], [570, 600], [0, 600]] },
     { role: 'defender', name: 'The terrace and the bottom', outline: [[0, 0], [720, 0], [720, 200], [560, 210], [430, 240], [320, 230], [200, 244], [130, 264], [60, 230], [0, 190]] },
   ],
   views: [
@@ -193,7 +193,7 @@ export const plan: MapPlan = {
       drawback: 'The only way for tanks, and the way it really went. For three hundred metres it climbs along the slope with the cemetery wall above it', vehicles: true },
     { name: 'Straight over the bottom', path: [[318, 490], [318, 466], [300, 400], [300, 340], [312, 300], [318, 240], [314, 180], [310, 141], [300, 100], [290, 60]],
       drawback: 'Shortest, and there is nothing between you and the wall except two streams and one rotten barn' },
-    { name: 'In the bed of the stream', path: [[640, 420], [620, 370], [614, 300], [590, 250], [560, 214], [524, 207], [462, 213], [429, 230], [366, 225], [317, 218], [262, 214], [212, 227], [150, 254], [110, 246]],
+    { name: 'In the bed of the stream', path: [[640, 420], [624, 370], [622, 330], [606, 290], [588, 240], [562, 212], [524, 207], [462, 213], [429, 230], [366, 225], [317, 218], [262, 214], [212, 227], [150, 254], [110, 246]],
       drawback: 'In the water nobody on the terrace sees you, from the bridge to the mill, but it is slow, cold work, and mortars know the stream' },
   ],
   longViews: [
