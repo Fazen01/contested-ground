@@ -1,5 +1,6 @@
 import type { Place, Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
+import { FirePlan } from './fireplan.ts';
 import { Flank } from './flank.ts';
 import type { Unit } from './forces.ts';
 import { WORTH, isInfantry, isRear } from './forces.ts';
@@ -40,6 +41,7 @@ export class Attack {
   /** Where the holding groups met the enemy: no further than that before the others press as well. */
   private stops = new Map<Mover, number>();
   private feinted = false;
+  private readonly shells = new FirePlan();
   private mop: Flank | null = null;
   private mopped = 0;
   private readonly feints: boolean;
@@ -190,6 +192,7 @@ export class Attack {
     }
     if (g.phase === 'look' && g.want !== 'nothing' && !this.pressing) this.stops.set(g, (g.haltAt = g.at));
     if (g.phase === 'closed' || g.phase === 'stuck') this.stops.set(g, (g.haltAt = g.at));
+    g.haltAt = Math.min(g.haltAt, this.shells.limit(m, g));
     g.think(m);
   }
 
@@ -219,6 +222,9 @@ export class Attack {
       m.notes.push('The pinning group attacks as well');
     }
     if (!near) this.pressing = false;
+    this.shells.think(m, main);
+    main.haltAt = this.shells.limit(m, main);
+    for (const g of this.groups) g.shells = this.shells.active;
     this.hold(m, pin);
     for (const g of this.sides) {
       if (this.pressing) g.haltAt = Infinity;
@@ -226,11 +232,11 @@ export class Attack {
     }
     if (scouts.units(m).length > 0 && scouts.course) {
       // Scouts stay ahead of the main body, never far behind it and never alone at the goal.
-      scouts.haltAt = Math.min(scouts.course.way.length - 14, main.at + 40);
+      scouts.haltAt = Math.min(scouts.course.way.length - 14, main.at + 40, this.shells.limit(m, scouts));
       if (scouts.phase !== 'closed' && scouts.phase !== 'stuck') scouts.think(m);
     }
     if (reserve.course && reserve.units(m).length > 0) {
-      reserve.haltAt = near ? main.at : Math.max(0, main.at - 14);
+      reserve.haltAt = Math.min(near ? main.at : Math.max(0, main.at - 14), this.shells.limit(m, reserve));
       if (reserve.phase === 'closed') reserve.follow(m, reserve.course);
       reserve.think(m);
     }
@@ -377,7 +383,9 @@ export class Attack {
     // Fire at mere suspicions only pays while someone is about to cross.
     this.support.shootAt(m, shooters, crossing ? targets : targets.filter((x) => x.sure), crossing);
     this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track));
-    this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w })));
+    // The last mission belongs to the fire plan, until the day is nearly over.
+    const missions = m.view.support.reduce((n, a) => n + (a.asset.kind === 'howitzerBattery' || a.asset.kind === 'mortarBattery' ? a.asset.missions : 0), 0);
+    if (!this.shells.active && (missions > 1 || minutes(m) > m.setup.minutes * 0.7)) this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w })));
     // An attacker lives from the dark. Light only over those who already shoot at him.
     if (main.phase === 'stuck' || main.phase === 'flank') this.support.flares(m, threats.filter((x) => x.track).map((x) => x.at));
     // Smoke where nobody comes makes them look the wrong way. Only worth it while the main body has not been seen.

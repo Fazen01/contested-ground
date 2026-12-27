@@ -56,6 +56,8 @@ export class Mover {
   sneaking = false;
   /** Somebody goes in front. */
   led = false;
+  /** Shells are on their way to somewhere in front: nobody goes in before they lift. */
+  shells = false;
   private since = 0;
   private lead: string[] = [];
   private menAtStart = 0;
@@ -318,7 +320,7 @@ export class Mover {
    */
   private clearTheWay(m: Mind, us: Unit[], c: Course): boolean {
     const here = this.where(m);
-    if (!here || us.length < 3 || this.flanks >= 5 || seconds(m) - this.tried < 9) return false;
+    if (!here || this.shells || us.length < 3 || this.flanks >= 5 || seconds(m) - this.tried < 9) return false;
     const goal = m.t.centre(c.way[c.way.length - 1]!);
     const last = c.way.length - this.at < 38;
     const posts = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.45 && x.loose < 25 && x.guess !== 'tank' && x.guess !== 'mortar' && (dist(x.at, here) < 105 || (last && dist(x.at, goal) < 75)));
@@ -329,7 +331,7 @@ export class Mover {
 
   /** Somebody known bars the way: take him out instead of waiting for him to go away. */
   private tryFlank(m: Mind, us: Unit[], now = false): boolean {
-    if (this.flanks >= 5 || (!now && this.waited(m) < 6) || seconds(m) - this.tried < 9 || !this.threats.some((x) => x.track && x.weight > 0.05)) return false;
+    if (this.shells || this.flanks >= 5 || (!now && this.waited(m) < 6) || seconds(m) - this.tried < 9 || !this.threats.some((x) => x.track && x.weight > 0.05)) return false;
     this.tried = seconds(m);
     const here = this.where(m);
     // Machine guns and others close by help to hold the post down.

@@ -10,7 +10,7 @@ import { clamp, createRng, dist } from '../../src/shared/index.ts';
  * tested on made-up situations hundreds of times while the real battle rules change. Not a copy of src/sim.
  */
 export interface DrillTeam { id: string; side: Side; kind: TeamKind; at: Vec2; men?: number; facing?: number; order?: 'ambush' | 'hold'; openFireAt?: number }
-export interface DrillSetup { map: BattleMap; seed: number; attacker?: Side; minutes?: number; teams: DrillTeam[]; hour?: number }
+export interface DrillSetup { map: BattleMap; seed: number; attacker?: Side; minutes?: number; teams: DrillTeam[]; hour?: number; /** One battery for the attacker. */ guns?: number }
 
 interface Piece {
   id: string; side: Side; kind: TeamKind; at: Vec2; men: number; full: number; pinned: number; nerve: number; rounds: number; smoke: number;
@@ -38,6 +38,8 @@ export class Drill implements Battle {
   private readonly eyes: Record<Side, Map<string, Eye>> = { allied: new Map(), axis: new Map() };
   private shells: { tick: number; at: Vec2; smoke: boolean; by: string }[] = [];
   private held = 0;
+  /** When and where the battery fires. */
+  readonly missions: { called: number; from: number; until: number; at: Vec2 }[] = [];
   private done: BattleResult | null = null;
 
   constructor(setup: DrillSetup) {
@@ -283,6 +285,15 @@ export class Drill implements Battle {
       for (const p of this.live(side)) if (p.signal === order.signal) p.signal = 0;
       return { ok: true, warnings: [] };
     }
+    if (order.type === 'support') {
+      if (side !== this.attacker || this.missions.length >= (this.setup.guns ?? 0) || this.busyGuns()) return { ok: false, reason: 'Nothing left there' };
+      // Somebody who sees the place corrects the first shells. Otherwise they come by the map, and sooner.
+      const eye = this.live(side).find((p) => p.id === order.spotter);
+      const from = this.tick + 900 + (eye && this.t.sees(eye.at, order.at) > 0.3 ? 460 : 0);
+      this.missions.push({ called: this.tick, from, until: from + 450, at: { ...order.at } });
+      for (let i = 0; i < 20; i++) this.shells.push({ tick: from + i * 22, at: { x: order.at.x + this.rng.range(-1, 1) * 28, y: order.at.y + this.rng.range(-1, 1) * 28 }, smoke: false, by: 'guns' });
+      return { ok: true, warnings: [] };
+    }
     if (order.type !== 'team') return { ok: false, reason: 'Not on the drill field' };
     for (const id of order.teams) {
       const p = this.live(side).find((x) => x.id === id);
@@ -294,6 +305,10 @@ export class Drill implements Battle {
       }
     }
     return { ok: true, warnings: [] };
+  }
+
+  private busyGuns(): boolean {
+    return this.missions.some((x) => this.tick < x.until);
   }
 
   private teamView(p: Piece): TeamView {
@@ -321,7 +336,9 @@ export class Drill implements Battle {
     const mine = this.pieces.filter((p) => p.side === side && !p.gone);
     return {
       side, tick: this.tick, hour: this.setup.hour ?? 9, weather: 'clear', map: this.setup.map, own: mine.map((p) => this.teamView(p)), contacts,
-      places: this.setup.map.places.map((p) => ({ id: p.id, holder: 'none' })), support: [],
+      places: this.setup.map.places.map((p) => ({ id: p.id, holder: 'none' })),
+      support: side === this.attacker && this.setup.guns ? [{ asset: { id: 'guns', kind: 'howitzerBattery', missions: this.setup.guns - this.missions.length, delaySeconds: 90 },
+        state: this.busyGuns() ? 'coming' : this.missions.length < this.setup.guns ? 'ready' : 'used' }] : [],
       ownMorale: mine.reduce((a, p) => a + (p.men > 0 ? Math.max(0, p.nerve) : 0), 0) / Math.max(1, mine.length), enemyMood: 'unknown', truceOffered: false, scars: NOTHING,
       smoke: this.smoke.map((s) => ({ at: s.at, radius: s.radius, density: s.density })),
     };

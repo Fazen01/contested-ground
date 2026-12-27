@@ -381,6 +381,11 @@ export class Beliefs {
     for (const s of hot) this.shine(this.guess, s.at, 'machineGun', Math.min(1, s.p) * 0.8, 0);
   }
 
+  /** Shells have fallen there: whoever was there is hurt, gone, or lies at the bottom of his hole. */
+  soften(at: Vec2, radius: number): void {
+    for (let s = 0; s < this.unseen.length; s++) if (Math.hypot(this.sx[s]! - at.x, this.sy[s]! - at.y) < radius) this.unseen[s] = this.unseen[s]! * 0.5;
+  }
+
   /** The squares that most likely hide someone. */
   suspects(count: number, least = 0.05): { at: Vec2; p: number; s: number }[] {
     const all: { at: Vec2; p: number; s: number }[] = [];

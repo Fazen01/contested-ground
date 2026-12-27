@@ -11,6 +11,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
   cover, asks for smoke and fire, moves to a fresh way when stopped, gives up in time
 - A platoon that meets a post: some get into cover without a sound, open fire together and keep it down, one or two go around by a covered way and
   finish it from the side (`src/ai/flank.ts`). When the others get the upper hand it is called off
+- Artillery (`src/ai/fireplan.ts`): shells on those who command the way ahead, called so early that they fall while the company still walks up. Waiting for them was tried and cost more
+  battles than it won (11 of 24 instead of 15)
 - Teams of one platoon march one after the other and use different gaps where there are any, so that one shell does not catch two teams
 - When nobody has been seen and there is only a suspicion, one team goes ahead to look while the others watch, instead of a whole company waiting
 - Men who start on another side of the village come up quietly, shoot from their last cover, and go in together with the main body. Before the battle at least two teams stand on each side
@@ -48,6 +50,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Weak right now
 
+- No base of fire: the attackers' machine guns fire only 4 to 12% of the time and walk behind the main body for most of the battle. 80% of the attackers' losses fall on men on the move
 - The pinning group sometimes takes losses for nothing
 - Tanks have few battles behind them
 - The campaign has mostly been played by the computer against itself with quick results. One short campaign with real battles ran through without trouble

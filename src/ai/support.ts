@@ -8,7 +8,7 @@ import { carefully, driving, pickSpots, seconds, smokePoints } from './mind.ts';
 import { spread } from './paths.ts';
 
 /** Seconds without shells at the start of a battle. */
-const QUIET = 120;
+export const QUIET = 120;
 
 /** Something worth seeing and shooting at from the base of fire. */
 export interface Interest { at: Vec2; cell: number; w: number }
@@ -236,7 +236,9 @@ export class Support {
     const off = m.view.support.find((s) => s.asset.kind === 'smokeBarrage' && s.state === 'ready' && s.asset.missions > 0);
     if (off) {
       const at = smokePoints(m, leg, threats, 1)[0];
-      const spotter = near[0];
+      // Somebody who sees the place, or an officer with a map.
+      const eyes = at ? [...m.units.values()].filter((u) => u.men > 0 && !u.broken && u.kind !== 'mortar' && u.kind !== 'vehicle').sort((a, b) => spot(m, b, at) - spot(m, a, at) || a.id.localeCompare(b.id)) : [];
+      const spotter = at && eyes[0] && spot(m, eyes[0], at) > 0.3 ? eyes[0] : eyes.find((u) => u.kind === 'platoonHq' || u.kind === 'companyHq');
       if (at && spotter) {
         m.desk.say({ type: 'support', asset: off.asset.id, at, spotter: spotter.id, radius: 30 });
         m.beliefs.ownFire.push({ at: { ...at }, tick: m.view.tick + 600, radius: 140 });
@@ -319,7 +321,7 @@ export class Support {
   }
 }
 
-const spot = (m: Mind, u: Unit, at: Vec2): number => (dist(u.at, at) < 450 ? m.t.sees(u.at, at) : 0) * (u.kind === 'companyHq' || u.kind === 'platoonHq' ? 1.4 : 1);
+export const spot = (m: Mind, u: Unit, at: Vec2): number => (dist(u.at, at) < 450 ? m.t.sees(u.at, at) : 0) * (u.kind === 'companyHq' || u.kind === 'platoonHq' ? 1.4 : 1);
 
 export function worthShelling(tr: Track): number {
   return { machineGun: 1, gun: 1.1, mortar: 1, tank: 0.35, vehicle: 0.4, infantry: 0.65, unknown: 0.4 }[tr.guess];
