@@ -336,6 +336,8 @@ class Sound implements AudioModule {
         const act = t.soldiers.filter((s) => s.health === 'fit').map((s) => s.action);
         const kind = act.includes('run') ? 'steps-run' : act.includes('crawl') ? 'crawl' : act.includes('walk') ? (cold ? 'steps-snow' : 'steps-walk') : null;
         if (kind && wet(view.map, t.at)) return { t, kind: 'steps-water' };
+        // Reeds rustle, whether one walks through them, runs or crawls.
+        if (kind && surfaceAt(view.map, t.at) === REEDS) return { t, kind: 'steps-reeds' };
         return kind ? { t, kind } : null;
       }).filter((x) => x !== null).sort((a, b) => near(a.t.at) - near(b.t.at)).slice(0, 3);
       for (const m of moving) want.set(`steps-${m.t.id}`, { name: m.kind, gain: 1, at: m.t.at });
@@ -537,7 +539,9 @@ function beside(line: Vec2[], p: Vec2, closed: boolean): boolean {
 const waters = new WeakMap<BattleMap, { x: number; y: number; deep: boolean }[]>();
 const DEEP = SURFACES.indexOf('deepWater');
 const SHALLOW = SURFACES.indexOf('shallowWater');
-const wet = (map: BattleMap, at: Vec2): boolean => { const s = map.surface[Math.floor(at.y) * map.width + Math.floor(at.x)]; return s === DEEP || s === SHALLOW; };
+const REEDS = SURFACES.indexOf('reeds');
+const surfaceAt = (map: BattleMap, at: Vec2): number | undefined => map.surface[Math.floor(at.y) * map.width + Math.floor(at.x)];
+const wet = (map: BattleMap, at: Vec2): boolean => { const s = surfaceAt(map, at); return s === DEEP || s === SHALLOW; };
 export function nearWater(map: BattleMap, to: Vec2): { at: Vec2; deep: boolean } | null {
   let list = waters.get(map);
   if (!list) {

@@ -40,7 +40,7 @@ const HERE: Record<string, Words> = {
     defend: { allied: 'Hold Khilki. It is the last warm place on their way.', axis: 'Hold Khilki. The columns form up behind it.' },
   },
   'komarovka on komarovka': {
-    ground: 'A village behind a frozen bog. In the bog stand reeds, taller than a man, and through them run four lanes, straight towards the houses. In the reeds nobody sees you, in the lanes everybody does.',
+    ground: 'A village beside a frozen bog. In the bog stand reeds, taller than a man, and through them run four lanes, straight towards the houses. In the reeds nobody sees you, in the lanes everybody does.',
     attack: { allied: 'Take Komarovka back. The southern way goes right through it.', axis: 'Take Komarovka. The southern way goes right through it.' },
     defend: { allied: 'Hold Komarovka. If they get through here, they are half way.', axis: 'Hold Komarovka. Without it the southern way is cut in the middle.' },
   },

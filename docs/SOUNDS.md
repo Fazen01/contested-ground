@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-185 sounds, 445 files with all variants. Start with the 43 sounds marked **1** (137 files): they carry most of a battle.
+186 sounds, 446 files with all variants. Start with the 43 sounds marked **1** (137 files): they carry most of a battle.
 
 ## How to add a sound
 
@@ -161,6 +161,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 2 | `steps-run` | Several men running over grass with full gear. Boots, canvas, a canteen. Only heard close. | near | 4 or more | yes | 1 |  |
 | 3 | `steps-walk` | Several men walking carefully through grass. | near | 4 or more | yes | 1 |  |
 | 3 | `steps-snow` | Several men walking through frozen snow. Every step breaks the crust. On a quiet night this gives them away. | near | 4 or more | yes | 1 |  |
+| 3 | `steps-reeds` | Several men pushing through dry reeds taller than they are. Stalks scrape on canvas and snap, one after the other. There is no way to do it quietly. | near | 4 or more | yes | 1 |  |
 | 3 | `steps-water` | Several men wading through a ford, up to the knees. Slow, heavy, and far too loud. | near | 4 or more | yes | 1 |  |
 | 3 | `crawl` | Men crawling. Cloth dragged through grass, slow breathing. | near | 4 or more | yes | 1 |  |
 | **1** | `noise-men` | Somebody close by who does not want to be heard. One single small noise: a twig, cloth against leaves, a mess tin that knocks once, a word cut short. Nobody sees him. This is the sound that makes a whole company hold its breath. | near | 0.4 to 1.2 |  | 6 |  |
