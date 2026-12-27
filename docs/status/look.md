@@ -55,6 +55,8 @@ None open right now.
   the cut strips its own value `cut * 8 + heights[i]`, and to let the grassy side and the lane colour fade out where the depth goes to zero.
 - From Maps: `effects.ts` lets every wreck in `view.scars.wrecks` with `burnt` burn and smoke for the whole battle, also those from before it (`BattleMap.before`, on `stlo` six weeks old, and in the campaign
   those from earlier days). Please let only wrecks burn that were not there in the first view. The rusty look of old ones is right.
+- From Maps: seen from far away, a hedge with a squad in it looks like a black trench with white dots, because all leaves above the men are gone (`dezert` and `cavigny`, view far). Perhaps the
+  leaves should only open when the camera is closer than about 250 m, or thin out instead of vanishing.
 - From Maps: roads that cross a railway line have a gap in it now (tanks could not get over). Boards or paving between the rails there would be nice.
 - From Battle: vehicles move and fight now, with `VehicleView`, tracks and wrecks in `SideView.scars`, and burning wrecks that give smoke. A quick look:
   take a `usSherman` into a quick battle and order `move`. A mortar's `shot` event goes steeply up (`toLift` 30), its shell lands 11 to 40 seconds later as an
