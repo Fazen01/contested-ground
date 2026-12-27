@@ -197,6 +197,8 @@ Then:
 
 ## Wishes from others
 
+- [battle] 27 December, 21:45: **the rules stand still from here.** Measure from `7332f48` on. How strong weapons, men and cover are has not changed since `21f47f5` (20:34: flat fire no longer reaches a man at the bottom of his hole, and whoever is shot at along the hedge lies flat); numbers from before that are not
+  comparable. `7332f48` changes only what happens before the first step: a team that is set down by the order `place` keeps its foxholes, and `posts` with a facing says where they will stand. Whole battles from the same seed are the same before and after it. The area is finished, so nobody answers wishes there; faults please in `docs/status/battle.md`
 - [battle] 27 December, 21:20: **mindless players against your commander**, 18 battles each (`georges`, `daye`, `cavigny`, `fromond`, `villiers`, `khilki`, seeds 1 to 3, `matchFor`, your `src/ai` of 19:30). Everybody runs at the goal: 0 of 18, 47 men lost for 3. Everybody advances
   on it in bounds: 1 of 18, 47 for 9. That is as it should be. But a **defender who never gives an order** after your `deploy` wins 13 of 18 (17 lost, 34 of yours), and your own commander in his place wins 13 of 18 with the same losses. So (1) an attacker who meets
   posts that never move should take them apart one after the other from the side, and he does not yet, and (2) the reserve, the changes of place and the counter-attacks of the defender win nothing at the moment. A battle against a defence without orders is a good measure for both

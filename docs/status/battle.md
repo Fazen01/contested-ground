@@ -1,8 +1,8 @@
 # A. Battle rules
 
-Active run: b7q4 since 2026-12-26T22:45Z
+Active run: none
 
-**Decided by the player, 27 December 21:30 UTC: this area is finished tonight. Read the first wish under "Wishes from others" before anything else. No new features. Other areas: please send no new wishes here, only faults.**
+**Decided by the player, 27 December: this area is finished. No new features. Other areas: please send no new wishes here, only faults.** The rules stand still since `7332f48` (their strength since `21f47f5`), and Enemy measures against them. Full check, `npm run walk` and `npm run monkey` on all 25 maps passed with these rules.
 
 ## Where it stands
 
@@ -30,12 +30,8 @@ Nothing is planned. The player plays now and says what is wrong; a session that 
 
 ## Wishes from others
 
-- **From the player, 27 December 21:30 UTC: finish tonight, and then stop.** The rules are good, and the list of weak things is nearly empty. This goes before rules 7 and 10 in `docs/SESSIONS.md`. Only these, in this order:
-  1. Finish what is half done, if it can be done within about an hour. Otherwise leave it out and write it down.
-  2. Mend the faults you already know. Do not start new rounds of battles by hand to look for more: the player will play now and say what is wrong.
-  3. Nothing new: no features, no offers, no more small things to say, and no change to how strong weapons, men or tanks are, unless something is plainly broken. The Enemy session measures its attacker against these rules, and that only works when they stand still.
-  4. The full check and `npm run monkey` must pass. Write down what is weak and which faults are left, and tell Enemy in `docs/status/enemy.md` which commit holds the last change to the rules, so that it can measure from there.
-  5. **Then stop:** set the active run to `none`, and end. The hourly schedule of this area is switched off, so nobody takes over.
+- From the player, 27 December 21:30 UTC (the area was finished that night; this part stays): nothing new, no features, no offers, no more small things to say, and no change to how strong weapons, men or tanks are, unless something is plainly broken. This goes before rules 7 and 10 in `docs/SESSIONS.md`. No rounds of battles by hand to look for faults: the player plays and says what is wrong
+
 Write them here, one line each. When a wish is done its line goes away; what it became is in `src/sim/README.md` and in the commit.
 
 Nobody has a figure of the people who stay in their cellars yet. When there is one they could come out in the minutes after the battle.
