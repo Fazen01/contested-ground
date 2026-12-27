@@ -97,4 +97,10 @@ export class Guide {
   end(): void {
     this.ring(undefined);
   }
+  /** What the lesson says when it is over. `hurt` = own men who were hit. */
+  static closing(won: boolean, hurt: number): string {
+    if (!won) return 'He could still shoot when your men came. Keep his head down first, with one team that does nothing else. Then go around with the other, never straight across.';
+    if (hurt > 4) return `It is yours, but ${hurt} men were hit. Once more, with the BAR firing all the time and the rifles far out on the right, and most of them would still be standing.`;
+    return 'One team kept him busy, and the other went around. That is most of what there is to know. Everything else is doing it on worse ground, against somebody who tries the same.';
+  }
 }

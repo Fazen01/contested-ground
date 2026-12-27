@@ -350,6 +350,7 @@ class BattleScreen {
 
   private end(): void {
     this.phase = 'over';
+    const taught = Boolean(this.guide);
     this.guide?.end();
     this.guide = null;
     this.setTool(null);
@@ -359,6 +360,7 @@ class BattleScreen {
       h('p.when', null, clock(this.run.view().hour)),
       h('h1.map-title', null, verdict(r.winner, this.run.player, this.run.plan.setup.attacker)),
       h('p', null, r.summary),
+      taught ? h('p.lesson-text', null, Guide.closing(r.winner === this.run.player, r.losses[this.run.player].dead + r.losses[this.run.player].wounded)) : null,
       h('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('page'); this.o.over(this.run); } }, 'Count the men')));
   }
 
