@@ -12,6 +12,8 @@ import type { Model, Skeleton, V3 } from './model.ts';
 import { loadModels } from './model.ts';
 import type { Person } from './moves.ts';
 import { blanket } from './blanket.ts';
+import type { Faces } from './faces.ts';
+import { FACE_GLSL, fitFaces } from './faces.ts';
 import { moment } from './moves.ts';
 import type { Pose } from './solve.ts';
 import { K, KEYS, SLOTS, SLOT_OTHER, SLOT_WEAPON, Solver, apply, euler, m3, mul } from './solve.ts';
@@ -37,6 +39,9 @@ uniform vec3 uPalette[16];
 // Weapons and blankets follow a single bone. Bodies (slot below 0) follow up to four.
 uniform float uSlot;
 in vec4 aBone; in vec4 aWeight;
+#if defined(CLOSE) && CLOSE
+${FACE_GLSL}
+#endif
 out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite; flat out float vLuck; flat out float vBrim; flat out float vCold; flat out vec3 vHair;
 void main() {
   vLuck = fract(aMan.z * 43.7 + aFoot.w * 17.3 + 3.0);
@@ -54,11 +59,15 @@ void main() {
     int s = int(aBone[i] + 0.5) * 3;
     a += aWeight[i] * texelFetch(uBones, ivec2(s, row), 0); b += aWeight[i] * texelFetch(uBones, ivec2(s + 1, row), 0); c += aWeight[i] * texelFetch(uBones, ivec2(s + 2, row), 0);
   }
-  vec4 p = vec4(position, 1.0);
+  vec3 at = position, face = normal;
+#if defined(CLOSE) && CLOSE
+  if (uSlot < 0.0) wearFace(at, face, vLuck);
+#endif
+  vec4 p = vec4(at, 1.0);
   vW = vec3(dot(a, p), dot(b, p), dot(c, p));
   int part = int(aPart.x + 0.5);
   if (part > 0 && ((int(aMan.y + 0.5) >> part) & 1) == 0) vW = aFoot.xyz;
-  vN = normalize(vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
+  vN = normalize(vec3(dot(a.xyz, face), dot(b.xyz, face), dot(c.xyz, face)));
   int mat = int(aPart.y + 0.5);
   vMat = mat;
   vC = uPalette[mat] * aPaint.rgb * aPaint.rgb * 4.0;
@@ -428,7 +437,7 @@ export class Men {
   private tilt = m3();
 
   /** Near: true on the army screen, where faces are close enough to look at. */
-  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, a: MenAssets, near = false) {
+  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, a: MenAssets, near = false, faces: Faces | null = null) {
     this.map = map;
     this.banks = new Banks(map);
     for (const b of map.buildings) this.floors.set(b.id, floorHeight(map, b.outline) + 0.03);
@@ -438,7 +447,8 @@ export class Men {
     const common = { uBones: { value: this.picture }, uBoost: this.boost, uDetail: this.detail };
     const defines = { CLOSE: near ? 1 : 0 };
     const crowds = (nation: Nation, levels: THREE.BufferGeometry[]) => {
-      const uniforms = { ...common, uPalette: palette(nation), uSlot: { value: -1 }, uQuilt: { value: nation === 'su' ? 1 : 0 } };
+      const head = near && faces && levels[0] ? fitFaces(levels[0], faces) : null;
+      const uniforms = { ...common, ...(head && { uFaces: head, uFaceSize: { value: new THREE.Vector2(head.value.userData['points'] as number, faces!.count) } }), uPalette: palette(nation), uSlot: { value: -1 }, uQuilt: { value: nation === 'su' ? 1 : 0 } };
       const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines, side: THREE.DoubleSide });
       const dark = depthMaterial(MAN_VERTEX, uniforms);
       return { seen: (near ? levels : levels.slice(1)).map((g) => new Crowd(g, ROWS, material, scene, null, shadows.moving)), dark: levels.slice(2).map((g) => new Crowd(g, ROWS, null, scene, dark, shadows.moving)) };

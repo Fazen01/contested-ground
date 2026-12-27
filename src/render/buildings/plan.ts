@@ -147,7 +147,9 @@ export function survey(shape: Shape, bits: Shape, map: BattleMap, b: Building, r
   });
   return {
     shape, bits, map, b, rng, d: b.damage, luck, floor, foot: ground - floor - 0.5, H: b.storeyHeight, eaves, rects, angle, roofs, at, world,
-    thick: b.walls === 'stone' ? 0.55 : b.walls === 'timber' ? 0.2 : b.walls === 'clay' ? 0.45 : 0.36, wall: WALL[b.walls], stuff: ROOF[kind],
+    thick: b.walls === 'stone' ? 0.55 : b.walls === 'timber' ? 0.2 : b.walls === 'clay' ? 0.45 : 0.36,
+    // Sheds in the Ukraine are woven from willow.
+    wall: b.walls === 'timber' && b.kind === 'shed' && (map.season === 'winter' || map.season === 'thaw') ? STUFF.wattle : WALL[b.walls], stuff: ROOF[kind],
     local: (x, y) => ({ x: x * c + y * s, y: -x * s + y * c }),
   };
 }

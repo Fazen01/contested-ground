@@ -49,6 +49,7 @@ void main() {
     mesh.frustumCulled = false;
     this.scene.add(mesh);
   }
+  prepare(renderer: THREE.WebGLRenderer): Promise<unknown> { return renderer.compileAsync(this.scene, this.camera); }
   /** Points of the picture that is drawn first: half as large again as the screen, because straps, buttons and the rims of helmets are thinner than a pixel. */
   size(renderer: THREE.WebGLRenderer): THREE.Vector2 {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());

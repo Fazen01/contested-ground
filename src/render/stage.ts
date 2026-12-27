@@ -7,6 +7,7 @@ import { createEnv, litMaterial, setLight } from './core/light.ts';
 import { hash01, noise01 } from './core/noise.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { createGround } from './ground/ground.ts';
+import { loadFaces } from './men/faces.ts';
 import { loadLooks } from './ground/looks.ts';
 import type { V3 } from './men/model.ts';
 import { Crowd, MAN_FRAGMENT, MAN_VERTEX, Men, armyOf, loadMen, palette } from './men/men.ts';
@@ -70,7 +71,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
-  const [menAssets, vehicleModels, leaves, looks] = await Promise.all([loadMen(), loadVehicles(), loadLeaves(), loadLooks()]);
+  const [menAssets, vehicleModels, leaves, looks, faces] = await Promise.all([loadMen(), loadVehicles(), loadLeaves(), loadLooks(), loadFaces()]);
   const lens = new Lens();
   const camera = new THREE.PerspectiveCamera(27, 1, 0.2, 400);
   const middle = { x: 32, y: 31 };
@@ -105,7 +106,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     sky.frustumCulled = false;
     sky.renderOrder = -1;
     scene.add(sky);
-    const men = new Men(map, env, scene, shadows, menAssets, true);
+    const men = new Men(map, env, scene, shadows, menAssets, true, faces);
     const vehicles = new Vehicles(map, env, scene, shadows, vehicleModels);
     const plants = new Plants(map, env, scene, shadows, leaves, 2.4);
     scene.add(grassBlades(map, env, { x: middle.x, y: middle.y - 1.5 }, 15, season === 'winter' ? 2500 : season === 'thaw' ? 7000 : 26000, season === 'winter' ? 1 : season === 'thaw' ? 0.85 : 0));
@@ -126,7 +127,12 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
       }
       return c;
     };
-    return { season, map, env, scene, shadows, ground, men, vehicles, plants, bones, picture, alone, single, first: true };
+    const place = { season, map, env, scene, shadows, ground, men, vehicles, plants, bones, picture, alone, single, first: true, ready: false };
+    // Windows needs long to prepare the shaders for the first time. Nothing is drawn until they are ready, so the page stays alive meanwhile.
+    const { must, rest } = ground.bake.prepare(renderer);
+    void Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(shadows.still, camera), renderer.compileAsync(shadows.moving, camera), lens.prepare(renderer), must, rest])
+      .then(() => { place.ready = true; });
+    return place;
   }
 
   /** Men stand as they would for a photograph: leader in front, big weapons at the sides, nobody in a straight line. */
@@ -184,7 +190,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     const w = world;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    if (!w || !view || !width || !height) return;
+    if (!w?.ready || !view || !width || !height) return;
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     time += dt;

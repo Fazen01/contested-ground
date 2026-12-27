@@ -50,6 +50,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - The army screen is photographed with a long lens (`core/lens.ts`): men and tank are sharp, the hedge behind them melts away. Its cost is one extra pass over a small canvas.
 - Close to the camera the uniforms have creases, bleached ridges, dust and sweat, helmets are matt and scratched, eyes have an iris and a wet glint (all in `MAN_FRAGMENT` in `men.ts`, faded in by
   the size of a pixel, so from above it costs nothing that one could see).
+- Faces on the army screen: twelve shapes made from the common head (`art/men/faces.py`, `public/models/faces.bin`, `men/faces.ts`), every man mixes two of them by his `luck`. The shader moves the points of the head, only with `CLOSE`.
 - Army screen (`stage.ts`): `render.createTeamStage(canvas)`. Drag to walk around, wheel to come closer, `showWeapon`, `pick`, `mark`, `toScreen`.
   Crews stand beside their tank.
 
@@ -60,7 +61,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   (`programOf` in `buildings/material.ts`), and snow is left out in summer (`#if WINTER`). When adding to a shader, keep it below about 5,000 operations, avoid writing to an
   array at a place that is only known while drawing, and read pictures inside loops with `textureLod`
 - When pictures take longer than 1/45 s for a while, `keepUp` in `scene.ts` lowers the sharpness by itself. It measures real time
-- Faces differ in width, length, tone, eyes, stubble and dirt, but all come from one head. No full beards. The upper lids of the model are wide open, so some men look startled
+- Straps lie flat and do not hang, and the cloth has no weight at elbows and waist. No full beards
 - Speed has only been counted, never measured on real graphics. At 1280x800 each pixel is shaded about twice in all (leaves 0.5, ground 0.8, houses, mist and the rest 0.6). At 1920x1200, medium: Hill 192 in the normal view about 44 draws and 1 million triangles,
   the whole of Saint-Lô 96 draws and 1.3 million (with `still` in the address the numbers are in `canvas.dataset.cost`). On the software renderer a steady
   picture (Processor time of the drawing code itself: about 4 ms per picture here, 14 teams on Hill 192.) splits into leaves 59 %, ground 25 %, houses 9 %, dawn mist 7 %. Painting a new piece of ground costs as much as two whole pictures, so it is rationed
@@ -82,14 +83,14 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- **The army screen must not stand still the first time** (screens). `createTeamStage` compiles nothing ahead, so its first picture links all programs at once while the page is frozen. On the laptop
+- (Look: done, 27 December. Nothing is drawn before `compileAsync` has finished, `data-ready` comes with the third picture as before. The photographs can be taken at once now.) **The army screen must not stand still the first time** (screens). `createTeamStage` compiles nothing ahead, so its first picture links all programs at once while the page is frozen. On the laptop
   of the first start (40 s) that must be long. Could `show()` wait for `compileAsync` before the first frame is drawn, as the battle does? The canvas gets `data-ready` when the picture stands, and
   the page shows something else until then. The same stage also takes the photographs on the pages of the men (`src/ui/parts/photo.ts`), with one man and `mark(id)`. Those wait until the army screen
   has worked once on the computer. Tell me here when it no longer blocks, then they can be taken at once.
 
 - From Maps: Battle is asked for a surface `reeds`, for a frozen bog in the snow. It should look like winter reeds from above: pale straw to grey, two metres high, feathery tops leaning with the wind, standing in dense beds with ragged edges,
   ice between the stalks. Until then such ground is `wheat`.
-- From Maps: on the winter maps (`season: 'winter'`) `walls: 'timber'` should look like Ukrainian wood: barns and mills of dark boards or beams laid flat, sheds of woven twigs with clay. Today they get Norman half-timbering with light
+- (Look: done, 27 December: logs laid flat, sheds of willow, and the shorter tower rule covers the church.) From Maps: on the winter maps (`season: 'winter'`) `walls: 'timber'` should look like Ukrainian wood: barns and mills of dark boards or beams laid flat, sheds of woven twigs with clay. Today they get Norman half-timbering with light
   fields (see `map=khilki&view=nose&still&hour=16.25`: a wooden church of 1773 used as a grain store, with a bell tower that also carries a second, smaller tower on its roof).
 - **From the player, do these first.** Measured on 27 December on Windows 11 with Radeon 680M (Chrome, Direct3D 11 through ANGLE), 1920x1200, on battery, version `ce26d86`:
   1. **The first start takes 41 to 46 s**, and in one of three runs the picture then stood at 5 per second for the 6 s measured. Later starts take about 6 s, because Windows keeps the finished programs.
@@ -138,7 +139,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   - (Look: done.) **Rubble in Saint-Lô** looks like pale foam repeated. It needs beams, wall pieces, roof tiles, dust and different sizes, and streets that are partly cleared, with kerbs, tracks and holes.
   - **Grass** looks like soft moss close up, and blurred in the normal view. (Look: grass, long grass, wheat, earth, roads and streets full of rubble are made of real pieces now, 27 December 11:00 UTC.) Haystacks look like lumps.
   - **Roads and paths** are smooth bands of one colour.
-  - (Look: poses done, `portrait` in `moves.ts`. Faces, cloth and straps still open.) **Soldiers on the army screen:** faces from one head, stiff arms, all standing alike. Skin, cloth folds, dirt and wear, straps that hang, and relaxed, different poses.
+  - (Look: poses, `portrait` in `moves.ts`, and faces done, 27 December. Hanging straps and heavier cloth still open.) **Soldiers on the army screen:** faces from one head, stiff arms, all standing alike. Skin, cloth folds, dirt and wear, straps that hang, and relaxed, different poses.
 - (Look: done.) **Army screen: show the gun the team is chosen for** (screens). `?go=army&map=georges&seed=12`, card "BAR": the gunner stands with his BAR on the
   ground, seen edge-on, so the team looks like five riflemen. The way each man stands comes from his `luck` (`moves.ts`, `easy`). Two small rules would
   help: the man whose weapon is not an ordinary rifle holds it across his chest (`easy[1]` or `stand`), turned so that its side is seen, and two men next

@@ -87,11 +87,21 @@ const CASES: [Name[], string][] = [
     c *= 0.9 + 0.15 * big + 0.1 * fine;
     if (s == 15) c *= mix(1.0, 0.42, smoothstep(0.4, 1.0, p.y));`],
   [['timber'], `
+    if (uSnow > 0.0) {
+      // The Ukraine: logs laid flat one on the other, grey with age, moss and clay in the joints, boards on the gables.
+      float log1 = p.y / 0.23, row = floor(log1), bulge = 1.0 - pow(abs(fract(log1) - 0.5) * 2.0, 2.0);
+      float grain = noise(vec2(p.x * 3.0 + row * 7.0, p.y * 52.0)), r = hash1(vec2(row, floor(p.x / 4.7 + row * 0.37)));
+      c = mix(K(92.0, 80.0, 66.0), K(128.0, 116.0, 98.0), r * 0.7 + grain * 0.4) * (0.8 + 0.3 * grain);
+      c = mix(K(142.0, 128.0, 100.0), c, mix(0.86, smoothstep(0.05, 0.22, bulge), vis(0.2)));
+      c *= mix(0.9, 0.55 + 0.5 * bulge, vis(0.2));
+      n = normalize(n + vec3(0.0, (fract(log1) - 0.5) * 1.1, 0.0) * vis(0.2));
+    } else {
     // Beams with clay and straw between.
     float bx = abs(fract(p.x / 0.62) - 0.5) * 0.62, by = abs(fract(p.y / 1.35 + 0.08) - 0.5) * 1.35;
     float slant = abs(fract((p.x + p.y * 0.8) / 2.48) - 0.5) * 2.48;
     float beam = max(max(smoothstep(0.235, 0.245, bx), smoothstep(0.585, 0.6, by)), smoothstep(1.17, 1.18, slant) * 0.9);
-    c = mix(K(190.0, 172.0, 136.0) * (0.92 + 0.16 * mid), K(74.0, 58.0, 44.0) * (0.8 + 0.4 * noise(p * vec2(60.0, 9.0))), beam);`],
+    c = mix(K(190.0, 172.0, 136.0) * (0.92 + 0.16 * mid), K(74.0, 58.0, 44.0) * (0.8 + 0.4 * noise(p * vec2(60.0, 9.0))), beam);
+    }`],
   [['concrete'], `
     c = K(142.0, 138.0, 128.0) * (0.9 + 0.12 * mid + 0.1 * fine); c *= 1.0 - 0.2 * smoothstep(0.2, 0.6, gnoise(vec2(p.x * 1.6, p.y * 0.3)));`],
   [['clay', 'plaster'], `

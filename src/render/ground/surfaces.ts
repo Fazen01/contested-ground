@@ -395,9 +395,11 @@ Mat ice(vec2 p) {
 /** lat = metres from the middle, along = metres along the road, half = half width. */
 Mat dirt(vec2 p, vec4 f, float lat, float along, float hw, float traffic) {
   float rutAt = clamp(hw * 0.52, 0.72, 0.95);
-  float wob = gnoise(vec2(along / 6.0, 3.0)) * 0.13 + gnoise(p / 1.4) * 0.05;
-  float rut = exp(-sq((lat - rutAt + wob) / 0.2)) * (1.0 - gOut);
-  float rut2 = exp(-sq((lat - rutAt - 0.42 + wob * 2.0) / 0.16)) * step(1.9, hw) * 0.55 * (1.0 - gOut);
+  // Every cart takes its own way: the ruts wander, part, run together, and are filled in here and there. From the place and not from the distance to the middle, so that left and right differ.
+  float wob = gnoise(p / 5.7) * 0.24 + gnoise(p / 1.7) * 0.08;
+  float often = smoothstep(-0.55, 0.25, gnoise(p / 6.9 + 21.0) + gSm * 0.4), other = smoothstep(-0.05, 0.45, gnoise(p / 5.1 + 47.0) + gSm * 0.3);
+  float rut = exp(-sq((lat - rutAt + wob) / (0.17 + 0.09 * often))) * (1.0 - gOut) * (0.35 + 0.65 * often);
+  float rut2 = exp(-sq((lat - rutAt - 0.46 + wob * 2.4) / 0.15)) * step(1.9, hw) * 0.6 * other * (1.0 - gOut);
   float mid = 1.0 - smoothstep(0.12, 0.5, lat + gFine * 0.16);
   float damp = 0.5 + gMid * 0.7 + gSm * 0.2;
   Mat m = soil(p, 0.1 + damp * 0.18);
