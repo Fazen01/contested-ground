@@ -497,7 +497,7 @@ class BattleScreen {
     if (this.tool === 'hold') return 'Click in the direction they should defend.';
     if (this.tool === 'ambush') return 'Click as far away as they should let the enemy come.';
     if (this.tool) return `${ORDERS[this.tool].name}${wait}: click where to. Shift: more points. Ctrl: after this.`;
-    return 'Right-click: go there. Hold the right button for more orders.';
+    return 'Right-click: go there. Hold it to see the way first, or pull it for more orders.';
   }
 
   // ---------------------------------------------------------------- choosing teams and orders
@@ -688,7 +688,9 @@ class BattleScreen {
       return;
     }
     if (!teams.length || (this.tool === null && this.hover && this.hover !== teams[0]!.id)) { this.preview = null; return; }
-    const kind = this.tool === 'sight' ? null : this.tool;
+    // The right button is down and has not been pulled: this is the way they will take when it goes up.
+    const held = this.press?.kind === 'wheel' && !this.press.moved ? (g.contact ? 'fire' : 'move') : null;
+    const kind = this.tool === 'sight' ? null : this.tool ?? held;
     if (!kind) { this.preview = null; return; }
     this.preview = this.previewFor(kind, teams, g);
   }
@@ -832,7 +834,7 @@ class BattleScreen {
     this.field.setPointerCapture(e.pointerId);
     const base = { button: e.button, x: e.offsetX, y: e.offsetY, at: performance.now(), moved: false };
     if (e.button === 1) { e.preventDefault(); this.press = { ...base, kind: 'pan' }; return; }
-    if (e.button === 2) { this.press = { ...base, kind: 'wheel' }; return; }
+    if (e.button === 2) { this.press = { ...base, kind: 'wheel' }; this.pointerMoved = true; return; }
     if (e.button !== 0) return;
     const g = this.ground;
     if (this.tool && this.tool !== 'sight') { this.press = null; this.give(this.tool, e.shiftKey, this.after); return; }
@@ -1073,6 +1075,6 @@ class BattleScreen {
 
 const KEYS: [string[], string][] = [
   [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['4'], 'Wait until something happens'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
-  [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy'], [['Rest on an enemy'], 'What we know, and who can hit him'], [['Hold right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
+  [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy. Hold it to see the way first'], [['Rest on an enemy'], 'What we know, and who can hit him'], [['Pull right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
   [['Tab'], 'Next team'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
 ];
