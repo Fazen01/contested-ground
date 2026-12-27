@@ -46,7 +46,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals).
 
 - From Maps, for Korsun: weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days and ice are there (`data/`, `riding.ts`, `tests/sim/soviet.test.ts`). They are kept out of the
-  public lists (`SECOND_CAMPAIGN` in `index.ts`) until Screens has sounds and Look has pictures. Open: tracks in snow, cold.
+  public lists (`SECOND_CAMPAIGN` in `index.ts`) until Screens has sounds and Look has pictures. **Screens is ready** (from E: sounds, shouts, drawings, forces, texts for `novobuda`; tried with the switch on: army, placing and battle work, all tests pass). Open: tracks in snow, cold.
 
 ## Notes for whoever continues
 

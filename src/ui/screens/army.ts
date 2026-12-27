@@ -356,7 +356,8 @@ export function armyScreen(o: ArmyOptions): Screen {
 function standing(id: string): SVGSVGElement {
   const p = plate(id);
   const [, , w, hgt] = p.getAttribute('viewBox')!.split(' ').map(Number) as [number, number, number, number];
-  if (w > hgt * 2.05) { p.classList.add('long'); p.style.setProperty('--len', String(w)); }
+  // A gun on wheels stays on its wheels.
+  if (w > hgt * 2.05 && sim.weapons[id]?.kind !== 'atGun') { p.classList.add('long'); p.style.setProperty('--len', String(w)); }
   return p;
 }
 const weight = (w: WeaponDef): number => ({ tankGun: 90, atGun: 90, mortar: 80, rocket: 70, mmg: 60, lmg: 58, flamethrower: 55, autoRifle: 50, sniper: 45, smg: 30, semiRifle: 28, rifle: 27 } as Partial<Record<WeaponDef['kind'], number>>)[w.kind] ?? 5;

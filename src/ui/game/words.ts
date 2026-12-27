@@ -62,7 +62,7 @@ export const seconds = (s: number): string => {
 export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 export const kindOf = (t: Pick<TeamView, 'template' | 'kind'> | { template: string }): TeamKind => ('kind' in t && t.kind) || sim.templates[t.template]?.kind || 'rifle';
-export const weaponName = (id: string): string => sim.weapons[id]?.name ?? id;
+export const weaponName = (id: string): string => sim.weapons[id]?.name.replace('Mosin-Nagant rifle', 'Mosin rifle').replace('Mosin-Nagant with PU scope', 'Mosin, scoped').replace('DP light machine gun', 'DP machine gun') ?? id;
 export const shortName = (name: string): string => name.split(' ').at(-1) ?? name;
 export const standing = (s: Pick<SoldierView, 'health' | 'nerve'>): boolean => (s.health === 'fit' || s.health === 'wounded') && s.nerve !== 'surrendered';
 
@@ -103,7 +103,7 @@ export const shortRank = (rank: string): string => RANKS[rank] ?? rank;
 export const ago = (s: number): string => (s < 75 ? `${Math.max(10, Math.round(s / 10) * 10)} s ago` : `${Math.round(s / 60)} min ago`);
 /** Fits in a narrow column and on the map. The full name stands on the team's own page. */
 export const shortTeam = (name: string): string => name.replace(/ (team|squad|tank|light tank|assault gun|tank destroyer)$/, '').replace('Company command', 'Company HQ').replace('Platoon command', 'Platoon HQ')
-  .replace(/ machine gun/i, ' MG').replace('anti-tank gun', 'AT gun').replace('Sherman with dozer blade', 'Sherman dozer').replace(/^Rifle$/, 'Rifles').replace(/^(Grenadier|Paratroop|Engineer|Pioneer|Scout)$/, '$1s').replace('Grenadier rifle', 'Grenadier rifles');
+  .replace(/ machine gun/i, ' MG').replace('anti-tank gun', 'AT gun').replace('Sherman with dozer blade', 'Sherman dozer').replace(/^Rifle$/, 'Rifles').replace(/^(Grenadier|Paratroop|Engineer|Pioneer|Scout|Sapper)$/, '$1s').replace('Submachine-gun', 'SMG squad').replace('Grenadier rifle', 'Grenadier rifles');
 export const teamLabel = (t: TeamView): string => `${shortTeam(t.name)} ${leaderOf(t)}`.trim();
 
 /** The headline of a battle that is over, from the player's side. */
@@ -134,14 +134,15 @@ export const VEHICLE_STATE: Record<VehicleView['state'], { text: string; bad: bo
 export const SUPPORT_NAME = { mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', airStrike: 'Aircraft', smokeBarrage: 'Smoke shells', flares: 'Flares' } as const;
 export const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 const STOCK_WORD: Partial<Record<WeaponDef['kind'], string>> = { tankGun: 'Shells', atGun: 'Shells', infantryGun: 'Shells', mortar: 'Shells', rocket: 'Rockets', smokeGrenade: 'Smoke', grenade: 'Grenades', rifleGrenade: 'Rifle grenades', demolition: 'Charges', lmg: 'Machine gun', mmg: 'Machine gun' };
-const STOCK_ORDER = ['Shells', 'Rockets', 'Machine gun', 'Rounds', 'Grenades', 'Smoke', 'Rifle grenades', 'Charges'];
+const STOCK_ORDER = ['Shells', 'Rockets', 'Machine gun', 'Rounds', 'Grenades', 'Smoke', 'Rifle grenades', 'AT grenades', 'Charges'];
 /** What a team has left, by what one decides with: is there smoke, are there grenades, how long can the machine gun go on. */
 export function stockOf(stock: Record<string, number>): { word: string; n: number }[] {
   const sum = new Map<string, number>();
   for (const [id, n] of Object.entries(stock)) {
     const kind = sim.weapons[id]?.kind;
     if (!kind) continue;
-    const word = STOCK_WORD[kind] ?? 'Rounds';
+    // Thrown by hand, though the rules count it with the rockets.
+    const word = id === 'rpg43' ? 'AT grenades' : STOCK_WORD[kind] ?? 'Rounds';
     sum.set(word, (sum.get(word) ?? 0) + n);
   }
   return [...sum].map(([word, n]) => ({ word, n })).sort((a, b) => STOCK_ORDER.indexOf(a.word) - STOCK_ORDER.indexOf(b.word));

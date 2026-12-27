@@ -29,6 +29,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - The page of a tank shows hull and gun as they point, armour and what still works. Every page tells what is left (rounds, grenades, smoke), and the Smoke order shows how many
 - The result page counts what hit the men (`src/ui/game/causes.ts`). The company's book shows what each man is like
 - What the game keeps by itself has one place for battles and one for every campaign (`autoSlot` in `saves.ts`), so a quick battle does not cost anybody his campaign
+- Ready for the second campaign (Red Army, Tiger): sounds and shouts in the list, drawings, suggested forces, words, `against` and `winter` in `places.ts`. To see it: set `SECOND_CAMPAIGN` in `src/sim/index.ts` to true and
+  empty `WAITING` in `src/mapgen/index.ts`, on your machine only. It waits for the pictures from Look
 - Riding: with men on foot chosen, a right click on an own tank or half-track sends them up. The tank's page says who is on it
 - The first page of a campaign (`src/ui/area/intro.ts`): the area map on the first morning from both sides, who you lead, and the aims. Meanwhile the battle maps are built
 - Battle maps are built in other threads (`src/ui/game/mapThreads.ts` puts itself in place of `mapgen.loadMap`), and so are the temporary sounds (`src/audio/synthWorker.ts`). The page does not stand still
