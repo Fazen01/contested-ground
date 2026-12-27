@@ -45,20 +45,20 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
   | Map | Attacker | Seeds 1 to 12 | Seeds 101 to 112 | Minutes | Remark |
   |---|---|---|---|---|---|
-  | `hill192` | American | 58 | | 27 | |
+  | `hill192` | American | | 50 | 31 | At 20:45 on 27 December, **with tanks**. Infantry alone 25 |
   | `ponthebert` | American | 67 | | 28 | |
   | `fromond` | American | 58 | | 15 | Short |
   | `martinville` | American | 58 | | 21 | |
-  | `villiers` | American | | 42 | 25 | At 17:00 on 27 December, with five prepared trenches instead of ten (17 before) |
+  | `villiers` | American | | 42 | 25 | At 20:45 on 27 December, **with tanks**. Infantry alone 17, with ten prepared trenches |
   | `stlo` | American | 25 | 58 | 26 | With tanks, which Enemy must still set. Courts and wings since 27 December, and with them it is measured with the harder rules of the afternoon. The old one had 25 and 50 with the same rules |
-  | `hautsvents` | American | 50 | | 24 | |
-  | `hill122` | American | 33 | | 30 | |
+  | `hautsvents` | American | 50 | 42 | 33 | At 20:45 on 27 December, **with tanks** (a combat command took it), and six prepared trenches instead of eleven. Infantry alone 17 |
+  | `hill122` | American | | 17 | 34 | At 20:45 on 27 December, with tanks, infantry alone 8. Played twice by hand. Hard on purpose, but a little too hard |
   | `cavigny` | American | 67 | | 19 | |
   | `georges` | American | 67 | 50 | 26 | The church tower can be climbed now |
   | `dezert` | German | | 25 | 25 | At 17:00 on 27 December, with two prepared trenches instead of nine (0 before). The attack failed in reality too |
   | `madeleine` | German | 83 | 33 | 13 | Short |
   | `daye` | American | 58 | 75 | 31 | Germans listen in the western lane now |
-  | `dollee` | American | 58 | | 34 | |
+  | `dollee` | American | 33 | 50 | 32 | At 20:45 on 27 December, with four prepared trenches instead of eight (33 before) |
   | `novobuda` | German | 75 | 42 | 36 | At 04:30. Real gullies since 27 December, before that 42 and 33 |
   | `tikich` | German | 75 | 33 | 31 | At 07:00, no artillery. At 17:00 on 27 December, without trenches on the spur (0 before) |
   | `hill239` | German | 33 | 58 | 36 | A gully keeps tanks out of the valley |

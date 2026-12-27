@@ -142,9 +142,8 @@ export const plan: MapPlan = {
   ],
   dugIn: [
     // The terrace.
-    { at: [270, 52], long: 16 }, { at: [330, 60], long: 16 }, { at: [410, 70], long: 16 }, { at: [130, 122], long: 16 }, { at: [70, 118], long: 14 }, { at: [530, 98], long: 16 }, { at: [600, 112], long: 14 },
+    { at: [270, 52], long: 16 }, { at: [410, 70], long: 16 }, { at: [130, 122], long: 16 }, { at: [530, 98], long: 16 },
     // Outposts at the foot of the northern slope would be cut off, so there is only one, at the lane.
-    { at: [608, 336], long: 12 },
   ],
   paths: [[[96, 196], [100, 188]], [[290, 23], [292, 56]]],
   rows: [

@@ -123,9 +123,8 @@ export const plan: MapPlan = {
   ],
   dugIn: [
     // On the slope before the top, then on the higher ridge behind it.
-    { at: [370, 398], long: 14 }, { at: [470, 398], long: 16 }, { at: [560, 398], long: 14 }, { at: [470, 354], long: 16 }, { at: [640, 370], long: 14 },
+    { at: [470, 398], long: 16 }, { at: [560, 398], long: 14 },
     { at: [420, 66], long: 16 }, { at: [500, 54], long: 18 }, { at: [630, 54], long: 16 }, { at: [648, 250], long: 14 },
-    { at: [504, 70], long: 16 }, { at: [440, 80], long: 14 },
   ],
   paths: [[[478, 244], [462, 252]], [[504, 286], [500, 300]], [[446, 330], [470, 280], [484, 252]]],
   rows: [{ line: [[30, 172], [240, 162]], kind: 'elm', every: 13 }],
