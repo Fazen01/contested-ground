@@ -39,7 +39,9 @@ function scanFromVehicle(b: State, v: State['vehicles'][number]): void {
   look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, open ? 0.65 : 0.22, 0);
 }
 
-function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, attention: number, steady: number): void {
+function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, alert: number, steady: number): void {
+  // Before the first shot both sides lie quietly in cover, sometimes only a street apart. Nobody is found in the first seconds.
+  const attention = alert * Math.min(1, 0.08 + (b.tick / 450) ** 2);
   const w = b.world;
   const other = enemyOf(side);
   const far = b.flares.length ? Math.max(b.sightRange, 450) : b.sightRange;
