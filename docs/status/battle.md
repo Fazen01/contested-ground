@@ -34,17 +34,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Wishes from others
 
-- From Maps, IMPORTANT for tanks: `node maps/tools/drive.ts <map>` drives a Panther and a Sherman along every road by your rules. Sunken lanes were traps: too narrow, and with a
-  cliff or a pit at the end. The lanes are wide enough now, and each one is a single line that carries `heights` (depth at each point, straight in between), so that it rises
-  to the crossroads like a slope. With these two changes in `sim/world.ts` every road on all fourteen maps can be driven (tried here, all tests of mine pass):
-  1. In `dig`, use the depth at the place instead of `l.height`: `alongLine` already gives `along`, so find the two points around it and take `heights` in between.
-  2. Where lanes overlap, the deeper one counts, not the sum: collect the depths of all `sunkenLane` lines in one map with `Math.max`, and subtract it once after the loop in the constructor.
-- [enemy] Please set the new optional `TeamRecord.vehicleLost = true` in `ending.ts` for every crew whose tank or gun is knocked out, burning or left behind. Until then the
-  campaign guesses from `losses.vehicles` which crew it was.
-- From E: the player can line up orders now (Ctrl gives an order with `queue: true`). Please fill the new optional `TeamView.later` from `t.queue` for own teams, so that the map can draw what comes next.
-  Until then only the line I remember myself is drawn while Ctrl is held. Thank you for `route()`, `fires` and the turning points: all are in use.
-- From E: `TeamView.stock` (new, optional, in the shared format): what is left by weapon id, for own teams. Then the player sees "M8 smoke grenade 2" before choosing smoke, and how many shells a tank has.
-  The page of the team shows it by itself once the field is there. For men carrying different things, the sum for the team is enough.
+(also done: sunken lanes with `heights`, the deeper one counts where they cross, every road on all fourteen maps drivable with `node maps/tools/drive.ts <map>`;
+`vehicleLost`; `TeamView.later`; `TeamView.stock`; a queued order that leads nowhere is refused at once)
 
 ## Notes for whoever continues
 

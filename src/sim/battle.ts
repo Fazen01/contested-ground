@@ -256,7 +256,7 @@ function ownView(b: State, t: Team): TeamView {
   const v: TeamView = {
     id: t.id, template: t.rec.template, kind: t.tpl.kind, name: t.rec.nickname ?? t.tpl.name, side: t.side, at: { ...t.centre },
     soldiers: t.men.filter((m) => !m.gone && !m.inside).map((m) => soldierView(b, m, true)),
-    order: t.order?.kind ?? 'none', path: pathOf(t), status: t.status, ammo: share(t), inCommand: t.inCommand, dugIn: t.dig,
+    order: t.order?.kind ?? 'none', path: pathOf(t), status: t.status, ammo: share(t), stock: stockOf(t), inCommand: t.inCommand, dugIn: t.dig,
   };
   if (t.vehicle) {
     const c = t.vehicle;
@@ -274,6 +274,13 @@ function ownView(b: State, t: Team): TeamView {
     });
   }
   return v;
+}
+
+/** What is left, with what is loaded. */
+function stockOf(t: Team): Record<string, number> {
+  const out: Record<string, number> = { ...t.ammo };
+  for (const m of t.men) if (fit(m) && !m.inside && m.mag > 0) out[m.weapon.id] = (out[m.weapon.id] ?? 0) + m.mag;
+  return out;
 }
 
 /** The rest of the way, for the line on the screen. */

@@ -162,7 +162,9 @@ export class World {
     this.part = { x0: 0, y0: 0, x1: this.W - 1, y1: this.H - 1 };
     for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) this.g[y * this.W + x] = this.smoothGround(x + 0.5, y + 0.5);
     map.lines.forEach((l, i) => this.lineIndex.set(l.id, i));
-    for (const l of map.lines) this.dig(l);
+    const lanes = new Map<number, number>();
+    for (const l of map.lines) this.dig(l, lanes);
+    for (const [i, d] of lanes) this.g[i] = this.g[i]! - d;
     for (const gap of scars?.gaps ?? []) {
       const line = this.lineIndex.get(gap.lineId);
       if (line !== undefined) this.newGaps.push({ line, from: gap.from, to: gap.to });
@@ -305,15 +307,27 @@ export class World {
     }
   }
 
-  private dig(l: LineFeature): void {
+  private dig(l: LineFeature, cut: Map<number, number>): void {
     if (l.kind !== 'ditch' && l.kind !== 'sunkenLane' && l.kind !== 'stream' && l.kind !== 'trench') return;
     const half = Math.max(0.6, l.width / 2);
-    const depth = new Map<number, number>();
-    this.alongLine(l.points, half, (i, d) => {
+    // Where lanes cross, the deeper one counts, not both together.
+    const depth = l.kind === 'sunkenLane' ? cut : new Map<number, number>();
+    const deep = l.kind === 'sunkenLane' && l.heights?.length === l.points.length ? l.heights : null;
+    const starts = [0];
+    for (let k = 0; k + 1 < l.points.length; k++) starts.push(starts[k]! + Math.hypot(l.points[k + 1]!.x - l.points[k]!.x, l.points[k + 1]!.y - l.points[k]!.y));
+    this.alongLine(l.points, half, (i, d, along) => {
       const slope = l.kind === 'trench' ? 1 : clamp((half - d) / Math.min(0.8, half * 0.5) + 0.35, 0, 1);
-      depth.set(i, Math.max(depth.get(i) ?? 0, l.height * slope));
+      let here = l.height;
+      if (deep) {
+        // The bottom rises to the crossroads like a ramp.
+        let k = 0;
+        while (k + 2 < starts.length && along > starts[k + 1]!) k++;
+        const t = clamp((along - starts[k]!) / (starts[k + 1]! - starts[k]! || 1), 0, 1);
+        here = deep[k]! + (deep[k + 1]! - deep[k]!) * t;
+      }
+      depth.set(i, Math.max(depth.get(i) ?? 0, here * slope));
     });
-    for (const [i, d] of depth) this.g[i] = this.g[i]! - d;
+    if (depth !== cut) for (const [i, d] of depth) this.g[i] = this.g[i]! - d;
   }
 
   private makeHouse(b: Building, damage: number): House {

@@ -64,6 +64,17 @@ describe('sight and bullets through the real ground', () => {
   });
 });
 
+it('a sunken lane rises to the crossroads, and where two lanes meet the deeper one counts', () => {
+  const lane = { ...line('a', 'sunkenLane', [{ x: 20, y: 150 }, { x: 120, y: 150 }, { x: 140, y: 150 }], 6, 1), heights: [1.6, 1.6, 0] };
+  const other = { ...line('b', 'sunkenLane', [{ x: 60, y: 100 }, { x: 60, y: 200 }], 6, 1), heights: [1.2, 1.2] };
+  const w = new World(field({ lines: [lane, other] }));
+  expect(w.ground(90, 150)).toBeCloseTo(-1.6, 1);
+  expect(w.ground(130, 150)).toBeGreaterThan(-0.95);
+  expect(w.ground(130, 150)).toBeLessThan(-0.65);
+  expect(w.ground(60.5, 150.5)).toBeCloseTo(-1.6, 1);
+  expect(w.ground(60.5, 180.5)).toBeCloseTo(-1.2, 1);
+});
+
 describe('ways on foot', () => {
   it('uses the gate when it is close, and pushes through the hedge when it is far away', () => {
     const near = new World(field({ lines: [bocage('h', 100, 0, 300, [{ from: 155, to: 159, kind: 'gate' }])] }));
