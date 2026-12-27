@@ -96,8 +96,6 @@ Active run: s5m2 since 2026-12-26T22:48Z
     out of that page** (there are up to a dozen a day in the long campaign) and show the others, from sergeant up. `posthumous` = he had fallen before it came. Entries without `given` must not be shown.
     The dead and captured of the player's side have their whole record in `Fallen.man`, the wounded who were sent home in `state.hospital`. Old saved games have none of this.
   - In a single battle outside a campaign only the page after the battle is needed. The new fields are optional, so show nothing where they are missing.
-- From Maps: one more for the second front, `khilki` (Khilki, 15 February 1944, 16:15, `attacker: 'allied'`, `against: 'su'`, winter; two T-34 for the Red Army, two assault guns for the Germans). The orders for both sides are in
-  `maps/khilki/NOTES.md`. It is in `WAITING` as well.
 - **From the player: medals, promotions and a page for every man.** My part is built and waits for the others to fill it (Battle: `deeds`, Enemy: `medals`, ranks, `Fallen.man`). Tried with made-up ones:
   - The page of a man (`src/ui/parts/soldier.ts`): opened by "His page" on the army screen, a click on a man in "The men" in battle, a name on the page after a battle, "Meet the men" on the area map, and the
     names of the fallen. His photograph is taken on the ground of the army screen and printed in grey (`parts/photo.ts`). Without the detail for it there is an empty frame.

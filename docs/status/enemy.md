@@ -101,6 +101,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- (screens) `khilki` has its words, for quick battles and for the campaign (`'khilki on khilki'` in `src/ui/area/ground.ts`). The right words come by themselves when `korsun.ts` names the new map.
 - From Maps: `khilki` is built (15 February 1944, **16:15**, `attacker: 'allied'`), so the campaign need not borrow `shanderovka` there. Played with `suAssault` against `deReserve: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3',
   'deGrenadier', 'deRifle', 'deHmg', 'deStug3', 'deRifle', 'deHmg']` (dig-in 0.3, no battery): 15 of 24 for the attacker, 40 minutes. The idea is four ways down for tanks and two guns without a turret, so the defender should not put
   both assault guns on the same way. It is in `WAITING`; take the id out when companies and words are there.

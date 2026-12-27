@@ -375,6 +375,27 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'A rifle company that has only just dug in, and tanks that came around by the ponds.',
     },
   },
+  khilki: {
+    title: 'Khilki', where: 'Ukraine, in the pocket', when: '15 February 1944', hour: 16.25, attacker: 'allied', against: 'su', winter: true,
+    armour: { size: 200, first: { allied: ['suPlatoonHq', 'suT34', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suMg'], axis: ['dePlatoonHq', 'deStug3', 'deStug3', 'deGrenadier', 'deGrenadier', 'deHmg', 'deRifle', 'deRifle', 'deHmg', 'deRifle'] } },
+    ground: 'A village at the bottom of a bowl. From the heights around it one looks down into every yard. Four ways lead down for a tank: over the nose with the church, along the valley, from the southern rim, and behind the nose.',
+    attack: {
+      allied: 'Take back what they took from us last night. The tanks have four ways down, and our scouts have counted two guns. One of them stands in the wrong place, whatever they do. Find out which one.',
+      axis: 'Get the village back, and quickly. Without it nobody gathers for the way out.',
+    },
+    defend: {
+      allied: 'Hold the village. Whoever comes down into the bowl is seen from every side.',
+      axis: 'Hold the village until it is dark. They have as many ways down as they like, and we have two guns that only look straight ahead. Do not ask where the best place is. Ask which hole you can leave open.',
+    },
+    enemy: {
+      allied: 'A regiment that is down to its last reserves, and two assault guns without a turret. Behind them there is nobody any more, only the wounded in Shanderovka.',
+      axis: 'A rifle company with two T-34. Everybody up there can see us light a cigarette.',
+    },
+    turned: {
+      allied: 'Grenadiers and two assault guns. They have lost this village once and they know every yard of it.',
+      axis: 'Riflemen in the houses, and two T-34 that can turn their guns wherever they like.',
+    },
+  },
   pochapintsy: {
     title: 'Pochapintsy', where: 'Ukraine, the road from Zhurzhintsy', when: '17 February 1944', hour: 6, attacker: 'axis', against: 'su', winter: true,
     gone: {

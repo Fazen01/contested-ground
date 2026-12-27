@@ -34,6 +34,11 @@ const HERE: Record<string, Words> = {
     attack: { allied: 'Take Pochapintsy back. Whoever comes out of the pocket to the south has to pass here.', axis: 'Take Pochapintsy. From here it is one more march to the river.' },
     defend: { allied: 'Hold Pochapintsy, and the road to the river stays shut.', axis: 'Hold Pochapintsy until the last of them are past.' },
   },
+  'khilki on khilki': {
+    ground: 'The last village before the open snow, at the bottom of a bowl. From the heights around it one looks down into every yard, and four ways lead down for a tank.',
+    attack: { allied: 'Take Khilki back. Without it they have no place to gather before the open snow.', axis: 'Take Khilki. Behind it there are only hills, and at the end of them the relief force.' },
+    defend: { allied: 'Hold Khilki. It is the last warm place on their way.', axis: 'Hold Khilki. The columns form up behind it.' },
+  },
   'pochapintsy on pochapintsy': {
     ground: 'A road over a bare height, a village at its end, and behind both the ravine that leads down to the river. A washout goes under the road in a sag, as deep as a man.',
     attack: { allied: 'Take the road back. Whoever comes out of the pocket to the south has to cross it.', axis: 'Get over the road and into the ravine behind it. From there it is one more march to the river.' },
