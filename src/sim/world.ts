@@ -1,5 +1,6 @@
-import type { BattleMap, Building, LineFeature, MapScars, Surface, Vec2 } from '../shared/index.ts';
+import type { BattleMap, Building, LineFeature, MapScars, Prop, Surface, Vec2 } from '../shared/index.ts';
 import { SURFACES, clamp } from '../shared/index.ts';
+import { vehicles } from './data/vehicles.ts';
 
 /**
  * The ground as the rules see it: real heights, banks, walls with windows and doors, trees, crops and smoke.
@@ -38,6 +39,17 @@ const SURFACE_FACTS: Record<Surface, { top: number; dense: number; walk: number;
   crops: { top: 0.55, dense: 0.18, walk: 1.15, fold: 0.55 },
   reeds: { top: 2.3, dense: 0.2, walk: 1.6, fold: 0.5 },
 };
+
+/** A dead tank or half-track, as three round pieces along its length, as high as a man can shoot over. */
+function hulks(scars: MapScars): Prop[] {
+  return scars.wrecks.flatMap((q) => {
+    const size = vehicles[q.vehicle]?.size ?? { length: 5.5, width: 2.6, height: 2 };
+    return [-1, 0, 1].map((k): Prop => ({
+      kind: 'wreck', heading: q.heading, solid: { radius: size.width * 0.46, height: Math.min(1.45, size.height * 0.75) },
+      at: { x: q.at.x + Math.sin(q.heading) * (k * size.length) / 3, y: q.at.y + Math.cos(q.heading) * (k * size.length) / 3 },
+    }));
+  });
+}
 
 const BUCKET = 8;
 const SMOKE_CELL = 4;
@@ -151,6 +163,9 @@ export class World {
   private tTrunkTop: Float32Array;
   private tBase: Float32Array;
 
+  /** Things that stand about, and the wrecks of earlier fights: bullets stop there, men lie behind them. */
+  readonly props: readonly Prop[];
+
   constructor(map: BattleMap, scars?: MapScars) {
     this.map = map;
     this.W = Math.floor(map.width);
@@ -186,7 +201,8 @@ export class World {
     });
     this.houses.forEach((h, i) => this.markInside(h, i));
 
-    const solids = map.props.filter((p) => p.solid);
+    this.props = scars?.wrecks.length ? [...map.props, ...hulks(scars)] : map.props;
+    const solids = this.props.filter((p) => p.solid);
     const count = map.trees.length + solids.length;
     this.tx = new Float32Array(count);
     this.ty = new Float32Array(count);

@@ -197,7 +197,8 @@ export class VehicleNav {
       if (t.kind === 'bush') post(t.at.x, t.at.y, 0.7, 2);
       else post(t.at.x, t.at.y, 0.25, heavy && t.height < 7 && t.kind !== 'oak' ? 6 : 0);
     }
-    for (const p of map.props) if (p.solid && p.solid.height > 0.4) post(p.at.x, p.at.y, p.solid.radius, heavy && p.solid.height < 1.2 ? 4 : 0);
+    // A tank shoves a wreck out of its way, slowly.
+    for (const p of w.props) if (p.solid && p.solid.height > 0.4) post(p.at.x, p.at.y, p.solid.radius, heavy && p.kind === 'wreck' ? 9 : heavy && p.solid.height < 1.2 ? 4 : 0);
     for (const q of w.mined) post(q.x, q.y, q.r, 40);
     // Steep steps: the sides of a sunken lane, a deep ditch, a quarry. And water that is too deep.
     const climb = heavy ? 1.0 : 0.6;

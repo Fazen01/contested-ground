@@ -447,3 +447,18 @@ it('told to hold in the middle of a field, they go to the bank close by, but not
   expect(near.y).toBeGreaterThan(132);
   expect(ends(170).y).toBeLessThan(128);
 });
+
+it('a fresh shell hole in the open is cover, and men who lie in the field under fire use it', () => {
+  let inside = 0;
+  for (const s of seeds(4)) {
+    const { battle, b, team } = duel(field({}), s, [['usRifle', { x: 150, y: 100 }]], [['deHmg', { x: 150, y: 285 }], ['deRifle', { x: 20, y: 290 }]]);
+    for (const [x, y] of [[143, 104], [147, 97], [152, 106], [157, 99], [150, 92]] as const) {
+      burst(b, { tick: b.tick, x, y, up: 0.2, radius: 0, fragments: 0, size: 'heavy', smoke: 0, by: null, side: 'axis', weapon: '', pen: 0 });
+    }
+    expect(b.slots.near({ x: 150, y: 100 }, 12).filter((o) => o.kind === 'hole').length).toBe(5);
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'fire', path: [{ x: 150, y: 100 }] });
+    run(battle, 35);
+    inside += team('us1').men.filter((m) => m.inSlot && m.slot?.kind === 'hole').length;
+  }
+  expect(inside).toBeGreaterThan(7);
+});

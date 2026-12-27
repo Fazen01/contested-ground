@@ -988,6 +988,8 @@ function lose(b: State, v: Vehicle, state: 'burning' | 'knockedOut', by: Man | n
   bail(b, v, state);
   b.scars.wrecks.push({ vehicle: v.def.id, at: { x: v.x, y: v.y }, heading: v.heading, burnt: state === 'burning' });
   if (state === 'burning') b.fires.push({ x: v.x, y: v.y, until: b.tick + 6000 });
+  // Steel that nobody shoots at any more. A burning one keeps everybody away.
+  else b.slots.addThing(v, v.heading, v.def.size.length, v.def.size.width, Math.min(1.45, v.def.size.height * 0.75));
   b.highlight(4, v, `${v.def.name} ${state === 'burning' ? 'burns' : 'knocked out'}`, by ? `${by.rec.name} of the ${lower(by.team.tpl.name)} hit it` : 'Hit by a shell');
   // Everybody who sees it feels it.
   for (const m of b.men) {

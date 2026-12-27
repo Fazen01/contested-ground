@@ -17,7 +17,9 @@ it('in reeds nobody sees further than a few steps, not even standing men, but al
 });
 
 it('men get through reeds, slowly, tanks go around them, and reeds burn', () => {
-  const { battle, b, team } = duel(bog(), 1, [['usRifle', { x: 120, y: 90 }], ['usSherman', { x: 170, y: 80 }]], [['deRifle', { x: 285, y: 20 }], ['deRifle', { x: 20, y: 290 }], ['deRifle', { x: 285, y: 60 }]]);
+  const { battle, b, team } = duel(bog(), 1, [['usRifle', { x: 120, y: 90 }], ['usSherman', { x: 170, y: 80 }]], [['deRifle', { x: 285, y: 292 }], ['deRifle', { x: 20, y: 292 }], ['deRifle', { x: 292, y: 270 }]]);
+  // Three teams far off that keep quiet, so that the battle goes on.
+  battle.order('axis', { type: 'team', teams: ['de1', 'de2', 'de3'], order: 'ambush', path: [], openFireAt: 10 });
   expect(battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 120, y: 215 }] }).ok).toBe(true);
   expect(battle.order('allied', { type: 'team', teams: ['us2'], order: 'move', path: [{ x: 170, y: 225 }] }).ok).toBe(true);
   let inside = 0;

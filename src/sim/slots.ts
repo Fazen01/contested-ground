@@ -145,7 +145,7 @@ export class Slots {
         }
       }
     });
-    for (const p of w.map.props) {
+    for (const p of w.props) {
       if (!p.solid || p.solid.height < 0.5) continue;
       for (let k = 0; k < 4; k++) {
         const a = p.heading + (k * Math.PI) / 2;
@@ -173,6 +173,21 @@ export class Slots {
     const s: Slot = { x, y, nx: 0, ny: 0, h: depth, kind: 'hole', house: -1, floor: 0, view: -1, owner };
     this.cells[this.cell(x, y)]!.push(s);
     return s;
+  }
+
+  /** Places behind something large that has come to stand here: a dead tank. */
+  addThing(at: Vec2, heading: number, length: number, width: number, height: number): void {
+    const s = Math.sin(heading);
+    const c = Math.cos(heading);
+    for (const side of [-1, 1]) {
+      for (const k of [-0.33, 0, 0.33]) {
+        const out = width / 2 + 0.45;
+        const x = at.x + s * length * k + c * out * side;
+        const y = at.y + c * length * k - s * out * side;
+        if (!this.w.inside(x, y) || this.w.houseAt(x, y) >= 0 || this.w.walk[this.w.index(x, y)]! <= 0) continue;
+        this.cells[this.cell(x, y)]!.push({ x, y, nx: -c * side, ny: s * side, h: height, kind: 'thing', house: -1, floor: 0, view: -1, owner: '' });
+      }
+    }
   }
 
   private cell(x: number, y: number): number {

@@ -410,7 +410,13 @@ export function burst(b: State, s: Shell): void {
     if (d < 6 && s.size !== 'grenade') strikeVehicle(b, v, s.by, null, 0, d, 0, s);
   }
   if (s.size !== 'grenade') {
-    if (house < 0) b.scars.craters.push({ at: { x, y }, radius: s.size === 'mortar' ? 0.7 : s.size === 'shell' ? 1 : s.size === 'heavy' ? 1.7 : 1.4 });
+    const radius = s.size === 'mortar' ? 0.7 : s.size === 'shell' ? 1 : s.size === 'heavy' ? 1.7 : 1.4;
+    if (house < 0) {
+      b.scars.craters.push({ at: { x, y }, radius });
+      // A new hole in the open is the best thing there is for whoever lies beside it.
+      const deep = radius * 0.45;
+      if (deep >= 0.45 && w.walk[w.index(x, y)]! > 0 && w.walk[w.index(x, y)]! < 2.2 && !/Water|ice/.test(w.surfaceAt(x, y)) && !b.slots.near({ x, y }, 2.2).some((o) => o.h >= deep - 0.1)) b.slots.addHole(x, y, Math.min(1, deep));
+    }
     const power = s.size === 'mortar' ? 0.035 : s.size === 'shell' ? 0.07 : s.size === 'heavy' ? 0.16 : 0.22;
     for (let i = 0; i < w.houses.length; i++) {
       const o = w.houses[i]!;

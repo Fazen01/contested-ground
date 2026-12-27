@@ -92,6 +92,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - An officer within 30 m of a team that lies stuck may get it going again: he is up first, and seen (`drivenOn` in `teams.ts`). Near a leader heads come up faster (`Man.led`). In duels neither changes who wins by more than chance,
   what counts is a team's own leader: without him 8 assaults of 24 work, with him 11
 - A man who stopped to help a friend, or lay under fire when the others left, goes after them (`catchUp`). Before, he stood alone in the old hedge for the rest of the battle
+- Wrecks (`hulks` in `world.ts`, `Slots.addThing`): the dead tanks and half-tracks of earlier fights stop bullets, hide what is behind them and give cover on every side, and nobody walks through them any more. Tanks shove them aside. That matters most on
+  `hill239` and `shanderovka`. A tank that is knocked out during the battle and does not burn gives cover as well
+- Fresh holes of tank and howitzer shells are cover, like the old ones (`burst` in `fire.ts`). A rifle team caught in an open field by a machine gun loses 1.4 men in two minutes with five holes around it, 2.9 without
 - Fog gets thicker with the distance (`HAZE` in `see.ts`). Before, everybody was found at exactly 90 m, creeping or running, as if a curtain hung there. Now men who creep towards a hedge are found at 50 m, walking ones at 60, and a muzzle flash is
   seen further. One team in front that fires and one that creeps around the side take a hedge 13 of 24 times in fog, 2 before, and never in clear weather over the same open field. Straight on, fog helps nobody
 - Snipers: one shot, then still. He waits for a good one, looks for leaders and machine gunners, and his friend with the submachine gun only shoots when somebody is upon them. The crack tells the direction and little more, and the
