@@ -1,0 +1,74 @@
+import type { Building, LineKind, Surface, Vec2 } from '../shared/index.ts';
+import { clamp } from '../shared/index.ts';
+import { layers, length, noise2, pointAt } from './geometry.ts';
+
+export interface SnowPlan {
+  /** 0 = the last patches in the shade, 0.5 = half the fields are bare, 1 = everything white. */
+  cover: number;
+  /** Where the wind came from, in degrees from north. Snow lies deep behind everything that stopped it, and thin on open heights. */
+  wind: number;
+  /** Ponds carry ice. */
+  frozen?: boolean;
+}
+
+/** Lays snow over a finished map: thin where the wind sweeps, deep behind fences, houses and in hollows. Roads and streams stay as they are. */
+export function snowfall(
+  m: { width: number; height: number; surface: Uint8Array; seed: number; code: Record<Surface, number>; lines: { kind: LineKind; points: Vec2[]; width: number; height: number; gaps: { from: number; to: number }[] }[]; buildings: Building[]; ground(x: number, y: number): number; keep(i: number): boolean },
+  snow: SnowPlan,
+): void {
+  const { width: W, height: H, surface, code, seed } = m;
+  const away = (snow.wind * Math.PI) / 180;
+  // The wind comes from there and blows on.
+  const [wx, wy] = [-Math.sin(away), -Math.cos(away)];
+  const lee = new Float32Array(W * H);
+  const drift = (p: Vec2, reach: number, most: number): void => {
+    for (let d = 0; d <= reach; d += 0.7) {
+      const x = Math.floor(p.x + wx * d);
+      const y = Math.floor(p.y + wy * d);
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      const i = y * W + x;
+      lee[i] = Math.max(lee[i]!, most * (1 - d / reach));
+    }
+  };
+  for (const l of m.lines) {
+    if (l.kind === 'wire' || l.kind === 'stream' || l.kind === 'railway') continue;
+    const sunk = l.kind === 'ditch' || l.kind === 'trench' || l.kind === 'sunkenLane';
+    for (let s = 0, total = length(l.points); s <= total; s += 0.6) {
+      if (l.gaps.some((g) => s > g.from && s < g.to)) continue;
+      const { at } = pointAt(l.points, s);
+      const ragged = 0.75 + 0.5 * noise2(s / 6, l.points[0]!.x, seed + 311);
+      drift(at, sunk ? 1.6 : (1.2 + 2.1 * l.height) * ragged, l.kind === 'fence' ? 0.55 : 0.8);
+    }
+  }
+  for (const b of m.buildings) {
+    const reach = 2 + b.storeys * b.storeyHeight * 0.9 * (1 - b.damage * 0.6);
+    b.outline.forEach((p, k) => {
+      const q = b.outline[(k + 1) % b.outline.length]!;
+      const len = Math.hypot(q.x - p.x, q.y - p.y);
+      for (let s = 0; s <= len; s += 0.6) drift({ x: p.x + ((q.x - p.x) * s) / len, y: p.y + ((q.y - p.y) * s) / len }, reach, 0.6);
+    });
+  }
+  const open = new Set([code.grass, code.tallGrass, code.stubble, code.orchardFloor, code.crops, code.wheat, code.ploughed]);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (m.keep(i)) continue;
+      const s = surface[i]!;
+      // Hollows fill up, brows are swept clean: the height compared with the ground around.
+      const bowl = clamp(((m.ground(x - 9, y) + m.ground(x + 9, y) + m.ground(x, y - 9) + m.ground(x, y + 9)) / 4 - m.ground(x, y)) * 0.9, -0.35, 0.45);
+      // Long tongues in the direction of the wind, frayed at the edges.
+      const [along, across] = [x * wx + y * wy, x * wy - y * wx];
+      const uneven = 0.5 * layers(along / 34, across / 13, seed + 301, 3) + 0.2 * noise2(x / 3.4, y / 3.4, seed + 302) + 0.22 * noise2(x / 1.3, y / 1.3, seed + 303);
+      const much = snow.cover + uneven + bowl + lee[i]!;
+      if (open.has(s)) {
+        if (much > 1.22) surface[i] = code.deepSnow;
+        else if (much > 0.42) surface[i] = code.snow;
+        else if (s === code.grass || s === code.orchardFloor) surface[i] = code.tallGrass;
+      } else if (s === code.courtyard) surface[i] = much > 0.8 ? code.snow : much > 0.5 ? code.mud : code.courtyard;
+      else if (s === code.garden) surface[i] = much > 1.35 ? code.deepSnow : much > 0.5 ? code.snow : code.garden;
+      else if (s === code.forestFloor) surface[i] = much > 1.25 ? code.deepSnow : much > 0.62 ? code.snow : code.forestFloor;
+      else if (s === code.marsh) surface[i] = much > 0.9 ? code.snow : snow.frozen ? code.ice : code.marsh;
+      else if (s === code.shallowWater && snow.frozen) surface[i] = much > 1.25 ? code.snow : code.ice;
+    }
+  }
+}

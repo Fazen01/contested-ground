@@ -4,11 +4,13 @@ import { raiseBuilding } from './buildings.ts';
 import { crossings } from './crossings.ts';
 import { dist, bounds, closed, curve, inside, layers, length, nearest, noise2, offset, pointAt, rectangle, resample, slice, toEdge, vec, vecs } from './geometry.ts';
 import { buildGround, carveRiver, heightAt, level, raiseDeck } from './ground.ts';
+import { buildHomesteads } from './homesteads.ts';
 import { laneWidth, sunkenLines } from './lanes.ts';
 import { signsOfLife } from './life.ts';
 import type { FieldPlan, FieldUse, MapPlan } from './plan.ts';
 import { SOLID } from './plan.ts';
 import { buildStreets } from './village.ts';
+import { snowfall } from './winter.ts';
 
 const code = Object.fromEntries(SURFACES.map((s, i) => [s, i])) as Record<Surface, number>;
 
@@ -57,7 +59,7 @@ export function compose(plan: MapPlan): BattleMap {
 export function composeAll(written: MapPlan): Composed {
   const { width: W, height: H, seed } = written;
   const root = createRng(seed);
-  const plan = buildStreets(written, root.fork('streets'));
+  const plan = buildHomesteads(buildStreets(written, root.fork('streets')), root.fork('homesteads'));
   const ground = buildGround(plan.ground, W, H, seed);
   const within = (p: Vec2, m = 0): boolean => p.x >= m && p.y >= m && p.x <= W - m && p.y <= H - m;
   const cell = (p: Vec2): number => clamp(Math.floor(p.y), 0, H - 1) * W + clamp(Math.floor(p.x), 0, W - 1);
@@ -947,6 +949,18 @@ export function composeAll(written: MapPlan): Composed {
       const radius = +(shellRng.chance(0.12) ? shellRng.range(2.2, 3.6) : shellRng.range(0.7, 1.7)).toFixed(2);
       if (within(at, 3) && !wet(at, radius) && buildings.every((b) => toEdge(b.outline, at) > radius)) craters.push({ at, radius });
     }
+  }
+  if (plan.snow) {
+    const running = new Set<number>();
+    // Moving water does not freeze in this weather, and nobody lets the snow lie on a road.
+    for (const p of pieces) if (p.kind === 'stream') for (let s = 0, total = length(p.points); s <= total; s += 0.5) {
+      const { at } = pointAt(p.points, s);
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.hypot(dx, dy) <= p.width / 2 + 0.3) running.add(cell({ x: at.x + dx, y: at.y + dy }));
+    }
+    snowfall({
+      width: W, height: H, surface, seed, code, lines: pieces, buildings, ground: (x, y) => heightAt(ground, x, y),
+      keep: (i) => area[i] === ROAD || running.has(i) || (shore.length > 0 && shore[i]! < 0),
+    }, plan.snow);
   }
   const round = (p: Vec2): Vec2 => ({ x: +p.x.toFixed(2), y: +p.y.toFixed(2) });
   const lines: LineFeature[] = sunkenLines(roads, within).map((l) => ({ ...l, points: l.points.map(round) }));

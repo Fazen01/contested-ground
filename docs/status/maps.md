@@ -21,6 +21,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Hill 122** (`hill122`): full version. False crests, the enemy behind every edge
 - **The Dollée valley** (`dollee`): full version. The stream is the only trench on two bare slopes. No fight is known here, the notes say so
 - **Saint-Lô** (`stlo`): full version. The streets are gone: one open street for tanks, one buried street for men. With it campaign 1 has all fourteen maps
+- **Novo-Buda** (`novobuda`): the first map of campaign 2, in snow. Two villages, one ravine. Not in the lists yet, see `WAITING` in `src/mapgen/index.ts`
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
 ## Map ids
@@ -53,13 +54,13 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Next, in this order
 
-1. The first winter map, `novobuda`: built, not played yet.
+1. More maps for Korsun, one at a time. Next: the Gniloy Tikich, then Hill 239.
 2. Look at every map in the real game, far, normal and close, and repair the weakest.
-3. Campaign 2 (Korsun) only when campaign 1 is good.
+3. After every new map, go back to the weakest finished one.
 
 ## Campaign 2 (Korsun)
 
-Not started. What is known about places, ground and fights, and ideas for the maps: `maps/KORSUN.md`.
+The first map, `novobuda`, stands. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
 
 ## How to work
 

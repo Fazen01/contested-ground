@@ -4,7 +4,7 @@ import type { P } from './geometry.ts';
 import type { BuildingPlan, LinePlan, MapPlan } from './plan.ts';
 
 /** Do two rectangles overlap? They do not if any side of either one parts them. */
-function touch(a: Vec2[], b: Vec2[]): boolean {
+export function touch(a: Vec2[], b: Vec2[]): boolean {
   for (const shape of [a, b]) {
     for (let i = 0; i < 2; i++) {
       const p = shape[i]!;

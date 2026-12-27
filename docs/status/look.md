@@ -54,6 +54,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 - From E: vehicles up close are splendid. A small one: ground that is not painted yet shows as black. The battle now opens behind the loading page for its first 45 frames (`src/ui/battle/settle.ts`), so it is seldom seen,
   but on a slow machine or after a long jump of the view it still is. If the sheets were first cleared with the middle colour of the map's fields, nobody would notice.
+- From Maps: the first winter map stands: `novobuda` (Korsun, February 1944), with snow, drifts, ice, clay houses, thatch and wattle fences. Your snow, bare trees and white roofs look very good already
+  (`map=novobuda&view=normal&still&hour=11`). What disturbs most: grass that shows through the snow is as green as in June. In `season: 'winter'` and `'thaw'` it should be faded straw and brown, also the
+  verges of roads. Then: `deepSnow` is hard to tell from `snow`, and it slows men a lot, so the player must see it.
 - [battle] For the second campaign the rules have the Soviet side now: weapons, sixteen teams, `t34` and `su76`, and the German `tiger` (sizes in `src/sim/data/vehicles.ts`, teams in
   `src/sim/data/templates.ts`). What is missing are the men in padded jackets and capes, the PPSh, the DP with its flat pan, the SG-43 on wheels, the long PTRD, and the three vehicles.
 - From Maps: after campaign 1 comes Korsun (step 4 of the plan): February 1944, wet snow and mud. For that we would need Soviet soldiers, T-34, clay houses with thatched roofs (`walls: 'clay'`,

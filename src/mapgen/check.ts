@@ -34,7 +34,7 @@ export function check(plan: MapPlan, made: Composed): Report {
   reach(plan, made, walk, r);
   drive(plan, map, roads, r);
   views(plan, map, sight, walk, r);
-  cover(map, walk, r);
+  cover(plan, map, walk, r);
   ways(plan, map, sight, walk, r);
   r.numbers['fields'] = fields.length;
   r.numbers['hedge metres'] = Math.round(map.lines.filter((l) => l.kind === 'bocage' || l.kind === 'hedge').reduce((s, l) => s + length(l.points), 0));
@@ -228,7 +228,7 @@ function views(plan: MapPlan, map: BattleMap, sight: Sight, walk: Uint8Array, r:
 }
 
 /** Nowhere is far from something to hide behind. */
-function cover(map: BattleMap, walk: Uint8Array, r: Report): void {
+function cover(plan: MapPlan, map: BattleMap, walk: Uint8Array, r: Report): void {
   const { width: W, height: H } = map;
   const far = new Float32Array(W * H).fill(1e6);
   const put = (p: Vec2): void => {
@@ -260,12 +260,14 @@ function cover(map: BattleMap, walk: Uint8Array, r: Report): void {
     if (x < W - 1 && y < H - 1) go(i, i + W + 1, 1.414);
     if (x > 0 && y < H - 1) go(i, i + W - 1, 1.414);
   }
+  const bare = (plan.bare ?? []).map((b) => vecs(b.outline));
   let worst = 0;
   let where = 0;
   let sum = 0;
   let n = 0;
   for (let i = 0; i < far.length; i++) {
     if (walk[i] !== 1) continue;
+    if (far[i]! > 55 && bare.some((o) => inside(o, { x: i % W, y: Math.floor(i / W) }))) continue;
     sum += far[i]!;
     n++;
     if (far[i]! > worst) [worst, where] = [far[i]!, i];

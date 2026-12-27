@@ -1,6 +1,6 @@
 # Material for campaign 2: the Korsun pocket, February 1944
 
-No map is built yet. The plan says: only when campaign 1 is good. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
+One map is built: `novobuda`. It waits in `src/mapgen/index.ts` (`WAITING`) until the Soviet side has pictures and sounds. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
 texts, because the machine cannot open web pages. **Check each one again before a map is built on it.**
 
 ## Known, and from where
@@ -47,9 +47,14 @@ All villages still exist:
 - The hamlet in the ravine at 49.2770 N 30.8545 E is **probably** Oktyabr.
 - The river winds through a valley one to three kilometres south-east of there.
 
-## Ideas, none of them tested
+## Tools that are ready
 
-- **Novo-Buda: three hundred metres of snow.** Night, a bare slope, no cover at all. Whoever is not heard is already inside. Every flare decides.
+`homesteads` in the plan builds clay houses with yard, barn, wattle fence, orchard and garden along a village street. `snow: { cover, wind, frozen }` lays snow over a finished map: thin where the wind
+sweeps, deep behind fences and in hollows, ice on ponds. `bare` names ground that is empty on purpose, so that the checker accepts it.
+
+## Ideas, not tested
+
+- **Novo-Buda**: built. Two villages, one ravine.
 - **Gniloy Tikich: the other bank.** Everybody wants to cross, and there is one thing to cross on. The battle is won by those who hold the slope behind the crowd.
 - **Hill 239: the hill that should have been ours.** One bare height, a wood behind it and a hamlet in a ravine. Whoever stands on the height sees everything and is seen by everything.
 - The ravines (balkas) are the hedges of this country: hidden ways that all end somewhere bad.

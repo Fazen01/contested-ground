@@ -1,5 +1,6 @@
 import type { BattleMap, Building, LineKind, MapScars, Place, Prop, Surface, Tree } from '../shared/index.ts';
 import type { P } from './geometry.ts';
+import type { SnowPlan } from './winter.ts';
 
 /**
  * A map as a person describes it. compose() in compose.ts turns it into a complete BattleMap: it bends lines the way
@@ -32,6 +33,12 @@ export interface MapPlan {
   bridges?: BridgePlan[];
   /** Rows of houses along a street, with their plots behind them. */
   streets?: StreetPlan[];
+  /** Clay houses with yard, barn, wattle fence and garden along a village street. */
+  homesteads?: HomesteadPlan[];
+  /** Snow on everything, for `season: 'winter'` and `'thaw'`. */
+  snow?: SnowPlan;
+  /** Ground that is empty on purpose, because crossing it is the idea of the map. */
+  bare?: { name: string; outline: P[] }[];
   /** Built-up places: no hedge banks along the roads here, houses and walls stand at the street. */
   villages?: P[][];
   /** Surfaces painted by hand: yards, gardens, mud, rubble. */
@@ -123,6 +130,19 @@ export interface BridgePlan {
   kind: 'stone' | 'footbridge' | 'wreck' | 'ruined';
   /** How much higher the middle is than the ends. */
   rise?: number;
+}
+
+export interface HomesteadPlan {
+  id: string;
+  /** Along the street, in the order of the numbers. */
+  line: P[];
+  side: 'left' | 'right';
+  /** Width of the plots. */
+  plot: [number, number];
+  /** How far the gardens reach. */
+  deep: number;
+  empty?: number;
+  damage: [number, number];
 }
 
 export interface StreetPlan {

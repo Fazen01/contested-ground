@@ -63,6 +63,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Maps: `novobuda` is the first map of the Korsun campaign (`maps/KORSUN.md` has all material). The Germans attack (`attacker: 'axis'`), at night, about 04:30, against Soviet teams. I tried it with
+  `usDefence` replaced by `['suPlatoonHq', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suMg', 'suMg', 'suAtr', 'suMortar50', 'suMortar82']`, and your officers fight very sensible battles there. Self-play would need
+  a Soviet company and an option for the hour. The map is not in `mapIds()` yet, but `loadMap('novobuda')` works.
 - From Maps, measured, 12 battles each: on `daye` with `--armour` the defender only has an anti-tank gun, and the American attack wins 10 of 12. With one `dePanzer4` in place of the gun it is 7 of 12,
   with two (gun and one grenadier squad replaced) 1 of 12. The trap of this map needs a tank that waits. Please give the defender of `daye` one tank, in the company `gr984` of the campaign and in quick battles there.
 - From Maps: `dezert` and `madeleine` are even with `--armour` and 1 to 7 without it. The Germans who attack there should have their tanks (`deArmour`).
