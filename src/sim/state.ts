@@ -196,6 +196,8 @@ export interface Team {
   shelled: number[];
   /** Contact with the enemy has begun for this team. */
   inFight: boolean;
+  /** All the others are gone. A man alone hides and slips away, unless he has very strong nerves. */
+  lone: boolean;
   /** They sit on this vehicle. */
   riding: Vehicle | null;
   /** Friends cross in front of the target: shoot fast, that is what the ammunition is for. */
@@ -436,10 +438,11 @@ export class State {
 
   private readonly said = new Map<string, { tick: number; x: number; y: number }>();
 
-  shout(t: Team, text: string, importance: 1 | 2 | 3, everySeconds = 25): void {
-    const last = t.told[text];
+  /** about: the same matter in other words also counts as said. */
+  shout(t: Team, text: string, importance: 1 | 2 | 3, everySeconds = 25, about = text): void {
+    const last = t.told[about];
     if (last !== undefined && this.tick - last < everySeconds * 10) return;
-    t.told[text] = this.tick;
+    t.told[about] = this.tick;
     // When five teams run from the same shells, one of them says so.
     const key = `${t.side} ${text}`;
     const heard = this.said.get(key);

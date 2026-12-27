@@ -24,6 +24,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Riding on tanks and in half-tracks (`riding.ts`): a `move` order to an own vehicle's team
 - Tanks, anti-tank guns and rockets hold their fire when own men or another tank are in the way, and fire beside them on order (`ownInDanger`).
   Own fire now causes about 3 of 100 losses, it was 11 (one Sherman shot the next one through the back)
+- Reports name the shooter and the direction (`words.ts`): "Pinned down by a machine gun in the house to the north!"
+- The last man of a team hides, slips away to the next team or gives up. Only the bravest fight on alone
 - Close assault: gather, rush, clear. Men who are stood over give up. Dawn and dusk during a battle
 
 ## Weak right now

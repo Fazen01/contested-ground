@@ -14,6 +14,7 @@ import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './s
 import { able, fit, leaderOf, manned, teamCentre } from './state.ts';
 import { blowGap, mortarOrder } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
+import { big, compass, whoFires } from './words.ts';
 
 /** What a team does with an order: how it goes, when it stops, when it goes on, and what it says about it. */
 
@@ -526,6 +527,7 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   t.centre = teamCentre(t);
+  t.lone = s.left === 1 && t.men.length >= 4 && !t.vehicle;
   if (b.tick - t.lastFire < 40) t.inFight = true;
   else if (b.tick - Math.max(t.lastFire, t.lastFired) > 900) t.inFight = false;
   if (s.able === 0 || (t.broken && s.nerve < 0.28)) {
@@ -561,7 +563,7 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   if (t.shelled.length && leaveBarrage(b, t)) return;
-  if (joinOthers(b, t, s.left)) return;
+  if (joinOthers(b, t)) return;
   const o = t.order;
   if (!o) {
     idle(b, t);
@@ -773,10 +775,10 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
           resume(b, t, men);
           return;
         }
-        if (waited > 150) b.shout(t, `We cannot cross here while they fire. ${smokeGrenade(t) ? 'Smoke or covering fire would help' : 'We need smoke or covering fire'}`, 3, 60);
+        if (waited > 150) b.shout(t, `We cannot cross here: ${whoFires(b, t)}. ${smokeGrenade(t) ? 'Smoke or covering fire would help' : 'We need smoke or covering fire'}`, 3, 60, 'cross');
         return;
       }
-      if (waited > 220 && s.pinned > 0.35) b.shout(t, smokeGrenade(t) ? 'Pinned down! Need covering fire' : 'Pinned down! Need smoke or covering fire', 3, 60);
+      if (waited > 220 && s.pinned > 0.35) b.shout(t, `Pinned down by ${whoFires(b, t)}! ${smokeGrenade(t) ? 'Need covering fire' : 'Need smoke or covering fire'}`, 3, 60, 'pinned');
       return;
     }
     case 'rush': bound(b, t, o, men, s); return;
@@ -808,7 +810,7 @@ function halt(b: State, t: Team, men: Man[]): void {
     const ahead = t.track[Math.min(t.track.length - 1, Math.max(0, m.track))];
     if (!takeCover(b, m, 14, ahead ? { x: ahead.dx, y: ahead.dy } : null, 0.3)) drop(b, m);
   }
-  b.shout(t, 'Under fire! Taking cover', 2, 40);
+  b.shout(t, `${big(whoFires(b, t))}! Taking cover`, 2, 40, 'cover');
 }
 
 function resume(b: State, t: Team, men: Man[]): void {
@@ -874,7 +876,7 @@ function bound(b: State, t: Team, o: ActiveOrder, men: Man[], s: { pinned: numbe
     screen(b, t);
   }
   if (s.pinned > 0.6 || (waiting.length && waiting.every((m) => m.pinned > 0.6))) {
-    if (b.tick - t.halfSince > 250) b.shout(t, 'Pinned down! Need smoke or covering fire', 3, 60);
+    if (b.tick - t.halfSince > 250) b.shout(t, `Pinned down by ${whoFires(b, t)}! Need smoke or covering fire`, 3, 60, 'pinned');
     return;
   }
   if (b.tick - t.halfSince < 15) return;
@@ -1474,25 +1476,28 @@ export function dropDig(b: State, t: Team): void {
   for (const m of t.men) m.hole = 0;
 }
 
-/** One or two men are no team any more. When it is quiet they join the next one. */
-function joinOthers(b: State, t: Team, left: number): boolean {
-  if (left > 1 || t.men.length < 4 || t.order || t.vehicle || t.tpl.kind === 'companyHq' || t.tpl.kind === 'platoonHq' || b.tick - t.lastFire < 200 || b.withdrawing[t.side]) return false;
+/** One man is no team any more. As soon as nobody shoots at him he slips away to the next one, or back to where the others came from. */
+function joinOthers(b: State, t: Team): boolean {
+  if (!t.lone || t.order || t.tpl.kind === 'companyHq' || t.tpl.kind === 'platoonHq' || b.withdrawing[t.side]) return false;
   const man = t.men.find((m) => able(m));
   if (!man || man.weapon.kind === 'mortar' || man.weapon.kind === 'atGun' || man.guards || man.helps) return false;
+  if (man.pinned > 0.25 || b.tick - man.lastNearMiss < 60) return false;
   let best: Team | null = null;
-  let bestD = 130;
+  let bestD = 220;
   for (const o of b.teams) {
     if (o === t || o.side !== t.side || o.gone || o.vehicle || o.broken || !['rifle', 'machineGun', 'engineer', 'scout'].includes(o.tpl.kind) || teamState(o).able < 2) continue;
-    const d = dist(o.centre, man);
+    // Not to those who are in the thick of it, if others are nearly as close.
+    const d = dist(o.centre, man) + 60 * dangerAt(b, t.side, o.centre.x, o.centre.y);
     if (d < bestD) {
       bestD = d;
       best = o;
     }
   }
-  if (!best) return false;
-  if (bestD > 14) {
-    if (!man.way.length) send(b, man, best.centre.x, best.centre.y, 0, dangerAt(b, t.side, man.x, man.y) > 0.2 ? 'sneak' : 'run');
-    say(t, `The last man is on his way to the ${best.tpl.name.toLowerCase()}`, 'trouble');
+  if (!best || dist(best.centre, man) > 14) {
+    const goal = best ? best.centre : retreatPoint(b, t);
+    if (!best && dangerAt(b, t.side, man.x, man.y) < 0.15) return false;
+    if (!man.way.length) send(b, man, goal.x, goal.y, 0, dangerAt(b, t.side, man.x, man.y) > 0.2 ? 'sneak' : 'run');
+    say(t, best ? `The last man is on his way to the ${best.tpl.name.toLowerCase()}` : 'The last man is slipping away', 'trouble');
     return true;
   }
   t.men = t.men.filter((m) => m !== man);
@@ -1537,8 +1542,7 @@ function describe(b: State, t: Team, s: { able: number; left: number; nerve: num
   if (b.tick - t.lastFire < 60) return say(t, 'Under fire', 'trouble');
   if (t.queue[0]?.signal) return say(t, `Ready, waiting for signal ${t.queue[0].signal}`, 'calm');
   if (ammo < 0.2) return say(t, 'Low on ammunition', 'trouble');
-  const way = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][((Math.round(t.facing / (Math.PI / 4)) % 8) + 8) % 8]!;
-  say(t, `${t.dig > 0.55 ? 'Dug in' : t.dig > 0.02 && o ? 'Digging in' : 'Watching'}, facing ${way}`, 'calm');
+  say(t, `${t.dig > 0.55 ? 'Dug in' : t.dig > 0.02 && o ? 'Digging in' : 'Watching'}, facing ${compass(t.facing)}`, 'calm');
 }
 
 /** Ammunition for the main weapons, 0 to 1. */

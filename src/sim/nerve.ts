@@ -131,12 +131,25 @@ function setMood(b: State, m: Man, friends: number, covered: boolean): void {
   if (was === 'steady' || was === 'shaken') {
     if (m.nerve < 0.13 && (m.pinned > 0.15 || b.tick - m.lastNearMiss < 100)) to = breaking(b, m, friends, covered);
     else to = m.nerve < 0.3 ? 'shaken' : m.nerve > 0.36 ? 'steady' : was;
-  } else if (was === 'frozen' && since > 150 && m.nerve > 0.17 && m.pinned < 0.3) to = 'shaken';
+  } else if (was === 'frozen' && since > 200 && m.team.lone && friends === 0 && m.nerve < 0.12 && leftBehind(b, m) && b.rngMen.chance(0.04)) to = 'surrendered';
+  else if (was === 'frozen' && since > 150 && m.nerve > 0.17 && m.pinned < 0.3) to = 'shaken';
   else if (was === 'fleeing' && since > 250 && b.tick - m.lastNearMiss > 150 && nearestFoe(b, m) > 90) {
     m.nerve = Math.max(m.nerve, 0.2);
     to = 'shaken';
   }
   if (to !== was) become(b, m, to, friends);
+}
+
+/** All his comrades are gone, the enemy is close and nobody of his own side is: he waves something white. */
+function leftBehind(b: State, m: Man): boolean {
+  let foes = 0;
+  for (const o of b.men) {
+    if (o === m || o.inside || !able(o)) continue;
+    const d = Math.hypot(o.x - m.x, o.y - m.y);
+    if (o.side === m.side ? d < 70 : false) return false;
+    if (o.side !== m.side && d < 90) foes++;
+  }
+  return foes >= 3;
 }
 
 /** They stand over him, more of them than of us, and he has his head down or cannot think any more. */

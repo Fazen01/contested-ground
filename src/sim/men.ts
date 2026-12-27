@@ -377,6 +377,11 @@ function stand(b: State, m: Man): void {
     }
     if (!m.up && m.pinned > 0.5) m.brave += 0.2;
   }
+  if (liesLow(m) && b.rngMen.chance(0.9)) {
+    m.up = false;
+    m.act = 'hide';
+    return;
+  }
   // In an ambush only the leader and one more look out.
   if (t.holdFire && t.order?.kind === 'ambush') m.up = m.leads || m.id % 3 === 0;
   else m.up = true;
@@ -445,6 +450,9 @@ function changeWeapon(b: State, m: Man): boolean {
 
 const INFANTRY = new Set(['rifle', 'semiRifle', 'smg', 'autoRifle', 'lmg', 'mmg', 'pistol', 'sniper']);
 
+/** The last man of a team does not draw the fire of a whole company on himself. Only the bravest fight on. */
+const liesLow = (m: Man): boolean => m.team.lone && m.nerve < 0.5 && m.team.order?.kind !== 'fire';
+
 function fight(b: State, m: Man): void {
   const t = m.team;
   if (rifleGrenade(b, m)) return;
@@ -457,7 +465,7 @@ function fight(b: State, m: Man): void {
   const e = chooseTarget(b, m);
   if (e) {
     const d = Math.hypot(e.x - m.x, e.y - m.y);
-    if (t.holdFire && !mayOpenFire(b, t, d)) {
+    if ((t.holdFire && !mayOpenFire(b, t, d)) || (d > 40 && liesLow(m))) {
       m.target = null;
       return;
     }
@@ -489,7 +497,7 @@ function fight(b: State, m: Man): void {
   }
   m.target = null;
   const f = t.fireAt;
-  if (!f || t.holdFire) return;
+  if (!f || t.holdFire || liesLow(m)) return;
   const d = Math.hypot(f.x - m.x, f.y - m.y);
   if (d > m.weapon.range.effective * 1.6 || (m.weapon.kind === 'smg' && d > 90) || m.weapon.kind === 'pistol') return;
   if (tryGrenade(b, m, f.x, f.y, d, b.world.houseAt(f.x, f.y))) return;

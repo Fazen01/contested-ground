@@ -253,3 +253,34 @@ it('men told to look along a bank stay beside it, spread out, and do not kneel i
     for (const m of men) for (const o of men) if (m !== o) expect(Math.hypot(m.x - o.x, m.y - o.y)).toBeGreaterThan(2.5);
   }
 });
+
+it('men who are stopped by fire say who shoots and from where', () => {
+  const said: string[] = [];
+  for (const s of seeds(3)) {
+    const { battle } = duel(field({ lines: [bocage('h', 200)] }), s, [['usRifle', { x: 150, y: 40 }]], [['deHmg', { x: 150, y: 202 }]]);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 190 }] });
+    run(battle, 150, () => {
+      for (const e of battle.events('allied')) if (e.type === 'shout' && e.side === 'allied' && /cover/.test(e.text)) said.push(e.text);
+    });
+  }
+  expect(said.length).toBeGreaterThan(2);
+  expect(said.filter((x) => /north/.test(x)).length).toBeGreaterThan(said.length / 2);
+});
+
+it('the last man of a team hides, slips away to others or gives up, and does not fight a company alone', () => {
+  let shots = 0;
+  let joined = 0;
+  for (const s of seeds(4)) {
+    const { battle, b, team } = duel(twoHedges(), s, [['usRifle', { x: 120, y: 98 }], ['usBar', { x: 150, y: 98 }], ['usRifle', { x: 180, y: 98 }]], [['deRifle', { x: 150, y: 202 }], ['deGrenadier', { x: 60, y: 230 }]]);
+    const men = [...team('de1').men];
+    for (const m of men.slice(1)) m.health = 'dead';
+    const last = men[0]!;
+    last.nerve = last.base = 0.4;
+    run(battle, 240);
+    shots += last.shots;
+    if (last.team.id === 'de2' || last.mood === 'surrendered' || last.health !== 'fit') joined++;
+    expect(b.teams.length).toBe(5);
+  }
+  expect(shots).toBeLessThan(12);
+  expect(joined).toBeGreaterThan(1);
+});
