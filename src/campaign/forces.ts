@@ -110,8 +110,8 @@ export function assault(attacker: Side, rng: Rng, armour = false): Record<Side, 
     : { allied: company('usDefence', 'us', rng, 0.8, 0.5), axis: company('deAssault', 'de', rng) };
 }
 
-/** Where the Americans had tanks with them, by the sources of the maps: 3rd Armored Division, 741st Tank Battalion, Task Force C. */
-const WITH_TANKS = ['hautsvents', 'hill192', 'villiers', 'stlo'];
+/** Where the Americans had tanks with them, by the sources of the maps: 3rd Armored Division, 741st Tank Battalion, Task Force C, General Sebree's task force. */
+const WITH_TANKS = ['hautsvents', 'hill192', 'villiers', 'stlo', 'hill122'];
 
 /** Who attacked on this map in reality, and with what. The Germans came with tanks, or not at all. */
 export function matchFor(map: string, rng: Rng, armour = WITH_TANKS.includes(map)): { attacker: Side; forces: Record<Side, ForceSetup>; hour?: number; weather?: Weather } {
@@ -132,5 +132,7 @@ export function matchFor(map: string, rng: Rng, armour = WITH_TANKS.includes(map
   const attacker: Side = GERMAN_ATTACK.includes(map) ? 'axis' : 'allied';
   const forces = assault(attacker, rng, armour || attacker === 'axis');
   if (map === 'daye' && armour) forces.axis = company('deTank', 'de', rng.fork('tank'), 0.8, 0.5);
+  // Uphill, over open ground, and well dug in: nobody went for that hill with less than two platoons of riflemen behind the tanks.
+  if (map === 'hill122' && armour) forces.allied.teams.push(sim.raiseTeam('usRifle', 'us17', rng.fork('hill')), sim.raiseTeam('usBar', 'us18', rng.fork('hill bar')));
   return { attacker, forces };
 }
