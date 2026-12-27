@@ -158,6 +158,17 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const bar = (label: string, v: number): HTMLElement => h('i', { style: `--v:${clamp(v, 0, 1)}`, 'data-low': v < 0.35 ? '' : undefined, title: `${label} ${Math.round(v * 100)}%` }, label);
 
   // ---------------------------------------------------------------- right: the chosen group or region
+  /** Attacks this group cannot make now, by the reason. Whoever attacked in the morning looks for the button in the afternoon. */
+  function barred(g: Battlegroup): Map<string, string[]> {
+    const out = new Map<string, string[]>();
+    for (const road of def.roads) {
+      const to = road.a === g.region ? road.b : road.b === g.region ? road.a : null;
+      if (!to || region(to).base || state.holders[to] !== foe || allowed.some((a) => a.type === 'move' && a.group === g.id && a.to === to)) continue;
+      const why = campaign.explain?.(state, { type: 'move', group: g.id, to });
+      if (why) out.set(why, [...(out.get(why) ?? []), placeIn(to)]);
+    }
+    return out;
+  }
   function drawRight(): void {
     const g = state.groups.find((x) => x.id === chosen && x.side === me);
     const r = lookingAt ? region(lookingAt) : g ? region(g.region) : null;
@@ -178,6 +189,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
       parts.push(
         h('header', null, h('p.quiet', null, region(g.region).name), h('h2.map-title', null, g.name), g.story ? h('p', { style: 'font-style:italic' }, g.story) : null, line === null ? h('p.no-way', null, 'Cut off. Nothing reaches them.') : null, h('p', null, `${count(men, 'man', 'men')} in ${count(g.teams.length, 'team')}. ${g.digIn > 0.7 ? 'Deep in the ground. ' : g.digIn > 0.3 ? 'Dug in. ' : ''}${g.supply < 0.35 ? 'Short of everything. ' : g.supply < 0.7 ? 'Supplies are getting low. ' : 'Well supplied. '}${g.cohesion < 0.4 ? 'Close to breaking.' : g.cohesion < 0.7 ? 'Tired.' : 'In good order.'}`)),
         h('section', null, h('h3', null, 'Orders'), moves.map((c) => button(c, asked(c), roadWord(g.region, c.to))),
+          [...barred(g)].map(([why, places]) => h('div.order-line.barred', null, h('b', null, `Attack ${places.join(' or ')}`), h('span', null, why))),
           (['scout', 'support'] as const).map((k) => chips(STANCE[k].name, STANCE[k].does, stances.filter((c) => c.stance === k), (c) => region(c.type === 'stance' ? c.target ?? '' : '')?.name ?? 'Here')),
           chips('Relieve', 'Takes over their positions, so that they can go back.', can.filter((c) => c.type === 'relieve'), (c) => (c.type === 'relieve' ? state.groups.find((x) => x.id === c.other)?.name ?? '' : '')),
           stances.filter((c) => c.stance !== 'scout' && c.stance !== 'support').map((c) => button(c, asked(c), STANCE[c.stance].does)),
