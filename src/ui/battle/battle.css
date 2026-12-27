@@ -213,6 +213,8 @@
 /* While you aim at the ground, the page of the team steps aside. */
 .team-page { transition: opacity .12s; }
 .battle[data-tool]:not([data-tool='']) .team-page { opacity: 0; pointer-events: none; }
+/* And no slip is in the way of the click. */
+.battle[data-tool]:not([data-tool='']) .slip { pointer-events: none; }
 .strip .fps { font-size: .84rem; white-space: nowrap; }
 .coming-up { padding: .55rem .9rem .4rem; font-size: .9rem; line-height: 1.35; color: var(--chalk-2); border-top: .06rem solid var(--line); }
 .coming-up b { color: var(--chalk); font-weight: 600; }

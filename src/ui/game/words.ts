@@ -117,8 +117,10 @@ export const shortStatus = (text: string): string => text.replace('Stopped by fi
   .replace('Has left the field in good order', 'Left in good order').replace(/^They will not move.*/, 'Will not move').replace(/^Broken\. They will not move$/, 'Broken, will not move');
 
 /** One man's nerve is gone, and why. The reasons are the ones in src/sim/nerve.ts. */
+const WHY_NERVE: Record<string, string> = { 'heavy fire': ' under heavy fire', alone: ', he was all alone', 'too many friends lost': ', too many friends lost', 'too much': ', it was too much for him' };
+/** Why a man broke, to be put after what he did. */
+export const whyNerve = (because: string): string => WHY_NERVE[because] ?? `: ${because}`;
 export function nerveLine(to: Exclude<Nerve, 'steady'>, because: string): string {
   const what = { shaken: 'The men are shaken', frozen: 'One man has frozen', fleeing: 'One man is running', surrendered: 'One man has given up' }[to];
-  const why: Record<string, string> = { 'heavy fire': ' under heavy fire.', alone: '. He was all alone.', 'too many friends lost': '. Too many friends lost.', 'too much': '. It was too much for him.' };
-  return `${what}${why[because] ?? `: ${because}`}`;
+  return what + (to === 'shaken' && because === 'too much' ? '' : whyNerve(because));
 }

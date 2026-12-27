@@ -273,7 +273,7 @@ class BattleScreen {
     const strip = this.roster.el.getBoundingClientRect();
     this.marks.panels = { top: strip.top, right: strip.right, bottom: strip.bottom };
     const corner = this.parts.corner.getBoundingClientRect();
-    this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner, this.marks.tags, (at) => this.marks.ping(at));
+    this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner, [...this.marks.tags, ...this.marks.foes], (at) => this.marks.ping(at));
     // Panels follow four times a second, that is all an eye needs.
     const now = Math.floor(performance.now() / 250);
     if (now !== this.lastPanel) {
@@ -732,6 +732,8 @@ class BattleScreen {
     on(this.field, 'pointerdown', (e) => this.down(e));
     on(this.field, 'pointerup', (e) => this.up(e));
     on(this.field, 'pointercancel', () => this.endPress());
+    // An order given with the right button goes through a slip to the ground behind it.
+    on(this.messages.layer, 'pointerdown', (e) => { if (e.button) { e.preventDefault(); this.field.dispatchEvent(new PointerEvent('pointerdown', e)); } });
     on(this.field, 'wheel', (e) => {
       e.preventDefault();
       const { map } = this.run.plan.setup;

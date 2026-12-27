@@ -79,6 +79,8 @@ export class Marks {
   }
   /** Where team tags were drawn last, for clicking on them. */
   tags: { id: string; x: number; y: number; w: number; h: number }[] = [];
+  /** The same for enemy markers with their words, so that no slip lies on them. */
+  foes: { x: number; y: number; w: number; h: number }[] = [];
 
   constructor(canvas: HTMLCanvasElement, scene: BattleScene, map: BattleMap) {
     this.canvas = canvas;
@@ -125,7 +127,10 @@ export class Marks {
     for (const t of s.view.own) if (t.later?.length) this.later(t, s.selected.has(t.id));
     if (s.preview) this.preview(s.preview);
     if (s.sight) this.sight(s.sight);
-    for (const c of s.view.contacts) this.contact(c, s.view.tick);
+    this.words = [];
+    this.foes = [];
+    // The surest and newest first, so that they keep their place.
+    for (const c of [...s.view.contacts].sort((a, b) => a.uncertainty - b.uncertainty || b.lastSeenTick - a.lastSeenTick)) this.contact(c, s.view.tick);
     const now = performance.now();
     this.pings = this.pings.filter((p) => now - p.from < 2400);
     for (const p of this.pings) {
@@ -383,10 +388,23 @@ export class Marks {
 
   // ---------------------------------------------------------------- enemies
 
+  /** When something was last learned about an enemy. One that was only heard has never been seen, so the screen remembers when his place became clearer. */
+  private news = new Map<string, { at: Vec2; unsure: number; tick: number }>();
+  private known(c: Contact, tick: number): number {
+    const n = this.news.get(c.id);
+    if (!n || dist(n.at, c.at) > 1 || c.uncertainty < n.unsure - 0.5 || n.tick > tick) {
+      const tock = { at: { ...c.at }, unsure: c.uncertainty, tick };
+      this.news.set(c.id, tock);
+      return Math.max(c.lastSeenTick, tick);
+    }
+    n.unsure = c.uncertainty;
+    return Math.max(c.lastSeenTick, n.tick);
+  }
+  private words: { x: number; y: number; w: number; word: string }[] = [];
   private contact(c: Contact, tick: number): void {
     const { ctx } = this;
     const at = this.px(c.at);
-    const age = (tick - c.lastSeenTick) / 10;
+    const age = (tick - this.known(c, tick)) / 10;
     const alpha = clamp(1 - age / 240, 0.38, 1);
     const kind = c.team ? kindOf(c.team) : GUESS_KIND[c.guess];
     const size = this.rem * (c.level === 'identified' ? 0.98 : 0.86);
@@ -396,6 +414,7 @@ export class Marks {
       this.ring(c.at, c.uncertainty, INKS.enemy, c.level === 'sound' ? 1.6 : 2, c.level === 'sound' ? [2, 9] : [10, 7], 0, Math.PI * 2, alpha);
       if (c.level === 'sound') this.ring(c.at, c.uncertainty * 0.6, INKS.enemy, 1.3, [2, 9], 0, Math.PI * 2, alpha * 0.7);
     }
+    this.foes.push({ x: at.x - size * 2, y: at.y - size, w: size * 4, h: size * 2 + this.rem });
     // A diamond, so that own and enemy differ in shape and not only in colour.
     ctx.beginPath();
     ctx.moveTo(at.x, at.y - size);
@@ -419,8 +438,18 @@ export class Marks {
     if (this.zoom > 4 || c.level !== 'identified') {
       const old = age > 20 ? `, ${ago(age)}` : '';
       const name = c.team ? KIND_NAME[kindOf(c.team)] : GUESS_WORDS[c.guess];
-      const word = c.level === 'sound' ? `${GUESS_WORDS[c.guess]}, heard${old}` : c.level === 'suspected' ? `${GUESS_WORDS[c.guess]}?${old}` : `${name}${old}`;
-      if (this.zoom > 2.2 || age < 25) this.text(word, at.x, at.y + size + this.rem * 0.75, { size: 0.8, weight: 500, colour: '#ffc4b4' });
+      const word = c.level === 'sound' ? `${GUESS_WORDS[c.guess]}, heard${age > 20 ? ` ${ago(age)}` : ''}` : c.level === 'suspected' ? `${GUESS_WORDS[c.guess]}?${old}` : `${name}${old}`;
+      if (this.zoom > 2.2 || age < 25) {
+        // Enemies close together: the next word goes one line down, and the same word is not written twice.
+        const line = this.rem * 0.98;
+        let y = at.y + size + this.rem * 0.75;
+        const wide = word.length * this.rem * 0.2;
+        const near = (q: { x: number; y: number; w: number }) => Math.abs(q.x - at.x) < q.w + wide && Math.abs(q.y - y) < line;
+        if (this.words.some((q) => near(q) && q.word === word)) return;
+        for (let k = 0; k < 4 && this.words.some(near); k++) y += line;
+        this.words.push({ x: at.x, y, w: wide, word });
+        this.text(word, at.x, y, { size: 0.8, weight: 500, colour: '#ffc4b4' });
+      }
     }
   }
 

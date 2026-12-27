@@ -3,7 +3,7 @@ import { dist } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h } from '../parts/dom.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
-import { clock, nerveLine, other, teamLabel } from '../game/words.ts';
+import { clock, nerveLine, other, teamLabel, whyNerve } from '../game/words.ts';
 
 /** What reaches the player: few and important, placed on the map where it happened. */
 export interface Note { tick: number; at: Vec2; title: string; text: string; tone: 'own' | 'enemy' | 'loss' | 'plain'; weight: 1 | 2 | 3; key: string }
@@ -15,12 +15,11 @@ export class Messages {
   readonly layer = h('div.slips');
   readonly log = h('ol.log.scroll');
   readonly notes: Note[] = [];
-  private live: { note: Note; el: HTMLElement; left: number; spot: number; first: boolean; names?: string[] }[] = [];
+  private live: { note: Note; el: HTMLElement; left: number; spot: number; first: boolean; names?: string[]; hit: number }[] = [];
   private last = new Map<string, number>();
   private met = false;
   /** Explosions and hits of the last moments, to say what struck a man. */
   private blows: { tick: number; at: Vec2; by: string; reach: number }[] = [];
-  private losses = new Map<string, { note: Note; n: number }>();
   private map: BattleMap;
   private side: Side;
   private go: (at: Vec2) => void;
@@ -47,6 +46,9 @@ export class Messages {
     }
     const latest = events.at(-1)?.tick ?? 0;
     this.blows = this.blows.filter((b) => latest - b.tick < 40);
+    // A man who runs is announced by name. Then the general line about the team is not needed.
+    const named = new Set(events.flatMap((e) => (e.type === 'shout' && e.text.endsWith(' runs') ? [e.team] : [])));
+    const why = (team: string) => { const e = events.find((x) => x.type === 'nerve' && x.team === team && x.to === 'fleeing'); return e?.type === 'nerve' ? whyNerve(e.because) : ''; };
     for (const e of events) {
       const team = 'team' in e ? view.own.find((t) => t.id === e.team) : undefined;
       if (e.type === 'casualty' && e.side === this.side && team) {
@@ -54,9 +56,11 @@ export class Messages {
         const word = e.health === 'dead' ? 'killed' : e.health === 'down' ? 'badly hurt' : 'wounded';
         say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${man?.name ?? 'A man'} ${word}${this.cause(e.at, e.tick)}`, tone: 'loss', weight: e.health === 'wounded' ? 2 : 3, key: `loss-${e.soldier}` }, 1e9);
       } else if (e.type === 'nerve' && e.side === this.side && team && e.to !== 'steady') {
+        if (e.to === 'fleeing' && named.has(e.team)) continue;
         say({ tick: e.tick, at: e.at, title: teamLabel(team), text: nerveLine(e.to, e.because), tone: 'loss', weight: e.to === 'shaken' ? 1 : 3, key: `nerve-${e.team}-${e.to}` }, 60);
       } else if (e.type === 'shout' && e.side === this.side && team) {
-        if (e.importance > 1) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: e.text, tone: 'own', weight: e.importance, key: `shout-${e.team}-${e.text}` }, 30);
+        if (e.text.endsWith(' runs')) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${e.text}${why(e.team)}`, tone: 'loss', weight: 3, key: `nerve-${e.team}-${e.text}` }, 60);
+        else if (e.importance > 1) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: e.text, tone: 'own', weight: e.importance, key: `shout-${e.team}-${e.text}` }, 30);
       } else if (e.type === 'contact' && e.side === this.side) {
         const c = view.contacts.find((x) => x.id === e.contact);
         if (!c || e.level === 'sound') {
@@ -87,36 +91,39 @@ export class Messages {
   }
   private add(n: Note, view: SideView): void {
     this.notes.push(n);
+    this.write(n, view);
+    const kind = /^(loss|nerve|shout)-/.exec(n.key)?.[1];
+    const set = (l: (typeof this.live)[number], left: number) => { l.left = Math.max(l.left, left); };
+    // One team, one slip: losses, nerve and what they shout are lines on it, each with its latest news.
+    const own = kind && this.live.find((l) => !l.names && l.note.title === n.title && l.el.dataset['of'] === 'team');
+    if (own) {
+      if (kind === 'loss') own.hit++;
+      const text = kind === 'loss' && own.hit > 1 ? `${own.hit} men hit` : n.text;
+      const line = own.el.querySelector<HTMLElement>(`[data-line=${kind}]`);
+      if (line) line.textContent = text;
+      else own.el.append(h('span', { 'data-line': kind }, text));
+      if (n.tone === 'loss') own.el.dataset['tone'] = 'loss';
+      if (n.weight > own.note.weight) own.note = { ...own.note, weight: n.weight };
+      set(own, SECONDS[n.weight]);
+      return;
+    }
     // Several teams shouting the same are one slip with their names on it.
-    const chorus = n.key.startsWith('shout-') ? this.live.find((l) => l.note.key.startsWith('shout-') && l.note.text === n.text && n.tick - l.note.tick < 200 && l.note.title !== n.title) : undefined;
+    const chorus = kind === 'shout' ? this.live.find((l) => l.note.key.startsWith('shout-') && l.note.text === n.text && l.el.childElementCount === 2 && n.tick - l.note.tick < 200) : undefined;
     if (chorus) {
       chorus.names ??= [chorus.note.title];
       if (!chorus.names.includes(n.title)) chorus.names.push(n.title);
-      chorus.left = SECONDS[n.weight];
+      set(chorus, SECONDS[n.weight]);
       chorus.el.querySelector('b')!.textContent = chorus.names.length > 3 ? `${chorus.names.length} teams` : chorus.names.join(', ');
-      this.write(n, view);
       return;
     }
-    // Several losses in one team become one slip.
-    const same = n.tone === 'loss' ? this.losses.get(n.title) : undefined;
-    const running = same && this.live.find((l) => l.note === same.note);
-    if (same && running && n.key.startsWith('loss-') && n.tick - same.note.tick < 80) {
-      same.n++;
-      same.note.tick = n.tick;
-      running.left = SECONDS[3];
-      running.el.querySelector('span')!.textContent = `${same.n} men hit`;
-    } else {
-      if (n.key.startsWith('loss-')) this.losses.set(n.title, { note: n, n: 1 });
-      const el = h('button.slip', { type: 'button', 'data-tone': n.tone, onclick: () => { this.go(n.at); this.drop(el); } }, h('b', null, n.title), h('span', null, n.text));
-      this.layer.append(el);
-      this.live.push({ note: n, el, left: SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met });
-      if (n.key.startsWith('c-')) this.met = true;
-      if (this.live.length > SHOWN) {
-        const weakest = this.live.slice(0, -1).reduce((a, b) => (b.note.weight < a.note.weight ? b : a));
-        this.drop(weakest.el);
-      }
+    const el = h('button.slip', { type: 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', onclick: () => { this.go(n.at); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text));
+    this.layer.append(el);
+    this.live.push({ note: n, el, left: SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
+    if (n.key.startsWith('c-')) this.met = true;
+    if (this.live.length > SHOWN) {
+      const weakest = this.live.slice(0, -1).reduce((a, b) => (b.note.weight < a.note.weight ? b : a));
+      this.drop(weakest.el);
     }
-    this.write(n, view);
   }
   private write(n: Note, view: SideView): void {
     this.log.prepend(h('li', { 'data-tone': n.tone }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at) }, h('b', null, n.title), ' ', n.text)));
