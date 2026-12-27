@@ -29,6 +29,8 @@ export interface ForceSetup {
   placement?: Record<string, Placement>;
   /** 0 to 1. How well the positions are prepared: 0 = just arrived, 0.5 = foxholes, 1 = trenches with cover overhead. */
   digIn?: number;
+  /** Everybody is awake and at his weapon, also before dawn: a battery that has fired all night, a place that was attacked a few hours ago. Without it most of the defenders sleep before a night attack. */
+  standTo?: boolean;
   /** 0 to 1. Share of the enemy's start positions this side knows about from patrols, as uncertain contacts at the start. */
   scouted?: number;
 }

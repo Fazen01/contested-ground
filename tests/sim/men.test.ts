@@ -487,3 +487,22 @@ it('a bold leader gets his men across under scattered fire where a careful one w
   expect(bold.there).toBeGreaterThan(careful.there);
   expect(bold.seconds).toBeLessThan(careful.seconds - 15);
 });
+
+it('"hold" leaves men where they lie well, and keeps a team at the place it has just been sent to', () => {
+  const { battle, team } = duel(field({ lines: [bocage('a', 100), bocage('h', 200)] }), 2, [['usRifle', { x: 150, y: 97 }], ['usRifle', { x: 150, y: 60 }]], [['deRifle', { x: 40, y: 290 }]]);
+  battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 10 });
+  battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 97 }] });
+  run(battle, 60);
+  const at = () => team('us1').men.map((m) => `${m.x.toFixed(1)},${m.y.toFixed(1)}`);
+  const before = at();
+  expect(team('us1').men.filter((m) => m.inSlot).length).toBeGreaterThan(3);
+  battle.order('allied', { type: 'team', teams: ['us1'], order: 'hold', path: [] });
+  run(battle, 30);
+  expect(at().filter((p, i) => p === before[i]).length).toBeGreaterThanOrEqual(4);
+  // 15 m short of the hedge, in the open, because the order said so.
+  battle.order('allied', { type: 'team', teams: ['us2'], order: 'move', path: [{ x: 150, y: 80 }] });
+  run(battle, 60);
+  battle.order('allied', { type: 'team', teams: ['us2'], order: 'hold', path: [] });
+  run(battle, 60);
+  expect(Math.abs(team('us2').centre.y - 80)).toBeLessThan(6);
+});

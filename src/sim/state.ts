@@ -217,6 +217,8 @@ export interface Team {
   asked: number;
   /** Where an anti-tank gun was left standing. */
   gunLeft: { x: number; y: number } | null;
+  /** Where the last order took them, and when they got there. */
+  sent: { x: number; y: number; tick: number } | null;
   /** When shells fell close by, newest last. */
   shelled: number[];
   /** The place they had to leave because of shells. They go back there when it is over. */

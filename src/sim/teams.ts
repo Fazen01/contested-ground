@@ -825,9 +825,16 @@ function start(b: State, t: Team): void {
     t.phase = 'settling';
     const watched = o.kind === 'ambush' || t.inFight || b.known[t.side].some((k) => dist(k, t.centre) < 350);
     const facing = facingFor(b, t, t.centre);
-    const hedge = watched && !t.dig ? betterClose(b, t, facing) : null;
+    // Somebody has just sent them to this very place. Then he wants them here.
+    const meant = t.sent !== null && b.tick - t.sent.tick < 1200 && dist(t.sent, t.centre) < 9;
+    const hedge = watched && !t.dig && !meant ? betterClose(b, t, facing) : null;
     if (hedge) b.shout(t, 'Nothing to hide behind out here. We take the cover close by', 1, 60);
-    settle(b, t, hedge ?? t.centre, facing, b.tick - t.lastFire < 100 ? hedge ? 'run' : 'crawl' : watched ? 'sneak' : 'walk');
+    // Whoever already lies well stays where he is. Before, every "hold" moved the whole team a few metres.
+    const men = t.men.filter(able);
+    const rest = men.filter((m) => !(m.inSlot && m.slot && !m.way.length && b.slots.score(m.slot, m.slot, Math.sin(facing), Math.cos(facing), 0) > 0.35));
+    const well = !hedge && rest.length <= men.length / 2;
+    if (well && !rest.length) return;
+    settle(b, t, hedge ?? t.centre, facing, b.tick - t.lastFire < 100 ? hedge ? 'run' : 'crawl' : watched ? 'sneak' : 'walk', well ? rest : undefined);
     return;
   }
   // Worked out a moment ago when the order was given. Only look again if they or the ground have moved.
@@ -1042,6 +1049,7 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
         t.phase = 'rest';
         t.phaseSince = b.tick;
         if (o.kind !== 'hold' && o.kind !== 'ambush') {
+          if (o.path.length && !o.escape) t.sent = { x: t.centre.x, y: t.centre.y, tick: b.tick };
           t.order = null;
           t.track = [];
           if (o.kind === 'fallBack') b.shout(t, 'We are back in position', 1);

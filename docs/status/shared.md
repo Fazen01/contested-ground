@@ -2,6 +2,7 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [battle] `ForceSetup.standTo` (optional): the defenders are all awake before a night attack. Without it most of them sleep (`src/sim/watch.ts`).
 - 2026-12-27 [battle] `SideView.mist` (optional): morning fog may lift during a battle. 1 = thick, near 0 = almost gone, left out = none. `SideView.weather` can therefore change from 'fog' to 'clear' or 'overcast'.
 - 2026-12-27 [battle] `TeamView.acting` (optional): the command of a platoon is gone and the sergeant of this team leads it now. Two minutes after the last man of the command fell, with a `shout`.
 - 2026-12-27 [battle] New surface `reeds` (number 22, last in `SURFACES`), as Maps wished: taller than a man, on wet ground.

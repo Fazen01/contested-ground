@@ -15,6 +15,7 @@ export function postWatch(b: State): void {
   const hour = ((b.setup.startHour % 24) + 24) % 24;
   if (b.light >= NIGHT || (hour > 9 && hour < 22)) return;
   const side = enemyOf(b.setup.attacker);
+  if (b.setup.forces[side].standTo) return;
   for (const t of b.teams) {
     if (t.side !== side || t.vehicle || t.men.length < 2) continue;
     // Scouts are out in front to listen, and somebody is always up at a headquarters.

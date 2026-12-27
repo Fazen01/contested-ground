@@ -121,6 +121,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - The direction a team reports is where the shot came from. After a mortar shell it was the place where the shell went off ("fire from the south-west", where nobody was)
 - **Morning fog can lift in the middle of a battle** (`liftOf`, `thinOut` in `state.ts`): in seven of ten battles that go on after sunrise, somewhere between the 9th and the 34th minute, within five to
   nine minutes. The platoon leader says so when it begins, not before. So whoever attacks in fog has to choose between feeling his way forward and hurrying, and whoever has crossed half a field when it goes is seen
+- `ForceSetup.standTo`: a side that is attacked before dawn but has not slept (`postWatch`). Enemy sets it
+- "Hold" leaves everybody who already lies well where he is, and keeps a team at the place an order took it to within the last two minutes. Before, it moved the team by some metres each time, and the computer sent it back: some
+  teams walked to and fro for minutes
 
 ## Weak right now
 
@@ -162,6 +165,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `dollee`, American attack over the valley with two Shermans | lost by the clock, 50 min, 33 to 39, bridge and cemetery taken | the highway bridge in the east or the mill in the west | yes: an anti-tank gun in a house shot at everybody who came round the last corner | nothing for the first 19 minutes, the bridge was empty. Then every wall of the cemetery held somebody | Francis Rosen, last man of us7, who went in all the same and took a prisoner | yes, faster |
 | `komarovka`, Soviet attack through the reeds before dawn | lost in one minute, 16 min, about 35 to 3 | through the reeds west of the first lane or over the causeway | yes: the whole company crept to the edge of the reeds unseen, and then I sent six teams out of the same corner without smoke, in line with two heavy machine guns. What missed the first men hit those behind them | they held their fire until we stood up | the thirteen minutes in the reeds, when nobody knew where anybody was | yes, with smoke, and in two places |
 | `stlo`, American attack at a quarter past six in fog | lost by the clock, 47 min, 33 to 17, stud farm and Sainte-Croix taken | through the churchyard or around by the stud farm | yes: a machine gun at the west wall of the churchyard, a squad that crept over an open yard in front of a window, and then three squads one after the other into the Rue du Neufbourg instead of together | the fog went at 17 minutes, and within a minute three of its posts in the houses to the south shot at everything that had felt safe | Oscar Boudreaux, who ran, came back, took over the squad and fell in the street | yes, faster while it is grey |
+| `komarovka`, German defence at first light | won, 21 min, 6 to about 40 and the T-34 | both machine guns at the edge of the reeds or back in the houses | yes: a machine gun on the ice that saw my trench at 130 m while I waited for 70 | came through the bog as it should, but down the open ice lanes instead of beside them | Gerhard Lorenz and one more, the last two at their gun, who would not give way | yes, from the other side |
 
 What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RealBattle } from '../../src/sim/battle.ts';
 import type { OrderKind } from '../../src/shared/index.ts';
 import { duel, run } from './duel.ts';
 import { bocage, field } from './ground.ts';
@@ -71,4 +72,11 @@ it('nobody sleeps when it has only just become dark', () => {
     const { b } = duel(map, 1, [['suRifle', { x: 150, y: 40 }]], [['deRifle', { x: 150, y: 202 }]], { startHour: hour });
     expect(b.men.some((m) => m.rests), `at ${hour}`).toBe(asleep);
   }
+});
+
+it('nobody sleeps when the whole place stands to', () => {
+  const { b } = duel(field(), 1, [['usRifle', { x: 150, y: 20 }]], [['deGrenadier', { x: 150, y: 202 }]], { startHour: 4 });
+  expect(b.teams.some((t) => t.dozes)).toBe(true);
+  const { state } = new RealBattle({ ...b.setup, forces: { ...b.setup.forces, axis: { ...b.setup.forces.axis, standTo: true } } });
+  expect(state.teams.some((t) => t.dozes)).toBe(false);
 });
