@@ -44,7 +44,7 @@ The full texts could not be opened from the machine this was written on. The fac
 *Saint-Georges-d'Elle, summer 1944. 23rd Infantry, 2nd Division.* You can hear them talk at night, that is how close they are. The
 paratroopers still have the church, right between our houses, and they see everything from its tower. Across the street a platoon of ours is
 cut off in the school and running low on ammunition. South of the crossroads every house is theirs, down to the farm above the gully.
-Take the church, open the way to the school, and clear the southern houses.
+Take the church, open the way to the school, clear the southern houses, and take the farm. Without it they have no road left.
 
 ## Walking through it
 
@@ -57,6 +57,9 @@ Take the church, open the way to the school, and clear the southern houses.
 | Out of the school | Strikes from behind | Only the few men who are already there |
 
 **The attacker's hard decision:** the tower sees every other move, so the church first seems right. But the school may not hold that long.
+
+**What decides the battle** is the farm above the gully, 300 metres south of the church: whoever holds it closes the only road the Germans have for food and shells. At first the southern houses
+decided. Then the computer took them in twelve minutes and won 19 battles of 20, because the men in the church were lost at once and nothing stood behind them. With the farm it is 8 of 12, in 27 minutes.
 
 **The defender** can keep the church as long as somebody can reach it over the street, and that means holding the southern houses. Good
 places for the machine gun: the tower or the west gable (main road), the tall house at the bend (road and gardens), the far bank (slope and

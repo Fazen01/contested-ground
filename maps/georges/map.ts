@@ -140,8 +140,8 @@ export const plan: MapPlan = {
     { id: 'church-place', name: 'The church', at: [288, 414], radius: 28, value: 2 },
     { id: 'crossroads', name: 'The crossroads', at: [240, 402], radius: 16, value: 2 },
     { id: 'school-place', name: 'The school', at: [350, 386], radius: 22, value: 1 },
-    { id: 'southHouses', name: 'The southern houses', at: [272, 288], radius: 30, value: 3 },
-    { id: 'southFarm', name: 'The farm above the gully', at: [318, 152], radius: 24, value: 2 },
+    { id: 'southHouses', name: 'The southern houses', at: [272, 288], radius: 30, value: 2 },
+    { id: 'southFarm', name: 'The farm above the gully', at: [318, 156], radius: 28, value: 3 },
     { id: 'maitrerie', name: 'La Maitrerie', at: [484, 386], radius: 26, value: 1 },
   ],
   zones: [
