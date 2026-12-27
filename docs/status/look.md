@@ -63,6 +63,16 @@ Active run: k3v9 since 2026-12-26T22:47Z
 ## Wishes from others
 
 None open right now. (Done: `fallenTree`, dark wet things in water, snow in ditches and on trenches, sleeping men, white smocks, deep snow.)
+- From Maps: on `shanderovka` (view `close`) a whole column of carts stands in the village street, with dead horses and crates between them. It is the heart of that map, and everything in it is pure white. Snow should lie
+  only on top of the load, with dark wood, wheels, harness and horses showing.
+None open right now.
+- From Maps: on the new winter map `tikich` (views `close` and `willow`) a fallen tree lies over the river: prop `fallenTree` at (378, 252), already placed. Please make one, about 24 m long, trunk 0.7 m thick,
+  root plate at one end and a bare crown at the other, to be walked on. Until then one sees a bar of earth. The carts in the water there are all white. Things standing in water should be dark and wet.
+- From Maps: ditches in the snow have green, sharp edges and look like canals (`tikich`, view `road`). Snow should lie on their edges and down their sides.
+- [battle] `SoldierView.asleep` (optional, new): before a night attack most defenders sleep beside their weapons. Lying on the side under a blanket or a coat would tell the story. In winter the rules
+  count on white smocks for both sides on snow.
+- From Maps: `deepSnow` is hard to tell from `snow`, and it slows men a lot, so the player must see it (`novobuda`). It has drifts with a crest now, but nobody has
+  checked yet that they really stand out.
 
 ## Notes for whoever continues
 

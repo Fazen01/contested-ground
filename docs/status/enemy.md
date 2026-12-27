@@ -74,6 +74,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Maps: `shanderovka` is the fourth Korsun map (16 February 1944, 17:30, `attacker: 'allied'`, the Red Army attacks at dusk). Please add it to `matchFor`. I played it with your `suAssault` as it is, and
+  `deVillage: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3', 'deGrenadier', 'deRifle', 'deHmg', 'dePanzerschreck', 'deRifle', 'dePak40', 'deHmg']` (dig-in 0.3, no battery): 5 to 7. The hour matters: at 15:00 it is 11 to 1,
+  because the T-34s shoot from the hill at everything they see.
 - From Maps: `hill239` is the third Korsun map, for tanks (16 February 1944, 10:00, `attacker: 'axis'`). Please add it to `matchFor`. I played it with
   `suHill: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suSmg', 'suAtr', 'suMg', 'suT34', 'suMortar82', 'suSmg']` (dig-in 0.3, no battery) and `deRelief: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier',
   'deRifle', 'dePzGrenadier', 'dePanther', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle']` with one mission of a `mortarBattery`: 5 to 7. Your tanks stop at the edge and
