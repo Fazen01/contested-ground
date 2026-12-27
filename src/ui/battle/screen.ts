@@ -198,7 +198,7 @@ class BattleScreen {
       h('p.when', null, clock(plan.setup.startHour), ', ', WEATHER[plan.setup.weather].name.toLowerCase()),
       h('h1.map-title', null, plan.title),
       h('dl', null, h('dt', null, 'The ground'), h('dd', null, plan.briefing.ground), h('dt', null, 'Our task'), h('dd', null, plan.briefing.goal), h('dt', null, 'The enemy'), h('dd', null, plan.briefing.enemy, plan.briefing.enemy.includes(this.foe.wind) ? '' : ` ${this.foe.words}`)),
-      h('div.how', null, h('p', null, h('b', null, 'Place your men. '), attack ? 'Drag teams inside the blue line. ' : 'Drag teams inside the blue line. They dig in where you put them. ', 'Hold ', h('kbd', null, 'L'), ' and move the mouse to see what a man could see from there.'),
+      h('div.how', null, h('p', null, h('b', null, 'Place your men. '), 'The platoon leaders suggest these places. Drag a team to change them, inside the blue line. ', attack ? '' : 'They dig in where you put them. ', 'Hold ', h('kbd', null, 'L'), ' and move the mouse to see what a man could see from there.'),
         h('p', null, 'You can give first orders now. They start when you do.')),
       h('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('confirm'); this.fight(1); } }, attack ? 'Begin the attack' : 'Wait for them')));
   }
@@ -263,6 +263,7 @@ class BattleScreen {
     this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
     this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view) });
     const strip = this.roster.el.getBoundingClientRect();
+    this.marks.panels = { top: strip.top, right: strip.right, bottom: strip.bottom };
     const corner = this.parts.corner.getBoundingClientRect();
     this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner, this.marks.tags, (at) => this.marks.ping(at));
     // Panels follow four times a second, that is all an eye needs.
@@ -914,10 +915,13 @@ class BattleScreen {
     for (const t of view.own) if (t.vehicle || t.soldiers.some(standing)) box(t.at, this.selected.has(t.id) ? '#c98f00' : '#29599c', this.selected.has(t.id) ? 4.4 : 3.4);
     const { centre, width } = this.scene.camera;
     const tall = (width * this.canvas.clientHeight) / this.canvas.clientWidth;
-    const a = sheet.to({ x: centre.x - width / 2, y: centre.y + tall / 2 });
+    const { width: mapW, height: mapH } = this.run.plan.setup.map;
+    // Only the part of the picture that is on the map.
+    const a = sheet.to({ x: clamp(centre.x - width / 2, 0, mapW), y: clamp(centre.y + tall / 2, 0, mapH) });
+    const b = sheet.to({ x: clamp(centre.x + width / 2, 0, mapW), y: clamp(centre.y - tall / 2, 0, mapH) });
     ctx.strokeStyle = '#20261f';
     ctx.lineWidth = 1.4;
-    ctx.strokeRect(a.x, a.y, width * sheet.scale, tall * sheet.scale);
+    ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
   }
 
   private menu(): void {

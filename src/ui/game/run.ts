@@ -47,10 +47,11 @@ export class BattleRun {
     this.auto = auto;
     const { setup } = plan;
     const enemy = other(plan.player);
-    for (const side of auto ? [enemy, plan.player] : [enemy]) {
+    // The player's teams also get a first place from a staff officer who thinks, a steady one. The player changes what they like.
+    for (const side of [enemy, plan.player]) {
       const force = setup.forces[side];
       if (!force.placement && ai.deploy) {
-        force.placement = ai.deploy(side, setup, force.teams, sim.templates, createRng(setup.seed + (side === enemy ? 11 : 12)), side === enemy ? plan.style : undefined);
+        force.placement = ai.deploy(side, setup, force.teams, sim.templates, createRng(setup.seed + (side === enemy ? 11 : 12)), side === enemy ? plan.style : auto ? undefined : 'steady');
       }
     }
     this.rebuild();

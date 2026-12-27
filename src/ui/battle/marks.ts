@@ -97,6 +97,8 @@ export class Marks {
     this.canvas.height = Math.round(this.canvas.clientHeight * this.dpr);
     this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   }
+  /** The title strip and the list of teams, in pixels. */
+  panels = { top: 0, right: 0, bottom: 0 };
   private px(at: Vec2, lift = 0): Vec2 {
     return this.scene.toScreen(at, lift);
   }
@@ -208,6 +210,8 @@ export class Marks {
     const { ctx } = this;
     // The important names first. A name that would lie on another moves up or down, and a small one that finds no room is left out.
     const used: { x: number; y: number; w: number; h: number }[] = [];
+    // Nothing under the dark panels: a name that shines through makes both hard to read.
+    const hidden = (x: number, y: number, w: number) => y < this.panels.top || (y < this.panels.bottom && x - w / 2 < this.panels.right - this.rem);
     for (const p of [...this.map.places].sort((a, b) => b.value - a.value)) {
       const at = this.px(p.at);
       if (at.x < -200 || at.y < -60 || at.x > this.canvas.clientWidth + 200 || at.y > this.canvas.clientHeight + 60) continue;
@@ -217,6 +221,7 @@ export class Marks {
       const y = [0, -1.15, 1.15, -2.3, 2.3].map((k) => at.y + k * size).find((yy) => !used.some((u) => Math.abs(at.x - u.x) < (wide + u.w) / 2 && Math.abs(yy - u.y) < (size + u.h) / 2));
       if (y === undefined && p.value === 1) continue;
       at.y = y ?? at.y;
+      if (hidden(at.x, at.y, wide)) continue;
       used.push({ x: at.x, y: at.y, w: wide, h: size });
       const holder = view.places.find((x) => x.id === p.id)?.holder ?? 'none';
       const colour = holder === view.side ? INKS.own : holder === 'none' ? INKS.chalk : holder === 'disputed' ? INKS.pick : INKS.enemy;
