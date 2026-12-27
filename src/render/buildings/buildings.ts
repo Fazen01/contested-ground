@@ -32,6 +32,9 @@ export class Buildings {
   private first = true;
   private dirty = false;
   private lineMeshes: THREE.Mesh[] = [];
+  /** Hay that hangs out of the stacks: thinner than a pixel from further away. */
+  private fine: THREE.Mesh[];
+  private near = true;
   private lineKey = '';
   private map: BattleMap;
   private shadows: Shadows;
@@ -61,8 +64,15 @@ export class Buildings {
     this.groups = [...groups.values()];
     for (const g of this.groups) this.raise(g);
     const props = new Shape();
-    buildProps(props, map);
+    const fine = new Map<string, Shape>();
+    buildProps(props, map, (at) => {
+      const key = `${Math.floor(at.x / 128)}:${Math.floor(at.y / 128)}`;
+      const s = fine.get(key) ?? new Shape();
+      fine.set(key, s);
+      return s;
+    });
     if (!props.empty) this.show(props);
+    this.fine = [...fine.values()].flatMap((s) => (s.empty ? [] : this.show(s)));
     this.write();
   }
 
@@ -168,6 +178,11 @@ export class Buildings {
   update(inside: Map<string, number>, scars: MapScars, dt: number, burnt?: Map<string, { black: number; hot: number }>, metresPerPixel = 0.05): void {
     this.mend(scars, this.first);
     this.first = false;
+    const near = metresPerPixel < 0.075;
+    if (near !== this.near) {
+      this.near = near;
+      for (const m of this.fine) m.visible = near;
+    }
     const close = metresPerPixel < 0.2;
     if (close !== this.close) {
       this.close = close;

@@ -39,9 +39,9 @@ void main() {
   vec3 n = normalize(vN);
   if (!gl_FrontFacing) n = -n;
   float sun = sunlit(vW, n);
-  vec3 l = lit(vec3(0.020, 0.020, 0.024), n, sun, 1.0, vW);
+  vec3 l = lit(vec3(0.011, 0.011, 0.012), n, sun, 1.0, vW);
   // Black feathers shine blue against the light.
-  l += (uSkyCol * vec3(0.05, 0.06, 0.09) + uSunCol * sun * 0.03) * pow(max(dot(n, normalize(normalize(cameraPosition - vW) + uSunDir)), 0.0), 9.0);
+  l += (uSkyCol * vec3(0.03, 0.034, 0.045) + uSunCol * sun * 0.03) * pow(max(dot(n, normalize(normalize(cameraPosition - vW) + uSunDir)), 0.0), 26.0);
   o = vec4(develop(l, vW), 1.0);
 }`;
 

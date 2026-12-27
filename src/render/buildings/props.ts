@@ -14,7 +14,14 @@ class Tool {
   readonly turn: number;
   readonly prop: Prop;
   readonly map: BattleMap;
-  constructor(shape: Shape, p: Prop, map: BattleMap) {
+  /** Where things go that are seen only from close by, and how many of them each prop may have (1 = all). */
+  private fine: Shape;
+  readonly share: number;
+  constructor(shape: Shape, p: Prop, map: BattleMap, fine: Shape, share: number) {
+    this.fine = fine;
+    fine.base = groundHeight(map, p.at.x, p.at.y);
+    fine.inside = shape.inside;
+    this.share = share;
     this.prop = p;
     this.map = map;
     this.shape = shape;
@@ -85,29 +92,78 @@ class Tool {
     }
   }
   /** Soft round thing like a haystack: (radius, height) from the ground to the top, lumpy and a little crooked. */
-  stack(profile: [number, number][], stuff: number, rough: number, seed: number, sides = 44): void {
+  stack(profile: [number, number][], stuff: number, rough: number, seed: number, sides = 44): P[][] {
     const rows = profile.map(([r, y], l) => Array.from({ length: sides + 1 }, (_, i): P => {
       const a = ((i % sides) / sides) * Math.PI * 2;
       const [c, s] = [Math.cos(a), Math.sin(a)];
       const lump = (noise01(c * 1.3 + seed, s * 1.3 + y * 0.6, 21) - 0.5) * 1.1 + (noise01(c * 4.2 + seed, s * 4.2 + y * 1.7, 22) - 0.5) * 0.7;
       const q = r * (1 + lump * rough) + (noise01((i % sides) * 0.9, l * 0.8 + seed, 23) - 0.5) * rough * 0.9 * Math.min(1, r);
-      return this.at(c * q + y * 0.03, y + (noise01(c * 2.1 + 9, s * 2.1 + seed, 24) - 0.5) * rough * 0.9 * Math.min(1, y), s * q);
+      return [c * q + y * 0.03, y + (noise01(c * 2.1 + 9, s * 2.1 + seed, 24) - 0.5) * rough * 0.9 * Math.min(1, y), s * q];
     }));
     let up = 0;
     const along = profile.map(([r, y], l) => (up += l ? Math.hypot(r - profile[l - 1]![0], y - profile[l - 1]![1]) : 0));
-    this.shape.sheet(rows, stuff, (r, c) => [(c / sides) * 12, along[r]!]);
+    this.shape.sheet(rows.map((l) => l.map((p) => this.at(...p))), stuff, (r, c) => [(c / sides) * 12, along[r]!]);
+    return rows;
+  }
+  /** Locks of hay that hang out of a stack or a load, combed downwards by the rain: they make its outline and its shadow rough. */
+  shag(rows: P[][], count: number, long: [number, number], wide: [number, number], stuff: number, r: (a: number, b: number) => number): void {
+    const less = (p: P, q: P): P => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+    const plus = (p: P, q: P, k: number): P => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k];
+    const cross = (p: P, q: P): P => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+    const unit = (p: P): P => { const l = Math.hypot(...p) || 1; return [p[0] / l, p[1] / l, p[2] / l]; };
+    const all = rows.flat();
+    const mid = [0, 1, 2].map((k) => all.reduce((s, p) => s + p[k]!, 0) / all.length) as P;
+    const cells: { j: number; i: number; sum: number }[] = [];
+    let sum = 0;
+    for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i + 1 < rows[j]!.length; i++) {
+      const o = rows[j]![i]!;
+      sum += Math.hypot(...cross(less(rows[j]![i + 1]!, o), less(rows[j + 1]![i]!, o)));
+      cells.push({ j, i, sum });
+    }
+    for (let k = 0; k < count; k++) {
+      const pick = r(0, sum);
+      const { j, i } = cells.find((c) => c.sum >= pick)!;
+      const o = rows[j]![i]!;
+      const [e, f] = [less(rows[j]![i + 1]!, o), less(rows[j + 1]![i]!, o)];
+      let n = unit(cross(e, f));
+      const at = plus(plus(o, e, r(0, 1)), f, r(0, 1));
+      const out = less(at, mid);
+      if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = [-n[0], -n[1], -n[2]];
+      const down: P = [n[0] * n[1] + r(-0.55, 0.55), n[1] * n[1] - 1 + r(-0.4, 0.3), n[2] * n[1] + r(-0.55, 0.55)];
+      this.lock(at, unit(plus(unit(down), n, r(0.03, 0.26))), n, r(...long), r(...wide), stuff, r);
+    }
+  }
+  /** One lock: stalks that hang together at one end and spread at the other. */
+  lock(at: P, way: P, n: P, long: number, wide: number, stuff: number, r: (a: number, b: number) => number): void {
+    const side: P = [n[1] * way[2] - n[2] * way[1], n[2] * way[0] - n[0] * way[2], n[0] * way[1] - n[1] * way[0]];
+    for (const k of [-1, 0, 1]) {
+      const lean = (k * wide * r(0.5, 1.2)) / long;
+      this.blade([at[0] + side[0] * k * wide * 0.2, at[1] + side[1] * k * wide * 0.2, at[2] + side[2] * k * wide * 0.2], [way[0] + side[0] * lean, way[1] + side[1] * lean, way[2] + side[2] * lean], n, long * r(0.6, 1), wide * r(0.22, 0.4), stuff, r);
+    }
+  }
+  /** A few stalks: one thin three-cornered face, lit like what it lies on. */
+  blade(at: P, way: P, n: P, long: number, wide: number, stuff: number, r: (a: number, b: number) => number): void {
+    const side: P = [n[1] * way[2] - n[2] * way[1], n[2] * way[0] - n[0] * way[2], n[0] * way[1] - n[1] * way[0]];
+    const put = (u: number, v: number): P => this.at(at[0] + way[0] * v + side[0] * u, at[1] + way[1] * v + side[1] * u - v * v * 0.12 * Math.abs(way[1]), at[2] + way[2] * v + side[2] * u);
+    const [o, q] = [this.at(...at), this.at(at[0] + n[0] + r(-0.22, 0.22), at[1] + n[1] + 0.12, at[2] + n[2] + r(-0.22, 0.22))];
+    const l = Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]) || 1;
+    const up: P = [(q[0] - o[0]) / l, (q[1] - o[1]) / l, (q[2] - o[2]) / l];
+    this.fine.hue = r(0.02, 0.43);
+    const [a, b, c] = ([[-wide / 2, 0], [wide / 2, 0], [0, long]] as const).map(([x, y]) => this.fine.point(put(x, y), up, stuff, x, 100 + y)) as [number, number, number];
+    this.fine.face(a, b, c);
   }
   /** A load with steep sides and a round top. */
-  load(y: number, w: number, d: number, h: number, stuff: number): void {
+  load(y: number, w: number, d: number, h: number, stuff: number): P[][] {
     const n = 12;
     const rows = Array.from({ length: n + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i): P => {
       const [u, v] = [(i / n) * 2 - 1, (j / n) * 2 - 1];
       const q = Math.min(1, (u ** 4 + v ** 4) ** 0.25);
       const lump = noise01(i * 0.7, j * 0.7, 25) - 0.5;
       const bulge = 1 + 0.12 * Math.sin(q * 3.1) + lump * 0.08;
-      return this.at((u * w * bulge) / 2, y + h * (1 - q ** 5) ** 0.5 * (0.9 + lump * 0.35), (v * d * bulge) / 2);
+      return [(u * w * bulge) / 2, y + h * (1 - q ** 5) ** 0.5 * (0.9 + lump * 0.35), (v * d * bulge) / 2];
     }));
-    this.shape.sheet(rows, stuff, (r, c) => [(c / n) * w, (r / n) * d]);
+    this.shape.sheet(rows.map((l) => l.map((p) => this.at(...p))), stuff, (r, c) => [(c / n) * w, (r / n) * d]);
+    return rows;
   }
   heapAt(x: number, y: number, z: number, w: number, d: number, h: number, stuff: number): void {
     for (const [k, q] of [[1, 0], [0.92, 0.45], [0.62, 0.8]] as const) this.box(x, y + h * q, z, w * k, h * (q === 0 ? 0.5 : 0.28), d * k, stuff);
@@ -206,16 +262,24 @@ const cart: Maker = (t) => {
 };
 const MAKERS: Record<string, Maker> = {
   cart,
-  hayWagon: (t) => {
+  hayWagon: (t, r) => {
     t.box(0, 0.95, 0, 1.7, 0.08, 4, STUFF.planks);
     for (const s of [-1, 1]) for (const z of [-1.25, 1.25]) t.wheel(s * 0.98, 0.5, z, 0.5, 0.035, STUFF.wood);
-    t.load(0.95, 2.4, 4.1, 1.45, STUFF.hay);
+    t.shag(t.load(0.95, 2.4, 4.1, 1.45, STUFF.hay), 420 * t.share, [0.2, 0.5], [0.06, 0.15], STUFF.hay, r);
     t.bar([0, 0.8, 2], [0, 0.45, 4.2], 0.05, STUFF.wood);
   },
   haystack: (t, r) => {
-    // Stacked around a pole, combed downwards so that the rain runs off, with loose hay trodden into the grass all around.
-t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97, 1.5], [1.8, 2.0], [1.54, 2.46], [1.18, 2.87], [0.76, 3.2], [0.34, 3.43], [0.08, 3.53], [0.0, 3.54]], STUFF.hay, 0.16, r(0, 60));
-    t.bar([0.1, 3.2, 0], [0.2, 4.15, 0.05], 0.045, STUFF.wood);
+    // Stacked around a pole and combed downwards, so that the rain runs off. No two are alike, and all of them have settled a little.
+    const [tall, broad] = [r(0.84, 1.08), r(0.92, 1.06)];
+    const rows = t.stack(([[2.08, -0.08], [2.1, 0.35], [2.12, 0.85], [2.08, 1.35], [1.9, 1.85], [1.6, 2.32], [1.24, 2.72], [0.84, 3.06], [0.46, 3.3], [0.16, 3.44], [0.0, 3.47]] as [number, number][]).map(([w, h]) => [w * broad, h * tall]), STUFF.hay, 0.2, r(0, 60));
+    t.shag(rows, 900 * t.share, [0.22, 0.62], [0.07, 0.17], STUFF.hay, r);
+    // What fell beside it: single stalks and small bunches, all ways.
+    if (t.map.season === 'summer') for (let k = 0; k < 420 * t.share; k++) {
+      const [a, b] = [r(0, Math.PI * 2), r(0, Math.PI * 2)];
+      const q = broad * (2.0 + 1.7 * r(0, 1) ** 2);
+      t.blade([Math.cos(a) * q, 0.03 + r(0, 0.05), Math.sin(a) * q], [Math.cos(b), 0.03, Math.sin(b)], [0, 1, 0], r(0.15, 0.5), r(0.015, 0.05), STUFF.hay, r);
+    }
+    t.bar([0.1, 3.2 * tall, 0], [0.2, 3.95 * tall, 0.05], 0.045, STUFF.wood);
   },
   well: (t) => {
     t.lathe(0, 0, [[0.78, 0], [0.76, 0.85], [0.8, 0.9], [0.8, 0.97], [0.5, 0.97], [0.48, 0.2], [0.02, 0.2]], STUFF.trim, 14, 0.04);
@@ -433,7 +497,7 @@ function churchyard(shape: Shape, map: BattleMap, church: BattleMap['buildings']
     const cy = (y + mid.y) / 2;
     if (map.lines.some((l) => l.points.some((p, i) => { const q = l.points[i + 1]; if (!q) return false; const side = (ax: number, ay: number) => (q.x - p.x) * (ay - p.y) - (q.y - p.y) * (ax - p.x); const s1 = side(x, y) * side(cx, cy) < 0 || side(x, y) * side(mid.x, mid.y) < 0; const other = (ax: number, ay: number) => (mid.x - x) * (ay - y) - (mid.y - y) * (ax - x); return s1 && other(p.x, p.y) * other(q.x, q.y) < 0; }))) continue;
     if (map.props.some((p) => Math.hypot(p.at.x - x, p.at.y - y) < 1.9) || map.buildings.some((b) => b !== church && toLine(x, y, b.outline, true) < 1.6)) continue;
-    const t = new Tool(shape, { kind: 'tomb', at: { x, y }, heading: Math.atan2(-long.y, long.x) + rng.range(-0.05, 0.05) } as Prop, map);
+    const t = new Tool(shape, { kind: 'tomb', at: { x, y }, heading: Math.atan2(-long.y, long.x) + rng.range(-0.05, 0.05) } as Prop, map, shape, 1);
     shape.hue = rng.range(0, 0.44);
     const h = rng.range(0.04, 0.26);
     const kind = rng.range(0, 1);
@@ -456,13 +520,15 @@ function churchyard(shape: Shape, map: BattleMap, church: BattleMap['buildings']
   }
 }
 
-export function buildProps(shape: Shape, map: BattleMap): void {
+export function buildProps(shape: Shape, map: BattleMap, fine: (at: { x: number; y: number }) => Shape): void {
   const rng = createRng(map.seed).fork('props');
+  // Some fields in Ukraine are full of haystacks.
+  const share = Math.min(1, 36 / map.props.filter((p) => p.kind === 'haystack' || p.kind === 'hayWagon').length);
   for (const p of map.props) {
     // What stands in a river is dark with water, and no snow stays on it.
     const under = SURFACES[map.surface[Math.floor(p.at.y) * map.width + Math.floor(p.at.x)]!] ?? '';
     shape.inside = /Water/.test(under) ? -1 : 0;
-    MAKERS[p.kind]?.(new Tool(shape, p, map), (a, b) => rng.range(a, b));
+    MAKERS[p.kind]?.(new Tool(shape, p, map, fine(p.at), share), (a, b) => rng.range(a, b));
   }
   shape.inside = 0;
   for (const b of map.buildings) if (b.kind === 'church') churchyard(shape, map, b, rng.fork(`yard${b.id}`));

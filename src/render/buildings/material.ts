@@ -254,19 +254,16 @@ const CASES: [Name[], string][] = [
   [['wire', 'iron'], `
     c = K(92.0, 82.0, 72.0) * (0.8 + 0.4 * fine); gloss = 0.3;`],
   [['hay'], `
-    // Combed downwards: tresses, single stalks, bleached on top, brown and damp where the rain does not dry.
-    float lock = gnoise(vec2(p.x * 4.1 + gnoise(p * 1.7) * 0.7, p.y * 0.9)), fine1 = gnoise(vec2(p.x * 11.0 + lock * 1.5, p.y * 2.3)) * vis(0.09), stalk = gnoise(vec2(p.x * 31.0, p.y * 5.0)) * vis(0.035);
-    float mess = gnoise(vW.xz * 5.7 + vW.y) * 0.6 + gnoise(vW.xz * 13.0 - vW.y * 3.0) * vis(0.08) * 0.6;
-    // Loose hay trodden into the grass around it.
-    bool loose = vInfo.w < 0.11 && n.y > 0.9;
-    if (loose && p.y < 1.05 && mess * 0.9 + 0.55 > p.y * 1.35) discard;
-    c = mix(K(118.0, 102.0, 68.0), K(184.0, 168.0, 122.0), clamp(0.1 + n.y * 0.7 + big * 0.3 + lock * 0.3 + mess * 0.35, 0.0, 1.0)) * (1.0 + fine1 * 0.75 + stalk * 0.8 + mess * 0.3);
-    if (loose) c = K(170.0, 156.0, 110.0) * (1.0 + mess * 0.7);
-    Look b = straw_(loose || n.y > 0.8 ? vW.xz : p, px);
-    c *= mix(vec3(1.0), b.c, 0.95);
-    n = normalize(n + vec3(b.n.x, 0.0, -b.n.y) * 0.5);
-    n = normalize(n + vec3(lock + fine1 * 1.4, 0.0, -lock - fine1 * 1.4) * 0.36 + vec3(mess, 0.0, gnoise(vW.zx * 5.0 + 7.0)) * 0.4);
-    ao = loose ? 0.9 : mix(0.62, 1.0, smoothstep(0.0, 1.1, vInfo.w));`],
+    // Combed downwards: bleached on top, brown and damp where the rain does not dry. Locks (spot above 100) each have their own tone.
+    bool lock = p.y > 50.0;
+    float tone = lock ? fract(vInfo.x + 0.001) * 2.27 : 0.12, crown = smoothstep(0.55, 0.9, plain.y);
+    float strand = gnoise(vec2(p.x * 7.0 + gnoise(p * 1.7) * 0.7, p.y * 1.3)) * (lock ? 0.6 : 1.0 - crown), stalk = gnoise(vec2(p.x * 31.0, p.y * 4.0)) * vis(0.035);
+    c = mix(K(116.0, 100.0, 64.0), K(190.0, 172.0, 122.0), clamp(0.16 + 0.42 * tone + plain.y * 0.34 + big * 0.22 + mid * 0.18 + strand * 0.3, 0.0, 1.0)) * (0.92 + stalk * 0.5);
+    c = mix(c, K(134.0, 130.0, 78.0), smoothstep(0.1, 0.6, mid * 0.6 + gnoise(vW.xz * 3.1 + vW.y * 2.0) * 0.7) * 0.4);
+    Look b = straw_(lock || crown < 0.5 ? p : vW.xz, px);
+    c *= mix(vec3(1.0), b.c, 0.9);
+    n = normalize(n + vec3(b.n.x, 0.0, -b.n.y) * 0.5 + vec3(strand, 0.0, -strand) * 0.25);
+    ao = mix(0.74, 1.0, smoothstep(0.0, 0.9, vInfo.w)) * (lock ? 1.0 : 0.86);`],
   [['linen'], `
     // Sheets, shirts and towels: white, cream, blue, some with stripes.
     float own = fract(vInfo.x + 0.001) * 2.3;
@@ -375,7 +372,7 @@ void main() {
   int s = int(vInfo.x + 0.5);
   vec3 n = normalize(vN);
   bool back = !gl_FrontFacing;
-  if (back) n = -n;
+  if (back${has('hay') ? ` && s != ${STUFF.hay}` : ''}) n = -n;
   vec3 plain = n, c = vec3(0.4);
   float age = vState.w, gloss = 0.0, ao = 1.0;
   vec2 p = vSpot;
@@ -386,7 +383,7 @@ void main() {
   if (indoor && (s == ${STUFF.planks} || s == ${STUFF.flags})) c = mix(c, K(182.0, 173.0, 154.0) * (0.94 + 0.12 * fine), smoothstep(-0.1, 0.9, mid * 0.5 + big * 0.5 + vState.y * 1.1 + gnoise(vW.xz * 5.3) * 0.3 + gnoise(vW.xz * 23.0) * 0.16) * 0.5);
   // In a ruin the floor lies under weeks of dirt, chips and rain.
   if (indoor && (s == ${STUFF.planks} || s == ${STUFF.flags})) c = mix(c, mix(K(104.0, 95.0, 80.0), K(150.0, 138.0, 116.0), smoothstep(0.42, 0.72, noise(vW.xz * 5.1) * 0.6 + noise(vW.xz * 13.0) * 0.4)) * (0.72 + 0.5 * noise(vW.xz * 21.0)) * (1.0 + mid * 0.3), smoothstep(0.35, 0.7, vState.y) * 0.85);` : 'const bool indoor = false;'}
-  ${has('bank') ? '' : `if (back && s != ${STUFF.wire} && s != ${STUFF.cloth} && s != ${STUFF.linen}) {
+  ${has('bank') ? '' : `if (back && s != ${STUFF.wire} && s != ${STUFF.cloth} && s != ${STUFF.linen} && s != ${STUFF.hay}) {
     // Looking into the cut wall.
     c = K(74.0, 66.0, 56.0) * (0.8 + 0.4 * fine);
     n = vec3(0.0, 1.0, 0.0);
