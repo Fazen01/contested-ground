@@ -19,6 +19,7 @@ import { paperPage } from '../screens/saves.ts';
 import { settingsPage } from '../screens/settings.ts';
 import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict, SUPPORT_NAME, smokeLeft } from '../game/words.ts';
 import { Guide } from './guide.ts';
+import { settle } from './settle.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
 import { Messages } from './messages.ts';
@@ -66,15 +67,6 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   el.style.visibility = '';
   if (!same) screen.tell('The rules of the game have changed since this was saved, so the battle went a little differently.');
   return { el, mood: null, dispose: () => screen.dispose() };
-}
-
-/**
- * The first frames paint the ground piece by piece and make the graphics card ready. The loading page stays in front for that moment, so the battle
- * opens finished. A slow machine does not wait longer than a second and a half.
- */
-async function settle(): Promise<void> {
-  const from = performance.now();
-  for (let i = 0; i < 45 && performance.now() - from < 1500; i++) await new Promise((r) => { requestAnimationFrame(r); });
 }
 
 class BattleScreen {

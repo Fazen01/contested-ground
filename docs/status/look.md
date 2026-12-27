@@ -51,6 +51,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From E: vehicles up close are splendid. A small one: ground that is not painted yet shows as black. The battle now opens behind the loading page for its first 45 frames (`src/ui/battle/settle.ts`), so it is seldom seen,
+  but on a slow machine or after a long jump of the view it still is. If the sheets were first cleared with the middle colour of the map's fields, nobody would notice.
 - [battle] For the second campaign the rules have the Soviet side now: weapons, sixteen teams, `t34` and `su76`, and the German `tiger` (sizes in `src/sim/data/vehicles.ts`, teams in
   `src/sim/data/templates.ts`). What is missing are the men in padded jackets and capes, the PPSh, the DP with its flat pan, the SG-43 on wheels, the long PTRD, and the three vehicles.
 - [battle] Men can ride on tanks. `SoldierView.lift` is then the height of the deck above the ground (about 1.5 m) and they crouch (`posture: 'crouch'`), two and two behind the turret.

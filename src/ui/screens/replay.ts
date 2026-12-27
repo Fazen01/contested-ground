@@ -9,6 +9,7 @@ import { icon } from '../parts/icons.ts';
 import type { BattleRun } from '../game/run.ts';
 import { settings } from '../game/settings.ts';
 import { clock } from '../game/words.ts';
+import { settle } from '../battle/settle.ts';
 import './replay.css';
 
 export interface Moment { tick: number; at: Vec2; title: string; text: string }
@@ -19,7 +20,7 @@ export async function replayScreen(run: BattleRun, m: Moment, back: () => void):
   const top = h<HTMLCanvasElement>('canvas.marks');
   const time = h('b.num');
   const play = h('button.icon-btn', { type: 'button', 'aria-label': 'Play' });
-  const el = h('main.screen.replay', null, canvas, top,
+  const el = h('main.screen.replay', { style: 'visibility:hidden' }, canvas, top,
     h('header.slate', null, h('span.head', null, m.title), h('span', null, m.text), time, play, h('button.btn', { type: 'button', onclick: () => { audio.ui('page'); back(); } }, 'Back to the report')));
   document.body.append(el);
   const { map, startHour } = run.plan.setup;
@@ -29,7 +30,8 @@ export async function replayScreen(run: BattleRun, m: Moment, back: () => void):
   const from = Math.max(0, m.tick - 90);
   const to = Math.min(run.recorder.length, m.tick + 170);
   let at = from;
-  let playing = true;
+  // It waits for its first frames, or the moment would be over before one sees it.
+  let playing = false;
   const camera = { centre: { ...m.at }, width: 105 };
   Object.assign(scene.camera, { centre: { ...m.at }, width: 150, tilt: 24 });
   const events = run.recorder.events;
@@ -71,5 +73,9 @@ export async function replayScreen(run: BattleRun, m: Moment, back: () => void):
     marks.draw({ view, selected: new Set(), hover: null, preview: null, sight: null, names: false, quiet: true, zones: [] });
     if ((heard += dt) > 0.25) { heard = 0; audio.follow(view, { at: camera.centre, width: camera.width }, !playing); setText(time, clock(startHour + at / 36000)); }
   });
+  await settle();
+  playing = true;
+  show();
+  el.style.visibility = '';
   return { el, mood: null, dispose: () => { stop(); audio.leave(); window.removeEventListener('resize', resize); window.removeEventListener('keydown', key); scene.dispose(); el.remove(); } };
 }
