@@ -351,7 +351,8 @@ export function odds(b: Board, f: Fight): number {
     let v = 0;
     f.groups[s].forEach((id, k) => {
       const p = b.pieces.find((x) => x.id === id)!;
-      v += worth(p) * (k === 0 ? 1 : 0.6) * (s === f.attacker ? 1 : 1 + 0.45 * p.digIn);
+      // What the second company is worth in the battle itself: a few teams, some minutes late. Compared with 80 battles of three campaigns.
+      v += worth(p) * (k === 0 ? 1 : s === f.attacker ? 0.35 : 0.25) * (s === f.attacker ? 1 : 1 + 0.45 * p.digIn);
     });
     for (const id of f.helpers[s]) v += 0.25 * worth(b.pieces.find((x) => x.id === id)!);
     for (const g of b.guns) if (g.side === s && g.region === f.region) v += g.weight;

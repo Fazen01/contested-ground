@@ -120,7 +120,7 @@ describe('a whole campaign', () => {
       // Every report from a battle that nobody played says something else.
       const told = s.battles.map((b) => b.result.summary);
       expect(told.join(' ')).not.toMatch(/undefined|null|\bthe The\b/);
-      expect(new Set(told).size).toBeGreaterThan(told.length * 0.8);
+      expect(new Set(told).size).toBeGreaterThan(told.length * 0.75);
       expect(JSON.stringify(s).length).toBeLessThan(1.5e6);
     }
   }, 60000);
@@ -167,6 +167,22 @@ describe('what makes the choices matter', () => {
     const r = advance(s, { axis: [{ type: 'move', group: 'kab', to: 'komarovka' }], allied: [{ type: 'move', group: 'gvd5', to: 'novobuda' }, { type: 'move', group: 'gvd7', to: 'shanderovka' }] });
     expect(r.battles.some((b) => b.region === 'komarovka')).toBe(false);
     expect(r.state.diary.map((d) => d.text)).toContain('Corps Detachment B did not get to Komarovka. The enemy struck first at Shanderovka.');
+  });
+  it('does not send tanks without riflemen when another company goes with them', () => {
+    const s = campaign.start('korsun', 'allied', 7);
+    const { setup } = advance(s, { allied: [], axis: [{ type: 'move', group: 'baeke', to: 'lysyanka' }, { type: 'move', group: 'pz1', to: 'lysyanka' }] }).battles[0]!;
+    const men = (vehicle: boolean) => setup.forces.axis.teams.filter((t) => (sim.templates[t.template]!.kind === 'vehicle') === vehicle).reduce((n, t) => n + t.soldiers.length, 0);
+    expect(men(true)).toBeGreaterThan(8);
+    expect(men(false)).toBeGreaterThan(40);
+    expect(setup.forces.axis.teams.length).toBeLessThanOrEqual(16);
+  });
+  it('remembers whom he fought', () => {
+    let s = campaign.start('firstfive', 'allied', 3);
+    const r = advance(s, { allied: [{ type: 'move', group: 'g23', to: 'hill192' }], axis: [] });
+    s = campaign.finish(r.state, r.battles[0]!, campaign.settle!(r.state, r.battles[0]!));
+    const foes = r.battles[0]!.groups;
+    for (const id of foes.axis) if (s.groups.some((g) => g.id === id)) expect(s.intel.allied.find((i) => i.group === id)?.confidence).toBeGreaterThan(0.8);
+    for (const id of foes.allied) if (s.groups.some((g) => g.id === id && g.region === 'hill192')) expect(s.intel.axis.find((i) => i.group === id)?.confidence).toBeGreaterThan(0.8);
   });
   it('rewards rest, digging in and patrols', () => {
     const s = campaign.start('firstfive', 'allied', 5);

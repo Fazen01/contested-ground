@@ -191,7 +191,16 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
     const zone = (map.zones.find((z) => z.role === role && !open.includes(z)) ?? open[0]!).name;
     const late: { teams: TeamRecord[]; afterMinutes: number; zone: string }[] = [];
     // The second group and the neighbours do not all fit on one field. A few teams come up later.
-    if (second) late.push({ teams: choose(second.teams, 60, 5), afterMinutes: attacks ? 12 : 9, zone });
+    if (second && attacks && teams.some(isVehicle) && walking(teams) < 40) {
+      // Tanks do not go without riflemen. Bäke's regiment used to drive off with its crews and a handful of others, and the infantry came nine minutes later to an attack that was over.
+      const foot = choose(second.teams.filter((t) => !isVehicle(t)), 90, 16 - teams.length);
+      teams.push(...foot);
+      pool[side].push(...foot);
+      points[side] += foot.reduce((n, t) => n + (sim.templates[t.template]?.cost ?? 0), 0);
+    } else if (second) {
+      // Whoever attacks with two companies has planned it: the second one is close behind the first.
+      late.push({ teams: choose(second.teams, attacks ? 90 : 60, attacks ? 8 : 5), afterMinutes: 9, zone });
+    }
     for (const id of f.helpers[side].slice(0, 2)) {
       const g = s.groups.find((x) => x.id === id)!;
       late.push({ teams: choose(g.teams, 40, 3), afterMinutes: 8, zone });
@@ -214,6 +223,8 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
   say(s, f.attacker === s.player ? `${own} ${many ? 'attack' : 'attacks'} ${region.name}.` : `The enemy attacks ${own} at ${region.name}.`);
   return { region: f.region, groups: structuredClone(f.groups), setup, pool, points };
 }
+
+const walking = (teams: TeamRecord[]): number => teams.reduce((n, t) => n + (isVehicle(t) ? 0 : fitMen(t).length), 0);
 
 /** Was there a fight for this place in the phase before? Then nobody there takes his boots off tonight. */
 function shaken(s: CampaignState, region: string): boolean {
@@ -259,6 +270,11 @@ export function finish(old: CampaignState, battle: PendingBattle, result: Battle
   }
   const caught = conclude(b, f, result.winner);
   store(s, b);
+  // Whoever has fought against somebody all day knows who he is and where he lies. Without this the enemy went for the same village again the next morning, hoping that nobody was there.
+  for (const x of SIDES) for (const id of f.groups[x]) {
+    const g = s.groups.find((q) => q.id === id);
+    if (g && !baseOf(b.def, g.region)) note(s.intel[other(x)], g.id, g.region, 1, s.day);
+  }
   for (const id of caught) {
     const g = s.groups.find((x) => x.id === id)!;
     say(s, `${g.name} was surrounded at ${where} and laid down its arms.`);

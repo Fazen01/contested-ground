@@ -65,9 +65,14 @@ function believed(s: CampaignState, aim: CampaignPlan, real: Board, side: Side, 
   const foe = other(side);
   const seen = new Set<string>();
   for (const i of s.intel[side]) {
-    if (!rng.chance(0.35 + i.confidence)) continue;
+    // Somebody has been noticed there. He may have left since, but nobody plans an attack on the hope that he has.
+    if (!rng.chance(0.6 + i.confidence)) continue;
     seen.add(i.region);
-    b.pieces.push(imagined(aim, `seen-${i.group}`, foe, i.region, rng, i.confidence));
+    const guess = imagined(aim, `seen-${i.group}`, foe, i.region, rng, i.confidence);
+    // A patrol or a day of fighting tells more than that somebody is there: about how many they are, and how deep they lie.
+    const met = i.confidence > 0.6 ? real.pieces.find((p) => p.id === i.group && p.region === i.region) : undefined;
+    if (met) Object.assign(guess, { power: met.power * rng.range(0.85, 1.15), digIn: Math.min(1, Math.max(0, met.digIn + rng.range(-0.15, 0.15))) });
+    b.pieces.push(guess);
   }
   for (const r of b.def.regions) {
     if (r.base || b.holders[r.id] !== foe || seen.has(r.id)) continue;

@@ -37,6 +37,7 @@ export function told(s: CampaignState, setup: BattleSetup, place: string, wins: 
     deep && `The defenders had to be dug out hole by hole, and it took until ${until}.`,
     `After hours of close fighting the defenders gave way.`,
     `Towards ${until} the fire from ${goal} grew weaker, and then they pulled out.`,
+    guns > 0 && `The last machine gun fell silent shortly before ${until}.`,
   ]) : (ratio < 0.7 ? [
     deep && `The defenders lay deep in their holes, and no shell had reached them. Nobody got past the first hundred metres.`,
     weather === 'fog' && `In the fog the platoons lost each other, and the machine guns found them one by one.`,
@@ -44,6 +45,7 @@ export function told(s: CampaignState, setup: BattleSetup, place: string, wins: 
     has(d, 'howitzerBattery') && `The defenders' guns had the starting line, and the attack was over before it had begun.`,
     s.phase === 'night' && `A flare went up while they were still in the open. After that nobody got any further.`,
     `The attack never got past the first field.`,
+    `Those who led were hit in the first minutes, and nobody was there to say what came next.`,
     guns >= 2 && `Two machine guns had the whole field in front of ${halfway ?? goal}. Those who came back came back crawling.`,
   ] : [
     halfway !== null && `The attackers were thrown out of ${halfway} again after an hour.`,
@@ -51,6 +53,9 @@ export function told(s: CampaignState, setup: BattleSetup, place: string, wins: 
     f[d].reserves.length > 0 && `The attackers were already in front of ${goal} when help came for the defenders.`,
     weather === 'fog' && `When the fog lifted the first platoon lay in the open in front of ${goal}.`,
     `The attackers came within sight of ${goal}, and no further.`,
+    guns > 0 && `Three times they got up, and three times the same machine gun sent them down again.`,
+    `The first platoon was in. Nobody could get through to it, and it had to come back before ${until}.`,
+    `Towards ${until} they were back behind the hedge from which they had started.`,
     `The attack came close, and stopped.`,
   ]);
   const all = some.filter((x): x is string => x !== false);
