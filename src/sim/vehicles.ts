@@ -931,9 +931,6 @@ export function burnOn(b: State): void {
     const w = b.world;
     const c = Math.floor(f.y / 4) * w.sw + Math.floor(f.x / 4);
     if (b.tick % 100 === 0) sparks(b, f.x, f.y, 0.1);
-    if (c >= 0 && c < w.smoke.length) {
-      w.smoke[c]! += 0.16;
-      w.smokeAny = true;
-    }
+    if (c >= 0 && c < w.smoke.length) w.puff(c, 0.16);
   }
 }

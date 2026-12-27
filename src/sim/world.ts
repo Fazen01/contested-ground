@@ -104,6 +104,8 @@ export class World {
   readonly sw: number;
   readonly sh: number;
   smokeAny = false;
+  /** The part of the ground, in metres, that has any smoke. Lines outside it need not ask. */
+  readonly smokeBox = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   /** Grows when walls or hedges change, so that others know their paths are old. */
   version = 0;
   /** Things worked out about the untouched ground, shared by all battles on it. Only valid while version is still cleanVersion. */
@@ -557,6 +559,20 @@ export class World {
     const l = this.map.lines[line]!;
     return l.gaps.some((g) => along >= g.from && along <= g.to) || this.newGaps.some((g) => g.line === line && along >= g.from && along <= g.to);
   }
+  puff(i: number, amount: number): void {
+    this.smoke[i]! += amount;
+    this.smokeAny = true;
+    this.smokeReaches(i % this.sw, (i / this.sw) | 0);
+  }
+
+  smokeReaches(c: number, r: number): void {
+    const o = this.smokeBox;
+    o.x0 = Math.min(o.x0, (c - 1) * SMOKE_CELL);
+    o.y0 = Math.min(o.y0, (r - 1) * SMOKE_CELL);
+    o.x1 = Math.max(o.x1, (c + 2) * SMOKE_CELL);
+    o.y1 = Math.max(o.y1, (r + 2) * SMOKE_CELL);
+  }
+
   /** Opens a hedge, wall or fence around a point. Returns the stretch that was opened, or null if there is nothing to open. */
   breach(at: Vec2, reach: number, width: number): { line: LineFeature; from: number; to: number } | null {
     const found = this.lineNear(at, reach);

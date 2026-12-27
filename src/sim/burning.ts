@@ -69,8 +69,7 @@ export function burn(b: State): void {
       scorch(b, i);
       continue;
     }
-    w.smoke[i]! += 0.035;
-    w.smokeAny = true;
+    w.puff(i, 0.035);
     if (b.tick % 20 !== 0) continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const x = p.x + dx * CELL;
@@ -92,8 +91,7 @@ export function burn(b: State): void {
     }
     b.slots.burning.add(h);
     const i = cellOf(b, house.cx, house.cy);
-    w.smoke[i]! += 0.14;
-    w.smokeAny = true;
+    w.puff(i, 0.14);
     if (b.tick % 100 === 0) hurtHouse(b, h, 0.012);
   }
   for (const m of b.men) {

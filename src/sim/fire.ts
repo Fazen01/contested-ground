@@ -401,11 +401,13 @@ export function drift(b: State): void {
   const spread = 0.035;
   const next = new Float32Array(smoke.length);
   let any = false;
+  Object.assign(w.smokeBox, { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
   for (let r = 0; r < sh; r++) {
     for (let c = 0; c < sw; c++) {
       const v = smoke[r * sw + c]!;
       if (v < 0.004) continue;
       any = true;
+      w.smokeReaches(c, r);
       const keep = v * 0.988;
       const give = (cc: number, rr: number, q: number) => {
         if (cc >= 0 && rr >= 0 && cc < sw && rr < sh) next[rr * sw + cc]! += q;

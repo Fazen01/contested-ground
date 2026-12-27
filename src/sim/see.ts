@@ -16,6 +16,44 @@ const RANK: Record<Contact['level'], number> = { sound: 0, suspected: 1, seen: 2
 /** Can this enemy be aimed at right now, as far as the whole side knows? */
 export const visibleNow = (b: State, m: Man): boolean => m.known >= SEEN && b.tick - m.knownAt < 25;
 
+interface Lines {
+  men: number;
+  /** For every pair: where both were, how well one sees the other, and the state of the ground then. */
+  where: Float64Array;
+  value: Float32Array;
+  version: Int32Array;
+}
+const lines = new WeakMap<State, Lines>();
+
+/** How clearly m sees e, 0 to 1. Most men lie still most of the time, so the answer is kept until one of them or the ground changes. */
+export function lineTo(b: State, m: Man, e: Man): number {
+  const w = b.world;
+  const top = topOf(b, e);
+  const az = m.z + eyeOf(b, m);
+  const bz = e.z + top - Math.min(0.12, top * 0.3);
+  const o = w.smokeBox;
+  if (w.smokeAny && Math.max(m.x, e.x) > o.x0 && Math.min(m.x, e.x) < o.x1 && Math.max(m.y, e.y) > o.y0 && Math.min(m.y, e.y) < o.y1) return w.clear(m.x, m.y, az, e.x, e.y, bz, m.house, e.house);
+  let l = lines.get(b);
+  if (!l || l.men !== b.men.length) {
+    const men = b.men.length;
+    lines.set(b, (l = { men, where: new Float64Array(men * men * 6), value: new Float32Array(men * men), version: new Int32Array(men * men).fill(-1) }));
+  }
+  const i = m.id * l.men + e.id;
+  const at = l.where;
+  const k = i * 6;
+  if (l.version[i] === w.version && at[k] === m.x && at[k + 1] === m.y && at[k + 2] === az && at[k + 3] === e.x && at[k + 4] === e.y && at[k + 5] === bz) return l.value[i]!;
+  const v = w.clear(m.x, m.y, az, e.x, e.y, bz, m.house, e.house);
+  l.version[i] = w.version;
+  at[k] = m.x;
+  at[k + 1] = m.y;
+  at[k + 2] = az;
+  at[k + 3] = e.x;
+  at[k + 4] = e.y;
+  at[k + 5] = bz;
+  l.value[i] = v;
+  return l.value[i]!;
+}
+
 export function lookAround(b: State): void {
   for (const m of b.men) {
     if ((m.id + b.tick) % 10 !== 0 || !fit(m) || m.inside || m.mood === 'fleeing') continue;
@@ -29,17 +67,17 @@ function scan(b: State, m: Man): void {
   const attention = (m.up ? 1 : 0.08) * (1 - 0.85 * m.pinned) * (m.busy > 0 ? 0.4 : 1) * (0.7 + 0.15 * m.level + 0.3 * m.rec.traits.initiative) *
     (m.team.tpl.kind === 'scout' || m.team.tpl.kind === 'sniper' ? 1.5 : 1) * (b.tick - m.lastMoved < 5 ? (m.gait === 'run' ? 0.25 : 0.65) : 1);
   if (attention < 0.05) return;
-  look(b, m.side, m.x, m.y, m.z + eyeOf(b, m), m.house, m.heading, attention, m.inSlot ? 1 : 0);
+  look(b, m.side, m.x, m.y, m.z + eyeOf(b, m), m.house, m.heading, attention, m.inSlot ? 1 : 0, m);
 }
 
 function scanFromVehicle(b: State, v: State['vehicles'][number]): void {
   if (v.state === 'knockedOut' || v.state === 'burning' || v.state === 'abandoned') return;
   // Through slits. The commander with his head out sees far better, but only when nobody shoots at him.
   const open = b.tick - v.team.lastFire > 150;
-  look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, open ? 0.65 : 0.22, 0);
+  look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, open ? 0.65 : 0.22, 0, null);
 }
 
-function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, alert: number, steady: number): void {
+function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, alert: number, steady: number, who: Man | null): void {
   // Before the first shot both sides lie quietly in cover, sometimes only a street apart. Nobody is found in the first seconds.
   const attention = alert * Math.min(1, 0.08 + (b.tick / 450) ** 2);
   const w = b.world;
@@ -60,11 +98,6 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     const dy = e.y - y;
     const dist = Math.max(3, Math.hypot(dx, dy));
     if (dist > far || (dist > b.sightRange && b.lightAt(e.x, e.y) < 0.3)) continue;
-    const top = topOf(b, e);
-    const free = w.clear(x, y, eye, e.x, e.y, e.z + top - Math.min(0.12, top * 0.3), house, e.house);
-    if (free < 0.02) continue;
-    // Through a few leaves one sees less than half as much as through half of them.
-    const clear = free * Math.min(1, 0.2 + 3 * free);
     const off = Math.abs(turnBetween(heading, Math.atan2(dx, dy)));
     const looking = off < 0.9 ? 1 : off < 1.7 ? 0.45 : 0.12;
     const quiet = b.tick - e.lastMoved > 8;
@@ -75,9 +108,16 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     const known = e.known >= SEEN ? 4 : 1;
     // A muzzle flash needs no daylight.
     const light = b.tick - e.lastShot < 12 ? 1 : 0.25 + 0.75 * b.lightAt(e.x, e.y);
-    const gain = 2.4 * bodyArea(e) * (100 / dist) ** 2 * clear * looking * move * shade * attention * light * known * alive.length * (1 + 0.3 * steady);
+    const best = 2.4 * bodyArea(e) * (100 / dist) ** 2 * looking * move * shade * attention * light * known * alive.length * (1 + 0.3 * steady);
     // A hint this small is lost among a hundred other shadows. Men who lie still in a hedge are not found from far away, however long one looks.
-    if (gain < 0.004 || (known === 1 && gain / alive.length < 0.009)) continue;
+    const least = known === 1 ? Math.max(0.004, 0.009 * alive.length) : 0.004;
+    if (best < least) continue;
+    const top = topOf(b, e);
+    const free = who ? lineTo(b, who, e) : w.clear(x, y, eye, e.x, e.y, e.z + top - Math.min(0.12, top * 0.3), house, e.house);
+    if (free < 0.02) continue;
+    // Through a few leaves one sees less than half as much as through half of them.
+    const gain = best * free * Math.min(1, 0.2 + 3 * free);
+    if (gain < least) continue;
     const before = e.known;
     e.known = Math.min(3, e.known + Math.min(1.2, gain) * b.rngSee.range(0.5, 1.5));
     if (e.known >= SEEN) {
@@ -304,7 +344,16 @@ export function updateDanger(b: State, side: Side): void {
     const age = b.tick - Math.abs(k.lastSign);
     const fresh = clamp(1.2 - age / 1800, 0.2, 1);
     const w = fresh * (k.guess === 'machineGun' || k.guess === 'tank' ? 1 : k.guess === 'gun' || k.guess === 'vehicle' ? 0.7 : k.guess === 'mortar' ? 0.15 : 0.5);
-    for (let i = 0; i < grid.length; i++) if (k.field[i]! > 0) grid[i] = 1 - (1 - grid[i]!) * (1 - w * k.field[i]!);
+    const field = k.field;
+    for (let i = 0; i < grid.length; i++) if (field[i]! > 0) grid[i] = 1 - (1 - grid[i]!) * (1 - w * field[i]!);
+  }
+  if (!b.world.smokeAny) return;
+  const { x0, y0, x1, y1 } = b.world.smokeBox;
+  for (let r = Math.max(0, Math.floor(y0 / DANGER_CELL)); r < Math.min(b.dangerRows, y1 / DANGER_CELL); r++) {
+    for (let c = Math.max(0, Math.floor(x0 / DANGER_CELL)); c < Math.min(b.dangerCols, x1 / DANGER_CELL); c++) {
+      const m = b.world.smokeAt((c + 0.5) * DANGER_CELL, (r + 0.5) * DANGER_CELL);
+      if (m > 0.02) grid[r * b.dangerCols + c]! *= Math.exp(-m * 6);
+    }
   }
 }
 
@@ -327,22 +376,46 @@ export function likelySpot(b: State, k: Known, towards: Vec2): { x: number; y: n
   return best ?? { x: k.x, y: k.y, z: b.world.ground(k.x, k.y) + 1.2, house: b.world.houseAt(k.x, k.y) };
 }
 
+/** Fields of fire from the same window or bank are the same for everybody, until the ground changes. */
+const fields = new WeakMap<State, { version: number; from: Map<string, Float32Array> }>();
+const BLOCK = 6;
+
 function fieldOf(b: State, k: Known): Float32Array {
   const { dangerCols: cols, dangerRows: rows, world: w } = b;
-  const out = new Float32Array(cols * rows);
   const own = nearestTeam(b, k);
   const from = likelySpot(b, k, own ?? { x: w.W / 2, y: w.H / 2 });
   const reach = k.guess === 'machineGun' || k.guess === 'tank' || k.guess === 'gun' ? 420 : 260;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const x = Math.min(w.W - 0.5, (c + 0.5) * DANGER_CELL);
-      const y = Math.min(w.H - 0.5, (r + 0.5) * DANGER_CELL);
-      const d = Math.hypot(x - from.x, y - from.y);
-      if (d > reach) continue;
-      const seen = d < 6 ? 1 : w.clear(from.x, from.y, from.z, x, y, w.ground(x, y) + 1.1, from.house, w.houseAt(x, y));
-      if (seen > 0.12) out[r * cols + c] = Math.min(1, seen * 1.3) * (1 - 0.6 * (d / reach));
+  let kept = fields.get(b);
+  if (!kept || kept.version !== w.version) fields.set(b, (kept = { version: w.version, from: new Map() }));
+  const key = `${from.x.toFixed(1)} ${from.y.toFixed(1)} ${from.z.toFixed(1)} ${reach}`;
+  const old = kept.from.get(key);
+  if (old) return old;
+  const out = new Float32Array(cols * rows);
+  // Smoke comes and goes. It is counted where the danger of the moment is added up.
+  const smoky = w.smokeAny;
+  w.smokeAny = false;
+  for (let r0 = 0; r0 < rows; r0 += BLOCK) {
+    for (let c0 = 0; c0 < cols; c0 += BLOCK) {
+      const far = Math.hypot((c0 + BLOCK / 2) * DANGER_CELL - from.x, (r0 + BLOCK / 2) * DANGER_CELL - from.y);
+      if (far > reach + 14) continue;
+      // Every spot close by, one in four further off, one in nine far away.
+      const step = far < 90 ? 1 : far < 200 ? 2 : 3;
+      for (let r = r0; r < Math.min(rows, r0 + BLOCK); r += step) {
+        for (let c = c0; c < Math.min(cols, c0 + BLOCK); c += step) {
+          const x = Math.min(w.W - 0.5, (c + step / 2) * DANGER_CELL);
+          const y = Math.min(w.H - 0.5, (r + step / 2) * DANGER_CELL);
+          const d = Math.hypot(x - from.x, y - from.y);
+          if (d > reach) continue;
+          const seen = d < 6 ? 1 : w.clear(from.x, from.y, from.z, x, y, w.ground(x, y) + 1.1, from.house, w.houseAt(x, y));
+          if (seen <= 0.12) continue;
+          const v = Math.min(1, seen * 1.3) * (1 - 0.6 * (d / reach));
+          for (let i = r; i < Math.min(rows, r + step); i++) for (let j = c; j < Math.min(cols, c + step); j++) out[i * cols + j] = v;
+        }
+      }
     }
   }
+  w.smokeAny = smoky;
+  kept.from.set(key, out);
   return out;
 }
 

@@ -23,14 +23,14 @@ Active run: b7q4 since 2026-12-26T22:45Z
 ## Weak right now
 
 - Half-tracks carry nobody yet
-- Tanks have only been tried in small fights and by the driving tests, not yet in whole battles led by the computer
+- The player cannot order one man to do something, for example to throw a grenade. That may be right
 
 ## Next, in this order
 
-1. Whole battles with tanks on the real maps. Find what feels wrong, tune.
-2. Speed: about 0.5 ms for one tick with 100 men on Hill 192. Half of that is possible.
-3. Night, fog and rain battles: play them and look.
-4. Riding on half-tracks and tanks.
+1. Night, fog and rain battles: play them and look.
+2. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do.
+3. Riding on half-tracks and tanks.
+4. Speed: about 0.45 ms for one tick with 130 men now, the worst single step about 30 ms.
 
 ## Wishes from others
 

@@ -4,7 +4,7 @@ import { weapons } from './data/weapons.ts';
 import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
 import { clearOfMuzzle, fireShell } from './vehicles.ts';
 import { DANGER_CELL } from './nav.ts';
-import { turnBetween, visibleNow } from './see.ts';
+import { lineTo, turnBetween, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
 import type { Gait, Man, State, Team } from './state.ts';
 import { able, enemyOf, eyeOf, fit, topOf } from './state.ts';
@@ -601,10 +601,7 @@ export function reaches(b: State, m: Man, x: number, y: number, z: number): bool
   return b.world.fly(m.x, m.y, eye, (x - m.x) / d, (y - m.y) / d, (z - eye) / d, d, m.house, 1) > d - 3.2;
 }
 
-export function canSee(b: State, m: Man, e: Man): number {
-  const top = topOf(b, e);
-  return b.world.clear(m.x, m.y, m.z + eyeOf(b, m), e.x, e.y, e.z + top - Math.min(0.12, top * 0.3), m.house, e.house);
-}
+export const canSee = lineTo;
 
 /** Guns, mortars, tank hunters and the command have better things to do than to shoot at riflemen far away and be found for it. */
 export function staysHidden(b: State, t: Team): boolean {
