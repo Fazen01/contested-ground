@@ -11,7 +11,10 @@ describe('how battles end', () => {
   it('a beaten side pulls out long before the last man, and the story is told', () => {
     const { battle, b } = small(3);
     battle.order('allied', { type: 'team', teams: ['us1', 'us2', 'us3'], order: 'fire', path: [{ x: 150, y: 201 }] });
-    run(battle, 1500);
+    // Rifles alone would shoot from hedge to hedge all day.
+    run(battle, 120);
+    battle.order('allied', { type: 'team', teams: ['us1', 'us3'], order: 'assault', path: [{ x: 150, y: 203 }] });
+    run(battle, 1380);
     const r = battle.result()!;
     expect(r).not.toBeNull();
     // Either side can lose this one. Whoever does leaves with men who could still walk.

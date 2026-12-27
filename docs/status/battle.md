@@ -26,6 +26,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
   Own fire now causes about 3 of 100 losses, it was 11 (one Sherman shot the next one through the back)
 - Reports name the shooter and the direction (`words.ts`): "Pinned down by a machine gun in the house to the north!"
 - The last man of a team hides, slips away to the next team or gives up. Only the bravest fight on alone
+- Under fire men in cover come up, shoot and go down again (`duckBetween`)
 - Close assault: gather, rush, clear. Men who are stood over give up. Dawn and dusk during a battle
 
 ## Weak right now
@@ -53,16 +54,16 @@ All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `Team
   `fire.ts` bullets, grenades, smoke, `nerve.ts` pinned and nerve, `men.ts` one man, `teams.ts` orders, `setup.ts` start positions, `ending.ts` results.
 - For the AI: crossing a bocage bank without a gap takes a man about 10 seconds (cost 9 per metre over 1.5 m), a hedge 5, a stone wall 4,
   a fence 2. Deep water cannot be crossed. An order for a contact uses the contact's id in `targetTeam`.
-- Measured with 16 duels each (27 December): a team that walks over 140 m of open field towards one MG 42 squad loses about one man a minute and
-  stops. Three American teams at 100 m pin a grenadier squad (average 0.3) and wear it down in 6 to 8 minutes. One team attacks that squad over 100 m of field:
-  straight on without help it gets there 1 of 16 times and loses 7 men; after 80 seconds of covering fire from two teams 7 of 16 and 4 men; after four
-  minutes 8 of 16 and 3 men; with a 60 mm mortar on the hedge as well 14 of 16 and 2 men (9 of 16 against foxholes); around through a lane 16 of 16 and 1.5 men.
-  With a Sherman in the gate firing first and then driving with them (12 duels): 9 of 12 and 1.3 men, 8 of 12 and 1.8 men when a Panzerschreck team waits
-  in the hedge (3 of 12 tanks lost). A Sherman that drives alone over the field at the Panzerschreck is lost 10 of 12 times.
+- Measured with 16 to 24 duels each (27 December, after men in cover learned to duck between two shots): a team that walks over 140 m of open field towards one MG 42 squad loses two men in
+  the first minute and stops. Shooting from hedge to hedge alone decides nothing in 25 minutes. One team attacks a grenadier squad in a hedge over 100 m of field: straight on it gets there 3 of 16
+  times and loses 6 men; after 80 seconds of covering fire from two teams 2 of 24 and 5 men; after four minutes 7 of 24 and 4 men; with a 60 mm mortar on the hedge as well 24 of 24 and 1 man
+  (5 of 16 and 4 men against foxholes); around through a lane while two teams fire 23 of 24 and 1.5 men. With a Sherman in the gate firing first and then driving with them 7 of 12 and 0.5 men,
+  4 of 12 and 2.3 men when a Panzerschreck waits in the hedge (4 of 12 tanks lost). So rifles pin, and the decision comes from the side, from a mortar or from a tank.
+  The first lesson (`lessonPlan`, 10 seeds): around 9 of 10 in 4 minutes, across 0 of 10, staying at the first hedge a stalemate.
   Teams with an order to fire shoot faster while friends cross, move their fire along the hedge past them and stop shooting where friends already are.
 - An assault gathers under cover first, rushes to where the enemy was last seen near the goal, not to the exact point, and then clears the place
   step by step. Defenders with their heads down lose nerve fast when men come over the bank.
-- Whole battles, computer against computer with `assault` forces (27 December, about 40 battles): 23 to 25 minutes on average, 26 to 38 of 80 American and 25 of
+- Whole battles, computer against computer with `assault` forces (27 December, the last 16 battles): 25 minutes on average, 9 won by the attacker, 30 of 80 American and 24 of
   51 German losses, both sides win about as often. Hit by rifles and submachine guns 25 to 50%, machine guns 20 to 40%, mortars 16 to 32%, grenades 5 to 10%.
 - A force that defends and says nothing about `digIn` gets 0.4: scraped holes. Pass 0 for men who were caught on the march.
 - Men in an ambush lie still under stray bullets and are not found beyond about 120 m as long as they hold fire. A defender who opens fire at 200 m

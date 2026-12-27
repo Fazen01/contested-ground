@@ -493,6 +493,7 @@ function fight(b: State, m: Man): void {
     shoot(b, m, e.x + gauss(b.rngFire.next(), b.rngFire.next()) * off, e.y + gauss(b.rngFire.next(), b.rngFire.next()) * off, z + gauss(b.rngFire.next(), b.rngFire.next()) * vague * 0.3,
       Math.min(m.mag, burstOf(m, d)));
     m.nextShot = b.tick + pause(b, m, 1);
+    duckBetween(b, m, d);
     return;
   }
   m.target = null;
@@ -526,6 +527,15 @@ function fight(b: State, m: Man): void {
   shoot(b, m, x, y, z, Math.min(m.mag, burstOf(m, d)));
   const gun = m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle';
   m.nextShot = b.tick + pause(b, m, t.rapid ? (gun ? 0.62 : 0.75) : t.order?.kind === 'fire' ? (gun ? 0.9 : 1.2) : gun ? 1.25 : 2.2);
+  duckBetween(b, m, d);
+}
+
+/** Up, shoot, down. While bullets come in, nobody keeps his head over the bank longer than the shot takes. A machine gunner stays at his gun longer. */
+function duckBetween(b: State, m: Man, d: number): void {
+  if (!m.inSlot || m.slot!.h < 0.5 || b.tick - m.team.lastFire > 80 || d < 25) return;
+  const gun = m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle';
+  if (gun && b.rngMen.chance(0.6)) return;
+  m.duckUntil = Math.max(m.duckUntil, Math.max(b.tick + 6, m.nextShot - 5));
 }
 
 /** Our own men are already where the bullets would go. */

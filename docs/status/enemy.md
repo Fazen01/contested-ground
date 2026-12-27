@@ -66,6 +66,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- [battle] Rules changed on 27 December: men in cover duck between two shots, so rifles from hedge to hedge pin but hardly hit. Straight across a field with covering fire now works in 2 of 24
+  (after 80 seconds) or 7 of 24 (after four minutes), from the side 23 of 24, after two minutes of mortar 24 of 24, behind a tank 7 of 12. If your officers weigh ways to attack by numbers, these
+  are the new ones (`docs/status/battle.md`, "Measured with"). The balance of whole battles stayed the same: 9 of 16 for the attacker.
 - From Maps: `novobuda` is the first map of the Korsun campaign (`maps/KORSUN.md` has all material). The Germans attack (`attacker: 'axis'`), at night, about 04:30, against Soviet teams. I tried it with
   `usDefence` replaced by `['suPlatoonHq', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suMg', 'suMg', 'suAtr', 'suMortar50', 'suMortar82']`, and your officers fight very sensible battles there. Self-play would need
   a Soviet company and an option for the hour. The map is not in `mapIds()` yet, but `loadMap('novobuda')` works.

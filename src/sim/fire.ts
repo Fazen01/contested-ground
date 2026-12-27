@@ -144,7 +144,7 @@ function luckyFold(b: State, e: Man): boolean {
 /** A near miss. from = where it came from. */
 export function frighten(b: State, m: Man, amount: number, fx: number, fy: number): void {
   if (!fit(m) || m.inside) return;
-  const safe = m.inSlot || m.hole > 0 ? (m.up ? 0.85 : 0.5) : 1.15;
+  const safe = m.inSlot || m.hole > 0 ? (m.up ? 0.85 : 0.68) : 1.15;
   const steel = 1.35 - 0.13 * m.level - 0.4 * m.rec.traits.nerve;
   const add = amount * safe * steel;
   m.pinned = Math.min(1, m.pinned + add * (1 - m.pinned * 0.7));

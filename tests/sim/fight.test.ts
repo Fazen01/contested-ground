@@ -109,3 +109,18 @@ describe('fire and movement', () => {
     expect(losses(98)).toBeLessThan(losses(125));
   });
 });
+
+it('rifles from hedge to hedge keep heads down, but they do not win the fight alone', () => {
+  const hits: number[] = [];
+  const pinned: number[] = [];
+  for (const s of [1, 2, 3, 4]) {
+    const { battle, b } = duel(field({ lines: [bocage('h', 200), bocage('g', 120)] }), s, [['usRifle', { x: 130, y: 118 }], ['usBar', { x: 165, y: 118 }]], [['deRifle', { x: 150, y: 202 }]], { digIn: 0.9 });
+    battle.order('allied', { type: 'team', teams: ['us1', 'us2'], order: 'fire', path: [{ x: 150, y: 201 }] });
+    run(battle, 180, (t) => {
+      if (t % 20 === 0) pinned.push(mean(b.men.filter((m) => m.side === 'axis' && m.health === 'fit').map((m) => m.pinned)));
+    });
+    hits.push(b.men.filter((m) => m.side === 'axis' && m.health !== 'fit').length);
+  }
+  expect(mean(hits)).toBeLessThan(2);
+  expect(mean(pinned)).toBeGreaterThan(0.2);
+});
