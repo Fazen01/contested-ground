@@ -112,6 +112,10 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - [battle] The character of a leader (`leaderKind` in `src/ui/game/people.ts`): a word behind his name in the company's list, first in what the sergeant writes about him, and a sentence on the page of the team in battle.
 - [battle] A sergeant who has taken the platoon over (`acting`): a pennant on his sign and his tile, "Leads the platoon" on the strip, a sentence on the page of the team, a shout of its own (`lead`), and he directs guns like an officer.
 - From Maps: `komarovka` is in the lists (words, forces, the area map). The staff map draws reeds with upright strokes, the small map in their own colour.
+- [enemy] The odds of a campaign: three buttons on its first page (`src/ui/area/intro.ts`), and a sentence on its last.
+- [battle] The character of a leader (`leaderKind` in `src/ui/game/people.ts`): a word behind his name in the company's list, first in what the sergeant writes about him, and a sentence on the page of the team in battle.
+- [battle] A sergeant who has taken the platoon over (`acting`): a pennant on his sign and his tile, "Leads the platoon" on the strip, a sentence on the page of the team, a shout of its own (`lead`), and he directs guns like an officer.
+- From Maps: `komarovka` is in the lists (words, forces, the area map). The staff map draws reeds with upright strokes, the small map in their own colour.
 - [battle] Fog that lifts: "The fog is lifting" stands beside the clock while it goes, the clock always tells the weather of now, and the briefing of a morning in fog says that nobody knows how long it stays (`mayLift`).
 - From Maps: `komarovka` and `zhurzhintsy` are in the lists (words, forces, the area map). With them every place of the second campaign has its own ground.
 - **From the player: medals, promotions and a page for every man** (three parts, see also Battle and Enemy). Your part: **showing it**.
