@@ -49,16 +49,17 @@ export function unseen(b: State, t: Team): boolean {
   return b.light < NIGHT && b.tick - Math.max(t.lastFire, t.lastFired) > 300 && !t.men.some((m) => fit(m) && m.known >= 1);
 }
 
-/** Up, boots on, to the weapons. That takes a man four to ten seconds, and the crew of a mortar half a minute before it can fire. ordered: nobody shot, they were told to get up and are tired for it. */
+/** Up, boots on, to the weapons. That takes a man five to fifteen seconds, and the crew of a mortar half a minute before it can fire. ordered: nobody shot, they were told to get up and are tired for it. */
 export function rouse(b: State, t: Team, ordered = false): void {
   if (!t.dozes) return;
   t.dozes = false;
   t.wakeAt = 0;
+  if (!ordered) t.woke = b.tick;
   for (const m of t.men) {
     if (!m.rests) continue;
     m.rests = false;
     if (!fit(m)) continue;
-    m.busy = Math.max(m.busy, b.rngMen.int(35, 100) * (t.tpl.kind === 'mortar' || t.tpl.kind === 'gun' ? 4 : 1));
+    m.busy = Math.max(m.busy, b.rngMen.int(50, 150) * (t.tpl.kind === 'mortar' || t.tpl.kind === 'gun' ? 4 : 1));
     m.up = false;
     if (ordered) m.tired = Math.max(m.tired, 0.3);
     else {
@@ -69,6 +70,9 @@ export function rouse(b: State, t: Team, ordered = false): void {
   }
   if (!ordered) b.shout(t, 'Alarm! Everybody up', 3, 60);
 }
+
+/** Just out of their sleep they shoot wide: 1 = wide awake. */
+export const drowsy = (b: State, t: Team): number => 1 + 0.9 * Math.max(0, 1 - (b.tick - t.woke) / 350);
 
 /** Once a second for a team that sleeps. True as long as it does. */
 export function nightWatch(b: State, t: Team): boolean {

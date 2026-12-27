@@ -143,7 +143,11 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
 
 /** The sentry has seen somebody. He shakes the others awake. */
 function sentry(b: State, t: Team): void {
-  if (!t.wakeAt) b.shout(t, 'Halt! Who goes there?', 3, 60);
+  if (!t.wakeAt) {
+    b.shout(t, 'Halt! Who goes there?', 3, 60);
+    // He calls first. It may be one of ours.
+    for (const m of t.men) if (!m.rests) m.nextShot = Math.max(m.nextShot, b.tick + 15 + (m.id % 15));
+  }
   stir(b, t, 25);
 }
 

@@ -56,7 +56,7 @@ const limitOf = (b: State, side: Side): number => {
   // Every commander has his own idea of when it is enough. It is fixed for the battle, not rolled again and again.
   const own = b.setup.forces[side].morale;
   const roll = ((b.setup.seed * 2654435761 + (side === 'axis' ? 97 : 0)) >>> 8) % 1000 / 1000;
-  return 0.3 - own * 0.1 + roll * 0.1 + (b.setup.attacker === side ? 0.05 : 0);
+  return 0.3 - own * 0.1 + roll * 0.1 + (b.setup.attacker === side ? 0.14 : -0.02);
 };
 
 export function checkEnd(b: State, force?: 'truce'): void {

@@ -657,9 +657,9 @@ function shootAll(b: State, v: Vehicle): void {
     const n = Math.min(w.roundsPerBurst, t.ammo[w.id]!);
     t.ammo[w.id]! -= n;
     v.mgNext[slot] = b.tick + Math.round((600 / w.practicalRate) * b.rngFire.range(0.7, 1.4) * (a.spot ? 1.3 : 1));
-    const spread = (Math.abs(v.speed) > 0.4 ? 14 : 6.5) / 1000;
+    const spread = (Math.abs(v.speed) > 0.4 ? 18 : 9) / 1000;
     const g = () => gauss(b.rngFire.next(), b.rngFire.next());
-    const wide = a.spot ? 3 : 0.4;
+    const wide = a.spot ? 3 : 0.7;
     const base = Math.atan2(a.x + g() * wide - v.x, a.y + g() * wide - v.y);
     let last = { x: a.x, y: a.y, z: a.z, hit: false };
     let hit = false;

@@ -1415,6 +1415,8 @@ function mind(b: State, t: Team, pinned: number): void {
     if (quiet > (hit ? (gun ? 350 : 250) : gun ? 200 : 120)) continue;
     const d = dist(k, t.centre);
     if (d > Math.min(limit, 450)) continue;
+    // In the dark or in fog nobody shoots past his own people at something he cannot see, unless it is him they shoot at.
+    if (d > b.sightRange * (hit ? 2 : 1.1) + 10) continue;
     const v = (gun ? 1.7 : 1) * (110 / (d + 60)) * (1 - k.unc / 55) * (hit ? 1.6 : 1) * (1 - quiet / 700);
     if (v > top) {
       top = v;

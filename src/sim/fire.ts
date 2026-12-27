@@ -7,7 +7,7 @@ import type { Man, Shell, State, Team } from './state.ts';
 import { bodyArea, eyeOf, fit, topOf } from './state.ts';
 import { shockFriends, shake } from './nerve.ts';
 import { strikeVehicle, vehicleNearLine } from './vehicles.ts';
-import { noise } from './watch.ts';
+import { drowsy, noise } from './watch.ts';
 
 /** Everything that flies: bullets, grenades, shells and fragments, and what they do to men. */
 
@@ -22,7 +22,7 @@ export function spreadOf(b: State, m: Man, w: WeaponDef): number {
   const hurry = m.aimed < 8 ? 1.5 : m.aimed < 18 ? 1.15 : 1;
   const mounted = !m.ready && w.setupSeconds > 3 ? 2 : 1;
   return spreadMils[w.kind] * COMBAT * Math.max(0.6, skill) * rest * mood * hurry * mounted * (1 + 2.8 * m.pinned) * (1 + 0.6 * m.tired) * (m.hurt ? 1.35 : 1) *
-    (b.lightAt(m.x, m.y) < 0.4 ? 1.5 : 1);
+    (b.lightAt(m.x, m.y) < 0.4 ? 1.5 : 1) * (b.tick - m.team.sprung < 40 ? 0.6 : 1) * drowsy(b, m.team);
 }
 
 /** Rough chance that one aimed bullet hits this man. Used to choose targets and to decide if firing is worth it. */
@@ -128,6 +128,11 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
   }
   for (const n of near) {
     if (n.s > stop + 2.5 || n.m === struck) continue;
+    // They know the sound of their own rifles. Heads go down when it is very close, but nobody shoots back or runs for cover.
+    if (by && n.m.side === by.side) {
+      if (n.miss < 2.5 && fit(n.m)) n.m.pinned = Math.min(1, n.m.pinned + 0.07 * fright * (1 - n.miss / 2.5));
+      continue;
+    }
     frighten(b, n.m, 0.24 * fright * (1 - n.miss / 8) ** 2.6, ax, ay);
   }
   if (struck) wound(b, struck, by, ax, ay, bodyArea(struck) < 0.2, w?.id);
@@ -137,7 +142,7 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
 /** Lying flat, a dip in the ground sometimes saves a man. */
 function luckyFold(b: State, e: Man): boolean {
   // Behind cover only the helmet and the shoulders show, and much of that is earth thrown up in front.
-  if (e.inSlot || e.house >= 0) return b.rngFire.chance(e.up ? 0.35 + 0.25 * e.team.dig : 0.2 + 0.7 * e.team.dig);
+  if (e.inSlot || e.house >= 0) return b.rngFire.chance(e.up ? 0.42 + 0.25 * e.team.dig : 0.25 + 0.7 * e.team.dig);
   if (e.pose !== 'prone') return false;
   return b.rngFire.chance(b.world.fold(e.x, e.y) * (e.up ? 0.7 : 1) + (e.hole > 0 && !e.up ? 0.4 : 0));
 }
@@ -145,7 +150,7 @@ function luckyFold(b: State, e: Man): boolean {
 /** A near miss. from = where it came from. */
 export function frighten(b: State, m: Man, amount: number, fx: number, fy: number): void {
   if (!fit(m) || m.inside) return;
-  const safe = m.inSlot || m.hole > 0 ? (m.up ? 0.85 : 0.68) : 1.15;
+  const safe = m.inSlot || m.hole > 0 ? (m.up ? 0.8 : 0.55) : 1.35;
   const steel = 1.35 - 0.13 * m.level - 0.4 * m.rec.traits.nerve;
   const add = amount * safe * steel;
   m.pinned = Math.min(1, m.pinned + add * (1 - m.pinned * 0.7));
@@ -334,7 +339,7 @@ export function burst(b: State, s: Shell): void {
     const body = m.inSlot && m.up ? 0.28 : m.inSlot ? (d < 1.5 ? 0.17 : 0.09) : m.pose === 'stand' ? 0.7 : m.pose === 'crouch' ? 0.45 : 0.24;
     if (d < s.radius && s.fragments > 0) {
       // A fast shell throws most of its splinters forward and to the sides, past whoever lies below it.
-      const expected = ((s.fragments * (s.size === 'shell' ? 2.2 : 3.3) * body * open * low * flat) / (4 * Math.PI * real * real)) * (1 - d / s.radius);
+      const expected = ((s.fragments * (s.size === 'shell' ? 2 : 3.3) * body * open * low * flat) / (4 * Math.PI * real * real)) * (1 - d / s.radius);
       if (b.rngFire.chance(1 - Math.exp(-expected))) {
         wound(b, m, s.by, x, y, real < 2.5, s.weapon || s.size);
         continue;

@@ -271,7 +271,7 @@ it('men who are stopped by fire say who shoots and from where', () => {
 it('the last man of a team hides, slips away to others or gives up, and does not fight a company alone', () => {
   let shots = 0;
   let joined = 0;
-  for (const s of seeds(4)) {
+  for (const s of seeds(6)) {
     const { battle, b, team } = duel(twoHedges(), s, [['usRifle', { x: 120, y: 98 }], ['usBar', { x: 150, y: 98 }], ['usRifle', { x: 180, y: 98 }]], [['deRifle', { x: 150, y: 202 }], ['deGrenadier', { x: 60, y: 230 }]]);
     const men = [...team('de1').men];
     for (const m of men.slice(1)) m.health = 'dead';
@@ -282,7 +282,7 @@ it('the last man of a team hides, slips away to others or gives up, and does not
     if (last.team.id === 'de2' || last.mood === 'surrendered' || last.health !== 'fit') joined++;
     expect(b.teams.length).toBe(5);
   }
-  expect(shots).toBeLessThan(12);
+  expect(shots).toBeLessThan(18);
   expect(joined).toBeGreaterThan(1);
 });
 

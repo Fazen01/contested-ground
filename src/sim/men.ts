@@ -4,6 +4,7 @@ import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
 import { clearOfMuzzle, fireShell, ownInDanger } from './vehicles.ts';
+import { unseen } from './watch.ts';
 import { DANGER_CELL } from './nav.ts';
 import { lineTo, turnBetween, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
@@ -322,9 +323,32 @@ export function think(b: State, m: Man): void {
   fight(b, m);
 }
 
+/** On the last metres of an assault they shoot as they run. It hits nobody, but it keeps heads down. */
+function fromTheHip(b: State, m: Man): void {
+  const t = m.team;
+  if (t.phase !== 'assault' || t.tries < 2 || b.tick < m.nextShot || m.mag <= 0 || m.house >= 0 || !INFANTRY.has(m.weapon.kind) || m.weapon.kind === 'mmg' || m.weapon.kind === 'sniper') return;
+  const goal = t.order?.target;
+  if (!goal || unseen(b, t)) return;
+  const e = closest(b, m, 45);
+  const at = e ?? goal;
+  const d = Math.hypot(at.x - m.x, at.y - m.y);
+  if (d < 6 || d > 45 || (e?.rests && b.tick - b.lastShotTick > 50)) return;
+  const quick = m.weapon.kind === 'rifle' ? 45 : 16;
+  m.nextShot = b.tick + quick + b.rngFire.int(0, quick);
+  const wide = 0.6 + d * 0.07;
+  const x = at.x + gauss(b.rngFire.next(), b.rngFire.next()) * wide;
+  const y = at.y + gauss(b.rngFire.next(), b.rngFire.next()) * wide;
+  const z = b.world.ground(x, y) + b.rngFire.range(0.5, 1.8);
+  if (friendInWay(b, m, x, y, z) || (d > 12 && friendThere(b, m, x, y, 4))) return;
+  shoot(b, m, x, y, z, Math.min(m.mag, burstOf(m, d)));
+}
+
 /** On the way. Most near misses are ignored, serious fire is not. */
 function walkOn(b: State, m: Man): void {
-  if (m.dash) return;
+  if (m.dash) {
+    fromTheHip(b, m);
+    return;
+  }
   const o = m.team.order?.kind;
   const nerveOfSteel = 0.02 * m.level + 0.1 * m.nerve;
   const escape = m.team.order?.escape;
@@ -504,7 +528,7 @@ function fight(b: State, m: Man): void {
     // Moving men are led badly, and a shape behind leaves is only a guess.
     const lead = b.tick - e.lastMoved < 5 ? (e.gait === 'run' ? 0.22 + 0.005 * d : 0.0018 * d) : 0;
     const vague = (1 - Math.min(1, m.sees * 1.25)) * Math.min(1.6, 0.35 + d / 110);
-    const off = Math.hypot(lead, vague);
+    const off = Math.hypot(lead, vague) * (b.tick - t.sprung < 40 ? 0.5 : 1);
     shoot(b, m, e.x + gauss(b.rngFire.next(), b.rngFire.next()) * off, e.y + gauss(b.rngFire.next(), b.rngFire.next()) * off, z + gauss(b.rngFire.next(), b.rngFire.next()) * vague * 0.3,
       Math.min(m.mag, burstOf(m, d)));
     m.nextShot = b.tick + pause(b, m, 1);
@@ -549,7 +573,7 @@ function fight(b: State, m: Man): void {
 function duckBetween(b: State, m: Man, d: number): void {
   if (!m.inSlot || m.slot!.h < 0.5 || b.tick - m.team.lastFire > 80 || d < 25) return;
   const gun = m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle';
-  if (gun && b.rngMen.chance(0.6)) return;
+  if (gun && b.rngMen.chance(0.85)) return;
   m.duckUntil = Math.max(m.duckUntil, Math.max(b.tick + 6, m.nextShot - 5));
 }
 
@@ -658,6 +682,15 @@ function pause(b: State, m: Man, calm: number): number {
 function mayOpenFire(b: State, t: Team, d: number): boolean {
   if (d <= t.openFireAt) {
     t.holdFire = false;
+    // Everybody has had his man in the sights for a while. They come up together.
+    t.sprung = b.tick;
+    for (const m of t.men) {
+      if (!able(m) || m.way.length || m.rests) continue;
+      m.up = true;
+      m.duckUntil = 0;
+      m.aimed = Math.max(m.aimed, 18);
+      m.nextShot = Math.min(m.nextShot, b.tick + (m.id % 5));
+    }
     b.shout(t, t.order?.kind === 'sneak' ? 'They are right in front of us! Fire' : 'Ambush! Open fire', 2, 60);
     return true;
   }

@@ -200,9 +200,13 @@ export interface Team {
   back: { x: number; y: number; facing: number; tick: number } | null;
   /** Contact with the enemy has begun for this team. */
   inFight: boolean;
+  /** When an ambush was sprung. The first volley is aimed in peace. */
+  sprung: number;
   /** Asleep except for the sentries, and when something will have woken them. */
   dozes: boolean;
   wakeAt: number;
+  /** When the alarm got them out of their sleep. */
+  woke: number;
   /** All the others are gone. A man alone hides and slips away, unless he has very strong nerves. */
   lone: boolean;
   /** They sit on this vehicle. */
