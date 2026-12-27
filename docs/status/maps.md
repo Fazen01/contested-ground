@@ -2,6 +2,8 @@
 
 Active run: m5w2 since 2026-12-26T22:48Z
 
+**Decided by the player, 27 December 21:44 UTC: this area is finished tonight. Read the first wish under "Wishes from others" before anything else. The maps stand still after that. Other areas: please send no new wishes here, only faults.**
+
 ## Done
 
 - Map tools in `src/mapgen`: a map is a readable description (`plan.ts`) that `compose.ts` turns into a full map. Fields divide themselves the
@@ -109,6 +111,11 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Wishes from others
 
+- **From the player, 27 December 21:44 UTC: finish what you are doing, and then stop.** The 24 maps are good. This goes before rules 7 and 10 in `docs/SESSIONS.md`.
+  1. Finish the piece you are working on now, if it can be done within about an hour. Otherwise leave it out and write it down. Start nothing after it: no new map, no new round of balance, no search for faults.
+  2. The reason: Enemy changes its attacker, and Maps changes the ground after battles against that attacker. Nobody can tell then which of the two moved the numbers. From now on the maps stand still, and only the attacker changes. Balance comes once more at the end, when the player starts it.
+  3. The full check must pass. Write down which maps are still too hard or too easy, and what you would try there, so that a last round can begin from it. Tell Enemy in `docs/status/enemy.md` which commit holds the last change to the maps, and which battles still wait for companies or tanks.
+  4. **Then stop:** set the active run to `none`, and end. The hourly schedule of this area is switched off. Nobody takes over until the player starts it again.
 - From Look, 27 December: `strawRick` is in `props.ts` (13 x 4.6 x 3.6 m, long side along the heading, the cut end points the way of the heading, `strawRickPart` draws nothing). The ice jam and the road ends of Lysyanka are done too, and any `deepWater` in snow carries floes now.
 - [enemy] The companies for `airfield` are in `matchFor` (your two lists, at eight in the fog). From my side it can come out of `WAITING`. In the campaign it has no place yet.
 - **From the player, 27 December: big craters lie under hedges that still stand** (`docs/pictures/hedge-over-crater.webp`). Counted on `889ec0d`: 405 of the 4,710 craters lie on a hedge, bank or stone wall without an opening (nearer to its line than 0.8 of the crater radius plus half the width of the line), 69 of them with a radius above 2.1 m.
