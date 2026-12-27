@@ -45,6 +45,7 @@ export const plan: MapPlan = {
       ...balka([[250, 560], [214, 574], [186, 562], [150, 580], [120, 576], [92, 600], [64, 610], [40, 640], [18, 660]], 2.8, 15, [[[170, 640], [150, 616], [124, 590]]], 90),
       // Wide hollows in which the water stands.
       { path: [[300, 470], [380, 440], [470, 424], [560, 380]], depth: 0.7, width: 34 }, { path: [[360, 60], [430, 100], [520, 70]], depth: 0.8, width: 36 }, { path: [[640, 300], [690, 330], [740, 300]], depth: 0.6, width: 30 },
+      { path: [[436, 502], [488, 514]], depth: 0.8, width: 44 }, { path: [[316, 544], [344, 536]], depth: 0.7, width: 38 }, { path: [[414, 60], [458, 68]], depth: 0.8, width: 42 }, { path: [[248, 92], [276, 80]], depth: 0.7, width: 38 },
     ],
   },
   roads: [
@@ -91,6 +92,12 @@ export const plan: MapPlan = {
     { outline: [[516, 138], [588, 118], [596, 146], [538, 166], [524, 172]], surface: 'track', soft: 2 }, { outline: [[642, 134], [636, 110], [668, 102], [676, 108], [690, 138], [652, 142]], surface: 'track', soft: 2 },
     // The loading place.
     { outline: [[120, 318], [160, 306], [176, 344], [200, 352], [198, 402], [132, 408], [112, 372]], surface: 'courtyard', soft: 4 },
+    // Saucers in the plateau, where the water has nowhere to go: sedge and reeds from last year.
+    { outline: [[495.3, 514.7], [482.1, 517.6], [474.4, 521.9], [459.5, 520.4], [442.4, 517.3], [438.5, 509.1], [430.9, 501.7], [442.0, 498.5], [448.1, 492.4], [464.8, 494.2], [475.9, 501.4], [488.8, 506.8]], surface: 'reeds', soft: 5 },
+    { outline: [[349.8, 533.9], [346.6, 540.4], [341.3, 546.0], [333.8, 552.3], [325.1, 549.4], [316.2, 549.9], [314.9, 544.7], [314.1, 539.6], [319.6, 534.5], [326.2, 527.6], [335.4, 529.7], [346.8, 527.9]], surface: 'reeds', soft: 5 },
+    { outline: [[464.5, 68.3], [455.5, 72.5], [447.0, 75.9], [434.5, 73.7], [421.1, 72.6], [410.9, 66.8], [405.4, 59.4], [413.6, 54.3], [426.7, 54.0], [438.1, 50.3], [451.0, 55.3], [459.5, 61.4]], surface: 'reeds', soft: 5 },
+    { outline: [[282.0, 77.5], [277.9, 84.5], [276.8, 91.6], [266.0, 95.5], [257.4, 96.6], [249.8, 96.4], [241.3, 94.8], [244.7, 87.6], [249.5, 81.3], [258.6, 78.1], [266.9, 74.8], [277.6, 72.6]], surface: 'reeds', soft: 5 },
+    { outline: [[572.0, 412.7], [566.7, 414.9], [559.3, 413.7], [551.5, 412.2], [545.6, 406.6], [540.5, 400.8], [543.5, 397.2], [547.3, 395.1], [551.7, 391.5], [560.8, 395.2], [565.2, 401.7], [573.1, 407.5]], surface: 'reeds', soft: 5 },
     { outline: [[300, 460], [360, 440], [390, 446], [350, 462]], surface: 'shallowWater', soft: 4 }, { outline: [[430, 96], [470, 84], [500, 92], [462, 108]], surface: 'shallowWater', soft: 4 },
   ],
   harm: { wrecked: 0.25, hit: 0.3 },
@@ -129,10 +136,10 @@ export const plan: MapPlan = {
     { id: 'loading', name: 'The loading place', at: [168, 350], radius: 36, value: 3 },
     { id: 'control', name: 'The control hut', at: [240, 348], radius: 24, value: 2 },
     { id: 'fuel', name: 'The fuel dump', at: [462, 196], radius: 26, value: 2 },
-    { id: 'eastEnd', name: 'The eastern end of the runway', at: [706, 196], radius: 28, value: 1 },
+    { id: 'wayOut', name: 'The road to the south-west', at: [70, 256], radius: 26, value: 1 },
   ],
   zones: [
-    { role: 'attacker', name: 'The road in the east', home: [779, 400], outline: [[560, 716], [630, 640], [690, 560], [736, 480], [744, 380], [742, 300], [726, 250], [742, 160], [742, 0], [779, 0], [779, 716]] },
+    { role: 'attacker', name: 'The eastern end of the runway', home: [779, 400], outline: [[634, 440], [640, 380], [650, 300], [640, 230], [636, 160], [600, 100], [590, 20], [779, 20], [779, 460]] },
     { role: 'defender', name: 'The western end', home: [1, 228], outline: [[60, 220], [200, 184], [330, 206], [400, 220], [410, 330], [390, 400], [300, 470], [200, 470], [80, 430], [56, 340]] },
   ],
   views: [
@@ -148,7 +155,7 @@ export const plan: MapPlan = {
       drawback: 'It leads unseen as far as the stores. The water is up to your knees and has ice on it, and at its end lies a trench' },
     { name: 'Between the wrecks', path: [[760, 120], [690, 118], [640, 122], [560, 142], [500, 180], [440, 196], [360, 210], [290, 236], [230, 270], [190, 310]],
       drawback: 'Aircraft, drums and crates to hide behind. But fuel burns, and behind the last wreck come two hundred metres of nothing' },
-    { name: 'Through the gully in the north-west', path: [[640, 640], [540, 620], [420, 600], [320, 580], [250, 560], [214, 574], [150, 580], [92, 600], [64, 570], [84, 520], [112, 470], [128, 420], [140, 370]],
+    { name: 'Through the gully in the north-west', path: [[720, 530], [640, 580], [540, 600], [420, 600], [320, 580], [250, 560], [214, 574], [150, 580], [92, 600], [64, 570], [84, 520], [112, 470], [128, 420], [140, 370]],
       drawback: 'To the back of the stores, where the last carts leave. It is eight hundred metres through mud, and until you arrive the others have been fighting for a quarter of an hour' },
   ],
   longViews: [

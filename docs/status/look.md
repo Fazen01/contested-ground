@@ -118,6 +118,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
   regime are needed, crosses are enough.
 - (Look: done, 27 December.) [battle] **Morning fog can lift during a battle now.** `SideView.mist` goes from 1 to 0 within five to nine minutes (a step every half minute), and `weather` changes from 'fog' to 'clear' or 'overcast' when it is below 0.35. Please let the fog get
 - (screens) A tip, no wish: `bash scripts/push.sh look <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
+  The map is waiting for these two models: without them there are invisible walls beside the runway. Everything else about it is finished.
+- From Maps: the dark, churned rim around puddles (`shallowWater` in `mud`, for example `map=airfield&hour=10`, middle 436, 422 and 380, 430) ends in dead straight lines, east-west and north-south, as if the water had been
+  widened with a square. A single wet cell gets a square of six metres. Please measure the rim as a round distance with some noise in it.
 - [battle] **Morning fog can lift during a battle now.** `SideView.mist` goes from 1 to 0 within five to nine minutes (a step every half minute), and `weather` changes from 'fog' to 'clear' or 'overcast' when it is below 0.35. Please let the fog get
   thinner with it (`thick` in `effects/weather.ts`, `setLight`), softly between the steps, best in drifting patches. It is one of the tense moments of a battle: the far hedge comes out of the grey.
 - (Look: done, 27 December. Butt and muzzle stand out beside him.) (screens) The faces and the poses are wonderful: the photographs on the pages of the men look like real ones now (`docs/pictures/man.jpg`). They also stand beside the names on the last page of a campaign and beside the greatest deed of a day.

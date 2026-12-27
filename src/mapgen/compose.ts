@@ -806,7 +806,7 @@ export function composeAll(written: MapPlan): Composed {
     }
   }
   for (const r of roads) {
-    brush(r.line, r.width / 2 + 1, 'tallGrass', 0.3, (s) => s !== code.courtyard && s !== code.mud);
+    brush(r.line, r.width / 2 + 1, 'tallGrass', 0.3, (s) => s !== code.courtyard && s !== code.mud && s !== code.track);
     // In a village the ground beside the road is trodden hard up to the house fronts.
     if (villages.length && r.vehicles) {
       for (let s = 0, total = length(r.line); s < total; s += 4) {

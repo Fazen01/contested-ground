@@ -86,7 +86,10 @@ export function snowfall(
         if (much > 1.22) surface[i] = code.deepSnow;
         else if (much > 0.42) surface[i] = code.snow;
         else if (snow.wet !== undefined) {
-          const mire = snow.wet - 0.5 + bowl * 1.5 + 0.62 * layers(x / 46, y / 38, seed + 305, 3) + 0.16 * noise2(x / 2.6, y / 2.6, seed + 306);
+          // The same hollow, but looked at from slightly other places, so that the mud does not end in straight lines.
+          const [u, v] = [x + 9 * layers(x / 15, y / 15, seed + 307, 2), y + 9 * layers(x / 15, y / 15, seed + 308, 2)];
+          const dip = clamp(((m.ground(u - 7, v - 7) + m.ground(u + 7, v + 7) + m.ground(u + 7, v - 7) + m.ground(u - 7, v + 7)) / 4 - m.ground(u, v)) * 0.9, -0.35, 0.45);
+          const mire = snow.wet - 0.5 + dip * 1.5 + 0.62 * layers(x / 46, y / 38, seed + 305, 3) + 0.16 * noise2(x / 2.6, y / 2.6, seed + 306);
           surface[i] = mire > 0.62 ? code.shallowWater : mire > 0 ? code.mud : s === code.ploughed ? s : code.tallGrass;
         }
         else if (trod[i]! > 0.25) surface[i] = much < 0.12 ? code.mud : code.track;
