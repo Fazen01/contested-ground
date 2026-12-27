@@ -12,6 +12,8 @@ export interface Settings {
   edgeScroll: boolean;
   /** What two fingers on a touchpad do. Pinching always zooms. */
   fingers: 'zoom' | 'move';
+  /** Dark stains where men were hit. */
+  blood: boolean;
   /** Always show the names of own teams on the map. */
   names: boolean;
   lessonDone: boolean;
@@ -26,7 +28,7 @@ export interface Settings {
 const KEY = 'contested-ground.settings';
 const DEFAULTS: Settings = {
   quality: 'medium', scale: 1, volume: { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.55, ui: 0.5 },
-  slowDown: true, pauseOnContact: true, edgeScroll: false, fingers: 'zoom', names: true, lessonDone: false, fps: false, stage: true, advice: true, told: [],
+  slowDown: true, pauseOnContact: true, edgeScroll: false, fingers: 'zoom', blood: true, names: true, lessonDone: false, fps: false, stage: true, advice: true, told: [],
 };
 
 function read(): Settings {

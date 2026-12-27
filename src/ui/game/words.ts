@@ -81,10 +81,19 @@ export function tellApart(teams: { id: string; soldiers: { name: string }[] }[])
 export const shortName = (name: string): string => (twins.has(family(name)) ? `${name.charAt(0)}. ${family(name)}` : family(name));
 export const standing = (s: Pick<SoldierView, 'health' | 'nerve'>): boolean => (s.health === 'fit' || s.health === 'wounded') && s.nerve !== 'surrendered';
 
+/** Who of a team must be helped first: those who bleed badly. In a word for the strip, and in sentences for the page of the team. */
+export function needsHelp(soldiers: SoldierView[]): { word: string; says: string; how: string } | null {
+  const bad = soldiers.filter((s) => s.bleeding === 'bad' && s.health !== 'dead').map((s) => shortName(s.name));
+  if (!bad.length) return null;
+  const how = (to: string) => `Friends go to ${to} when it is quiet and the team stays where it is. A medic goes sooner, and smoke covers him.`;
+  if (bad.length === 1) return { word: `${bad[0]!} is bleeding`, says: `${bad[0]!} will not last without help.`, how: how('him') };
+  return { word: `${bad.length} men are bleeding`, says: `${bad.slice(0, -1).join(', ')} and ${bad.at(-1)!} will not last without help.`, how: how('them') };
+}
+
 /** The one word that matters most about a man right now. */
-export function manState(s: SoldierView): { text: string; tone: 'calm' | 'busy' | 'trouble' | 'lost' } {
+export function manState(s: SoldierView): { text: string; tone: 'calm' | 'busy' | 'trouble' | 'help' | 'hurt' | 'lost' } {
   if (s.health === 'dead') return { text: 'Dead', tone: 'lost' };
-  if (s.health === 'down') return { text: 'Badly hurt', tone: 'lost' };
+  if (s.health === 'down') return { text: s.bleeding === 'bad' ? 'Bleeds badly' : s.bleeding ? 'Bleeding' : 'Badly hurt', tone: s.bleeding === 'bad' ? 'help' : 'hurt' };
   if (s.nerve === 'surrendered') return { text: 'Surrendered', tone: 'lost' };
   if (s.nerve === 'fleeing') return { text: 'Running', tone: 'trouble' };
   if (s.nerve === 'frozen') return { text: 'Frozen', tone: 'trouble' };

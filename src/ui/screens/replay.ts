@@ -71,6 +71,7 @@ export async function replayScreen(run: BattleRun, m: Moment, back: () => void):
     scene.camera.centre.y += (camera.centre.y - scene.camera.centre.y) * f;
     scene.camera.width += (camera.width - scene.camera.width) * f;
     const view = run.recorder.at(at, base);
+    scene.blood = settings.blood;
     scene.draw(view, 1, dt);
     marks.draw({ view, selected: new Set(), hover: null, preview: null, sight: null, names: false, quiet: true, zones: [] });
     if ((heard += dt) > 0.25) { heard = 0; audio.follow(view, { at: camera.centre, width: camera.width }, !playing); setText(time, clock(startHour + at / 36000)); }

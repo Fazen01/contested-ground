@@ -6,7 +6,7 @@ import { character, leaderKind } from '../game/people.ts';
 import { keyCap } from '../parts/keys.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
 import { liveArmour, throughArmour } from '../parts/vehicles.ts';
-import { ORDERS, ROLE_NAME, VEHICLE_STATE, count, leaderOf, manState, rankWord, shortRank, shortStatus, signOf, standing, stockOf, teamLabel, weaponName } from '../game/words.ts';
+import { ORDERS, ROLE_NAME, VEHICLE_STATE, count, leaderOf, manState, needsHelp, rankWord, shortRank, shortStatus, signOf, standing, stockOf, teamLabel, weaponName } from '../game/words.ts';
 
 /** The company along the lower edge: one small tile per team, always in the same place, so that a glance is enough. Who is in trouble is red. */
 export class Roster {
@@ -124,8 +124,9 @@ export class TeamStrip {
     setClass(this.ammo, 'low', ammo < LOW);
     const broken = one?.vehicle && VEHICLE_STATE[one.vehicle.state].bad ? VEHICLE_STATE[one.vehicle.state].text : '';
     const leads = Boolean(one?.acting) && !broken;
-    setText(this.trouble, broken || (leads ? 'Leads the platoon' : one && !one.inCommand ? 'Out of touch' : ''));
-    setClass(this.trouble, 'leads', leads);
+    const help = broken || !one ? null : needsHelp(one.soldiers);
+    setText(this.trouble, broken || (help ? help.word : leads ? 'Leads the platoon' : one && !one.inCommand ? 'Out of touch' : ''));
+    setClass(this.trouble, 'leads', leads && !help);
     setText(this.more.firstElementChild!, opened ? 'Close' : one?.vehicle ? 'The tank' : 'The men');
   }
 }
@@ -151,6 +152,8 @@ export class TeamPage {
   private stock = h('ul.what-is-left');
   /** What kind of leader he is, and whether he has the whole platoon now. */
   private lead = h('p.lead-kind');
+  /** Who bleeds and must be helped first. */
+  private needs = h('p.lead-kind.needs', { hidden: true }, h('b'), ' ', h('span'));
   private machine: { turn: (hull: number, turret: number) => void; state: HTMLElement; load: HTMLElement } | null = null;
 
   /** `all` = every own team, to say who rides on a tank. */
@@ -174,7 +177,7 @@ export class TeamPage {
         const def = sim.templates[t.template];
         this.el.replaceChildren(
           ...(t.vehicle ? this.vehicle(t.vehicle.type) : []), this.stock,
-          h('div.men-table', { role: 'table', 'data-crew': t.vehicle ? '' : undefined }, t.soldiers.map((s) => this.man(s, names.get(s.id)))), this.lead,
+          h('div.men-table', { role: 'table', 'data-crew': t.vehicle ? '' : undefined }, t.soldiers.map((s) => this.man(s, names.get(s.id)))), this.needs, this.lead,
           ...(def ? [h('footer.small.quiet', null, `${def.strength}. ${def.weakness}.`.replace(/\.\./g, '.'))] : []),
         );
       }
@@ -196,6 +199,10 @@ export class TeamPage {
     const says = [t.acting ? `${name} has taken the platoon over. He leads it like an officer, but only as far as his voice carries.` : '', kind ? `${name} is ${kind.word}. He ${kind.says.charAt(0).toLowerCase()}${kind.says.slice(1)}` : ''].filter(Boolean).join(' ');
     setText(this.lead, says);
     if (this.lead.hidden === Boolean(says)) this.lead.hidden = !says;
+    const help = needsHelp(t.soldiers);
+    setText(this.needs.firstElementChild!, help?.says ?? '');
+    setText(this.needs.lastElementChild!, help?.how ?? '');
+    if (this.needs.hidden === Boolean(help)) this.needs.hidden = !help;
     const stock = t.stock ? stockOf(t.stock) : [];
     const key2 = stock.map((x) => `${x.word}${x.n}`).join();
     if (this.stock.dataset['v'] !== key2) {

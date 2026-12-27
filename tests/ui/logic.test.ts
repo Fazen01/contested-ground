@@ -22,10 +22,10 @@ import { expected, inside } from '../../src/ui/game/expected.ts';
 import { placeText } from '../../src/ui/game/places.ts';
 import { SURFACES, startZones } from '../../src/shared/index.ts';
 import { BattleRun } from '../../src/ui/game/run.ts';
-import { teamLabel, tellApart } from '../../src/ui/game/words.ts';
+import { manState, needsHelp, teamLabel, tellApart } from '../../src/ui/game/words.ts';
 import { ADVICE, nextAdvice } from '../../src/ui/battle/sergeant.ts';
 import type { Watch } from '../../src/ui/battle/sergeant.ts';
-import type { SideView, TeamView } from '../../src/shared/index.ts';
+import type { SideView, SoldierView, TeamView } from '../../src/shared/index.ts';
 import { quickPlan } from '../../src/ui/game/quick.ts';
 import { watchCard } from '../../src/ui/battle/settle.ts';
 import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
@@ -34,6 +34,17 @@ const plan = async (seed: number) => {
   const setup = quickSetup(await mapgen.loadMap('testfield'), seed);
   return { setup, player: 'allied' as const, title: 'Test', briefing: { ground: '', goal: '', enemy: '' } };
 };
+
+describe('the wounded', () => {
+  const man = (name: string, bleeding?: 'slow' | 'bad'): SoldierView => ({ id: name, name, role: 'rifleman', weapon: 'garand', at: { x: 0, y: 0 }, lift: 0, heading: 0, posture: 'prone', action: 'idle', health: 'down', nerve: 'steady', pinned: 0, tired: 0, rounds: 0, ...(bleeding && { bleeding }) });
+  it('says who must be helped first', () => {
+    expect(manState(man('Carl Olsen', 'bad')).text).toBe('Bleeds badly');
+    expect(manState(man('Carl Olsen')).text).toBe('Badly hurt');
+    expect(needsHelp([man('Carl Olsen', 'slow'), man('Joe Reed')])).toBeNull();
+    expect(needsHelp([man('Carl Olsen', 'bad'), man('Joe Reed')])!.word).toBe('Olsen is bleeding');
+    expect(needsHelp([man('Carl Olsen', 'bad'), man('Joe Reed', 'bad')])!.says).toMatch(/^Olsen and Reed will not last/);
+  });
+});
 
 describe('a battle on the screen', () => {
   it('goes on exactly where it was saved', async () => {

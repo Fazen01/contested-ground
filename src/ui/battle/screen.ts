@@ -369,6 +369,7 @@ class BattleScreen {
     this.moveCamera(dt);
     this.pointing();
     this.scene.overlay.selected = [...this.selected];
+    this.scene.blood = settings.blood;
     this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
     this.askAbout(view);
     this.passer?.frame(this.scene, view, this.pointer.inside && !this.press?.moved && !this.parts.veil ? this.pointer : null, this.canvas.clientWidth);

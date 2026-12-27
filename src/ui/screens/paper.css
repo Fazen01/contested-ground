@@ -21,6 +21,6 @@
 .bring { display: flex; align-items: center; gap: 1.2rem; padding-top: 1.3rem; border-top: .09rem solid var(--ink); }
 .credits { display: grid; gap: .8rem; max-width: 44rem; }
 .credits h3 { font: 400 1.4rem/1.2 var(--map); margin-top: .6rem; }
-.pause .settings { grid-template-columns: 1fr; gap: 1.1rem; }
+.pause .settings { grid-template-columns: 1fr; gap: 1rem; } .pause .setting { min-height: 2.9rem; }
 .sides { display: flex; gap: .8rem; margin-top: 1rem; }
 .page-screen.over { z-index: 60; }

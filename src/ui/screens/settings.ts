@@ -21,6 +21,7 @@ export function settingsPage(inBattle: boolean): HTMLElement {
       line('Two fingers on a touchpad', choice<'zoom' | 'move'>([{ id: 'zoom', label: 'Zoom' }, { id: 'move', label: 'Move the view' }], settings.fingers, (v) => { settings.fingers = v; saveSettings(); audio.ui('click'); }), 'Pinching always zooms. With a mouse, leave it at Zoom')),
     h('section', null, h('h3', null, 'Picture'),
       line('Detail', choice<Quality>([{ id: 'low', label: 'Low' }, { id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }], settings.quality, (v) => { settings.quality = v; saveSettings(); audio.ui('click'); }), inBattle ? 'Changes when you go back to the battle' : 'Medium is made for a new laptop, high for a gaming card. If the picture stays slow, the game offers less by itself'),
+      line('Blood', yesNo(settings.blood, (v) => { settings.blood = v; }), 'Dark stains where men were hit'),
       canFill() ? line('Fill the whole screen', choice([{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], isFull() ? 'y' : 'n', (v) => { audio.ui('click'); void fill(v === 'y'); }), 'The best way to play. The browser and its keys stay out of the way') : null,
       line('Show the speed of the picture', yesNo(settings.fps, (v) => { settings.fps = v; })),
       line('Size of text and panels', choice([{ id: 0.88, label: 'Small' }, { id: 1, label: 'Normal' }, { id: 1.12, label: 'Large' }, { id: 1.25, label: 'Larger' }], settings.scale, (v) => { settings.scale = v; saveSettings(); audio.ui('click'); window.dispatchEvent(new Event('resize')); }))),
