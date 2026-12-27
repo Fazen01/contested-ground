@@ -69,7 +69,7 @@ export function recommend(s: CampaignState, g: Battlegroup, nation: Nation, m: S
   const id = worth(m, nation, best, rng.next());
   if (id) send(id);
   // For a tank destroyed by one man with what he carries, not for the crews of guns.
-  if (nation === 'de' && m.health !== 'dead') for (const d of fresh) if (d.kind === 'tank' && /knocked out|destroyed/.test(d.text)) send('tankDestruction');
+  if (nation === 'de' && m.health !== 'dead') for (const d of fresh) if (d.kind === 'tank' && /knocked out|destroyed|put it out/.test(d.text)) send('tankDestruction');
 }
 
 // ---------------------------------------------------------------- words
@@ -90,7 +90,7 @@ function citation(id: MedalId, m: SoldierRecord, d: Deed, date: string, rng: Rng
     const end = dead ? rng.pick(['He gave his life doing it.', 'He was killed before it was over.'])
       : id === 'bronzeStar' ? rng.pick([`${who}'s calm under fire steadied the men around him.`, 'His conduct is in keeping with the traditions of the service.'])
         : rng.pick([`${who}'s courage and disregard for his own safety were an example to the whole company.`, `His conduct reflects great credit upon himself and the service.`]);
-    return `${why} When it mattered most, ${he(d)} ${end}`;
+    return `${why} ${['rescue', 'stayed', 'alone', 'tank'].includes(d.kind) ? `When it mattered most, ${he(d)}` : upper(he(d))} ${end}`;
   }
   if (nation === 'de') {
     return `For bravery before the enemy ${at}. ${upper(he(d))}${dead ? ' He fell that day.' : id === 'ironCross1' ? ` ${who} has proved himself again and again.` : ''}`;
