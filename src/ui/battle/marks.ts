@@ -497,11 +497,13 @@ export class Marks {
     const lift = this.lift();
     const w = this.rem * (chosen ? 1.95 : 1.7);
     const h = w * 0.66;
-    const x = foot.x;
+    // Whoever rides on a tank stands beside its sign, not on it.
+    const seat = t.rides ? s.view.own.filter((o) => o.rides === t.rides).findIndex((o) => o.id === t.id) + 1 : 0;
+    const x = foot.x + seat * w * 1.12;
     const y = foot.y - lift;
     this.tags.push({ id: t.id, x: x - w / 2, y: y - h / 2, w, h });
     ctx.globalAlpha = lost ? 0.5 : 1;
-    if (lift > h) {
+    if (lift > h && !seat) {
       ctx.strokeStyle = chosen ? INKS.pick : INKS.own;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
@@ -548,7 +550,7 @@ export class Marks {
       ctx.fillRect(x + w / 2 - 1, y - h / 2 - this.rem * 0.22, 2, this.rem * 0.24);
       ctx.fillRect(x + w / 2 - 1, y - h / 2 + this.rem * 0.1, 2, 2);
     }
-    if (chosen || near || (s.names && this.zoom > 6)) this.text(teamLabel(t), x, y - h / 2 - this.rem * 0.72, { size: 0.86, colour: chosen ? INKS.pick : INKS.chalk });
+    if (chosen || near || (s.names && this.zoom > 6 && !seat)) this.text(teamLabel(t), x, y - h / 2 - this.rem * 0.72, { size: 0.86, colour: chosen ? INKS.pick : INKS.chalk });
     if (t.order === 'hold' || t.order === 'ambush') {
       if (chosen) this.badge({ x: x + w / 2 + this.rem * 1.1, y }, t.order, INKS.pick, true);
     }

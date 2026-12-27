@@ -377,7 +377,7 @@ class BattleScreen {
     const { setup } = run.plan;
     for (const id of this.selected) if (!view.own.some((t) => t.id === id)) this.selected.delete(id);
     this.roster.update(view, this.selected, this.hover);
-    this.page.update(view.own.filter((t) => this.selected.has(t.id)), this.names);
+    this.page.update(view.own.filter((t) => this.selected.has(t.id)), this.names, view.own);
     this.bar.update(this.selected.size > 0 && this.phase !== 'over', this.tool, smokeLeft(view.own.filter((t) => this.selected.has(t.id))));
     setText(parts.time, clock(view.hour));
     const left = setup.minutes * 600 - view.tick;
@@ -441,7 +441,9 @@ class BattleScreen {
     if (this.phase === 'over') return '';
     if (this.tool === 'sight') return 'What can be seen from here. Move the mouse. Esc when done.';
     if (this.tool === 'support') return 'Click where the shells should fall. Somebody must see the place.';
-    if (!this.selected.size) return this.phase === 'placing' ? '' : '';
+    if (!this.selected.size) return '';
+    const host = this.phase === 'fighting' && (!this.tool || this.tool === 'move' || this.tool === 'fast') ? this.host(this.teams()) : undefined;
+    if (host) return `${this.tool ? 'Click' : 'Right-click'}: climb on the ${host.name}. They jump off when somebody shoots.`;
     const wait = this.signal ? `, on signal ${this.signal}` : '';
     if (this.tool === 'fire') return `Click an enemy or a place to shoot at${wait}.`;
     if (this.tool === 'smoke') return `Click where the smoke should be${wait}.`;
@@ -522,6 +524,11 @@ class BattleScreen {
   private origin(t: TeamView): Vec2 {
     return (this.after && t.order !== 'none' && (t.later?.findLast((l) => l.path.length)?.path.at(-1) ?? this.ends.get(t.id))) || t.at;
   }
+  /** The own vehicle under the pointer, when somebody who is chosen could ride on it. */
+  private host(teams: TeamView[]): TeamView | undefined {
+    const v = this.run.view().own.find((t) => t.id === this.ground?.team);
+    return v?.vehicle && !this.selected.has(v.id) && sim.vehicles[v.vehicle.type]?.carries && teams.some((t) => !t.vehicle) ? v : undefined;
+  }
   private orders(kind: OrderKind, at: Vec2, contact?: Contact, queue = false): TeamOrder[] {
     const teams = this.teams();
     const signal = this.signal ? { signal: this.signal } : {};
@@ -531,6 +538,9 @@ class BattleScreen {
     if (kind === 'hold' || kind === 'ambush') {
       return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, facing: headingTo(this.origin(t), at), ...(kind === 'ambush' ? { openFireAt: Math.round(Math.max(10, dist(this.origin(t), at))) } : {}), ...signal, queue }));
     }
+    // Men on foot who are sent to an own tank or half-track climb on.
+    const host = kind === 'move' || kind === 'fast' ? this.host(teams) : undefined;
+    if (host) return teams.filter((t) => !t.vehicle && t.rides !== host.id).map((t) => ({ type: 'team', teams: [t.id], order: 'move', path: [...this.path, host.at], targetTeam: host.id, ...signal, queue }));
     const ends = this.spread(teams, at);
     return teams.map((t) => ({ type: 'team', teams: [t.id], order: kind, path: [...this.path, ends.get(t.id)!], ...signal, queue }));
   }

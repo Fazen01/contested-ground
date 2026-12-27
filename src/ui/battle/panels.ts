@@ -91,9 +91,10 @@ export class TeamPage {
   private ammo = h('span.ammo');
   /** Rounds, shells and grenades by kind, when the rules tell. */
   private stock = h('ul.what-is-left');
-  private machine: { turn: (hull: number, turret: number) => void; state: HTMLElement } | null = null;
+  private machine: { turn: (hull: number, turret: number) => void; state: HTMLElement; load: HTMLElement } | null = null;
 
-  update(teams: TeamView[], names: Map<string, { rank: string }>): void {
+  /** `all` = every own team, to say who rides on a tank. */
+  update(teams: TeamView[], names: Map<string, { rank: string }>, all: TeamView[] = teams): void {
     const key = teams.map((t) => t.id).join();
     if (!teams.length) {
       if (!this.el.hidden) this.el.hidden = true;
@@ -132,6 +133,9 @@ export class TeamPage {
       const works = VEHICLE_STATE[t.vehicle.state];
       setText(this.machine.state, works.text);
       setClass(this.machine.state, 'bad', works.bad);
+      const riders = all.filter((x) => x.rides === t.id);
+      const seats = sim.vehicles[t.vehicle.type]?.carries ?? 0;
+      setText(this.machine.load, riders.length ? `Carries ${riders.map(teamLabel).join(' and ')}` : seats ? `Room for ${seats} men` : '');
     }
     const stock = t.stock ? stockOf(t.stock) : [];
     const key2 = stock.map((x) => `${x.word}${x.n}`).join();
@@ -158,10 +162,11 @@ export class TeamPage {
     if (!v) return [];
     const plan = liveArmour(v);
     const state = h('p.works');
-    this.machine = { turn: plan.turn, state };
+    const load = h('p.small.quiet.load');
+    this.machine = { turn: plan.turn, state, load };
     const mm = (a: { mm: number; slope: number }) => h('dd', null, h('b.num', null, throughArmour(a)), ' mm');
     return [h('div.machine', { tip: 'North is up. The thicker the line, the more steel a shell must go through.' }, plan.el,
-      h('div', null, state, h('dl', null, h('dt', null, 'Front'), mm(v.armour.hullFront), h('dt', null, 'Side'), mm(v.armour.hullSide), h('dt', null, 'Rear'), mm(v.armour.hullRear), ...(v.turret ? [h('dt', null, 'Turret'), mm(v.armour.turretFront)] : []))))];
+      h('div', null, state, h('dl', null, h('dt', null, 'Front'), mm(v.armour.hullFront), h('dt', null, 'Side'), mm(v.armour.hullSide), h('dt', null, 'Rear'), mm(v.armour.hullRear), ...(v.turret ? [h('dt', null, 'Turret'), mm(v.armour.turretFront)] : [])), load))];
   }
   private man(s: SoldierView, rank: string | undefined): HTMLElement {
     const state = h('span.now');
