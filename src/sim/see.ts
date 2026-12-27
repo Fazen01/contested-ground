@@ -309,6 +309,24 @@ export function deadly(b: State, side: Side, x: number, y: number, reach: number
   return n;
 }
 
+/** Corners and doors where two or more of this side were shot within the last minute, one behind the other, and where that gun still looks. Smoke closes its eye. */
+export function traps(b: State, side: Side): { x: number; y: number; n: number }[] {
+  const late: { x: number; y: number }[] = [];
+  for (let i = b.fallen.length - 1; i >= 0; i--) {
+    const f = b.fallen[i]!;
+    if (b.tick - f.tick > 700) break;
+    if (f.side === side && !fromTheSky(f.cause)) late.push(f);
+  }
+  if (late.length < 2 || !b.known[side].some((k) => b.tick - k.lastFire < 500)) return [];
+  const out: { x: number; y: number; n: number }[] = [];
+  for (const f of late) {
+    if (out.some((o) => Math.hypot(o.x - f.x, o.y - f.y) < 5)) continue;
+    const n = late.filter((g) => Math.hypot(g.x - f.x, g.y - f.y) < 5).length;
+    if (n >= 2 && b.world.smokeAt(f.x, f.y) < 0.04) out.push({ x: f.x, y: f.y, n });
+  }
+  return out;
+}
+
 const MEDIC = { us: 'Medic!', de: 'Sanitäter!', su: 'Sanitar!' };
 
 /** Somebody is hit behind a hedge where nobody can see him. Men lying close by hear it, and that is often the only way to know what one's own fire has done. */

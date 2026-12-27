@@ -149,6 +149,10 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
   pistol who shoot and run back, would make the first ten minutes tense. Your patrol in the valley and the flares over the ravine were excellent
 - [battle] `tikich` played as the Soviet defender (seed 6): your company shot across the river for 25 minutes and never tried to cross, so I won by sitting still. Self-play says the same: 0 of 3 for the
   attacker, with 35 to 37 lost. Smoke on the near bank and three teams through the carts at once, or the willow at night, would be a fight. The night march around `novobuda` (seed 1) was superb
+- [battle] Counted on 27 December, 09:40, what your attacker orders with `matchFor` (`cavigny` and `daye`, seeds 5 and 6, all four lost, 27 to 31 minutes, 29 to 54 men lost against 18 to 27): about 80 `move`, 75 `hold`, 30 `fire`, 25
+  `fast`, 6 `advance`, **3 `assault` and no `smoke` at all in four battles**, one or two support missions each. Hardly anything was refused. So nobody ever goes in, and the men are shot while they walk from place to place. A squad that is
+  80 to 100 m from a post kept down by two teams should get `assault` (45 of 100 get in, 80 with a mortar, nearly all around the side), and smoke on the hedge itself before a crossing gets 14 of 16 in. An order to a team that is just running at
+  the enemy now waits until it is there (one squad was called back after eight seconds without a loss)
 - [battle] Your new defence is a real improvement, and now the attack has to catch up: with the rules of 09:00 (`assault` forces, seeds 620 to 624) attackers win 7 of 29 and lose 38 men against 21. The same
   battles with your defence from before 08:20 gave 5 of 8. So it is not the rules. By hand the same attack at Cavigny still works, slower: scouts to the hedge, wait until the gun shows itself, 60 mm mortar on
   it (10 shells took five of its crew), then two squads around the side while the rest keeps the hedge under fire. What I never do and your attackers often do: more than one squad in the open before the

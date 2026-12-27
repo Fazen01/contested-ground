@@ -95,6 +95,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Snipers: one shot, then still. He waits for a good one, looks for leaders and machine gunners, and his friend with the submachine gun only shoots when somebody is upon them. The crack tells the direction and little more, and the
   muzzle flash of a single shot is mostly missed. The men say "Sniper! Howard Bianchi is hit. Nobody saw where it came from" and lie flat. They also call any lone rifle a sniper that they cannot see, as soldiers did. Against a
   squad that walks towards him over 200 m he gets two or three men, a leader in every second duel, and is seen after two minutes instead of one (`tests/sim/sniper.test.ts`)
+- Doors and corners under fire (`traps` in `see.ts`, `balk` in `teams.ts`): when two men were shot at the same spot within a minute and the gun is still at work, the next ones stop and say so, and an order that leads through it is refused
+  until there is smoke or a minute has passed. Men with strong nerves go when they are told a second time. An assault is not stopped by it. Before, a squad ran through one door in front of a machine gun until four lay in it
+- Men who are running at the enemy hear no new order until they are there
 - One glance over the bank is not enough to say "They have left": it takes eight quiet seconds, and nobody says it in the middle of an assault. Twice in one battle a prisoner was taken there right after it
 - An order warns when it brings a fourth team to the same corner (`gathering`)
 
@@ -139,14 +142,6 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
 
 - From the player: medals, promotions and a page for every man. My part, **deeds**, is done (see Done, `deeds.ts`). Enemy and campaign gives medals and ranks, Screens shows them.
 - From Maps: `DeployZone.home`, the way out that a map names, is used (`findHome` in `men.ts`).
-- **From the player: medals, promotions and a page for every man** (three parts: Battle notes what men did, Enemy and campaign gives medals and ranks, Screens shows them). Your part: **deeds**.
-  Add an optional `SoldierRecord.deeds?: { day, place, tick, kind, weight, text }[]` as a `[shared]` commit, early, so that the others can build on it. `men.brave`, `daring.ts` and `story.ts` know most of it already.
-  A deed is something that really happened and mattered: held a position when the others were gone, brought in a wounded man under fire, took over when the leader fell and kept the team going, went alone
-  against a machine gun or a tank, stayed at the gun so that others got away. **Hitting many enemies is not a deed by itself.** The text says in one plain sentence what he did, where and with whom.
-  Most men in most battles have none.
-- From Maps: `DeployZone.home` (optional, in `src/shared`) says where a side leaves the map. On `khilki` the attack comes from the north and west, but the only way out goes east. Today a beaten defender walks south over the rim, into the
-  open. One line at the start of `findHome` in `men.ts` is enough: `const given = b.map.zones.find((z) => z.home && z.role === (b.setup.attacker === side ? 'attacker' : 'defender'))?.home; if (given) return given;` I have played 12
-  battles with it, and they go home along the road.
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right
 nation in the closing words, places that change hands unseen, one empty weapon that is no alarm, shells one hears coming, men who are heard). For Korsun there are weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days, ice and white smocks.
 

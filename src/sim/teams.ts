@@ -5,13 +5,13 @@ import { weapons } from './data/weapons.ts';
 import { throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
 import { dare } from './daring.ts';
-import { roused, tookIt, watchThem, whereabouts } from './deeds.ts';
+import { count, roused, tookIt, watchThem, whereabouts } from './deeds.ts';
 import { stayBehind } from './errands.ts';
 import { canSee, claim, dangerAt, drop, GUN_PUSH, gunPace, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
 import { board, boarding, getOff, ride } from './riding.ts';
-import { deadly, likelySpot, visibleNow } from './see.ts';
+import { deadly, likelySpot, traps, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
 import { able, fit, leaderOf, manned, teamCentre } from './state.ts';
@@ -153,6 +153,12 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     t.queue = [order];
     return { ok: true, warnings };
   }
+  // Men who run at the enemy hear nobody. Turning round half way would be the worst of all.
+  if (t.phase === 'assault' && t.tries === 2 && t.order?.kind === 'assault' && order.kind !== 'fallBack' && b.tick - t.phaseSince < 150) {
+    t.queue = [order];
+    warnings.push('They are running at the enemy right now. They will hear it when they are there');
+    return { ok: true, warnings };
+  }
   begin(b, t, order);
   return { ok: true, warnings };
 }
@@ -257,6 +263,12 @@ function refuses(b: State, t: Team, order: ActiveOrder, way: Way, warnings: stri
     t.asked++;
     return `${fallen} of ours already lie there. ${smokeGrenade(t) ? 'Smoke or covering fire first' : 'Not without smoke or covering fire'}`;
   }
+  // Through that door, where the last two were shot a moment ago? Only men who have seen worse, and only when they are told a second time.
+  const trap = order.kind === 'assault' ? null : trapOn(b, t, way.points, 6);
+  if (trap && !(b.tick - (t.told['trap'] ?? -9999) > 120 && b.tick - (t.told['trap'] ?? -9999) < 600 && s.nerve > 0.62)) {
+    if (b.tick - (t.told['trap'] ?? -9999) > 600) t.told['trap'] = b.tick;
+    return `${big(count(trap.n))} of us were shot at the same spot on that way a moment ago. ${smokeGrenade(t) ? 'Smoke there first, or keep that gun down' : 'We need smoke there, or somebody to keep that gun down'}`;
+  }
   if (order.kind === 'assault' && s.nerve < 0.3) return 'They will not go in. They need a leader close by, or the enemy must be pinned first';
   // Somebody out there has fired in the last seconds. Pinned enemies fall silent, and then the way is open.
   const busy = b.known[t.side].some((k) => b.tick - k.lastFire < 180 && k.unc < 40 && dist(k, t.centre) < 400);
@@ -269,6 +281,53 @@ function refuses(b: State, t: Team, order: ActiveOrder, way: Way, warnings: stri
   }
   if (s.pinned > 0.7) return 'Pinned down. We cannot move until the fire stops';
   return '';
+}
+
+/** The first of those places that this way goes through, further on than where they are now. */
+function trapOn(b: State, t: Team, points: readonly Vec2[], beyond: number): { x: number; y: number; n: number } | null {
+  for (const q of traps(b, t.side)) {
+    for (let i = 0; i + 1 < points.length; i++) {
+      const p = points[i]!;
+      const r = points[i + 1]!;
+      if (segDistance(q.x, q.y, p.x, p.y, r.x, r.y) < 3.5 && (i > 0 || dist(p, q) > beyond)) return q;
+    }
+  }
+  return null;
+}
+
+/** Two have just been shot at that corner, and the third is on his way there. He stops, and so do the others. */
+function balk(b: State, t: Team): boolean {
+  const o = t.order;
+  if (!o || o.escape || o.kind === 'assault' || o.kind === 'fallBack' || (t.phase !== 'moving' && t.phase !== 'settling' && t.phase !== 'rush')) return false;
+  if (b.tick - (t.told['trap'] ?? -9999) < 600 && b.tick - (t.told['trap'] ?? -9999) > 120) return false;
+  const bad = traps(b, t.side);
+  if (!bad.length) return false;
+  let spot: { x: number; y: number; n: number } | undefined;
+  for (const m of t.men) {
+    if (!able(m) || !m.way.length) continue;
+    const ahead: Vec2[] = [m, ...m.way.slice(0, 4)];
+    if (t.phase === 'moving' && m.track >= 0) for (let i = m.track + 1; i < Math.min(t.track.length, m.track + 6); i++) ahead.push(t.track[i]!);
+    const q = bad.find((z) => dist(z, m) > 2.5 && dist(z, m) < 30 && ahead.some((p, i) => i > 0 && segDistance(z.x, z.y, ahead[i - 1]!.x, ahead[i - 1]!.y, p.x, p.y) < 3));
+    if (!q) continue;
+    spot = q;
+    break;
+  }
+  if (!spot) return false;
+  t.told['trap'] = b.tick;
+  b.shout(t, `${big(count(spot.n))} of us are lying there already. Nobody goes that way now. ${smokeGrenade(t) ? 'Smoke there first' : 'We need smoke there'}`, 3, 30);
+  t.order = null;
+  t.queue = [];
+  t.track = [];
+  t.phase = 'rest';
+  t.phaseSince = b.tick;
+  for (const m of t.men) {
+    if (!able(m)) continue;
+    m.track = -1;
+    m.halted = false;
+    if (m.inSlot && !m.way.length) continue;
+    if (!takeCover(b, m, 16, null, 0.3)) drop(b, m);
+  }
+  return true;
 }
 
 function wishesFor(b: State, t: Team, kind: OrderKind): WayWishes {
@@ -724,6 +783,7 @@ export function runTeam(b: State, t: Team): void {
     beginNext(b, t, t.queue.shift()!);
     return;
   }
+  if (balk(b, t)) return;
   if (t.shelled.length && leaveBarrage(b, t)) return;
   if (hadEnough(b, t, s)) return;
   if (joinOthers(b, t)) return;

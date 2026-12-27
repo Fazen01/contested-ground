@@ -1,5 +1,6 @@
 /** Fire and movement: the way around must pay, the way across must not. */
 import { describe, expect, it } from 'vitest';
+import { note } from '../../src/sim/see.ts';
 import type { Team } from '../../src/sim/state.ts';
 import { duel, run } from './duel.ts';
 import { bocage, field, line } from './ground.ts';
@@ -55,4 +56,45 @@ it('nobody gives himself up to a man who is out of his mind with fear himself', 
     run(battle, 4, () => { for (const m of team('de1').men) m.pinned = 0.9; });
     expect(b.men.filter((m) => m.side === 'allied' && m.mood === 'surrendered').length, `seed ${s}`).toBe(0);
   }
+});
+
+it('men who are running at the enemy do not turn round half way because of a new order', () => {
+  const { battle, team } = duel(field({ lines: [bocage('h', 150), bocage('g', 100)] }), 3, [['usRifle', { x: 150, y: 98 }]], [['deRifle', { x: 280, y: 290 }]]);
+  battle.order('allied', { type: 'team', teams: ['us1'], order: 'assault', path: [{ x: 150, y: 148 }] });
+  const t = team('us1');
+  run(battle, 120, () => {
+    if (t.phase === 'assault' && t.tries === 2 && !t.queue.length && t.order?.kind === 'assault') {
+      const reply = battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 60 }] });
+      expect(reply.ok && reply.warnings.join()).toContain('when they are there');
+    }
+  });
+  expect(t.order?.kind ?? 'none').not.toBe('assault');
+  // They were at the hedge first, and are on their way back now.
+  expect(team('us1').men.every((m) => m.health === 'fit')).toBe(true);
+});
+
+it('after two men fell at the same corner nobody else runs into that fire, and an order that leads there is refused until there is smoke', () => {
+  const { battle, b, team } = duel(field({ lines: [bocage('h', 200)] }), 2, [['usRifle', { x: 150, y: 60 }], ['usRifle', { x: 40, y: 20 }], ['usBar', { x: 250, y: 20 }]], [['deHmg', { x: 40, y: 202 }], ['deRifle', { x: 280, y: 290 }]]);
+  const t = team('us1');
+  battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 15 });
+  const go = () => battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 140 }] });
+  expect(go().ok).toBe(true);
+  run(battle, 14);
+  const at = { x: 150, y: t.centre.y + 16 };
+  for (let i = 0; i < 2; i++) b.fallen.push({ tick: b.tick - i * 40, x: at.x + i, y: at.y, side: 'allied', cause: 'mg42mmg', name: 'x', team: 'x' });
+  // They know the gun that did it, and it is still there.
+  note(b, 'allied', team('de1'), 40, 202, 6, 'suspected', true);
+  for (const k of b.known.allied) k.lastFire = b.tick;
+  let said = '';
+  run(battle, 9, () => {
+    for (const e of battle.events('allied')) if (e.type === 'shout' && /Nobody goes that way now/.test(e.text)) said = e.text;
+  });
+  expect(said).toContain('Two of us are lying there already');
+  expect(Math.max(...t.men.map((m) => m.y))).toBeLessThan(at.y - 2);
+  // Told again at once: no (after a while, men with strong nerves do it). With smoke over the place: yes.
+  const reply = go();
+  expect(reply.ok ? '' : reply.reason).toContain('shot at the same spot');
+  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) b.world.puff((Math.floor(at.y / 4) + y) * b.world.sw + Math.floor(at.x / 4) + x, 0.5);
+  const again = go();
+  expect(again.ok ? '' : again.reason).toBe('');
 });
