@@ -67,6 +67,10 @@ export class Marks {
   private map: BattleMap;
   private rem = 16;
   private dpr = 1;
+  private pings: { at: Vec2; from: number }[] = [];
+  ping(at: Vec2): void {
+    this.pings.push({ at: { ...at }, from: performance.now() });
+  }
   /** Where team tags were drawn last, for clicking on them. */
   tags: { id: string; x: number; y: number; w: number; h: number }[] = [];
 
@@ -107,6 +111,21 @@ export class Marks {
     if (s.preview) this.preview(s.preview);
     if (s.sight) this.sight(s.sight);
     for (const c of s.view.contacts) this.contact(c, s.view.tick);
+    const now = performance.now();
+    this.pings = this.pings.filter((p) => now - p.from < 2400);
+    for (const p of this.pings) {
+      const c = this.px(p.at);
+      for (const wave of [0, 0.5]) {
+        const k = ((now - p.from) / 1200 + wave) % 1;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, this.rem * (0.9 + k * 2.6), 0, Math.PI * 2);
+        ctx.strokeStyle = INKS.enemy;
+        ctx.globalAlpha = (1 - k) * clamp((2400 - (now - p.from)) / 600, 0, 1);
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
     this.tags = [];
     const own = [...s.view.own].sort((a, b) => Number(s.selected.has(a.id)) - Number(s.selected.has(b.id)));
     for (const t of own) this.team(t, s);

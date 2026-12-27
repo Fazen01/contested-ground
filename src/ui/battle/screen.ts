@@ -244,7 +244,7 @@ class BattleScreen {
     this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], spot: this.guide?.spot, ghost: this.ghost(view) });
     const strip = this.roster.el.getBoundingClientRect();
     const corner = this.parts.corner.getBoundingClientRect();
-    this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner, this.marks.tags);
+    this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner, this.marks.tags, (at) => this.marks.ping(at));
     // Panels follow four times a second, that is all an eye needs.
     const now = Math.floor(performance.now() / 250);
     if (now !== this.lastPanel) {
@@ -475,7 +475,7 @@ class BattleScreen {
 
   private give(kind: Tool, shift: boolean): void {
     const g = this.ground;
-    if (!g) return;
+    if (!g || this.phase === 'over') return;
     if (kind === 'support') {
       const spotter = this.teams()[0] ?? this.run.view().own.filter((t) => t.soldiers.some(standing)).sort((a, b) => dist(a.at, g.at) - dist(b.at, g.at))[0];
       if (spotter && this.supportAsset && this.send([{ type: 'support', asset: this.supportAsset, at: g.at, spotter: spotter.id, radius: 25 }])) this.setTool(null);
@@ -776,6 +776,7 @@ class BattleScreen {
       if (next) { this.select(next.id); this.goToTeam(next.id); }
       return;
     }
+    if (e.code === 'KeyU') { this.el.classList.toggle('no-panels'); return; }
     const order = (Object.keys(ORDERS) as OrderKind[]).find((k) => `Key${ORDERS[k].key}` === e.code);
     if (order) this.choose(order);
   }
@@ -864,5 +865,5 @@ const SUPPORT_NAME = { mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', a
 const KEYS: [string[], string][] = [
   [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
   [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy'], [['Hold right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'],
-  [['Tab'], 'Next team'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['Esc'], 'Step back'],
+  [['Tab'], 'Next team'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
 ];

@@ -2,7 +2,7 @@ import type { SideView, SoldierView, TeamView } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h, setAttr, setClass, setText, setVar } from '../parts/dom.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
-import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortRank, shortTeam, standing, teamLabel, weaponName } from '../game/words.ts';
+import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortRank, shortStatus, shortTeam, standing, teamLabel, weaponName } from '../game/words.ts';
 
 /** The company down the left side: one line per team, always in the same order, so that a glance is enough. */
 export class Roster {
@@ -53,7 +53,7 @@ export class Roster {
         this.list.append(row);
       }
       const up = t.soldiers.filter(standing).length;
-      setText(r.text, t.status.text);
+      setText(r.text, shortStatus(t.status.text));
       setAttr(r.row, 'data-tone', up === 0 && !t.vehicle ? 'lost' : t.status.tone);
       setClass(r.row, 'on', selected.has(t.id));
       setClass(r.row, 'near', hovered === t.id);

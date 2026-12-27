@@ -95,7 +95,7 @@ class App {
     const ready = Object.values(campaign.campaigns);
     this.show(menuScreen(map, [
       ...(auto ? [{ label: 'Continue', note: `${auto.name}. ${auto.about}.`, go: () => void this.load(auto) }] : []),
-      { label: 'The first hedge', note: 'Two teams, one hedge. Learn to lead in ten minutes.', go: () => void this.lesson() },
+      { label: 'The first hedge', note: `${settings.lessonDone ? '' : 'Start here. '}Two teams, one hedge. Learn to lead in ten minutes.`, go: () => void this.lesson() },
       { label: 'Quick battle', note: 'Choose a place, a side and your men, and fight.', go: () => this.quick() },
       ...(ready.length ? ready.map((c) => ({ label: c.name, note: `A campaign. ${c.days} days, ${c.regions.filter((r) => !r.base).length} places to fight for.`, go: () => this.newCampaign(c.id) }))
         : [{ label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true }]),

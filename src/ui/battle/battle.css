@@ -191,3 +191,4 @@
 .lesson-text { line-height: 1.55; }
 .ringed { box-shadow: 0 0 0 .22rem var(--yellow) !important; animation: ringed 1.3s infinite ease-in-out; z-index: 2; }
 @keyframes ringed { 50% { box-shadow: 0 0 0 .34rem rgb(237 196 82 / .6); } }
+.no-panels > :not(.battlefield, .marks, .veil) { display: none; }

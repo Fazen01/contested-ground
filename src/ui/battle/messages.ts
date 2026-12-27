@@ -13,8 +13,9 @@ export class Messages {
   readonly layer = h('div.slips');
   readonly log = h('ol.log.scroll');
   readonly notes: Note[] = [];
-  private live: { note: Note; el: HTMLElement; left: number; spot: number }[] = [];
+  private live: { note: Note; el: HTMLElement; left: number; spot: number; first: boolean }[] = [];
   private last = new Map<string, number>();
+  private met = false;
   private losses = new Map<string, { note: Note; n: number }>();
   private map: BattleMap;
   private side: Side;
@@ -85,7 +86,8 @@ export class Messages {
       if (n.key.startsWith('loss-')) this.losses.set(n.title, { note: n, n: 1 });
       const el = h('button.slip', { type: 'button', 'data-tone': n.tone, onclick: () => { this.go(n.at); this.drop(el); } }, h('b', null, n.title), h('span', null, n.text));
       this.layer.append(el);
-      this.live.push({ note: n, el, left: SECONDS[n.weight], spot: 0 });
+      this.live.push({ note: n, el, left: SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met });
+      if (n.key.startsWith('c-')) this.met = true;
       if (this.live.length > SHOWN) {
         const weakest = this.live.slice(0, -1).reduce((a, b) => (b.note.weight < a.note.weight ? b : a));
         this.drop(weakest.el);
@@ -100,7 +102,7 @@ export class Messages {
   }
 
   /** Keeps the slips beside their place, and inside the free part of the screen. */
-  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }, corner: { left: number; top: number }, tags: { x: number; y: number; w: number; h: number }[] = []): void {
+  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }, corner: { left: number; top: number }, tags: { x: number; y: number; w: number; h: number }[] = [], ping: (at: Vec2) => void = () => undefined): void {
     const used: { x: number; y: number; w: number; h: number }[] = [];
     for (const l of [...this.live]) {
       l.left -= dt;
@@ -109,6 +111,12 @@ export class Messages {
       const w = l.el.offsetWidth;
       const hgt = l.el.offsetHeight;
       const off = p.x < free.left || p.x > free.right || p.y < free.top || p.y > free.bottom;
+      // An enemy in the picture already has his marker. A pulse around it says enough, only the first one gets a slip.
+      if (l.note.key.startsWith('c-') && !off && !l.first) {
+        ping(l.note.at);
+        this.drop(l.el);
+        continue;
+      }
       // The first corner around the place that hides neither a team nor another slip.
       const fit = ([px, py]: readonly [number, number]) => {
         const x = Math.max(free.left + 6, Math.min(px, free.right - w - 6));

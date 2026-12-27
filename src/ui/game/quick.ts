@@ -6,12 +6,14 @@ import type { BattlePlan } from './run.ts';
 import { other } from './words.ts';
 
 /** What the player chose for a quick battle. Small and plain, so that it can be kept and repeated. */
-export interface QuickChoice { map: string; player: Side; attack: boolean; hour: number; weather: Weather; points: number; style: string; seed: number }
+export interface QuickChoice { map: string; player: Side; attack: boolean; hour: number; weather: Weather; points: number; style: string; seed: number;
+  /** What the enemy has compared with a fair fight. */
+  odds: number }
 
 const KEY = 'contested-ground.quick2';
 export function lastChoice(): QuickChoice {
   const ids = mapgen.mapIds();
-  const base: QuickChoice = { map: ids.find((i) => i !== 'testfield') ?? ids[0]!, player: 'allied', attack: true, hour: 6.25, weather: 'clear', points: 200, style: '', seed: 0 };
+  const base: QuickChoice = { map: ids.find((i) => i !== 'testfield') ?? ids[0]!, player: 'allied', attack: true, hour: 6.25, weather: 'clear', points: 200, style: '', seed: 0, odds: 1 };
   try {
     const c = { ...base, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<QuickChoice>) };
     return ids.includes(c.map) ? c : { ...c, map: base.map };
@@ -28,7 +30,7 @@ export async function quickPlan(c: QuickChoice, teams: TeamRecord[]): Promise<Ba
   const text = placeText(c.map, map.name);
   const foe = other(c.player);
   const attacker = c.attack ? c.player : foe;
-  const enemy = raise(suggestForce(NATION[foe], !c.attack, pointsFor(c.points, !c.attack)), 'e', c.seed + 77);
+  const enemy = raise(suggestForce(NATION[foe], !c.attack, Math.round(pointsFor(c.points, !c.attack) * (c.odds ?? 1))), 'e', c.seed + 77);
   const force = (side: Side, t: TeamRecord[]) => ({ teams: t, reserves: [], support: supportFor(NATION[side], attacker === side, c.points), morale: 0.8, digIn: attacker === side ? 0 : 0.5 });
   return {
     title: text.title, player: c.player, style: c.style || undefined,

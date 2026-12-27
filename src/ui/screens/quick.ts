@@ -75,6 +75,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
         field('You lead', choice([{ id: 'allied', label: 'Americans' }, { id: 'axis', label: 'Germans' }], c.player, (v) => { c.player = v as QuickChoice['player']; redraw(); })),
         field('Your task', task),
         field('Forces', choice(SIZES.map((s) => ({ id: s.id, label: s.label })), c.points as (typeof SIZES)[number]['id'], (v) => { c.points = v; audio.ui('click'); })),
+        field('The odds', choice([{ id: 0.8, label: 'For us' }, { id: 1, label: 'Even' }, { id: 1.25, label: 'Against us' }], c.odds, (v) => { c.odds = v; audio.ui('click'); })),
         field('Hour', hour),
         field('Weather', choice((['clear', 'overcast', 'rain', 'fog'] as Weather[]).map((w) => ({ id: w, label: WEATHER[w].name })), c.weather, (v) => { c.weather = v; weatherNote.textContent = WEATHER[v].note; audio.ui('click'); }), weatherNote),
         field('Enemy commander', choice(STYLES, c.style, (v) => { c.style = v; styleNote.textContent = STYLES.find((s) => s.id === v)!.note; audio.ui('click'); }), styleNote)),
