@@ -3,7 +3,7 @@ import * as THREE from 'three';
 /** What something is made of. The shader in material.ts draws the surface. */
 export const STUFF = {
   stone: 0, brick: 1, timber: 2, concrete: 3, clay: 4, slate: 5, tile: 6, thatch: 7, tin: 8, wood: 9, plaster: 10, planks: 11, flags: 12, dark: 13,
-  rubble: 14, chimney: 15, trim: 16, bank: 17, rail: 18, wire: 19, paint: 20, hay: 21, cloth: 22, iron: 23, boat: 24, block: 25, fallen: 26,
+  rubble: 14, chimney: 15, trim: 16, bank: 17, rail: 18, wire: 19, paint: 20, hay: 21, cloth: 22, iron: 23, boat: 24, block: 25, fallen: 26, core: 27, rug: 28,
 } as const;
 export type Stuff = (typeof STUFF)[keyof typeof STUFF];
 type P = [number, number, number];
@@ -18,13 +18,15 @@ export class Shape {
   /** Building number (0 = none), ground height below it, and its own random number. */
   owner = 0;
   base = 0;
+  /** 0 to 0.45: which of its colours a painted or woven thing has. Travels in the fraction of the material number. */
+  hue = 0;
   /** 1 = seen only from inside. */
   inside = 0;
 
   point(p: P, n: P, stuff: number, u: number, v: number): number {
     this.pos.push(...p);
     this.nor.push(...n);
-    this.info.push(stuff, this.owner, this.inside, p[1] - this.base);
+    this.info.push(stuff + this.hue, this.owner, this.inside, p[1] - this.base);
     this.spot.push(u, v);
     return this.pos.length / 3 - 1;
   }

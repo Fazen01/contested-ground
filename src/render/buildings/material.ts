@@ -15,11 +15,15 @@ bool gone(vec4 info, vec2 spot, vec3 w, vec4 st, out float edge) {
   float d = st.y;
   // Nothing stays up higher than the walls that could still carry it.
   if (d > 0.28 && s != 14 && s < 25 && info.w > mix(9.0, 0.5, smoothstep(0.28, 0.98, d)) * 1.7 + 1.0 + 1.6 * noise(w.xz * 0.9)) return true;
-  if (d <= 0.0 || s == 14 || s >= 25 || s == 11 && info.w < 0.5 || s == 12) return false;
+  // What stands on the ground floor stays, table tops too.
+  bool downstairs = info.z > 1.1 && info.z < 1.4 && info.w <= 2.1;
+  if (d <= 0.0 || s == 14 || s == 25 || s == 26 || downstairs || s == 11 && info.w < 0.5 || s == 12) return false;
   float n = noise(w.xz * 0.42 + st.w * 40.0) * 0.6 + noise(w.xz * 1.3 + st.w * 9.0) * 0.28 + noise(w.xz * 4.1 + w.y * 2.0) * 0.12;
-  if (s >= 5 && s <= 8 || s == 11 || s == 9 && info.z > 1.5) {
+  // Furniture upstairs (inside = 1.25) goes where its floor goes.
+  bool loose = info.z > 1.1 && info.z < 1.4 && info.w > 2.1;
+  if (s >= 5 && s <= 8 && info.z < 1.1 || s == 11 || s == 9 && info.z > 1.5 || loose) {
     // Roof skin falls in first, rafters and floors later.
-    float k = s == 9 ? smoothstep(0.45, 0.95, d) : smoothstep(0.04, 0.72, d);
+    float k = s == 9 && !loose ? smoothstep(0.45, 0.95, d) : smoothstep(0.04, 0.72, d);
     float left = n - k * 1.02 + 0.02;
     edge = 1.0 - smoothstep(0.0, 0.09, left);
     return left < 0.0;
@@ -44,7 +48,7 @@ void main() {
   vW = position; vN = normal; vInfo = aInfo; vSpot = aSpot;
   // Rubble rises as the house falls.
   int kind = int(aInfo.x + 0.5);
-  if ((kind == 14 || kind >= 25) && aInfo.y > 0.5) vW.y = position.y - aInfo.w + mix(-4.0, aInfo.w, smoothstep(0.16, 0.4, vState.y) * (0.45 + 0.55 * smoothstep(0.3, 1.0, vState.y)));
+  if ((kind == 14 || kind == 25 || kind == 26 && aInfo.z < 0.5) && aInfo.y > 0.5) vW.y = position.y - aInfo.w + mix(-4.0, aInfo.w, smoothstep(0.16, 0.4, vState.y) * (0.45 + 0.55 * smoothstep(0.3, 1.0, vState.y)));
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 
@@ -167,6 +171,17 @@ void main() {
   } else if (s == 11) {
     float line = smoothstep(0.0, 0.05, abs(fract(p.x / 0.18) - 0.5));
     c = K(134.0, 110.0, 82.0) * (0.86 + 0.24 * hash1(vec2(floor(p.x / 0.18), 4.0))) * mix(0.95, 0.6 + 0.4 * line, vis(0.12)) * (0.92 + 0.16 * noise(vec2(p.x * 40.0, p.y * 5.0)));
+  } else if (s == 27) {
+    // The core of a wall that the player looks into: rubble and mortar between two dressed faces.
+    vec4 t = cells(p * 5.2, 0.9);
+    c = mix(K(126.0, 114.0, 95.0), mix(K(150.0, 139.0, 118.0), K(108.0, 101.0, 90.0), t.z), smoothstep(0.03, 0.14, t.y - t.x) * vis(0.2)) * (0.86 + 0.2 * fine);
+    n = vec3(0.0, 1.0, 0.0);
+  } else if (s == 28) {
+    // Woven: stripes, a border, faded in the middle.
+    vec2 q = p * vec2(1.0, 1.0);
+    float stripe = step(0.5, fract(q.y * 5.0 + age * 3.0)), hue = fract(vInfo.x) * 2.2;
+    vec3 base1 = hue < 0.35 ? K(122.0, 62.0, 50.0) : hue < 0.65 ? K(82.0, 92.0, 106.0) : K(116.0, 108.0, 74.0);
+    c = mix(base1, base1 * 0.62 + K(150.0, 138.0, 112.0) * 0.3, stripe * 0.7) * (0.85 + 0.3 * noise(q * vec2(60.0, 90.0)) * vis(0.03));
   } else if (s == 25) {
     // A piece of wall that came down whole: stone or brick inside, plaster on one face.
     vec4 t = cells(vW.xz * 4.2 + vW.y * 5.0, 0.9);
@@ -209,7 +224,9 @@ void main() {
   else c = K(212.0, 206.0, 190.0) * (0.92 + 0.1 * mid);
 
   float open = vState.z;
-  bool indoor = vInfo.z > 0.5 && vInfo.z < 1.5;
+  bool indoor = vInfo.z > 0.5 && vInfo.z < 1.5 || s == 27;
+  // Plaster dust and splinters on the floors.
+  if (indoor && (s == 11 || s == 12)) c = mix(c, K(182.0, 173.0, 154.0) * (0.94 + 0.12 * fine), smoothstep(-0.1, 0.9, mid * 0.5 + big * 0.5 + vState.y * 1.1 + gnoise(vW.xz * 5.3) * 0.3 + gnoise(vW.xz * 23.0) * 0.16) * 0.5);
   if (back && s != 19 && s != 22 && s != 17) {
     // Looking into the cut wall.
     c = K(74.0, 66.0, 56.0) * (0.8 + 0.4 * fine);

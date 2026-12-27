@@ -99,7 +99,7 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   env.uPaintSun.value.copy(env.uSunDir.value);
   env.uLamp.value = 0;
 
-  const cover = { clear: 0, overcast: 0.82, rain: 0.98, fog: 0.8, snow: 0.85 }[weather];
+  const cover = { clear: 0, overcast: 0.88, rain: 0.98, fog: 0.97, snow: 0.92 }[weather];
   const sun = (day > 0.02 ? mix(0.5, 1, smooth(-5, 6, deg)) * 3.35 : 0.62) * (1 - cover * 0.86);
   if (day > 0.02) env.uSunCol.value.set(1, mix(0.915, 0.735, golden), mix(0.79, 0.475, golden)).multiplyScalar(sun);
   else env.uSunCol.value.set(0.50, 0.72, 1.12).multiplyScalar(sun);

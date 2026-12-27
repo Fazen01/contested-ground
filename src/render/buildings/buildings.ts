@@ -3,7 +3,7 @@ import type { BattleMap, Building, MapScars, Rng, Vec2 } from '../../shared/inde
 import { clamp, createRng } from '../../shared/index.ts';
 import type { Env } from '../core/light.ts';
 import type { Shadows } from '../core/shadows.ts';
-import { buildHouse } from './houses.ts';
+import { buildHouse, cutAbove } from './houses.ts';
 import { buildLines } from './lines.ts';
 import { buildingMaterials } from './material.ts';
 import { buildProps } from './props.ts';
@@ -149,7 +149,7 @@ export class Buildings {
     }
     for (const h of this.houses) {
       const lift = inside.get(h.id);
-      h.goal = lift === undefined ? h.top : Math.min(h.top, Math.round(lift / h.storeyHeight) * h.storeyHeight + Math.min(1.75, h.storeyHeight - 0.4));
+      h.goal = lift === undefined ? h.top : Math.min(h.top, Math.round(lift / h.storeyHeight) * h.storeyHeight + cutAbove(h.storeyHeight));
       if (Math.abs(h.goal - h.cut) < 0.005) continue;
       const k = dt > 0 ? 1 - Math.exp(-dt * 5) : 1;
       h.cut += (h.goal - h.cut) * k;

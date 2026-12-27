@@ -4,8 +4,9 @@ import { groundHeight } from '../core/height.ts';
 import { noise01 } from '../core/noise.ts';
 import type { P } from './shape.ts';
 import { STUFF, Shape } from './shape.ts';
+import { furnish } from './rooms.ts';
 
-interface Rect { x0: number; y0: number; x1: number; y1: number }
+export interface Rect { x0: number; y0: number; x1: number; y1: number }
 const WALL = { stone: STUFF.stone, brick: STUFF.brick, timber: STUFF.timber, concrete: STUFF.concrete, clay: STUFF.clay } as const;
 const ROOF = { slate: STUFF.slate, tile: STUFF.tile, thatch: STUFF.thatch, tin: STUFF.tin, none: STUFF.slate } as const;
 const PITCH = { slate: 0.95, tile: 0.85, thatch: 1.05, tin: 0.35, none: 0 } as const;
@@ -57,6 +58,9 @@ function wings(outline: Vec2[]): { rects: Rect[]; angle: number } {
   return { rects, angle };
 }
 
+/** How far above a floor the house is cut open, so that one sees the men on it. */
+export const cutAbove = (storeyHeight: number): number => Math.min(1.75, storeyHeight - 0.4);
+
 /** Builds one house into the shape. Returns the height of its highest point above its floor.
  * bits: a second shape for small things that nobody sees from far away. */
 export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, bits: Shape): number {
@@ -100,11 +104,17 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, 
       const h0 = k === 0 ? foot : k * H;
       const h1 = k === b.storeys - 1 ? eaves : (k + 1) * H;
       const holes = b.openings.filter((o) => o.edge === e && o.storey === k).sort((a, z) => a.at - z.at);
+      // What one sees where the house is cut open above own men: the core of the wall. Hidden inside it at all other times.
+      const level = k * H + cutAbove(H) - 0.004;
+      const core = (u0: number, u1: number) => {
+        if (u1 - u0 > 0.02 && level < h1) shape.quad(spot(u0, level, 0), spot(u1, level, 0), spot(u1, level, -thick), spot(u0, level, -thick), STUFF.core, [[u0, 0], [u1, 0], [u1, thick], [u0, thick]]);
+      };
       let u = 0;
       for (const o of holes) {
         const a = Math.max(u, o.at - o.width / 2);
         const z = Math.min(length, o.at + o.width / 2);
         if (z <= a) continue;
+        core(u, a);
         const lo = k * H + (o.kind === 'window' ? 0.9 : 0);
         const hi = Math.min(k * H + (o.kind === 'breach' ? 2.4 : 2.1), h1 - 0.1);
         for (const out of [true, false]) {
@@ -150,6 +160,7 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, 
         }
         u = z;
       }
+      core(u, length);
       for (const out of [true, false]) face(u, length, h0, h1, out, out ? wall : STUFF.plaster);
     }
     // Dressed corner stones.
@@ -184,10 +195,14 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, 
         const m = (f + t) / 2;
         const o = at(w.a.x + Math.cos(turn) * m, k * H + 0.03, w.a.y + Math.sin(turn) * m);
         shape.box(o[0], o[1], o[2], (t - f) / 2, H - 0.06, 0.09, turn, STUFF.plaster);
+        const cut = floor + k * H + cutAbove(H) - 0.004;
+        const q = (l: number, d: number): P => { const v = at(w.a.x + Math.cos(turn) * l - Math.sin(turn) * d, 0, w.a.y + Math.sin(turn) * l + Math.cos(turn) * d); return [v[0], cut, v[2]]; };
+        shape.quad(q(f, -0.09), q(t, -0.09), q(t, 0.09), q(f, 0.09), STUFF.core, [[f, 0], [t, 0], [t, 0.18], [f, 0.18]]);
       }
     }
   }
   shape.inside = 0;
+  if (b.damage < 0.75) furnish(bits, b, rects, angle, world, thick, rng.fork('rooms'));
 
   // ---- roofs
   let top = eaves;
