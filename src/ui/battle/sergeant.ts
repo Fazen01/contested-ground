@@ -51,7 +51,7 @@ export const ADVICE: Advice[] = [
   { id: 'wait', when: (w) => w.speed === 1 && w.quiet > 70 && w.view.tick > 900, say: () => ['Nothing happens? Press ', k('4'), '. Time runs until something does.'] },
 ];
 const SHOWN_FOR = 26;
-const BETWEEN = 35;
+const BETWEEN = 90;
 
 /** Notes for players who are new, one at a time and each only once, when they matter. */
 export class Sergeant {

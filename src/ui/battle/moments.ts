@@ -8,6 +8,10 @@ const WAIT = 25;
 /** Shooting as near as this ends it. */
 const NEAR = 90;
 
+/** Ticks without a shot before anybody notices small things, and between two of them. */
+const QUIET = 600;
+const REST = 1200;
+
 type Box = { x: number; y: number; w: number; h: number };
 
 /**
@@ -18,6 +22,9 @@ export class Moments {
   readonly layer = h('div.asides', { 'aria-live': 'off' });
   private now?: { at: Vec2; el: HTMLElement; left: number; wait: number; spot: number };
   private side: Side;
+  /** Ticks: the last shot anybody heard, and the last scrap. */
+  private loud = -1e9;
+  private told = -1e9;
   /** Where the scrap lies now. Names on the map keep out from under it. */
   box: Box | null = null;
 
@@ -25,10 +32,14 @@ export class Moments {
 
   read(events: BattleEvent[]): void {
     for (const e of events) {
+      if (e.type === 'shot' || e.type === 'explosion') this.loud = e.tick;
       if (e.type === 'shout' && e.quiet && e.side === this.side) {
+        // Only when it is really quiet, and not too often: whoever fights has no eyes for it.
+        if (e.tick - this.loud < QUIET || e.tick - this.told < REST) continue;
         // The one that can be read right now is not taken away.
         if (this.now && this.now.left < READ) continue;
         this.drop();
+        this.told = e.tick;
         // First and last name stay on one line.
         const el = h('p.aside', null, h('span', null, e.text.replace(/(\p{Lu}\p{L}+) (?=\p{Lu}\p{L}+)/gu, '$1\u00a0')));
         el.style.opacity = '0';

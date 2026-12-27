@@ -384,6 +384,7 @@ class BattleScreen {
     const quarry = known && view.contacts.find((c) => c.id === this.asked!.id);
     this.marks.draw({ view, hosts: this.tool === 'join' ? new Set(this.teams().flatMap((t) => others(t, view.own).map((o) => o.id))) : undefined, selected: this.selected, hover: this.hover, preview: this.meant(view) ?? this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', over: this.phase === 'over', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view), reach: quarry && known.reach.length ? { at: quarry.at, from: known.reach.map((r) => ({ at: r.from, worth: r.worth })) } : undefined });
     this.messages.frame(this.scene, dt, { left: 12, top: 10, right: innerWidth - 12, bottom: this.floor - 8 }, [...this.marks.tags, ...this.marks.foes], this.pages, (at) => this.marks.ping(at));
+    this.marks.leads = this.messages.leads;
     this.marks.slips = [...this.messages.used, ...(this.moments.box ? [this.moments.box] : [])].map((u) => ({ x: u.x + u.w / 2, y: u.y + u.h / 2, w: u.w, h: u.h }));
     this.moments.frame(this.scene, dt, { right: innerWidth, bottom: this.floor }, [...this.marks.tags, ...this.marks.foes], this.messages.used, this.marks.panels);
     // Panels follow four times a second, that is all an eye needs.

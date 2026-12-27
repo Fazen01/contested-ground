@@ -186,15 +186,17 @@
 .aside span { display: block; padding: .5rem 1.3rem .35rem .85rem; font: 400 1.5rem/1.12 var(--hand); color: var(--ink); text-wrap: balance; background: linear-gradient(transparent calc(100% - .06rem), rgb(66 92 140 / .22) 0) 0 .42rem / 100% 1.68rem, var(--paper-2) var(--tex-paper); rotate: -.9deg;
   clip-path: polygon(0 0, 100% 0, calc(100% - .3rem) 12%, calc(100% - .1rem) 27%, calc(100% - .42rem) 41%, calc(100% - .16rem) 58%, calc(100% - .5rem) 73%, calc(100% - .2rem) 88%, calc(100% - .36rem) 100%, 0 100%); }
 .slips { position: absolute; inset: 0; overflow: hidden; }
-.slip { position: absolute; left: 0; top: 0; width: max-content; max-width: 19.4rem; padding: .42rem .7rem .3rem; display: grid; pointer-events: auto; background: var(--paper) var(--tex-paper); color: var(--ink); border-left: .32rem solid var(--ink-3); box-shadow: 0 .2rem .9rem rgb(0 0 0 / .45); font-size: .94rem; line-height: 1.25; animation: slip .16s ease-out; }
-@keyframes slip { from { opacity: 0; margin-top: .6rem; } }
-.slip b { font-weight: 700; } .slip[data-weight='1'] { font-size: .88rem; padding: .3rem .6rem .2rem; border-left-width: .16rem; box-shadow: 0 .1rem .5rem rgb(0 0 0 / .35); }
+/* One short line beside the team that speaks. The rest is there for whoever rests the pointer on it. */
+.slip { position: absolute; left: 0; top: 0; width: max-content; max-width: 34rem; padding: .34rem .65rem .24rem; text-align: left; pointer-events: auto; background: var(--paper) var(--tex-paper); color: var(--ink); border-left: .24rem solid var(--ink-3); box-shadow: 0 .12rem .6rem rgb(0 0 0 / .4); font-size: .92rem; line-height: 1.35; animation: slip .22s ease-out; }
+@keyframes slip { from { opacity: 0; margin-top: .4rem; } }
+.slip p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .slip b { font-weight: 700; margin-right: .3em; }
+.slip .rest { display: none; } .slip:hover { z-index: 2; } .slip:hover .rest { display: grid; gap: .1rem; margin: .22rem 0 .1rem; padding-top: .28rem; border-top: .06rem solid var(--rule); font-size: .88rem; color: var(--ink-2); }
 .slip[data-tone=enemy], .slip[data-tone=loss] { border-color: var(--red); } .slip[data-tone=loss] b { color: var(--red); } .slip[data-tone=own] { border-color: var(--blue); }
-.slip .yes kbd { color: inherit; box-shadow: inset 0 0 0 .07rem rgb(255 255 255 / .55); } .slip.offer { cursor: pointer; } .slip .answers { display: flex; gap: .4rem; margin: .3rem 0 .22rem; } .slip .no { padding: .3rem .7rem .16rem; font-weight: 700; box-shadow: inset 0 0 0 .09rem var(--ink); } .slip .no:hover { background: var(--paper-3); }
-.slip .yes { display: flex; align-items: center; gap: .55rem; padding: .3rem .7rem .16rem; font-weight: 700; color: var(--chalk); background: var(--blue); } .slip .yes:hover { background: var(--ink); }
-.slip::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0; }
+.slip.offer { cursor: pointer; } .slip .answers { display: flex; gap: .4rem; margin: .26rem 0 .18rem; } .slip .answers button { padding: .26rem .65rem .12rem; font-weight: 700; }
+.slip .yes { display: flex; align-items: center; gap: .55rem; color: var(--chalk); background: var(--blue); } .slip .yes:hover { background: var(--ink); } .slip .yes kbd { color: inherit; box-shadow: inset 0 0 0 .07rem rgb(255 255 255 / .55); }
+.slip .no { box-shadow: inset 0 0 0 .09rem var(--ink); } .slip .no:hover { background: var(--paper-3); }
 .slip.off { padding-right: 2.1rem; }
-.slip.off::after { left: auto; right: .55rem; top: calc(50% - .5rem); width: 1rem; height: 1rem; background: var(--ink); clip-path: polygon(0 38%, 55% 38%, 55% 8%, 100% 50%, 55% 92%, 55% 62%, 0 62%); transform: rotate(var(--turn)); }
+.slip.off::after { content: ''; position: absolute; right: .55rem; top: .45rem; width: 1rem; height: 1rem; background: var(--ink); clip-path: polygon(0 38%, 55% 38%, 55% 8%, 100% 50%, 55% 92%, 55% 62%, 0 62%); transform: rotate(var(--turn)); }
 
 /* What our men know about the enemy under the pointer. */
 /* After the last shot: only the ground, the people on it, and one strip of paper. */

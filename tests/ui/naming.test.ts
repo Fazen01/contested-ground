@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { moveApart, placeNames } from '../../src/ui/battle/naming.ts';
+import { TOUCHES, apartBy, brief, leadTo, lossWords, seatsAround } from '../../src/ui/battle/slips.ts';
+import type { Box } from '../../src/ui/battle/slips.ts';
 import { wayAhead } from '../../src/ui/battle/way.ts';
 import type { Naming, Spot } from '../../src/ui/battle/naming.ts';
 
@@ -73,5 +75,40 @@ describe('the way ahead of a team', () => {
   it('keeps a loop that comes back past the same place', () => {
     const loop = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 60 }, { x: 0, y: 60 }, { x: 0, y: 2 }];
     expect(wayAhead({ x: 1, y: 1 }, loop)).toEqual(loop.slice(1));
+  });
+});
+
+describe('slips on the battle map', () => {
+  it('say it in one short line', () => {
+    expect(brief('They have the range! Somebody must be watching us. Out of here')).toBe('They have the range!');
+    expect(brief('Shells! Taking cover')).toBe('Shells! Taking cover');
+    expect(brief('Two of five are hit. We cannot hold this much longer. May we go back?')).toBe('May we go back?');
+    expect(brief('Earl Hughes raises his hand. Somebody is whispering in German close by, to the north. Ten metres. Grenades?')).toBe('Somebody is whispering in German close by');
+    expect(brief('We cannot cross here: a machine gun in the house to the west. We need smoke or covering fire')).toBe('We cannot cross here');
+    expect(brief('Seen here')).toBe('Seen here');
+    for (const t of ['The mortar battery could reach the machine gun 100 m north-east of the cemetery. The scouts see it.', 'x'.repeat(90)]) expect(brief(t).length).toBeLessThanOrEqual(43);
+    expect(lossWords({ killed: 1, hit: 3 })).toBe('1 killed, 3 hit');
+    expect(lossWords({ killed: 0, hit: 2 })).toBe('2 hit');
+  });
+  const free = { left: 0, top: 0, right: 1900, bottom: 1000 };
+  const best = (mine: Box, signs: Box[], papers: Box[] = [], w = 300, h = 34) => seatsAround(mine, w, h, free, signs, papers).reduce((a, b) => (b.cost < a.cost ? b : a));
+  it('lie right beside their team, and not on anybody else', () => {
+    const mine = { x: 900, y: 500, w: 30, h: 20 };
+    const seat = { ...best(mine, []), w: 300, h: 34 };
+    expect(apartBy(seat, mine)).toBeLessThanOrEqual(TOUCHES);
+    // Somebody else stands to the right: then on the other side.
+    const other = { x: 960, y: 500, w: 30, h: 20 };
+    const left = { ...best(mine, [other]), w: 300, h: 34 };
+    expect(apartBy(left, mine)).toBeLessThan(apartBy(left, other));
+  });
+  it('get a line to their team when there is no room beside it', () => {
+    const mine = { x: 900, y: 500, w: 30, h: 20 };
+    const crowd = Array.from({ length: 24 }, (_, i) => ({ x: 900 + ((i % 5) - 2) * 60, y: 500 + (Math.floor(i / 5) - 2) * 44, w: 30, h: 20 })).filter((q) => q.x !== 900 || q.y !== 500);
+    const seat = { ...best(mine, crowd), w: 300, h: 34 };
+    expect(crowd.some((q) => seat.x < q.x + q.w && seat.x + 300 > q.x && seat.y < q.y + q.h && seat.y + 34 > q.y)).toBe(false);
+    expect(apartBy(seat, mine)).toBeGreaterThan(TOUCHES);
+    const { from, to } = leadTo(seat, mine);
+    expect(apartBy({ ...from, w: 0, h: 0 }, seat)).toBe(0);
+    expect(apartBy({ ...to, w: 0, h: 0 }, mine)).toBe(0);
   });
 });

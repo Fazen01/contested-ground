@@ -11,6 +11,8 @@ import type { Box, Naming, Spot } from './naming.ts';
 
 /** Pencil colours for marks on top of the ground. Bright enough for grass, soft enough for a long evening. */
 export const INKS = { own: '#a9cdf5', ownFill: '#245089', enemy: '#ff8f74', enemyFill: '#9c2e20', pick: '#f3cd5c', chalk: '#f1f2e4', dark: 'rgb(13 17 15 / .62)' };
+/** Seconds. */
+const FRESH = 50;
 const DANGER = [{ below: 0.25, colour: '#cfe0c0' }, { below: 0.6, colour: '#f3c650' }, { below: 9, colour: '#ff7a5c' }];
 
 /** Where the name of a place may go when something stands on it, nearest first. */
@@ -168,6 +170,7 @@ export class Marks {
       }
     }
     ctx.globalAlpha = 1;
+    for (const l of this.leads) this.line([l.from, l.to], l.loss ? INKS.enemy : INKS.chalk, 1.3, [], 0.9);
     this.tags = [];
     // Whoever has joined others has no sign of his own any more.
     const own = s.view.own.filter((t) => !t.joined).sort((a, b) => Number(s.selected.has(a.id)) - Number(s.selected.has(b.id)));
@@ -456,11 +459,12 @@ export class Marks {
     }
   }
 
-  /** Where they would lie around `end`, and below it what kind of place that is. */
+  /** Where they would lie around `end`, and a warning when there is nothing to lie behind. */
   private posts(all: Post[], end: Vec2): void {
     for (const q of all) this.post(q);
+    // The dots say it already. In words only the warning.
     const place = placeWords(all);
-    if (place) this.text(place.text, end.x, Math.max(end.y, ...all.map((q) => this.px(q.at).y)) + this.rem * 1.35, { size: 0.86, weight: 500, colour: place.bad ? INKS.enemy : INKS.chalk });
+    if (place?.bad) this.text(place.text, end.x, Math.max(end.y, ...all.map((q) => this.px(q.at).y)) + this.rem * 1.35, { size: 0.86, weight: 500, colour: INKS.enemy });
   }
   /** One man at the end of the way: full when something solid is in front of him, a ring when there is nothing but grass. */
   private post(q: Post): void {
@@ -514,10 +518,8 @@ export class Marks {
     const size = this.rem * (c.level === 'identified' ? 0.98 : 0.86);
     if (c.level === 'identified' && c.team) at.y -= this.lift();
     ctx.globalAlpha = alpha;
-    if (c.uncertainty > 3) {
-      this.ring(c.at, c.uncertainty, INKS.enemy, c.level === 'sound' ? 1.6 : 2, c.level === 'sound' ? [2, 9] : [10, 7], 0, Math.PI * 2, alpha);
-      if (c.level === 'sound') this.ring(c.at, c.uncertainty * 0.6, INKS.enemy, 1.3, [2, 9], 0, Math.PI * 2, alpha * 0.7);
-    }
+    // The ring is for what has just been heard or guessed. Of an old sign only the sign is left, or ten circles lie over each other.
+    if (c.uncertainty > 3 && age < FRESH) this.ring(c.at, c.uncertainty, INKS.enemy, c.level === 'sound' ? 1.6 : 2, c.level === 'sound' ? [2, 9] : [10, 7], 0, Math.PI * 2, alpha);
     this.foes.push({ id: c.id, x: at.x - size * 2, y: at.y - size, w: size * 4, h: size * 2 + this.rem });
     // A diamond, so that own and enemy differ in shape and not only in colour.
     ctx.beginPath();
@@ -540,9 +542,9 @@ export class Marks {
     paintTeamGlyph(ctx, kind === 'rifle' && c.level === 'sound' ? 'unknown' : kind, at.x, at.y, size * 0.92);
     ctx.globalAlpha = 1;
     if (this.zoom > 4 || c.level !== 'identified') {
-      const old = age > 20 ? `, ${ago(age)}` : '';
+      const old = age > 55 ? `, ${ago(age)}` : '';
       const name = c.team ? KIND_NAME[kindOf(c.team)] : GUESS_WORDS[c.guess];
-      const word = c.level === 'sound' ? `${GUESS_WORDS[c.guess]}, heard${age > 20 ? ` ${ago(age)}` : ''}` : c.level === 'suspected' ? `${GUESS_WORDS[c.guess]}?${old}` : `${name}${old}`;
+      const word = c.level === 'sound' ? `${GUESS_WORDS[c.guess]}, heard${age > 55 ? ` ${ago(age)}` : ''}` : c.level === 'suspected' ? `${GUESS_WORDS[c.guess]}?${old}` : `${name}${old}`;
       if (this.zoom > 2.2 || age < 25) {
         // Enemies close together: the next word goes one line down, and the same word is not written twice.
         const line = this.rem * 0.98;
@@ -705,6 +707,8 @@ export class Marks {
   private spots = new Map<string, Spot>();
   /** The words below the red signs. */
   private reds(): Box[] { return this.words.map((q) => ({ x: q.x, y: q.y, w: q.w * 2.3, h: this.rem })); }
+  /** From a slip that had no room beside its team to the team. */
+  leads: { from: Vec2; to: Vec2; loss: boolean }[] = [];
   /** Slips with news that lie on the map now. Names keep out from under them. */
   slips: Box[] = [];
   /** Where names of own teams stand in this picture. Names of places keep out of their way. */
