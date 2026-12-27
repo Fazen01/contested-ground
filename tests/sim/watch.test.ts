@@ -63,3 +63,12 @@ describe('the night watch', () => {
     expect(taken).toBeGreaterThan(2);
   });
 });
+
+it('nobody sleeps when it has only just become dark', () => {
+  for (const [hour, asleep] of [[4, true], [23, true], [18.5, false]] as const) {
+    const map = field({ lines: [bocage('h', 200)] });
+    map.season = 'winter';
+    const { b } = duel(map, 1, [['suRifle', { x: 150, y: 40 }]], [['deRifle', { x: 150, y: 202 }]], { startHour: hour });
+    expect(b.men.some((m) => m.rests), `at ${hour}`).toBe(asleep);
+  }
+});

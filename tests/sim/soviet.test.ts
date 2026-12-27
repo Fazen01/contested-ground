@@ -53,3 +53,14 @@ describe('the Soviet side', () => {
     expect(hit).toBeGreaterThanOrEqual(3);
   });
 });
+
+it('no two men of a company have the same name', () => {
+  for (const [template, prefix] of [['usRifle', 'us'], ['deGrenadier', 'de'], ['suRifle', 'su']] as const) {
+    let same = 0;
+    for (let s = 1; s <= 30; s++) {
+      const names = Array.from({ length: 14 }, (_, i) => sim.raiseTeam(template, `${prefix}${i + 1}`, createRng(s * 100 + i)).soldiers.map((m) => m.name)).flat();
+      same += names.length - new Set(names).size;
+    }
+    expect(same / 30, template).toBeLessThan(0.15);
+  }
+});

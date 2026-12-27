@@ -126,3 +126,6 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 - The same officer places the teams and leads them: style, hunches and plan come from `head()` in `commander.ts`, which depends only on seed and side.
 - The drill field is only for tests of thinking. Its rules are simpler and harsher than `src/sim`.
 - Speed on a cloud machine: about 2 ms per second of battle for the attacker, 1 ms for the defender, first thought up to 70 ms.
+- [battle] Played by hand on `shanderovka` (seed 55, `matchFor`, Soviet attack from the south-east end of the village): the whole company walked 350 metres through the houses and took "the full street" in twenty
+  minutes without meeting a single German. All eleven teams waited in ambush around the crossroads and the western road and never sent anybody to look. One pair of eyes in the southern houses, a listening
+  post that falls back, or a team that looks in the street when it has been quiet for ten minutes would make those twenty minutes tense. From the first shot at the crossroads on it was one of the best battles so far

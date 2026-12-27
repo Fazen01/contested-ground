@@ -11,7 +11,9 @@ import { SIDES, able, enemyOf, fit } from './state.ts';
 const NIGHT = 0.3;
 
 export function postWatch(b: State): void {
-  if (b.light >= NIGHT) return;
+  // Men sleep in the hours before dawn. In the first dark of the evening everybody is still up.
+  const hour = ((b.setup.startHour % 24) + 24) % 24;
+  if (b.light >= NIGHT || (hour > 9 && hour < 22)) return;
   const side = enemyOf(b.setup.attacker);
   for (const t of b.teams) {
     if (t.side !== side || t.vehicle || t.men.length < 2) continue;

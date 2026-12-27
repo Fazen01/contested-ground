@@ -1,6 +1,6 @@
 import type { Experience, Rng, SoldierRecord, TeamRecord } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
-import { firstNames, homes, lastNames, ranks } from './data/names.ts';
+import { fullName, homes, ranks } from './data/names.ts';
 import { templates } from './data/templates.ts';
 
 const LEVELS: Experience[] = ['green', 'trained', 'experienced', 'veteran', 'elite'];
@@ -17,9 +17,10 @@ export function raiseTeam(template: string, id: string, rng: Rng): TeamRecord {
   // Paratroops and crews of heavy weapons were picked men. Everyone else is mostly trained, with a few old hands.
   const picked = template === 'deFallschirm' || t.kind === 'sniper' || t.kind === 'scout';
   const used = new Set<string>();
+  const number = (id.match(/\d+/g) ?? []).reduce((n, x) => n + Number(x), 0);
   const soldiers = t.crew.map((seat, i): SoldierRecord => {
     let name = '';
-    do name = `${rng.pick(firstNames[t.nation])} ${rng.pick(lastNames[t.nation])}`; while (used.has(name));
+    do name = fullName(t.nation, rng, number); while (used.has(name));
     used.add(name);
     const leads = i === 0;
     const helps = seat.role === 'assistant' || (!leads && seat.role === 'gunner');

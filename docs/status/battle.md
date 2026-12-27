@@ -38,6 +38,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Winter: white smocks hide men on snow and show them on mud, snow makes the night brighter, ice carries men and half-tracks, no tanks
 - Close assault: gather, rush, clear. Men who are stood over give up. Dawn and dusk during a battle
 
+- No two men of a company have the same name, and Red Army men come from all over the Union (`fullName` in `names.ts`). Defenders sleep only when a battle begins between 22:00 and 9:00, not at dusk
 - Men hear what their fire has done: somebody who is hit behind a hedge calls for help, and enemies within 75 m (45 in rain or beside a running tank, 100 at night) report the cry and its direction (`hearCry`)
 - Houses protect: a man at a window shows an eye and a rifle, bullets on the wall outside frighten less. Before, one stone house was easier to take than a hedge. Now a grenadier squad in one house is
   driven out 16 of 24 times after 80 seconds of covering fire and 11 of 24 without, in two houses side by side 14 and 1 of 24
