@@ -109,6 +109,14 @@ const CLAIMS: Record<string, Claim[]> = {
     ['Only the trench behind the sag looks into its end', [[270, 412, 1.3]], [[313, 542], [290, 514], [295, 482], [288, 452]], KNEELING, 25, 100],
     ['A tank at the fork sees less than half of the village street', [[430, 372, 2.4]], [[612, 710], [687, 657], [637, 592], [577, 514], [492, 403], [444, 361]], KNEELING, 5, 50],
   ],
+  komarovka: [
+    ['The trench at the first lane sees all of it', [[474, 408, 1.3]], [[460, 430], [332, 598]], KNEELING, 85, 100],
+    ['and the trenches at the others see theirs', [[536, 418, 1.3]], [[527, 442], [440, 640]], KNEELING, 55, 100],
+    ['the third', [[562, 428, 1.3]], [[560, 452], [538, 648]], KNEELING, 80, 100],
+    ['the fourth', [[598, 480, 1.3]], [[604, 512], [622, 644]], KNEELING, 80, 100],
+    ['In the reeds nobody is seen', [[474, 408, 1.3], [536, 418, 1.3], [562, 428, 1.3], [598, 480, 1.3], [312, 333, 1.3]], [[344, 596], [392, 604], [424, 560], [452, 548]], STANDING, 0, 20],
+    ['Nobody sees the way from the road to the reeds', [[474, 408, 1.3], [536, 418, 1.3], [562, 428, 1.3], [598, 480, 1.3], [578, 284, 1.5]], [[230, 590], [300, 612]], STANDING, 0, 10],
+  ],
   khilki: [
     ['A gun on the common sees the street over the nose', [[470, 440, 1.7]], [[466, 694], [471, 567], [474, 548], [440, 526], [429, 513]], STANDING, 60, 100],
     ['and nothing of the valley street', [[470, 440, 1.7]], [[79, 464], [92, 455], [261, 371], [285, 355]], STANDING, 0, 10],

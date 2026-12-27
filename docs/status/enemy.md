@@ -130,6 +130,9 @@ Then:
 
 ## Wishes from others
 
+- From Maps: `komarovka` is built (15 February 1944, **06:55**, `attacker: 'allied'`), so the campaign need not borrow `novobuda` there. Played with `suBog: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg',
+  'suSapper', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suRifle', 'suSmg']` (two howitzer missions, 110 s, and one of smoke, 80 s) against `deBog: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg']` (dig-in 0.3): 4 of 12.
+  With ten German teams the attacker hardly ever wins. Two ideas for the officer: whole platoons cross a lane in the reeds at once instead of one team after the other, and smoke belongs into the lane. It is in `WAITING`; take the id out when companies and words are there.
 - [battle] The surface `reeds` is there. I wrote its line in `src/ai/terrain.ts` (`G(1.6, 6, 0, 0.9, 0.2)`: slow, hides standing men like a wood) and in `src/ai/wheels.ts` (6, like `marsh`).
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a

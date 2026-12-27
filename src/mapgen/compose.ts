@@ -746,8 +746,14 @@ export function composeAll(written: MapPlan): Composed {
   for (const p of patches) {
     const soft = p.soft ?? 1;
     fillShape(p.shape, (i, x, y) => {
-      if (toEdge(p.shape, { x: x + 0.5, y: y + 0.5 }) < noise2(x / 3.1, y / 3.1, seed + 31) * soft && (!p.overCrops || corn.includes(surface[i]!))) surface[i] = code[p.surface];
-    }, soft);
+      const edge = toEdge(p.shape, { x: x + 0.5, y: y + 0.5 });
+      if (p.surface === 'reeds') {
+        // No bog is one piece: bays and tongues at the edge, pools inside, and thin places where the snow lies between the stalks.
+        if (edge > noise2(x / 3.1, y / 3.1, seed + 31) * 2.4 + noise2(x / 19, y / 19, seed + 33) * soft * 1.7) return;
+        const deep = layers(x / 27, y / 20, seed + 34, 2) + 0.16 * noise2(x / 3.4, y / 3.4, seed + 35);
+        surface[i] = deep > 0.44 ? code.marsh : deep < -0.62 ? code.tallGrass : code.reeds;
+      } else if (edge < noise2(x / 3.1, y / 3.1, seed + 31) * soft && (!p.overCrops || corn.includes(surface[i]!))) surface[i] = code[p.surface];
+    }, p.surface === 'reeds' ? soft * 1.7 + 3 : soft);
   }
   const worn = (s: number): boolean => s !== code.pavedRoad && s !== code.courtyard;
   for (const path of plan.paths ?? []) brush(natural(curve(vecs(path), 4), 0.8, path[0]![0]), 0.55, 'track', 0.25, worn);

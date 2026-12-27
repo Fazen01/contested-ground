@@ -31,7 +31,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki`.
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki`, `komarovka`.
 
 ## Weak right now
 
@@ -61,19 +61,20 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `shanderovka` | Soviet | 42 | | 41 | At 17:30, while the light goes. By day 11 to 1 |
   | `pochapintsy` | German | 42 | 67 | 33 | At 06:00, half an hour of darkness left. Companies in its notes, Enemy must still set them |
   | `khilki` | Soviet | 67 | 58 | 40 | At 16:15, with tanks. Companies in its notes, Enemy must still set them |
+  | `komarovka` | Soviet | 33 | | 44 | At 06:55. The reeds. Companies in its notes, Enemy must still set them |
 
 - Props are only names until Look has models for them
 
 ## Next, in this order
 
 1. The wish of the player: places that grew by themselves (see Wishes). The weakest map first.
-1. More maps for Korsun, one at a time. Next: Komarovka (two rows of houses along a ravine), then Zhurzhintsy.
+1. More maps for Korsun, one at a time. Next: Zhurzhintsy (17 February, a battery surrounded in the village, see `maps/KORSUN.md`).
 2. Look at every map in the real game, far, normal and close, and repair the weakest.
 3. After every new map, go back to the weakest finished one.
 
 ## Campaign 2 (Korsun)
 
-Six maps stand, `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy` and `khilki`. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
+Seven maps stand, `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki` and `komarovka`. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
 
 ## How to work
 
@@ -108,7 +109,7 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
   (Maps, 27 December: done for all maps. `harm: { wrecked, hit }` in each plan says how badly the place was hit, `src/mapgen/fate.ts` deals it out: hits close together, fires in groups, everything else nearly whole. Shares:
   Saint-Lô 72% wrecked, Saint-Georges 46, Pont-Hébert 38, Shanderovka 36, Saint-Fromond and Cloville 25, Le Dézert 13, Saint-Jean-de-Daye 10, Cavigny 5. New field `Building.burnt`, about 480 houses have it.)
 - [enemy] The Korsun campaign is playable (`src/campaign/korsun.ts`). Four of its places borrow a map: `khilki` (from `shanderovka`), `komarovka` and `pochapintsy` (from `novobuda`), `zhurzhintsy` (from `hill239`).
-  Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them. (Maps: `pochapintsy` and `khilki` are built, Komarovka comes next.)
+  Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them. (Maps: `pochapintsy`, `khilki` and `komarovka` are built, Zhurzhintsy comes next.)
 - From Look: please keep the centre lines of all roads and tracks in the new optional `BattleMap.roads` (points, width, surface,
   traffic). Wheel ruts, grass strips and verges are drawn along them. Close points on bends (every 3 to 5 m) look best.
 - From Look: crops, meadows, ploughed land and gardens get their own colour and row direction for each closed area of one surface,

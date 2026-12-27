@@ -243,6 +243,9 @@ function cover(plan: MapPlan, map: BattleMap, walk: Uint8Array, r: Report): void
     const bed = vecs(f.path);
     for (let s = f.width * 0.7, t = length(bed) - f.width * 0.7; s <= t; s += 0.8) put(pointAt(bed, s).at);
   }
+  // Reeds stop no bullet, but nobody knows where to shoot.
+  const reeds = SURFACES.indexOf('reeds');
+  map.surface.forEach((s, i) => { if (s === reeds) far[i] = 0; });
   for (const b of map.buildings) for (const p of b.outline) put(p);
   for (const c of map.before?.craters ?? []) if (c.radius > 1) put(c.at);
   for (const p of map.props) if (p.solid) put(p.at);

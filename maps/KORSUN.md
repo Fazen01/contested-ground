@@ -1,6 +1,6 @@
 # Material for campaign 2: the Korsun pocket, February 1944
 
-Six maps are built: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy` and `khilki`. New ones wait in `src/mapgen/index.ts` (`WAITING`) until they have companies and words. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
+Seven maps are built: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki` and `komarovka`. New ones wait in `src/mapgen/index.ts` (`WAITING`) until they have companies and words. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
 texts, because the machine cannot open web pages. **Check each one again before a map is built on it.**
 
 ## Known, and from where
@@ -16,6 +16,8 @@ texts, because the machine cannot open web pages. **Check each one again before 
 | Shanderovka was bombed with incendiaries that night. More than a thousand wounded were left there | [1] |
 | The banks of the Gniloy Tikich were steep and the current strong | [7] |
 | Khilki was taken on 14 February. On the evening of 15 February the 105th Regiment held it with its last reserves and two assault guns against a counterattack with tanks | [1] [8] |
+| Zhurzhintsy, 17 February: a battery of the 89th Guards Artillery Regiment (commander G. F. Shaikhutdinov) beat off several attacks, ran out of shells, was surrounded and held out in all-round defence. The tank of S. P. Abramtsev fought there too. The fighting reached the edge of the village, and in the evening the 180th Rifle Division sent in its signallers and staff officers | [9] [10] [11] |
+| Zhurzhintsy has a large brick church of 1832, and an earthwork of the Scythian time 500 m west of the village, in places 10 to 12 m high | [12] |
 | Houses of the region: clay walls, whitewashed, thatch of straw or reed, set apart from barns and sheds. Barns of wood or twigs under wide straw roofs. An orchard and a vegetable garden with every house | [6] |
 
 1. Wikipedia, *Battle of Korsun-Cherkassy*: <https://en.wikipedia.org/wiki/Battle_of_Korsun%E2%80%93Cherkassy>
@@ -26,6 +28,10 @@ texts, because the machine cannot open web pages. **Check each one again before 
 6. Wikipedia, *Ukrainian khata*: <https://en.wikipedia.org/wiki/Ukrainian_khata>
 7. Extract of D. Nash, *Hell's Gate* (2002): <https://es.scribd.com/doc/74808224/HellsGate-TheBattleOfTheCherkassyPocketJanuary-February1944>
 8. WarHistory.org, *Waffen-SS "Wiking" Division at Korsun*: <https://warhistory.org/article/waffen-ss-wiking-division-at-korsun>, and a forum extract, weaker, for the 14th
+9. Museum of Military Glory, Ufa, on G. F. Shaikhutdinov: <https://rmbs-ufa.ru/ru/nashi-proekty/geroi-otechestva/geroi-sovetskogo-soyuza-po-rb/shajhutdinov-gimaj-fashutdinovich>
+10. Heroes of the Country, on S. P. Abramtsev: <https://warheroes.ru/hero/hero.asp?Hero_id=6795>
+11. A blog, weaker, on the last day of the pocket: <https://pikabu.ru/story/godovshchina_likvidatsii_korsunshevchenkovskogo_kotla_7234967>
+12. Zhurzhintsy on *History of towns and villages*, and a forum on its earthwork: <https://ukrssr.com.ua/cherkass/lisyanskiy/zhurzhintsi-lisyanskiy>, <https://forum.zamki-kreposti.com.ua/topic/1404-%D0%B6%D1%83%D1%80%D0%B6%D0%B8%D0%BD%D1%86%D1%96-%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D0%B8%D1%89%D0%B5-%D0%BB%D1%96%D0%BD%D1%96%D0%B9%D0%BD%D0%B8%D0%B9-%D0%B2%D0%B0%D0%BB/>
 
 Not opened, but public and probably the best: US Army pamphlet 20-234, *Operations of Encircled Forces* (1952), chapter on the pocket west of Cherkassy:
 <https://govinfo.gov/content/pkg/GOVPUB-D114-PURL-gpo81636/pdf/GOVPUB-D114-PURL-gpo81636.pdf>

@@ -18,6 +18,10 @@ export interface Sight {
 /** Metres of wood that hide a man. */
 const WOODED = 40;
 const FOREST = SURFACES.indexOf('forestFloor');
+/** Reeds: how high they stand, and how many metres of them nobody sees through. From above one looks over them. */
+const REEDS = SURFACES.indexOf('reeds');
+const REED_TOP = 2.3;
+const REEDY = 30;
 
 export function createSight(map: BattleMap): Sight {
   const { width: W, height: H } = map;
@@ -60,6 +64,7 @@ export function createSight(map: BattleMap): Sight {
     let steepest = -Infinity;
     let last = 0;
     let wood = 0;
+    let reed = 0;
     for (let s = 1.5; s <= reach; s++) {
       const x = Math.floor(from.x + dx * s);
       const y = Math.floor(from.y + dy * s);
@@ -70,7 +75,7 @@ export function createSight(map: BattleMap): Sight {
       const lane = Math.min(0, top[i]!);
       if ((base[i]! + lane + target - e) / s >= steepest && top[i]! < target) last = s;
       else if (all && s > last + 60) break;
-      const blocked = (base[i]! + top[i]! - e) / s;
+      const blocked = (base[i]! + (map.surface[i] === REEDS && ++reed > REEDY ? REED_TOP : top[i]!) - e) / s;
       if (blocked > steepest) steepest = blocked;
     }
     return last;
@@ -87,11 +92,13 @@ export function createSight(map: BattleMap): Sight {
       const e = base[start]! + Math.min(0, top[start]!) + eye;
       const z = base[goal]! + Math.min(0, top[goal]!) + target;
       let wood = 0;
+      let reed = 0;
       for (let s = 1.5; s < d - 0.7; s++) {
         const i = Math.floor(from.y + dy * s) * W + Math.floor(from.x + dx * s);
         if (map.surface[i] === FOREST && ++wood > WOODED) return false;
         if (house[start] && house[i] === house[start]) continue;
-        if (base[i]! + top[i]! > e + ((z - e) * s) / d) return false;
+        const line = e + ((z - e) * s) / d;
+        if (base[i]! + top[i]! > line || (map.surface[i] === REEDS && base[i]! + REED_TOP > line && ++reed > REEDY)) return false;
       }
       return true;
     },

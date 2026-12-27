@@ -18,7 +18,7 @@ export function buildHomesteads(plan: MapPlan, rng: Rng): MapPlan {
   const props = [...(plan.props ?? [])];
   const roads = plan.roads.map((r) => ({ line: vecs(r.points), room: r.width / 2 + 1.9 }));
   const waters = plan.lines.filter((l) => l.kind === 'stream').map((l) => ({ line: vecs(l.points), room: (l.width ?? 1.6) / 2 + 2 }));
-  const ponds = patches.filter((k) => k.surface === 'shallowWater' || k.surface === 'deepWater' || k.surface === 'ice' || k.surface === 'marsh').map((k) => vecs(k.outline));
+  const ponds = patches.filter((k) => k.surface === 'shallowWater' || k.surface === 'deepWater' || k.surface === 'ice' || k.surface === 'marsh' || k.surface === 'reeds').map((k) => vecs(k.outline));
   const boxes = (b: BuildingPlan): Vec2[] => rectangle(vec(b.at), b.size[0], b.size[1], (b.front * Math.PI) / 180);
   const free = (shape: Vec2[]): boolean =>
     shape.flatMap((c, i) => [c, { x: (c.x + shape[(i + 1) % 4]!.x) / 2, y: (c.y + shape[(i + 1) % 4]!.y) / 2 }]).every((c) => c.x > 2 && c.y > 2 && c.x < plan.width - 2 && c.y < plan.height - 2 && [...roads, ...waters].every((r) => nearest(r.line, c).d > r.room) && ponds.every((o) => toEdge(o, c) > 3)) &&

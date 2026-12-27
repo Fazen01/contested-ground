@@ -58,6 +58,12 @@ const TABLES: Record<string, Table[]> = {
       ['Its end behind the road', [[302, 392], [303, 366], [328, 347], [336, 320], [362, 299], [371, 270], [397, 246]]], ['Between road and ravine', [[352, 400], [368, 330], [400, 262]]], ['The village street', [[612, 710], [687, 657], [637, 592], [577, 514], [492, 403], [444, 361]]],
       ['The way around the west', [[120, 700], [80, 604], [60, 500], [66, 352]]]],
   }],
+  komarovka: [{
+    head: 'From', man: 1,
+    posts: [['Trench at the first lane', 474, 408, 1.3], ['Trench at the second lane', 536, 418, 1.3], ['Trench at the third lane', 562, 428, 1.3], ['Trench at the fourth lane', 598, 480, 1.3], ['The church', 578, 284, 1.5], ['Trench at the causeway', 312, 333, 1.3]],
+    ways: [['First lane', [[460, 430], [332, 598]]], ['Second lane', [[527, 442], [440, 640]]], ['Third lane', [[560, 452], [538, 648]]], ['Fourth lane', [[604, 512], [622, 644]]],
+      ['Through the reeds', [[344, 596], [392, 604], [424, 560], [452, 548], [470, 500], [500, 490], [524, 480]]], ['The causeway', [[149, 448], [222, 398], [281, 349]]]],
+  }],
   khilki: [{
     head: 'The gun stands', man: 2,
     posts: [['on the common between the two streets', 470, 440, 1.7], ['in the middle of the valley street', 380, 300, 1.7], ['on the pasture beside the church', 560, 610, 1.7], ['over the brook, where the gully ends', 410, 280, 1.7], ['over the bridge, on the open slope', 460, 250, 1.7],
