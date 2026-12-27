@@ -55,6 +55,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Garden walls carry split slabs, each of its own length, height and stone, with lichen and moss (`coping` in `buildings/material.ts`, in the small program of the banks).
 - Haystacks and hay carts (`shag()`, `lock()`, `blade()` in `buildings/props.ts`): thousands of thin stalks hang out of them. They are drawn only from close by (`fine` in `buildings.ts`), and maps with very many stacks get fewer on each.
 - Ju 52 for the airfield (`buildings/planes.ts`, stuff `skin`, the hue tells what a part is): one in two has a wing that broke and hangs to the ground, whitewash is worn more or less, one wheel has sunk in. The burnt one is hoops, engines, outer wings, tail and ash.
+  Wide worn ground (more than 1,500 squares of `track`) is an airstrip (`STRIP`, code 27, `wideWorn()` in `ground/fields.ts`, `airstrip()` in `surfaces.ts`): no turf beside the way across it, wheel tracks along its length.
+  The last bits of `ploughed` inside `mud` (under 1,100 squares) are painted as mud, and furrows are broken up by rain and frost.
 - The uniforms are heavy cloth from Blender's simulation (`cloth()` in `art/men/soldier.py`: more cloth, stiffer, with weight, crumples smoothed away), straps are pulled tight over the folds (`taut()`), shoes have soles, toe caps and laces,
   a shirt shows at the neck. Every piece is thinned by itself (`each()`): thinned together, straps took the colour of the cloth and collars melted into the coat. The shader adds only faint creases now.
 - Men who lie: the foot hangs from the shin and falls to the side (`lies` in `solve.ts`, for every pose whose foot pitch is below -68). Before, the toes pointed into the ground, and from above a boot was a stump.

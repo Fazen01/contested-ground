@@ -297,6 +297,25 @@ Mat water(vec2 p, vec4 f, float deep) {
   c = mix(c, mix(K(66.0, 86.0, 40.0), K(112.0, 120.0, 66.0), fract(pad.z * 7.0)), lily * 0.88);
   return Mat(c, -0.12 - deep * 0.3, 1.0 - lily * 0.75);
 }
+/** Rolled hard by many wheels, all the same way: dark streaks along it, drier in the middle of nothing, wet where the ground has given way. */
+Mat airstrip(vec2 p, vec4 f) {
+  vec2 q = rot(f.y * 3.14159) * p;
+  float damp = 0.46 + gBig * 0.5 + gMid * 0.45 + gnoise(p / 21.0 + 51.0) * 0.4;
+  Mat m = soil(p, damp);
+  Look grit = gravel_(p, uTexel), old = straw_(p, uTexel);
+  m.c *= mix(vec3(1.0), grit.c, 0.45);
+  float line = gnoise(vec2(q.x / 34.0, q.y / 0.62)) * 0.62 + gnoise(vec2(q.x / 19.0 + 7.0, q.y / 0.27)) * 0.42;
+  float busy = smoothstep(-0.35, 0.35, gnoise(vec2(q.x / 70.0 + 3.0, q.y / 6.5)) + gSm * 0.15);
+  float rut = smoothstep(0.08, 0.42, line) * busy * vis(0.35);
+  m.c *= 1.0 - rut * 0.30;
+  m.h = m.h * 0.5 + grit.h * 0.4 - rut * 0.05;
+  float turf = smoothstep(0.22, 0.6, gnoise(p / 4.1 + 90.0) + gSm * 0.4 + old.h * 2.0 - busy * 0.35);
+  m.c = mix(m.c, mix(K(112.0, 100.0, 70.0), K(132.0, 118.0, 84.0), 0.5 + gSm * 0.5) * mix(vec3(1.0), old.c, 0.9), turf * 0.6);
+  float wet = smoothstep(0.34, 0.5, line * 0.7 + (damp - 0.5) * 0.9 + gSm * 0.2);
+  m.c *= 1.0 - wet * 0.26;
+  m.g = 0.1 + wet * 0.45;
+  return m;
+}
 Mat mud(vec2 p, vec4 f) {
   // It has wet hollows and drier backs, many metres across. Water stands in the low places, and only there have boots left deep holes.
   float lie = gnoise(p / 27.0 + 13.0) * 0.6 + gnoise(p / 9.5 + 41.0) * 0.45 + gMid * 0.25, damp = smoothstep(-0.35, 0.40, lie);

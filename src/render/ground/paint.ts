@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { BattleMap } from '../../shared/index.ts';
 import { SURFACES } from '../../shared/index.ts';
 import { NOISE_GLSL, folded, noiseUniforms } from '../core/noise.ts';
-import { SHORE, TOWN, TUFTS } from './fields.ts';
+import { SHORE, STRIP, TOWN, TUFTS } from './fields.ts';
 import type { Looks } from './looks.ts';
 import { LOOKS_GLSL, lookUniforms } from './looks.ts';
 import { SURFACES_GLSL } from './surfaces.ts';
@@ -73,7 +73,8 @@ void main() {
   oNoise = vec4(fbm(p / 47.0, 3), fbm(p / 12.0 + 31.0, 3), gnoise(p / 2.7 + 7.0), gnoise(p / 0.55 + 90.0));
   float gSm = oNoise.z, gFine = oNoise.w;
   vec4 road = texelFetch(uRoad, ivec2(gl_FragCoord.xy), 0);
-  bool onRoad = road.w > 1.5 && road.x < road.z + 2.6;
+  // On an airstrip a way is only a place where more wheels have rolled.
+  bool onRoad = road.w > 1.5 && road.x < road.z + 2.6 && int(texelFetch(uCells, clamp(ivec2(floor(p)), ivec2(0), ivec2(uSize) - 1), 0).r * 255.0 + 0.5) != ${STRIP};
   // Borders are bent by noise so that no straight squares show.
   // Snow has no straight borders at all: the wind has laid it.
   vec2 wind = uWinter > 0.0 && road.x > road.z + 0.6 ? (gnoise2(p / 6.1 + 60.0) + gnoise2(p / 2.6 + 33.0) * 0.6) * 1.9 : vec2(0.0);
@@ -128,7 +129,7 @@ const CALLS = [
   'grass(p, f, uCode == 7 ? 0.16 : 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, uCode == 2 ? 0.6 : 0.2)', 'square(p, f)', '',
   'ploughed(p, f)', 'wheat(p, f)', '', 'forest(p, f)', 'mud(p, f)', 'water(p, f, uCode == 11 ? 1.0 : 0.35 + gSm * 0.1)', '',
   'debris(p, f)', 'yard(p, f)', 'sand(p)', 'snow(p, uCode == 16 ? 1.0 : 0.0)', '', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
-  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'reeds(p, f)', '', '', '', '', '',
+  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'reeds(p, f)', '', '', '', '', 'airstrip(p, f)',
   'tufty(p, f)', 'shore(p, f)', 'town(p, f)',
 ];
 const surfaceStep = (code: number) => /* glsl */ `${HEAD}
@@ -178,7 +179,7 @@ const AVERAGES: [number, number, number, number][] = [
   [0.10, 0.09, 0.038, -0.2], [0.045, 0.05, 0.03, -0.42], [0.33, 0.27, 0.193, 0.08], [0.23, 0.19, 0.117, 0.01], [0.45, 0.38, 0.25, 0.03],
   [0.75, 0.79, 0.853, 0.11], [0.62, 0.70, 0.813, 0.41], [0.39, 0.44, 0.476, 0.05], [0.17, 0.145, 0.067, 0.15], [0.12, 0.14, 0.032, 0.34],
   [0.27, 0.23, 0.097, 0.07], [0.11, 0.11, 0.046, 0.19], [0.36, 0.29, 0.17, 1.3],
-  [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01],
+  [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01], [0.20, 0.155, 0.095, 0.0],
   [0.096, 0.114, 0.035, 0.07], [0.104, 0.097, 0.038, -0.03], [0.26, 0.22, 0.15, 0.03],
 ];
 const SETTLE = /* glsl */ `${HEAD}
@@ -283,6 +284,9 @@ void main() {${START}
     square = 1.0;
   }
   float dust = (1.0 - smoothstep(hw, hw + 2.2, road.x + ragged * 2.0)) * (dead ? 0.12 : 0.42);
+  // Where everything is worn, no dust shows, and only the ruts are left.
+  bool strip = int(texelFetch(uCells, clamp(ivec2(floor(p)), ivec2(0), ivec2(uSize) - 1), 0).r * 255.0 + 0.5) == ${STRIP};
+  if (strip) dust = 0.0;
   tone(K(152.0, 138.0, 102.0), dust * (0.4 + traffic * 0.6));
   aH *= 1.0 - dust;
   ${hard ? `if (town > 0.0) {
@@ -304,7 +308,8 @@ void main() {${START}
     if (kind == 4) {
       // Only the ruts of a field track are bare.
       float rutAt = clamp(hw * 0.52, 0.72, 0.95);
-      float worn = max(exp(-sq((road.x - rutAt) / (0.26 + traffic * 0.3))), traffic * 0.7);
+      float worn = max(exp(-sq((road.x - rutAt) / (0.26 + traffic * 0.3))), traffic * 0.7 * (strip ? 0.0 : 1.0));
+      if (strip) r.c *= 0.74;
       mask *= clamp(worn + gFine * 0.3 + gSm * 0.15, 0.0, 1.0);
     }`}
     ${winter > 0 ? `{ Mat s = snow(p, 0.2); float rut = exp(-sq((road.x - 0.85) / 0.3)); r = blend(r, s, clamp(${winter.toFixed(2)} * (0.72 - rut * 0.6 - traffic * 0.4 + gSm * 0.3), 0.0, 1.0)); }` : ''}

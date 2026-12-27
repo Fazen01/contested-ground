@@ -5,6 +5,8 @@ import { fallenTrunk, walk } from '../core/height.ts';
 
 /** Painted as tufts in the meadow around them: small patches of long grass that cattle leave standing. Follows after the last of SURFACES. */
 export const TUFTS = 28;
+/** Worn bare from side to side and much wider than a track: airstrips. */
+export const STRIP = 27;
 /** Mud between a meadow and open water: sedge and flag irises with dark silt between. */
 export const SHORE = 29;
 /** Open ground between the houses of a town, as opposed to the yard of a farm. */
@@ -132,14 +134,15 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     return null;
   };
   const wetMap = surface.includes(bog);
+  const { strip, way } = wideWorn(map);
   for (let i = 0; i < w * h; i++) {
     const own = fields[label[i]!];
     const edge = wetMap ? fringe(i) : null;
     const host = own && surface[i] === long ? around.get(own.id) : undefined;
     const mired = own && surface[i] === ploughed ? around.get(own.id) : undefined;
     const f = host !== undefined ? fields[host] : mired !== undefined ? fields[mired] : own;
-    cells[i * 4] = edge !== null ? edge : host !== undefined || surface[i] === long && !sheet[i] ? TUFTS : (surface[i] === mud || mired !== undefined) && shore(i) ? SHORE : mired !== undefined ? mud : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : Math.min(surface[i]!, TUFTS - 1);
-    cells[i * 4 + 1] = Math.round((((f?.angle ?? 0) / Math.PI + 2) % 1) * 255);
+    cells[i * 4] = edge !== null ? edge : host !== undefined || surface[i] === long && !sheet[i] ? TUFTS : (surface[i] === mud || mired !== undefined) && shore(i) ? SHORE : mired !== undefined ? mud : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : strip[i] ? STRIP : Math.min(surface[i]!, STRIP - 1);
+    cells[i * 4 + 1] = Math.round((((strip[i] ? way[strip[i]! - 1]! : f?.angle ?? 0) / Math.PI + 2) % 1) * 255);
     cells[i * 4 + 2] = Math.round((f?.tone ?? 0.5) * 255);
     cells[i * 4 + 3] = Math.round((f?.extra ?? 0.5) * 255);
   }
@@ -217,4 +220,44 @@ function longSide(rim: number[]): number {
     }
   }
   return angle;
+}
+
+/** Squares of worn ground with worn ground almost everywhere within six metres. A road across it has no turf below and beside it. */
+function wideWorn(map: BattleMap): { strip: Uint8Array; /** The direction in which each strip is longest. strip holds its number, from 1 on. */ way: number[] } {
+  const { width: w, height: h, surface } = map;
+  const track = SURFACES.indexOf('track');
+  const sum = new Int32Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sum[(y + 1) * (w + 1) + x + 1] = Number(surface[y * w + x] === track) + sum[y * (w + 1) + x + 1]! + sum[(y + 1) * (w + 1) + x]! - sum[y * (w + 1) + x]!;
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (surface[y * w + x] !== track) continue;
+    const [x0, y0, x1, y1] = [Math.max(0, x - 6), Math.max(0, y - 6), Math.min(w, x + 7), Math.min(h, y + 7)];
+    const n = sum[y1 * (w + 1) + x1]! - sum[y0 * (w + 1) + x1]! - sum[y1 * (w + 1) + x0]! + sum[y0 * (w + 1) + x0]!;
+    if (n > (x1 - x0) * (y1 - y0) * 0.42) out[y * w + x] = 1;
+  }
+  // Only where there is much of it: at least one square with nothing else around it for six metres.
+  const seen = new Uint8Array(w * h);
+  const way: number[] = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!out[i] || seen[i]) continue;
+    const part = [i];
+    seen[i] = 1;
+    for (let k = 0; k < part.length; k++) {
+      const j = part[k]!;
+      const x = j % w;
+      for (const q of [x + 1 < w ? j + 1 : -1, x > 0 ? j - 1 : -1, j + w, j - w]) if (q >= 0 && q < w * h && out[q] && !seen[q]) { seen[q] = 1; part.push(q); }
+    }
+    if (part.length < 1500 || way.length > 250) { for (const j of part) out[j] = 0; continue; }
+    const mean = part.reduce((m, j) => [m[0]! + (j % w) / part.length, m[1]! + Math.floor(j / w) / part.length], [0, 0]);
+    let [xx, xy, yy] = [0, 0, 0];
+    for (const j of part) {
+      const [dx, dy] = [(j % w) - mean[0]!, Math.floor(j / w) - mean[1]!];
+      xx += dx * dx;
+      xy += dx * dy;
+      yy += dy * dy;
+    }
+    way.push(0.5 * Math.atan2(2 * xy, xx - yy));
+    for (const j of part) out[j] = way.length;
+  }
+  return { strip: out, way };
 }
