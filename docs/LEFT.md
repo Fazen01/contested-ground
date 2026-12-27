@@ -8,7 +8,7 @@ Eight points, described in [PLAYTEST.md](PLAYTEST.md). This comes first.
 
 | | What | Size |
 |---|---|---|
-| 1 | Orders one after the other: a list one can see, single steps can be taken out | Middle |
+| 1 | Orders one after the other: a list one can see, single steps can be taken out. **Not decided yet, ask the player first.** Ctrl stays as it is | Middle |
 | 2 | Reports at the side, as a choice in the settings | Small |
 | 3 | No wind at all, the birds stay | Small |
 | 4 | The menu of the browser must not open while giving orders (Edge) | Small |
@@ -17,7 +17,7 @@ Eight points, described in [PLAYTEST.md](PLAYTEST.md). This comes first.
 | 7 | Better written texts, by a Gemini model. All texts must be collected in one place first | Large |
 | 8 | Swedish or English in the settings, by a Gemini model, after 7 | Large |
 
-4 and 6 belong together. 1 to 6 can be done by one session.
+4 and 6 belong together. 2 to 6 can be done by one session.
 
 ## 2. Sounds
 

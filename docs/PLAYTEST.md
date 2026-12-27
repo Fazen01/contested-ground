@@ -4,7 +4,7 @@ Written down by the player's own session while he plays. **Nothing here is to be
 
 ## 27 December 2026, evening: the first battles
 
-1. **Orders one after the other, seen and cancelled one by one.** His example: throw smoke, then run behind it on a way of his own, first to the left and then straight on. He wants to take single steps out of the queue again.
+1. **Orders one after the other, seen and cancelled one by one.** **Not decided yet** (28 December): Ctrl stays as it is now, but he is not sure he wants the list described here. Ask him before building any of point 1. His example: throw smoke, then run behind it on a way of his own, first to the left and then straight on. He wants to take single steps out of the queue again.
    - There already: Ctrl puts an order after the one they have (`queue` in `TeamOrder`), Shift adds points to a way, and orders that wait are drawn on the map (`later` in `marks.ts`). He did not know that, so it is too well hidden.
    - Missing: a small list of what the chosen team will do, in order, where a click takes one step out. Today only Stop (`Z`) exists, and it forgets everything. When a step is taken out, the next way must begin where the one before it ends.
    - To look at: does a move that waits for smoke begin when the grenade has left the hand, or when the smoke is thick enough to hide somebody? It should be the second.
