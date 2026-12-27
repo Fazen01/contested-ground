@@ -13,6 +13,7 @@ Read in this order: `docs/PLAN.md` (what the game is), `docs/REALISM.md` (how it
 | `npm run dev` | The game on port 5173 |
 | `npm run shot -- "map=testfield&view=close&ticks=600&still" shots/a.png` | Screenshot of the real game. Look at it with the Read tool. Set `CHROME_PATH` if no browser is found |
 | `npm run walk` | Goes through the whole game with a real mouse, fails on any error in the page. After changes to a screen |
+| `npm run monkey` | Random player orders on every map, a minute. Finds crashes that computer against computer does not. After changes to rules or orders |
 | `npm run selfplay -- <map> <battles>` | Computer against computer |
 
 ## Rules that are easy to break

@@ -13,7 +13,8 @@
     "selfplay": "node scripts/selfplay.ts",
     "shot": "node scripts/shot.ts",
     "sounds": "node scripts/sounds.ts",
-    "walk": "node scripts/walk.ts"
+    "walk": "node scripts/walk.ts",
+    "monkey": "node scripts/monkey.ts"
   },
   "dependencies": {
     "three": "^0.188.0"
