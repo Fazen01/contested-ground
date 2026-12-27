@@ -3,7 +3,7 @@ import { sim } from '../../sim/index.ts';
 import { h, setAttr, setClass, setText, setVar } from '../parts/dom.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
 import { liveArmour, throughArmour } from '../parts/vehicles.ts';
-import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortRank, shortStatus, shortTeam, standing, teamLabel, VEHICLE_STATE, weaponName } from '../game/words.ts';
+import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortRank, shortStatus, shortTeam, standing, stockOf, teamLabel, VEHICLE_STATE, weaponName } from '../game/words.ts';
 
 /** The company down the left side: one line per team, always in the same order, so that a glance is enough. */
 export class Roster {
@@ -85,7 +85,7 @@ export class TeamPage {
   private command = h('span.command');
   private ammo = h('span.ammo');
   /** Rounds, shells and grenades by kind, when the rules tell. */
-  private stock = h('p.kinds');
+  private stock = h('ul.what-is-left');
   private machine: { turn: (hull: number, turret: number) => void; state: HTMLElement } | null = null;
 
   update(teams: TeamView[], names: Map<string, { rank: string }>): void {
@@ -128,9 +128,13 @@ export class TeamPage {
       setText(this.machine.state, works.text);
       setClass(this.machine.state, 'bad', works.bad);
     }
-    const stock = t.stock ? Object.entries(t.stock).filter(([id]) => sim.weapons[id]).map(([id, n]) => `${sim.weapons[id]!.name} ${n}`).join(', ') : '';
-    setText(this.stock, stock);
-    if (this.stock.hidden !== !stock) this.stock.hidden = !stock;
+    const stock = t.stock ? stockOf(t.stock) : [];
+    const key2 = stock.map((x) => `${x.word}${x.n}`).join();
+    if (this.stock.dataset['v'] !== key2) {
+      this.stock.dataset['v'] = key2;
+      this.stock.hidden = !stock.length;
+      this.stock.replaceChildren(...stock.map((x) => h(x.n ? 'li' : 'li.used-up', null, x.word, ' ', h('b.num', null, x.n || 'none'))));
+    }
     setText(this.command, t.inCommand ? '' : 'Out of touch with command');
     for (const s of t.soldiers) {
       const m = this.men.get(s.id);
@@ -178,8 +182,11 @@ export class OrderBar {
       return b;
     }));
   }
-  update(visible: boolean, active: string | null): void {
+  /** `smoke` = how much smoke the chosen teams have. 0 dims the order, null leaves it as it is. */
+  update(visible: boolean, active: string | null, smoke: number | null): void {
     if (this.el.hidden === visible) this.el.hidden = !visible;
     for (const [k, b] of this.buttons) setClass(b, 'on', k === active);
+    const b = this.buttons.get('smoke');
+    if (b) { setClass(b, 'none', smoke === 0); setAttr(b, 'data-left', smoke === null ? '' : String(smoke)); }
   }
 }

@@ -17,7 +17,7 @@ import { saveSettings, settings } from '../game/settings.ts';
 import { manualPage } from '../screens/manual.ts';
 import { paperPage } from '../screens/saves.ts';
 import { settingsPage } from '../screens/settings.ts';
-import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict, SUPPORT_NAME } from '../game/words.ts';
+import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict, SUPPORT_NAME, smokeLeft } from '../game/words.ts';
 import { Guide } from './guide.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
@@ -347,7 +347,7 @@ class BattleScreen {
     const less: Quality = this.quality === 'high' ? 'medium' : 'low';
     const close = () => this.parts.side.replaceChildren();
     this.parts.side.replaceChildren(h('section.brief.paper', null, h('h1.map-title', null, 'The picture is slow'), h('p', null, `This computer draws about ${Math.round(fps)} pictures a second. Less detail makes it smoother. The battle itself does not change.`),
-      h('div.row', null, h('button.btn.main', { type: 'button', onclick: () => { settings.quality = less; saveSettings(); close(); void this.rebuild(less); } }, 'Use less detail'), h('button.btn', { type: 'button', onclick: close }, 'Leave it'))));
+      h('div.two-answers', null, h('button.btn.main', { type: 'button', onclick: () => { settings.quality = less; saveSettings(); close(); void this.rebuild(less); } }, 'Use less detail'), h('button.btn', { type: 'button', onclick: close }, 'Leave it'))));
   }
   private met = false;
   private guide: Guide | null = null;
@@ -375,7 +375,7 @@ class BattleScreen {
     for (const id of this.selected) if (!view.own.some((t) => t.id === id)) this.selected.delete(id);
     this.roster.update(view, this.selected, this.hover);
     this.page.update(view.own.filter((t) => this.selected.has(t.id)), this.names);
-    this.bar.update(this.selected.size > 0 && this.phase !== 'over', this.tool);
+    this.bar.update(this.selected.size > 0 && this.phase !== 'over', this.tool, smokeLeft(view.own.filter((t) => this.selected.has(t.id))));
     setText(parts.time, clock(view.hour));
     const left = setup.minutes * 600 - view.tick;
     setText(parts.left, left > 0 ? `${stopwatch(left)} left` : 'Past the time limit');
@@ -431,7 +431,7 @@ class BattleScreen {
     const answer = (accept: boolean) => { this.run.order({ type: 'answerTruce', accept }); this.parts.side.replaceChildren(); this.setSpeed(1); };
     this.parts.side.replaceChildren(h('section.brief.paper', null, h('h1.map-title', null, 'They ask for a truce'),
       h('p', null, 'Both sides stop, collect their wounded and leave the ground as it is. If you refuse, the fight goes on.'),
-      h('div.row', null, h('button.btn.main', { type: 'button', onclick: () => answer(true) }, 'Accept'), h('button.btn', { type: 'button', onclick: () => answer(false) }, 'Refuse'))));
+      h('div.two-answers', null, h('button.btn.main', { type: 'button', onclick: () => answer(true) }, 'Accept'), h('button.btn', { type: 'button', onclick: () => answer(false) }, 'Refuse'))));
   }
 
   private hintText(): string {

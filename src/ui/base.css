@@ -98,3 +98,5 @@ input[type=text]:focus { outline: none; border-color: var(--yellow-d); box-shado
 .tip b { font-weight: 650; }
 .veil { position: absolute; inset: 0; z-index: 50; background: rgb(12 16 14 / .72); display: grid; place-items: center; animation: arrive .14s ease-out; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+/* A map sheet fills the frame it is put into. */
+.sheet { display: block; width: 100%; height: 100%; }

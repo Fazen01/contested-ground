@@ -1,5 +1,5 @@
 import type {
-  VehicleView, BattleResult, Experience, Health, Nation, Nerve, OrderKind, Role, Side, SoldierRecord, SoldierView, TeamKind, TeamView, Weather,
+  VehicleView, WeaponDef, BattleResult, Experience, Health, Nation, Nerve, OrderKind, Role, Side, SoldierRecord, SoldierView, TeamKind, TeamView, Weather,
 } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { IconName } from '../parts/icons.ts';
@@ -132,3 +132,21 @@ export const VEHICLE_STATE: Record<VehicleView['state'], { text: string; bad: bo
 /** Help from outside. */
 export const SUPPORT_NAME = { mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', airStrike: 'Aircraft', smokeBarrage: 'Smoke shells', flares: 'Flares' } as const;
 export const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+const STOCK_WORD: Partial<Record<WeaponDef['kind'], string>> = { tankGun: 'Shells', atGun: 'Shells', infantryGun: 'Shells', mortar: 'Shells', rocket: 'Rockets', smokeGrenade: 'Smoke', grenade: 'Grenades', rifleGrenade: 'Rifle grenades', demolition: 'Charges', lmg: 'Machine gun', mmg: 'Machine gun' };
+const STOCK_ORDER = ['Shells', 'Rockets', 'Machine gun', 'Rounds', 'Grenades', 'Smoke', 'Rifle grenades', 'Charges'];
+/** What a team has left, by what one decides with: is there smoke, are there grenades, how long can the machine gun go on. */
+export function stockOf(stock: Record<string, number>): { word: string; n: number }[] {
+  const sum = new Map<string, number>();
+  for (const [id, n] of Object.entries(stock)) {
+    const kind = sim.weapons[id]?.kind;
+    if (!kind) continue;
+    const word = STOCK_WORD[kind] ?? 'Rounds';
+    sum.set(word, (sum.get(word) ?? 0) + n);
+  }
+  return [...sum].map(([word, n]) => ({ word, n })).sort((a, b) => STOCK_ORDER.indexOf(a.word) - STOCK_ORDER.indexOf(b.word));
+}
+/** Smoke the chosen teams can throw. null = nobody knows, or a mortar can do it. */
+export function smokeLeft(teams: TeamView[]): number | null {
+  if (!teams.length || teams.some((t) => !t.stock || kindOf(t) === 'mortar')) return null;
+  return teams.reduce((n, t) => n + (stockOf(t.stock!).find((x) => x.word === 'Smoke')?.n ?? 0), 0);
+}

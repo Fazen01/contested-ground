@@ -26,7 +26,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Before a battle (`src/ui/game/expected.ts`): a red arrow shows where the enemy comes from, a red line the ground he holds. Texts for the enemy exist for both ways round (`enemy` and `turned` in `places.ts`)
 - The player's teams get a first place from `ai.deploy` with a steady officer (`run.ts`). A saved battle keeps its own placement
 - Key 4 lets time run until something happens or everybody is in place. One slip for each team, with one line each for losses, nerve and shouts
-- The page of a tank shows hull and gun as they point, armour and what still works. `TeamView.stock` is shown as soon as the rules fill it in
+- The page of a tank shows hull and gun as they point, armour and what still works. Every page tells what is left (rounds, grenades, smoke), and the Smoke order shows how many
+- The result page counts what hit the men (`src/ui/game/causes.ts`). The company's book shows what each man is like
+- Fill the whole screen (menu and settings). Closing the page in the middle of a battle keeps a copy and asks first
 - Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
 
 ## Weak right now
@@ -81,7 +83,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - In `npm run dev` the running battle is `globalThis.battleScreen`. Tests in the browser can step the rules fast with `battleScreen.run.step()` and then
   look at the screen. Drawing without a graphics card is slow, so use `quality=low` and a window of about 1536x960 for tests of controls.
 - My part costs about 0.2 ms per frame for the marks on the map. Everything in the panels is updated four times a second.
-- Class names are shared by all screens. A new general name such as `.field` can break another screen, so choose a name that belongs to one place.
+- Class names are shared by all screens, so a new name must belong to one place. `tests/ui/styles.test.ts` fails when two sheets use the same one.
 - A new battle map needs its words in `src/ui/game/places.ts` (title, ground, task and enemy for both sides), written from the Briefing in its `NOTES.md`.
 - Do not run browser tests and `npm run check` at the same time on a small machine. Tests then fail because of time limits, not because of faults.
 - `src/ui/game/words.ts` has every word for game values. Change words there, not in the screens.
