@@ -17,9 +17,13 @@ Written down by the player's own session while he plays. **Nothing here is to be
    - Nobody has to make `amb-wind-hard` any more.
 4. **The menu of the browser opens** ("Öppna bildlänk" and so on) when he drags on the ground with the right button to choose an order. He plays in Edge.
    - The battle screen stops `contextmenu` for everything inside it. But Edge has mouse gestures of its own: hold the right button and move. Many players of other games on the web have the same trouble, and no way is known to switch that off from a page. Try it in Edge itself, not only in the Chromium of the tests.
-   - So an order must not depend on dragging with the right button. For example: hold the right button still for a moment, the wheel opens and stays open, then a click on the order. Dragging may stay for whoever can use it.
+   - So an order must not depend on dragging with the right button. Wish 6 takes care of that: the wheel opens with a click and stays open.
    - Stop `contextmenu` once for the whole page as well, except in fields one can write in. If Edge still gets in the way, the game says once how to switch its gestures off.
 5. **The view should go beyond the edge of the map.** Something at the border can only be seen at the edge of the screen, and that is annoying. `inside` in `moveCamera` (`src/ui/battle/screen.ts`) keeps the picture on the map. Let the border come about to the middle of the screen. The land already goes on beyond the edge in the picture. Look at how far it goes, that no empty darkness shows, and that nobody can be sent out there.
-6. **A right click should make them walk at once, and often the wheel with the orders comes instead.** Found in `moved` and `up` (`src/ui/battle/screen.ts`): the wheel opens as soon as the hand moves 6 pixels while the button is down, and whoever lets go between 6 and 26 pixels gives no order at all. A quick click with a hand that is not quite still does nothing.
-   - A short click is always "go there" (or "fire" on an enemy), also when the hand moved a little: up to about 25 pixels, or less than about a quarter of a second. The wheel comes only after that.
-   - Letting go in the middle of the wheel after a long press may still mean "nothing".
+6. **A normal right click opens the wheel with the orders, at once.** (His own words, after a misunderstanding: not "walk at once".) Today a short click means "go there", and the wheel comes only when the hand moves while the button is down.
+   - Right click on the ground with a team chosen: the wheel opens there and stays open without holding anything. Then a click on an order, with either button. The order is meant for the place where the wheel was opened.
+   - Escape, or a click beside the wheel, closes it and nothing happens.
+   - Proposal, not decided by him: the middle of the wheel is the usual order (Move, or Fire on an enemy), so that two quick right clicks on the same spot are enough to send them there.
+   - The way and its danger are shown for the order the pointer rests on, as they are today while the button is held. Shift (more points) and Ctrl (after this) must work together with the wheel.
+   - Pulling with the button down may stay as a quick way for those who like it. Whoever lets go after a small movement (6 to 26 pixels, today nothing happens at all) gets the open wheel.
+   - The lesson, the manual and the list of keys must say the same.
