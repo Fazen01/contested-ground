@@ -1,6 +1,6 @@
 import type { BattleEvent, Contact, Side, Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
-import { loudness } from './data/weapons.ts';
+import { loudness, weapons } from './data/weapons.ts';
 import { DANGER_CELL } from './nav.ts';
 import type { Known, Man, State, Team } from './state.ts';
 import { SIDES, bodyArea, enemyOf, eyeOf, fit, teamCentre, topOf } from './state.ts';
@@ -272,6 +272,19 @@ export function hearShot(b: State, m: Man | null, t: Team, x: number, y: number,
   if (m && flash) m.known = Math.min(3, m.known + 0.12);
 }
 
+const fromTheSky = (cause: string): boolean => cause === 'mortar' || cause === 'heavy' || weapons[cause]?.kind === 'mortar';
+
+/** How many of their own men this side has lost right there in the last two minutes, to somebody who aimed. */
+export function deadly(b: State, side: Side, x: number, y: number, reach: number): number {
+  let n = 0;
+  for (let i = b.fallen.length - 1; i >= 0; i--) {
+    const f = b.fallen[i]!;
+    if (b.tick - f.tick > 1200) break;
+    if (f.side === side && Math.hypot(f.x - x, f.y - y) < reach && !fromTheSky(f.cause)) n++;
+  }
+  return n;
+}
+
 const MEDIC = { us: 'Medic!', de: 'Sanitäter!', su: 'Sanitar!' };
 
 /** Somebody is hit behind a hedge where nobody can see him. Men lying close by hear it, and that is often the only way to know what one's own fire has done. */
@@ -395,6 +408,18 @@ export function updateDanger(b: State, side: Side): void {
     const w = fresh * (k.guess === 'machineGun' || k.guess === 'tank' ? 1 : k.guess === 'gun' || k.guess === 'vehicle' ? 0.7 : k.guess === 'mortar' ? 0.15 : 0.5);
     const field = k.field;
     for (let i = 0; i < grid.length; i++) if (field[i]! > 0) grid[i] = 1 - (1 - grid[i]!) * (1 - w * field[i]!);
+  }
+  // Where a friend has just been shot, everybody knows that somebody watches that place, whoever he is.
+  for (let i = b.fallen.length - 1; i >= 0; i--) {
+    const f = b.fallen[i]!;
+    const age = b.tick - f.tick;
+    if (age > 1800) break;
+    if (f.side !== side) continue;
+    const w = (fromTheSky(f.cause) ? 0.2 : 0.5) * (1 - age / 1800);
+    const c = clamp((f.x / DANGER_CELL) | 0, 0, b.dangerCols - 1);
+    const r = clamp((f.y / DANGER_CELL) | 0, 0, b.dangerRows - 1);
+    const at = r * b.dangerCols + c;
+    grid[at] = 1 - (1 - grid[at]!) * (1 - w);
   }
   if (!b.world.smokeAny) return;
   const { x0, y0, x1, y1 } = b.world.smokeBox;

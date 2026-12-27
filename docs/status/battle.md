@@ -46,6 +46,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Alone at the enemy (`daring.ts`): when a team is held up by a gun, a man with strong nerves (trait 0.62 and up) sometimes goes for it alone, by a way they cannot see, with grenades, or with a
   Panzerfaust for a tank. The others cover him. Nobody orders it. About one try in two battles for each side, a third of them work, a third end badly. At most two a side in a battle
 - A tank does not shoot its main gun when a house or a bank in between would take the shell, unless a `fire` order says so
+- A side remembers for two to three minutes where its men were shot (`deadly` in `see.ts`, and the danger grid): ways avoid the place, nobody takes cover there, and a machine gun beside two fallen men stays where it is
 - An ambush that has been found shoots back ("They have found us!"): after two men hit by aimed fire, or heavy aimed fire. Mortar shells give nothing away and do not release it
 - Men who lie well stay where they are when told to hold there. Nobody is put in front of a bank instead of behind it (`settle`, `openGround`): two thirds fewer men at rest without cover
 - Tanks on `advance` stop for a quarter of a minute to shoot, then roll on for as long (before, one with targets never moved again). Crews spare their shells: fewer after the fourth at the same

@@ -7,7 +7,7 @@ import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } fro
 import { clearOfMuzzle, fireShell, ownInDanger } from './vehicles.ts';
 import { unseen } from './watch.ts';
 import { DANGER_CELL } from './nav.ts';
-import { lineTo, turnBetween, visibleNow } from './see.ts';
+import { deadly, lineTo, turnBetween, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
 import type { Gait, Man, State, Team } from './state.ts';
 import { able, enemyOf, eyeOf, fit, topOf } from './state.ts';
@@ -220,6 +220,7 @@ export function takeCover(b: State, m: Man, reach: number, ahead: Vec2 | null, l
     let v = facing + Math.min(1.2, s.h) - d / 5 + (s.house >= 0 ? 0.3 : 0);
     if (ahead && d > 1) v += ((s.x - m.x) * ahead.x + (s.y - m.y) * ahead.y) / 9;
     if (s.floor !== m.floor) v -= 1;
+    if (b.fallen.length) v -= 0.4 * deadly(b, m.side, s.x, s.y, 2.5);
     for (const o of m.team.men) if (o !== m && o.slot && Math.hypot(o.slot.x - s.x, o.slot.y - s.y) < 2.5) v -= 0.35;
     if (v <= top) continue;
     if (b.nav.straight(m.x, m.y, s.x, s.y) > d * 2.6 + 2) continue;

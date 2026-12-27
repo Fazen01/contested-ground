@@ -9,7 +9,7 @@ import { canSee, claim, dangerAt, drop, homeOf, leaveSlot, reaches, send, staysH
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
 import { board, boarding, getOff, ride } from './riding.ts';
-import { likelySpot, visibleNow } from './see.ts';
+import { deadly, likelySpot, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
 import { able, fit, leaderOf, manned, teamCentre } from './state.ts';
@@ -413,6 +413,7 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
         // One shell or one burst must not catch two men.
         if (d < 6) v -= (6 - d) * (feeds ? 0.13 : 0.36);
       }
+      if (b.fallen.length) v -= 0.45 * deadly(b, t.side, s.x, s.y, 2.5);
       // Other teams close by are a reason to look elsewhere, but not to get up from a good place.
       const mine = s === m.slot && m.inSlot;
       if (!mine) for (const o of others) v -= Math.max(0, 17 - dist(o.centre, s)) / 12;
@@ -1574,6 +1575,11 @@ function gunner(b: State, t: Team): void {
     if (fit(f) && !(f.mood === 'fleeing')) continue;
     if (f.taken || !['lmg', 'mmg', 'autoRifle', 'mortar', 'rocket', 'atGun'].includes(f.weapon.kind)) continue;
     if (t.men.some((m) => m.fetch === f && able(m))) continue;
+    // Two men lie beside it already. It can stay there until that eye looks somewhere else.
+    if (b.tick - t.lastHit < 600 && deadly(b, t.side, f.x, f.y, 4) >= 2) {
+      b.shout(t, `The ${f.weapon.kind === 'lmg' || f.weapon.kind === 'mmg' ? 'machine gun' : f.weapon.name} lies where they shoot at us. Nobody gets to it now`, 2, 600, 'gun lies there');
+      continue;
+    }
     let best: Man | null = null;
     let bestD = 25;
     for (const m of t.men) {

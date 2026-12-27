@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { burst } from '../../src/sim/fire.ts';
 import { sim } from '../../src/sim/index.ts';
+import { takeCover } from '../../src/sim/men.ts';
 import { duel, lost, mean, run } from './duel.ts';
 import { bocage, field, house, line } from './ground.ts';
 
@@ -365,4 +366,25 @@ it('an ambush that has been found shoots back, but shells from the sky give noth
     run(battle, 12);
   }
   expect(team('us1').holdFire).toBe(true);
+});
+
+it('nobody kneels down where two others were just shot, and the machine gun may lie there for a while', () => {
+  const { b, team } = duel(field({ lines: [bocage('h', 150)] }), 1, [['usRifle', { x: 150, y: 140 }]], [['deRifle', { x: 150, y: 290 }]]);
+  const m = team('us1').men[2]!;
+  const free = () => {
+    Object.assign(m, { x: 150, y: 146, inSlot: false, way: [], fireFrom: { x: 150, y: 250 }, lastCover: -9999 });
+    if (m.slot) m.slot.owner = '';
+    m.slot = null;
+    takeCover(b, m, 9, null, 0.3);
+    return m.slot as { x: number; y: number } | null;
+  };
+  const first = free()!;
+  expect(first).not.toBeNull();
+  for (let i = 0; i < 2; i++) b.fallen.push({ tick: b.tick, x: first.x, y: first.y, side: 'allied', cause: 'mg42', name: 'a', team: 'Rifle team' });
+  const second = free();
+  expect(second === null || Math.hypot(second.x - first.x, second.y - first.y) > 2).toBe(true);
+  // Shells may fall anywhere. They say nothing about the place.
+  b.fallen.length = 0;
+  for (let i = 0; i < 2; i++) b.fallen.push({ tick: b.tick, x: first.x, y: first.y, side: 'allied', cause: 'grw34', name: 'a', team: 'Rifle team' });
+  expect(free()).toBe(first);
 });
