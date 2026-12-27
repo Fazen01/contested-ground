@@ -79,6 +79,8 @@ Active run: none
 
 ## When the player starts this area again
 
+**27 December, 22:15 UTC: the player lets Enemy do this round of balance, when its attacker is finished (step 4 of its plan in `docs/status/enemy.md`).** This area stays closed.
+
 **The ground stands still since `9558933` (27 December, 21:50 UTC).** That is the last commit that changed a map or the map tools. All 24 maps are in the lists, the checker finds no fault on any, and every claim about sight in the notes was true at that commit.
 
 1. **Measure first, change nothing.** All 24 maps against the attacker as he is then, seeds 101 to 112 and 1 to 12: `node scripts/selfplay.ts <map> 12 101 --minutes 70 --explain --pictures <folder>`, (Enemy gives tanks on `hautsvents`, `hill192`, `villiers` and `stlo` by itself since 21:50). It takes about two minutes for a map, an hour and a half in all.
