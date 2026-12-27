@@ -97,7 +97,7 @@ export const shortRank = (rank: string): string => RANKS[rank] ?? rank;
 export const ago = (s: number): string => (s < 75 ? `${Math.max(10, Math.round(s / 10) * 10)} s ago` : `${Math.round(s / 60)} min ago`);
 /** Fits in a narrow column and on the map. The full name stands on the team's own page. */
 export const shortTeam = (name: string): string => name.replace(/ (team|squad|tank|light tank|assault gun|tank destroyer)$/, '').replace('Company command', 'Company HQ').replace('Platoon command', 'Platoon HQ')
-  .replace(/ machine gun/i, ' MG').replace('anti-tank gun', 'AT gun').replace('Sherman with dozer blade', 'Sherman dozer').replace(/^Rifle$/, 'Rifles').replace(/^(Grenadier|Paratroop|Engineer|Pioneer|Scout)$/, '$1s').replace('Grenadier rifle', 'Grenadiers');
+  .replace(/ machine gun/i, ' MG').replace('anti-tank gun', 'AT gun').replace('Sherman with dozer blade', 'Sherman dozer').replace(/^Rifle$/, 'Rifles').replace(/^(Grenadier|Paratroop|Engineer|Pioneer|Scout)$/, '$1s').replace('Grenadier rifle', 'Grenadier rifles');
 export const teamLabel = (t: TeamView): string => `${shortTeam(t.name)} ${leaderOf(t)}`.trim();
 
 /** The headline of a battle that is over, from the player's side. */

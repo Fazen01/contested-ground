@@ -257,7 +257,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
     for (const r of def.regions) {
       outline(r);
       const by = state.holders[r.id];
-      ctx.fillStyle = by === 'allied' ? 'rgb(42 94 168 / .1)' : by === 'axis' ? 'rgb(178 58 41 / .08)' : 'transparent';
+      ctx.fillStyle = by === me ? 'rgb(42 94 168 / .1)' : by === foe ? 'rgb(178 58 41 / .08)' : 'transparent';
       ctx.fill();
       ctx.setLineDash([5, 6]);
       ctx.strokeStyle = 'rgb(32 38 31 / .38)';
@@ -268,13 +268,15 @@ export function campaignScreen(o: CampaignOptions): Screen {
     for (const id of [hover, lookingAt]) if (id) { outline(region(id)); ctx.fillStyle = 'rgb(237 196 82 / .2)'; ctx.fill(); ctx.strokeStyle = 'rgb(143 103 8 / .7)'; ctx.lineWidth = 1.6; ctx.stroke(); }
     if (battery) for (const a of allowed) if (a.type === 'assignSupport' && a.asset === battery) { outline(region(a.region)); ctx.fillStyle = `rgb(237 196 82 / ${a.region === hover ? 0.42 : 0.22})`; ctx.fill(); ctx.strokeStyle = 'rgb(143 103 8 / .8)'; ctx.lineWidth = 2; ctx.stroke(); }
     // The front, two pencils side by side.
+    // The allied side lies on the left of every line, and blue is always our own side.
+    const own = me === 'allied' ? 3.4 : -3.4;
     const t = played();
     for (const [lines, alpha] of [[oldFront ?? [], 1 - t], [front, t]] as const) for (const l of lines) {
       if (alpha < 0.02) continue;
       const pts = l.map(at);
       const off = (d: number) => pts.map((p, i) => { const a = pts[Math.max(0, i - 2)]!; const b = pts[Math.min(pts.length - 1, i + 2)]!; const n = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: p.x + ((b.y - a.y) / n) * d, y: p.y - ((b.x - a.x) / n) * d }; });
-      pencil(ctx, off(3.4), BLUE, 5.5, 0.95 * alpha);
-      pencil(ctx, off(-3.4), RED, 5.5, 0.95 * alpha);
+      pencil(ctx, off(own), BLUE, 5.5, 0.95 * alpha);
+      pencil(ctx, off(-own), RED, 5.5, 0.95 * alpha);
     }
     // Supply creeps along the roads we hold.
     ctx.strokeStyle = 'rgb(41 89 156 / .8)';
@@ -321,7 +323,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const marker = (ctx: CanvasRenderingContext2D, g: Battlegroup) => {
     const p = at(standing(g.id));
     const mine = g.side === me;
-    const colour = g.side === 'allied' ? BLUE : RED;
+    const colour = mine ? BLUE : RED;
     const w = rem * 2.3;
     const hgt = rem * 1.5;
     const k = mine ? 1 : clamp(known(g.id)?.confidence ?? 0.3, 0.35, 1);
@@ -351,9 +353,11 @@ export function campaignScreen(o: CampaignOptions): Screen {
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgb(233 232 218 / .92)';
     ctx.lineWidth = rem * 0.26;
-    ctx.strokeText(shortGroup(g.name), p.x, p.y - hgt * (mine ? 0.5 : 0.78) - 5);
+    // The region's name stands above our markers and below theirs, so the short name goes to the other side.
+    const label = mine ? p.y + hgt / 2 + 15 + rem * 0.72 : p.y - hgt * 0.78 - 5;
+    ctx.strokeText(shortGroup(g.name), p.x, label);
     ctx.fillStyle = mine ? '#1d4a86' : '#8f2a1c';
-    ctx.fillText(shortGroup(g.name), p.x, p.y - hgt * (mine ? 0.5 : 0.78) - 5);
+    ctx.fillText(shortGroup(g.name), p.x, label);
     ctx.globalAlpha = 1;
     if (mine) {
       // Supply and strength as two short lines under the marker.

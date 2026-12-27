@@ -6,7 +6,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 - Visual style (`src/ui/base.css`): what you read is paper, what waits is dark, three pencils (blue own, red enemy, yellow your choice). Type: Overpass for reading, Old Standard for map names, La Belle Aurore for notebook notes
 - `src/ui/parts/sheet.ts` draws any battle map as a printed 1940s map sheet. Used in the menu, quick battle, army screen, loading, small battle map and result
-- `src/ui/parts/plates.ts`: drawings of all weapons at true scale. `icons.ts`: team symbols and orders
+- `src/ui/parts/plates.ts`: drawings of all weapons at true scale. `vehicles.ts`: the same for vehicles, with an armour plan. `icons.ts`: team symbols and orders
 - Main menu, quick battle, army screen (drag or double-click, gaps in words, weapon pages), loading, placement, battle, result with the battle drawn again
 - Battle controls: click or box to choose, right-click to go or fire, hold right for the order wheel, keys on every order button, path coloured by danger, sight line with L, signals, support, speeds, slow-down, first contact pauses
 - Settings, saved games (a battle is kept as its start and the player's orders), export and import as a file, a copy every 30 seconds of play
@@ -14,6 +14,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Area map of the campaign (`src/ui/area/`): real ground around Saint-Lô from `public/area/saint-lo.json`, front line, battlegroups, orders as pencil arrows, supply, diary. `flow.ts` leads from orders to
   battles, the army screen with the real teams, the result and back. Both campaigns can be played: `?go=campaign&id=firstfive` or `saintlo`, `&side=german`
 - Key moments of a battle can be watched again on the ground with both sides visible (`src/ui/screens/replay.ts`, from `game/recorder.ts`)
+- Tests for my logic in `tests/ui`: saving and going on, the recording, forces, front line, a sound for every weapon
 - Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
 
 ## Weak right now

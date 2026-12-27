@@ -7,6 +7,7 @@ import { h, hideTip, setText } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { icon, teamSymbol } from '../parts/icons.ts';
 import { plate } from '../parts/plates.ts';
+import { armourPlan, hasVehiclePlate, throughArmour, vehiclePlate } from '../parts/vehicles.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { MAX_TEAMS, templatesOf } from '../game/forces.ts';
 import { EXPERIENCE, ROLE_NAME, count, shortName, shortTeam } from '../game/words.ts';
@@ -166,12 +167,24 @@ export function armyScreen(o: ArmyOptions): Screen {
           !inside && o.pool === 'free' ? h('button.btn', { type: 'button', tip: 'The same kind of team with other men.', onclick: () => look(raise(t.template)) }, 'Other men') : null,
           inside ? h('button.btn', { type: 'button', onclick: () => leave(t.id) }, 'Leave them behind') : h('button.btn.main', { type: 'button', disabled: Boolean(no), onclick: () => join(t) }, 'Take them with you'),
           no ? h('p.small.no', null, no) : null)),
-      h('div.lineup', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i))),
+      d.vehicle && hasVehiclePlate(d.vehicle) ? vehiclePage(d.vehicle, t) : h('div.lineup', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i))),
       record(t, t.soldiers[man]!));
   }
-  function manCard(s: SoldierRecord, i: number): HTMLElement {
+  /** A vehicle is shown as itself: from the side at true scale, its armour from above, and the crew below. */
+  function vehiclePage(id: string, t: TeamRecord): HTMLElement {
+    const v = sim.vehicles[id]!;
+    const a = v.armour;
+    const facts: [string, string][] = [['On a road', `${v.speed.road} km/h`], ['In a field', `${v.speed.field} km/h`], ['Backwards', `${v.speed.reverse} km/h`],
+      ['Turns its turret round in', v.turret ? `${Math.round(360 / v.turret.degreesPerSecond)} s` : 'no turret'], ['Through a hedge bank', v.hedgeCutter ? 'yes' : 'only by a gap']];
+    return h('div.vehicle-page', null,
+      h('div.portrait.paper', null, vehiclePlate(id), h('p.head', null, v.name), h('dl', null, facts.map(([k, w]) => h('div', null, h('dt', null, k), h('dd', null, w))))),
+      h('div.armour-sheet.paper', { tip: 'Millimetres of steel a shell must go through, with the slope counted in.' }, h('h3', null, 'Armour, seen from above'), armourPlan(v),
+        h('p.small.quiet', null, `${v.turret ? `The turret: ${throughArmour(a.turretFront)} in front, ${throughArmour(a.turretSide)} at the side. ` : ''}Thin lines are where it can be hurt.`)),
+      h('div.crew', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i, true))));
+  }
+  function manCard(s: SoldierRecord, i: number, small = false): HTMLElement {
     return h('button.man-card.paper', { type: 'button', 'aria-pressed': String(i === man), 'data-health': s.health, onclick: () => { man = i; gun = s.weapon; audio.ui('click'); drawTeam(); drawWeapon(); } },
-      h('span.role', null, ROLE_NAME[s.role]), h('span.gun-plate', null, standing(s.weapon)), h('b', null, s.name), h('small', null, s.rank),
+      h('span.role', null, ROLE_NAME[s.role]), small ? null : h('span.gun-plate', null, standing(s.weapon)), h('b', null, s.name), h('small', null, s.rank),
       h('span.level', { title: EXPERIENCE[s.experience] }, [1, 2, 3, 4, 5].map((n) => h(LEVEL[s.experience] >= n ? 'i.full' : 'i'))));
   }
   /** What is known about one man, written as in a notebook. */
@@ -193,7 +206,9 @@ export function armyScreen(o: ArmyOptions): Screen {
     const t = shown;
     const d = def(t);
     const arms = [...new Set([...t.soldiers.map((s) => s.weapon), ...t.soldiers.flatMap((s) => (s.sidearm ? [s.sidearm] : [])), ...Object.keys(d.carried), ...(d.vehicle ? sim.vehicles[d.vehicle]?.guns ?? [] : [])])].filter((id) => sim.weapons[id]);
-    const strongest = [...arms].sort((a, b) => weight(sim.weapons[b]!) - weight(sim.weapons[a]!))[0];
+    // What the team is built around: a weapon somebody has in his hands, or the gun of the vehicle.
+    const inHand = new Set([...t.soldiers.map((s) => s.weapon), ...(d.vehicle ? sim.vehicles[d.vehicle]?.guns ?? [] : [])]);
+    const strongest = [...arms.filter((a) => inHand.has(a))].sort((a, b) => weight(sim.weapons[b]!) - weight(sim.weapons[a]!))[0];
     const id = gun && arms.includes(gun) ? gun : strongest;
     const w = id ? sim.weapons[id] : undefined;
     side.replaceChildren(
@@ -267,7 +282,7 @@ const amount = (w: WeaponDef, n: number): string => (n ? (single(w) ? `${n}` : `
 
 /** One weapon as a page in a manual: drawing, reach, what it can stop. */
 function weaponPage(w: WeaponDef, rounds: number): HTMLElement {
-  const top = [150, 400, 1000, 3000].find((m) => w.range.max <= m) ?? 3000;
+  const top = [40, 80, 160, 200, 400, 800, 1000, 1200, 2000, 3000, 4000].find((m) => w.range.max * 1.05 <= m) ?? 4000;
   const pc = (m: number) => `${Math.min(100, (m / top) * 100)}%`;
   const reach = h('div.reach', { style: `--min:${pc(w.range.min)};--good:${pc(w.range.effective)};--max:${pc(w.range.max)}` }, h('i.possible'), h('i.good'), [0, 0.25, 0.5, 0.75, 1].map((f) => h('span', { style: `left:${f * 100}%` }, `${Math.round(top * f)}${f === 1 ? ' m' : ''}`)));
   const what: Child[] = [
