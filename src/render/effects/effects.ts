@@ -59,7 +59,7 @@ export class Effects {
     this.map = map;
     this.env = env;
     this.p = new Particles(env, scene, puffs);
-    this.clouds = new Clouds(map, env, scene, puffs);
+    this.clouds = new Clouds(map, env, scene);
     this.blazes = new Blazes(map, env, this.p, (a, b) => this.r(a, b));
   }
 

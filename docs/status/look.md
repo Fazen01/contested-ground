@@ -20,7 +20,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   makes holes in the roof, then bare rafters, broken walls and rubble.
 - Marks on the ground (`overlay.ts`): soft shade below men, ring around chosen men, zones as a chalk line, sight as light and shade.
 - Battle effects (`src/render/effects`): tracers, flashes, bullet strikes, five sizes of explosion, rockets, tank guns, falling walls, burning wrecks, flares.
-  Smoke screens follow the thickness grid of the rules. All run on battle time, so pausing freezes them.
+  Smoke screens (`effects/clouds.ts`) are one body of smoke in three layers with a shadow, made by one function of place from the thickness grid of the rules. All run on battle time, so pausing freezes them.
 - Fires (`effects/blazes.ts`): a crop fire runs as a front and leaves black ground (`scorch` marks), houses burn from the roof and turn black, and at night
   the largest fires light everything around them. Holes blown in walls (`breaches`) are built into the house.
 - Winter (`novobuda`): snow carved by the wind, deep drifts, withered grass (`season()` in `ground/paint.ts` greys whatever is green), bare trees, wattle instead of plank fences,
