@@ -92,6 +92,16 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- **From the player: the white border around the men is too strong.** In the normal view (`RIM_VERTEX`, `this.rim` in `men/men.ts`) one sees white squiggles instead of men, because the border is brighter than anything
+  else and nearly as wide as the man himself. Goal: one sees **a soldier** first, and only then that he is easy to find. Ideas: about half as wide and half as clear, a warm pale grey instead of white, only the outer
+  silhouette and no lines inside it, fading in slowly with the height, a little stronger on dark ground and for the chosen team, weaker for the rest. It must not grow thicker when `keepUp` lowers the sharpness or
+  the picture is small (in pictures from the cloud it is several pixels wide and jagged). Try a darker, softer shade under the man together with a slightly lighter uniform instead of a line. Close up there is no
+  border, and the men look very good there. Compare at 1920x1200 with `?go=battle&map=hill192`, camera 160 m wide.
+- **Measured on the laptop, version `50be6d6`, new browser profile, `?go=battle&map=hill192&seed=3&quality=medium&perf`, while the teams are being placed (no fight yet):** the first start is solved: battle screen after 5.8 s
+  (it was 44 s). Must-haves ready 5.7 s, all of the ground 5.8 s, first picture 11.3 s. 60 pictures per second at full 1920x1200.
+  Graphics card, 160 m wide: 11.6 ms in all: vehicles and later things 3.54, leaves 2.91, houses 1.57, ground 1.43, men 1.23, weather 0.48. Program 3.9 ms. 71 calls, 522,000 triangles.
+  70 m wide: leaves 4.25, vehicles and later things 3.17, men 2.83, houses 1.54, ground 1.34. "Vehicles and later things" is the largest part although one tank stands there (194,000 triangles): the next saving.
+  Not measured yet: a heavy fight with smoke, and Saint-Lô.
 - From Maps: **wrecks of transport aircraft** for the next map, the airfield of Korsun in the thaw (`map=airfield`, 13 February 1944). Six or seven Junkers Ju 52 stand and lie beside the runway. Two new props with a heading (0 = nose to the north), the middle of the
   fuselage at `at`: `ju52` (18.9 m long, span 29.3 m, 4.5 m high at the tail, which stands low on the ground; corrugated skin, three engines, winter white over dark green, worn; one wheel sunk in the mud, a wing hanging, doors open, snow and dirt on the wings) and
   `ju52Burnt` (only ribs of the fuselage, the engines in front, the outer wings still there and the tail, a black patch on the ground). The rules see the fuselage as three circles (`ju52Part` before and behind, please draw nothing for it). No emblems of the
