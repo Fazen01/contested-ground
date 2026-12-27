@@ -809,6 +809,24 @@ export function ownInDanger(b: State, side: Team['side'], from: { x: number; y: 
   if (friendOnLine(b, side, from.x, from.y, from.z, at.x, at.y, at.z, 0.008, by, own)) return true;
   if (!room) return false;
   const wounded = (by?.team ?? own?.team)?.order?.kind !== 'fire';
+  // No gun shoots twice through the same hole. What flies a little low or to the side strikes the bank or the tree it should have passed, and own men lie below: at Hill 192 a Sherman hit seven of its own like this.
+  const ux = Math.sin(h);
+  const uy = Math.cos(h);
+  const below = b.men.some((f) => {
+    if (f.side !== side || f.gone || f.inside || f.health === 'dead') return false;
+    const s = (f.x - from.x) * ux + (f.y - from.y) * uy;
+    return s > 4 && s < d && Math.abs((f.x - from.x) * uy - (f.y - from.y) * ux) < room;
+  });
+  if (below) {
+    for (const aside of [0, 0.004, -0.004, 0.008, -0.008, 0.012, -0.012]) {
+      for (const low of [0.005, 0, -0.004]) {
+        const sx = Math.sin(h + aside);
+        const sy = Math.cos(h + aside);
+        const short = b.world.fly(from.x, from.y, from.z, sx, sy, slope - low, d, from.house, 1);
+        if (short < d - 1 && menAt(b, side, { x: from.x + sx * short, y: from.y + sy * short }, room, wounded)) return true;
+      }
+    }
+  }
   // Over a crest it passes a hand above the grass. The next one may strike there, among whoever lies on it.
   for (let q = 15; q < stop - 6; q += 5) {
     const x = from.x + Math.sin(h) * q;

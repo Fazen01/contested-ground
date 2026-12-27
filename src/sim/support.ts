@@ -1,10 +1,11 @@
 import type { Order, OrderReply, Side, SupportAsset, Vec2 } from '../shared/index.ts';
 import { clamp, dist } from '../shared/index.ts';
 import { shells as KINDS, weapons } from './data/weapons.ts';
+import { whereabouts } from './deeds.ts';
 import { gauss } from './fire.ts';
 import { leaveSlot, send, takeCover } from './men.ts';
 import { hearShot } from './see.ts';
-import type { ActiveOrder, Man, State, Team } from './state.ts';
+import type { ActiveOrder, Known, Man, State, Team } from './state.ts';
 import { able, commands, eyeOf, fit, leaderOf } from './state.ts';
 import { lower } from './words.ts';
 
@@ -118,6 +119,29 @@ export function mortarOrder(b: State, t: Team, o: ActiveOrder, ask = false): Ord
     phase: 'ranging', next: b.tick + (t.inCommand ? 40 : 90), left: o.kind === 'smoke' ? 5 : 10, ranged: known ? 2 : 0, contact: o.contact, risky: near,
   });
   return { ok: true, warnings };
+}
+
+const WHAT: Partial<Record<string, string>> = { infantry: 'the infantry', machineGun: 'the machine gun', gun: 'their gun', mortar: 'their mortar' };
+
+/** Once a second for a mortar team. In the heat of a battle the captain forgets that he has one. A crew that sits there with shells and could hit what somebody sees tells him, and waits. */
+export function offerFire(b: State, t: Team): void {
+  if (t.phase !== 'rest' || t.holdFire || t.broken || (t.order && t.order.kind !== 'hold') || b.withdrawing[t.side] || b.tick - Math.max(t.lastFired, t.phaseSince) < 900 || b.tick - (t.told['offer'] ?? -9999) < 3000) return;
+  const tube = t.men.find((m) => able(m) && m.weapon.kind === 'mortar');
+  if (!tube || tube.house >= 0 || (t.ammo[tube.weapon.id] ?? 0) + tube.mag < (t.start[tube.weapon.id] ?? 0) * 0.3) return;
+  let best: Known | null = null;
+  let top = 0;
+  for (const k of b.known[t.side]) {
+    if (!WHAT[k.guess] || k.unc > 14 || k.lastSign < 0 || b.tick - Math.max(k.lastSeen, k.lastFire) > 150) continue;
+    const d = dist(k, tube);
+    if (d < tube.weapon.range.min + 10 || d > tube.weapon.range.max || b.men.some((m) => m.side === t.side && fit(m) && dist(m, k) < 45)) continue;
+    // Several close together are worth more.
+    const v = (k.guess === 'infantry' ? 1 : 1.6) + b.known[t.side].filter((o) => o !== k && o.unc < 20 && dist(o, k) < 30).length * 0.5;
+    if (v > top && (overlooks(b, t, k) || findSpotter(b, t.side, k, t))) {
+      top = v;
+      best = k;
+    }
+  }
+  if (best) b.shout(t, `We can reach ${WHAT[best.guess]} ${whereabouts(b, best)}. Say the word`, 1, 300, 'offer');
 }
 
 function runMortar(b: State, m: Mission): boolean {

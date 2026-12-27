@@ -856,7 +856,7 @@ function chooseTarget(b: State, m: Man): Man | null {
     found.push({ e, v });
   }
   // Once is enough. The others see that nobody shoots.
-  if (farOff && !found.length && !t.holdFire && b.tick > 100 && b.tick - b.lastShotTick > 300 && !b.teams.some((o) => o.side === t.side && b.tick - (o.told['farOff'] ?? -9999) < 6000)) b.shout(t, 'There they are, a long way off yet. We let them come', 1, 600, 'farOff');
+  if (farOff && !found.length && !t.holdFire && b.tick > 100 && b.tick - b.lastShotTick > 300 && !b.teams.some((o) => o.side === t.side && b.tick - (o.told['farOff'] ?? -9999) < 6000)) b.shout(t, b.setup.attacker === t.side ? 'Somebody over there, a long way off. We keep quiet, or they know where we are' : 'There they are, a long way off yet. We let them come', 1, 600, 'farOff');
   found.sort((p, q) => q.v - p.v);
   for (let i = 0; i < Math.min(3, found.length); i++) {
     const e = found[i]!.e;

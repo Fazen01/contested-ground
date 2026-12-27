@@ -49,3 +49,19 @@ it('shells of a battery that shoots by the map fall among own men: it stops when
   expect(after).toBe(0);
   expect(b.support.allied[0]!.state).toBe('used');
 });
+
+it('a mortar crew with nothing to do says when it could hit what the others see, but not when own men are close to it', () => {
+  const offers = (y: number): number => {
+    const { battle, team } = duel(field({}), 3, [['usMortar60', { x: 150, y: 20 }], ['usPlatoonHq', { x: 140, y: 110 }], ['usRifle', { x: 150, y: 120 }]], [['deRifle', { x: 150, y }]]);
+    battle.order('allied', { type: 'team', teams: ['us2', 'us3'], order: 'ambush', path: [], openFireAt: 5 });
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 5 });
+    let n = 0;
+    run(battle, 200, () => {
+      for (const e of battle.events('allied')) if (e.type === 'shout' && e.text.includes('Say the word')) n++;
+    });
+    expect(team('us1').men.some((m) => m.shots > 0)).toBe(false);
+    return n;
+  };
+  expect(offers(210)).toBe(1);
+  expect(offers(150)).toBe(0);
+});

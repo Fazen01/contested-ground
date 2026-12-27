@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleSetup } from '../../src/shared/index.ts';
+import { bail } from '../../src/sim/vehicles.ts';
 import { duel, run } from './duel.ts';
 import { bocage, field } from './ground.ts';
 
@@ -47,6 +48,22 @@ describe('how battles end', () => {
       home += men.filter((m) => (m.health === 'fit' || m.health === 'wounded') && !m.captured).length;
     }
     expect(home / all).toBeGreaterThan(0.6);
+  });
+
+  it('when everybody goes, a crew without a tank goes too, and one whose track is broken leaves it behind', () => {
+    const { battle, b, team } = duel(field({}), 2, [['usSherman', { x: 100, y: 60 }], ['usSherman', { x: 200, y: 60 }], ['usRifle', { x: 150, y: 50 }]], [['deRifle', { x: 150, y: 290 }]]);
+    const [first, second] = b.vehicles;
+    bail(b, first!, 'burning');
+    second!.state = 'immobilised';
+    run(battle, 60);
+    battle.order('allied', { type: 'withdraw' });
+    const told: string[] = [];
+    run(battle, 120, () => {
+      for (const e of battle.events('allied')) if (e.type === 'shout') told.push(e.text);
+    });
+    expect(told.filter((x) => /is lost|cannot move/.test(x))).toEqual([]);
+    expect(second!.state).toBe('abandoned');
+    for (const id of ['us1', 'us2']) expect(team(id).gone || team(id).centre.y < 45, id).toBe(true);
   });
 
   it('a truce ends it when both agree', () => {

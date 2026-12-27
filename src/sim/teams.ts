@@ -18,7 +18,7 @@ import { duck, ducking } from './shelter.ts';
 import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
 import { able, commands, daringOf, fit, leaderOf, manned, teamCentre } from './state.ts';
-import { blowGap, mortarOrder } from './support.ts';
+import { blowGap, mortarOrder, offerFire } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 import { nightWatch, rouse, unseen } from './watch.ts';
 import { big, compass, gunName, lower, pinnedBy, whoFires } from './words.ts';
@@ -780,6 +780,7 @@ export function runTeam(b: State, t: Team): void {
   }
   dare(b, t);
   fetchShells(b, t);
+  if (t.tpl.kind === 'mortar') offerFire(b, t);
   watchThem(b, t);
   dig(b, t);
   if (b.light < 0.35) flarePistol(b, t);

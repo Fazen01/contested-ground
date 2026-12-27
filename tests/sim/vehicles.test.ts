@@ -276,3 +276,15 @@ it('a tank that is told to fire past the corner of a house drives a few metres u
   expect(before - team('us1').ammo['m3_75']!).toBeGreaterThan(1);
   expect(Math.hypot(b.vehicles[0]!.x - 150, b.vehicles[0]!.y - 70)).toBeLessThan(40);
 });
+
+it('nobody fires a shell past a tree when his own men lie under it', () => {
+  // The straight line passes 40 cm beside the trunk. A shell of a tank strays about as much.
+  const { b, team } = duel(field({ trees: [{ at: { x: 150.6, y: 160 }, kind: 'oak', crown: 4, height: 12 }] }), 1, [['usRifle', { x: 150, y: 158 }], ['usSherman', { x: 150, y: 60 }]], [['deRifle', { x: 150, y: 290 }]]);
+  const gun = { x: 150, y: 60, z: 2, house: -1 };
+  const danger = () => ownInDanger(b, 'allied', gun, { x: 150, y: 240, z: 2 }, 13, b.vehicles[0]!);
+  // Flat on the ground, lower than any bullet passes.
+  for (const m of team('us1').men) Object.assign(m, { x: m.x, y: 158, pose: 'prone', up: false });
+  expect(danger()).toBe(true);
+  for (const m of team('us1').men) Object.assign(m, { y: 120 });
+  expect(danger()).toBe(false);
+});

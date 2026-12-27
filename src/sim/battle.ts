@@ -17,11 +17,11 @@ import { watchFlanks } from './warn.ts';
 import { askLocals, hearths } from './locals.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
-import { SIDES, State, able, drives, enemyOf, fit, passTime } from './state.ts';
+import { SIDES, State, able, drives, enemyOf, fit, manned, passTime } from './state.ts';
 import { whereabouts } from './deeds.ts';
 import { callSupport, runCharges, runSupport } from './support.ts';
 import { dropDig, giveSignal, giveTeamOrder, guide, preview, runTeam, share, stopHere } from './teams.ts';
-import { burnOn, headOut, runVehicles } from './vehicles.ts';
+import { bail, burnOn, headOut, runVehicles } from './vehicles.ts';
 import { nightReport } from './watch.ts';
 
 const WORDS: Record<string, string> = {
@@ -234,7 +234,8 @@ function leaveField(t: Team): void {
   }
   t.gone = true;
   t.order = null;
-  t.status = { text: 'Has left the field in good order', tone: 'calm' };
+  const left = t.men.filter((m) => fit(m)).length;
+  t.status = { text: t.vehicle && !t.men.some((m) => m.inside) ? 'What is left of the crew is behind the lines' : left < t.men.length * 0.5 ? 'What is left of them has got out' : 'Has left the field in good order', tone: 'calm' };
 }
 
 /** Nobody of the command is left. For two minutes everybody fights for himself, then the best of the sergeants takes the platoon. Nobody hears him as far as the lieutenant, who had runners. */
@@ -303,6 +304,13 @@ function command(b: State): void {
         }
         if (t.vehicle && since < 700 && b.teams.some((o) => o.side === side && !o.vehicle && !o.gone && !o.broken && Math.hypot(o.centre.x - t.centre.x, o.centre.y - t.centre.y) < 60)) continue;
         dropDig(b, t);
+        // A tank that cannot move any more stays behind. Its crew does not.
+        if (t.vehicle && manned(t) && t.vehicle.state === 'immobilised') bail(b, t.vehicle, 'abandoned');
+        if (t.vehicle && !manned(t)) {
+          t.order = { kind: 'fallBack', path: [homeOf(b, side)], own: true };
+          t.delay = 5;
+          continue;
+        }
         const r = giveTeamOrder(b, side, { type: 'team', teams: [t.id], order: 'fallBack' });
         if (!r.ok) stopHere(b, t);
       }
