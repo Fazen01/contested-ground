@@ -412,13 +412,10 @@ export class State {
   /** After walls or hedges changed: the men keep their places if these still exist. */
   groundChanged(): void {
     this.slots.refresh();
-    const mine = new Map<string, Slot>();
-    for (const s of this.slots.all) if (s.owner) mine.set(s.owner, s);
     for (const m of this.men) {
-      if (!m.slot) continue;
-      const s = mine.get(m.rec.id) ?? null;
-      m.slot = s;
-      if (!s) m.inSlot = false;
+      if (!m.slot || m.slot.owner === m.rec.id) continue;
+      m.slot = null;
+      m.inSlot = false;
     }
   }
 

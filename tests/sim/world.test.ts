@@ -144,4 +144,24 @@ it('after a hedge is broken, measuring only that corner gives the same ground as
   expect(part.lee).toEqual(all.lee);
   expect(after.room).toEqual(fresh.room);
   expect(after.cost).toEqual(fresh.cost);
+  // What one can see is the same too.
+  for (let k = 0; k < 400; k++) {
+    const a = [(k * 37) % 300, (k * 53) % 300, 1.5] as const;
+    const b = [(k * 71 + 90) % 300, (k * 29 + 140) % 300, 1] as const;
+    expect(part.clear(...a, ...b)).toBe(all.clear(...a, ...b));
+  }
+});
+
+it('opening a hedge takes the places right there, nobody further along loses his', () => {
+  const w = World.of(field({ lines: [bocage('h', 100), bocage('g', 200)] }));
+  const s = new Slots(w);
+  const mine = s.near({ x: 150, y: 98 }, 40).filter((x) => x.ny > 0.5);
+  mine.forEach((x, i) => (x.owner = `m${i}`));
+  w.breach({ x: 150, y: 100 }, 3, 4.5);
+  s.refresh();
+  const lost = mine.filter((x) => !x.owner);
+  expect(lost.length).toBeGreaterThan(0);
+  expect(lost.every((x) => Math.abs(x.x - 150) < 4)).toBe(true);
+  for (const x of mine) if (x.owner) expect(s.near(x, 0.1)).toContain(x);
+  expect(s.near({ x: 150, y: 98 }, 1.5).length).toBe(0);
 });

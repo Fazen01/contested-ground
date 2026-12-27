@@ -58,6 +58,8 @@ export interface Seg {
   line: number;
   /** A gap begins at this end. */
   openA?: boolean; openB?: boolean;
+  /** Which squares of the search grid it touches. Worked out once. */
+  cells?: number[];
 }
 
 export interface House {
@@ -115,8 +117,11 @@ export class World {
   cleanVersion = 0;
   /** Which part of the ground changed with every new version, so that others need not look at all of it again. */
   readonly changes: { version: number; area: Area }[] = [];
-  /** Part of the ground that has to be worked out again before the next step. */
-  private pending: Area | null = null;
+  /** Parts of the ground that have to be worked out again before the next step. */
+  private pending: Area[] = [];
+  /** The pieces of every line and house, so that only those close to a change are made again. */
+  private lineSegs: Seg[][] = [];
+  private houseSegs: Seg[][] = [];
   /** Only squares in here are worked out. Normally the whole map. */
   private part: Area = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
@@ -131,6 +136,8 @@ export class World {
   private bh = 0;
   private bStart = new Int32Array(0);
   private bItems = new Int32Array(0);
+  /** Trees stay where they are: square and number, one after the other. */
+  private treeCells: number[] = [];
   private seen = new Int32Array(0);
   private ray = 0;
   // Trees and solid things, one flat list.
@@ -233,6 +240,9 @@ export class World {
     own.smoke = new Float32Array(clean.smoke.length);
     own.newGaps = [...clean.newGaps];
     own.changes = [];
+    w.pending = [];
+    w.lineSegs = [...clean.lineSegs];
+    w.houseSegs = [...clean.houseSegs];
     own.mined = [];
     own.smokeBox = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
     own.houses = clean.houses.map((h) => ({ ...h }));
@@ -395,14 +405,24 @@ export class World {
     }
   }
 
-  /** Makes walls, hedges, ways and hiding places again after something was built or broken. */
-  rebuild(area?: Area): void {
+  /** Makes walls, hedges, ways and hiding places again after something was built or broken there. No areas: everywhere. */
+  rebuild(...areas: Area[]): void {
     this.version++;
     const whole = { x0: 0, y0: 0, x1: this.W - 1, y1: this.H - 1 };
-    this.part = area ? { x0: Math.max(0, area.x0), y0: Math.max(0, area.y0), x1: Math.min(this.W - 1, area.x1), y1: Math.min(this.H - 1, area.y1) } : whole;
-    this.changes.push({ version: this.version, area: this.part });
-    const segs: Seg[] = [];
+    const parts = areas.length ? areas.map((a) => ({ x0: Math.max(0, a.x0), y0: Math.max(0, a.y0), x1: Math.min(this.W - 1, a.x1), y1: Math.min(this.H - 1, a.y1) })) : [whole];
+    for (const area of parts) this.changes.push({ version: this.version, area });
+    const all = !this.lineSegs.length && !this.houseSegs.length;
+    const near = (x0: number, y0: number, x1: number, y1: number): boolean => all || parts.some((p) => x1 >= p.x0 - 2 && x0 <= p.x1 + 3 && y1 >= p.y0 - 2 && y0 <= p.y1 + 3);
     this.map.lines.forEach((l, line) => {
+      if (!l.points.some((p, k) => {
+        const q = l.points[k + 1] ?? p;
+        return near(Math.min(p.x, q.x), Math.min(p.y, q.y), Math.max(p.x, q.x), Math.max(p.y, q.y));
+      })) {
+        this.lineSegs[line] ??= [];
+        return;
+      }
+      const segs: Seg[] = [];
+      this.lineSegs[line] = segs;
       const add = (kind: Seg['kind'], solid: number, leaf: number, dense: number) =>
         this.cutGaps(l, line, (a, b, openA, openB) => segs.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, kind, solid, leaf, width: l.width, dense, building: -1, edge: -1, line, openA, openB }));
       if (l.kind === 'bocage') add('bank', bankHeight(l), l.height, 1.1);
@@ -412,7 +432,10 @@ export class World {
       else if (l.kind === 'fence') add('fence', 0, l.height, 0.25 / Math.max(0.1, l.width));
     });
     this.houses.forEach((h, building) => {
+      if (!near(h.cx - h.radius, h.cy - h.radius, h.cx + h.radius, h.cy + h.radius)) return;
       const b = h.src;
+      const segs: Seg[] = [];
+      this.houseSegs[building] = segs;
       const top = b.storeys * b.storeyHeight * (h.damage > 0.45 ? clamp(1.35 - h.damage, 0.15, 1) : 1);
       const add = (p: Vec2, q: Vec2, kind: Seg['kind'], edge: number) =>
         segs.push({ ax: p.x, ay: p.y, bx: q.x, by: q.y, kind, solid: top, leaf: 0, width: 0.4, dense: 0, building, edge, line: -1 });
@@ -427,9 +450,15 @@ export class World {
         h.doors.push({ x: p.x + ((q.x - p.x) * o.at) / len, y: p.y + ((q.y - p.y) * o.at) / len, nx: (q.y - p.y) / len, ny: -(q.x - p.x) / len });
       }
     });
+    const segs: Seg[] = [];
+    for (const l of this.lineSegs) for (const s of l) segs.push(s);
+    for (const l of this.houseSegs) for (const s of l) segs.push(s);
     this.segs = segs;
     this.fillBuckets();
-    this.fillWalking();
+    for (const p of parts) {
+      this.part = p;
+      this.fillWalking();
+    }
     this.part = whole;
   }
 
@@ -441,28 +470,48 @@ export class World {
     return [{ edge: 0, at: Math.hypot(h.src.outline[1]!.x - h.src.outline[0]!.x, h.src.outline[1]!.y - h.src.outline[0]!.y) / 2, width: 1 }];
   }
 
+  /** Sorts everything that can stop a look or a bullet into squares of the search grid. */
   private fillBuckets(): void {
     this.bw = Math.ceil(this.W / BUCKET);
     this.bh = Math.ceil(this.H / BUCKET);
-    const lists: number[][] = Array.from({ length: this.bw * this.bh }, () => []);
-    const put = (x0: number, y0: number, x1: number, y1: number, item: number, near: (cx: number, cy: number) => boolean) => {
-      for (let by = Math.max(0, Math.floor(y0 / BUCKET)); by <= Math.min(this.bh - 1, Math.floor(y1 / BUCKET)); by++) {
-        for (let bx = Math.max(0, Math.floor(x0 / BUCKET)); bx <= Math.min(this.bw - 1, Math.floor(x1 / BUCKET)); bx++) {
-          if (near((bx + 0.5) * BUCKET, (by + 0.5) * BUCKET)) lists[by * this.bw + bx]!.push(item);
-        }
+    const { bw, bh, segs } = this;
+    const squares = (x0: number, y0: number, x1: number, y1: number, each: (cell: number, bx: number, by: number) => void) => {
+      for (let by = Math.max(0, Math.floor(y0 / BUCKET)); by <= Math.min(bh - 1, Math.floor(y1 / BUCKET)); by++) {
+        for (let bx = Math.max(0, Math.floor(x0 / BUCKET)); bx <= Math.min(bw - 1, Math.floor(x1 / BUCKET)); bx++) each(by * bw + bx, bx, by);
       }
     };
-    this.segs.forEach((s, i) => put(Math.min(s.ax, s.bx), Math.min(s.ay, s.by), Math.max(s.ax, s.bx), Math.max(s.ay, s.by), i,
-      (cx, cy) => segDistance(cx, cy, s.ax, s.ay, s.bx, s.by) <= BUCKET * 0.7072 + 0.01));
-    for (let i = 0; i < this.tx.length; i++) {
-      const r = Math.max(this.tr[i]!, this.tTrunk[i]!);
-      put(this.tx[i]! - r, this.ty[i]! - r, this.tx[i]! + r, this.ty[i]! + r, this.segs.length + i, () => true);
+    if (!this.treeCells.length) {
+      for (let i = 0; i < this.tx.length; i++) {
+        const r = Math.max(this.tr[i]!, this.tTrunk[i]!);
+        squares(this.tx[i]! - r, this.ty[i]! - r, this.tx[i]! + r, this.ty[i]! + r, (cell) => this.treeCells.push(cell, i));
+      }
     }
-    this.bStart = new Int32Array(lists.length + 1);
-    lists.forEach((l, i) => (this.bStart[i + 1] = this.bStart[i]! + l.length));
-    this.bItems = Int32Array.from(lists.flat());
-    this.seen = new Int32Array(this.segs.length + this.tx.length);
-    this.ray = 0;
+    const start = new Int32Array(bw * bh + 1);
+    let total = this.treeCells.length / 2;
+    for (const s of segs) {
+      if (!s.cells) {
+        const cells: number[] = [];
+        s.cells = cells;
+        squares(Math.min(s.ax, s.bx), Math.min(s.ay, s.by), Math.max(s.ax, s.bx), Math.max(s.ay, s.by), (cell, bx, by) => {
+          if (segDistance((bx + 0.5) * BUCKET, (by + 0.5) * BUCKET, s.ax, s.ay, s.bx, s.by) <= BUCKET * 0.7072 + 0.01) cells.push(cell);
+        });
+      }
+      total += s.cells.length;
+      for (const c of s.cells) start[c + 1]!++;
+    }
+    const trees = this.treeCells;
+    for (let k = 0; k < trees.length; k += 2) start[trees[k]! + 1]!++;
+    for (let c = 0; c < bw * bh; c++) start[c + 1]! += start[c]!;
+    const items = new Int32Array(total);
+    const at = start.slice();
+    for (let i = 0; i < segs.length; i++) for (const c of segs[i]!.cells!) items[at[c]!++] = i;
+    for (let k = 0; k < trees.length; k += 2) items[at[trees[k]!]!++] = segs.length + trees[k + 1]!;
+    this.bStart = start;
+    this.bItems = items;
+    if (this.seen.length < segs.length + this.tx.length) {
+      this.seen = new Int32Array(segs.length + this.tx.length + 200);
+      this.ray = 0;
+    }
   }
 
   private fillWalking(): void {
@@ -485,6 +534,7 @@ export class World {
       });
     };
     for (const s of this.segs) {
+      if (Math.max(s.ax, s.bx) < x0 - 4 || Math.min(s.ax, s.bx) > x1 + 5 || Math.max(s.ay, s.by) < y0 - 4 || Math.min(s.ay, s.by) > y1 + 5) continue;
       const p = [{ x: s.ax, y: s.ay }, { x: s.bx, y: s.by }];
       // Seconds, not metres: about ten to push through a hedgerow, four over a wall.
       if (s.kind === 'bank') slow(p, 0.75, s.dense > 0 ? 9 : 2, s);
@@ -636,10 +686,8 @@ export class World {
 
   /** Several houses can be hit in the same moment. The ground is worked out once for all of them. True if something changed. */
   flush(): boolean {
-    const p = this.pending;
-    if (!p) return false;
-    this.pending = null;
-    this.rebuild(p);
+    if (!this.pending.length) return false;
+    this.rebuild(...this.pending.splice(0));
     return true;
   }
 
@@ -652,8 +700,7 @@ export class World {
     if (Math.floor(before * 12) !== Math.floor(h.damage * 12)) {
       const r = h.radius + 5;
       const a = { x0: Math.floor(h.cx - r), y0: Math.floor(h.cy - r), x1: Math.ceil(h.cx + r), y1: Math.ceil(h.cy + r) };
-      const p = this.pending;
-      this.pending = p ? { x0: Math.min(p.x0, a.x0), y0: Math.min(p.y0, a.y0), x1: Math.max(p.x1, a.x1), y1: Math.max(p.y1, a.y1) } : a;
+      if (!this.pending.some((p) => p.x0 === a.x0 && p.y0 === a.y0 && p.x1 === a.x1 && p.y1 === a.y1)) this.pending.push(a);
     }
     return h.damage;
   }

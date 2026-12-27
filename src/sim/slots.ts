@@ -24,14 +24,11 @@ const CELL = 10;
 const SPACING = 2.2;
 
 export class Slots {
-  all: Slot[] = [];
   private cols = 0;
   private rows = 0;
   private cells: Slot[][] = [];
   private version = -1;
   private readonly w: World;
-  /** Holes that men dug or shells made. */
-  private holes: Slot[] = [];
 
   /** Houses on fire: nobody looks for a place in there. */
   burning = new Set<number>();
@@ -41,20 +38,47 @@ export class Slots {
     this.refresh();
   }
 
-  /** Works everything out again when walls or hedges changed. Men keep their places, because owners are matched by position. */
+  /**
+   * Works the places out again where walls or hedges changed. Everywhere else they stay exactly where they were, so that nobody loses his place
+   * because the hedge was opened further along. Close to the change owners are matched by position.
+   */
   refresh(): void {
     const w = this.w;
     if (this.version === w.version) return;
+    const areas = this.version < 0 ? null : w.changes.filter((c) => c.version > this.version).map((c) => c.area);
     this.version = w.version;
-    const owned = this.all.filter((s) => s.owner && s.kind !== 'hole');
+    const close = (x0: number, y0: number, x1: number, y1: number, more = 0): boolean => !areas || areas.some((a) => x1 >= a.x0 - more && x0 <= a.x1 + 1 + more && y1 >= a.y0 - more && y0 <= a.y1 + 1 + more);
+    const dug = (s: Slot): boolean => s.kind === 'hole' && s.house < 0;
+    const owned: Slot[] = [];
+    if (!areas) {
+      this.cols = Math.ceil(w.W / CELL);
+      this.rows = Math.ceil(w.H / CELL);
+      this.cells = Array.from({ length: this.cols * this.rows }, () => []);
+    } else {
+      this.cells.forEach((list, i) => {
+        const x = (i % this.cols) * CELL;
+        const y = Math.floor(i / this.cols) * CELL;
+        if (!close(x, y, x + CELL, y + CELL, 35)) return;
+        // What one sees from the places around may have changed.
+        for (const s of list) s.view = -1;
+        if (!close(x, y, x + CELL, y + CELL)) return;
+        this.cells[i] = list.filter((s) => {
+          if (dug(s) || !close(s.x, s.y, s.x, s.y)) return true;
+          if (s.owner) owned.push(s);
+          return false;
+        });
+      });
+    }
     const out: Slot[] = [];
     const add = (x: number, y: number, nx: number, ny: number, h: number, kind: Slot['kind'], house = -1, floor = 0) => {
-      if (!w.inside(x, y)) return;
+      if (!w.inside(x, y) || !close(x, y, x, y)) return;
+      // The pieces of a hedge are measured anew after a gap. At the edge of the change an old place may already be there.
+      if (areas && house < 0 && this.near({ x, y }, 1.4).some((o) => o.kind === kind && o.nx * nx + o.ny * ny > 0.5)) return;
       if (house < 0 && (w.houseAt(x, y) >= 0 || w.walk[w.index(x, y)]! <= 0)) return;
       out.push({ x, y, nx, ny, h, kind, house, floor, view: -1, owner: '' });
     };
     for (const s of w.segs) {
-      if (s.building >= 0 || s.kind === 'fence') continue;
+      if (s.building >= 0 || s.kind === 'fence' || !close(Math.min(s.ax, s.bx), Math.min(s.ay, s.by), Math.max(s.ax, s.bx), Math.max(s.ay, s.by), 3)) continue;
       const len = Math.hypot(s.bx - s.ax, s.by - s.ay);
       const dx = (s.bx - s.ax) / len;
       const dy = (s.by - s.ay) / len;
@@ -74,7 +98,7 @@ export class Slots {
         const a = l.points[i]!;
         const b = l.points[i + 1]!;
         const len = Math.hypot(b.x - a.x, b.y - a.y);
-        if (len < 0.5) continue;
+        if (len < 0.5 || !close(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y), l.width)) continue;
         const dx = (b.x - a.x) / len;
         const dy = (b.y - a.y) / len;
         const n = Math.max(1, Math.floor(len / SPACING));
@@ -97,6 +121,7 @@ export class Slots {
       }
     }
     w.houses.forEach((h, house) => {
+      if (!close(h.cx - h.radius, h.cy - h.radius, h.cx + h.radius, h.cy + h.radius, 1)) return;
       const b = h.src;
       if (h.damage > 0.75) {
         // A heap of rubble: good cover for a few men, all round.
@@ -128,18 +153,24 @@ export class Slots {
         add(p.at.x - Math.sin(a) * r, p.at.y - Math.cos(a) * r, Math.sin(a), Math.cos(a), p.solid.height, 'thing');
       }
     }
-    this.all = [...out, ...this.holes];
-    this.sort();
+    for (const s of out) this.cells[this.cell(s.x, s.y)]!.push(s);
+    // Whoever lies behind what is still standing keeps his place, even if the pieces are measured from another end now.
     for (const s of owned) {
-      const same = this.near(s, 0.4).find((o) => !o.owner && o.floor === s.floor && o.house === s.house);
-      if (same) same.owner = s.owner;
+      const same = this.near(s, 1.2).filter((o) => !o.owner && o.kind === s.kind && o.floor === s.floor && o.house === s.house && (o.nx * s.nx + o.ny * s.ny > 0.5 || (!s.nx && !s.ny)))
+        .sort((p, q) => Math.hypot(p.x - s.x, p.y - s.y) - Math.hypot(q.x - s.x, q.y - s.y))[0];
+      if (!same) {
+        s.owner = '';
+        continue;
+      }
+      const list = this.cells[this.cell(same.x, same.y)]!;
+      list.splice(list.indexOf(same), 1);
+      s.h = same.h;
+      this.cells[this.cell(s.x, s.y)]!.push(s);
     }
   }
 
   addHole(x: number, y: number, depth: number, owner = ''): Slot {
     const s: Slot = { x, y, nx: 0, ny: 0, h: depth, kind: 'hole', house: -1, floor: 0, view: -1, owner };
-    this.holes.push(s);
-    this.all.push(s);
     this.cells[this.cell(x, y)]!.push(s);
     return s;
   }
@@ -149,13 +180,6 @@ export class Slots {
     const r = Math.min(this.rows - 1, Math.max(0, (y / CELL) | 0));
     return r * this.cols + c;
   }
-  private sort(): void {
-    this.cols = Math.ceil(this.w.W / CELL);
-    this.rows = Math.ceil(this.w.H / CELL);
-    this.cells = Array.from({ length: this.cols * this.rows }, () => []);
-    for (const s of this.all) this.cells[this.cell(s.x, s.y)]!.push(s);
-  }
-
   near(at: Vec2, reach: number): Slot[] {
     const out: Slot[] = [];
     const r0 = Math.max(0, Math.floor((at.y - reach) / CELL));
