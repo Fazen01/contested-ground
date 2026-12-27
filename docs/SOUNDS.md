@@ -28,7 +28,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 - **Loud, not clipped.** Highest peak around -1 dB. The game weighs every file when it loads and plays it as loud as its place among the others asks for, so nobody has to match the files to each other.
 - **Loops** must join end to start without a click. Fade nothing.
 - **Variants** should be the same thing recorded again, not a different weapon or voice character. Small differences are what makes it real.
-- **Voices** are ordinary frightened men, 18 to 30 years old, not actors in a film. Shouted in open air. German lines by German speakers.
+- **Voices** are ordinary frightened men, 18 to 30 years old, not actors in a film. Shouted in open air. German lines by German speakers. Two to four words, clearly spoken: a voice that cannot be understood is worse than none, so listen to each of them.
 
 "Near" is heard from about 10 to 80 metres. "Far" is heard from 250 metres and more. The game mixes them between. **The near ones are worth more:** as long as a weapon or an explosion has a near sound and no far one, the game makes the far one from it (duller, smeared out by hedges and houses).
 
@@ -40,7 +40,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 2 | `m1-far` | The same rifle from 300 m across fields. A flat pop, then a soft rolling echo between hedges. | far | 1 to 2.5 |  | 3 |  |
 | 2 | `carbine-near` | M1 carbine. Lighter and snappier than the Garand, almost a slap. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 2 | `carbine-far` | The carbine from far away. A thin pop. | far | 1 to 2.5 |  | 2 |  |
-| **1** | `kar98k-near` | Karabiner 98k rifle. One hard, heavy crack, a little deeper than the Garand. No action noise. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 4 |  |
+| **1** | `kar98k-near` | Karabiner 98k rifle. One hard, heavy crack, a little deeper than the Garand. No action noise. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 4 | 4 |
 | 2 | `kar98k-far` | The Karabiner from 300 m. A deep flat crack with an echo. | far | 1 to 2.5 |  | 3 |  |
 | **1** | `thompson-near` | Thompson submachine gun, .45. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Dull and round, like a fist on a door. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 2 | `thompson-far` | The Thompson from 200 m. Soft, low knocks. | far | 1 to 2.5 |  | 2 |  |
@@ -173,15 +173,15 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 |---|---|---|---|---|---|---|---|
 | **1** | `voice-us-yes` | They got an order and accept it. Short and flat. "Yes, sir!" / "On it." / "Moving!" | near | 0.5 to 1.5 |  | 3 |  |
 | **1** | `voice-de-yes` | They got an order and accept it. Short and flat. "Jawohl!" / "Verstanden!" / "Los!" | near | 0.5 to 1.5 |  | 3 |  |
-| 2 | `voice-us-no` | They refuse. Tense, not disrespectful. "We can't, it's suicide!" / "Not without smoke!" / "No way across!" | near | 0.5 to 1.5 |  | 3 |  |
-| 2 | `voice-de-no` | They refuse. Tense, not disrespectful. "Unmöglich!" / "Nicht ohne Nebel!" / "Da kommen wir nicht rüber!" | near | 0.5 to 1.5 |  | 3 |  |
-| **1** | `voice-us-contact` | They see the enemy. "Contact front!" / "I see them!" / "Over there, by the hedge!" | near | 0.5 to 1.5 |  | 3 |  |
-| **1** | `voice-de-contact` | They see the enemy. "Feind voraus!" / "Da drüben, an der Hecke!" / "Amis!" | near | 0.5 to 1.5 |  | 3 |  |
+| 2 | `voice-us-no` | They refuse. Tense, not disrespectful. "We can't do it!" / "Not without smoke!" / "No way across!" | near | 0.5 to 1.5 |  | 3 |  |
+| 2 | `voice-de-no` | They refuse. Tense, not disrespectful. "Unmöglich!" / "Nicht ohne Nebel!" / "Das geht nicht!" | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-us-contact` | They see the enemy. "Contact!" / "I see them!" / "Over there!" | near | 0.5 to 1.5 |  | 3 | 2 |
+| **1** | `voice-de-contact` | They see the enemy. "Feind voraus!" / "Da drüben!" / "Amis!" | near | 0.5 to 1.5 |  | 3 |  |
 | 2 | `voice-us-mg` | A machine gun opens fire at them. "Machine gun!" / "MG! Get down!" | near | 0.5 to 1.5 |  | 2 |  |
 | 2 | `voice-de-mg` | A machine gun opens fire at them. "MG-Feuer!" / "Deckung! MG!" | near | 0.5 to 1.5 |  | 2 |  |
-| 2 | `voice-us-tank` | They see a tank. "Tank!" / "Armor, coming up the lane!" | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `voice-us-tank` | They see a tank. "Tank!" / "Tank! Take cover!" | near | 0.5 to 1.5 |  | 2 |  |
 | 2 | `voice-de-tank` | They see a tank. "Panzer!" / "Panzer von vorn!" | near | 0.5 to 1.5 |  | 2 |  |
-| **1** | `voice-us-pinned` | Pinned down. Shouted over fire. "We're pinned!" / "Can't move, need covering fire!" / "Keep your heads down!" | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-us-pinned` | Pinned down. Shouted over fire. "We're pinned!" / "We can't move!" / "Heads down!" | near | 0.5 to 1.5 |  | 3 |  |
 | **1** | `voice-de-pinned` | Pinned down. Shouted over fire. "Wir liegen fest!" / "Feuerschutz!" / "Köpfe runter!" | near | 0.5 to 1.5 |  | 3 |  |
 | 2 | `voice-us-cover` | The leader wants fire. "Covering fire!" / "Pour it on!" / "Keep firing!" | near | 0.5 to 1.5 |  | 3 |  |
 | 2 | `voice-de-cover` | The leader wants fire. "Feuerschutz geben!" / "Feuer frei!" / "Weiterfeuern!" | near | 0.5 to 1.5 |  | 3 |  |
@@ -197,7 +197,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `voice-de-assault` | They go in. Angry and afraid at once. "Auf! Vorwärts!" / "Drauf!" | near | 0.5 to 1.5 |  | 2 |  |
 | 2 | `voice-us-back` | They leave. "Fall back!" / "Get out of here!" | near | 0.5 to 1.5 |  | 2 |  |
 | 2 | `voice-de-back` | They leave. "Zurück!" / "Absetzen!" | near | 0.5 to 1.5 |  | 2 |  |
-| 3 | `voice-us-panic` | Nerve is gone. "I can't, I can't!" / "Let me out of here!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-panic` | Nerve is gone. "I can't, I can't!" / "Get me out!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-panic` | Nerve is gone. "Ich kann nicht mehr!" / "Weg hier!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-surrender` | They give up. "Don't shoot!" / "We give up!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-surrender` | They give up. "Nicht schießen!" / "Kamerad!" | near | 0.5 to 1.5 |  | 2 |  |
@@ -206,19 +206,19 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 2 | `voice-us-alarm` | He wakes the others. "Everybody up! They're here!" / "On your feet!" | near | 0.5 to 1.5 |  | 2 |  |
 | 2 | `voice-de-alarm` | He wakes the others. "Alarm! Alles raus!" / "Aufstehen! Sie sind da!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-ownfire` | Their own side shoots at them, or past their ears. "Cease fire! That's us!" / "Those are ours!" | near | 0.5 to 1.5 |  | 2 |  |
-| 3 | `voice-de-ownfire` | Their own side shoots at them, or past their ears. "Feuer einstellen! Das sind wir!" / "Das sind unsere!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-ownfire` | Their own side shoots at them, or past their ears. "Feuer einstellen!" / "Das sind unsere!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-mines` | Somebody has found one, or trodden on one. Everybody stands still. "Mines! Nobody move!" / "Hold it! Mines!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-mines` | Somebody has found one, or trodden on one. Everybody stands still. "Minen! Stehen bleiben!" / "Halt! Minen!" | near | 0.5 to 1.5 |  | 2 |  |
-| 3 | `voice-us-burning` | The house or the field around them burns. "It's on fire! Get out!" / "Out, out, out!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-burning` | The house or the field around them burns. "Fire! Get out!" / "Out, out, out!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-burning` | The house or the field around them burns. "Es brennt! Raus hier!" / "Alles raus!" | near | 0.5 to 1.5 |  | 2 |  |
-| 3 | `voice-us-steady` | A leader brings a frightened man back. Firm and close, not a parade ground. "Stay with me!" / "Come on, you're all right." | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-steady` | A leader brings a frightened man back. Firm and close, not a parade ground. "Stay with me!" / "You're all right." | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-steady` | A leader brings a frightened man back. Firm and close, not a parade ground. "Ruhig, Junge!" / "Bleib bei mir!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-flank` | The enemy is no longer in front of them but beside them. Urgent, and with a direction in it. "They're going around us!" / "Watch the flank!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-flank` | The enemy is no longer in front of them but beside them. Urgent, and with a direction in it. "Die umgehen uns!" / "Achtung, Flanke!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-hatches` | Inside a tank: bullets strike the armour, and the commander pulls his head in. Close and hollow, with the engine around it. "Button up!" / "Hatches! Hatches!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-hatches` | Inside a tank: bullets strike the armour, and the commander pulls his head in. Close and hollow, with the engine around it. "Luken dicht!" / "Köpfe rein!" | near | 0.5 to 1.5 |  | 2 |  |
-| 3 | `voice-us-lead` | The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed. "Listen to me! I have the platoon!" / "I've got it! On me!" | near | 0.5 to 1.5 |  | 2 |  |
-| 3 | `voice-de-lead` | The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed. "Alles hört auf mein Kommando!" / "Ich übernehme den Zug!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-lead` | The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed. "I have the platoon!" / "On me! On me!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-lead` | The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed. "Auf mein Kommando!" / "Ich übernehme den Zug!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-won` | The enemy runs. Relief, not triumph. "They're pulling out!" / "We got it." | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-won` | The enemy runs. Relief, not triumph. "Sie gehen zurück!" / "Geschafft." | near | 0.5 to 1.5 |  | 2 |  |
 
@@ -228,7 +228,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 |---|---|---|---|---|---|---|---|
 | 3 | `voice-su-yes` | They got an order and accept it. Short and flat. "Есть!" / "Понял!" / "Пошли!" | near | 0.5 to 1.5 |  | 3 |  |
 | 3 | `voice-su-no` | They refuse. Tense, not disrespectful. "Не пройдём!" / "Без дыма никак!" / "Там верная смерть!" | near | 0.5 to 1.5 |  | 3 |  |
-| 3 | `voice-su-contact` | They see the enemy. "Немцы!" / "Вон они, у хаты!" / "Противник впереди!" | near | 0.5 to 1.5 |  | 3 |  |
+| 3 | `voice-su-contact` | They see the enemy. "Немцы!" / "Вон они!" / "Противник впереди!" | near | 0.5 to 1.5 |  | 3 |  |
 | 3 | `voice-su-mg` | A machine gun opens fire at them. "Пулемёт!" / "Пулемёт! Ложись!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-su-tank` | They see a tank. "Танк!" / "Танки на дороге!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-su-pinned` | Pinned down. Shouted over fire. "Прижали нас!" / "Головы не поднять!" / "Прикройте огнём!" | near | 0.5 to 1.5 |  | 3 |  |

@@ -146,13 +146,14 @@ add({ name: 'noise-men', group: 'Men moving', channel: 'battle', like: 'Somebody
 add({ name: 'digging', group: 'Men moving', channel: 'battle', like: 'Small shovels in hard earth, stones scraping.', heard: 'near', seconds: '6 or more', loop: true, variants: 1, first: 3, level: 0.12, temp: { of: 'steps', rate: 1.6, soft: 0.3 } });
 
 /** What men shout, with the words. American in English, German in German, Soviet in Russian. */
+/** Two to four words each. A sound generator stumbles over longer ones, and in the noise nobody understands them either. */
 export const VOICE_LINES: Record<string, { when: string; us: string[]; de: string[]; su: string[] }> = {
   yes: { when: 'They got an order and accept it. Short and flat.', us: ['Yes, sir!', 'On it.', 'Moving!'], de: ['Jawohl!', 'Verstanden!', 'Los!'], su: ['Есть!', 'Понял!', 'Пошли!'] },
-  no: { when: 'They refuse. Tense, not disrespectful.', us: ["We can't, it's suicide!", 'Not without smoke!', 'No way across!'], de: ['Unmöglich!', 'Nicht ohne Nebel!', 'Da kommen wir nicht rüber!'], su: ['Не пройдём!', 'Без дыма никак!', 'Там верная смерть!'] },
-  contact: { when: 'They see the enemy.', us: ['Contact front!', 'I see them!', 'Over there, by the hedge!'], de: ['Feind voraus!', 'Da drüben, an der Hecke!', 'Amis!'], su: ['Немцы!', 'Вон они, у хаты!', 'Противник впереди!'] },
+  no: { when: 'They refuse. Tense, not disrespectful.', us: ["We can't do it!", 'Not without smoke!', 'No way across!'], de: ['Unmöglich!', 'Nicht ohne Nebel!', 'Das geht nicht!'], su: ['Не пройдём!', 'Без дыма никак!', 'Там верная смерть!'] },
+  contact: { when: 'They see the enemy.', us: ['Contact!', 'I see them!', 'Over there!'], de: ['Feind voraus!', 'Da drüben!', 'Amis!'], su: ['Немцы!', 'Вон они!', 'Противник впереди!'] },
   mg: { when: 'A machine gun opens fire at them.', us: ['Machine gun!', 'MG! Get down!'], de: ['MG-Feuer!', 'Deckung! MG!'], su: ['Пулемёт!', 'Пулемёт! Ложись!'] },
-  tank: { when: 'They see a tank.', us: ['Tank!', 'Armor, coming up the lane!'], de: ['Panzer!', 'Panzer von vorn!'], su: ['Танк!', 'Танки на дороге!'] },
-  pinned: { when: 'Pinned down. Shouted over fire.', us: ["We're pinned!", "Can't move, need covering fire!", 'Keep your heads down!'], de: ['Wir liegen fest!', 'Feuerschutz!', 'Köpfe runter!'], su: ['Прижали нас!', 'Головы не поднять!', 'Прикройте огнём!'] },
+  tank: { when: 'They see a tank.', us: ['Tank!', 'Tank! Take cover!'], de: ['Panzer!', 'Panzer von vorn!'], su: ['Танк!', 'Танки на дороге!'] },
+  pinned: { when: 'Pinned down. Shouted over fire.', us: ["We're pinned!", "We can't move!", 'Heads down!'], de: ['Wir liegen fest!', 'Feuerschutz!', 'Köpfe runter!'], su: ['Прижали нас!', 'Головы не поднять!', 'Прикройте огнём!'] },
   cover: { when: 'The leader wants fire.', us: ['Covering fire!', 'Pour it on!', 'Keep firing!'], de: ['Feuerschutz geben!', 'Feuer frei!', 'Weiterfeuern!'], su: ['Прикрывай!', 'Огонь!', 'Не прекращать огонь!'] },
   hit: { when: 'A friend is hit.', us: ["He's hit!", 'Man down!', 'Medic!'], de: ['Er ist getroffen!', 'Sanitäter!', 'Mann verwundet!'], su: ['Ранен!', 'Санитар!', 'Его задело!'] },
   pain: { when: 'A man is hit. No words. Short. Never comic, never long.', us: ['(a short cry)', '(a grunt, then breath)', '(a stifled groan)'], de: ['(a short cry)', '(a grunt, then breath)', '(a stifled groan)'], su: ['(a short cry)', '(a grunt, then breath)', '(a stifled groan)'] },
@@ -160,17 +161,17 @@ export const VOICE_LINES: Record<string, { when: string; us: string[]; de: strin
   grenade: { when: 'A grenade is thrown.', us: ['Grenade!', 'Fire in the hole!'], de: ['Handgranate!', 'Achtung, Handgranate!'], su: ['Граната!', 'Гранатой его!'] },
   assault: { when: 'They go in. Angry and afraid at once.', us: ['Go, go, go!', 'Come on!'], de: ['Auf! Vorwärts!', 'Drauf!'], su: ['Вперёд!', 'Ура!'] },
   back: { when: 'They leave.', us: ['Fall back!', 'Get out of here!'], de: ['Zurück!', 'Absetzen!'], su: ['Отходим!', 'Назад!'] },
-  panic: { when: 'Nerve is gone.', us: ["I can't, I can't!", 'Let me out of here!'], de: ['Ich kann nicht mehr!', 'Weg hier!'], su: ['Не могу больше!', 'Уходим отсюда!'] },
+  panic: { when: 'Nerve is gone.', us: ["I can't, I can't!", 'Get me out!'], de: ['Ich kann nicht mehr!', 'Weg hier!'], su: ['Не могу больше!', 'Уходим отсюда!'] },
   surrender: { when: 'They give up.', us: ["Don't shoot!", 'We give up!'], de: ['Nicht schießen!', 'Kamerad!'], su: ['Не стреляйте!', 'Сдаюсь!'] },
   halt: { when: 'A sentry at night has heard something. Loud, sharp, afraid to be right.', us: ['Halt! Who goes there?', 'Halt! Password!'], de: ['Halt! Wer da?', 'Halt! Parole!'], su: ['Стой! Кто идёт?', 'Стой! Пароль!'] },
   alarm: { when: 'He wakes the others.', us: ["Everybody up! They're here!", 'On your feet!'], de: ['Alarm! Alles raus!', 'Aufstehen! Sie sind da!'], su: ['Тревога! Подъём!', 'Вставай! Немцы!'] },
-  ownfire: { when: 'Their own side shoots at them, or past their ears.', us: ["Cease fire! That's us!", 'Those are ours!'], de: ['Feuer einstellen! Das sind wir!', 'Das sind unsere!'], su: ['Не стреляй! Свои!', 'Это наши бьют!'] },
+  ownfire: { when: 'Their own side shoots at them, or past their ears.', us: ["Cease fire! That's us!", 'Those are ours!'], de: ['Feuer einstellen!', 'Das sind unsere!'], su: ['Не стреляй! Свои!', 'Это наши бьют!'] },
   mines: { when: 'Somebody has found one, or trodden on one. Everybody stands still.', us: ['Mines! Nobody move!', 'Hold it! Mines!'], de: ['Minen! Stehen bleiben!', 'Halt! Minen!'], su: ['Мины! Стоять!', 'Осторожно, мины!'] },
-  burning: { when: 'The house or the field around them burns.', us: ["It's on fire! Get out!", 'Out, out, out!'], de: ['Es brennt! Raus hier!', 'Alles raus!'], su: ['Горим! Выходи!', 'Огонь! Все наружу!'] },
-  steady: { when: 'A leader brings a frightened man back. Firm and close, not a parade ground.', us: ['Stay with me!', "Come on, you're all right."], de: ['Ruhig, Junge!', 'Bleib bei mir!'], su: ['Держись!', 'Спокойно, я рядом.'] },
+  burning: { when: 'The house or the field around them burns.', us: ['Fire! Get out!', 'Out, out, out!'], de: ['Es brennt! Raus hier!', 'Alles raus!'], su: ['Горим! Выходи!', 'Огонь! Все наружу!'] },
+  steady: { when: 'A leader brings a frightened man back. Firm and close, not a parade ground.', us: ['Stay with me!', "You're all right."], de: ['Ruhig, Junge!', 'Bleib bei mir!'], su: ['Держись!', 'Спокойно, я рядом.'] },
   flank: { when: 'The enemy is no longer in front of them but beside them. Urgent, and with a direction in it.', us: ["They're going around us!", 'Watch the flank!'], de: ['Die umgehen uns!', 'Achtung, Flanke!'], su: ['Обходят!', 'Обходят нас сбоку!'] },
   hatches: { when: 'Inside a tank: bullets strike the armour, and the commander pulls his head in. Close and hollow, with the engine around it.', us: ['Button up!', 'Hatches! Hatches!'], de: ['Luken dicht!', 'Köpfe rein!'], su: ['Закрыть люки!', 'Люк закрой!'] },
-  lead: { when: 'The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed.', us: ['Listen to me! I have the platoon!', "I've got it! On me!"], de: ['Alles hört auf mein Kommando!', 'Ich übernehme den Zug!'], su: ['Слушай мою команду!', 'Взвод, слушай меня!'] },
+  lead: { when: 'The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed.', us: ['I have the platoon!', 'On me! On me!'], de: ['Auf mein Kommando!', 'Ich übernehme den Zug!'], su: ['Слушай мою команду!', 'Взвод, слушай меня!'] },
   won: { when: 'The enemy runs. Relief, not triumph.', us: ["They're pulling out!", 'We got it.'], de: ['Sie gehen zurück!', 'Geschafft.'], su: ['Отходят!', 'Взяли.'] },
 };
 for (const [id, v] of Object.entries(VOICE_LINES)) {

@@ -40,7 +40,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 - **Loud, not clipped.** Highest peak around -1 dB. The game weighs every file when it loads and plays it as loud as its place among the others asks for, so nobody has to match the files to each other.
 - **Loops** must join end to start without a click. Fade nothing.
 - **Variants** should be the same thing recorded again, not a different weapon or voice character. Small differences are what makes it real.
-- **Voices** are ordinary frightened men, 18 to 30 years old, not actors in a film. Shouted in open air. German lines by German speakers.
+- **Voices** are ordinary frightened men, 18 to 30 years old, not actors in a film. Shouted in open air. German lines by German speakers. Two to four words, clearly spoken: a voice that cannot be understood is worse than none, so listen to each of them.
 
 "Near" is heard from about 10 to 80 metres. "Far" is heard from 250 metres and more. The game mixes them between. **The near ones are worth more:** as long as a weapon or an explosion has a near sound and no far one, the game makes the far one from it (duller, smeared out by hedges and houses).
 
