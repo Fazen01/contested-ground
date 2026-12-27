@@ -124,7 +124,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
   const field = (label: string, ...body: (HTMLElement | null)[]) => h('div.field', null, h('span', null, label), body);
   const el = h('main.screen.paper.sheet-screen', null,
     h('div.margin.form', null,
-      h('header', null, h('h1.map-title', null, 'Quick battle'), h('button.link', { type: 'button', tip: 'Another place, another hour, and perhaps the other side.', onclick: surprise }, 'Surprise me')),
+      h('header.quick-head', null, h('h1.map-title', null, 'Quick battle'), h('button.link', { type: 'button', tip: 'Another place, another hour, and perhaps the other side.', onclick: surprise }, 'Surprise me')),
       h('div.fields', null,
         field('Where', where, places),
         h('div.pair', null, field('You lead', sides), field('Your task', task)),

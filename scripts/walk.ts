@@ -46,10 +46,13 @@ async function open(name: string): Promise<{ page: Page; see: (what: string) => 
   let n = 0;
   return { page, see: async (what) => {
     console.log(`${name}: ${what}`);
-    for (const [width, height] of [[1280, 720], [1920, 1080], [1536, 960]] as const) {
+    // The last one is what everything else is tested with. Before it: the largest letters.
+    for (const [width, height, letters] of [[1280, 720, 1], [1920, 1080, 1], [1536, 960, 1.25], [1536, 960, 1]] as const) {
       await page.setViewportSize({ width, height });
+      await page.evaluate((x) => { document.documentElement.style.setProperty('--scale', String(x)); }, letters);
       await page.waitForTimeout(150);
-      for (const fault of await page.evaluate(untidy)) faults.push(`${name}, ${what}, ${width} x ${height}: ${fault}`);
+      for (const fault of await page.evaluate(untidy)) faults.push(`${name}, ${what}, ${width} x ${height}${letters > 1 ? ', large letters' : ''}: ${fault}`);
+      if (folder && letters > 1) { mkdirSync(folder, { recursive: true }); await page.screenshot({ path: join(folder, `${name}-${n + 1}-large.png`) }); }
     }
     if (!folder) return;
     mkdirSync(folder, { recursive: true });

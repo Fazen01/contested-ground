@@ -10,7 +10,7 @@ import { everyFrame, h, hideTip } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { WEATHER, count, other, shortTeam } from '../game/words.ts';
-import { BLUE, RED, drawArea, drawFront, drawMarker, drawNames, drawRegions, frontLines, groupSpots, loadArea, nameWidth, pencil, regionAt, regionGrid } from './areaSheet.ts';
+import { BLUE, RED, drawArea, drawFront, drawMarker, drawNames, drawRegions, frontLines, groupSpots, loadArea, markerRem, nameWidth, pencil, regionAt, regionGrid } from './areaSheet.ts';
 import { companyBook } from './book.ts';
 import { mapgen } from '../../mapgen/index.ts';
 import { SheetView } from '../parts/sheet.ts';
@@ -297,9 +297,10 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const marker = (ctx: CanvasRenderingContext2D, g: Battlegroup) => {
     const p = at(standing(g.id));
     const mine = g.side === me;
-    const w = rem * 2.3;
-    const hgt = rem * 1.5;
-    drawMarker(ctx, p, { mine, chosen: g.id === chosen, name: shortGroup(g.name), rem, alpha: mine ? 1 : clamp(known(g.id)?.confidence ?? 0.3, 0.35, 1), bars: mine });
+    const size = markerRem(rem, canvas.clientWidth);
+    const w = size * 2.3;
+    const hgt = size * 1.5;
+    drawMarker(ctx, p, { mine, chosen: g.id === chosen, name: shortGroup(g.name), rem: size, alpha: mine ? 1 : clamp(known(g.id)?.confidence ?? 0.3, 0.35, 1), bars: mine });
     if (mine) {
       // Supply and strength as two short lines under the marker.
       [g.supply, strength(g)].forEach((v, i) => { const y = p.y + hgt / 2 + 5 + i * 5; ctx.fillStyle = 'rgb(233 232 218 / .9)'; ctx.fillRect(p.x - w / 2, y, w, 3.4); ctx.fillStyle = v < 0.35 ? RED : BLUE; ctx.fillRect(p.x - w / 2, y, w * clamp(v, 0, 1), 3.4); });

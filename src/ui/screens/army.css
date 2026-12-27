@@ -139,6 +139,8 @@
 
 /* With large text or a small window. */
 .shown { container: shown / inline-size; grid-template-columns: minmax(0, 1fr); }
+.weapon { container: weapon / size; }
+@container weapon (height < 47rem) { .beside:not(:only-child) { display: none; } }
 @container shown (width < 56rem) {
   .shown > header { grid-template-columns: 2.6rem minmax(0, 1fr) auto; padding: .7rem 1rem .6rem; gap: .5rem 1rem; }
   .shown > header .map-title { font-size: 1.8rem; }

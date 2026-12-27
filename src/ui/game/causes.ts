@@ -1,5 +1,5 @@
 import { dist } from '../../shared/index.ts';
-import type { BattleEvent, Side, Vec2 } from '../../shared/index.ts';
+import type { BattleEvent, Side, Vec2, WeaponKind } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 
 /** Something that can hit a man: a bullet that struck, or an explosion. `by` goes after "killed", `group` into the count. */
@@ -34,8 +34,16 @@ export function struckBy(blows: Blow[], at: Vec2, tick: number): Blow | undefine
   }
   return best;
 }
-/** Every man who was hit, counted once, by what hit him first. The most common cause comes first. `burned` = his own record says that it was the fire. */
-export function countCauses(events: BattleEvent[], burned: (soldier: string) => boolean = () => false): { group: string; hit: Record<Side, number> }[] {
+const WORDS: [RegExp, string][] = [[/machine-gun fire/, 'Machine guns'], [/mortar fire/, 'Mortars'], [/grenade/, 'Grenades'], [/by the fire/, 'Burning fields'], [/a mine/, 'Mines'], [/a rocket/, 'Rockets'], [/by a shell/, 'Tanks and guns'], [/shell fire|artillery/, 'Shells'], [/explosion/, 'Explosives']];
+const KINDS: Partial<Record<WeaponKind, string>> = { smg: 'Submachine guns', sniper: 'Snipers', autoRifle: 'Machine guns', pistol: 'Pistols' };
+/** The cause as it stands in a man's book: "badly wounded by a bullet from an MP 40". */
+export function causeIn(text: string): string | null {
+  const gun = /a bullet from an? (.+)$/.exec(text)?.[1];
+  if (gun) return KINDS[Object.values(sim.weapons).find((w) => w.name === gun)?.kind ?? 'rifle'] ?? 'Rifles';
+  return WORDS.find(([re]) => re.test(text))?.[1] ?? null;
+}
+/** Every man who was hit, counted once. The most common cause comes first. `known` = what his own book says. Without it, what hit him first is looked up among the shots. */
+export function countCauses(events: BattleEvent[], known: (soldier: string) => string | null = () => null): { group: string; hit: Record<Side, number> }[] {
   const by = new Map<string, Record<Side, number>>();
   const seen = new Set<string>();
   let recent: Blow[] = [];
@@ -43,7 +51,7 @@ export function countCauses(events: BattleEvent[], burned: (soldier: string) => 
   const settle = (until: number) => {
     while (falls.length && falls[0]!.tick + 12 < until) {
       const f = falls.shift()!;
-      const group = burned(f.soldier) ? 'Burning fields' : struckBy(recent, f.at, f.tick)?.group ?? 'Something else';
+      const group = known(f.soldier) ?? struckBy(recent, f.at, f.tick)?.group ?? 'Something else';
       const n = by.get(group) ?? { allied: 0, axis: 0 };
       n[f.side]++;
       by.set(group, n);

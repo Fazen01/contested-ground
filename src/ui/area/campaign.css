@@ -39,7 +39,7 @@
 .small-menu h2 { margin-bottom: .5rem; }
 .no-way { color: var(--red); font-weight: 600; }
 .coming { font-size: .94rem; color: var(--ink-2); }
-.with-key { display: flex; justify-content: space-between; align-items: baseline; }
+.with-key { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .8rem; }
 .with-key small { font: 400 .84rem/1 var(--ui); color: var(--ink-2); }
 .batteries .group { padding: .4rem .5rem .3rem; }
 .batteries .group:disabled { opacity: .45; }

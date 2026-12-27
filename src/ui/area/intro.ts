@@ -5,7 +5,7 @@ import type { Screen } from '../app.ts';
 import { fetchMaps } from '../game/mapThreads.ts';
 import { PEOPLE, SUPPORT_NAME, count, times } from '../game/words.ts';
 import { h } from '../parts/dom.ts';
-import { drawArea, drawFront, drawMarker, drawNames, drawRegions, frontLines, groupSpots, loadArea, regionGrid } from './areaSheet.ts';
+import { drawArea, drawFront, drawMarker, drawNames, drawRegions, frontLines, groupSpots, loadArea, markerRem, regionGrid } from './areaSheet.ts';
 import { dateOf, nationIn, seasonIn, shortGroup } from './names.ts';
 import './campaign.css';
 
@@ -83,7 +83,7 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
     drawNames(ctx, def, goals.regions, at, rem);
     for (const [g, p] of groupSpots(def, s)) {
       const group = s.groups.find((x) => x.id === g)!;
-      drawMarker(ctx, at(p), { mine: group.side === side, name: shortGroup(group.name), rem, alpha: group.side === side ? 1 : 0.6 });
+      drawMarker(ctx, at(p), { mine: group.side === side, name: shortGroup(group.name), rem: markerRem(rem, size), alpha: group.side === side ? 1 : 0.6 });
     }
   }
   function draw(): void {

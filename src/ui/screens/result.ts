@@ -7,7 +7,7 @@ import { everyFrame, h, setText } from '../parts/dom.ts';
 import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan, BattleRun } from '../game/run.ts';
-import { countCauses } from '../game/causes.ts';
+import { causeIn, countCauses } from '../game/causes.ts';
 import { outline, staffArrow } from '../game/expected.ts';
 import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, clock, count, listed, other, rankWord, shortName, shortRank, shortTeam, tellApart, verdict } from '../game/words.ts';
 import type { Moment } from './replay.ts';
@@ -37,8 +37,8 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
   // ---- numbers
   const sent = (s: Side) => setup.forces[s].teams.reduce((n, t) => n + t.soldiers.length, 0);
   const row = (label: string, a: number, b: number | string) => h('tr', null, h('th', null, label), h('td', null, a), h('td', null, b));
-  const inFire = new Set([...r.teams[me], ...r.teams[foe]].flatMap((t) => t.soldiers).filter((m) => m.history.findLast((e) => HURT.test(e.text))?.text.includes('by the fire')).map((m) => m.id));
-  const causes = 'settled' in run ? [] : countCauses(run.recorder.events, (id) => inFire.has(id));
+  const book = new Map([...r.teams[me], ...r.teams[foe]].flatMap((t) => t.soldiers).map((m) => [m.id, m.history.findLast((e) => HURT.test(e.text) || / wounded by |killed by /.test(e.text))?.text ?? '']));
+  const causes = 'settled' in run ? [] : countCauses(run.recorder.events, (id) => causeIn(book.get(id) ?? ''));
   const table = h('table.count', null,
     h('thead', null, h('tr', null, h('th'), h('th.own', null, 'Ours'), h('th.foe', null, 'Theirs'))),
     h('tbody', null, row('Men sent', sent(me), sent(foe)), row('Killed', r.losses[me].dead, r.losses[foe].dead), row('Wounded', r.losses[me].wounded, r.losses[foe].wounded),

@@ -14,7 +14,7 @@ import { isWon } from '../../src/ui/game/record.ts';
 import { EnemyDiary } from '../../src/ui/game/enemyplan.ts';
 import { pointsFor, raise, suggestForce, supportFor, templatesAt } from '../../src/ui/game/forces.ts';
 import { lessonPlan } from '../../src/ui/game/lesson.ts';
-import { countCauses } from '../../src/ui/game/causes.ts';
+import { causeIn, countCauses } from '../../src/ui/game/causes.ts';
 import { expected, inside } from '../../src/ui/game/expected.ts';
 import { placeText } from '../../src/ui/game/places.ts';
 import { startZones } from '../../src/shared/index.ts';
@@ -228,6 +228,8 @@ describe('what hit them', () => {
     ]);
     expect(Object.fromEntries(causes.map((c) => [c.group, [c.hit.allied, c.hit.axis]]))).toEqual({ Mortars: [1, 1], 'Machine guns': [1, 0], 'Something else': [0, 1] });
     expect(causes.at(-1)!.group).toBe('Something else');
+    expect(['badly wounded by a bullet from an MP 40', 'killed by machine-gun fire', 'Hit 2 men, slightly wounded by the fire', 'killed by a bullet from a Karabiner 98k', 'Looked after a friend'].map(causeIn))
+      .toEqual(['Submachine guns', 'Machine guns', 'Burning fields', 'Rifles', null]);
   });
 });
 

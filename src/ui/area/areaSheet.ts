@@ -342,6 +342,8 @@ export function drawNames(ctx: CanvasRenderingContext2D, def: CampaignDef, goals
   }
 }
 /** A battlegroup: a blue box for our own, a red diamond for the enemy, with the short name on the side away from its neighbours. */
+/** Signs grow with the letters, but two beside each other must fit on the map. `size` = its width. */
+export const markerRem = (rem: number, size: number): number => Math.min(rem, size / 64);
 export function drawMarker(ctx: CanvasRenderingContext2D, p: Vec2, o: { mine: boolean; chosen?: boolean; name: string; rem: number; alpha?: number; bars?: boolean }): void {
   const { mine, chosen, rem } = o;
   const w = rem * 2.3;
