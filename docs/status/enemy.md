@@ -9,6 +9,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Beliefs: known teams, where unseen ones probably are, how dangerous every spot is, killing grounds, shells that find the range
 - Attack: imagines how the enemy has set up, compares six ways, scouts, pins on one way, goes around on another, bounds from cover to
   cover, asks for smoke and fire, moves to a fresh way when stopped, gives up in time
+- A platoon that meets a post: some get into cover without a sound, open fire together and keep it down, one or two go around by a covered way and
+  finish it from the side (`src/ai/flank.ts`). When the others get the upper hand it is called off
+- The reserve goes in when a push succeeds, and nobody opens fire on a quiet enemy without enough guns to win
 - Defence: outposts, main line with fire from the side, reserve, holding fire, moving guns, counter-attack, closing holes
 - Placement before the battle follows the same plan (`ai.deploy`)
 - Four styles (steady, careful, bold, stubborn) and first national habits
@@ -53,9 +56,7 @@ two minutes and never on mere noise)
   A commander who can show a tank on purpose and hold the others back would make this battle.
 - From Maps: `hill122` is made for defending behind a crest. The posts are the hedges about 50 m behind each edge (trench lines show them). A defender who
   puts his men on the edges themselves has misread the ground.
-- From E: thank you for the start line, it plays much better. A note on speed: `npm run check` now takes 85 seconds on a quiet machine, and while it runs somebody else has often pushed, so everybody
-  has to check two or three times. The two longest tests are "counter-attacks come from the other side of the same ground" (22 s) and "never sends men into the same killing ground twice" (19 s).
-  Fewer seeds or a smaller map in those two would help all five sessions.
+(also done: shorter tests)
 
 ## Notes for whoever continues
 

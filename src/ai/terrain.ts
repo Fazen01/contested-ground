@@ -21,11 +21,11 @@ const SURFACE: Record<(typeof SURFACES)[number], Ground> = {
   ice: G(1.6, 2), garden: G(1.2, 1.2, 0.05, 0.4, 0.05), marsh: G(2.3, 6, 0, 0.3), stubble: G(1, 1, 0, 0.08),
   crops: G(1.2, 1.1, 0, 0.5, 0.02),
 };
-/** Extra seconds for a man to get across, and whether a vehicle can. */
+/** Extra seconds for a team to get across, one man after the other, and whether a vehicle can. A bank takes each man ten. */
 const LINE: Record<LineFeature['kind'], { cross: number; vehicle: boolean; cover: number; hide: number; blocks: boolean }> = {
-  bocage: { cross: 14, vehicle: false, cover: 0.85, hide: 0.9, blocks: true },
-  hedge: { cross: 6, vehicle: true, cover: 0.3, hide: 0.8, blocks: true },
-  stoneWall: { cross: 4, vehicle: true, cover: 0.8, hide: 0.6, blocks: true },
+  bocage: { cross: 26, vehicle: false, cover: 0.85, hide: 0.9, blocks: true },
+  hedge: { cross: 10, vehicle: true, cover: 0.3, hide: 0.8, blocks: true },
+  stoneWall: { cross: 8, vehicle: true, cover: 0.8, hide: 0.6, blocks: true },
   fence: { cross: 3, vehicle: true, cover: 0.05, hide: 0.1, blocks: false },
   wire: { cross: 20, vehicle: true, cover: 0, hide: 0, blocks: false },
   ditch: { cross: 3, vehicle: true, cover: 0.65, hide: 0.65, blocks: false },
@@ -326,6 +326,8 @@ export class Terrain {
     this.stroke(l.points, l.width / 2, (i, along) => {
       const gap = gaps.find((g) => along >= g.from - 1.5 && along <= g.to + 1.5);
       if (!gap) this.asLine(i, k, l.height, l.width);
+      // Six men in single file need some seconds for a gate as well.
+      else if (k.blocks && Number.isFinite(this.walk[i]!)) this.walk[i] = this.walk[i]! + 1.2;
       // A hole that men slip through does not let a tank pass. A gate does.
       else if (l.kind === 'bocage' && gap.to - gap.from < 3) this.drive[i] = Infinity;
     });

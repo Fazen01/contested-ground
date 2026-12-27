@@ -138,12 +138,12 @@ describe('what makes the choices matter', () => {
 
 describe('counter-attacks', () => {
   it('come from the other side of the same ground, with room to stand', async () => {
-    for (const id of mapgen.mapIds()) {
-      if (id === 'testfield') continue;
+    // Every map takes a second to build, so only the most different ones: hills, streets, narrow and wide, and both German attacks.
+    for (const id of ['hill122', 'stlo', 'dollee', 'fromond', 'dezert', 'madeleine']) {
       const map = await mapgen.loadMap(id);
       for (const side of ['allied', 'axis'] as Side[]) {
-        const field = fieldFor(map, side);
-        for (const role of ['attacker', 'defender'] as const) expect(startAreas(new Terrain(field), role).flat().length, `${id} ${side} ${role}`).toBeGreaterThan(120);
+        const field = new Terrain(fieldFor(map, side));
+        for (const role of ['attacker', 'defender'] as const) expect(startAreas(field, role).flat().length, `${id} ${side} ${role}`).toBeGreaterThan(120);
       }
       const near = (z: Vec2[]) => Math.min(...z.map((p) => Math.hypot(p.x - goal.x, p.y - goal.y)));
       const goal = [...map.places].sort((a, b) => b.value - a.value)[0]!.at;

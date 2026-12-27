@@ -3,7 +3,7 @@
  * npm run selfplay -- <map> <battles> [firstSeed] [--teams 14 | --attacker allied --armour] [--jobs 4] [--minutes 40] [--explain] [--allied bold]
  *                     [--axis careful] [--pictures shots]   (one after-action map per battle)
  * Without --teams an attacking company with artillery meets a weaker one that is dug in.
- * npm run selfplay -- all 8 --report docs/BALANCE.md [--armour]   A table for every map, with the causes of the losses.
+ * npm run selfplay -- all 8 --report docs/BALANCE.md [--armour]   A table for every map (or some: hill192,daye), with the causes of the losses.
  * npm run selfplay -- <campaign> <seed> --campaign [--quick]   A whole campaign, every battle with the real rules (about 5 minutes).
  */
 import { spawn } from 'node:child_process';
@@ -25,7 +25,7 @@ const option = (name: string, or: string): string => {
 const SWITCHES = ['--explain', '--campaign', '--quick', '--armour'];
 const plain = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1]?.startsWith('--') && !SWITCHES.includes(args[i - 1]!)));
 const [id = 'testfield', count = '20', first = '1'] = plain;
-const jobs = id === 'all' ? Number(option('jobs', '4')) : Math.min(Number(option('jobs', '4')), Number(count));
+const jobs = id === 'all' || id.includes(',') ? Number(option('jobs', '4')) : Math.min(Number(option('jobs', '4')), Number(count));
 const SIDES: Side[] = ['allied', 'axis'];
 
 interface Line { seed: number; winner: string; how: string; minutes: number; losses: BattleResult['losses'] | null; styles: string[]; ms: number; notes: string[]; map: string; attacker: Side; shells: number; hurt: number; contact: number; reached: number }
@@ -147,7 +147,7 @@ function table(lines: Line[], seconds: number): string {
   return out.join('\n');
 }
 
-const fields = id === 'all' ? mapgen.mapIds().filter((m) => m !== 'testfield') : [id];
+const fields = id === 'all' ? mapgen.mapIds().filter((m) => m !== 'testfield') : id.split(',');
 const todo = fields.flatMap((map) => Array.from({ length: Number(count) }, (_, i) => ({ map, seed: Number(first) + i })));
 if (args.includes('--child')) {
   const [part = '0'] = option('child', '0').split('/');

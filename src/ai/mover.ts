@@ -1,6 +1,8 @@
 import type { OrderKind, Vec2 } from '../shared/index.ts';
 import { clamp, dist, headingTo } from '../shared/index.ts';
+import { Flank } from './flank.ts';
 import type { Unit } from './forces.ts';
+import { WORTH } from './forces.ts';
 import type { Mind, Threat } from './mind.ts';
 import { carefully, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
 import type { Field } from './paths.ts';
@@ -11,8 +13,10 @@ import { CELL } from './terrain.ts';
 export interface Course {
   id: number;
   way: number[];
-  /** Cost to the goal from everywhere, with the prices this course was planned with. */
+  /** Cost to the goal from everywhere, with the prices this course was planned with. Only for finding ways. */
   field: Field;
+  /** Plain walking time to the goal from everywhere. This says who is in front of whom. */
+  ahead: Float32Array;
   risk: number;
   time: number;
   enemies: number;
@@ -34,23 +38,31 @@ export class Mover {
   /** Index in the way of the cover they are at, and of the one they are going to. */
   at = 0;
   next = -1;
-  phase: 'gather' | 'look' | 'lead' | 'trail' | 'stuck' | 'arrived' | 'closed' = 'gather';
+  phase: 'gather' | 'look' | 'lead' | 'trail' | 'stuck' | 'flank' | 'arrived' | 'closed' = 'gather';
+  /** One enemy post in the way that is being taken from the side. */
+  flank: Flank | null = null;
+  private flanks = 0;
   /** What would help right now. */
   want: 'nothing' | 'fire' | 'smoke' = 'nothing';
   leg: number[] = [];
   risk = 0;
+  /** Own strength against theirs in the last firefight. */
+  edge = 1;
   threats: Threat[] = [];
   /** Do not go further than this index. Used by those who pin and by those who wait behind. */
   haltAt = Infinity;
   /** The commander has decided to go in spite of the danger. */
   forced = false;
   sneaking = false;
+  /** Somebody goes in front. */
+  led = false;
   private since = 0;
   private lead: string[] = [];
   private menAtStart = 0;
   private trouble = 0;
   private last = 0;
   private dodged = -1e9;
+  private tried = -1e9;
   private rushed = false;
   private spots = new Map<string, number>();
 
@@ -70,6 +82,12 @@ export class Mover {
     return us.length > 0 ? centre(us.map((u) => u.at)) : null;
   }
   /** Waiting in cover, so that a new plan can be given without pulling men back from a run. */
+  /** More teams join in the middle of the fight. */
+  reinforce(m: Mind, teams: string[]): void {
+    this.teams.push(...teams);
+    this.menAtStart += teams.reduce((a, id) => a + (m.units.get(id)?.men ?? 0), 0);
+    if (this.phase === 'stuck' || this.phase === 'closed') this.enter(m, 'stuck');
+  }
   get free(): boolean {
     return this.phase === 'gather' || this.phase === 'look' || this.phase === 'stuck' || this.phase === 'arrived' || this.phase === 'closed';
   }
@@ -109,14 +127,15 @@ export class Mover {
     const dt = clamp(seconds(m) - this.last, 0, 5);
     this.last = seconds(m);
     if (all.length === 0 || !c) return;
-    // Nobody waits for a team that is far behind. It catches up by itself.
-    const stop = m.t.centre(c.way[Math.max(this.at, this.phase === 'trail' ? this.next : 0)]!);
-    let us = all.filter((u) => dist(u.at, stop) < 125);
+    // Nobody waits for a team that is far behind. It catches up by itself. Those who are ahead on the way are not behind.
+    const stop = m.t.centre(c.way[this.at]!);
+    const goal = this.next > this.at && (this.phase === 'lead' || this.phase === 'trail') ? m.t.centre(c.way[Math.min(this.next, c.way.length - 1)]!) : stop;
+    let us = all.filter((u) => dist(u.at, stop) < 125 || dist(u.at, goal) < dist(stop, goal) + 30);
     if (us.length === 0) us = all;
     const late = all.filter((u) => !us.includes(u));
-    if (late.length > 0 && this.phase !== 'stuck' && this.phase !== 'closed') this.settle(m, late, this.at, 'move');
+    if (late.length > 0 && this.phase !== 'stuck' && this.phase !== 'closed' && this.phase !== 'flank') this.settle(m, late, this.at, 'move');
     // The first shells only measure. Whoever is still there when the rest come has himself to blame.
-    if (us.some((u) => m.beliefs.shelling(u.at, 20) > 0.25) && seconds(m) - this.dodged > 30 && this.phase !== 'lead' && this.phase !== 'trail') {
+    if (us.some((u) => m.beliefs.shelling(u.at, 20) > 0.25) && seconds(m) - this.dodged > 30 && this.phase !== 'lead' && this.phase !== 'trail' && this.phase !== 'flank') {
       this.dodged = seconds(m);
       this.spots.clear();
       if (this.phase === 'arrived' || this.phase === 'closed' || this.phase === 'stuck') this.settle(m, us.filter((u) => u.pinned < 0.75), this.at, 'fast');
@@ -133,6 +152,7 @@ export class Mover {
       case 'lead':
       case 'trail': return this.bound(m, us, dt);
       case 'stuck': return this.pinnedDown(m, us);
+      case 'flank': return this.around(m, us);
       case 'arrived':
       case 'closed': return;
     }
@@ -141,7 +161,10 @@ export class Mover {
   /** Everyone is at the last cover. Choose the next one and decide whether the way there is good enough. */
   private look(m: Mind, us: Unit[], c: Course): void {
     if (this.at >= c.way.length - 3) return this.enter(m, 'arrived');
+    if (this.clearTheWay(m, us, c)) return;
     this.next = this.nextStop(m, c);
+    // Those who follow close up as far as they may, instead of waiting for a whole stride of room.
+    if (this.next > this.haltAt && this.haltAt - this.at >= 7) this.next = this.haltAt;
     if (this.at >= this.haltAt || this.next > this.haltAt) {
       this.want = 'nothing';
       return;
@@ -158,6 +181,7 @@ export class Mover {
     const dash = legRisk(m, this.leg, 2.4);
     const helped = this.waited(m) > 12 || this.leg.length * CELL < 25 || dash < limit * 0.6;
     if (dash <= limit * (this.forced ? 2.2 : 1) && helped) return this.go(m, us, c, true);
+    if (this.tryFlank(m, us)) return;
     this.want = dash > limit * 1.6 ? 'smoke' : 'fire';
     if (this.waited(m) > patience * 2) this.enter(m, 'closed');
   }
@@ -239,12 +263,82 @@ export class Mover {
     this.want = 'smoke';
   }
 
+  /**
+   * Held up. Not every burst of fire closes a way: with the stronger guns on our side the enemy is beaten down first, and
+   * then it goes on. Only when they are the stronger ones, or it takes too long, somebody must find another way.
+   */
   private pinnedDown(m: Mind, us: Unit[]): void {
     this.threats = threatsTo(m, us.map((u) => m.t.index(u.at)));
-    const calm = us.filter((u) => u.pinned < 0.3).length >= us.length * 0.6;
-    if (this.waited(m) < 20) return;
-    if (calm && this.waited(m) > 25) return this.enter(m, 'closed');
-    if (this.waited(m) > m.style.patience * 2) this.enter(m, 'closed');
+    this.want = 'fire';
+    if (this.waited(m) < 12) return;
+    if (this.tryFlank(m, us)) return;
+    if (this.waited(m) < 18) return;
+    const calm = us.filter((u) => u.pinned < 0.35).length >= us.length * 0.6;
+    this.edge = this.balance(m, us);
+    const men = us.reduce((a, u) => a + u.men, 0);
+    if (men < this.menAtStart * 0.6 || (this.edge < 0.9 && this.waited(m) > 30)) return this.enter(m, 'closed');
+    const quiet = this.threats.reduce((a, x) => a + (x.track ? x.weight : 0), 0) < 0.12;
+    if (calm && (quiet || this.edge > 1.8)) return this.enter(m, 'look');
+    if (this.waited(m) > m.style.patience * 2.6 * (1 - 0.4 * m.hurry)) this.enter(m, calm ? 'look' : 'closed');
+  }
+  /**
+   * A known post close by, or beside the goal, is not left alone when we are clearly stronger. It would shoot into the back
+   * of everyone who comes after.
+   */
+  private clearTheWay(m: Mind, us: Unit[], c: Course): boolean {
+    const here = this.where(m);
+    if (!here || us.length < 3 || this.flanks >= 5 || seconds(m) - this.tried < 9) return false;
+    const goal = m.t.centre(c.way[c.way.length - 1]!);
+    const last = c.way.length - this.at < 38;
+    const posts = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.45 && x.loose < 25 && x.guess !== 'tank' && x.guess !== 'mortar' && (dist(x.at, here) < 105 || (last && dist(x.at, goal) < 75)));
+    if (posts.length === 0) return false;
+    this.threats = posts.map((x) => ({ at: x.at, cell: m.t.index(x.at), weight: 0.5, track: x, kind: x.guess }));
+    return this.balance(m, us) > 1.5 && this.tryFlank(m, us, true);
+  }
+
+  /** Somebody known bars the way: take him out instead of waiting for him to go away. */
+  private tryFlank(m: Mind, us: Unit[], now = false): boolean {
+    if (this.flanks >= 5 || (!now && this.waited(m) < 6) || seconds(m) - this.tried < 9 || !this.threats.some((x) => x.track && x.weight > 0.05)) return false;
+    this.tried = seconds(m);
+    const here = this.where(m);
+    // Machine guns and others close by help to hold the post down.
+    const near = [...m.units.values()].filter((u) => !us.includes(u) && here && dist(u.at, here) < 130 && !u.moving && u.kind === 'machineGun' && u.men > 0 && !u.broken);
+    if (!here || this.balance(m, us) < 0.85) return false;
+    this.flank = Flank.plan(m, [...us, ...near], here);
+    if (!this.flank) return false;
+    this.flanks++;
+    this.menAtStart = us.reduce((a, u) => a + u.men, 0);
+    this.enter(m, 'flank');
+    this.want = 'nothing';
+    return true;
+  }
+  private around(m: Mind, us: Unit[]): void {
+    const f = this.flank;
+    if (!f) return this.enter(m, 'look');
+    f.think(m);
+    if (f.phase !== 'won' && f.phase !== 'lost') return;
+    this.flank = null;
+    this.spots.clear();
+    const men = us.reduce((a, u) => a + u.men, 0);
+    if (f.phase === 'won') {
+      m.notes.push('The post is taken');
+      // Go on from where they stand now.
+      const here = this.where(m);
+      if (here && this.course) this.at = Math.max(this.at, this.course.way.reduce((a, c, k) => (dist(m.t.centre(c), here) < dist(m.t.centre(this.course!.way[a]!), here) ? k : a), 0));
+      return this.enter(m, 'gather');
+    }
+    this.enter(m, men < this.menAtStart * 0.6 ? 'closed' : 'stuck');
+  }
+
+  /** Own guns that can fight here, compared with the enemies who fire at this group. Above 1 we are the stronger side. */
+  balance(m: Mind, us: Unit[]): number {
+    const here = this.where(m);
+    if (!here) return 0;
+    let own = 0;
+    for (const u of m.units.values()) if (!u.broken && u.men > 0 && dist(u.at, here) < 170) own += WORTH[u.kind] * u.strength * (1 - 0.8 * u.pinned) * (us.includes(u) ? 1 : 0.6);
+    let foe = 0;
+    for (const x of this.threats) if (x.track) foe += (x.track.guess === 'machineGun' ? 1.6 : x.track.guess === 'tank' ? 3 : 1) * x.track.strength * x.track.sure * (1 - 0.8 * x.track.pinned) * (dist(x.at, here) < 260 ? 1.25 : 0.6);
+    return own / Math.max(0.6, foe);
   }
 
   /** Spread the teams out in the cover around a point of the way. */
@@ -260,10 +354,10 @@ export class Mover {
       return s === undefined || dist(m.t.centre(s), p) > 75;
     });
     if (missing.length > 0) {
-      const base = c.field.cost[stop]!;
+      const base = c.ahead[stop]!;
       const taken = mine.filter((s) => dist(m.t.centre(s), p) < 75).map((s) => m.t.centre(s));
       const found = pickSpots(m.t, p, 48 + (seconds(m) - this.dodged < 30 ? 25 : 0), missing.length, (i, d) => {
-        const front = base - c.field.cost[i]!;
+        const front = base - c.ahead[i]!;
         return this.refuge(m, i) - m.beliefs.killingAt(i) * 0.5 - d * 0.01 - m.beliefs.shelling(m.t.centre(i)) * 1.6
           - (front > 6 ? (front - 6) * 0.03 : 0) - (front < -25 ? 0.4 : 0);
       }, 19, taken);
@@ -286,9 +380,10 @@ export class Mover {
     let top = -Infinity;
     // Where nobody can see them yet they take longer strides.
     let quiet = 0;
-    while (quiet < 30 && this.at + quiet < last && m.beliefs.known[c.way[this.at + quiet]!]! + m.beliefs.guess[c.way[this.at + quiet]!]! < 0.05) quiet++;
-    const stride = clamp(quiet, 14, 26);
-    for (let k = this.at + 5; k <= Math.min(last, this.at + 45); k++) {
+    while (quiet < 42 && this.at + quiet < last && m.beliefs.known[c.way[this.at + quiet]!]! + m.beliefs.guess[c.way[this.at + quiet]!]! < 0.05) quiet++;
+    // Behind scouts who are still on their feet a whole field at a time.
+    const stride = clamp(quiet, 14, this.led ? 40 : 26);
+    for (let k = this.at + 5; k <= Math.min(last, this.at + 52); k++) {
       const q = this.shelter(m, c.way[k]!);
       const ahead = k - this.at;
       const v = q + Math.min(ahead, stride) * 0.035 - Math.max(0, ahead - stride - 2) * 0.05;
@@ -300,10 +395,10 @@ export class Mover {
     }
     return last - best < 6 ? last : best;
   }
-  /** Good cover, or simply out of everybody's sight. */
+  /** Good cover, or simply out of everybody's sight. Who only waits has no business in a hedge that somebody watches. */
   private refuge(m: Mind, i: number): number {
     const seen = m.beliefs.known[i]! + m.beliefs.guess[i]! * 0.6;
-    return Math.max(m.t.cover[i]! + 0.35 * m.t.hide[i]!, seen < 0.04 ? 0.7 : 0) - clamp(m.beliefs.danger(i) + 0.5 * m.beliefs.known[i]!, 0, 1.2) - 0.4 * m.ground.watched[i]!;
+    return Math.max(m.t.cover[i]! + 0.35 * m.t.hide[i]!, seen < 0.04 ? 0.7 : 0) - clamp(m.beliefs.danger(i) + 0.95 * m.beliefs.known[i]!, 0, 1.4) - 0.4 * m.ground.watched[i]!;
   }
   private shelter(m: Mind, cell: number): number {
     const best = [0, 0, 0];

@@ -17,6 +17,7 @@ export class Planner {
   private readonly count: number;
   private readonly used: Float32Array;
   private readonly found: Course[] = [];
+  private readonly ahead: Float32Array;
 
   constructor(m: Mind, goal: Place, from: Vec2[], why: string, count = 6) {
     this.goal = goal;
@@ -25,6 +26,7 @@ export class Planner {
     this.why = why;
     this.count = count;
     this.used = new Float32Array(m.t.size);
+    this.ahead = spread(m.t, [open(m.t, goal.at)], (i) => m.t.walk[i]!).cost;
   }
   /** Returns the courses when all are done. */
   step(m: Mind): Course[] | null {
@@ -59,7 +61,7 @@ export class Planner {
       });
     }
     for (const tr of b.tracks) if (!tr.beaten && way.some((c) => dist(t.centre(c), tr.at) < 45)) enemies += tr.sure;
-    this.found.push({ id: n, way, field, risk, time, enemies, score: 0, words: '' });
+    this.found.push({ id: n, way, field, ahead: this.ahead, risk, time, enemies, score: 0, words: '' });
     return this.found.length >= this.count ? this.rank(m) : null;
   }
   private rank(m: Mind): Course[] {

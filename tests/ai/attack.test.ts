@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { dist } from '../../src/shared/index.ts';
 import type { DrillTeam } from './drill.ts';
-import { bocageGround, laneGround, openGround } from './grounds.ts';
+import { bocageGround, ground, laneGround, openGround } from './grounds.ts';
 import { play } from './play.ts';
 import { LIMIT, gunAt, often, platoon, riflesAt, shielded } from './situations.ts';
 
@@ -36,6 +37,45 @@ describe('attack', () => {
       });
       return [...crossed.values()].filter(Boolean).length >= crossed.size * 0.6;
     });
+  }, LIMIT);
+
+  it('pins a post in the way and takes it from the side', () => {
+    // One squad in the last hedge before the farm. There are hedges on both sides to go around by.
+    often(8, 6, (seed) => {
+      let side = false;
+      let front = 0;
+      const { battle } = play({ map: bocage, seed, teams: [...platoon(250, 316), riflesAt(262, 402, 'squad')] }, { allied: 'steady' }, 14, (b) => {
+        const e = b.pieces.find((p) => p.id === 'squad')!;
+        if (e.men === 0 || e.gone) return;
+        for (const p of b.pieces) {
+          if (p.side !== 'allied' || p.men === 0 || dist(p.at, e.at) > 50) continue;
+          // More to the side than in front: he is being taken from the flank while somebody else shoots.
+          if (Math.abs(p.at.x - e.at.x) > (e.at.y - p.at.y) * 0.8 && b.pieces.some((q) => q !== p && q.side === 'allied' && b.tick - q.fired < 100)) side = true;
+        }
+      });
+      for (const l of battle.losses) if (l.side === 'allied') front++;
+      const squad = battle.pieces.find((p) => p.id === 'squad')!;
+      return (squad.men === 0 || squad.gone || squad.nerve < 0.3 || battle.result()?.winner === 'allied') && side && front <= 12;
+    });
+  }, LIMIT);
+
+  it('does not send teams to and fro on a long quiet march', () => {
+    const map = ground({ id: 'long', width: 400, height: 760, lines: [['bocage', [{ x: 0, y: 60 }, { x: 400, y: 60 }], [{ from: 180, to: 186, kind: 'gate' }]], ['hedge', [{ x: 0, y: 690 }, { x: 400, y: 690 }]]],
+      places: [['farm', 200, 715]], attacker: [0, 0, 400, 50], defender: [0, 560, 400, 760] });
+    const { battle } = play({ map, seed: 3, teams: [...platoon(200, 40), gunAt(20, 745)] }, { allied: 'steady' }, 9);
+    const start = new Map(platoon(200, 40).map((p) => [p.id, p.at]));
+    // Every order to march must lead further from the start than the one before, apart from small shifts along the hedge.
+    for (const [id, from] of start) {
+      let far = 0;
+      for (const o of battle.orders) {
+        if (o.order.type !== 'team' || !o.order.teams.includes(id) || !o.order.path?.length || o.order.order === 'fire' || o.order.order === 'smoke') continue;
+        const end = o.order.path[o.order.path.length - 1]!;
+        const d = dist(end, from);
+        expect(d, `${id} is sent back at ${Math.round(o.tick / 10)} s`).toBeGreaterThan(far - 60);
+        far = Math.max(far, d);
+      }
+      if (id !== 'mg') expect(far, `${id} never left`).toBeGreaterThan(120);
+    }
   }, LIMIT);
 
   it('gives up before the company is destroyed', () => {

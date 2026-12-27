@@ -195,7 +195,14 @@ export class Drill implements Battle {
   private hurt(e: Piece, by: Piece, power: number, d: number, view: number, dt: number): void {
     by.fired = this.tick;
     by.rounds -= dt / 400;
-    const cover = this.t.cover[this.t.index(e.at)]! * (e.path.length > 0 ? 0.6 : 1);
+    // Whoever stands at the edge of the hole is no longer stopped by it.
+    const cover = this.t.cover[this.t.index(e.at)]! * (e.path.length > 0 ? 0.6 : 1) * (d < 14 ? 0.35 : 1);
+    if (d < 10 && e.pinned > 0.8 && by.pinned < 0.5 && e.kind !== 'vehicle' && this.rng.chance(dt * 0.15)) {
+      this.losses.push({ tick: this.tick, at: { ...e.at }, side: e.side, team: e.id, men: e.men });
+      e.men = 0;
+      e.nerve = 0;
+      return;
+    }
     const range = d < 15 ? 3 : d < 80 ? 1.4 : d < 250 ? 1 : 0.55;
     e.pinned = Math.min(1, e.pinned + power * range * dt * 0.28 * (1 - 0.35 * cover));
     e.lastHit = this.tick;

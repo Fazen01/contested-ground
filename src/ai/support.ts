@@ -38,6 +38,8 @@ export class Support {
       for (const tr of b.tracks) if (!tr.beaten && tr.sure > 0.3 && tr.guess !== 'machineGun' && dist(tr.at, p) < 70) bad += 0.8;
       return bad;
     };
+    // A gun that shows itself alone draws all the fire. When others already shoot, it is one of many.
+    const alone = ![...m.units.values()].some((o) => o.id !== u.id && o.men > 0 && o.view.order === 'fire' && o.pinned < 0.5);
     const views = interests.slice(0, 8).map((x) => ({ ...x, v: t.viewFrom(x.cell) }));
     const worth = (i: number): number => {
       const p = t.centre(i);
@@ -47,7 +49,7 @@ export class Support {
         if (d < 35) s -= x.w * 0.6;
         s += x.w * (x.v[i]! / 255) * firepower(tank ? 'tank' : 'machineGun', d) * (d < 60 ? 0.5 : 1);
       }
-      return Math.min(s, 2.5) + (tank ? 0 : t.cover[i]! * 0.9 + t.hide[i]! * 0.3) - b.killingAt(i) * 0.6 - Math.min(1, b.known[i]!) * (tank ? 0 : 0.25) - (tank ? exposed(p) : 0);
+      return Math.min(s, 2.5) + (tank ? 0 : t.cover[i]! * 0.9 + t.hide[i]! * 0.3) - b.killingAt(i) * 0.6 - Math.min(1, b.known[i]!) * (tank ? 0 : alone ? 0.8 : 0.25) - (tank ? exposed(p) : 0);
     };
     const now = worth(t.index(u.at));
     const price = tank ? drive : carefully(m, 0.7);
@@ -56,7 +58,9 @@ export class Support {
     const best = pickSpots(t, u.at, radius, 1, (i) => {
       const c = reach.cost[i]!;
       if (c > 260 || !limit(i) || (tank && !Number.isFinite(t.drive[i]!))) return -Infinity;
-      return worth(i) - c * 0.0035;
+      // Not back to where they came from: the attack goes forward, and the gun with it.
+      const back = follow ? Math.max(0, dist(t.centre(i), follow) - Math.max(50, dist(u.at, follow))) : 0;
+      return worth(i) - c * 0.0035 - back * 0.012;
     }, 13, taken)[0];
     this.moved.set(u.id, seconds(m));
     if (best === undefined || worth(best) - reach.cost[best]! * 0.0035 < now + 0.35) {
@@ -128,6 +132,17 @@ export class Support {
   shootAt(m: Mind, shooters: Unit[], targets: { at: Vec2; cell: number; w: number; sure: boolean; id?: string }[], bold = false): number {
     const load = targets.map(() => 0);
     let firing = 0;
+    const ready = shooters.filter((u) => !u.moving && u.pinned < 0.7 && !isRear(u.kind));
+    // Nobody starts a fight that he cannot win: an enemy who has not fired is left in peace until enough guns see him.
+    const fair = targets.map((x) => {
+      if (bold || !x.sure) return true;
+      const foe = m.beliefs.tracks.find((q) => q.id === x.id);
+      if (!foe || foe.pinned > 0.25) return true;
+      let own = 0;
+      for (const u of ready) own += (m.t.viewFrom(m.t.index(u.at))[x.cell]! / 255) * firepower(u.kind, dist(u.at, x.at)) * u.strength * (1 - u.pinned);
+      const near = Math.min(400, ...ready.map((u) => dist(u.at, x.at)));
+      return own > 1.25 * firepower(foe.guess, near) * foe.strength;
+    });
     for (const u of shooters) {
       if (u.moving || u.pinned > 0.7 || isRear(u.kind) || (m.desk.job(u.id)?.to && !m.desk.there(u, 14))) continue;
       const v = m.t.viewFrom(m.t.index(u.at));
@@ -136,6 +151,7 @@ export class Support {
       targets.forEach((x, k) => {
         const d = dist(u.at, x.at);
         if (!x.sure && (u.ammo < (bold ? 0.3 : 0.45) || d > 380)) return;
+        if (!fair[k] && u.pinned < 0.12) return;
         const s = (x.w * (v[x.cell]! / 255) * firepower(u.kind, d)) / (1 + load[k]!);
         if (s > top) {
           top = s;
@@ -227,7 +243,11 @@ export class Support {
     return done || here.length > 0;
   }
 
-  /** Shells from outside the map. Costly, so only on what is worth it. */
+  /**
+   * Shells from outside the map. There are only one or two missions, so they go where they decide something: on several enemies
+   * close together, on a machine gun in the way. As time passes a good guess will do, because shells that were never fired
+   * have helped nobody.
+   */
   barrage(m: Mind, goals: { at: Vec2; w: number }[]): void {
     const now = seconds(m);
     if (now < QUIET || now - (this.asked.get('barrage') ?? -1e9) < 60) return;
@@ -235,8 +255,12 @@ export class Support {
     if (!ready) return;
     const own = [...m.units.values()].filter((u) => u.men > 0);
     const safe = ready.asset.kind === 'mortarBattery' ? 90 : 130;
-    const goal = goals.filter((g) => g.w > 0.4 && own.every((u) => dist(u.at, g.at) > safe)).sort((a, b) => b.w - a.w)[0];
-    const eyes = own.filter((u) => u.kind === 'companyHq' || u.kind === 'platoonHq' || u.kind === 'scout' || u.kind === 'rifle');
+    const known = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.35 && x.level !== 'sound');
+    const crowd = (at: Vec2): number => known.reduce((a, x) => a + Math.max(0, 1 - dist(x.at, at) / 60) * worthShelling(x) * x.sure * x.strength, 0);
+    const list = [...goals.map((g) => ({ at: g.at, w: Math.max(g.w * 0.8, crowd(g.at)) })), ...known.map((x) => ({ at: x.at, w: crowd(x.at) }))];
+    const least = 0.95 - 0.7 * Math.min(1, (now / 60 / m.setup.minutes) * 1.6) - 0.2 * m.style.shelling;
+    const goal = list.filter((g) => g.w > least && own.every((u) => dist(u.at, g.at) > safe)).sort((a, b) => b.w - a.w || a.at.x - b.at.x)[0];
+    const eyes = own.filter((u) => !u.broken && u.pinned < 0.6 && u.kind !== 'mortar' && u.kind !== 'vehicle');
     if (!goal || eyes.length === 0) return;
     const spotter = eyes.sort((a, b) => spot(m, b, goal.at) - spot(m, a, goal.at) || a.id.localeCompare(b.id))[0]!;
     if (spot(m, spotter, goal.at) < 0.2) return;
@@ -247,7 +271,7 @@ export class Support {
   }
 }
 
-const spot = (m: Mind, u: Unit, at: Vec2): number => (dist(u.at, at) < 350 ? m.t.sees(u.at, at) : 0) + (u.kind === 'companyHq' || u.kind === 'platoonHq' ? 0.05 : 0);
+const spot = (m: Mind, u: Unit, at: Vec2): number => (dist(u.at, at) < 450 ? m.t.sees(u.at, at) : 0) * (u.kind === 'companyHq' || u.kind === 'platoonHq' ? 1.4 : 1);
 
 export function worthShelling(tr: Track): number {
   return { machineGun: 1, gun: 1.1, mortar: 1, tank: 0.35, vehicle: 0.4, infantry: 0.65, unknown: 0.4 }[tr.guess];

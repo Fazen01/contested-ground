@@ -1,5 +1,6 @@
 import type { Place, Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
+import { Flank } from './flank.ts';
 import type { Unit } from './forces.ts';
 import { WORTH, isInfantry, isRear } from './forces.ts';
 import type { Mind } from './mind.ts';
@@ -35,6 +36,8 @@ export class Attack {
   private grouped = false;
   private pressing = false;
   private feinted = false;
+  private mop: Flank | null = null;
+  private mopped = 0;
   private readonly feints: boolean;
 
   constructor(m: Mind) {
@@ -132,7 +135,8 @@ export class Attack {
       this.to(m, 'advance');
       return this.replan(m, 'The scouts found something');
     }
-    if (out || passed > m.style.scouting || s.at > s.course!.way.length * 0.6) this.to(m, 'advance');
+    // Half a field ahead is enough. After that every minute of waiting is lost at the end of the day.
+    if (out || passed > m.style.scouting || (passed > m.style.scouting * 0.35 && s.at >= 12) || s.at > s.course!.way.length * 0.6) this.to(m, 'advance');
     // The pinning group and the guns use the time to get into position.
     this.hold(m, this.pin);
   }
@@ -185,9 +189,11 @@ export class Attack {
     // The main body does not overtake its scouts, but it does not wait for ever either.
     const led = scouts.units(m).length > 0 && scouts.course && (scouts.phase === 'lead' || scouts.phase === 'trail' || scouts.phase === 'look' || scouts.phase === 'gather');
     const wait = led && main.phase === 'look' && scouts.at < main.at + 10 && main.at < scouts.haltAt - 10 && main.waited(m) < 45;
+    main.led = !!led && scouts.at > main.at + 6;
     if (alive > 0 && !wait) main.think(m);
+    if (this.commit(m, near)) return;
     if (main.phase === 'arrived') return this.to(m, 'hold');
-    if (alive === 0 || main.phase === 'closed' || (main.phase === 'stuck' && main.waited(m) > 30)) return this.failed(m);
+    if (alive === 0 || main.phase === 'closed' || (main.phase === 'stuck' && main.waited(m) > 200)) return this.failed(m);
     // Something new in the way, found before the run: is there a better way now?
     const fresh = m.beliefs.tracks.filter((x) => !this.known.has(x.id) && x.sure > 0.6);
     if (fresh.length > 0 && main.free && now - this.lastPlan > 40 && !this.planner) {
@@ -195,6 +201,24 @@ export class Attack {
       const rest = main.course!.way.slice(main.at);
       if (threatsTo(m, rest).some((x) => x.track && fresh.includes(x.track) && x.weight > 0.12)) this.replan(m, 'New enemy on the way');
     }
+  }
+
+  /**
+   * The reserve goes in where the main body is about to win or needs a last push, not where the attack is already dead.
+   * Returns true when it has just been sent.
+   */
+  private commit(m: Mind, near: boolean): boolean {
+    const { main, reserve } = this;
+    const fresh = reserve.units(m).filter((u) => u.pinned < 0.5);
+    const a = main.where(m);
+    const b = reserve.where(m);
+    if (fresh.length === 0 || !a || !b || dist(a, b) > 170) return false;
+    const held = (main.phase === 'stuck' && main.waited(m) > 20 && main.edge > 0.5 && main.edge < 1.8) || (main.phase === 'closed' && main.edge > 0.6);
+    if (!held && !(near && main.phase === 'look' && dist(a, b) < 110)) return false;
+    main.reinforce(m, reserve.teams);
+    reserve.teams = [];
+    m.notes.push(near ? 'The reserve joins the last push' : 'The reserve goes in');
+    return true;
   }
 
   private failed(m: Mind): void {
@@ -230,6 +254,18 @@ export class Attack {
   /** The goal is ours. Get into cover around it before they hit back, and bring up the rest. */
   private consolidate(m: Mind): void {
     const now = seconds(m);
+    // The place is not ours while somebody in it still shoots.
+    if (this.mop) {
+      this.mop.think(m);
+      if (this.mop.phase === 'won' || this.mop.phase === 'lost') this.mop = null;
+      return;
+    }
+    if (now - this.mopped > 12) {
+      this.mopped = now;
+      const left = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.4 && x.guess !== 'tank' && dist(x.at, this.goal.at) < this.goal.radius + 65);
+      const men = [this.main, this.pin, this.reserve, this.scouts].flatMap((g) => g.units(m)).filter((u) => dist(u.at, this.goal.at) < 170);
+      if (left.length > 0 && men.length >= 3 && (this.mop = Flank.plan(m, men, this.goal.at))) return;
+    }
     if (now - this.held < 30) return;
     this.held = now;
     const all = [this.main, this.pin, this.reserve, this.scouts].flatMap((g) => g.units(m));
@@ -265,18 +301,20 @@ export class Attack {
     if (!course) return;
     const ahead = course.way.slice(main.at, main.at + 45);
     const threats = threatsTo(m, main.leg.length > 0 && main.phase !== 'look' ? [...main.leg, ...ahead] : ahead);
+    // Whoever is busy with one post gets no other targets.
+    const busy = new Set([main.flank, this.pin.flank, this.reserve.flank, this.mop].flatMap((f) => (f ? [...f.fixers, ...f.flankers] : [])));
     const crossing = main.phase === 'lead' || main.phase === 'trail' || main.phase === 'stuck' || main.want !== 'nothing';
     const interests: Interest[] = threats.map((x) => ({ at: x.at, cell: x.cell, w: x.track ? 1 : 0.5 }));
     for (const s of m.beliefs.suspects(6, 0.15)) interests.push({ at: s.at, cell: m.t.index(s.at), w: 0.25 });
     interests.push({ at: this.goal.at, cell: m.t.index(this.goal.at), w: 0.3 });
     interests.sort((a, b) => b.w - a.w);
-    const front = course.field.cost[course.way[main.at]!]!;
+    const front = course.ahead[course.way[main.at]!]!;
     for (const id of this.base) {
       const u = m.units.get(id);
-      if (!u || u.men === 0 || u.broken) continue;
+      if (!u || u.men === 0 || u.broken || busy.has(id)) continue;
       if (u.kind === 'antiTank' && this.support.hunt(m, u)) continue;
       // Guns and tanks stay level with the infantry or behind it.
-      if (!u.moving && !(m.desk.firing(u) && crossing)) this.support.place(m, u, interests, (i) => course.field.cost[i]! > front - (u.kind === 'vehicle' ? 5 : 20), this.stage === 'scout' ? null : main.where(m));
+      if (!u.moving && !(m.desk.firing(u) && crossing)) this.support.place(m, u, interests, (i) => course.ahead[i]! > front - (u.kind === 'vehicle' ? 5 : 20), this.stage === 'scout' ? null : main.where(m));
     }
     const tanks = this.base.map((id) => m.units.get(id)).filter((u): u is Unit => u?.kind === 'vehicle');
     if (tanks.length > 0 && this.stage === 'advance') this.support.breach(m, course.way.slice(0, main.at + 1), tanks);
@@ -285,7 +323,7 @@ export class Attack {
       if (!tr.beaten && tr.sure > 0.5 && tr.loose < 25 && !threats.some((x) => x.track === tr)) targets.push({ at: tr.at, cell: m.t.index(tr.at), w: 0.25, sure: true, id: tr.id });
     }
     const shooters = [...this.base.map((id) => m.units.get(id)), ...this.pin.units(m), ...this.scouts.units(m), ...main.units(m)]
-      .filter((u): u is Unit => !!u && u.men > 0 && !u.broken);
+      .filter((u): u is Unit => !!u && u.men > 0 && !u.broken && !busy.has(u.id));
     // Fire at mere suspicions only pays while someone is about to cross.
     this.support.shootAt(m, shooters, crossing ? targets : targets.filter((x) => x.sure), crossing);
     this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track));

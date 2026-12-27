@@ -22,7 +22,7 @@ function story(seed: number): Story {
   const p = play({ map: bocage, seed, teams: line(bocage, seed) }, { allied: '', axis: '' }, 20, (b, o) => {
     const a = o.allied!.attack;
     if (s.scoutsAhead === null && a?.main.course) {
-      const cost = a.main.course.field.cost;
+      const cost = a.main.course.ahead;
       const nearest = (ids: string[]) => Math.min(...b.pieces.filter((q) => ids.includes(q.id) && q.men > 0).map((q) => cost[b.t.index(q.at)]!));
       if (nearest(a.main.teams) < cost[a.main.course.way[Math.min(a.main.course.way.length - 1, 16)]!]!) s.scoutsAhead = nearest(a.scouts.teams) <= nearest(a.main.teams) + 6;
     }
@@ -42,7 +42,7 @@ function story(seed: number): Story {
 
 describe('whole battles in the hedgerows', () => {
   it('never sends men into the same killing ground twice', () => {
-    often(6, 5, (seed) => {
+    often(5, 4, (seed) => {
       const lost = story(seed).battle.losses.filter((l) => l.side === 'allied');
       // Three or more men lost in one place, and minutes later three more in the same place.
       return !lost.some((a) => {
@@ -52,10 +52,10 @@ describe('whole battles in the hedgerows', () => {
     });
   }, LIMIT);
   it('sends scouts ahead of the main body', () => {
-    often(6, 5, (seed) => story(seed).scoutsAhead !== false);
+    often(5, 4, (seed) => story(seed).scoutsAhead !== false);
   }, LIMIT);
   it('answers soon after losing ground', () => {
-    often(6, 5, (seed) => {
+    often(5, 4, (seed) => {
       const s = story(seed);
       return s.lostGround < 0 || (s.struck >= 0 && s.struck - s.lostGround < 90) || s.battle.tick / 10 - s.lostGround < 90;
     });
