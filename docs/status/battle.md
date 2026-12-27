@@ -11,6 +11,7 @@ The rules are complete and playable on every map, for Americans, Germans and the
 - Night watch, darkness, fog that may lift, rain, snow, reeds, ice
 - Wounded and helpers, rescues, prisoners and what they tell, people who have stayed in their houses, deeds that are written down, quiet words, the minutes after the battle
 - Leaders with a character, a sergeant who takes the platoon over, men who go alone
+- Teams with ideas of their own: mortar crews, officers with a battery, small teams, squads that are shot to pieces and men with a rocket launcher propose something and carry the finished order (`offer`). Two small teams can become one. Bearers bring more shells. When both sides run in the same minute, those who left first turn around
 
 ## Weak right now
 
@@ -18,14 +19,13 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Next, in this order
 
-1. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do. Every map has been played once, most of them from one side only (table in `src/sim/README.md`).
+1. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do. Every map has been played, nearly all from both sides (table in `src/sim/README.md`). Still open: `hill239` from the other side, and worn-out companies as the campaign makes them (half the men, little ammunition).
 2. For Korsun, left out on purpose: tracks in the snow and cold. Neither gives the player a decision (REALISM, section 2). Look draws footprints.
 3. Speed: 0.4 ms for one tick with 130 men, the worst single step about 30 ms (27 December). Two things that took 100 to 150 ms are gone: a search for a way into a closed yard went through the whole town (`Nav.shut`), and a tank that
    looked for a place to pull aside tried fifteen spots with a full search each (`most` in `VehicleNav.find`). When a wall or bank breaks only the pieces close by are made again (`World.rebuild`, `Slots.refresh`).
 
 ## Wishes from others
 
-- From Screens, 27 December, 18:45: `offer` is an `Order` now, so an officer can offer the battery (`offerGuns`): the button says "Fire". "Say the word" is not needed then
 Write them here, one line each. When a wish is done its line goes away; what it became is in `src/sim/README.md` and in the commit.
 
 Nobody has a figure of the people who stay in their cellars yet. When there is one they could come out in the minutes after the battle.

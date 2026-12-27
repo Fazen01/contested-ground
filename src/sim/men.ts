@@ -366,6 +366,13 @@ function fromTheHip(b: State, m: Man): void {
   shoot(b, m, x, y, z, Math.min(m.mag, burstOf(m, d)));
 }
 
+/** Flat on the ground here, can those who shoot at him hit him? Behind a bank they cannot, however loud it is. */
+export function sheltered(b: State, m: Man): boolean {
+  const from = m.fireFrom ?? m.team.fireFrom;
+  if (!from) return true;
+  return b.world.clear(from.x, from.y, b.world.ground(from.x, from.y) + 1.4, m.x, m.y, m.z + 0.35, b.world.houseAt(from.x, from.y), m.house) < 0.08;
+}
+
 /** On the way. Most near misses are ignored, serious fire is not. */
 function walkOn(b: State, m: Man): void {
   if (m.dash) {
@@ -377,6 +384,16 @@ function walkOn(b: State, m: Man): void {
   const escape = m.team.order?.escape;
   const limit = escape ? 0.9 : (o === 'fast' || o === 'assault' ? 0.45 : o === 'sneak' || o === 'fallBack' ? 0.35 : 0.06) + nerveOfSteel;
   // A friend goes down beside him: nobody walks on as if nothing had happened.
+  if (o === 'fallBack' && m.pinned > limit && sheltered(b, m)) {
+    // On elbows and knees along the foot of the bank, away from here. When it is too much he presses himself flat for a second, but he does not go back to where he was.
+    m.gait = 'crawl';
+    if (m.pinned > 0.95) {
+      m.pose = 'prone';
+      m.up = false;
+      m.busy = 8;
+    }
+    return;
+  }
   const alarm = o !== 'fast' && o !== 'assault' && b.tick - m.team.lastHit < 12 && b.rngMen.chance(0.45);
   if (m.pinned > limit || alarm) {
     const next = m.way[0]!;

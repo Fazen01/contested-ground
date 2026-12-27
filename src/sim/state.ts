@@ -2,7 +2,7 @@ import type { Minefield } from './mines.ts';
 import type { Statement } from './prisoners.ts';
 import type {
   BattleEvent, BattleMap, BattleResult, BattleSetup, Contact, Health, MapScars, Nerve, OrderKind, Posture, Rng, Side, SoldierRecord, SupportAsset, TeamKind,
-  TeamRecord, TeamOrder, TeamTemplate, Vec2, VehicleDef, WeaponDef,
+  Order, TeamRecord, TeamTemplate, Vec2, VehicleDef, WeaponDef,
 } from '../shared/index.ts';
 import { createRng } from '../shared/index.ts';
 import type { Blaze } from './burning.ts';
@@ -226,6 +226,8 @@ export interface Team {
   gunLeft: { x: number; y: number } | null;
   /** Where the last order took them, and when they got there. */
   sent: { x: number; y: number; tick: number } | null;
+  /** They went back and not everybody came along. Whoever still lies over there goes here when he can. */
+  regroup: Vec2 | null;
   /** When shells fell close by, newest last. */
   shelled: number[];
   /** The place they had to leave because of shells. They go back there when it is over. */
@@ -554,7 +556,7 @@ export class State {
   private readonly turns = new Map<string, { n: number; tick: number }>();
 
   /** about: the same matter in other words also counts as said. */
-  shout(t: Team, text: string, importance: 1 | 2 | 3, everySeconds = 25, about = text, offer?: TeamOrder): void {
+  shout(t: Team, text: string, importance: 1 | 2 | 3, everySeconds = 25, about = text, offer?: Order): void {
     const last = t.told[about];
     if (last !== undefined && this.tick - last < everySeconds * 10) return;
     t.told[about] = this.tick;

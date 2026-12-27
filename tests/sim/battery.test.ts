@@ -112,9 +112,9 @@ it('what a crew or an officer proposes can be ordered as it is', () => {
       if (tick > 1100 && tick % 20 === 0) for (const id of ['de1', 'de2']) Object.assign(note(b, 'allied', team(id), team(id).centre.x, team(id).centre.y, 4, 'seen', true)!, { guess: id === 'de1' ? 'machineGun' : 'infantry' });
       for (const e of battle.events('allied')) {
         if (e.type === 'explosion' && e.size !== 'grenade' && e.at.y > 180) shells++;
-        if (e.type !== 'shout' || !(e.offer || e.text.endsWith('Say the word'))) continue;
+        if (e.type !== 'shout' || !e.offer) continue;
         said.push(e.text);
-        expect(battle.order('allied', e.offer ?? { type: 'support', asset: 'guns', at: { x: 157, y: 262 }, spotter: 'us2', radius: 30 }).ok, e.text).toBe(true);
+        expect(battle.order('allied', e.offer).ok, e.text).toBe(true);
       }
       expect(battle.events('axis').some((e) => e.type === 'shout' && e.offer)).toBe(false);
     });

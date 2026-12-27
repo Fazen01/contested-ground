@@ -8,12 +8,13 @@ import { fetchShells } from './carriers.ts';
 import { dare } from './daring.ts';
 import { count, roused, tookIt, watchThem, whereabouts } from './deeds.ts';
 import { stayBehind } from './errands.ts';
-import { canSee, claim, dangerAt, drop, GUN_PUSH, gunPace, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
+import { canSee, claim, dangerAt, drop, GUN_PUSH, gunPace, homeOf, leaveSlot, reaches, send, staysHidden, sheltered, takeCover } from './men.ts';
 import { lull, seize } from './lull.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
 import { hunts, offerHunt } from './hunt.ts';
 import { join, joining, offerJoin } from './join.ts';
+import { askLeave, regroup, toldToStay, whoIsBack } from './plea.ts';
 import { board, boarding, getOff, ride } from './riding.ts';
 import { deadly, likelySpot, traps, visibleNow } from './see.ts';
 import { duck, ducking } from './shelter.ts';
@@ -83,9 +84,11 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     const reply = (o.order === 'move' ? board(b, t, o.targetTeam) : null) ?? join(b, t, o.targetTeam, o.order);
     if (reply) return reply;
   }
+  if ((o.order === 'hold' || o.order === 'ambush') && !path.length) toldToStay(b, t);
   // Told to stay where they are, they go on sleeping. For everything else they get up.
   if (t.dozes && !((o.order === 'hold' || o.order === 'ambush') && !path.length)) rouse(b, t, true);
   t.back = null;
+  t.regroup = null;
   const order: ActiveOrder = { kind: o.order, path };
   if (o.targetTeam) order.contact = o.targetTeam;
   if (o.facing !== undefined) order.facing = o.facing;
@@ -762,6 +765,7 @@ export function runTeam(b: State, t: Team): void {
   }
   if (s.able === 0 || (t.broken && s.nerve < 0.28)) {
     t.broken = true;
+    if (t.order?.kind === 'fallBack') t.regroup = t.order.path[t.order.path.length - 1] ?? null;
     t.order = null;
     t.queue = [];
     t.track = [];
@@ -812,6 +816,7 @@ export function runTeam(b: State, t: Team): void {
   }
   if (t.shelled.length && leaveBarrage(b, t)) return;
   if (hadEnough(b, t, s)) return;
+  askLeave(b, t, s);
   if (joinOthers(b, t)) return;
   if (t.back && goBack(b, t)) return;
   const o = t.order;
@@ -1023,6 +1028,9 @@ function crowded(b: State, m: Man, x: number, y: number): boolean {
   return false;
 }
 
+/** They may go back, and most of them lie where nobody can hit them. Then they need not wait until it is quiet. */
+const creepsAway = (b: State, o: ActiveOrder, men: Man[]): boolean => o.kind === 'fallBack' && men.filter((m) => sheltered(b, m)).length >= men.length * 0.6;
+
 function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: number; pinned: number }): void {
   const men = t.men.filter(able);
   if (!men.length) return;
@@ -1032,7 +1040,9 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
     case 'moving': {
       const halted = men.filter((m) => m.halted).length;
       const drive = daringOf(t);
-      if (o.escape ? s.pinned > 0.85 : halted >= Math.max(1, men.length * (0.4 + 0.22 * drive)) || s.pinned > 0.45 + 0.2 * drive) {
+      if (creepsAway(b, o, men)) {
+        for (const m of men) if (m.halted && sheltered(b, m)) m.halted = false;
+      } else if (o.escape ? s.pinned > 0.85 : halted >= Math.max(1, men.length * (0.4 + 0.22 * drive)) || s.pinned > 0.45 + 0.2 * drive) {
         halt(b, t, men);
         return;
       }
@@ -1046,6 +1056,10 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
     case 'stopped': {
       const waited = b.tick - t.phaseSince;
       const quiet = b.tick - t.lastFire;
+      if (waited > 20 && creepsAway(b, o, men)) {
+        resume(b, t, men);
+        return;
+      }
       const eager = (o.kind === 'fast' || o.kind === 'assault' || o.kind === 'fallBack' ? 0.45 : 0.28) + 0.17 * daringOf(t);
       if (waited > 30 && s.pinned < 0.65 && o.kind !== 'sneak' && !o.escape && inThePause(b, t, men)) return;
       if (waited > 50 && s.pinned < 0.6 && o.kind !== 'sneak' && !o.escape && drivenOn(b, t)) {
@@ -1073,6 +1087,10 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
     case 'rush': {
       // Whoever fetches a wounded man comes after them.
       const free = men.filter((m) => !m.lifts);
+      if (s.pinned > 0.4 && creepsAway(b, o, men)) {
+        resume(b, t, men);
+        return;
+      }
       if (free.length) bound(b, t, o, free, s);
       return;
     }
@@ -1086,7 +1104,8 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
           if (o.path.length && !o.escape) t.sent = { x: t.centre.x, y: t.centre.y, tick: b.tick };
           t.order = null;
           t.track = [];
-          if (o.kind === 'fallBack') b.shout(t, t.vehicle ? `We are out of it. The ${t.vehicle.def.kind === 'halftrack' ? 'half-track' : 'tank'} stays there` : 'We are back in position', 1);
+          if (o.kind === 'fallBack' && t.vehicle) b.shout(t, `We are out of it. The ${t.vehicle.def.kind === 'halftrack' ? 'half-track' : 'tank'} stays there`, 1);
+          else if (o.kind === 'fallBack') whoIsBack(b, t, o.path[o.path.length - 1] ?? t.centre);
         }
       }
       return;
@@ -1206,7 +1225,7 @@ function resume(b: State, t: Team, men: Man[]): void {
   let danger = 0;
   for (let i = at; i < Math.min(t.track.length, at + 9); i++) danger = Math.max(danger, dangerAt(b, t.side, t.track[i]!.x, t.track[i]!.y));
   // They have been shot at on the way: from now on in short rushes, while the others cover.
-  if ((danger > 0.15 || b.tick - t.lastFire < 300) && t.order!.kind !== 'fast') {
+  if ((danger > 0.15 || b.tick - t.lastFire < 300) && t.order!.kind !== 'fast' && !creepsAway(b, t.order!, men)) {
     t.phase = 'rush';
     t.boundTo = Math.max(...men.map((m) => m.track));
     t.halfSince = b.tick;
@@ -1591,9 +1610,9 @@ function catchUp(b: State, t: Team): void {
   if (b.tick - (t.told['catch up'] ?? -9999) < 40 || b.tick - t.phaseSince < 60) return;
   t.told['catch up'] = b.tick;
   const men = t.men.filter(able);
-  if (men.length < 3) return;
+  if (men.length < 3 && !t.regroup) return;
   const middle = (n: number[]): number => n.sort((p, q) => p - q)[Math.floor(n.length / 2)]!;
-  const at = { x: middle(men.map((m) => m.x)), y: middle(men.map((m) => m.y)) };
+  const at = regroup(b, t) ?? { x: middle(men.map((m) => m.x)), y: middle(men.map((m) => m.y)) };
   for (const m of men) {
     if (m.way.length || m.busy > 0 || m.helps || m.guards || m.carries || m.fetch || m.pinned > 0.45 || dist(m, at) < 34) continue;
     m.halted = false;
@@ -1898,7 +1917,7 @@ function idle(b: State, t: Team): void {
         m.lastCover = b.tick;
         takeCover(b, m, m.inSlot ? 9 : 13, null, 0.7);
       }
-    } else if (!m.inSlot && m.hole < 0.3 && b.tick - m.lastCover > 200 && Math.hypot(m.x - t.centre.x, m.y - t.centre.y) > 32) {
+    } else if (!m.inSlot && m.hole < 0.3 && b.tick - m.lastCover > 200 && !t.regroup && Math.hypot(m.x - t.centre.x, m.y - t.centre.y) > 32) {
       // Left behind on the way.
       m.lastCover = b.tick;
       settle(b, t, t.centre, t.facing, 'run', [m]);
@@ -2131,6 +2150,7 @@ function joinOthers(b: State, t: Team): boolean {
 function describe(b: State, t: Team, s: { able: number; left: number; nerve: number; pinned: number }): void {
   const o = t.order;
   const ammo = share(t);
+  if (o?.kind === 'fallBack' && t.phase === 'moving' && s.pinned > 0.35) return say(t, 'Crawling back', 'trouble');
   if (s.pinned > 0.55) return say(t, 'Pinned down', 'trouble');
   if (s.nerve < 0.25) return say(t, 'Shaken. They need a leader', 'trouble');
   if (ammo < 0.2 && t.men.some((m) => m.errand?.kind === 'shells')) return say(t, `${ammo < 0.03 ? 'No shells left' : 'Few shells left'}. More are on the way`, 'trouble');

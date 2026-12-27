@@ -20,7 +20,7 @@ const word = (cause: string): string => {
   return `a bullet from ${/^([aeiou]|M\d|MP|MG|FG)/i.test(w.name) ? 'an' : 'a'} ${w.name}`;
 };
 
-const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+export const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 export function moments(b: State): BattleResult['highlights'] {
   const falls = b.fallen;

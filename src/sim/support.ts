@@ -169,7 +169,7 @@ export function offerGuns(b: State, t: Team): void {
   }
   if (!best) return;
   const { k, spotter } = best;
-  b.shout(t, `The ${lower(PLAN[a.asset.kind].name)} could reach ${WHAT[k.guess]} ${whereabouts(b, k)}.${spotter === t ? '' : ` The ${lower(spotter.tpl.name)} sees it.`} Say the word`, 2, 360, 'guns');
+  b.shout(t, `The ${lower(PLAN[a.asset.kind].name)} could reach ${WHAT[k.guess]} ${whereabouts(b, k)}.${spotter === t ? '' : ` The ${lower(spotter.tpl.name)} sees it.`}`, 2, 360, 'guns', { type: 'support', asset: a.asset.id, at: { x: k.x, y: k.y }, spotter: spotter.id, radius: 30 });
 }
 
 function runMortar(b: State, m: Mission): boolean {
