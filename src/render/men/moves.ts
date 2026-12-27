@@ -63,6 +63,14 @@ const fallen: Pose[] = [
     lw: 0, rw: 0, wx: -0.56, wy: 0.05, wz: 0.36, wyaw: -160, wpitch: 0, wroll: 86, lhx: -0.10, lhy: 0.30, lhz: 0.24, rhx: 0.72, rhy: 0.06, rhz: 0.34, lex: -1, ley: 0.5, lez: 0, rex: 0.2, rey: 0.1, rez: 1 }),
 ];
 
+/** Asleep under a blanket, the weapon within reach: on the side with bent knees, or face down with the head on his arms. */
+const asleep: Pose[] = [
+  pose({ py: 0.17, pz: 0.05, ppitch: -84, proll: -72, sp: -20, hp: -52, hy: 62, hr: -24, lfx: -0.26, lfy: 0.08, lfz: 0.68, lfp: -80, rfx: -0.06, rfy: 0.12, rfz: 0.82, rfp: -80, lkx: -1, lky: 0, lkz: -0.6, rkx: -1, rky: 0.4, rkz: -0.5,
+    lw: 0, rw: 0, wx: 0.62, wy: 0.05, wz: 0.02, wyaw: 4, wpitch: 0, wroll: 88, lhx: -0.30, lhy: 0.07, lhz: -0.46, rhx: -0.22, rhy: 0.13, rhz: -0.34, lex: -1, ley: 0, lez: 0.5, rex: -0.4, rey: 1, rez: 0.6 }),
+  pose({ py: 0.13, pz: 0.05, ppitch: -88, proll: -4, sp: 2, hp: -58, hy: 66, lfx: -0.18, lfy: 0.08, lfz: 0.88, lfp: -100, rfx: 0.12, rfy: 0.08, rfz: 0.90, rfp: -100, rfyaw: 20, lkx: -1, lky: 0.1, lkz: 0, rkx: 1, rky: 0.1, rkz: 0,
+    lw: 0, rw: 0, wx: 0.64, wy: 0.05, wz: 0.02, wyaw: -5, wpitch: 0, wroll: 86, lhx: -0.20, lhy: 0.07, lhz: -0.66, rhx: 0.16, rhy: 0.07, rhz: -0.64, lex: -1, ley: 0.1, lez: 0.2, rex: 1, rey: 0.1, rez: 0.2 }),
+];
+
 export interface Person {
   /** His rifle hangs on the shoulder right now. */
   slung?: boolean;
@@ -139,6 +147,11 @@ export function moment(m: Person): Pose {
   if (m.carry === 'bearer') {
     p.set(bearer);
     step(p, m.walked, 1.2, 0.6, 0.1, 0.13, 0.016, 0.02);
+    return p;
+  }
+  if (s.asleep) {
+    p.set(asleep[Math.floor(((m.luck * 37) % 1) * asleep.length)]!);
+    p[K.sp]! += Math.sin(t * 0.9) * 1.2;
     return p;
   }
   if (s.health === 'down' || s.health === 'dead') {

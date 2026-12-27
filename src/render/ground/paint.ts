@@ -56,7 +56,7 @@ layout(location = 0) out vec4 oNoise;
 layout(location = 1) out vec4 oWho;
 layout(location = 2) out vec4 oWho2;
 /** Grass runs into long grass gradually, a field of corn ends sharply. */
-bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 22; }
+bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 16 || code == 22; }
 float packUp(int code, vec4 c) { return float(code + (int(c.g * 127.0 + 0.5) << 5) + (int(c.b * 63.0 + 0.5) << 12) + (int(c.a * 63.0 + 0.5) << 18)); }
 void main() {
   vec2 p = vP;
@@ -92,11 +92,11 @@ void main() {
   for (int k = 0; k < 3; k++) {
     // Snow is blown thin at its edges and lies in every furrow and between the tufts.
     float blown = gnoise(p / 0.42 + 5.0) * 0.55 + gnoise(p / 1.3 + 15.0) * 0.7 + gSm * 0.4;
-    if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == 22 ? 0.9 : -0.3) : gFine * 0.25), 0.02);
+    if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : code[k] == 16 ? gnoise(p / 2.3 + 25.0) * 0.5 : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == 22 ? 0.9 : -0.3) : gFine * 0.25), 0.02);
     best = max(best, wgt[k]);
   }
   for (int k = 0; k < 3; k++) {
-    float w = smoothstep(best * (code[k] == 15 ? 0.12 : soft(code[k]) ? 0.34 : 0.55), best, wgt[k]);
+    float w = smoothstep(best * (code[k] == 16 ? 0.02 : code[k] == 15 ? 0.12 : soft(code[k]) ? 0.34 : 0.55), best, wgt[k]);
     sharp[k] = w <= 0.01 ? 0.0 : w;
   }
   oWho = vec4(packUp(code[0], par[0]), sharp[0], packUp(code[1], par[1]), sharp[1]);

@@ -21,7 +21,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Fires (`effects/blazes.ts`): a crop fire runs as a front and leaves black ground (`scorch` marks), houses burn from the roof and turn black, and at night
   the largest fires light everything around them. Holes blown in walls (`breaches`) are built into the house.
 - Winter (`novobuda`): snow carved by the wind, deep drifts, withered grass (`season()` in `ground/paint.ts` greys whatever is green), bare trees, wattle instead of plank fences,
-  footprints and crawl furrows of every man in snow (mark `steps`). Ground that is not painted yet has the usual colour of the season instead of black.
+  footprints and crawl furrows of every man in snow (mark `steps`). Deep snow is blue and piles up. White smocks and
+  whitewashed helmets for both sides in season `winter`, not in `thaw`. Men who are `asleep` lie under a blanket (`men/blanket.ts`) without helmet and pack. Ground that is not painted yet has the usual colour of the season instead of black.
 - The Red Army: `men-su.bin`, `weapons-su.bin`, `vehicles-east.bin` (T-34, SU-76, Tiger, ZiS-3, 45 mm). Loaded before the battle on maps with snow or thaw, otherwise when the first
   Soviet team shows up. Quilted jackets, fur caps or helmets, tent sheets worn as capes, drum pouches, ribbed tank helmets.
 - Minefields (`buildings/mines.ts`): lids in dug earth, white tape and a board around those of the enemy. Leaves open above men only when the camera is near.
@@ -56,10 +57,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- [battle] `SoldierView.asleep` (optional, new): before a night attack most defenders sleep beside their weapons. Lying on the side under a blanket or a coat would tell the story. In winter the rules
-  count on white smocks for both sides on snow.
-- From Maps: `deepSnow` is hard to tell from `snow`, and it slows men a lot, so the player must see it (`novobuda`). It has drifts with a crest now, but nobody has
-  checked yet that they really stand out.
+None open right now.
 
 ## Notes for whoever continues
 

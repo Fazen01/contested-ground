@@ -11,6 +11,7 @@ import type { Box } from '../plants/plants.ts';
 import type { Model, Skeleton, V3 } from './model.ts';
 import { loadModels } from './model.ts';
 import type { Person } from './moves.ts';
+import { blanket } from './blanket.ts';
 import { moment } from './moves.ts';
 import type { Pose } from './solve.ts';
 import { K, KEYS, SLOTS, SLOT_OTHER, SLOT_WEAPON, Solver, apply, euler, m3, mul } from './solve.ts';
@@ -38,7 +39,7 @@ uniform float uSlot;
 #else
 in vec4 aBone; in vec4 aWeight;
 #endif
-out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat;
+out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite;
 void main() {
   int row = int(aMan.x + 0.5);
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
@@ -62,19 +63,25 @@ void main() {
   vC = uPalette[mat] * aPaint.rgb * aPaint.rgb * 4.0;
   // The black uniform of the German tank men.
   if ((mat == 3 || mat == 4 || mat == 14) && ((int(aMan.y + 0.5) >> 15) & 1) == 1) vC = vec3(0.024, 0.024, 0.026) * aPaint.rgb * aPaint.rgb * 4.0;
+  // White smock and trousers over everything. Some have only the smock.
+  vWhite = 0.0;
+#ifndef RIGID
+  if (((int(aMan.y + 0.5) >> 14) & 1) == 1) vWhite = mat == 3 || mat == 4 && aFoot.w > -0.55 ? 1.0 : mat == 8 ? 0.6 : 0.0;
+  if (vWhite > 0.9) vC = mix(vec3(0.56, 0.575, 0.58), vec3(0.43, 0.42, 0.39), aMan.z * 0.5 + 0.5) * aPaint.rgb * aPaint.rgb * 4.0;
+#endif
   // No two uniforms have faded alike.
   if (mat == 3) vC *= vec3(1.0 + aMan.z * 0.2, 1.0 + aMan.z * 0.17, 1.0 + aMan.z * 0.1);
   if (mat == 4 || mat == 5 || mat == 8) vC *= vec3(1.0 + aFoot.w * 0.2, 1.0 + aFoot.w * 0.18, 1.0 + aFoot.w * 0.14);
   // Sunburnt, pale, dirty: and hair from fair to black.
   if (mat == 0) vC *= mix(vec3(0.70, 0.64, 0.60), vec3(0.98, 0.96, 0.94), aFoot.w * 0.5 + 0.5);
-  if (mat == 1) vC *= mix(vec3(0.35), vec3(2.3, 2.0, 1.5), smoothstep(-0.6, 1.0, aMan.z));
+  if (mat == 1) vC *= mix(vec3(0.35), vec3(2.0, 2.35, 2.9), smoothstep(-0.6, 1.0, aMan.z));
   vKind = vec3(mat <= 2 ? 1.0 : 0.0, mat == 8 || mat == 9 ? 1.0 : mat == 6 || mat == 11 || mat == 10 ? 0.55 : 0.0, aPaint.a);
   vRest = position;
   vOver = vW.y - aFoot.y - aMan.w;
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 export const MAN_FRAGMENT = /* glsl */ `
-in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat;
+in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat; flat in float vWhite;
 uniform float uBoost, uDetail, uQuilt;
 layout(location = 0) out vec4 o;
 void main() {
@@ -106,7 +113,7 @@ void main() {
       c = mix(c, vec3(0.19, 0.185, 0.175), smoothstep(0.35, 0.8, bent * 0.8 + rub * 0.35 - 0.05) * 0.55);
     }
 #else
-    if (uQuilt > 0.5 && (vMat == 3 || vMat == 4) && vRest.y > 0.42) {
+    if (uQuilt > 0.5 && vWhite < 0.5 && (vMat == 3 || vMat == 4) && vRest.y > 0.42) {
       // Quilted: seams that run down the body, along the sleeves and down the legs, with the padding swelling between them.
       vec2 arm = vec2(abs(vRest.x) - 0.17, vRest.y - 1.41), dir = normalize(vec2(0.52, -0.40));
       bool sleeve = vMat == 3 && dot(arm, dir) > 0.03 && abs(vRest.x) > 0.19;
@@ -118,6 +125,8 @@ void main() {
     c = mix(c, vec3(0.20, 0.145, 0.09), smoothstep(0.62, 0.0, vRest.y) * smoothstep(0.25, 0.8, blot) * 0.62);
 #endif
   }
+  // Whitewash on helmets, put on with a rag and half rubbed off again.
+  if (vMat == 8 && vWhite > 0.1) c = mix(c, vec3(0.50, 0.51, 0.51), smoothstep(0.32, 0.5, noise(vRest.xz * 26.0 + vRest.y * 17.0) * 0.6 + noise(vRest.zy * 61.0) * 0.4) * 0.92);
   if (vKind.x < 0.5) c *= 1.0 - uWet * 0.22;
   c *= uBoost;
   // Men in the shade of a hedge must still be found.
@@ -238,6 +247,7 @@ export class Men {
   private enlist: (a: Army) => void;
   private called = false;
   private arms = new Map<string, Crowd[]>();
+  private blankets: Partial<Record<Nation, Crowd>> = {};
   private map: BattleMap;
   private assets: MenAssets;
   private now = 0;
@@ -264,12 +274,15 @@ export class Men {
       const dark = depthMaterial(MAN_VERTEX, uniforms);
       return { seen: (near ? levels : levels.slice(1)).map((g) => new Crowd(g, ROWS, material, scene, null, shadows.moving)), dark: levels.slice(2).map((g) => new Crowd(g, ROWS, null, scene, dark, shadows.moving)) };
     };
+    const cover = blanket();
     this.enlist = (army) => {
       for (const [n, one] of Object.entries(army.nations) as [Nation, { skeleton: Skeleton; man: Model }][]) {
         this.solvers[n] = new Solver(one.skeleton);
         const c = crowds(n, one.man.levels);
         this.bodies[n] = c.seen;
         this.shades[n] = c.dark;
+        const uniforms = { ...common, uPalette: palette(n), uSlot: { value: SLOT_OTHER }, uQuilt: { value: 0 } };
+        this.blankets[n] = new Crowd(cover, 96, litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines: { RIGID: 1 }, side: THREE.DoubleSide }), scene, depthMaterial(MAN_VERTEX, uniforms, undefined, undefined, { RIGID: 1 }), shadows.moving);
       }
       for (const [name, m] of Object.entries(army.weapons)) arm(name, m);
       if (army !== this.assets) Object.assign(this.assets.weapons, army.weapons);
@@ -309,7 +322,7 @@ export class Men {
     const scale = this.near ? 1 : clamp(1.08 + (metresPerPixel - 0.03) * 5.6, 1.08, 2.2);
     this.boost.value = this.near ? 1 : 1.18 + clamp((metresPerPixel - 0.03) * 4, 0, 0.42);
     this.detail.value = level === 0 ? 1 : 0;
-    const all = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...[...this.arms.values()].flat()];
+    const all = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...Object.values(this.blankets), ...[...this.arms.values()].flat()];
     for (const c of all) c.count = 0;
     let row = 0;
     const team = (t: TeamView, own: boolean) => {
@@ -348,15 +361,18 @@ export class Men {
         const carried = loads.has(s.id);
         // Red Army: some in fur caps, some wrapped in their tent sheets.
         const fur = nation === 'su' && !tank && (luck * 17) % 1 < (s.role === 'leader' ? 0.65 : 0.36);
-        const cape = nation === 'su' && !tank && !inside && !carried && s.role !== 'radioman' && s.role !== 'medic' && (luck * 29) % 1 < 0.3;
-        let flags = carried ? 0 : 1 << (tank ? PART.cap : fur ? PART.fur : PART.helmet);
+        const cape = nation === 'su' && !s.asleep && this.map.season !== 'winter' && !tank && !inside && !carried && s.role !== 'radioman' && s.role !== 'medic' && (luck * 29) % 1 < 0.3;
+        let flags = carried || s.asleep ? 0 : 1 << (tank ? PART.cap : fur ? PART.fur : PART.helmet);
         if (cape) flags |= 1 << PART.cape;
         if (nation === 'su' && /ppsh|dp27/.test(s.weapon)) flags |= 1 << PART.drum;
         if (black) flags |= 1 << 15;
+        // On snow both sides wear white over their coats.
+        const white = this.map.season === 'winter' && !tank && !inside;
+        if (white) flags |= 1 << 14;
         if (s.role === 'radioman') flags |= 1 << PART.radio;
         else if (s.role === 'medic') flags |= 1 << PART.medic;
         else if (s.role === 'leader' || (tank && s.role === 'vehicleCommander')) flags |= 1 << PART.leader;
-        else if (!inside && !carried && !tank && !cape && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
+        else if (!inside && !carried && !tank && !cape && !s.asleep && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
         if ((s.role === 'loader' || s.role === 'ammoBearer' || s.role === 'gunner') && /mg42|m19/.test(s.weapon)) flags |= 1 << PART.belt;
         if (s.health === 'wounded' || carried) flags |= 1 << PART.bandage;
         if (mind.person.slung) flags |= 1 << PART.sling;
@@ -365,6 +381,7 @@ export class Men {
         const hidden = s.lift > 0.5 || hatch ? -9 : this.cover(x, y, s) * scale;
         this.bodies[nation]![level]!.add(row, flags, tone, hidden, x, h, -y, tone2);
         this.shades[nation]![Math.min(level, 1)]!.add(row, flags, tone, -9, x, h, -y, tone2);
+        if (s.asleep && this.blankets[nation]!.count < 96) this.blankets[nation]!.add(row, flags, tone, -99, x, h, -y, tone2);
         if (!hatch && !carried) this.arms.get(s.weapon)?.[Math.min(level, 2)]?.add(row, flags, 0, hidden, x, h, -y, tone2);
         row++;
       }
@@ -444,7 +461,7 @@ export class Men {
     const moving = s.action === 'walk' || s.action === 'run' || s.action === 'crawl';
     p.atGun = p.hold?.ground !== undefined && !moving && s.health !== 'down' && s.health !== 'dead' && (s.posture === 'prone' || p.hold.ground > 0.3 || p.hold.ground === 0);
     const act = s.action === 'fire' ? 'aim' : s.action === 'fall' ? 'hide' : s.action;
-    const key = carry ? carry : s.health === 'down' || s.health === 'dead' ? 'fallen' : `${s.posture}${act}${s.nerve === 'surrendered' ? 's' : s.nerve === 'frozen' ? 'f' : ''}${p.atGun ? 'g' : ''}`;
+    const key = carry ? carry : s.asleep ? 'fallen asleep' : s.health === 'down' || s.health === 'dead' ? 'fallen' : `${s.posture}${act}${s.nerve === 'surrendered' ? 's' : s.nerve === 'frozen' ? 'f' : ''}${p.atGun ? 'g' : ''}`;
     if (key !== m.key) {
       m.from.set(m.last);
       const quick = m.key === '' || Math.abs(dt) > 0.4;
@@ -497,7 +514,8 @@ export class Men {
       mul(this.world, this.turnY, this.tilt);
     } else this.world.set(this.turnY);
     const size = scale * (0.965 + 0.07 * ((m.person.luck * 53) % 1));
-    solver.at[SLOT_OTHER] = [0, -5, 0];
+    solver.at[SLOT_OTHER] = s.asleep ? [0, 0, 0] : [0, -5, 0];
+    if (s.asleep) solver.turn[SLOT_OTHER]!.set([1, 0, 0, 0, 1, 0, 0, 0, 1]);
     const l = m.person.luck;
     const vary = (k: number) => ((l * k) % 1) - 0.5;
     Object.assign(solver.build, { headX: 1 + vary(191) * 0.09, headY: 1 + vary(313) * 0.07, headZ: 1 + vary(417) * 0.07, broad: 1 + vary(537) * 0.10 });
