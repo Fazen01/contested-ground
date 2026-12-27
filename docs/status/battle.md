@@ -57,9 +57,11 @@ Active run: b7q4 since 2026-12-26T22:45Z
   killed men at rest 200 m behind the front; it was the reason why defenders who got no orders at all won every time against the computer
 - Whoever is hit by one of his own says so ("Stop firing! That was one of our own who hit us!"), and the team that fired stops for some seconds. About one man in a battle
 - What a side remembers (`forget`, `foundEmpty` in `see.ts`): a post that falls silent stays on the map, because nobody knows whether they are dead or lying low, unless somebody saw the last man fall. A
-  machine gun, gun or tank stays for ten minutes, others for four. Men who come close and look say "They have gone from here. The place is empty", and the mark is gone
+  machine gun, gun or tank stays for ten minutes, others for seven. Men who come close and look say "They have gone from here. The place is empty", and the mark is gone
 - Marks of seen teams glide instead of jumping from man to man. A man of whom only the helmet passes behind a hedge is hard to recognise. `Battle.sight` counts upstairs windows
 - Known enemies are dangerous only as far as one can see in this light and weather, or under a flare: at night and in fog men cross the open upright instead of crawling for 300 m
+- Nobody corrects a mortar on a place he cannot see for fog or darkness (`flashRange`: at night shell bursts show for 350 m), and `Battle.sight` says "the fog" or "the darkness"
+- A beaten team runs to where others still hold, and never past a place where the enemy was seen (`retreatPoint`)
 - An officer fires no flare over his own men who creep in the open
 - A charge through snow or a wood goes on until they are there (it used to end after 24 seconds, silently, 40 m short). If it stops short they say so, and "We are in, but there are only 3 of us left"
 - Prisoners (`prisoners.ts`): whoever gives up is waved over instead of being fetched in the fire (half of the guards were shot before), waits behind the line until it is quiet, and walks to the rear alone
@@ -97,6 +99,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `cavigny`, American attack over the brook | won, 28 min, 23 to about 25 | orchard on the right or the lane on the left | yes: us3 charged a machine gun, took two prisoners, and lay in front of the next one | mortar on the start line for five minutes, but its men walked about in view of my guns | Albert Fontaine, alone with grenades, last man of his team | yes |
 | `madeleine`, American defence, a tank with the Germans | lost, 17 min, 34 to 36 | hold all three hedges or pull in to the crossroads | yes: the tank stood 100 m up the road and my only bazooka lay at the crossroads | came from three sides at once, then the tank down the road | us10, a mortar crew that took three prisoners with pistols | yes, with the bazooka at the bend |
 | `daye`, American attack with two Shermans | won, 31 min, 9 to about 20 | through the village or around the church | yes, all by one mortar | one man left of an outpost, unseen at 80 m, directed that mortar for ten minutes | that man, almost | yes |
+| `fromond`, American attack in fog | broken off, 13 min, about 22 to 9 | along the river or through the orchards | first no, then yes: a mortar hit us as if there were no fog (mended), then an anti-tank gun at 60 m that nobody had seen | an outpost on each side of the way in | us16: took the gun and its crew, and died to the last man, who gave himself up | yes, scouts first and a tank beside them |
 
 What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
 

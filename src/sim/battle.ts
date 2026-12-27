@@ -152,7 +152,10 @@ export class RealBattle implements Battle {
   }
 
   sight(from: Vec2, eyeHeight: number, to: Vec2): { clear: number; blockedBy?: string } {
-    const w = this.state.world;
+    const b = this.state;
+    const w = b.world;
+    const { weather } = b.setup;
+    if (Math.hypot(to.x - from.x, to.y - from.y) > b.sightRange * 1.1 && (weather === 'fog' || b.lightAt(to.x, to.y) < 0.4)) return { clear: 0, blockedBy: weather === 'fog' ? 'the fog' : 'the darkness' };
     const a = w.houseAt(from.x, from.y);
     const c = w.houseAt(to.x, to.y);
     const eye = (a >= 0 ? w.houses[a]!.base : w.ground(from.x, from.y)) + eyeHeight;

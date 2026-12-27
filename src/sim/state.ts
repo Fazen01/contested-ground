@@ -473,6 +473,11 @@ export class State {
     return l;
   }
 
+  /** How far off one still sees a shell burst or a muzzle flash. In fog not further than anything else, at night much further than a man. */
+  flashRange(): number {
+    return this.setup.weather === 'fog' ? this.sightRange * 1.1 : Math.max(this.sightRange, 350);
+  }
+
   /** Men who went at the enemy alone. */
   readonly solos: { side: Side; team: string; tick: number }[] = [];
 

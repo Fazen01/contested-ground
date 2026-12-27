@@ -46,8 +46,9 @@ const no = (reason: string): OrderReply => ({ ok: false, reason });
 /** Can somebody in this team see that place, or the air just above it where the smoke of a shell rises? */
 export function overlooks(b: State, t: Team, at: Vec2): boolean {
   const g = b.world.ground(at.x, at.y);
+  const far = b.flashRange();
   for (const m of t.men) {
-    if (!able(m) || m.pinned > 0.75) continue;
+    if (!able(m) || m.pinned > 0.75 || dist(m, at) > far) continue;
     const eye = m.z + Math.max(eyeOf(b, m), m.inSlot ? 0 : 1.2);
     for (const h of [1.2, 2.5]) if (b.world.clear(m.x, m.y, eye, at.x, at.y, g + h, m.house, b.world.houseAt(at.x, at.y)) > 0.05) return true;
   }
@@ -95,7 +96,7 @@ export function mortarOrder(b: State, t: Team, o: ActiveOrder, ask = false): Ord
   const known = (measured.get(t) ?? []).some((p) => dist(p, at) < 45);
   // Defenders have measured their own fields in advance.
   const prepared = b.setup.attacker !== t.side;
-  const error = known ? 7 : prepared ? 14 : clamp(d * 0.12, 24, 50);
+  const error = known ? 7 : prepared ? spotter ? 14 : 24 : clamp(d * 0.12, 24, 50);
   const angle = b.rngFire.range(0, Math.PI * 2);
   t.order = o;
   t.phase = 'rest';

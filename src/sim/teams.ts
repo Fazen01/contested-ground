@@ -565,7 +565,10 @@ export function retreatPoint(b: State, t: Team): Vec2 {
     const a = headingTo(t.centre, home) + ((k % 8) - 3.5) * 0.28;
     const d = Math.min(k < 8 ? 70 : 110, Math.max(20, dist(t.centre, home)));
     const p = { x: clamp(t.centre.x + Math.sin(a) * d, 4, b.world.W - 4), y: clamp(t.centre.y + Math.cos(a) * d, 4, b.world.H - 4) };
-    const v = -dangerAt(b, t.side, p.x, p.y) * 4 + (b.world.lee[b.world.index(p.x, p.y)] ? 0.7 : 0) - dist(p, home) / 80;
+    // To where others of ours still hold, and never past a place where the enemy was seen.
+    const friends = b.teams.some((o) => o !== t && o.side === t.side && !o.gone && !o.broken && !o.vehicle && teamState(o).able >= 3 && dist(o.centre, p) < 40);
+    const foe = b.known[t.side].reduce((w, q) => (q.lastSign < 0 ? w : Math.max(w, 1 - dist(q, p) / 75)), 0);
+    const v = -dangerAt(b, t.side, p.x, p.y) * 4 + (b.world.lee[b.world.index(p.x, p.y)] ? 0.7 : 0) - dist(p, home) / 80 - foe * 2.5 + (friends ? 0.6 : 0);
     if (v > top) {
       top = v;
       best = p;
@@ -1382,6 +1385,7 @@ function frontOf(b: State, t: Team): Vec2 {
  * the enemy where they are, and it is what makes the fields so quiet.
  */
 function inView(b: State, t: Team, k: Known): boolean {
+  if (dist(t.centre, k) > b.flashRange()) return false;
   const s = likelySpot(b, k, t.centre);
   let looked = 0;
   for (const m of t.men) {

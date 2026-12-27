@@ -1,5 +1,6 @@
 /** What a side remembers of the enemy, and when it learns better. */
 import { expect, it } from 'vitest';
+import { retreatPoint } from '../../src/sim/teams.ts';
 import { duel, run } from './duel.ts';
 import { bocage, field } from './ground.ts';
 
@@ -51,4 +52,32 @@ it('a machine gun across the valley is no danger in the dark, unless a flare han
   expect(day).toBeGreaterThan(0.3);
   expect(danger(1, false)).toBeLessThan(day * 0.35);
   expect(danger(1, true)).toBeGreaterThan(day * 0.8);
+});
+
+it('in fog nobody corrects a mortar on a place he cannot see', () => {
+  const spotted = (weather: 'clear' | 'fog'): { warned: boolean; clear: number; by: string | undefined } => {
+    const { battle } = duel(field({}), 3, [['usPlatoonHq', { x: 150, y: 20 }], ['usMortar60', { x: 160, y: 12 }]], [['deRifle', { x: 150, y: 290 }]], { weather });
+    const reply = battle.order('allied', { type: 'team', teams: ['us2'], order: 'fire', path: [{ x: 150, y: 200 }] });
+    const s = battle.sight({ x: 150, y: 20 }, 1.6, { x: 150, y: 200 });
+    return { warned: reply.ok && reply.warnings.some((w) => w.includes('blind')), clear: s.clear, by: s.blockedBy };
+  };
+  expect(spotted('clear')).toEqual({ warned: false, clear: 1, by: undefined });
+  expect(spotted('fog')).toEqual({ warned: true, clear: 0, by: 'the fog' });
+});
+
+it('a beaten team runs to where others still hold, not past a place where the enemy was seen', () => {
+  const { battle, b, team } = duel(field({}), 3, [['usRifle', { x: 150, y: 150 }], ['usRifle', { x: 200, y: 75 }]], [['deRifle', { x: 150, y: 290 }], ['deRifle', { x: 20, y: 290 }]]);
+  run(battle, 2);
+  const mark = (x: number, y: number): void => {
+    b.known.allied.length = 0;
+    b.known.allied.push({ id: 'a9', side: 'allied', team: team('de2'), x, y, unc: 6, ex: 0, ey: 0, level: 'suspected', guess: 'infantry', lastSeen: 0, lastSign: 0, lastFire: -9999, bursts: 0,
+      field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected' });
+  };
+  mark(110, 80);
+  const right = retreatPoint(b, team('us1'));
+  expect(right.y).toBeLessThan(125);
+  expect(right.x).toBeGreaterThan(155);
+  mark(195, 85);
+  const p = retreatPoint(b, team('us1'));
+  expect(Math.hypot(p.x - 195, p.y - 85)).toBeGreaterThan(40);
 });

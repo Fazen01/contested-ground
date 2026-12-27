@@ -397,7 +397,7 @@ export function forget(b: State): void {
       // A machine gun or a gun stays on the map for ten minutes after its last shot, and nobody expects it to wander about.
       const heavy = k.level !== 'sound' && (k.guess === 'machineGun' || k.guess === 'gun' || k.guess === 'tank');
       if (old > 80) k.unc = Math.min(70, k.unc + (heavy ? 0.06 : 0.12));
-      return old < (k.level === 'sound' ? 900 : heavy ? 6000 : 2400);
+      return old < (k.level === 'sound' ? 900 : heavy ? 6000 : 4000);
     });
   }
 }
