@@ -254,7 +254,7 @@ export class Effects {
     this.last = now;
     const wind = view.wind ?? { x: 1.2, y: 0.5 };
     this.p.update(now, wind);
-    this.clouds.update(view.smoke, wind, dt, box);
+    this.clouds.update(view.smoke, wind, dt, box, [...[...this.fires.values()].map((f) => ({ at: f.at, radius: 3 })), ...this.blazes.houses()]);
     // Even on a still day smoke leans to one side, and what burns stays visible below it.
     const lean = { x: wind.x / (Math.hypot(wind.x, wind.y) || 1), y: wind.y / (Math.hypot(wind.x, wind.y) || 1) };
     // Burning wrecks.

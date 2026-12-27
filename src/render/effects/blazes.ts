@@ -99,6 +99,8 @@ export class Blazes {
     if (this.r() < 0.3 * front) this.p.add({ kind: PUFF.glow, ...spot(), delay, life: 0.6, from: 4.5, to: 5, alpha: 0.16 + this.env.uNight.value * 0.4 });
   }
 
+  /** Houses that burn right now. */
+  houses(): { at: Vec2; radius: number }[] { return [...this.spots.values()].filter((s) => s.house); }
   private thatched(house: string): boolean { return this.map.buildings.find((v) => v.id === house)?.roof === 'thatch'; }
   /** Where it burns in a house: from one place it spreads to the others, and there it stays. */
   private seatsOf(s: Spot): Seat[] {

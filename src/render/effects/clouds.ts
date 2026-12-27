@@ -14,16 +14,20 @@ const MAX = 2600;
 const VERTEX = /* glsl */ `
 in vec4 aCell;    // first corner x, y (map), layer, height of the layer above ground
 in vec4 aHeights; // ground at the four corners: 00, 10, 01, 11
-out vec3 vW; flat out float vLayer;
+out vec3 vW; flat out float vLayer; out float vSoot;
+uniform vec3 uSoot[6]; // x, z, metres
 void main() {
   vec2 c = position.xy;
   float g = mix(mix(aHeights.x, aHeights.y, c.x), mix(aHeights.z, aHeights.w, c.x), c.y);
   vW = vec3(aCell.x + c.x * ${CELL}.0, g + aCell.w, -(aCell.y + c.y * ${CELL}.0));
   vLayer = aCell.z;
+  // Smoke of burning houses and tanks is black, and turns grey on its way.
+  vSoot = 0.0;
+  for (int i = 0; i < 6; i++) if (uSoot[i].z > 0.0) vSoot = max(vSoot, 1.0 - smoothstep(0.35, 1.0, distance(vW.xz, uSoot[i].xy) / uSoot[i].z));
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 const FRAGMENT = /* glsl */ `
-in vec3 vW; flat in float vLayer;
+in vec3 vW; flat in float vLayer; in float vSoot;
 uniform sampler2D uSmoke;
 uniform vec2 uSmokeSize, uAdrift, uAlong;
 uniform float uRoll;
@@ -62,7 +66,7 @@ void main() {
   vec3 l = uSunCol * uSunDir.y * 1.5 * lightIn * (1.0 + fine * 0.16) * cloudShade(vW) + uSkyCol * (0.62 + 0.3 * lightIn);
   if (uFlares > 0.0) l += flareLight(vW, vec3(0.0, 1.0, 0.0), 1.0);
   float a = 1.0 - exp(-d * (1.75 - vLayer * 0.2) * (1.0 + fine * 0.35));
-  o = vec4(develop(vec3(0.47, 0.47, 0.46) * l, vW), min(a, 0.74));
+  o = vec4(develop(mix(vec3(0.47, 0.47, 0.46), vec3(0.050, 0.046, 0.042), vSoot * (0.86 + 0.14 * fine)) * l, vW), min(a, mix(0.74, 0.6, vSoot)));
 }`;
 
 /**
@@ -97,7 +101,7 @@ export class Clouds {
     this.picture.unpackAlignment = 1;
     this.ground = new Float32Array((this.w + 1) * (this.h + 1));
     for (let j = 0; j <= this.h; j++) for (let i = 0; i <= this.w; i++) this.ground[j * (this.w + 1) + i] = groundHeight(map, Math.min(i * CELL, map.width), Math.min(j * CELL, map.height));
-    this.uniforms = { uSmoke: { value: this.picture }, uSmokeSize: { value: new THREE.Vector2(this.w * CELL, this.h * CELL) }, uAdrift: { value: new THREE.Vector2() }, uAlong: { value: new THREE.Vector2(1, 0) }, uRoll: { value: 0 } };
+    this.uniforms = { uSmoke: { value: this.picture }, uSmokeSize: { value: new THREE.Vector2(this.w * CELL, this.h * CELL) }, uAdrift: { value: new THREE.Vector2() }, uAlong: { value: new THREE.Vector2(1, 0) }, uSoot: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) }, uRoll: { value: 0 } };
     this.geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3));
     this.geometry.setIndex([0, 1, 2, 0, 2, 3]);
     this.geometry.setAttribute('aCell', this.cells);
@@ -109,8 +113,17 @@ export class Clouds {
     scene.add(this.mesh);
   }
 
-  update(smoke: SideView['smoke'], wind: Vec2, dt: number, box: Box): void {
+  /** fires: burning houses and tanks, with their size. */
+  update(smoke: SideView['smoke'], wind: Vec2, dt: number, box: Box, fires: { at: Vec2; radius: number }[] = []): void {
     if (!smoke.length && this.empty) { this.mesh.visible = false; return; }
+    const strong = Math.hypot(wind.x, wind.y) || 1;
+    const [mx, my] = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
+    const nearest = fires.length > 6 ? [...fires].sort((a, b) => Math.hypot(a.at.x - mx, a.at.y - my) - Math.hypot(b.at.x - mx, b.at.y - my)) : fires;
+    this.uniforms.uSoot.value.forEach((v, i) => {
+      const f = nearest[i];
+      // Most of it hangs downwind of the fire.
+      if (f) v.set(f.at.x + (wind.x / strong) * 7, -f.at.y - (wind.y / strong) * 7, f.radius + 22); else v.set(0, 0, 0);
+    });
     const { w, h, goal, now } = this;
     const first = this.empty;
     this.uniforms.uAdrift.value.x += wind.x * dt;
