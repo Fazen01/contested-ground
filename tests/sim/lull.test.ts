@@ -18,7 +18,7 @@ it('a machine gun has to stop for a new belt and a new barrel, and men who lie i
     let y = 0;
     let gone = -1;
     run(battle, 300, (tick) => {
-      for (const e of battle.events('axis')) if (e.type === 'shout' && /^New barrel/.test(e.text)) barrels++;
+      for (const e of battle.events('axis')) if (e.type === 'shout' && /^New barrel|^The barrel glows/.test(e.text)) barrels++;
       for (const e of battle.events('allied')) if (e.type === 'shout' && /barrel! Up|before he is loaded|He is loading/.test(e.text) && gone < 0) {
         gone = tick;
         y = team('us1').centre.y;

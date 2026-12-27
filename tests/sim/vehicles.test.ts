@@ -3,7 +3,7 @@ import type { Vec2 } from '../../src/shared/index.ts';
 import { vehicles } from '../../src/sim/data/vehicles.ts';
 import { weapons } from '../../src/sim/data/weapons.ts';
 import { sim } from '../../src/sim/index.ts';
-import { strikeVehicle } from '../../src/sim/vehicles.ts';
+import { ownInDanger, strikeVehicle } from '../../src/sim/vehicles.ts';
 import { done, duel, lost, run, until } from './duel.ts';
 import { bocage, field, line } from './ground.ts';
 
@@ -156,4 +156,19 @@ describe('own men', () => {
     expect(hurt).toBeLessThan(2);
     expect(shells).toBeGreaterThan(5);
   });
+});
+
+it('a gun crew does not shell a yard where its own wounded lie, nor its own men on a crest just below the line, unless it is told to', () => {
+  // A low rise half way: a shell for the hedge behind it passes a hand above the grass.
+  const { battle, b, team } = duel(field({ hill: (_, y) => Math.max(0, 0.75 - Math.abs(y - 120) / 40) }), 3, [['usAt57', { x: 150, y: 60 }], ['usRifle', { x: 40, y: 20 }]], [['deRifle', { x: 150, y: 190 }]]);
+  const gunner = team('us1').men[0]!;
+  const [hit, other] = team('us2').men;
+  const danger = () => ownInDanger(b, 'allied', { x: 150, y: 60, z: 1.05, house: -1 }, { x: 150, y: 190, z: 0.7 }, 13, null, null, gunner);
+  expect(danger()).toBe(false);
+  Object.assign(hit!, { health: 'down', x: 153, y: 187, way: [] });
+  expect(danger()).toBe(true);
+  battle.order('allied', { type: 'team', teams: ['us1'], order: 'fire', path: [{ x: 150, y: 190 }] });
+  expect(danger()).toBe(false);
+  Object.assign(other!, { x: 155, y: 121, z: 0.7, pose: 'prone', up: false, way: [] });
+  expect(danger()).toBe(true);
 });

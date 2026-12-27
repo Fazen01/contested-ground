@@ -707,8 +707,12 @@ function sparing(b: State, v: Vehicle, a: NonNullable<Vehicle['aim']>): boolean 
   return left > 0.2 ? !a.spot : false;
 }
 
-const menAt = (b: State, side: Team['side'], p: Vec2, room: number): boolean =>
-  b.men.some((f) => f.side === side && Math.abs(f.x - p.x) < room && Math.abs(f.y - p.y) < room && fit(f) && !f.inside && f.mood !== 'surrendered');
+const menAt = (b: State, side: Team['side'], p: Vec2, room: number, wounded = false): boolean => b.men.some((f) => {
+  if (f.side !== side || f.gone || f.inside || f.health === 'dead') return false;
+  // Nobody shells a yard where his own wounded lie, unless he is told to.
+  const far = f.health !== 'down' ? room : wounded ? room * 0.6 : 0;
+  return Math.abs(f.x - p.x) < far && Math.abs(f.y - p.y) < far;
+});
 
 /** How far our own men must be from where a shell goes off. */
 const roomFor = (w: WeaponDef): number => (w.blast ? clamp(w.blast.radius, 6, 20) : 0);
@@ -725,7 +729,14 @@ export function ownInDanger(b: State, side: Team['side'], from: { x: number; y: 
   }
   if (friendOnLine(b, side, from.x, from.y, from.z, at.x, at.y, at.z, 0.008, by, own)) return true;
   if (!room) return false;
-  return menAt(b, side, at, room) || (stop < d - 1 && menAt(b, side, { x: from.x + Math.sin(h) * stop, y: from.y + Math.cos(h) * stop }, room));
+  const wounded = (by?.team ?? own?.team)?.order?.kind !== 'fire';
+  // Over a crest it passes a hand above the grass. The next one may strike there, among whoever lies on it.
+  for (let q = 15; q < stop - 6; q += 5) {
+    const x = from.x + Math.sin(h) * q;
+    const y = from.y + Math.cos(h) * q;
+    if (from.z + slope * q - b.world.ground(x, y) < 0.5 + q * 0.006 && menAt(b, side, { x, y }, room * 0.7, wounded)) return true;
+  }
+  return menAt(b, side, at, room, wounded) || (stop < d - 1 && menAt(b, side, { x: from.x + Math.sin(h) * stop, y: from.y + Math.cos(h) * stop }, room, wounded));
 }
 
 function mayShell(b: State, v: Vehicle, a: NonNullable<Vehicle['aim']>, gun: WeaponDef): boolean {

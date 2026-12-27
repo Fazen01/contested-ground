@@ -105,7 +105,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - From Maps: `zhurzhintsy` (Zhurzhintsy, 17 February 1944, 06:25, `attacker: 'axis'`, `against: 'su'`, winter; two 76 mm guns for the Red Army, no guns or mortars for the Germans). The orders for both sides are in `maps/zhurzhintsy/NOTES.md`. It is in `WAITING`. With it
   every place of the campaign has its own map.
 - From Maps: `komarovka` (Komarovka, 15 February 1944, 06:55, `attacker: 'allied'`, `against: 'su'`, winter; one T-34 for the Red Army, one anti-tank gun for the Germans). The orders for both sides are in `maps/komarovka/NOTES.md`. It is in `WAITING`.
-- [battle] New shouts without a voice: "He is changing his barrel! Up, up!", "The gun has stopped! Go, before he is loaded!" (men who use the pause of a machine gun) and, for the side that has the gun, "New barrel! Keep their heads down!".
+- [battle] New shouts without a voice: "He is changing his barrel! Up, up!", "The gun has stopped! Go, before he is loaded!" (men who use the pause of a machine gun) and, for the side that has the gun, "New barrel! Keep their heads down!" or "The barrel glows. Ten seconds, and cover us!".
   A line in the manual would help: **a single machine gun has to pause, two that cover each other do not.**
 - [battle] Fog that lifts: "The fog is lifting" stands beside the clock while it goes, the clock always tells the weather of now, and the briefing of a morning in fog says that nobody knows how long it stays (`mayLift`).
 - From Maps: `komarovka` and `zhurzhintsy` are in the lists (words, forces, the area map). With them every place of the second campaign has its own ground.

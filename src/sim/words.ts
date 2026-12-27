@@ -66,7 +66,7 @@ const OTHERWISE: [RegExp, string[]][] = [
   [/^We are back in position$/, ['Back in position', 'Everybody who can walk is back in position']],
   [/^Ambush! Open fire$/, ['Now! Open fire', 'Let them have it! Open fire']],
   [/^A machine gun (.+)! Taking cover$/, ['A machine gun opens up $1! Taking cover', 'A machine gun $1, right at us! Taking cover']],
-  [/^A tank (to the .+)! Taking cover$/, ['A tank $1, and it has seen us! Taking cover', 'A tank! It is firing $1! Taking cover']],
+  [/^A tank (to the .+)! Taking cover$/, ['A tank $1, and it has seen us! Taking cover', 'A tank $1! It is firing at us! Taking cover']],
   [/^Riflemen to the (.+)! Taking cover$/, ['Rifle fire from the $1! Taking cover', 'They are shooting at us from the $1! Taking cover']],
   [/^Riflemen in the house (.+)! Taking cover$/, ['They are shooting out of the house $1! Taking cover']],
   [/^We take our wounded man along$/, ['He is not staying here. We take him along', 'Careful with him. He comes along']],

@@ -47,7 +47,8 @@ export function friendOnLine(b: State, side: Man['side'], ax: number, ay: number
   if (d < 1) return false;
   for (const f of b.men) {
     // Nor through a man with his hands up.
-    const spared = f.side === side ? fit(f) : f.mood === 'surrendered' && !f.gone && f.health !== 'dead' && f.health !== 'down';
+    // Not even through one of his own who has given himself up.
+    const spared = !f.gone && (f.health === 'fit' || f.health === 'wounded') && (f.side === side || f.mood === 'surrendered');
     if (!spared || f === by || f.inside || (from && f.rides === from)) continue;
     const s = ((f.x - ax) * dx + (f.y - ay) * dy) / d;
     if (s < 1 || s > d + beyond) continue;

@@ -472,7 +472,7 @@ function tendWeapon(b: State, m: Man): boolean {
     if (barrel && m.hot >= barrel.rounds) {
       m.hot = 0;
       m.busy += Math.round(barrel.ticks * (1 + 0.6 * m.pinned) * (mate(m) ? 1 : 1.6));
-      b.shout(m.team, 'New barrel! Keep their heads down!', 1, 150, 'barrel');
+      b.shout(m.team, m.id % 2 ? 'New barrel! Keep their heads down!' : 'The barrel glows. Ten seconds, and cover us!', 1, 400, 'barrel');
     }
     m.then = () => {
       const take = Math.min(w.magazine - m.mag, m.team.ammo[w.id] ?? 0);
