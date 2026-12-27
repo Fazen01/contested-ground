@@ -14,7 +14,9 @@ export const plan: MapPlan = {
     trampled: [
       // Thousands have gone through the hollow since the night, from the north-east to the south-west.
       { line: [[770, 250], [706, 214], [650, 178], [580, 160], [490, 150], [400, 142], [300, 156], [180, 170], [60, 172], [-10, 160]], width: 44, much: 1.7 }, { line: [[650, 178], [640, 110], [650, 40], [640, -10]], width: 24, much: 1 },
-      { line: [[340, 330], [370, 350], [410, 330], [440, 306]], width: 18, much: 0.8 },
+      // The battery: from the street to the guns, from the guns to the shells, and where the horses stood.
+      { line: [[448, 330], [424, 338], [396, 352], [366, 356], [340, 332]], width: 13, much: 1.2 }, { line: [[388, 352], [390, 326], [388, 296]], width: 8, much: 1.3 }, { line: [[366, 354], [330, 330], [292, 314], [272, 304]], width: 7, much: 0.9 }, { line: [[424, 340], [448, 348], [470, 350]], width: 6, much: 0.9 },
+      { line: [[350, 376], [372, 386], [400, 384], [416, 368]], width: 16, much: 1.1 }, { line: [[396, 380], [400, 410], [384, 438], [371, 470]], width: 6, much: 0.8 },
     ],
   },
   ground: {
@@ -97,7 +99,7 @@ export const plan: MapPlan = {
     { outline: [[556, 398], [580, 372], [582, 340], [604, 318], [608, 286], [622, 262], [636, 268], [622, 306], [612, 336], [600, 372], [572, 412]], spacing: 7.6, kinds: ['willow', 'birch', 'elm'], bushes: 3 },
   ],
   patches: [
-    { outline: [[346, 330], [404, 320], [430, 342], [420, 376], [372, 390], [344, 364]], surface: 'mud', soft: 5 },
+    { outline: [[374, 338], [396, 334], [402, 350], [384, 358], [370, 350]], surface: 'mud', soft: 6 }, { outline: [[380, 288], [396, 286], [398, 298], [382, 300]], surface: 'mud', soft: 3 },
   ],
   harm: { wrecked: 0.26, hit: 0.14 },
   buildings: [
