@@ -34,7 +34,7 @@ export class Roster {
   private block(p: number, view: SideView): HTMLElement {
     const found = this.list.querySelector<HTMLElement>(`[data-p='${p}'] > div`);
     if (found) return found;
-    const ids = () => view.own.filter((t) => (this.platoons?.[t.id] ?? 4) === p).map((t) => t.id);
+    const ids = () => view.own.filter((t) => !t.joined && (this.platoons?.[t.id] ?? 4) === p).map((t) => t.id);
     const box = h('div');
     const name = ['1st platoon', '2nd platoon', '3rd platoon', 'Support'][p] ?? 'Reserves';
     this.list.append(h('section.tiles.slate', { 'data-p': p },
@@ -44,6 +44,8 @@ export class Roster {
   update(view: SideView, selected: Set<string>, hovered: string | null): void {
     for (const t of view.own) {
       let r = this.rows.get(t.id);
+      // They have become one with another team.
+      if (r && r.row.hidden !== Boolean(t.joined)) r.row.hidden = Boolean(t.joined);
       if (!r) {
         const men = h('span.men');
         const signal = h('span.signal-no');
@@ -92,13 +94,19 @@ export class TeamStrip {
   private ammo = h('span.ammo');
   private trouble = h('span.command');
   private more: HTMLElement;
+  /** Only for a team that has become small and has others close by. */
+  private join: HTMLElement;
   private shown = '';
-  constructor(open: () => void) {
+  constructor(open: () => void, join: () => void) {
+    this.join = h('button.more.join', { type: 'button', hidden: true, onclick: join, tip: () => [h('b', null, 'Join another team'), h('br'), 'Too few to cover each other. They take their weapons and cartridges along and are one team with the others until the battle is over.'] }, h('span', null, 'Join others'), keyCap('K'));
     this.more = h('button.more', { type: 'button', onclick: open }, h('span'), keyCap('I'));
     this.el = h('section.team-strip.paper', { hidden: true }, h('div', null, this.mark, this.name, this.status),
-      h('div', null, this.figures, h('span.bullets', { tip: 'Ammunition left, of what they started with.' }, 'Ammo', this.ammo), this.trouble, this.more));
+      h('div', null, this.figures, h('span.bullets', { tip: 'Ammunition left, of what they started with.' }, 'Ammo', this.ammo), this.trouble, this.join, this.more));
   }
-  update(teams: TeamView[], opened: boolean): void {
+  /** `join` = they could become one with others, and it would do them good. `joining` = the player is choosing with whom. */
+  update(teams: TeamView[], opened: boolean, join = false, joining = false): void {
+    if (this.join.hidden === join) this.join.hidden = !join;
+    setClass(this.join, 'on', joining);
     if (this.el.hidden === teams.length > 0) this.el.hidden = !teams.length;
     if (!teams.length) return;
     const one = teams.length === 1 ? teams[0]! : null;
@@ -159,7 +167,8 @@ export class TeamPage {
 
   /** `all` = every own team, to say who rides on a tank. */
   update(teams: TeamView[], names: Map<string, SoldierRecord>, all: TeamView[] = teams, open = true): void {
-    const key = teams.map((t) => t.id).join();
+    // Men may come from another team.
+    const key = teams.map((t) => `${t.id}${t.soldiers.length}`).join();
     if (!teams.length || !open) {
       if (!this.el.hidden) this.el.hidden = true;
       this.shown = '';
@@ -178,7 +187,7 @@ export class TeamPage {
         const def = sim.templates[t.template];
         this.el.replaceChildren(
           ...(t.vehicle ? this.vehicle(t.vehicle.type) : []), this.stock,
-          h('div.men-table', { role: 'table', 'data-crew': t.vehicle ? '' : undefined }, t.soldiers.map((s) => this.man(s, names.get(s.id)))), this.needs, this.lead,
+          h('div.men-table', { role: 'table', 'data-crew': t.vehicle ? '' : undefined }, t.soldiers.map((s, i) => this.man(s, names.get(s.id), t.soldiers.slice(0, i).some((x) => x.role === 'leader' && standing(x))))), this.needs, this.lead,
           ...(def ? [h('footer.small.quiet', null, `${def.strength}. ${def.weakness}.`.replace(/\.\./g, '.'))] : []),
         );
       }
@@ -237,12 +246,13 @@ export class TeamPage {
     return [h('div.machine', { tip: 'North is up. The thicker the line, the more steel a shell must go through.' }, plan.el,
       h('div', null, state, eyes, h('dl', null, h('dt', null, 'Front'), mm(v.armour.hullFront), h('dt', null, 'Side'), mm(v.armour.hullSide), h('dt', null, 'Rear'), mm(v.armour.hullRear), ...(v.turret ? [h('dt', null, 'Turret'), mm(v.armour.turretFront)] : [])), load))];
   }
-  private man(s: SoldierView, who?: SoldierRecord): HTMLElement {
+  /** `led` = somebody else leads here already: he came with another team. */
+  private man(s: SoldierView, who?: SoldierRecord, led = false): HTMLElement {
     const state = h('span.now');
     const rounds = h('span.rounds', { title: 'Rounds in the weapon' });
     const press = h('span.press', { title: 'Upper bar: how pinned he is. Lower bar: how tired he is.' });
     const row = h('button.man', { type: 'button', 'data-tip': 'beside', tip: who && (() => aboutMan(who)), onclick: () => this.open(s.id) },
-      h('span.name', null, h('b', null, s.name), h('small', null, [who && shortRank(who.rank), ROLE_NAME[s.role]].filter(Boolean).join(', '))),
+      h('span.name', null, h('b', null, s.name), h('small', null, [who && shortRank(who.rank), ROLE_NAME[led && s.role === 'leader' ? 'assistant' : s.role]].filter(Boolean).join(', '))),
       h('span.gun', null, weaponName(s.weapon)), rounds, press, state);
     this.men.set(s.id, { row, state, rounds, press });
     return row;

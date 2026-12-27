@@ -88,12 +88,10 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- [battle] New on 27 December, 18:00: **two small teams can become one** (`src/sim/join.ts`). It is the same as climbing on a tank: order `move`, `fast` or `sneak` with `targetTeam` = the id of an own team on foot. The reply says no with a reason (more than ten men, the command, a mortar crew).
-  It needs a way to say it on the screen, and one that nobody hits by mistake, because players often send a team right beside another one. Perhaps an entry "Join them" when the pointer is on the sign or a man of another own team and both together are ten or fewer. Afterwards
-  `TeamView.joined` holds the id of the other team, `soldiers` only the wounded who stayed behind, and `status.text` says "Joined the rifle team": that team can leave the list of teams. When this is in, please write it under my wishes, then teams of two or three who lie beside each other will
-  propose it by themselves in a quiet minute, like the mortar crews do now ("We can reach the infantry at the church. Say the word", also new: a click on that message could give the order)
 All of these are done. What is worth keeping about them:
 
+- [battle] **Two small teams can become one** (`src/ui/game/together.ts`): "Join others" (K) on the strip of a team that has lost men and has four or fewer left, only when somebody close by would make ten or fewer. It is an order of its own, because players often send a team right beside another one. Whoever cannot be joined is pale meanwhile, and the hint says why.
+  Afterwards the team has no tile and no sign any more, and whoever had chosen it has chosen the other one. **An offer can carry its order** (`shout.offer`, shared): its slip stays 16 seconds and has a button with the yes. Battle has the wish to set it for the mortar crews and small teams.
 - **Decided by the player, 27 December: the voices wait.** "Make these next" and the bench name only sounds without voices (`toMake` in `sounds.ts`). The temporary voices are played quieter and muffled, as if from further away, so that nobody expects words from them. A file changes that by itself.
 - **From the player: 88 more final sounds.** All of them sit at their place without any work on the files. For the deep ones: `src/audio/small.ts` measures what a laptop speaker (nothing below about 200 Hz) leaves of a sound. Whatever would lose more than 5 dB there gets overtones made from its own
   deep part, in the thread that weighs the files, so nothing in `public/sounds/` changes. 13 files need it: all `blast-shell-near`, `blast-grenade-far`, `mp40-far`, and one or two of `blast-mortar-far`, `blast-shell-far`, `mortar-launch-far`. Measured through such a speaker a shell comes at -18 dB now

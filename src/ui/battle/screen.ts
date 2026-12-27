@@ -13,6 +13,7 @@ import type { Expected } from '../game/expected.ts';
 import { paintFoe } from '../screens/quick.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { BattleRun } from '../game/run.ts';
+import { apart, better, hostOf, others, up } from '../game/together.ts';
 import type { SavedBattle } from '../game/saves.ts';
 import { saveSettings, settings } from '../game/settings.ts';
 import { manualPage } from '../screens/manual.ts';
@@ -38,7 +39,7 @@ import './battle.css';
 /** The speed for quiet minutes. It ends by itself. */
 const WAIT = 10;
 
-type Tool = OrderKind | 'sight' | 'support';
+type Tool = OrderKind | 'sight' | 'support' | 'join';
 /** Around the pointer when the right button is held. Fixed places, so the hand learns them. */
 const WHEEL: OrderKind[] = ['advance', 'assault', 'fire', 'smoke', 'fallBack', 'sneak', 'move', 'fast'];
 const PACE: Partial<Record<OrderKind, number>> = { move: 1.2, fast: 3.2, sneak: 0.45, advance: 0.7, assault: 1.8, fallBack: 1.6 };
@@ -112,7 +113,7 @@ class BattleScreen {
   private roster: Roster;
   private page = new TeamPage((id) => this.aboutMan(id));
   private bar: OrderBar;
-  private strip = new TeamStrip(() => this.toggleMen());
+  private strip = new TeamStrip(() => this.toggleMen(), () => this.askJoin());
   private phase: 'placing' | 'fighting' | 'over' = 'fighting';
   private speed = 0;
   private lastSpeed = 1;
@@ -165,7 +166,7 @@ class BattleScreen {
       this.lookAt(at);
       // Whoever has just said something is the one an order goes to next. Not in the middle of an order for somebody else.
       if (team && !this.tool && this.run.view().own.some((t) => t.id === team && t.soldiers.some(standing))) this.select(team);
-    });
+    }, (offer) => { this.pointerMoved = true; this.send([offer]); });
     this.moments = new Moments(run.player);
     this.roster = new Roster(run.plan.platoons, (id, add) => this.select(id, add), (ids) => { this.select(null); ids.forEach((i) => this.selected.add(i)); audio.ui('click'); }, (id) => { this.hover = id; }, (id) => this.goToTeam(id));
     this.bar = new OrderBar(ORDER_ROW, (k) => this.choose(k));
@@ -379,7 +380,7 @@ class BattleScreen {
     this.passer?.frame(this.scene, view, this.pointer.inside && !this.press?.moved && !this.parts.veil ? this.pointer : null, this.canvas.clientWidth);
     const known = this.asked?.known;
     const quarry = known && view.contacts.find((c) => c.id === this.asked!.id);
-    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', over: this.phase === 'over', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view), reach: quarry && known.reach.length ? { at: quarry.at, from: known.reach.map((r) => ({ at: r.from, worth: r.worth })) } : undefined });
+    this.marks.draw({ view, hosts: this.tool === 'join' ? new Set(this.teams().flatMap((t) => others(t, view.own).map((o) => o.id))) : undefined, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', over: this.phase === 'over', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view), reach: quarry && known.reach.length ? { at: quarry.at, from: known.reach.map((r) => ({ at: r.from, worth: r.worth })) } : undefined });
     this.messages.frame(this.scene, dt, { left: 12, top: 10, right: innerWidth - 12, bottom: this.floor - 8 }, [...this.marks.tags, ...this.marks.foes], this.pages, (at) => this.marks.ping(at));
     this.marks.slips = [...this.messages.used, ...(this.moments.box ? [this.moments.box] : [])].map((u) => ({ x: u.x + u.w / 2, y: u.y + u.h / 2, w: u.w, h: u.h }));
     this.moments.frame(this.scene, dt, { right: innerWidth, bottom: this.floor }, [...this.marks.tags, ...this.marks.foes], this.messages.used, this.marks.panels);
@@ -556,12 +557,18 @@ class BattleScreen {
     const { run, parts } = this;
     const view = run.view();
     const { setup } = run.plan;
-    for (const id of this.selected) if (!view.own.some((t) => t.id === id)) this.selected.delete(id);
+    for (const id of [...this.selected]) {
+      const t = view.own.find((x) => x.id === id);
+      if (t && !t.joined) continue;
+      // They are one team with others now, and whoever was looking at them looks at that one.
+      this.selected.delete(id);
+      if (t) this.selected.add(hostOf(t, view.own).id);
+    }
     this.roster.update(view, this.selected, this.hover);
     const chosen = view.own.filter((t) => this.selected.has(t.id));
     if (!chosen.length) this.opened = false;
     this.page.update(chosen, this.names, view.own, this.opened);
-    this.strip.update(chosen, this.opened);
+    this.strip.update(chosen, this.opened, this.phase === 'fighting' && chosen.length === 1 && better(chosen[0]!, view.own), this.tool === 'join');
     this.bar.update(this.selected.size > 0 && this.phase !== 'over', this.tool, smokeLeft(view.own.filter((t) => this.selected.has(t.id))));
     setText(parts.time, clock(view.hour));
     const fog = this.lifting(view);
@@ -625,6 +632,12 @@ class BattleScreen {
     if (this.phase === 'over') return '';
     if (this.tool === 'sight') return 'What can be seen from here. Move the mouse. Esc when done.';
     if (this.tool === 'support') return 'Click where the shells should fall. Somebody must see the place.';
+    if (this.tool === 'join') {
+      const [t] = this.teams();
+      const host = t && this.run.view().own.find((o) => o.id === this.ground?.team && o !== t);
+      const no = host && apart(t, host);
+      return !host ? 'Click the team they should go to. They are one team until the battle is over.' : no ? `${teamLabel(host)}: ${no.charAt(0).toLowerCase()}${no.slice(1)}.` : `Click: join ${teamLabel(host)}. ${count(up(t) + up(host), 'man', 'men')} together, until the battle is over.`;
+    }
     const home = !this.tool && this.ground && this.run.view().hearths?.some((x) => dist(x.at, this.ground!.at) < 8);
     if (home) return this.run.player === 'axis' ? 'Smoke from the chimney: somebody is still at home.' : 'Smoke from the chimney: somebody is still at home. If your men take the house and it stays quiet, they may hear where the enemy has dug in.';
     if (!this.selected.size) return '';
@@ -675,6 +688,15 @@ class BattleScreen {
     }
     audio.ui('click');
     this.setTool(this.tool === kind ? null : kind);
+  }
+  /** Two small teams become one. An order of its own, with its own button, because many are sent right beside another team who should not join it. */
+  private askJoin(): void {
+    const [t, more] = this.teams();
+    if (this.phase !== 'fighting' || !t || more) return;
+    const { own } = this.run.view();
+    if (this.tool !== 'join' && !others(t, own).length) { this.say('Nobody close by they could join'); return; }
+    audio.ui('click');
+    this.setTool(this.tool === 'join' ? null : 'join');
   }
   private chooseSupport(id: string): void {
     const same = this.supportAsset === id;
@@ -741,6 +763,7 @@ class BattleScreen {
       if (reply.ok) {
         ok++;
         if (order.type === 'team') for (const id of order.teams) {
+          this.messages.settled(id);
           const end = ON_GROUND.includes(order.order) ? order.path?.at(-1) : undefined;
           if (end) this.ends.set(id, end);
           else if (!order.queue) this.ends.delete(id);
@@ -780,6 +803,14 @@ class BattleScreen {
       return;
     }
     if (kind === 'sight') return;
+    if (kind === 'join') {
+      const [t] = this.teams();
+      const host = this.run.view().own.find((o) => o.id === g.team);
+      const no = !t ? '' : !host ? 'Click the sign of one of our teams' : apart(t, host);
+      if (!t || !host || no) { audio.ui('refuse'); if (no) this.say(no); return; }
+      if (this.send([{ type: 'team', teams: [t.id], order: 'move', path: [host.at], targetTeam: host.id }])) this.setTool(null);
+      return;
+    }
     if (shift && ON_GROUND.includes(kind)) { this.path.push(g.at); this.pointerMoved = true; return; }
     const contact = this.run.view().contacts.find((c) => c.id === g.contact);
     if (this.send(this.orders(kind, g.at, contact, after)) && !after) this.setTool(null);
@@ -830,6 +861,13 @@ class BattleScreen {
     if (this.tool === 'support') {
       const o = this.observer(g.at);
       this.preview = { kind: 'fire', lines: [], note: '', spot: { at: g.at, radius: 25 }, observer: o.team && { from: o.team.at, sees: o.sees, note: o.sees ? `${teamLabel(o.team)} directs the fire${o.officer ? '' : ', but he is no officer. It takes longer'}` : o.officer ? 'By the map. Nobody sees it, so the shells may fall 80 m off' : 'Nobody can see this place' } };
+      return;
+    }
+    if (this.tool === 'join') {
+      const t = teams[0];
+      const host = this.run.view().own.find((o) => o.id === g.team);
+      const no = t && host && apart(t, host);
+      this.preview = t && host && host !== t ? { kind: 'move', lines: [{ from: t.at, points: [host.at], danger: [] }], note: '', bad: Boolean(no) } : null;
       return;
     }
     if (!teams.length || (this.tool === null && this.hover && this.hover !== teams[0]!.id)) { this.preview = null; return; }
@@ -1184,6 +1222,7 @@ class BattleScreen {
       return;
     }
     if (e.code === 'KeyI') { this.toggleMen(); return; }
+    if (e.code === 'KeyK') { this.askJoin(); return; }
     if (e.code === 'KeyJ') { this.toggleLog(); return; }
     if (e.code === 'KeyN') { this.turnMap(); return; }
     if (e.code === 'KeyU') { this.el.classList.toggle('no-panels'); return; }
@@ -1248,5 +1287,5 @@ class BattleScreen {
 const KEYS: [string[], string][] = [
   [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['4'], 'Wait until something happens'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
   [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy. Hold it to see the way first'], [['Rest on an enemy'], 'What we know, and who can hit him'], [['Pull right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
-  [['Tab'], 'Next team'], [['Shift', '1'], 'The 1st platoon, and so on. 4 is support'], [['E'], 'Where something has happened. Again: before that'], [['L'], 'What can be seen'], [['I'], 'Every man of the chosen team'], [['J'], 'All reports'], [['N'], 'The small map: large, hidden, small'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
+  [['Tab'], 'Next team'], [['Shift', '1'], 'The 1st platoon, and so on. 4 is support'], [['E'], 'Where something has happened. Again: before that'], [['L'], 'What can be seen'], [['I'], 'Every man of the chosen team'], [['K'], 'A small team joins another one'], [['J'], 'All reports'], [['N'], 'The small map: large, hidden, small'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
 ];

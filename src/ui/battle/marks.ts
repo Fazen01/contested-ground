@@ -50,6 +50,8 @@ export interface MarkState {
   ghost?: { kind: TeamKind; at: Vec2; allowed: boolean } | undefined;
   /** Own teams that could fire at the enemy under the pointer. */
   reach?: { at: Vec2; from: { at: Vec2; worth: number }[] } | undefined;
+  /** Teams the chosen one could join, while the player says which. */
+  hosts?: Set<string> | undefined;
   /** A place the lesson points at. */
   spot?: { at: Vec2; radius: number } | undefined;
 }
@@ -163,7 +165,8 @@ export class Marks {
     }
     ctx.globalAlpha = 1;
     this.tags = [];
-    const own = [...s.view.own].sort((a, b) => Number(s.selected.has(a.id)) - Number(s.selected.has(b.id)));
+    // Whoever has joined others has no sign of his own any more.
+    const own = s.view.own.filter((t) => !t.joined).sort((a, b) => Number(s.selected.has(a.id)) - Number(s.selected.has(b.id)));
     this.named = [];
     this.spread(own, s);
     if (!s.over) for (const t of own) this.team(t, s);
@@ -586,7 +589,7 @@ export class Marks {
     if (foot.x < -60 || foot.y < -60 || foot.x > this.canvas.clientWidth + 60 || foot.y > this.canvas.clientHeight + 60) return;
     const chosen = s.selected.has(t.id);
     const near = s.hover === t.id;
-    const lost = up === 0 && !t.vehicle;
+    const lost = (up === 0 && !t.vehicle) || (s.hosts !== undefined && !chosen && !s.hosts.has(t.id));
     const lift = this.lift();
     const w = this.rem * (chosen ? 1.95 : 1.7);
     const h = w * 0.66;
@@ -683,7 +686,7 @@ export class Marks {
     const tall = this.rem * NAME * 1.12;
     // The chosen ones choose first.
     const list = [...this.named].sort((a, b) => Number(b.must) - Number(a.must) || Number(b.chosen) - Number(a.chosen));
-    const spots = placeNames(list, tall, this.spots, [...this.slips, ...this.reds(), ...this.foes.map((f) => ({ x: f.x + f.w / 2, y: f.y + f.h / 2, w: f.w, h: f.h }))], { w: this.canvas.clientWidth, h: this.canvas.clientHeight });
+    const spots = placeNames(list, tall, this.spots, [...this.slips, ...this.panels.map((b) => ({ x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2, w: b.right - b.left, h: b.bottom - b.top })), ...this.reds(), ...this.foes.map((f) => ({ x: f.x + f.w / 2, y: f.y + f.h / 2, w: f.w, h: f.h }))], { w: this.canvas.clientWidth, h: this.canvas.clientHeight });
     this.labels = [];
     for (const n of list) {
       const at = spots.get(n.id);

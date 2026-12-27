@@ -26,6 +26,7 @@ import { eyesOf, manState, needsHelp, teamLabel, tellApart } from '../../src/ui/
 import { ADVICE, nextAdvice } from '../../src/ui/battle/sergeant.ts';
 import type { Watch } from '../../src/ui/battle/sergeant.ts';
 import type { SideView, SoldierView, TeamView, VehicleView } from '../../src/shared/index.ts';
+import { apart, better, hostOf, others } from '../../src/ui/game/together.ts';
 import { quickPlan } from '../../src/ui/game/quick.ts';
 import { watchCard } from '../../src/ui/battle/settle.ts';
 import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
@@ -388,6 +389,30 @@ describe('names of teams', () => {
     expect(teamLabel(team('a', 'Carl Romano'))).toBe('Rifles Tobin');
     tellApart([]);
     expect(teamLabel(team('b', 'Earl Hughes'))).toBe('Rifles Hughes');
+  });
+});
+
+describe('two small teams', () => {
+  const man = (health = 'fit', weapon = 'm1garand') => ({ health, nerve: 'steady', weapon });
+  const team = (id: string, x: number, men: ReturnType<typeof man>[], more: object = {}) => ({ id, name: 'Rifle team', template: 'usRifle', kind: 'rifle', at: { x, y: 0 }, soldiers: men, ...more }) as unknown as TeamView;
+  const three = [man(), man(), man(), man('dead'), man('down')];
+  const mortar = Object.values(sim.weapons).find((w) => w.kind === 'mortar')!.id;
+  it('may become one, as long as a sergeant can lead them', () => {
+    const [a, b, big] = [team('a', 0, three), team('b', 40, three), team('big', 10, Array.from({ length: 8 }, () => man()))];
+    expect(apart(a, b)).toBeNull();
+    expect(apart(a, big)).toBe('11 men are too many for one sergeant');
+    expect(others(a, [a, big, b])).toEqual([b]);
+    expect(better(a, [a, b])).toBe(true);
+    // Nobody close by, nobody lost, a crew with its mortar, the command: no button.
+    expect(better(a, [a, team('b', 400, three)])).toBe(false);
+    expect(better(team('a', 0, [man(), man()]), [b])).toBe(false);
+    expect(better(team('a', 0, [man('fit', mortar), man('dead')]), [b])).toBe(false);
+    expect(better(team('a', 0, three, { kind: 'platoonHq' }), [b])).toBe(false);
+  });
+  it('whoever has joined others is found where he is now', () => {
+    const [a, b, c] = [team('a', 0, three, { joined: 'b' }), team('b', 5, three, { joined: 'c' }), team('c', 9, three)];
+    expect(hostOf(a, [a, b, c])).toBe(c);
+    expect(others(c, [a, b, c])).toEqual([]);
   });
 });
 

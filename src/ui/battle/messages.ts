@@ -1,4 +1,4 @@
-import type { BattleEvent, BattleMap, BattleScene, Side, SideView, Vec2 } from '../../shared/index.ts';
+import type { BattleEvent, BattleMap, BattleScene, Side, SideView, TeamOrder, Vec2 } from '../../shared/index.ts';
 import { h } from '../parts/dom.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
 import { blowOf, struckBy } from '../game/causes.ts';
@@ -6,10 +6,16 @@ import type { Blow } from '../game/causes.ts';
 import { clock, nerveLine, other, teamLabel, whyNerve } from '../game/words.ts';
 
 /** What reaches the player: few and important, placed on the map where it happened. */
-export interface Note { tick: number; at: Vec2; title: string; text: string; tone: 'own' | 'enemy' | 'loss' | 'plain'; weight: 1 | 2 | 3; key: string; team?: string }
+export interface Note { tick: number; at: Vec2; title: string; text: string; tone: 'own' | 'enemy' | 'loss' | 'plain'; weight: 1 | 2 | 3; key: string; team?: string;
+  /** What they offer to do. */
+  offer?: TeamOrder }
 
 const SHOWN = 4;
 const SECONDS = { 1: 4, 2: 7, 3: 11 } as const;
+/** An offer waits long enough to be read and thought about. */
+const OFFER = 16;
+/** The yes to an offer, in the word for what happens then. */
+const yes = (o: TeamOrder): string => (o.order === 'fire' ? 'Fire' : o.order === 'smoke' ? 'Smoke' : o.targetTeam ? 'Join them' : 'Go ahead');
 
 /** What a team shouts, without its own name in front: the slip has it already. */
 const spoken = (text: string, name: string): string => {
@@ -33,7 +39,11 @@ export class Messages {
   /** `team` = one of ours speaks. */
   private go: (at: Vec2, team?: string) => void;
 
-  constructor(map: BattleMap, side: Side, go: (at: Vec2, team?: string) => void) {
+  /** The player agrees to what a team has offered. */
+  private agree: (o: TeamOrder) => void;
+
+  constructor(map: BattleMap, side: Side, go: (at: Vec2, team?: string) => void, agree: (o: TeamOrder) => void = () => {}) {
+    this.agree = agree;
     this.map = map;
     this.side = side;
     this.go = go;
@@ -64,10 +74,11 @@ export class Messages {
       } else if (e.type === 'nerve' && e.side === this.side && team && e.to !== 'steady') {
         if (e.to === 'fleeing' && named.has(e.team)) continue;
         say({ tick: e.tick, at: e.at, title: teamLabel(team), text: nerveLine(e.to, e.because), tone: 'loss', weight: e.to === 'shaken' ? 1 : 3, team: team.id, key: `nerve-${e.team}-${e.to}` }, 60);
-      } else if (e.type === 'shout' && e.side === this.side && team) {
+      // What is said quietly lies on the map as a scrap out of the notebook (moments.ts), not as news.
+      } else if (e.type === 'shout' && e.side === this.side && team && !e.quiet) {
         if (e.text.endsWith(' runs')) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${e.text}${why(e.team)}`, tone: 'loss', weight: 3, team: team.id, key: `nerve-${e.team}-${e.text}` }, 60);
         // That the leader was hit is told by the line about the loss.
-        else say({ tick: e.tick, at: e.at, title: teamLabel(team), text: spoken(e.text, team.name), tone: 'own', weight: e.importance, team: team.id, key: `shout-${e.team}-${e.text}` }, 30);
+        else say({ tick: e.tick, at: e.at, title: teamLabel(team), text: spoken(e.text, team.name), tone: 'own', weight: e.offer && e.importance < 2 ? 2 : e.importance, team: team.id, key: `shout-${e.team}-${e.text}`, ...(e.offer ? { offer: e.offer } : {}) }, 30);
       } else if (e.type === 'contact' && e.side === this.side) {
         const c = view.contacts.find((x) => x.id === e.contact);
         if (!c || e.level === 'sound') {
@@ -104,21 +115,22 @@ export class Messages {
     const set = (l: (typeof this.live)[number], left: number) => { l.left = Math.max(l.left, left); };
     // One team, one slip: losses, nerve and what they shout are lines on it, each with its latest news.
     const own = kind && this.live.find((l) => !l.names && l.note.title === n.title && l.el.dataset['of'] === 'team');
-    if (own) {
+    // An offer is a slip of its own, because it has an answer on it. Small talk makes room for it.
+    if (own && n.offer) { if (own.note.weight < 3) this.drop(own.el); } else if (own) {
       if (kind === 'loss') own.hit++;
       const text = kind === 'loss' && own.hit > 1 ? `${own.hit} men hit` : n.text;
       const line = own.el.querySelector<HTMLElement>(`[data-line=${kind}]`);
       if (line) line.textContent = text;
       // What happened to the tank comes first, then its men. Whoever takes over comes after the one who was hit, also when the shout was quicker than the news.
       else if (kind === 'loss' || kind === 'veh') (kind === 'loss' ? own.el.querySelector('[data-line=veh]') ?? own.el.querySelector('b')! : own.el.querySelector('b')!).after(h('span', { 'data-line': kind }, text));
-      else own.el.append(h('span', { 'data-line': kind }, text));
+      else own.el.insertBefore(h('span', { 'data-line': kind }, text), own.el.querySelector('.yes'));
       if (n.tone === 'loss') own.el.dataset['tone'] = 'loss';
       if (n.weight > own.note.weight) { own.note = { ...own.note, weight: n.weight }; own.el.dataset['weight'] = String(n.weight); }
       set(own, SECONDS[n.weight]);
       return;
     }
     // Several teams shouting the same are one slip with their names on it.
-    const chorus = kind === 'shout' ? this.live.find((l) => l.note.key.startsWith('shout-') && l.note.text === n.text && l.el.childElementCount === 2 && n.tick - l.note.tick < 200) : undefined;
+    const chorus = kind === 'shout' && !n.offer ? this.live.find((l) => l.note.key.startsWith('shout-') && l.note.text === n.text && l.el.childElementCount === 2 && n.tick - l.note.tick < 200) : undefined;
     if (chorus) {
       chorus.names ??= [chorus.note.title];
       if (!chorus.names.includes(n.title)) chorus.names.push(n.title);
@@ -126,9 +138,11 @@ export class Messages {
       chorus.el.querySelector('b')!.textContent = chorus.names.length > 3 ? `${chorus.names.length} teams` : chorus.names.join(', ');
       return;
     }
-    const el = h('button.slip', { type: 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', 'data-weight': String(n.weight), onclick: () => { this.go(n.at, n.team); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text));
+    const { offer } = n;
+    const el: HTMLElement = h(offer ? 'div.slip.offer' : 'button.slip', { type: offer ? undefined : 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', 'data-weight': String(n.weight), onclick: () => { this.go(n.at, n.team); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text));
     this.layer.append(el);
-    this.live.push({ note: n, el, left: SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
+    if (offer) el.append(h('button.yes', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); this.drop(el); this.agree(offer); } }, yes(offer)));
+    this.live.push({ note: n, el, left: offer ? OFFER : SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
     if (n.key.startsWith('c-')) this.met = true;
     if (this.live.length > SHOWN) {
       // An enemy has his marker on the map anyway, so his slip gives way first, also when it is the newest.
@@ -150,6 +164,10 @@ export class Messages {
     }
     this.log.prepend(h('li', { 'data-tone': n.tone, 'data-same': same }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at, n.team) }, h('b', null, n.title), ' ', n.text)));
     while (this.log.children.length > 60) this.log.lastElementChild!.remove();
+  }
+  /** The team has an order now. What it had offered before is settled. */
+  settled(team: string): void {
+    for (const l of this.live) if (l.note.offer && l.note.team === team) this.drop(l.el);
   }
   /** It is over: what was said in the fight fades away. */
   fade(): void {

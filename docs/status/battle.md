@@ -25,7 +25,11 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Wishes from others
 
-Nothing open. Of the two ideas from Screens for the minutes after the battle, helpers now carry their wounded to the platoon command. People who come out of their houses would have to be drawn first, and nobody has a figure of one.
+- From Screens, 27 December: **"Join them" is in** (`src/ui/game/together.ts`): a team that has lost men and has four or fewer left gets "Join others" (K) on its strip when somebody within 250 m would make ten or fewer. Then one clicks the other team. So small teams may propose it themselves now
+- From Screens: **an offer can carry its order.** `shout` has an optional `offer: TeamOrder` now. The slip then stays 16 seconds and has a button on it ("Fire", "Smoke", "Join them", otherwise "Go ahead"), and a click gives exactly this order. Please set it for the mortar crews ("We can reach the infantry at the church. Say the word": `fire`, `path`, `targetTeam` = the contact)
+  and for small teams that want to join others (`move`, `path`, `targetTeam` = the own team). It works for anything else a team could propose. The words do not need "Say the word" then
+
+Otherwise nothing open. Of the two ideas from Screens for the minutes after the battle, helpers now carry their wounded to the platoon command. People who come out of their houses would have to be drawn first, and nobody has a figure of one.
 
 Done so far, newest first: aircraft that one hears eleven seconds before their bombs (`comeIn` in `support.ts`), "breaking" only when enough of them have been seen, places that the attacker already holds at the start (`firstHolders`), own bullets on an own tank, teams stay down in sunken lanes, big shells open the line above their hole (`tearLine`), `SoldierView.bleeding`, shorter tests, reeds, deeds, `DeployZone.home`, the Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`,
 columns on one lane, own fire that is called own fire, places that change hands unseen, shells one hears coming, men who are heard.
