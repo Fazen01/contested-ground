@@ -2,6 +2,8 @@
 
 Active run: s5m2 since 2026-12-26T22:48Z
 
+**Decided by the player, 27 December 21:25 UTC: this area is being finished. Read the first wish under "Wishes from others" before anything else. No new features. Other areas: please send no new wishes here, only faults.**
+
 ## Done
 
 - Visual style (`src/ui/base.css`): what you read is paper, what waits is dark, three pencils (blue own, red enemy, yellow your choice). Type: Overpass for reading, Old Standard for map names, La Belle Aurore for notebook notes
@@ -88,6 +90,13 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- **From the player, 27 December 21:25 UTC: finish, and then stop.** The screens are good and everything on the list has at least a first version. More small extras would make them crowded. This goes before rules 7 and 10 in `docs/SESSIONS.md`. Finish what is half done, then only these, in this order:
+  1. **Calm the slips on the battle map** (`src/ui/battle/messages.ts`). The player's picture of Saint-Lô, 19:34: one mortar attack, and four slips lie over the fight. Two of them come from the same team, and the one of Platoon HQ Fuller lies far above him, right below a Sherman, as if the tank were speaking.
+     Two slips at the same time at most (`SHOWN` is 4), the weightiest first. A question that waits for an answer comes before all others and keeps its buttons. One team never has two. Several teams under the same shells become one slip: "Mortar fire: 1 killed, 3 hit".
+     Ordinary news is one short line, the rest is there when the pointer rests on it. A slip lies right beside its team. If there is no room, a thin line leads from it to the team. What is not shown is still in the list (`J`). Try it with a heavy mortar attack on several teams, and look at the pictures.
+  2. **Take away or shorten** what a player does not need during a fight: messages, offers, small sentences and signs. When in doubt, less.
+  3. **Mend faults:** `npm run walk`, `npm run clicks` and the full check must pass.
+  4. **Then stop.** Write down what is weak, set the active run to `none`, and end. The hourly schedule of this area is switched off, so nobody takes over. Final sounds that still come are put in by the player's own session.
 All of these are done. What is worth keeping about them:
 
 - [battle] **Two small teams can become one** (`src/ui/game/together.ts`): "Join" (K) at the end of the order row for a team that has lost men and has four or fewer left, only when somebody close by would make ten or fewer. It is an order of its own, because players often send a team right beside another one. Whoever cannot be joined is pale meanwhile, and the hint says why.
