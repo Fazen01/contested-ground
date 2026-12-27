@@ -82,7 +82,7 @@ export class Messages {
       } else if (e.type === 'vehicleHit') {
         const word = { bounce: 'Hit, and it bounced off', penetrate: 'Penetrated', track: 'Track broken', burn: 'Burning' }[e.result];
         const mine = view.own.find((t) => t.id === e.vehicle);
-        say({ tick: e.tick, at: e.at, title: mine ? teamLabel(mine) : 'Enemy vehicle', text: word, tone: mine ? 'loss' : 'own', weight: e.result === 'bounce' ? 2 : 3, key: `veh-${e.vehicle}-${e.result}` }, 8);
+        say({ tick: e.tick, at: e.at, title: mine ? teamLabel(mine) : 'Enemy vehicle', text: word, tone: mine ? 'loss' : 'own', weight: e.result === 'bounce' ? 2 : 3, key: `${mine ? 'veh' : 'foe'}-${e.vehicle}-${e.result}` }, 8);
       } else if (e.type === 'withdrawal') {
         say({ tick: e.tick, at: e.at, title: e.side === this.side ? 'We are pulling out' : 'The enemy is pulling out', text: e.side === this.side ? 'Teams leave in turns' : 'They leave their positions', tone: 'plain', weight: 3, key: `wd-${e.side}` }, 1e9);
       } else if (e.type === 'truce' && e.by === other(this.side) && e.state === 'offered') {
@@ -99,7 +99,7 @@ export class Messages {
   private add(n: Note, view: SideView): void {
     this.notes.push(n);
     this.write(n, view);
-    const kind = /^(loss|nerve|shout)-/.exec(n.key)?.[1];
+    const kind = /^(loss|nerve|shout|veh)-/.exec(n.key)?.[1];
     const set = (l: (typeof this.live)[number], left: number) => { l.left = Math.max(l.left, left); };
     // One team, one slip: losses, nerve and what they shout are lines on it, each with its latest news.
     const own = kind && this.live.find((l) => !l.names && l.note.title === n.title && l.el.dataset['of'] === 'team');
@@ -108,8 +108,8 @@ export class Messages {
       const text = kind === 'loss' && own.hit > 1 ? `${own.hit} men hit` : n.text;
       const line = own.el.querySelector<HTMLElement>(`[data-line=${kind}]`);
       if (line) line.textContent = text;
-      // Whoever takes over comes after the one who was hit, also when the shout was quicker than the news.
-      else if (kind === 'loss') own.el.querySelector('b')!.after(h('span', { 'data-line': kind }, text));
+      // What happened to the tank comes first, then its men. Whoever takes over comes after the one who was hit, also when the shout was quicker than the news.
+      else if (kind === 'loss' || kind === 'veh') (kind === 'loss' ? own.el.querySelector('[data-line=veh]') ?? own.el.querySelector('b')! : own.el.querySelector('b')!).after(h('span', { 'data-line': kind }, text));
       else own.el.append(h('span', { 'data-line': kind }, text));
       if (n.tone === 'loss') own.el.dataset['tone'] = 'loss';
       if (n.weight > own.note.weight) own.note = { ...own.note, weight: n.weight };
