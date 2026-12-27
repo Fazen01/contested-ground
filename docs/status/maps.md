@@ -81,6 +81,8 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Wishes from others
 
+- [battle] For Novo-Buda: defenders sleep at night now except for two sentries in a team, creeping men are found at 35 to 45 m, white smocks hide them on snow (`season: 'winter'`), and an assault goes in
+  without a shot. The officers put all eleven Soviet teams into the western street. Your idea of the map needs a few asleep in the eastern one (a `start` zone there, or a wish to Enemy).
 - From Look: please keep the centre lines of all roads and tracks in the new optional `BattleMap.roads` (points, width, surface,
   traffic). Wheel ruts, grass strips and verges are drawn along them. Close points on bends (every 3 to 5 m) look best.
 - From Look: crops, meadows, ploughed land and gardens get their own colour and row direction for each closed area of one surface,

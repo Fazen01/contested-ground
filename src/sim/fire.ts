@@ -7,6 +7,7 @@ import type { Man, Shell, State, Team } from './state.ts';
 import { bodyArea, eyeOf, fit, topOf } from './state.ts';
 import { shockFriends, shake } from './nerve.ts';
 import { strikeVehicle, vehicleNearLine } from './vehicles.ts';
+import { noise } from './watch.ts';
 
 /** Everything that flies: bullets, grenades, shells and fragments, and what they do to men. */
 
@@ -293,6 +294,7 @@ export function burst(b: State, s: Shell): void {
     b.tell({ type: 'smoke', at: { x, y }, radius: s.size === 'grenade' ? 8 : 14 });
     if (s.fragments <= 0) return;
   }
+  noise(b, x, y, s.size === 'grenade' ? 350 : 600);
   const house = w.houseAt(x, y);
   if (s.opens) {
     const gap = w.breach({ x, y }, 3, s.opens);

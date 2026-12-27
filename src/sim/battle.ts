@@ -17,6 +17,7 @@ import { SIDES, State, able, enemyOf, fit, passTime } from './state.ts';
 import { callSupport, runCharges, runSupport } from './support.ts';
 import { dropDig, giveSignal, giveTeamOrder, guide, preview, runTeam, share, stopHere } from './teams.ts';
 import { burnOn, runVehicles } from './vehicles.ts';
+import { nightReport } from './watch.ts';
 
 const WORDS: Record<string, string> = {
   ground: 'the rise', bank: 'the hedge bank', leaves: 'the leaves', crops: 'the tall crops', smoke: 'smoke', wall: 'the wall', house: 'the building', tree: 'a tree', thing: 'something solid',
@@ -60,6 +61,7 @@ export class RealBattle implements Battle {
     if (n % 10 === 5) command(b);
     if (n % 50 === 1) bringReserves(b);
     if (n % 300 === 0) passTime(b);
+    if (n === 110) nightReport(b);
     burnOn(b);
     runMines(b);
     if (n % 5 === 0) {
@@ -254,6 +256,7 @@ function soldierView(b: State, m: Man, own: boolean): SoldierView {
     pinned: own ? m.pinned : 0, tired: own ? m.tired : 0, rounds: own ? m.mag : 0,
   };
   if (m.house >= 0) v.inBuilding = b.world.houses[m.house]!.src.id;
+  if (m.rests && !lost && !m.way.length) v.asleep = true;
   return v;
 }
 

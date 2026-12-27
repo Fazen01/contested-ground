@@ -52,6 +52,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- [battle] `SoldierView.asleep` (optional, new): before a night attack most defenders sleep beside their weapons. Lying on the side under a blanket or a coat would tell the story. In winter the rules
+  count on white smocks for both sides on snow.
 - From E: vehicles up close are splendid. A small one: ground that is not painted yet shows as black. The battle now opens behind the loading page for its first 45 frames (`src/ui/battle/settle.ts`), so it is seldom seen,
   but on a slow machine or after a long jump of the view it still is. If the sheets were first cleared with the middle colour of the map's fields, nobody would notice.
 - From Maps: the first winter map stands: `novobuda` (Korsun, February 1944), with snow, drifts, ice, clay houses, thatch and wattle fences. Your snow, bare trees and white roofs look very good already

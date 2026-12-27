@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import type { OrderKind } from '../../src/shared/index.ts';
+import { duel, run } from './duel.ts';
+import { bocage, field } from './ground.ts';
+
+/** Sleeping defenders, and men who come through the dark. */
+const spare: [string, { x: number; y: number }][] = [['usRifle', { x: 30, y: 10 }], ['usRifle', { x: 60, y: 10 }]];
+const night = (seed: number, startHour = 1) =>
+  duel(field({ lines: [bocage('h', 200)] }), seed, [['usRifle', { x: 140, y: 80 }], ['usRifle', { x: 165, y: 80 }], ...spare], [['deGrenadier', { x: 150, y: 202 }], ['deRifle', { x: 285, y: 290 }]], { startHour });
+
+describe('the night watch', () => {
+  it('two men of a team listen and the others sleep, but only at night and only on the side that is attacked', () => {
+    const { battle, b, team } = night(1);
+    run(battle, 5);
+    expect(team('de1').men.filter((m) => !m.rests).length).toBe(2);
+    expect(b.men.filter((m) => m.side === 'allied').some((m) => m.rests)).toBe(false);
+    expect(battle.view('axis').own[0]!.status.text).toBe('2 men on watch, the others sleep');
+    expect(battle.view('axis').own[0]!.soldiers.filter((s) => s.asleep).length).toBe(team('de1').men.length - 2);
+    expect(night(1, 12).b.men.some((m) => m.rests)).toBe(false);
+  });
+
+  it('a shot wakes them, an order does too, being told to stay does not', () => {
+    const { battle, team } = night(2);
+    battle.order('axis', { type: 'team', teams: ['de1', 'de2'], order: 'hold' });
+    run(battle, 20);
+    expect(team('de1').dozes && team('de2').dozes).toBe(true);
+    battle.order('axis', { type: 'team', teams: ['de2'], order: 'move', path: [{ x: 270, y: 280 }] });
+    expect(team('de2').dozes).toBe(false);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'fire', path: [{ x: 150, y: 140 }] });
+    run(battle, 30);
+    expect(team('de1').men.every((m) => !m.rests)).toBe(true);
+  });
+
+  it('whoever creeps gets much closer than whoever is seen by day', () => {
+    const noticed = (order: OrderKind, seed: number): number => {
+      const { battle, b, team } = night(seed);
+      battle.order('allied', { type: 'team', teams: ['us1', 'us2'], order, path: [{ x: 150, y: 194 }] });
+      let near = 0;
+      run(battle, 200, () => {
+        if (!near && !team('de1').dozes) near = Math.min(...b.men.filter((m) => m.side === 'allied').map((m) => Math.hypot(m.x - 150, m.y - 202)));
+      });
+      return near;
+    };
+    for (const s of [1, 2, 3]) {
+      const near = noticed('sneak', s);
+      expect(near).toBeGreaterThan(10);
+      expect(near).toBeLessThan(55);
+    }
+  });
+
+  it('an assault in the dark goes without a shot until they are seen, and takes sleeping men prisoner', () => {
+    let early = 0;
+    let taken = 0;
+    for (const s of [1, 2, 3, 4, 5, 6]) {
+      const { battle, b, team } = night(s);
+      battle.order('allied', { type: 'team', teams: ['us1', 'us2'], order: 'assault', path: [{ x: 150, y: 203 }] });
+      run(battle, 240, () => {
+        if (team('de1').dozes && !team('de1').wakeAt) early += b.men.filter((m) => m.side === 'allied' && m.lastShot === battle.tick).length;
+      });
+      taken += team('de1').men.filter((m) => m.mood === 'surrendered').length;
+    }
+    expect(early).toBe(0);
+    expect(taken).toBeGreaterThan(2);
+  });
+});

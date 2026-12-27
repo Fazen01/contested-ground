@@ -4,6 +4,7 @@ import { loudness } from './data/weapons.ts';
 import { DANGER_CELL } from './nav.ts';
 import type { Known, Man, State, Team } from './state.ts';
 import { SIDES, bodyArea, enemyOf, eyeOf, fit, teamCentre, topOf } from './state.ts';
+import { noise, stir } from './watch.ts';
 
 /**
  * Finding the enemy. Every man looks around once a second. What he notices adds up slowly for a man lying still behind a hedge
@@ -63,11 +64,19 @@ export function lookAround(b: State): void {
 }
 
 function scan(b: State, m: Man): void {
+  if (m.rests) return;
   // A man who hugs the ground sees nothing. A telescope on a rifle that lies still finds what nobody else does. A man who shoots sees little beside his target.
   const attention = (m.up ? 1 : 0.08) * (1 - 0.85 * m.pinned) * (m.busy > 0 ? 0.4 : 1) * (0.7 + 0.15 * m.level + 0.3 * m.rec.traits.initiative) *
     (m.team.tpl.kind === 'scout' || m.team.tpl.kind === 'sniper' ? 1.5 : 1) * (m.weapon.kind === 'sniper' && m.inSlot ? 2.4 : 1) * (b.tick - m.lastMoved < 5 ? (m.gait === 'run' ? 0.25 : 0.65) : 1);
   if (attention < 0.05) return;
   look(b, m.side, m.x, m.y, m.z + eyeOf(b, m), m.house, m.heading, attention, m.inSlot ? 1 : 0, m);
+}
+
+/** In winter both sides wear white over their coats. On snow it hides them, on mud and in front of a dark wall it does the opposite. */
+function smock(b: State, e: Man): number {
+  if (b.map.season !== 'winter' || e.house >= 0) return 1;
+  const ground = b.world.surfaceAt(e.x, e.y);
+  return ground === 'snow' || ground === 'deepSnow' || ground === 'ice' ? 0.55 : 1.25;
 }
 
 function scanFromVehicle(b: State, v: State['vehicles'][number]): void {
@@ -106,10 +115,11 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     // In an ambush nobody even scratches his nose.
     const move = b.tick - e.lastShot < 12 ? 5 : quiet ? (t.holdFire ? 0.17 : 0.3) : e.gait === 'run' ? 2.6 : e.gait === 'walk' ? 1.5 : 0.6;
     // Dark corners: inside a room, under a hedge, flat in the grass.
-    const shade = e.house >= 0 ? 0.35 : e.inSlot && e.slot!.kind === 'bank' ? 0.5 : quiet && (e.hole > 0 || e.pose === 'prone') ? 0.55 : 1;
+    const shade = (e.house >= 0 ? 0.35 : e.inSlot && e.slot!.kind === 'bank' ? 0.5 : quiet && (e.hole > 0 || e.pose === 'prone') ? 0.55 : 1) * smock(b, e);
     const known = e.known >= SEEN ? 4 : 1;
-    // A muzzle flash needs no daylight.
-    const light = b.tick - e.lastShot < 12 ? 1 : 0.25 + 0.75 * b.lightAt(e.x, e.y);
+    // A muzzle flash needs no daylight. Without light a man who creeps is lost in the dark after thirty or forty metres, one who walks upright after fifty.
+    const day = b.tick - e.lastShot < 12 ? 1 : b.lightAt(e.x, e.y);
+    const light = day > 0.6 ? 0.25 + 0.75 * day : (0.04 + 1.1 * day) * Math.exp(-((dist / (20 + 900 * day * day)) ** 2));
     const best = 2.4 * bodyArea(e) * (100 / dist) ** 2 * looking * move * shade * attention * light * known * alive.length * (1 + 0.3 * steady);
     // A hint this small is lost among a hundred other shadows. Men who lie still in a hedge are not found from far away, however long one looks.
     const least = known === 1 ? Math.max(0.004, 0.0095 * alive.length) : 0.004;
@@ -125,9 +135,16 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     if (e.known >= SEEN) {
       e.knownAt = b.tick;
       if (before < SEEN) spread(b, side, e);
+      if (who?.team.dozes) sentry(b, who.team);
     }
     note(b, side, t, e.x, e.y, e.known >= SEEN ? 3 : clamp(dist * 0.06, 4, 18), e.known >= RECOGNISED ? 'identified' : e.known >= SEEN ? 'seen' : e.known > 0.35 ? 'suspected' : null, true);
   }
+}
+
+/** The sentry has seen somebody. He shakes the others awake. */
+function sentry(b: State, t: Team): void {
+  if (!t.wakeAt) b.shout(t, 'Halt! Who goes there?', 3, 60);
+  stir(b, t, 25);
 }
 
 /** When one man is found, his neighbours are soon found too. */
@@ -216,6 +233,7 @@ const hasFired = (m: Man): boolean => m.shots > 0 || m.weapon.kind === 'mmg';
 export function hearShot(b: State, m: Man | null, t: Team, x: number, y: number, z: number, kind: keyof typeof loudness, house: number): void {
   const side = enemyOf(t.side);
   const reach = loudness[kind];
+  noise(b, x, y, reach);
   let best = Infinity;
   let flash = false;
   for (const o of b.teams) {
@@ -279,6 +297,7 @@ export function hearEngines(b: State): void {
     for (const o of b.teams) if (o.side === side && !o.gone) best = Math.min(best, Math.hypot(o.centre.x - v.x, o.centre.y - v.y));
     const reach = v.def.kind === 'tank' || v.def.kind === 'assaultGun' || v.def.kind === 'tankDestroyer' ? 450 : 300;
     if (best > reach) continue;
+    noise(b, v.x, v.y, 160);
     const k = note(b, side, v.team, v.x, v.y, clamp(best * 0.25, 15, 80), 'sound', false);
     if (k && k.guess === 'unknown') k.guess = 'vehicle';
   }

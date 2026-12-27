@@ -27,6 +27,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Reports name the shooter and the direction (`words.ts`): "Pinned down by a machine gun in the house to the north!"
 - The last man of a team hides, slips away to the next team or gives up. Only the bravest fight on alone
 - Under fire men in cover come up, shoot and go down again (`duckBetween`)
+- Night watch (`watch.ts`): before a night attack two defenders of a team listen and the others sleep, until a shot, an engine, a sentry or an order wakes them. Men who creep are found at 35 to
+  45 m, by day at 100 and more. An `assault` in the dark creeps to about 55 m, lines up, and runs. No shot until they are seen. Sleeping men are taken prisoner
+- Winter: white smocks hide men on snow and show them on mud, snow makes the night brighter, ice carries men and half-tracks, no tanks
 - Close assault: gather, rush, clear. Men who are stood over give up. Dawn and dusk during a battle
 
 ## Weak right now
@@ -61,6 +64,7 @@ All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `Team
   4 of 12 and 2.3 men when a Panzerschreck waits in the hedge (4 of 12 tanks lost). So rifles pin, and the decision comes from the side, from a mortar or from a tank.
   The first lesson (`lessonPlan`, 10 seeds): around 9 of 10 in 4 minutes, across 0 of 10, staying at the first hedge a stalemate.
   Teams with an order to fire shoot faster while friends cross, move their fire along the hedge past them and stop shooting where friends already are.
+- At night two rifle teams take a sleeping squad behind a hedge 7 of 12 times, when it is awake 3 of 12 (`tests/sim/watch.test.ts` has the set-up).
 - An assault gathers under cover first, rushes to where the enemy was last seen near the goal, not to the exact point, and then clears the place
   step by step. Defenders with their heads down lose nerve fast when men come over the bank.
 - Whole battles, computer against computer with `assault` forces (27 December, the last 16 battles): 25 minutes on average, 9 won by the attacker, 30 of 80 American and 24 of

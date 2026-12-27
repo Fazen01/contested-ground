@@ -298,6 +298,12 @@ export function think(b: State, m: Man): void {
     walkOn(b, m);
     return;
   }
+  if (m.rests) {
+    m.up = false;
+    m.act = 'idle';
+    m.pose = 'prone';
+    return;
+  }
   stand(b, m);
   if (tendWeapon(b, m)) return;
   // Head down: he sees nothing now, but he remembers where he was aiming and is quick when he comes up again.
@@ -465,7 +471,8 @@ function fight(b: State, m: Man): void {
   const e = chooseTarget(b, m);
   if (e) {
     const d = Math.hypot(e.x - m.x, e.y - m.y);
-    if ((t.holdFire && !mayOpenFire(b, t, d)) || (d > 40 && liesLow(m))) {
+    // Nobody wakes a village with a shot at a sleeping man.
+    if ((e.rests && b.tick - b.lastShotTick > 50 && t.order && t.order.kind !== 'fire') || (t.holdFire && !mayOpenFire(b, t, d)) || (d > 40 && liesLow(m))) {
       m.target = null;
       return;
     }
@@ -643,7 +650,7 @@ function pause(b: State, m: Man, calm: number): number {
 function mayOpenFire(b: State, t: Team, d: number): boolean {
   if (d <= t.openFireAt) {
     t.holdFire = false;
-    b.shout(t, 'Ambush! Open fire', 2, 60);
+    b.shout(t, t.order?.kind === 'sneak' ? 'They are right in front of us! Fire' : 'Ambush! Open fire', 2, 60);
     return true;
   }
   return false;

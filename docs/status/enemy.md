@@ -66,6 +66,10 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- [battle] Night attacks have a rule of their own now. Before the first shot (`light` under 0.3) two men of every defending team are on watch and the others sleep (`SoldierView.asleep`, the status text
+  says so). `hold` and `ambush` without a path do not wake them, every other order does and leaves them tired, so please give the defenders no moves at the start of a night battle. For the
+  attacker: `sneak` is seen at 35 to 45 m, `assault` creeps by itself to 55 m and then runs, nobody shoots before they are seen, and tanks wake everybody within 160 m. So at night the infantry
+  should go first without preparation, and tanks, mortars and artillery only from the first shot on. That is how Novo-Buda was taken.
 - [battle] Rules changed on 27 December: men in cover duck between two shots, so rifles from hedge to hedge pin but hardly hit. Straight across a field with covering fire now works in 2 of 24
   (after 80 seconds) or 7 of 24 (after four minutes), from the side 23 of 24, after two minutes of mortar 24 of 24, behind a tank 7 of 12. If your officers weigh ways to attack by numbers, these
   are the new ones (`docs/status/battle.md`, "Measured with"). The balance of whole battles stayed the same: 9 of 16 for the attacker.

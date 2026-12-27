@@ -154,7 +154,7 @@ function leftBehind(b: State, m: Man): boolean {
 
 /** They stand over him, more of them than of us, and he has his head down or cannot think any more. */
 function faceToFace(b: State, m: Man): boolean {
-  if (m.mood === 'surrendered' || (m.up && m.mood !== 'frozen' && m.pinned < 0.4 && m.nerve > 0.3)) return false;
+  if (m.mood === 'surrendered' || (!m.rests && m.up && m.mood !== 'frozen' && m.pinned < 0.4 && m.nerve > 0.3)) return false;
   let foes = 0;
   let friends = 0;
   let near = Infinity;
@@ -162,13 +162,15 @@ function faceToFace(b: State, m: Man): boolean {
     if (o === m || o.inside || !able(o) || o.floor !== m.floor) continue;
     const d = Math.hypot(o.x - m.x, o.y - m.y);
     if (d > 10) continue;
-    if (o.side === m.side) friends++;
+    if (o.side === m.side) friends += o.rests ? 0 : 1;
     else if (o.pinned < 0.8 && b.world.clear(o.x, o.y, o.z + 1.2, m.x, m.y, m.z + 0.7, o.house, m.house) > 0.3) {
       foes++;
       near = Math.min(near, d);
     }
   }
   if (near > 6 || foes <= friends) return false;
+  // A hand over the mouth and a bayonet in front of his eyes.
+  if (m.rests) return b.rngMen.chance(0.5);
   return b.rngMen.chance(m.mood === 'frozen' ? 0.6 : 0.15 + 0.5 * (1 - m.nerve));
 }
 

@@ -108,6 +108,8 @@ export interface SoldierView {
   tired: number;
   rounds: number;
   inBuilding?: string;
+  /** Sleeps beside his weapon. Defenders at night, until something wakes them. Only for own men and those who are seen. */
+  asleep?: true;
 }
 
 export interface TeamView {

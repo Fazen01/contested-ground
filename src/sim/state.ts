@@ -96,6 +96,8 @@ export interface Man {
   halted: boolean;
   /** Whose gun he has taken over or is going to fetch. */
   fetch: Man | null;
+  /** Sleeps beside his weapon until somebody wakes him. */
+  rests: boolean;
   /** A wounded friend he looks after, or carries. */
   helps: Man | null;
   carries: Man | null;
@@ -196,6 +198,9 @@ export interface Team {
   shelled: number[];
   /** Contact with the enemy has begun for this team. */
   inFight: boolean;
+  /** Asleep except for the sentries, and when something will have woken them. */
+  dozes: boolean;
+  wakeAt: number;
   /** All the others are gone. A man alone hides and slips away, unless he has very strong nerves. */
   lone: boolean;
   /** They sit on this vehicle. */
@@ -411,6 +416,11 @@ export class State {
     this.moments.push({ weight, tick: this.tick, at: { x: at.x, y: at.y }, title, text });
   }
 
+  /** Is anybody still asleep? */
+  get sleepers(): boolean {
+    return this.light < 0.6 && this.teams.some((t) => t.dozes);
+  }
+
   /** After walls or hedges changed: the men keep their places if these still exist. */
   groundChanged(): void {
     this.slots.refresh();
@@ -469,7 +479,8 @@ export function daylight(hour: number, weather: BattleSetup['weather'], season: 
   const up = h < 12 ? (h - (cold ? 6.5 : 4.9)) / 1.4 : ((cold ? 17.7 : 22.9) - h) / 1.4;
   const sun = Math.min(1, Math.max(0, up));
   const grey = weather === 'clear' ? 1 : weather === 'overcast' ? 0.9 : weather === 'rain' ? 0.75 : weather === 'fog' ? 0.7 : 0.8;
-  return Math.max(0.09, sun * grey);
+  // Snow throws back the little light there is.
+  return Math.max(season === 'winter' ? 0.12 : 0.09, sun * grey);
 }
 
 /** Twice a minute: a battle that starts at dawn ends in daylight, and one in the evening ends in the dark. */
