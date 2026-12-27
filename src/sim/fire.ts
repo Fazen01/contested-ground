@@ -196,6 +196,7 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
   m.team.fireFrom = m.fireFrom;
   m.lastCause = cause;
   if (by && by.side !== m.side) {
+    if (m.team.holdFire && weapons[cause]?.kind !== 'mortar') m.team.hitBy++;
     by.kills++;
     by.lastHitTick = b.tick;
   }

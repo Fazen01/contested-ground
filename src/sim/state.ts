@@ -207,6 +207,8 @@ export interface Team {
   sprung: number;
   /** The last mortar or artillery shell close enough to frighten them. */
   lastBurst: number;
+  /** Men hit by aimed fire while they hold theirs. */
+  hitBy: number;
   /** Asleep except for the sentries, and when something will have woken them. */
   dozes: boolean;
   wakeAt: number;

@@ -339,3 +339,30 @@ it('told to hold where they are, men keep the good places they have, and nobody 
     }
   }
 });
+
+it('an ambush that has been found shoots back, but shells from the sky give nothing away', () => {
+  let answered = 0;
+  for (const s of seeds(5)) {
+    const { battle, b, team } = duel(field({ lines: [bocage('h', 150)] }), s, [['usRifle', { x: 150, y: 148 }]], [['deHmg', { x: 150, y: 250 }], ['deGrenadier', { x: 170, y: 250 }]]);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'ambush', path: [], openFireAt: 30 });
+    run(battle, 20);
+    battle.order('axis', { type: 'team', teams: ['de1', 'de2'], order: 'fire', path: [{ x: 150, y: 149 }] });
+    const before = team('us1').men.reduce((n, m) => n + m.shots, 0);
+    let said = false;
+    run(battle, 150, () => {
+      if (battle.events('allied').some((e) => e.type === 'shout' && e.text === 'They have found us! Shooting back')) said = true;
+    });
+    if (said && team('us1').men.reduce((n, m) => n + m.shots, 0) > before) answered++;
+    expect(b.men.length).toBeGreaterThan(0);
+  }
+  expect(answered).toBeGreaterThanOrEqual(4);
+
+  const { battle, b, team } = duel(field({ lines: [bocage('h', 150)] }), 1, [['usRifle', { x: 150, y: 148 }]], [['deRifle', { x: 150, y: 290 }]]);
+  battle.order('allied', { type: 'team', teams: ['us1'], order: 'ambush', path: [], openFireAt: 30 });
+  run(battle, 20);
+  for (let i = 0; i < 6; i++) {
+    b.shells.push({ tick: b.tick + 5, x: 140 + i * 4, y: 146, up: 0.2, radius: 12, fragments: 60, size: 'mortar', smoke: 0, by: b.men.find((m) => m.side === 'axis')!, side: 'axis', weapon: 'grw34', pen: 0 });
+    run(battle, 12);
+  }
+  expect(team('us1').holdFire).toBe(true);
+});

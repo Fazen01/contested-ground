@@ -331,6 +331,7 @@ export function begin(b: State, t: Team, order: ActiveOrder): void {
   t.fireAt = null;
   t.asked = 0;
   t.tries = 0;
+  t.hitBy = 0;
   t.holdFire = order.kind === 'ambush' || (order.kind === 'sneak' && b.tick - t.lastFire > 300) || (order.kind === 'assault' && unseen(b, t));
   t.openFireAt = order.openFireAt ?? (order.kind === 'ambush' ? 80 : 30);
   const s = teamState(t);
@@ -1507,7 +1508,13 @@ function idle(b: State, t: Team): void {
 /** Decides if the team shoots at places where it only suspects somebody. */
 function mind(b: State, t: Team, pinned: number): void {
   if (t.holdFire) {
-    if (b.tick - t.lastFire < 30 && pinned > 0.35 && t.order?.kind !== 'sneak') t.holdFire = false;
+    // An ambush is over when somebody shoots at them and hits. Mortar shells may fall anywhere, they give nothing away.
+    const aimed = b.tick - t.lastFire < 60 && b.tick - t.lastBurst > 100;
+    const found = t.hitBy >= Math.max(1, Math.min(2, t.men.length - 3)) || (aimed && pinned > 0.35);
+    if (found && t.order?.kind !== 'sneak') {
+      t.holdFire = false;
+      if (t.order?.kind === 'ambush') b.shout(t, 'They have found us! Shooting back', 3, 60);
+    }
     return;
   }
   if (t.order?.kind === 'fire' || t.tpl.kind === 'mortar' || staysHidden(b, t)) return;

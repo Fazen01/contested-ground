@@ -46,6 +46,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Alone at the enemy (`daring.ts`): when a team is held up by a gun, a man with strong nerves (trait 0.62 and up) sometimes goes for it alone, by a way they cannot see, with grenades, or with a
   Panzerfaust for a tank. The others cover him. Nobody orders it. About one try in two battles for each side, a third of them work, a third end badly. At most two a side in a battle
 - A tank does not shoot its main gun when a house or a bank in between would take the shell, unless a `fire` order says so
+- An ambush that has been found shoots back ("They have found us!"): after two men hit by aimed fire, or heavy aimed fire. Mortar shells give nothing away and do not release it
 - Men who lie well stay where they are when told to hold there. Nobody is put in front of a bank instead of behind it (`settle`, `openGround`): two thirds fewer men at rest without cover
 - Tanks on `advance` stop for a quarter of a minute to shoot, then roll on for as long (before, one with targets never moved again). Crews spare their shells: fewer after the fourth at the same
   place, none into mere guesses below 45%, unless a `fire` order says so. Own shells that fall close are called own shells
@@ -103,7 +104,7 @@ nation in the closing words, places that change hands unseen, one empty weapon t
 - At night two rifle teams take a sleeping squad behind a hedge 6 of 12 times, when it is awake 3 of 12 (`tests/sim/watch.test.ts` has the set-up).
 - An assault gathers under cover first, rushes to where the enemy was last seen near the goal, not to the exact point, and then clears the place
   step by step. Defenders with their heads down lose nerve fast when men come over the bank.
-- Whole battles, computer against computer with `assault` forces (27 December, the last 24 battles): 22 minutes on average, 14 won by the attacker, 26 of 80 American and 23 of
+- Whole battles, computer against computer with `assault` forces (27 December, the last 24 battles, seeds 611 to 613): 24 minutes on average, 12 won by the attacker, 26 of 80 American and 23 of
   51 German losses, both sides win about as often. Hit by rifles and submachine guns 25 to 50%, machine guns 20 to 40%, mortars 16 to 32%, grenades 5 to 10%.
 - A force that defends and says nothing about `digIn` gets 0.4: scraped holes. Pass 0 for men who were caught on the march.
 - Men in an ambush lie still under stray bullets and are not found beyond about 120 m as long as they hold fire. A defender who opens fire at 200 m
