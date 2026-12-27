@@ -1,7 +1,7 @@
 import { mapgen } from '../../src/mapgen/index.ts';
 import { length, nearest, pointAt, vecs } from '../../src/mapgen/geometry.ts';
 import type { MapPlan } from '../../src/mapgen/plan.ts';
-import type { VehicleDef } from '../../src/shared/index.ts';
+import type { BattleMap, VehicleDef } from '../../src/shared/index.ts';
 import { quickSetup, sim } from '../../src/sim/index.ts';
 
 interface Spot { x: number; y: number }
@@ -12,11 +12,17 @@ interface Nav {
   find(d: VehicleDef, a: Spot, b: Spot): Spot[] | null;
 }
 
-/** Drives along every road that is meant for vehicles, by the real battle rules. Says where one does not fit and which roads are cut off. */
-export async function driveAll(id: string, kinds: string[]): Promise<string[]> {
-  const map = await mapgen.loadMap(id);
+/** A map with the drivers' view of it. Making both takes seconds, so open it once and ask everything. */
+export interface Ground { map: BattleMap; plan: MapPlan; nav: Nav }
+
+export async function openGround(id: string, made?: BattleMap): Promise<Ground> {
+  const map = made ?? (await mapgen.loadMap(id));
   const { plan } = (await import(`../${id}/map.ts`)) as { plan: MapPlan };
-  const nav = (sim.createBattle(quickSetup(map, 1, 1)) as unknown as { state: { roads: Nav } }).state.roads;
+  return { map, plan, nav: (sim.createBattle(quickSetup(map, 1, 1)) as unknown as { state: { roads: Nav } }).state.roads };
+}
+
+/** Drives along every road that is meant for vehicles, by the real battle rules. Says where one does not fit and which roads are cut off. */
+export function driveAll({ map, plan, nav }: Ground, kinds: string[]): string[] {
   const out: string[] = [];
   const say = (p: Spot): string => `${p.x.toFixed(0)},${p.y.toFixed(0)}`;
   for (const kind of kinds) {
@@ -50,9 +56,7 @@ export async function driveAll(id: string, kinds: string[]): Promise<string[]> {
 }
 
 /** Which of these points a vehicle can reach from a start, by the real battle rules. For streets that are meant to be closed. */
-export async function reaches(id: string, kind: string, from: Spot, points: Spot[]): Promise<Spot[]> {
-  const map = await mapgen.loadMap(id);
-  const nav = (sim.createBattle(quickSetup(map, 1, 1)) as unknown as { state: { roads: Nav } }).state.roads;
+export function reaches({ nav }: Ground, kind: string, from: Spot, points: Spot[]): Spot[] {
   const def = sim.vehicles[kind]!;
   const start = nav.free(def, from, 3);
   if (!start) throw new Error(`${kind} does not fit at the start`);
@@ -66,13 +70,10 @@ export async function reaches(id: string, kind: string, from: Spot, points: Spot
 export interface Followed { name: string; plan?: boolean; total: number; far: number; stops: Spot; all: boolean }
 
 /** How far a vehicle can follow each way to attack that the plan describes, by the real battle rules, without going further aside than `reach` metres. */
-export async function follow(id: string, kind: string, reach: number): Promise<Followed[]> {
-  const map = await mapgen.loadMap(id);
-  const { plan } = (await import(`../${id}/map.ts`)) as { plan: MapPlan };
+export function follow({ map, plan, nav }: Ground, kind: string, reach: number, which: (vehicles: boolean | undefined) => boolean = () => true): Followed[] {
   const def = sim.vehicles[kind]!;
-  const nav = (sim.createBattle(quickSetup(map, 1, 1)) as unknown as { state: { roads: Nav } }).state.roads;
   const W = map.width;
-  return plan.approaches.map((way) => {
+  return plan.approaches.filter((way) => which(way.vehicles)).map((way) => {
     const line = vecs(way.path);
     const total = length(line);
     // Everything near the way that the vehicle can stand on, filled from its beginning.

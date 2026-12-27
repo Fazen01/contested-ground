@@ -1,6 +1,6 @@
 import type { BattleMap, Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
-import { layers, nearest, toEdge, vecs } from './geometry.ts';
+import { bounds, layers, nearest, toEdge, vecs } from './geometry.ts';
 import type { P } from './geometry.ts';
 import type { GroundPlan } from './plan.ts';
 
@@ -23,7 +23,8 @@ export function buildGround(plan: GroundPlan, width: number, height: number, see
     const row = src[clamp(r, 0, src.length - 1)]!;
     return row[clamp(c, 0, row.length - 1)]! - base;
   };
-  const folds = (plan.folds ?? []).map((f) => ({ line: vecs(f.path), depth: f.depth, width: f.width, opens: f.opens ?? 0 }));
+  const folds = (plan.folds ?? []).map((f) => ({ line: vecs(f.path), depth: f.depth, width: f.width, opens: f.opens ?? 0, total: 0, box: bounds(vecs(f.path), f.width + 1) }));
+  for (const f of folds) f.total = nearest(f.line, f.line[f.line.length - 1]!).along;
   const rough = plan.rough ?? 0.25;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -36,13 +37,13 @@ export function buildGround(plan: GroundPlan, width: number, height: number, see
       const line = (k: number): number => cubic(val(iy + k, ix - 1), val(iy + k, ix), val(iy + k, ix + 1), val(iy + k, ix + 2), gx - ix);
       let z = cubic(line(-1), line(0), line(1), line(2), gy - iy);
       for (const f of folds) {
+        if (x < f.box.x0 || x > f.box.x1 || y < f.box.y0 || y > f.box.y1) continue;
         const n = nearest(f.line, { x, y });
         const open = f.opens ? Math.min(1, n.along / f.opens) : 1;
         const width = f.width * (0.5 + 0.5 * open);
         if (n.d < width) {
           // Soft at the sides and at both ends.
-          const total = nearest(f.line, f.line[f.line.length - 1]!).along;
-          const ends = clamp(Math.min(n.along, total - n.along) / (f.width * 1.2), 0, 1);
+          const ends = clamp(Math.min(n.along, f.total - n.along) / (f.width * 1.2), 0, 1);
           const s = 0.5 + 0.5 * Math.cos((Math.PI * n.d) / width);
           z -= f.depth * s * (0.15 + 0.85 * ends) * (0.35 + 0.65 * open);
         }

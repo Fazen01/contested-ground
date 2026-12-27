@@ -7,6 +7,10 @@ import type { BuildingPlan, LinePlan, MapPlan } from './plan.ts';
 
 /** Do two rectangles overlap? They do not if any side of either one parts them. */
 export function touch(a: Vec2[], b: Vec2[]): boolean {
+  // Most pairs lie far apart: compare the circles around them first, or a town takes seconds.
+  const [a0, a2, b0, b2] = [a[0]!, a[2]!, b[0]!, b[2]!];
+  const reach = Math.hypot(a0.x - a2.x, a0.y - a2.y) + Math.hypot(b0.x - b2.x, b0.y - b2.y);
+  if (Math.hypot(a0.x + a2.x - b0.x - b2.x, a0.y + a2.y - b0.y - b2.y) > reach) return false;
   for (const shape of [a, b]) {
     for (let i = 0; i < 2; i++) {
       const p = shape[i]!;
