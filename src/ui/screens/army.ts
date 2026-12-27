@@ -77,7 +77,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   /** A reason when the team cannot join, otherwise null. */
   const obstacle = (t: { template: string }): string | null =>
     company.length >= MAX_TEAMS ? `${MAX_TEAMS} teams is all one man can lead.` : spent() + def(t).cost > o.budget ? `Costs ${def(t).cost}, and only ${o.budget - spent()} ${o.money} are left.` : null;
-  const join = (t: TeamRecord, platoon?: number) => {
+  const join = (t: TeamRecord, platoon?: number, from?: DOMRect) => {
     const no = obstacle(t);
     if (no) { audio.ui('refuse'); say(no); return; }
     const p = platoon ?? arrange([t])[0]!.platoon;
@@ -85,14 +85,34 @@ export function armyScreen(o: ArmyOptions): Screen {
     const best = platoon ?? (p === 3 ? 3 : [0, 1, 2].filter((i) => i < 2 || company.some((c) => c.platoon === 2)).sort((a, b) => company.filter((c) => c.platoon === a).length - company.filter((c) => c.platoon === b).length)[0]!);
     company.push({ team: t, platoon: best });
     audio.ui('confirm');
+    audio.kit(def(t).kind === 'vehicle' ? 'hatch' : 'fall-in', 0.12);
     draw();
+    arrive(t, from);
+  };
+  /** The team's slip travels to its platoon, so that the eye sees where it went. */
+  const arrive = (t: TeamRecord, from?: DOMRect) => {
+    const goal = list.querySelector<HTMLElement>(`[data-team="${CSS.escape(t.id)}"]`);
+    if (!goal) return;
+    goal.scrollIntoView({ block: 'nearest' });
+    goal.classList.add('arrived');
+    if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = goal.getBoundingClientRect();
+    const slip = h('div.ghost.paper', null, teamSymbol(def(t).kind), h('b', null, shortTeam(def(t).name)));
+    document.body.append(slip);
+    goal.style.visibility = 'hidden';
+    const at = (b: DOMRect, x: number) => `translate(${b.left + x}px, ${b.top + b.height / 2 - slip.offsetHeight / 2}px)`;
+    const way = slip.animate([{ transform: at(from, from.width / 2 - slip.offsetWidth / 2), opacity: 0.4 }, { opacity: 1, offset: 0.2 }, { transform: at(to, 10) }], { duration: 340, easing: 'cubic-bezier(.3,.7,.25,1)' });
+    way.onfinish = way.oncancel = () => { slip.remove(); goal.style.visibility = ''; };
   };
   const leave = (id: string) => {
     company = company.filter((c) => c.team.id !== id);
     audio.ui('page');
+    audio.kit('leave', 0.1);
     draw();
   };
-  const look = (t: TeamRecord) => { shown = t; man = 0; gun = null; audio.ui('click'); draw(); };
+  const look = (t: TeamRecord) => { shown = t; man = 0; gun = null; audio.ui('click'); handle(def(t).vehicle ? 'hatch' : null); draw(); };
+  /** The sound of what is taken up: a hatch, or a weapon by its weight. */
+  const handle = (id: string | null) => { if (id === 'hatch') audio.kit('hatch', 0.05); else if (id && sim.weapons[id]) audio.kit(feel(sim.weapons[id]!)); };
 
   // ---------------------------------------------------------------- parts of the screen
   const sheet = new SheetView(o.map, { scars: o.scars ?? o.map.before, names: false });
@@ -121,7 +141,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   };
   const showTeam = () => {
     if (!stage || !shown) return;
-    if (onStage !== shown.id) { onStage = shown.id; closeUp = null; stage.show(shown, o.map.season); }
+    if (onStage !== shown.id) { if (onStage) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); onStage = shown.id; closeUp = null; stage.show(shown, o.map.season); }
   };
   let pressAt = { x: 0, y: 0 };
   canvas.addEventListener('pointerdown', (e) => { pressAt = { x: e.clientX, y: e.clientY }; });
@@ -129,7 +149,7 @@ export function armyScreen(o: ArmyOptions): Screen {
     if (!shown || !stage || Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 5) return;
     const id = stage.pick(e.offsetX, e.offsetY);
     const i = shown.soldiers.findIndex((s) => s.id === id);
-    if (i >= 0) { man = i; gun = shown.soldiers[i]!.weapon; audio.ui('click'); drawTeam(); drawWeapon(); }
+    if (i >= 0) { man = i; gun = shown.soldiers[i]!.weapon; handle(gun); drawTeam(); drawWeapon(); }
   });
   /** Who that is, beside the pointer, and his card below. */
   const nameTag = h('p.stage-name.paper', { hidden: true });
@@ -171,7 +191,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   // ---------------------------------------------------------------- drawing
   const row = (c: ArmyChoice) => {
     const d = def(c.team);
-    const r = h('button.row', { type: 'button', 'aria-pressed': String(shown?.id === c.team.id), onclick: () => look(c.team), ondblclick: () => leave(c.team.id) },
+    const r = h('button.row', { type: 'button', 'data-team': c.team.id, 'aria-pressed': String(shown?.id === c.team.id), onclick: () => look(c.team), ondblclick: () => leave(c.team.id) },
       teamSymbol(d.kind), h('span', null, h('b', null, shortTeam(d.name)), ' ', shortName(c.team.soldiers[0]!.name)), h('i.num', null, d.cost));
     drag(r, () => c.team, true);
     return r;
@@ -200,7 +220,7 @@ export function armyScreen(o: ArmyOptions): Screen {
       const n = company.filter((c) => c.team.template === d.id).length;
       const make = () => team ?? raise(d.id);
       const b = h('button.card', { type: 'button', 'data-off': no ? '' : undefined, 'aria-pressed': String(shown?.template === d.id && !has(shown)), onclick: () => look(make()),
-        ondblclick: () => { if (shown && !has(shown)) join(shown); }, tip: () => [h('b', null, team ? `${d.name} ${shortName(team.soldiers[0]!.name)}` : d.name), h('br'), `${d.strength}. ${d.weakness}.`, no ? [h('br'), h('em', null, no)] : null] },
+        ondblclick: (e: Event) => { if (shown && !has(shown)) join(shown, undefined, (e.target as HTMLElement).closest('.card')?.getBoundingClientRect() ?? undefined); }, tip: () => [h('b', null, team ? `${d.name} ${shortName(team.soldiers[0]!.name)}` : d.name), h('br'), `${d.strength}. ${d.weakness}.`, no ? [h('br'), h('em', null, no)] : null] },
       h('span.top', null, teamSymbol(d.kind), h('i.num', null, d.cost)), h('b', null, shortTeam(d.name)), h('small', null, team ? shortName(team.soldiers[0]!.name) : count(d.crew.length, 'man', 'men')), n && !team ? h('em.have', null, `${n}`) : null);
       drag(b, make, false);
       return b;
@@ -223,7 +243,7 @@ export function armyScreen(o: ArmyOptions): Screen {
         settings.quality === 'low' ? null : viewSwitch(),
         h('div.act', null,
           !inside && o.pool === 'free' ? h('button.btn', { type: 'button', tip: 'The same kind of team with other men.', onclick: () => look(raise(t.template)) }, 'Other men') : null,
-          inside ? h('button.btn', { type: 'button', onclick: () => leave(t.id) }, 'Leave them behind') : h('button.btn.main', { type: 'button', disabled: Boolean(no), onclick: () => join(t) }, 'Take them with you'),
+          inside ? h('button.btn', { type: 'button', onclick: () => leave(t.id) }, 'Leave them behind') : h('button.btn.main', { type: 'button', disabled: Boolean(no), onclick: (e: Event) => join(t, undefined, (e.currentTarget as HTMLElement).getBoundingClientRect()) }, 'Take them with you'),
           no ? h('p.small.no', null, no) : null)),
       wantStage() ? stagePage(t) : d.vehicle && hasVehiclePlate(d.vehicle) ? vehiclePage(d.vehicle, t) : h('div.lineup', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i))),
       record(t, t.soldiers[man]!));
@@ -250,7 +270,7 @@ export function armyScreen(o: ArmyOptions): Screen {
       h('div.crew', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i, true))));
   }
   function manCard(s: SoldierRecord, i: number, small = false): HTMLElement {
-    return h('button.man-card.paper', { type: 'button', 'aria-pressed': String(i === man), 'data-health': s.health, onclick: () => { man = i; gun = s.weapon; audio.ui('click'); drawTeam(); drawWeapon(); } },
+    return h('button.man-card.paper', { type: 'button', 'aria-pressed': String(i === man), 'data-health': s.health, onclick: () => { man = i; gun = s.weapon; handle(gun); drawTeam(); drawWeapon(); } },
       h('span.role', null, ROLE_NAME[s.role]), small ? null : h('span.gun-plate', null, standing(s.weapon)), h('b', null, s.name), h('small', null, s.rank),
       h('span.level', { title: EXPERIENCE[s.experience] }, [1, 2, 3, 4, 5].map((n) => h(LEVEL[s.experience] >= n ? 'i.full' : 'i'))));
   }
@@ -279,8 +299,8 @@ export function armyScreen(o: ArmyOptions): Screen {
     const id = gun && arms.includes(gun) ? gun : strongest;
     const w = id ? sim.weapons[id] : undefined;
     side.replaceChildren(
-      ...(w ? [weaponPage(w, t.ammo[w.id] ?? d.carried[w.id] ?? 0, stage && wantStage() && inHand.has(w.id) && !single(w) ? { on: closeUp === w.id, press: () => { audio.ui('click'); lookClose(closeUp === w.id ? null : w.id); } } : null)] : []),
-      h('div.arms', null, h('h3', null, 'They carry'), arms.map((a) => h('button', { type: 'button', 'aria-pressed': String(a === id), onclick: () => { gun = a; audio.ui('click'); if (closeUp) lookClose(inHand.has(a) ? a : null); else drawWeapon(); } },
+      ...(w ? [weaponPage(w, t.ammo[w.id] ?? d.carried[w.id] ?? 0, stage && wantStage() && inHand.has(w.id) && !single(w) ? { on: closeUp === w.id, press: () => { handle(w.id); lookClose(closeUp === w.id ? null : w.id); } } : null)] : []),
+      h('div.arms', null, h('h3', null, 'They carry'), arms.map((a) => h('button', { type: 'button', 'aria-pressed': String(a === id), onclick: () => { gun = a; handle(a); if (closeUp) lookClose(inHand.has(a) ? a : null); else drawWeapon(); } },
         h('span', null, sim.weapons[a]!.name), h('i.num', null, amount(sim.weapons[a]!, t.ammo[a] ?? d.carried[a] ?? 0))))),
       ground());
   }
@@ -344,6 +364,7 @@ function standing(id: string): SVGSVGElement {
   return p;
 }
 const weight = (w: WeaponDef): number => ({ tankGun: 90, atGun: 90, mortar: 80, rocket: 70, mmg: 60, lmg: 58, flamethrower: 55, autoRifle: 50, sniper: 45, smg: 30, semiRifle: 28, rifle: 27 } as Partial<Record<WeaponDef['kind'], number>>)[w.kind] ?? 5;
+const feel = (w: WeaponDef): 'rifle' | 'gun' | 'tube' | 'small' => (['lmg', 'mmg', 'flamethrower', 'autoRifle'].includes(w.kind) ? 'gun' : ['mortar', 'rocket', 'atGun', 'tankGun', 'infantryGun'].includes(w.kind) ? 'tube' : ['rifle', 'semiRifle', 'sniper', 'smg'].includes(w.kind) ? 'rifle' : 'small');
 const single = (w: WeaponDef): boolean => ['grenade', 'smokeGrenade', 'rifleGrenade', 'demolition', 'rocket', 'mortar', 'atGun', 'tankGun', 'infantryGun'].includes(w.kind);
 const amount = (w: WeaponDef, n: number): string => (n ? (single(w) ? `${n}` : `${n} rounds`) : '');
 

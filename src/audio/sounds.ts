@@ -161,6 +161,15 @@ add({ name: 'ui-refuse', group: 'Interface', channel: 'ui', like: 'Two dull knoc
 add({ name: 'ui-page', group: 'Interface', channel: 'ui', like: 'A stiff sheet of paper turned over.', heard: 'anywhere', seconds: '0.5', variants: 3, first: 1, level: 0.35, temp: { of: 'paper', length: 0.42 } });
 add({ name: 'ui-stamp', group: 'Interface', channel: 'ui', like: 'A rubber stamp set down on a document.', heard: 'anywhere', seconds: '0.3', variants: 1, first: 3, level: 0.4, temp: { of: 'tick', freq: 130, length: 0.09, noise: 0.5 } });
 
+const kit = (name: string, like: string, seconds: string, variants: number, level: number, temp: Recipe): void => add({ name: `kit-${name}`, group: 'Your men, before the battle', channel: 'ui', like, heard: 'near', seconds, variants, first: 2, level, drift: 0.05, temp });
+kit('rifle', 'A rifle taken up: a hand on wood, the sling, a small click of metal.', '0.4', 3, 0.3, { of: 'metal', freq: 1250, length: 0.1 });
+kit('gun', 'A machine gun set down on its legs with the belt hanging. Heavier than a rifle, loose links.', '0.6', 2, 0.36, { of: 'metal', freq: 640, length: 0.2 });
+kit('tube', 'A steel tube or a base plate set on hard ground. Hollow and heavy.', '0.6', 2, 0.36, { of: 'metal', freq: 290, length: 0.32 });
+kit('small', 'A pistol or a grenade weighed in the hand. Short.', '0.2', 2, 0.24, { of: 'metal', freq: 2100, length: 0.06 });
+kit('hatch', 'A steel hatch on a tank closed by hand. Thick metal, no ring.', '0.5', 2, 0.42, { of: 'metal', freq: 150, length: 0.26 });
+kit('fall-in', 'Four or five men with full kit take their places on a gravel road, then stand still.', '1.5', 3, 0.34, { of: 'steps', rate: 7, soft: 0.45 });
+kit('leave', 'The same men walk off, out of hearing.', '1.5', 2, 0.24, { of: 'steps', rate: 4, soft: 0.8 });
+
 export const SOUNDS: readonly SoundDef[] = list;
 
 /** Which sound a weapon has, how fast it really fires, and how many shots belong to one event of the battle. */

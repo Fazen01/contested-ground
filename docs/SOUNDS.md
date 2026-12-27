@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-122 sounds, 304 files with all variants. Start with the 42 sounds marked **1** (131 files): they carry most of a battle.
+129 sounds, 320 files with all variants. Start with the 42 sounds marked **1** (131 files): they carry most of a battle.
 
 ## How to add a sound
 
@@ -192,3 +192,15 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | **1** | `ui-refuse` | Two dull knocks on wood. Not possible. | anywhere | 0.25 |  | 2 |  |
 | **1** | `ui-page` | A stiff sheet of paper turned over. | anywhere | 0.5 |  | 3 |  |
 | 3 | `ui-stamp` | A rubber stamp set down on a document. | anywhere | 0.3 |  | 1 |  |
+
+## Your men, before the battle
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| 2 | `kit-rifle` | A rifle taken up: a hand on wood, the sling, a small click of metal. | near | 0.4 |  | 3 |  |
+| 2 | `kit-gun` | A machine gun set down on its legs with the belt hanging. Heavier than a rifle, loose links. | near | 0.6 |  | 2 |  |
+| 2 | `kit-tube` | A steel tube or a base plate set on hard ground. Hollow and heavy. | near | 0.6 |  | 2 |  |
+| 2 | `kit-small` | A pistol or a grenade weighed in the hand. Short. | near | 0.2 |  | 2 |  |
+| 2 | `kit-hatch` | A steel hatch on a tank closed by hand. Thick metal, no ring. | near | 0.5 |  | 2 |  |
+| 2 | `kit-fall-in` | Four or five men with full kit take their places on a gravel road, then stand still. | near | 1.5 |  | 3 |  |
+| 2 | `kit-leave` | The same men walk off, out of hearing. | near | 1.5 |  | 2 |  |

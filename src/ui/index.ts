@@ -59,6 +59,8 @@ class App {
     this.query = query;
   }
   async start(): Promise<void> {
+    // For tests: the address decides the detail of every screen, not only of the battle.
+    if (this.query.has('quality')) settings.quality = this.quality();
     installTextures();
     applySettings();
     for (const [k, v] of Object.entries(settings.volume)) audio.setVolume(k as keyof typeof settings.volume, v);

@@ -306,6 +306,10 @@ class Sound implements AudioModule {
   ui(sound: 'click' | 'confirm' | 'refuse' | 'page' | 'stamp'): void {
     this.emit(`ui-${sound}`, { keep: true });
   }
+  /** Men and weapons that are looked at before the battle. */
+  kit(sound: 'rifle' | 'gun' | 'tube' | 'small' | 'hatch' | 'fall-in' | 'leave', delay = 0): void {
+    this.emit(`kit-${sound}`, { keep: true, delay });
+  }
   /** For the sound list page. */
   test(name: string): void {
     void this.start().then(() => this.emit(name, { keep: true, gain: 1 }));

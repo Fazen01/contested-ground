@@ -21,13 +21,15 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - The company's book and the ground of each place on the area map
 - Detail can change in the middle of a battle, and the game offers less detail when the picture stays slow
 - Tests for my logic in `tests/ui`: saving and going on, the recording, forces, front line, a sound for every weapon
+- Orders one after the other: Shift for corners of a path, Ctrl for a new order after the last one. Reserves are listed and announced
+- Army screen: weapons, boots and hatches are heard, and a team's slip travels to its platoon. The place is heard behind menu, area map and loading (`audio.mood`)
 - Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
 
 ## Weak right now
 
 - Nobody has played a whole battle by hand from start to end on a real computer. All tests here run without a graphics card, and nobody has listened to the sounds with ears, only measured them
 - Sounds are temporary on purpose (`docs/SOUNDS.md`)
-- The army screen has no sound or movement of its own
+- The 3D team on the army screen stands still when somebody joins or is chosen (a wish to Look)
 
 ## Next, in this order
 
