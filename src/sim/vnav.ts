@@ -329,8 +329,8 @@ export class VehicleNav {
     return (sum / (n + 1)) * d;
   }
 
-  /** A way for this vehicle, or null. danger: known danger per 8 m, avoided. */
-  find(def: VehicleDef, start: Vec2, goal: Vec2, blocks: Blocker[] = [], danger?: { grid: Float32Array; cols: number; weight: number }): Vec2[] | null {
+  /** A way for this vehicle, or null. danger: known danger per 8 m, avoided. most: metres of meadow it may cost, for places that are only worth it when they are close. */
+  find(def: VehicleDef, start: Vec2, goal: Vec2, blocks: Blocker[] = [], danger?: { grid: Float32Array; cols: number; weight: number }, most = Infinity): Vec2[] | null {
     const m = this.measure(def);
     this.findRegions(def, m);
     const need = this.need(def);
@@ -369,6 +369,7 @@ export class VehicleNav {
       const x = i % cols;
       const y = (i / cols) | 0;
       const base = this.cost[i]!;
+      if (base > most) return null;
       const mine = wide[i]!;
       const outside = m.room[w.index((x + 0.5) * STEP, (y + 0.5) * STEP)]! < need;
       for (const [dx, dy] of NEAR) {

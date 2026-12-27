@@ -99,7 +99,7 @@ export function watchThem(b: State, t: Team): void {
       if (!k.stood) k.stood = { tick: b.tick, where: whereabouts(b, m), seconds: 0, others: left - 1 };
       k.stood.seconds++;
       k.stood.others = left - 1;
-      if (k.stood.seconds === 60) b.shout(t, `${m.rec.name} ${left > 1 ? 'and one more are all that is left, and they' : 'is the only one left, and he'} will not give way`, 2, 600);
+      if (k.stood.seconds === 60) b.shout(t, `${m.rec.name} ${left > 1 ? 'and one more are the only ones left who fire, and they' : 'is the only one left who fires, and he'} will not give way`, 2, 600);
     }
   }
 }

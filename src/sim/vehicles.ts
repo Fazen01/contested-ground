@@ -337,7 +337,7 @@ function pullAside(b: State, v: Vehicle, first: Vehicle): void {
   let top = Infinity;
   for (const { p, d } of spots.slice(0, 14)) {
     if (d > top) break;
-    const way = b.roads.find(v.def, v, p, block);
+    const way = b.roads.find(v.def, v, p, block, undefined, 30 + d * 4);
     if (!way || way.length < 2 || dist(way[way.length - 1]!, p) > 3) continue;
     let length = 0;
     for (let i = 0; i + 1 < way.length; i++) length += dist(way[i]!, way[i + 1]!);
@@ -544,7 +544,7 @@ function hideFrom(b: State, v: Vehicle, from: Vec2): Vec2[] | null {
       if (!b.roads.fits(v.def, p.x, p.y)) continue;
       const hidden = b.world.clear(from.x, from.y, z, p.x, p.y, b.world.ground(p.x, p.y) + 2) < 0.05;
       if (!hidden && fallback) continue;
-      const way = b.roads.find(v.def, v, p, others(b, v, true));
+      const way = b.roads.find(v.def, v, p, others(b, v, true), undefined, 30 + d * 4);
       if (!way || way.length < 2 || way.length > 9) continue;
       if (hidden) return way.slice(1);
       if (d >= 25) fallback = way.slice(1);

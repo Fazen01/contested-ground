@@ -114,8 +114,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 1. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do. Night (`novobuda`), fog (`hill192`) and rain (`martinville`) have been played once each.
 2. For Korsun, left out on purpose: tracks in the snow and cold. Neither gives the player a decision (REALISM, section 2). Look draws footprints.
-3. Speed: 0.4 to 0.8 ms for one tick with 130 men, the worst single step 25 to 40 ms. When a wall or bank breaks only the pieces close by are made again
-   (`World.rebuild`, `Slots.refresh`), and men further along the hedge keep their places.
+3. Speed: 0.4 to 0.8 ms for one tick with 130 men, the worst single step 30 to 40 ms (27 December, 11:20). Two things that took 100 to 150 ms are gone: a search for a way into a closed yard went through the whole town (`Nav.shut`), and a tank that
+   looked for a place to pull aside tried fifteen spots with a full search each (`most` in `VehicleNav.find`). When a wall or bank breaks only the pieces close by are made again (`World.rebuild`, `Slots.refresh`).
 
 ## Played by hand on 27 December, with the five questions of `REALISM.md`
 
@@ -141,6 +141,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `georges`, German defence against two Shermans | lost, 12 min, 28 to about 14 | hold the church or give up the village at once | yes: I moved a squad across the street in view of a tank, and turned everything to the west too late | came around the west through three fields, tanks on the lane beside it | Oskar Wiese, who joined the gunners when his team was gone | yes, with the gun looking west |
 | `hautsvents`, American attack on the hamlet and the crossroads | won, 29:45, 22 to 30 | the orchards in front of the hamlet or the long way through the wood | yes: a man in the first house saw everything, and their mortar came to every hedge I sat on | machine guns behind the houses that stayed silent until I was between them | Curtis Hollis, who went out for Milton Medina under fire and brought him in | yes |
 | `khilki`, Soviet attack at dusk with three T-34 | won, 25 min, 22 to 20 and both assault guns | along the valley street or down from the nose | yes: a squad in the open on the far bank under a machine gun, and my own tanks hit seven of my men who crossed their line of fire (mended) | an assault gun that came around the houses, and a man alone with a Panzerfaust | Pavel Safonov, who went for that gun alone and came back | yes |
+| `villiers`, German defence against the new American attack | won, 20 min, 17 to 44 | keep the reserve at the crossroads or meet them in the west | yes: the machine gun fired too early and drew two mortars, and a barrage on the crossroads took my platoon command, after that nobody heard my orders | two mortars on every gun that fired, a wide move in the west, smoke before the last crossing | Otto Hein, who fetched Gottfried Engel, and "somebody asks Otto Hein why he went out there. He does not know" | yes, the best defence so far |
 
 What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
 

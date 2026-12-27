@@ -1642,7 +1642,8 @@ function leaveBarrage(b: State, t: Team): boolean {
 /** Half of them are down and the enemy is on top of them. A leader with sense takes the rest out before nobody is left. Only once. */
 function hadEnough(b: State, t: Team, s: { able: number; left: number; nerve: number; pinned: number }): boolean {
   const n = t.men.length;
-  if (n < 5 || s.left < 2 || s.left * 2 > n || b.tick - t.lastHit > 200 || s.pinned > 0.7 || t.told['enough'] !== undefined || t.order?.kind === 'fallBack' || t.phase === 'assault') return false;
+  if (n < 5 || s.left < 2 || s.left * 2 > n || b.tick - t.lastHit > 200 || s.pinned > 0.7 || t.told['enough'] !== undefined || t.order?.kind === 'fallBack' || t.phase === 'assault' ||
+    t.men.some((m) => able(m) && m.book.stood && b.tick - m.lastShot < 200)) return false;
   // Told to hold, they hold a little longer.
   if (s.nerve > (t.order?.kind === 'hold' || t.order?.kind === 'ambush' ? 0.42 : 0.55)) return false;
   let foes = 0;

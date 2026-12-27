@@ -38,6 +38,7 @@ export class Nav {
   private heap: Int32Array;
   private key: Float32Array;
   private size = 0;
+  private readonly few = new Int32Array(24000);
 
   constructor(world: World) {
     this.w = world;
@@ -124,6 +125,35 @@ export class Nav {
     return part;
   }
 
+  /** A yard with houses all around it: nobody gets in there. Looked at from the inside that takes no time, from the outside one would search the whole town. */
+  private shut(g: number, s: number): boolean {
+    const { W, H, walk, walls } = this.w;
+    const round = ++this.round;
+    const { mark } = this;
+    const stack = this.few;
+    let n = 0;
+    let seen = 0;
+    stack[n++] = g;
+    mark[g] = round;
+    while (n) {
+      const i = stack[--n]!;
+      if (i === s || ++seen > 5000) return false;
+      const x = i % W;
+      const y = (i / W) | 0;
+      for (let k = 0; k < 8; k += 2) {
+        if (walls[i]! & (1 << k)) continue;
+        const nx = x + DX[k]!;
+        const ny = y + DY[k]!;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx;
+        if (mark[j] === round || walk[j]! <= 0) continue;
+        mark[j] = round;
+        stack[n++] = j;
+      }
+    }
+    return true;
+  }
+
   /** What a metre costs on most of this map. Snow is slow, and a search that expects a meadow would look everywhere. */
   private usual(): number {
     const { shared, walk } = this.w;
@@ -200,7 +230,7 @@ export class Nav {
     if (w.version === w.cleanVersion) {
       const part = this.parts();
       if (part[s] !== part[g]) return null;
-    }
+    } else if (this.shut(g, s)) return null;
     const gx = g % W;
     const gy = (g / W) | 0;
     const round = ++this.round;
