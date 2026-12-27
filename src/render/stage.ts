@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { BattleMap, SideView, SoldierView, TeamRecord, TeamStage, TeamView, Tree } from '../shared/index.ts';
 import { SURFACES, clamp } from '../shared/index.ts';
 import { Buildings } from './buildings/buildings.ts';
+import { Lens } from './core/lens.ts';
 import { createEnv, litMaterial, setLight } from './core/light.ts';
 import { hash01, noise01 } from './core/noise.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
@@ -63,13 +64,14 @@ void main() {
 
 /** The team on the army screen. Drag to walk around them, turn the wheel to come closer. */
 export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamStage> {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   const [menAssets, vehicleModels, leaves] = await Promise.all([loadMen(), loadVehicles(), new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/leaves.png`)]);
   leaves.colorSpace = THREE.NoColorSpace;
   leaves.anisotropy = 4;
+  const lens = new Lens();
   const camera = new THREE.PerspectiveCamera(27, 1, 0.2, 400);
   const middle = { x: 32, y: 31 };
   const look = { turn: 0.06, rise: 0.10, far: 6.4, height: 0.95, x: 0, y: 0 };
@@ -205,7 +207,9 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     }
     w.plants.update({ x0: 0, y0: 0, x1: 64, y1: 64 }, 0.02, [], 0);
     w.shadows.update(renderer, new THREE.Vector3(middle.x, h, -middle.y - 4), 13);
-    renderer.render(w.scene, camera);
+    // Men (and their tank) are sharp, the hedge behind them is not. A weapon by itself stands before a soft background.
+    const deep = weapon ? 0.6 : 1.5;
+    lens.render(renderer, w.scene, camera, [look.far - deep, look.far + deep + (!weapon && team && VEHICLES[team.template] ? 4.5 : 0)], weapon ? 0.026 : 0.021);
     w.first = false;
     if (settled++ === 2) canvas.dataset['ready'] = 'yes';
   };
@@ -235,7 +239,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
 
   const frameTeam = () => {
     const n = team?.soldiers.length ?? 1;
-    goal.far = clamp(3.6 + n * 0.74, 4.4, 9.4) + (team && VEHICLES[team.template] ? 2.6 : 0);
+    goal.far = clamp(2.9 + n * 0.7, 4.3, 9.2) + (team && VEHICLES[team.template] ? 2.6 : 0);
     goal.height = 0.95;
     goal.x = goal.y = 0;
     marked = null;
@@ -301,6 +305,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     dispose() {
       alive = false;
       for (const [k, f] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['wheel', wheel]] as const) canvas.removeEventListener(k, f as EventListener);
+      lens.dispose();
       world?.shadows.dispose();
       world?.ground.bake.dispose();
       renderer.dispose();

@@ -118,10 +118,10 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   const meter = day > 0.02 ? Math.min(1.25, (1.6 / falls) ** 0.9) : 1;
   // Snow throws the light back.
   const white = season === 'winter' ? 0.52 : season === 'thaw' ? 0.8 : 1;
-  env.uExposure.value = white * meter * mix(1.02, 0.98, day) * (1 - cover * (weather === 'rain' ? 0.25 : 0.02));
+  env.uExposure.value = white * meter * mix(1.02, 0.98, day) * (1 - cover * (weather === 'rain' ? -0.12 : 0.02));
   // Snow would shout the blue of the moonlight.
   env.uSat.value = mix(season === 'winter' ? 0.34 : 0.62, 0.93, day) * (1 - cover * 0.22);
-  env.uContrast.value = mix(1, 1.06, 1 - cover);
+  env.uContrast.value = weather === 'rain' ? 1.3 : mix(1, 1.06, 1 - cover);
   env.uWet.value = weather === 'rain' ? 1 : 0;
   env.uClouds.value = weather === 'clear' ? 0.34 * day : 0;
 }

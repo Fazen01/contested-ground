@@ -88,7 +88,8 @@ layout(location = 0) out vec4 o;
 void main() {
   if (vOver < 0.0 && vOver < (noise(vW.xz * 11.0) - 0.7) * 0.3) discard;
   vec3 n = normalize(vN);
-  if (!gl_FrontFacing) n = -n;
+  // The inside of collars and flaps. At the outline of a body back sides show up too, but there the normal is right as it is.
+  if (dot(n, cameraPosition - vW) < -0.3 * distance(cameraPosition, vW)) n = -n;
   float ao = vKind.z;
   vec3 c = vC;
   if (uDetail > 0.0 && vKind.x < 0.5) {

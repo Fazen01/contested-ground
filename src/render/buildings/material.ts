@@ -299,7 +299,15 @@ void main() {
   if (s <= 4 && !indoor && vInfo.y > 0.5) { c = mix(c, c * vec3(0.72, 0.74, 0.66), smoothstep(0.9, 0.0, vInfo.w + mid * 0.4) * 0.7); ao *= 0.72 + 0.28 * smoothstep(0.0, 1.2, vInfo.w); }
   bool river = vInfo.z < -0.5;
   if (river) { c *= mix(0.42, 0.72, smoothstep(0.2, 1.3, vInfo.w)); gloss = max(gloss, 0.6); }
-  if (uSnow > 0.0 && !indoor && !river) c = mix(c, vec3(0.80, 0.84, 0.90), smoothstep(0.45, 0.72, n.y + mid * 0.16) * uSnow * 0.92);
+  if (uSnow > 0.0 && !indoor && !river) {
+    // Wood that has stood in snow and thaw for weeks is dark.
+    if (vInfo.y < 0.5 && (s == 9 || s == 11)) c *= vec3(0.58, 0.62, 0.70);
+    float lies = smoothstep(0.45, 0.72, n.y + mid * 0.16) * uSnow * 0.92;
+    // On carts, crates and animals only patches stay: most on hay and canvas, hardly any on bars, wheels and hides.
+    if (vInfo.y < 0.5 && (s == 9 || s == 8 || s == 11 || s >= 21 && s <= 24 || s == 13 || s == 30 || s == 33))
+      lies *= smoothstep(0.02, 0.22, gnoise(vW.xz * 1.6 + 3.0) * 0.7 + gnoise(vW.xz * 5.3) * 0.35 + (s == 21 || s == 22 ? 0.16 : s == 11 ? 0.02 : -0.12));
+    c = mix(c, vec3(0.80, 0.84, 0.90), lies);
+  }
   // Rain darkens stone, wood and slate, most where it lands.
   if (!indoor) c *= 1.0 - uWet * mix(0.14, 0.42, smoothstep(-0.1, 0.6, n.y));
   float sun = sunlit(vW, n);
