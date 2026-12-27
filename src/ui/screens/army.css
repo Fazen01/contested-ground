@@ -95,9 +95,9 @@
 .reach i { position: absolute; top: 0; height: .7rem; }
 .reach .possible { left: var(--good); width: calc(var(--max) - var(--good)); background: repeating-linear-gradient(115deg, var(--ink-2) 0 .1rem, transparent 0 .32rem); }
 .reach .good { left: var(--min); width: calc(var(--good) - var(--min)); background: var(--ink); }
-.reach span { position: absolute; top: .85rem; transform: translateX(-50%); font-size: .8rem; color: var(--ink-2); white-space: nowrap; }
+.reach span { position: absolute; top: .85rem; transform: translateX(-50%); font-size: .88rem; color: var(--ink-2); white-space: nowrap; }
 .reach span:nth-of-type(1) { transform: none; }
-.legend { display: flex; gap: 1.1rem; font-size: .82rem; color: var(--ink-2); }
+.legend { display: flex; gap: 1.1rem; font-size: .88rem; color: var(--ink-2); }
 .legend span::before { content: ''; display: inline-block; width: 1.1rem; height: .5rem; margin-right: .4rem; background: var(--ink); }
 .legend .k2::before { background: repeating-linear-gradient(115deg, var(--ink-2) 0 .1rem, transparent 0 .32rem); } .legend .k3::before { background: linear-gradient(var(--rule), var(--rule)) 0 50% / 100% .08rem no-repeat; }
 .armour { display: grid; gap: .16rem; border-top: .06rem solid var(--rule); padding-top: .45rem; }

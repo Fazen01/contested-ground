@@ -243,7 +243,7 @@ export class Marks {
         ctx.lineWidth = 1.8;
         ctx.stroke();
       }
-      if (this.zoom > 2.2) this.text(m.own ? 'Our mines' : 'Mines', c.x, c.y + size + this.rem * 0.85, { size: 0.8, weight: 500, colour: m.own ? INKS.own : '#ffc4b4' });
+      if (this.zoom > 2.2) this.text(m.own ? 'Our mines' : 'Mines', c.x, c.y + size + this.rem * 0.85, { size: 0.88, weight: 500, colour: m.own ? INKS.own : '#ffc4b4' });
     }
   }
   /** How far each place name has moved from its place: in widths of the name and heights of its letters. It stays there until something is in the way. */
@@ -345,7 +345,7 @@ export class Marks {
       this.ring(p.rings.at, p.rings.good, INKS.chalk, 1.6, [], 0, Math.PI * 2, 0.75);
       this.ring(p.rings.at, p.rings.max, INKS.chalk, 1.2, [3, 8], 0, Math.PI * 2, 0.5);
       const top = this.px({ x: p.rings.at.x, y: p.rings.at.y + p.rings.good });
-      this.text(`Good to ${Math.round(p.rings.good)} m`, top.x, top.y - this.rem * 0.7, { size: 0.8, weight: 500 });
+      this.text(`Good to ${Math.round(p.rings.good)} m`, top.x, top.y - this.rem * 0.7, { size: 0.88, weight: 500 });
     }
     for (const a of p.arc ?? []) {
       const c = this.px(a.at);
@@ -498,7 +498,7 @@ export class Marks {
         if (this.words.some((q) => near(q) && q.word === word)) return;
         for (let k = 0; k < 4 && this.words.some(near); k++) y += line;
         this.words.push({ x: at.x, y, w: wide, word });
-        this.text(word, at.x, y, { size: 0.8, weight: 500, colour: '#ffc4b4' });
+        this.text(word, at.x, y, { size: 0.88, weight: 500, colour: '#ffc4b4' });
       }
     }
   }

@@ -117,11 +117,11 @@
 .order-bar { display: flex; }
 .order { position: relative; width: 3.8rem; height: 3.7rem; display: grid; justify-items: center; align-content: center; gap: .24rem; color: var(--chalk); }
 .order.none { color: var(--chalk-3); }
-.order[data-left]:not([data-left=''])::after { content: attr(data-left); position: absolute; left: .4rem; top: .34rem; font-size: .8rem; font-weight: 700; line-height: 1; }
+.order[data-left]:not([data-left=''])::after { content: attr(data-left); position: absolute; left: .4rem; top: .34rem; font-size: .9rem; font-weight: 700; line-height: 1; }
 .order.none::after { color: var(--red-l, #ff8f74); }
 .order .icon { width: 1.6rem; height: 1.6rem; }
 .order span { font-size: .84rem; font-weight: 600; line-height: 1; white-space: nowrap; }
-.order kbd { position: absolute; right: .34rem; top: .34rem; font-size: .72rem; box-shadow: none; padding: 0; line-height: 1; color: var(--chalk-3); }
+.order kbd { position: absolute; right: .34rem; top: .34rem; font-size: .84rem; box-shadow: none; padding: 0; line-height: 1; color: var(--chalk-2); }
 .order-bar .order + .order { box-shadow: inset .06rem 0 0 var(--line); }
 .order:hover:not(:disabled) { background: var(--slate-3); }
 .order.on { background: var(--yellow); color: var(--ink); }
@@ -149,7 +149,7 @@
 .man { width: 100%; display: grid; grid-template-columns: 1fr 6.6rem 1.7rem 2.2rem 5.5rem; align-items: center; column-gap: .5rem; padding: .22rem 0 .14rem; border-bottom: .06rem solid var(--rule); font-size: .92rem; line-height: 1.18; }
 .about-man { display: grid; gap: .25rem; } .about-man .hand { font-size: 1.35rem; line-height: 1.2; } .about-man ul { color: var(--ink-2); font-size: .88rem; border-top: .06rem solid var(--rule); padding-top: .3rem; }
 .man .name b { display: block; font-weight: 600; }
-.man .name small { font-size: .8rem; color: var(--ink-2); }
+.man .name small { font-size: .88rem; color: var(--ink-2); }
 .man .gun { color: var(--ink-2); font-size: .86rem; }
 .man .rounds { text-align: right; }
 .man .now { text-align: right; font-weight: 500; }
