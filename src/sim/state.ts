@@ -214,6 +214,8 @@ export interface Vehicle {
   hitFrom: Vec2 | null;
   trail: Vec2[];
   retreat: number;
+  /** Has pulled aside to let this one pass, and goes on to its goal afterwards. */
+  yields: { to: Vehicle; goal: Vec2; since: number } | null;
 }
 
 export interface Known {

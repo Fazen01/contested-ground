@@ -7,6 +7,7 @@ import { shake } from './nerve.ts';
 import { hearShot, likelySpot, turnBetween, visibleNow } from './see.ts';
 import type { ActiveOrder, Known, Man, Shell, State, Team, Vehicle } from './state.ts';
 import { enemyOf, fit, manned, topOf } from './state.ts';
+import { segDistance } from './world.ts';
 
 /**
  * Vehicles. They follow ways that were measured for their real width, wait for each other, turn their front to the danger and back away
@@ -76,6 +77,8 @@ function startOrder(b: State, t: Team, o: ActiveOrder): void {
   v.halt = b.tick + (b.tick === 0 ? 0 : b.rngMen.int(8, t.inCommand ? 22 : 45));
   v.face = o.facing ?? null;
   v.retreat = 0;
+  v.yields = null;
+  v.blocked = 0;
   if (o.target && (o.kind === 'fire' || o.kind === 'assault')) {
     const k = o.contact ? b.known[t.side].find((x) => x.id === o.contact) : undefined;
     const s = k ? likelySpot(b, k, v) : { x: o.target.x, y: o.target.y, z: b.world.ground(o.target.x, o.target.y) + 1.1 };
@@ -116,11 +119,15 @@ const wayLength = (v: Vehicle): number => {
 const others = (b: State, v: Vehicle, all = false) => b.vehicles.filter((o) => o !== v && !o.team.men.every((m) => m.gone && o.state === 'ok') && (all || !o.way.length))
   .map((o) => ({ x: o.x, y: o.y, r: o.def.size.length * 0.42 + v.def.size.width * 0.5 + 0.5 }));
 
+const movable = (b: State, v: Vehicle, at: Vec2): boolean => b.vehicles.some((o) => o.x === at.x && o.y === at.y && o.team.side === v.team.side && (o.state === 'ok' || o.state === 'gunDisabled') && manned(o.team));
+
 function plan(b: State, v: Vehicle, path: Vec2[], all = false): Vec2[] | null {
   const out: Vec2[] = [];
   let at: Vec2 = { x: v.x, y: v.y };
   for (const p of path) {
-    const w = b.roads.find(v.def, at, p, others(b, v, all), { grid: b.danger[v.team.side], cols: b.dangerCols, weight: 0.5 });
+    const fear = { grid: b.danger[v.team.side], cols: b.dangerCols, weight: 0.5 };
+    // A friend who stands in the only lane can be asked to make room. A wreck cannot.
+    const w = b.roads.find(v.def, at, p, others(b, v, all), fear) ?? b.roads.find(v.def, at, p, others(b, v, all).filter((x) => !movable(b, v, x)), fear);
     if (!w) return null;
     out.push(...(out.length ? w.slice(1) : w));
     at = w[w.length - 1]!;
@@ -194,14 +201,11 @@ function drive(b: State, v: Vehicle): void {
     return;
   }
   v.heading += clamp(err, -0.5 * dt, 0.5 * dt);
-  if (somebodyAhead(b, v, want + (v.back ? Math.PI : 0))) {
+  const other = somebodyAhead(b, v, want + (v.back ? Math.PI : 0));
+  if (other) {
     v.speed *= 0.6;
     v.blocked++;
-    if (v.blocked === 60 || v.blocked === 200) replan(b, v);
-    if (v.blocked > 320) {
-      v.blocked = 0;
-      stepAside(b, v);
-    }
+    settleRight(b, v, other);
     return;
   }
   v.blocked = Math.max(0, v.blocked - 1);
@@ -243,49 +247,116 @@ function spin(v: Vehicle, to: number, dt: number): void {
   if (v.def.turret) v.turret += by;
 }
 
-/** Another vehicle on the next few metres of the way? The one with the lower number goes first. */
-function somebodyAhead(b: State, v: Vehicle, dir: number): boolean {
+/** Another vehicle on the next few metres of the way? */
+function somebodyAhead(b: State, v: Vehicle, dir: number): Vehicle | null {
   const ux = Math.sin(dir);
   const uy = Math.cos(dir);
   for (const o of b.vehicles) {
-    if (o === v) continue;
+    if (o === v || (o.team.gone && o.state === 'ok')) continue;
     const px = o.x - v.x;
     const py = o.y - v.y;
     const along = px * ux + py * uy;
     const side = Math.abs(px * uy - py * ux);
     const gap = (v.def.size.length + o.def.size.length) / 2 + 2 + Math.abs(v.speed) * 1.2;
-    if (along < 0.5 || along > gap || side > (v.def.size.width + o.def.size.width) / 2 + 0.7) continue;
-    // Both want to move and see each other: only one of them waits.
-    if (o.way.length && Math.abs(turnBetween(v.heading, o.heading)) > 1.2 && v.team.men[0]!.id < o.team.men[0]!.id && along > gap * 0.6) continue;
-    return true;
+    if (along > 0.5 && along < gap && side < (v.def.size.width + o.def.size.width) / 2 + 0.7) return o;
   }
-  return false;
+  return null;
 }
 
-function replan(b: State, v: Vehicle): void {
+/** The one that was there first in the list has right of way, always, so that two drivers never both give way or both insist. */
+const goesFirst = (v: Vehicle, o: Vehicle): boolean => v.team.men[0]!.id < o.team.men[0]!.id;
+
+/** Somebody is in the way. Who waits, who pulls aside, who drives around? */
+function settleRight(b: State, v: Vehicle, o: Vehicle): void {
+  const t = v.team;
+  const friend = o.team.side === t.side && alive(o) && manned(o.team);
+  if (friend && o.way.length) {
+    const facing = Math.abs(turnBetween(v.heading + (v.back ? Math.PI : 0), o.heading + (o.back ? Math.PI : 0))) > 1.2;
+    // Behind each other: simply keep the distance.
+    if (!facing && v.blocked < 250) return;
+    if (goesFirst(v, o)) {
+      if (v.blocked === 15 && !o.yields) pullAside(b, o, v);
+      if (v.blocked === 260) replan(b, v);
+    } else if (v.blocked === 25 && !v.yields) pullAside(b, v, o);
+    return;
+  }
+  if (v.blocked === 12) {
+    // It stands there. Drive around, or ask a friend to make room.
+    if (!replan(b, v) && friend && o.state !== 'immobilised' && !o.yields) pullAside(b, o, v);
+  } else if (v.blocked === 160 && !replan(b, v)) {
+    b.shout(t, `${v.def.name}: the way is blocked`, 2, 20);
+    v.way = [];
+    v.blocked = 0;
+  }
+}
+
+function replan(b: State, v: Vehicle): boolean {
   const goal = v.way[v.way.length - 1];
-  if (!goal) return;
+  if (!goal) return false;
   const way = b.roads.find(v.def, v, goal, others(b, v, true));
-  if (way) v.way = way.slice(1);
+  if (!way) return false;
+  v.way = way.slice(1);
+  v.back = false;
+  return true;
 }
 
-/** Two vehicles face each other in a lane. One of them backs into the next wide place. */
-function stepAside(b: State, v: Vehicle): void {
-  const goal = v.way[v.way.length - 1];
-  for (let r = 10; r <= 60; r += 6) {
-    for (let k = 0; k < 16; k++) {
-      const a = v.heading + Math.PI + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 8;
+/** Off the way of the other one, into the nearest gate, field or verge that is wide enough. */
+function pullAside(b: State, v: Vehicle, first: Vehicle): void {
+  const goal = v.way[v.way.length - 1] ?? { x: v.x, y: v.y };
+  const need = (v.def.size.width + first.def.size.width) / 2 + 0.8;
+  const course = [{ x: first.x, y: first.y }, ...first.way];
+  const clear = (p: Vec2): boolean => {
+    let left = 90;
+    for (let i = 0; i + 1 < course.length && left > 0; i++) {
+      if (segDistance(p.x, p.y, course[i]!.x, course[i]!.y, course[i + 1]!.x, course[i + 1]!.y) < need) return false;
+      left -= dist(course[i]!, course[i + 1]!);
+    }
+    return true;
+  };
+  const block = [{ x: first.x, y: first.y, r: need + 1 }];
+  const spots: { p: Vec2; d: number }[] = [];
+  for (let r = 5; r <= 75; r += 5) {
+    for (let k = 0; k < 20; k++) {
+      const a = (k / 20) * Math.PI * 2 + r;
       const p = { x: v.x + Math.sin(a) * r, y: v.y + Math.cos(a) * r };
-      if (b.roads.roomAt(v.def, p.x, p.y) < 4.5) continue;
-      const way = b.roads.find(v.def, v, p, others(b, v, true));
-      if (!way || way.length < 2) continue;
-      v.way = way.slice(1);
-      v.back = Math.abs(turnBetween(v.heading, headingTo(v, v.way[0]!))) > 1.6;
-      if (goal && v.team.order) v.team.queue.unshift({ ...v.team.order, path: [goal] });
-      v.team.order = { kind: 'move', path: [p], own: true };
-      return;
+      if (b.roads.fits(v.def, p.x, p.y) && clear(p) && !b.vehicles.some((o) => o !== v && o !== first && dist(o, p) < 7)) spots.push({ p, d: r });
     }
   }
+  let best: Vec2[] | null = null;
+  let top = Infinity;
+  for (const { p, d } of spots.slice(0, 14)) {
+    if (d > top) break;
+    const way = b.roads.find(v.def, v, p, block);
+    if (!way || way.length < 2 || dist(way[way.length - 1]!, p) > 3) continue;
+    let length = 0;
+    for (let i = 0; i + 1 < way.length; i++) length += dist(way[i]!, way[i + 1]!);
+    if (length < top) {
+      top = length;
+      best = way.slice(1);
+    }
+  }
+  if (!best) return;
+  v.yields = { to: first, goal, since: b.tick };
+  v.back = Math.abs(turnBetween(v.heading, headingTo(v, best[0]!))) > 1.8;
+  v.way = best;
+  v.blocked = 0;
+}
+
+/** The other one is through: go on. */
+function goOn(b: State, v: Vehicle): void {
+  const y = v.yields!;
+  const o = y.to;
+  if (b.tick - y.since > 900) {
+    v.yields = null;
+  } else {
+    if (v.way.length) return;
+    const near = o.way.length > 0 && alive(o) && dist(o, v) < 45 && [{ x: o.x, y: o.y }, ...o.way.slice(0, 6)].some((p) => dist(p, v) < 16);
+    if (near) return;
+    v.yields = null;
+  }
+  if (dist(y.goal, v) < 3) return;
+  const way = b.roads.find(v.def, v, y.goal, others(b, v));
+  if (way) v.way = way.slice(1);
 }
 
 /** Fences, hedges and walls give way to a tank. The dozer opens the bank. */
@@ -366,6 +437,7 @@ function command(b: State, v: Vehicle): void {
     return;
   }
   // Something out there can kill us and has found the range: back into cover, front towards it.
+  if (v.yields) goOn(b, v);
   const threat = worstThreat(b, v);
   if (b.tick - v.lastHit < 25 && v.hitFrom && v.state !== 'immobilised' && !v.retreat && o?.kind !== 'assault') {
     v.retreat = b.tick;
@@ -378,7 +450,7 @@ function command(b: State, v: Vehicle): void {
       b.shout(t, `${v.def.name} is hit and backs away`, 3, 20);
     }
   }
-  if (!v.way.length) {
+  if (!v.way.length && !v.yields) {
     if (threat && v.face === null) {
       const dir = headingTo(v, threat);
       if (Math.abs(turnBetween(v.heading, dir)) > 0.35) v.face = dir;
@@ -413,7 +485,7 @@ function command(b: State, v: Vehicle): void {
   }
   chooseAim(b, v);
   const left = share(v);
-  const text = v.state === 'immobilised' ? 'Track broken. Cannot move, still fighting' : v.state === 'gunDisabled' ? 'Main gun out of action' : left < 0.05 ? 'No shells left for the main gun' : v.blocked > 20 ? 'Waiting for the way to be free' : v.back ? 'Backing away' : v.way.length ? (b.tick < v.halt ? 'Stopping to look and shoot' : 'Driving') :
+  const text = v.state === 'immobilised' ? 'Track broken. Cannot move, still fighting' : v.state === 'gunDisabled' ? 'Main gun out of action' : left < 0.05 ? 'No shells left for the main gun' : v.yields || v.blocked > 20 ? 'Letting another vehicle pass' : v.back ? 'Backing away' : v.way.length ? (b.tick < v.halt ? 'Stopping to look and shoot' : 'Driving') :
     v.aim ? 'In a firefight' : o?.kind === 'ambush' && t.holdFire ? 'In ambush' : 'Watching';
   t.status = { text, tone: v.state !== 'ok' || v.back || left < 0.05 ? 'trouble' : v.aim ? 'busy' : 'calm' };
 }

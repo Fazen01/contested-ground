@@ -8,15 +8,19 @@ import { duel, lost, run } from './duel.ts';
 import { bocage, field, line } from './ground.ts';
 
 describe('driving', () => {
-  it('two tanks that meet in a lane get past each other', () => {
-    const lane = field({ lines: [bocage('n', 104), bocage('s', 96)], surface: (_x, y) => (y > 96 && y < 104 ? 'dirtRoad' : 'grass') });
+  it('two tanks that meet in a lane: one pulls into a gate and lets the other pass', () => {
+    const lane = field({ lines: [bocage('n', 104, 0, 300, [{ from: 175, to: 180, kind: 'gate' }]), bocage('s', 96)], surface: (_x, y) => (y > 96 && y < 104 ? 'dirtRoad' : 'grass') });
     const { battle, b } = duel(lane, 1, [['usSherman', { x: 40, y: 100 }], ['usStuart', { x: 250, y: 100 }], ['usRifle', { x: 20, y: 20 }]], [['deRifle', { x: 280, y: 280 }]]);
     battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 290, y: 100 }] });
     battle.order('allied', { type: 'team', teams: ['us2'], order: 'move', path: [{ x: 10, y: 100 }] });
-    run(battle, 500);
-    // In a lane this narrow they cannot pass. What matters: nobody drives through the other, and nobody shakes back and forth forever.
     const [p, q] = b.vehicles as [typeof b.vehicles[0], typeof b.vehicles[0]];
-    expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(5);
+    let nearest = Infinity;
+    run(battle, 400, () => {
+      nearest = Math.min(nearest, Math.hypot(p.x - q.x, p.y - q.y));
+    });
+    expect(nearest).toBeGreaterThan(2.4);
+    expect(p.x).toBeGreaterThan(280);
+    expect(q.x).toBeLessThan(20);
   });
 
   it('a tank pushes through a garden wall, only the dozer goes through a bank', () => {
