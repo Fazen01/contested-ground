@@ -456,6 +456,11 @@ describe('the sergeant', () => {
     expect(nextAdvice(w, calm, ['pinned'])?.id).toBe('ammo');
     expect(nextAdvice(w, calm, ADVICE.map((a) => a.id))).toBeUndefined();
   });
+  it('explains an offer while it is there, and what a small team can do', () => {
+    expect(nextAdvice(watch([team({})]), { ...calm, offer: true }, [])?.id).toBe('offer');
+    const hit = (id: string, x: number) => team({ id, template: 'usRifle', at: { x, y: 0 }, soldiers: [{ health: 'fit', nerve: 'steady', pinned: 0, weapon: 'm1' }, { health: 'dead' }] });
+    expect(nextAdvice(watch([hit('a', 0), hit('b', 30)]), calm, [])?.id).toBe('join');
+  });
   it('has names that do not repeat', () => {
     expect(new Set(ADVICE.map((a) => a.id)).size).toBe(ADVICE.length);
   });
