@@ -187,7 +187,7 @@
 .slips { position: absolute; inset: 0; overflow: hidden; }
 .slip { position: absolute; left: 0; top: 0; width: max-content; max-width: 19.4rem; padding: .42rem .7rem .3rem; display: grid; pointer-events: auto; background: var(--paper) var(--tex-paper); color: var(--ink); border-left: .32rem solid var(--ink-3); box-shadow: 0 .2rem .9rem rgb(0 0 0 / .45); font-size: .94rem; line-height: 1.25; animation: slip .16s ease-out; }
 @keyframes slip { from { opacity: 0; margin-top: .6rem; } }
-.slip b { font-weight: 700; }
+.slip b { font-weight: 700; } .slip[data-weight='1'] { font-size: .88rem; padding: .3rem .6rem .2rem; border-left-width: .16rem; box-shadow: 0 .1rem .5rem rgb(0 0 0 / .35); }
 .slip[data-tone=enemy], .slip[data-tone=loss] { border-color: var(--red); } .slip[data-tone=loss] b { color: var(--red); } .slip[data-tone=own] { border-color: var(--blue); }
 .slip::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0; }
 .slip.off { padding-right: 2.1rem; }

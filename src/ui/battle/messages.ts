@@ -6,7 +6,7 @@ import type { Blow } from '../game/causes.ts';
 import { clock, nerveLine, other, teamLabel, whyNerve } from '../game/words.ts';
 
 /** What reaches the player: few and important, placed on the map where it happened. */
-export interface Note { tick: number; at: Vec2; title: string; text: string; tone: 'own' | 'enemy' | 'loss' | 'plain'; weight: 1 | 2 | 3; key: string }
+export interface Note { tick: number; at: Vec2; title: string; text: string; tone: 'own' | 'enemy' | 'loss' | 'plain'; weight: 1 | 2 | 3; key: string; team?: string }
 
 const SHOWN = 4;
 const SECONDS = { 1: 4, 2: 7, 3: 11 } as const;
@@ -30,9 +30,10 @@ export class Messages {
   private blows: Blow[] = [];
   private map: BattleMap;
   private side: Side;
-  private go: (at: Vec2) => void;
+  /** `team` = one of ours speaks. */
+  private go: (at: Vec2, team?: string) => void;
 
-  constructor(map: BattleMap, side: Side, go: (at: Vec2) => void) {
+  constructor(map: BattleMap, side: Side, go: (at: Vec2, team?: string) => void) {
     this.map = map;
     this.side = side;
     this.go = go;
@@ -59,14 +60,14 @@ export class Messages {
       if (e.type === 'casualty' && e.side === this.side && team) {
         const man = team.soldiers.find((s) => s.id === e.soldier);
         const word = e.health === 'dead' ? 'killed' : e.health === 'down' ? 'badly hurt' : 'wounded';
-        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${man?.name ?? 'A man'} ${word}${this.cause(e.at, e.tick)}`, tone: 'loss', weight: e.health === 'wounded' ? 2 : 3, key: `loss-${e.soldier}` }, 1e9);
+        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${man?.name ?? 'A man'} ${word}${this.cause(e.at, e.tick)}`, tone: 'loss', weight: e.health === 'wounded' ? 2 : 3, team: team.id, key: `loss-${e.soldier}` }, 1e9);
       } else if (e.type === 'nerve' && e.side === this.side && team && e.to !== 'steady') {
         if (e.to === 'fleeing' && named.has(e.team)) continue;
-        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: nerveLine(e.to, e.because), tone: 'loss', weight: e.to === 'shaken' ? 1 : 3, key: `nerve-${e.team}-${e.to}` }, 60);
+        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: nerveLine(e.to, e.because), tone: 'loss', weight: e.to === 'shaken' ? 1 : 3, team: team.id, key: `nerve-${e.team}-${e.to}` }, 60);
       } else if (e.type === 'shout' && e.side === this.side && team) {
-        if (e.text.endsWith(' runs')) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${e.text}${why(e.team)}`, tone: 'loss', weight: 3, key: `nerve-${e.team}-${e.text}` }, 60);
+        if (e.text.endsWith(' runs')) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${e.text}${why(e.team)}`, tone: 'loss', weight: 3, team: team.id, key: `nerve-${e.team}-${e.text}` }, 60);
         // That the leader was hit is told by the line about the loss.
-        else if (e.importance > 1) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: spoken(e.text, team.name), tone: 'own', weight: e.importance, key: `shout-${e.team}-${e.text}` }, 30);
+        else say({ tick: e.tick, at: e.at, title: teamLabel(team), text: spoken(e.text, team.name), tone: 'own', weight: e.importance, team: team.id, key: `shout-${e.team}-${e.text}` }, 30);
       } else if (e.type === 'contact' && e.side === this.side) {
         const c = view.contacts.find((x) => x.id === e.contact);
         if (!c || e.level === 'sound') {
@@ -112,7 +113,7 @@ export class Messages {
       else if (kind === 'loss' || kind === 'veh') (kind === 'loss' ? own.el.querySelector('[data-line=veh]') ?? own.el.querySelector('b')! : own.el.querySelector('b')!).after(h('span', { 'data-line': kind }, text));
       else own.el.append(h('span', { 'data-line': kind }, text));
       if (n.tone === 'loss') own.el.dataset['tone'] = 'loss';
-      if (n.weight > own.note.weight) own.note = { ...own.note, weight: n.weight };
+      if (n.weight > own.note.weight) { own.note = { ...own.note, weight: n.weight }; own.el.dataset['weight'] = String(n.weight); }
       set(own, SECONDS[n.weight]);
       return;
     }
@@ -125,7 +126,7 @@ export class Messages {
       chorus.el.querySelector('b')!.textContent = chorus.names.length > 3 ? `${chorus.names.length} teams` : chorus.names.join(', ');
       return;
     }
-    const el = h('button.slip', { type: 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', onclick: () => { this.go(n.at); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text));
+    const el = h('button.slip', { type: 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', 'data-weight': String(n.weight), onclick: () => { this.go(n.at, n.team); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text));
     this.layer.append(el);
     this.live.push({ note: n, el, left: SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
     if (n.key.startsWith('c-')) this.met = true;
@@ -147,7 +148,7 @@ export class Messages {
       mark.textContent = ` ×${many}`;
       return;
     }
-    this.log.prepend(h('li', { 'data-tone': n.tone, 'data-same': same }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at) }, h('b', null, n.title), ' ', n.text)));
+    this.log.prepend(h('li', { 'data-tone': n.tone, 'data-same': same }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at, n.team) }, h('b', null, n.title), ' ', n.text)));
     while (this.log.children.length > 60) this.log.lastElementChild!.remove();
   }
   /** It is over: what was said in the fight fades away. */
@@ -175,6 +176,10 @@ export class Messages {
         this.drop(l.el);
         continue;
       }
+      // Small news is worth a look when it happens before one's eyes. Otherwise it stands in the reports.
+      const away = off && l.note.weight === 1;
+      l.el.style.visibility = away ? 'hidden' : '';
+      if (away) continue;
       // The first corner around the place that hides neither a team nor another slip.
       const fit = ([px, py]: readonly [number, number]) => {
         let x = Math.max(free.left + 6, Math.min(px, free.right - w - 6));
