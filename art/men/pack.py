@@ -5,7 +5,7 @@ import os
 import numpy as np
 from kit import Mesh, join, modify, nearest, normals, open_sky, take_from
 
-SCALE = 3.0  # metres that the largest whole number stands for
+SCALE = 3.0  # metres that the largest whole number stands for. Vehicles need more: Pack(7)
 
 
 def triangles(m):
@@ -78,8 +78,9 @@ def crease(m, degrees):
 
 
 class Pack:
-    def __init__(self):
-        self.header = {'scale': SCALE, 'models': {}}
+    def __init__(self, scale=SCALE):
+        self.scale = scale
+        self.header = {'scale': scale, 'models': {}}
         self.blob = b''
 
     def array(self, a):
@@ -100,7 +101,9 @@ class Pack:
         order = np.argsort(-m.v[tri].mean(1)[:, 2])  # upper triangles first, they hide the rest
         tri = tri[order]
         part = np.zeros(len(m.v), int) if part is None else part
-        pos = np.concatenate([np.clip(m.v / SCALE, -1, 1) * 32767, part[:, None]], 1).round().astype('<i2')
+        # Never cut quietly: the long guns lost their muzzles here once.
+        assert np.abs(m.v).max() <= self.scale, f'{name} reaches {np.abs(m.v).max():.2f} m, the file only {self.scale} m'
+        pos = np.concatenate([m.v / self.scale * 32767, part[:, None]], 1).round().astype('<i2')
         nor = np.concatenate([n * 127, m.mat[:, None]], 1).round().astype('i1')
         ao = getattr(m, 'ao', np.ones(len(m.v)))
         paint = np.concatenate([np.sqrt(np.clip(m.paint, 0, 4) / 4) * 255, np.clip(ao, 0, 1)[:, None] * 255], 1).round().astype('u1')

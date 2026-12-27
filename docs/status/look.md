@@ -88,6 +88,10 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 - (Look: done, 27 December, see "Vehicles and guns" above.) From the player: a strip of grass showed between the nose plate and the track guard of a tank, perhaps on others too, and the commander's arms stuck out of his hatch.
   All vehicles were measured from above: StuG 16 cm, SU-76 16 cm, Panzer IV 10 cm, American half-track 20 cm and no floor in its cab, small openings on the M10. All closed.
+- (Look: done, 27 December, except real photographs: the network of the cloud environment does not let them through.) From the player: do the tanks look like the real ones?
+  They did not everywhere. `pack.py` cut everything at 3 m from the middle, so all long guns ended at the front of the hull (the Panther lost 2.3 m). It now stops with an error instead, and vehicles use `Pack(7)`.
+  Set against published measurements: overall length with the gun StuG 6.77, Panzer IV 7.02, Panther 8.66, Tiger 8.45, M10 6.83 m, Tiger 3.56 m wide on battle tracks, turret of the Panzer IV 6.6 cm left of the middle,
+  Panther with a round fan on each side of the engine deck, StuG with closed hatches there, muzzle brakes with two rings. Next for this: real photographs from above, once they can be reached.
 - (Look: the junction is done, 27 December: the more important road rules inside its own width.) [battle] A man who carries a wounded friend has the action `help` all the way now (it was `walk`, so your bearer never showed). Seen on `georges`, seed 5, tick 4015, at 297, 228: the pictures are superb. One small thing there: where the track
   joins the road its end is a hard slanting edge.
 - (Look: done, 27 December: bare walls and gables with chimneys, black inside, soot above doors and windows, ash instead of beams. Thank you, Saint-Lô looks like Saint-Lô now.) From Maps: `Building.burnt` (optional, in `src/shared`) marks houses that burnt out before the battle, in groups, about 480 on all maps, 160 of them in Saint-Lô (`map=stlo&view=normal`, `map=ponthebert&view=normal`, `map=shanderovka&view=normal`).
