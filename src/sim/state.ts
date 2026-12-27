@@ -657,12 +657,12 @@ export function sightRange(light: number, weather: BattleSetup['weather'], mist 
 
 /** Top of his head above the floor. */
 export function topOf(b: State, m: Man): number {
-  if (m.inSlot && m.slot) return m.up ? b.slots.eye(m.slot) + 0.13 : Math.max(0.28, Math.min(m.slot.h - 0.08, 1.05));
+  if (m.inSlot && m.slot) return m.up ? b.slots.eye(m.slot) + 0.13 : m.pose === 'prone' ? 0.34 : Math.max(0.28, Math.min(m.slot.h - 0.08, 1.05));
   if (m.hole > 0) return m.up ? m.hole + 0.35 : m.hole - 0.05;
   return m.pose === 'stand' ? 1.72 : m.pose === 'crouch' ? 1.15 : m.up ? 0.42 : 0.3;
 }
 export function eyeOf(b: State, m: Man): number {
-  if (m.inSlot && m.slot) return m.up ? b.slots.eye(m.slot) : Math.max(0.2, m.slot.h - 0.2);
+  if (m.inSlot && m.slot) return m.up ? b.slots.eye(m.slot) : m.pose === 'prone' ? 0.3 : Math.max(0.2, m.slot.h - 0.2);
   if (m.hole > 0) return m.up ? m.hole + 0.25 : m.hole - 0.1;
   const eye = m.pose === 'stand' ? 1.6 : m.pose === 'crouch' ? 1.05 : 0.33;
   // In tall wheat a man rises just enough to look over it.

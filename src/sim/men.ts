@@ -310,7 +310,7 @@ export function think(b: State, m: Man): void {
   if (m.mood === 'frozen') {
     m.up = false;
     m.act = 'hide';
-    if (!m.inSlot) m.pose = 'prone';
+    if (!m.inSlot || raked(b, m)) m.pose = 'prone';
     return;
   }
   if (m.busy > 0) return;
@@ -364,6 +364,14 @@ function fromTheHip(b: State, m: Man): void {
   const z = b.world.ground(x, y) + b.rngFire.range(0.5, 1.8);
   if (friendInWay(b, m, x, y, z) || (d > 12 && friendThere(b, m, x, y, 4))) return;
   shoot(b, m, x, y, z, Math.min(m.mag, burstOf(m, d)));
+}
+
+/** Fire along the hedge, or from behind. The bank in front of him is no use against that, and he lies as flat as he can. */
+function raked(b: State, m: Man): boolean {
+  const s = m.slot;
+  const f = m.fireFrom;
+  if (!s || !f || s.house >= 0 || (s.nx === 0 && s.ny === 0) || b.tick - m.lastNearMiss > 300) return false;
+  return ((f.x - m.x) * s.nx + (f.y - m.y) * s.ny) / (Math.hypot(f.x - m.x, f.y - m.y) || 1) < 0.35;
 }
 
 /** Flat on the ground here, can those who shoot at him hit him? Behind a bank they cannot, however loud it is. */
@@ -433,7 +441,7 @@ function stand(b: State, m: Man): void {
   const fighting = b.tick - t.lastFire < 300 || b.tick - t.lastFired < 200 || t.inFight;
   if (m.inSlot && m.slot) {
     const h = m.slot.h;
-    m.pose = h > 1.02 && m.up ? 'stand' : h > 0.55 || m.slot.house >= 0 ? 'crouch' : 'prone';
+    m.pose = h > 1.02 && m.up ? 'stand' : (h > 0.55 && (m.up || !raked(b, m))) || m.slot.house >= 0 ? 'crouch' : 'prone';
   } else if (m.hole > 0.5) m.pose = 'crouch';
   else m.pose = fighting || t.order?.kind === 'ambush' || t.order?.kind === 'sneak' ? 'prone' : 'crouch';
   if (b.tick < m.duckUntil) {

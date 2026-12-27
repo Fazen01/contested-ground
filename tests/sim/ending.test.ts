@@ -74,6 +74,9 @@ describe('how battles end', () => {
     const [first, second] = b.vehicles;
     bail(b, first!, 'burning');
     second!.state = 'immobilised';
+    // The Germans hold out as long as this takes.
+    for (const m of team('de1').men) Object.assign(m, { x: 290, y: 295, slot: null, inSlot: false });
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 5 });
     run(battle, 60);
     battle.order('allied', { type: 'withdraw' });
     const told: string[] = [];
