@@ -21,6 +21,10 @@ export const COMPANIES = {
   deTank: ['dePlatoonHq', 'deGrenadier', 'deGrenadier', 'dePanzer4', 'deGrenadier', 'deRifle', 'deScout', 'deHmg', 'dePanzerschreck', 'deMortar80'],
   /** Red Army, February 1944: rifles and submachine guns mixed, anti-tank rifles, hardly any trenches in the frozen mud. */
   suDefence: ['suPlatoonHq', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suMg', 'suMg', 'suAtr', 'suMortar50', 'suMortar82'],
+  /** On the bank of the Gniloy Tikich, 17 February 1944. */
+  suRiver: ['suPlatoonHq', 'suRifle', 'suMg', 'suRifle', 'suMg', 'suRifle', 'suGun45', 'suAtr', 'suMortar82'],
+  /** Out of the pocket: many men, no shells. */
+  dePocket: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'deRifle', 'deHmg'],
   suAssault: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suT34', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suRifle'],
 } as const;
 export type Company = keyof typeof COMPANIES;
@@ -36,6 +40,8 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   deGuns: [],
   deTank: [],
   suDefence: [],
+  suRiver: [],
+  dePocket: [],
   suAssault: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 120 }],
 };
 
@@ -62,6 +68,7 @@ export function assault(attacker: Side, rng: Rng, armour = false): Record<Side, 
 export function matchFor(map: string, rng: Rng, armour = false): { attacker: Side; forces: Record<Side, ForceSetup>; hour?: number } {
   // A night in the snow before the breakout from the Korsun pocket.
   if (map === 'novobuda') return { attacker: 'axis', forces: { allied: company('suDefence', 'su', rng, 0.8, 0.3), axis: company('deAssault', 'de', rng) }, hour: 4.5 };
+  if (map === 'tikich') return { attacker: 'axis', forces: { allied: company('suRiver', 'su', rng, 0.8, 0.3), axis: company('dePocket', 'de', rng) }, hour: 7 };
   const attacker: Side = GERMAN_ATTACK.includes(map) ? 'axis' : 'allied';
   const forces = assault(attacker, rng, armour || attacker === 'axis');
   if (map === 'daye' && armour) forces.axis = company('deTank', 'de', rng.fork('tank'), 0.8, 0.5);

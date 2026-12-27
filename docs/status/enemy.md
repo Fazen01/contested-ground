@@ -40,7 +40,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Battles last as long as the way to the goal is (`minutesFor` in `src/campaign/field.ts`): 26 minutes for Saint-Georges, 41 for Saint-Jean-de-Daye
 - Quick results lose as many men as the real battles between two officers, and are won as often. Superiority decides: measured with 64 battles, see `chance` in `src/campaign/board.ts`.
   The commander above the companies asks himself once more whether an attack has any hope before the order goes out
-- Real units: paratroop squads on Hill 192, armoured infantry in Panzer Lehr, one tank at Saint-Jean-de-Daye. Soviet companies for `novobuda` (self-play knows them)
+- Real units: paratroop squads on Hill 192, armoured infantry in Panzer Lehr, one tank at Saint-Jean-de-Daye. Soviet companies for `novobuda` and `tikich` (self-play knows them)
 - One attack a day for each group, and only with ammunition for it
 - An opponent on the area map who tries 26 plans in 5 imagined situations, 9 phases ahead, and knows only what patrols reported
 
@@ -72,11 +72,6 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- From Maps: `tikich` is the second Korsun map (the river Gniloy Tikich, 17 February 1944, 07:00, `attacker: 'axis'`). Please add it to `matchFor`, with companies of its own. I played it with
-  `suRiver: ['suPlatoonHq', 'suRifle', 'suMg', 'suRifle', 'suMg', 'suRifle', 'suGun45', 'suAtr', 'suMortar82', 'suMortar82']` (dig-in 0.3) and
-  `dePocket: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'deRifle', 'deHmg']`,
-  both **without batteries**: 5 to 7 in 12 battles. With artillery for the Germans the spur is shot to pieces and nobody crosses the river. Your officers always choose the carts. The fallen willow at (378, 252) is
-  hidden from the spur along its whole length, and they have never tried it. Perhaps they count a narrow way as closed?
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first
@@ -85,6 +80,8 @@ two minutes and never on mere noise)
 (also done: tanks and guns that wait beside the road on `daye`; showing one tank on purpose as a bait is still open)
 
 (also done: defenders in the trenches of `hill122`, a new leader stands first in his team, teams that cannot reach a post no longer get up every six seconds, mines, artillery by the map)
+(also done: `tikich` and `novobuda` in `matchFor`, the hour of winter mornings, narrow ways over water: officers find the fallen willow now, but take it only when there is no other way over. As the
+way of a whole company it won 2 of 24 battles, right below the machine gun)
 (also done: shorter tests, a tank for the defender of `daye`, tanks for the German attacks on `dezert` and `madeleine`: `matchFor` in `src/campaign/forces.ts`)
 
 - [battle] For the second campaign: Soviet teams are ready (`raiseTeam('suRifle', ...)`: `suCompanyHq`, `suPlatoonHq`, `suRifle`, `suSmg`, `suMg`, `suMortar50`, `suMortar82`, `suAtr`, `suSapper`, `suScout`,

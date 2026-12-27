@@ -5,7 +5,7 @@ import { carefully, legRisk } from './mind.ts';
 import type { Course } from './mover.ts';
 import { spread, trace } from './paths.ts';
 import { centre, open } from './sites.ts';
-import { CELL } from './terrain.ts';
+import { CELL, PLANK } from './terrain.ts';
 
 /** Works out several ways to the goal, one per call, so that the game never stutters while the commander thinks. */
 export class Planner {
@@ -29,7 +29,10 @@ export class Planner {
     this.why = why;
     this.count = count;
     this.used = new Float32Array(m.t.size);
-    this.ahead = spread(m.t, [open(m.t, goal.at)], (i) => m.t.walk[i]!).cost;
+    // A hundred men in single file over one tree trunk are a target, not an attack. Only when there is no other way over.
+    const wide = spread(m.t, [open(m.t, goal.at)], (i) => (m.t.walk[i]! === PLANK ? Infinity : m.t.walk[i]!)).cost;
+    m.trunk = !this.from.some((i) => Number.isFinite(wide[i]!));
+    this.ahead = !m.trunk ? wide : spread(m.t, [open(m.t, goal.at)], (i) => m.t.walk[i]!).cost;
   }
   /** Returns the courses when all are done. */
   step(m: Mind): Course[] | null {

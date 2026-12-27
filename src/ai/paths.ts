@@ -116,7 +116,7 @@ export function trace(f: Field, goal: number): number[] | null {
 /** Few way points that still follow the same way closely, so that the men do not cut the corner across open ground. */
 export function wayPoints(t: Terrain, cells: number[], tolerance = 2, longest = 45): Vec2[] {
   if (cells.length === 0) return [];
-  const pts = cells.map((c) => t.centre(c));
+  const pts = cells.map((c) => t.footing(c));
   const keep = new Set<number>([pts.length - 1]);
   const split = (a: number, b: number): void => {
     if (b - a < 2) return;

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { route } from '../../src/ai/paths.ts';
 import { Terrain } from '../../src/ai/terrain.ts';
 import { dist } from '../../src/shared/index.ts';
-import { bocageGround, laneGround, openGround, ridgeGround } from './grounds.ts';
+import { bocageGround, ground, laneGround, openGround, ridgeGround } from './grounds.ts';
+import type { DrillTeam } from './drill.ts';
 import { line, play } from './play.ts';
 
 describe('reading the ground', () => {
@@ -23,6 +25,17 @@ describe('reading the ground', () => {
     expect(t.sees(a, { x: 200, y: 96 })).toBeGreaterThan(0.5);
     t.light(23, 'clear', [{ at: b, radius: 110 }]);
     expect(t.sees(a, b)).toBeGreaterThan(0.5);
+  });
+  it('finds the tree trunk over the river, but does not send a company over it', () => {
+    // A river from edge to edge. At x = 100 a trunk one metre wide, at x = 300 a ford.
+    const map = ground({ id: 'river', fields: [['deepWater', 0, 190, 400, 210], ['grass', 100, 188, 101, 212], ['shallowWater', 292, 188, 308, 212]], places: [['mill', 110, 330]] });
+    const t = new Terrain(map);
+    const alone = route(t, t.index({ x: 100, y: 150 }), t.index({ x: 100, y: 250 }), (i) => t.walk[i]!)!;
+    expect(alone.length * 4).toBeLessThan(130);
+    const men = Array.from({ length: 6 }, (_, k): DrillTeam => ({ id: `r${k}`, side: 'allied', kind: 'rifle', at: { x: 90 + k * 12, y: 40 } }));
+    const { officers } = play({ map, seed: 2, teams: [...men, { id: 'x', side: 'axis', kind: 'rifle', at: { x: 30, y: 390 } }] }, { allied: 'steady' }, 0.3);
+    const way = officers.allied!.attack!.main.course!.way.map((c) => t.centre(c));
+    expect(way.filter((p) => Math.abs(p.y - 200) < 10).every((p) => p.x > 280)).toBe(true);
   });
   it('knows that a ridge hides what is behind it', () => {
     const t = new Terrain(ridgeGround());

@@ -36,6 +36,8 @@ const LINE: Record<LineFeature['kind'], { cross: number; vehicle: boolean; cover
   railway: { cross: 2, vehicle: true, cover: 0.3, hide: 0.1, blocks: false },
 };
 
+/** One man at a time: a company needs minutes for a tree trunk, whatever a single man needs. */
+export const PLANK = 10;
 /** From here on it does not matter any more how clear the day is. */
 const DAY = 480;
 /** Sight maps of undamaged ground, shared by everyone who looks at the same map. */
@@ -107,6 +109,20 @@ export class Terrain {
   centre(i: number): Vec2 {
     return { x: ((i % this.cols) + 0.5) * CELL, y: (Math.floor(i / this.cols) + 0.5) * CELL };
   }
+  /** Where a man puts his feet in this square: the middle, or the dry part of it beside deep water. */
+  footing(i: number): Vec2 {
+    const p = this.centre(i);
+    if (!this.wet(p.x, p.y) || !Number.isFinite(this.walk[i]!)) return p;
+    let best = p;
+    let near = Infinity;
+    for (let dy = -2; dy <= 2; dy += 0.5) {
+      for (let dx = -2; dx <= 2; dx += 0.5) {
+        const d = Math.hypot(dx, dy);
+        if (d < near && !this.wet(p.x + dx, p.y + dy)) [best, near] = [{ x: p.x + dx, y: p.y + dy }, d];
+      }
+    }
+    return best;
+  }
   gap(a: number, b: number): number {
     return Math.hypot((a % this.cols) - (b % this.cols), Math.floor(a / this.cols) - Math.floor(b / this.cols)) * CELL;
   }
@@ -126,7 +142,8 @@ export class Terrain {
 
   /** Follow what the battle has done to the ground: new holes, ruins, smoke. */
   light(hour: number, weather: Weather, flares: { at: Vec2; radius: number }[] = []): void {
-    const sight = visibility(hour, weather);
+    // At dawn he reckons with the light there will be when his men are half way, not with the dark they start in.
+    const sight = Math.max(visibility(hour, weather, this.map.season), visibility(hour + 0.4, weather, this.map.season));
     const key = flares.map((f) => `${Math.round(f.at.x / 8)},${Math.round(f.at.y / 8)}`).join();
     if (key === this.litKey && Math.abs(sight - this.sight) < this.sight * 0.12) return;
     if (sight < DAY || this.sight < DAY) this.dimmed.clear();
@@ -275,6 +292,28 @@ export class Terrain {
     return x.damage > 0.6 ? 0 : (x.storeys - 1) * x.storeyHeight;
   }
 
+  private wet(x: number, y: number): boolean {
+    const { map } = this;
+    if (x < 0 || y < 0 || x >= map.width || y >= map.height) return true;
+    return SURFACES[map.surface[Math.floor(y) * map.width + Math.floor(x)]!] === 'deepWater';
+  }
+  /** A fallen tree, a plank, a row of carts: a dry strip narrower than one of these squares, with deep water on both sides. */
+  private plank(p: Vec2): boolean {
+    const crosses = (sx: number, sy: number): boolean => {
+      let strips = 0;
+      for (let k = -1.5; k <= 1.5; k++) {
+        const wet = (d: number): boolean => this.wet(p.x + sx * k + sy * d, p.y + sy * k + sx * d);
+        // Scan across: water, something dry in the middle, water again. Or the bank itself, where the strip begins.
+        const middle = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2].filter((d) => !wet(d)).length;
+        if (middle === 0) return false;
+        if (middle < 9 && [3, 4, 5].some((d) => wet(-d)) && [3, 4, 5].some(wet)) strips++;
+        else if (middle < 9) return false;
+      }
+      return strips > 0;
+    };
+    return crosses(1, 0) || crosses(0, 1);
+  }
+
   private read(scars?: MapScars): void {
     const { map } = this;
     const damaged = scars !== undefined && (scars.gaps.length > 0 || scars.buildings.length > 0 || scars.trenches.length > 0 || scars.wrecks.length > 0);
@@ -288,7 +327,7 @@ export class Terrain {
       const p = this.centre(i);
       this.h[i] = groundAt(map, p);
       const s = SURFACE[SURFACES[map.surface[Math.min(map.height - 1, Math.floor(p.y)) * map.width + Math.min(map.width - 1, Math.floor(p.x))]!] ?? 'grass'];
-      this.walk[i] = s.walk / 1.3;
+      this.walk[i] = Number.isFinite(s.walk) ? s.walk / 1.3 : this.plank(p) ? PLANK : Infinity;
       this.drive[i] = s.drive / 3;
       this.cover[i] = s.cover;
       this.hide[i] = s.hide;

@@ -6,7 +6,7 @@ import type { Unit } from './forces.ts';
 import { firepower } from './forces.ts';
 import type { Appraisal } from './sites.ts';
 import type { Style } from './styles.ts';
-import { CELL } from './terrain.ts';
+import { CELL, PLANK } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
 
 /** What all parts of the commander share. */
@@ -26,6 +26,8 @@ export interface Mind {
   hurry: number;
   /** At night, before the first shot: they sleep, and nobody of ours makes a sound. */
   silent?: boolean;
+  /** There is no way over the water but a tree trunk. */
+  trunk?: boolean;
 }
 
 export const seconds = (m: Mind): number => m.view.tick / 10;
@@ -38,7 +40,7 @@ export function carefully(m: Mind, fear = 1): (i: number) => number {
   const watched = m.view?.side === m.setup.attacker || !m.view ? m.ground.watched : null;
   return (i) => {
     const w = t.walk[i]!;
-    if (!Number.isFinite(w)) return w;
+    if (!Number.isFinite(w) || (w === PLANK && !m.trunk)) return Infinity;
     let p = w * t.rim[i]! * (1.25 - 0.25 * t.hide[i]! + 6 * fear * b.danger(i) + (watched ? 0.5 * watched[i]! * (1 - 0.7 * t.hide[i]!) : 0));
     if (bad.length > 0) p *= 1 + 5 * b.killingAt(i);
     if (b.mined) p *= b.mined[i]!;
