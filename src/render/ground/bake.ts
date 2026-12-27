@@ -3,11 +3,11 @@ import type { BattleMap, LineFeature, Vec2 } from '../../shared/index.ts';
 import { SURFACES, clamp } from '../../shared/index.ts';
 import { lineLength } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
-import { NOISE_GLSL, lattice } from '../core/noise.ts';
+import { NOISE_GLSL, noiseUniforms } from '../core/noise.ts';
 import { findFields } from './fields.ts';
 import { liftPaths } from './paths.ts';
 import type { Field } from './fields.ts';
-import type { TileContent } from './paint.ts';
+import type { Step, TileContent } from './paint.ts';
 import { Painter } from './paint.ts';
 
 /** How far around a line its influence is written, in metres. */
@@ -277,7 +277,7 @@ void main() {
       o1.b = 1.0 - smoothstep(0.5, 0.9, q);
     } else if (vKind == 6) {
       // Bent by the same noise everywhere, so that neighbouring patches join without showing that they are round.
-      vec2 bent = d + vec2(gnoise(vP * 0.33), gnoise(vP * 0.33 + 50.0)) * 1.7 + vec2(gnoise(vP * 1.1), gnoise(vP * 1.1 + 50.0)) * 0.8;
+      vec2 bent = d + gnoise2(vP * 0.33) * 1.7 + gnoise2(vP * 1.1) * 0.8;
       o0.b = 1.0 - smoothstep(0.86, 1.04, length(bent) / size + wob * 0.16);
       o1.b = o0.b;
     } else {
@@ -285,7 +285,7 @@ void main() {
     }
   } else if (vKind == 3) {
     // One line that feet have found: it wanders a little, narrows and widens, and here and there the grass has closed over it.
-    vec2 w = vP + vec2(gnoise(vP * 0.31), gnoise(vP * 0.31 + 40.0)) * 1.6;
+    vec2 w = vP + gnoise2(vP * 0.31) * 1.6;
     float sway = gnoise(w * 0.42 + 11.0) * 0.55 + gnoise(w * 1.15 + 3.0) * 0.28;
     float hw = vData.z * (0.78 + gnoise(w * 0.23 + 70.0) * 0.55), lat = abs(vData.x + sway * vData.z * 0.75);
     float edge = gnoise(vP * 2.3) * 0.32 + gnoise(vP * 5.7 + 9.0) * 0.26 + gnoise(vP * 13.0) * 0.16;
@@ -401,7 +401,7 @@ class Sheet {
   target: THREE.WebGLRenderTarget;
   tiles: number;
   /** World tile held by each slot, and how fresh it is. */
-  slots: { i: number; j: number; state: 'empty' | 'stale' | 'ready'; since: number }[] = [];
+  slots: { i: number; j: number; state: 'empty' | 'stale' | 'ready'; since: number; lacks?: string[] }[] = [];
   texel = 1;
   constructor(tiles: number, mipmaps: boolean) {
     this.tiles = tiles;
@@ -414,9 +414,14 @@ class Sheet {
   }
 }
 
+/** A tile that is being painted, step by step over several pictures. */
+interface Job { sheet: Sheet; slot: number; i: number; j: number; texel: number; steps: Step[]; next: number; box: { x0: number; y0: number; x1: number; y1: number }; lacks: string[]; again: boolean }
+
 export class GroundBake {
   readonly whole: Sheet;
   readonly near: Sheet;
+  /** The whole map in a single small tile. It is painted first of all and spread over the large picture, so that there is always something to show. */
+  private rough = new Sheet(1, false);
   readonly fields: Field[];
   readonly label: Int32Array;
   readonly uniforms: Record<string, THREE.IUniform>;
@@ -464,6 +469,7 @@ export class GroundBake {
     this.whole.texel = this.span / (wholeTiles * TILE);
     this.near = new Sheet(nearTiles, false);
     this.near.texel = 0;
+    this.rough.texel = this.span / TILE;
 
     const cellTexture = new THREE.DataTexture(cells, map.width, map.height, THREE.RGBAFormat, THREE.UnsignedByteType);
     cellTexture.needsUpdate = true;
@@ -508,7 +514,7 @@ export class GroundBake {
 
     this.marksTarget = floats(2, false);
     this.markMaterial = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, uniforms: { uTile: this.tile, uTexel: this.texel, uLattice: { value: lattice() } }, vertexShader: `precision highp float;${MARK_VERTEX}`,
+      glslVersion: THREE.GLSL3, uniforms: { uTile: this.tile, uTexel: this.texel, ...noiseUniforms() }, vertexShader: `precision highp float;${MARK_VERTEX}`,
       fragmentShader: MARK_FRAGMENT, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true,
       blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     });
@@ -535,6 +541,12 @@ export class GroundBake {
       });
       return { material, pass: new Pass(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)) };
     })();
+
+    this.spread = new Pass(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: { uCol: { value: this.rough.target.textures[0] }, uNrm: { value: this.rough.target.textures[1] } },
+      vertexShader: 'out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'precision highp float; uniform sampler2D uCol, uNrm; in vec2 vUv; layout(location = 0) out vec4 a; layout(location = 1) out vec4 b; void main() { a = textureLod(uCol, vUv, 0.0); b = textureLod(uNrm, vUv, 0.0); }',
+    })));
 
     this.state = new THREE.DataTexture(new Uint8Array(nearTiles * nearTiles * 4), nearTiles, nearTiles);
     this.state.needsUpdate = true;
@@ -577,14 +589,23 @@ export class GroundBake {
     };
   }
 
-  /** Prepares all shaders for this map. The battle may dig trenches and shell holes later, so those are always included. */
-  async prepare(renderer: THREE.WebGLRenderer): Promise<void> {
+  /**
+   * Prepares the shaders for this map. `must`: what every tile needs. `rest`: one program for each surface and layer. The battle can begin without them, what is
+   * missing shows its average colour until then. The battle may dig trenches and shell holes later, so those are always included.
+   */
+  prepare(renderer: THREE.WebGLRenderer): { must: Promise<unknown>; rest: Promise<unknown> } {
     const all = this.content(0, 0, this.map.width, this.map.height);
     all.cuts.add(4);
-    await Promise.all([
-      this.painter.prepare(renderer, { ...all, wear: true, holes: true }), renderer.compileAsync(this.relief.pass.scene, this.camera),
+    const must = Promise.all([
+      this.painter.prepare(renderer), renderer.compileAsync(this.relief.pass.scene, this.camera), renderer.compileAsync(this.spread.scene, this.camera),
       renderer.compileAsync(this.markPass.scene, this.camera), ...this.linePasses.map((p) => renderer.compileAsync(p.scene, this.camera)),
     ]);
+    const rest = this.painter.prepareAll(renderer, { ...all, wear: true, holes: true }, () => {
+      for (const s of [...this.whole.slots, ...this.near.slots, ...this.rough.slots]) {
+        if (s.state === 'ready' && s.lacks?.length && s.lacks.every((name) => this.painter.ready.has(name))) s.state = 'stale';
+      }
+    });
+    return { must, rest };
   }
 
   /** Foxholes and trenches dug by the men of this battle. */
@@ -601,12 +622,14 @@ export class GroundBake {
   private touch(x0: number, y0: number, x1: number, y1: number): void {
     for (const sheet of [this.whole, this.near]) {
       const size = sheet.texel * TILE;
-      const ox = sheet === this.whole ? this.origin.x : 0;
-      const oy = sheet === this.whole ? this.origin.y : 0;
+      const ox = sheet === this.near ? 0 : this.origin.x;
+      const oy = sheet === this.near ? 0 : this.origin.y;
       for (const s of sheet.slots) {
         if (s.state === 'ready' && ox + s.i * size < x1 && ox + (s.i + 1) * size > x0 && oy + s.j * size < y1 && oy + (s.j + 1) * size > y0) s.state = 'stale';
       }
     }
+    const b = this.job?.box;
+    if (b && b.x0 < x1 && b.x1 > x0 && b.y0 < y1 && b.y1 > y0) this.job!.again = true;
   }
 
   addMarks(marks: Mark[]): void {
@@ -621,15 +644,16 @@ export class GroundBake {
   }
 
   /**
-   * Keeps both pictures fresh. Box = visible ground, metresPerPixel = how fine the screen is. Draws at most the given number of tiles, or everything that shows.
-   * Returns the number of tiles still missing.
+   * Keeps both pictures fresh. Box = visible ground, metresPerPixel = how fine the screen is. One tile takes about ten steps. Budget: how many steps this
+   * picture may take, or everything that shows. Returns the number of tiles still missing.
    */
   update(renderer: THREE.WebGLRenderer, box: { x0: number; y0: number; x1: number; y1: number }, metresPerPixel: number, budget: number | 'all', dt: number): number {
     this.clock += dt;
     if (this.marksDirty) this.buildMarks();
     if (this.bakedSun.angleTo(this.env.uPaintSun.value) > 0.035) {
       this.bakedSun.copy(this.env.uPaintSun.value);
-      for (const s of [...this.whole.slots, ...this.near.slots]) if (s.state === 'ready') s.state = 'stale';
+      for (const s of [...this.whole.slots, ...this.near.slots, ...this.rough.slots]) if (s.state === 'ready') s.state = 'stale';
+      if (this.job) this.job.again = true;
     }
     const cx = (box.x0 + box.x1) / 2;
     const cy = (box.y0 + box.y1) / 2;
@@ -676,17 +700,56 @@ export class GroundBake {
         jobs.push({ sheet: this.whole, slot: j * w + i, i, j, rank: (seen ? (useNear ? 100 : 0) : 1000) + (s.state === 'stale' ? 400 : 0) + Math.hypot(x - cx, y - cy) / size });
       }
     }
+    const base = this.rough.slots[0]!;
+    if (base.state !== 'ready') jobs.push({ sheet: this.rough, slot: 0, i: 0, j: 0, rank: base.state === 'empty' ? -1 : 900 });
     jobs.sort((a, b) => a.rank - b.rank);
-    const now = budget === 'all' ? jobs.filter((q) => (useNear ? q.sheet === this.near : q.rank < 1000)) : jobs.slice(0, budget);
-    if (now.length) {
-      const old = renderer.getRenderTarget();
-      const auto = renderer.autoClear;
-      renderer.autoClear = false;
-      const lastWhole = now.findLast((q) => q.sheet === this.whole);
-      for (const job of now) this.draw(renderer, job.sheet, job.slot, job.i, job.j, job === lastWhole, budget === 'all');
-      renderer.autoClear = auto;
-      renderer.setRenderTarget(old);
+    const old = renderer.getRenderTarget();
+    const auto = renderer.autoClear;
+    const clear = renderer.getClearColor(new THREE.Color());
+    const alpha = renderer.getClearAlpha();
+    renderer.autoClear = false;
+    if (budget === 'all') {
+      this.job = null;
+      for (const q of jobs.filter((v) => v.sheet === this.rough || (useNear ? v.sheet === this.near : v.rank < 1000))) {
+        const job = this.plan(q.sheet, q.slot, q.i, q.j);
+        for (const step of job.steps) step.run(renderer);
+        this.finish(renderer, job, true);
+      }
+    } else {
+      let left = budget;
+      let k = 0;
+      while (left > 0) {
+        const job = this.job;
+        if (!job) {
+          const q = jobs[k++];
+          if (!q) break;
+          // Finished a moment ago in this same picture.
+          this.job = this.plan(q.sheet, q.slot, q.i, q.j);
+          continue;
+        }
+        const step = job.steps[job.next++];
+        if (step) {
+          step.run(renderer);
+          left -= step.weight;
+          continue;
+        }
+        this.finish(renderer, job, false);
+        left -= 1;
+        this.job = null;
+      }
     }
+    // The small versions of the whole-map picture, for looking at it from far away. They cover all of it, so they wait until several tiles are done.
+    if (this.blurred && (this.sharpened < 0 || metresPerPixel > this.whole.texel * 0.8 && (!jobs.some((q) => q.sheet === this.whole) || this.clock - this.sharpened > 2.5))) {
+      this.blurred = false;
+      this.sharpened = this.clock;
+      for (const x of this.whole.target.textures) x.generateMipmaps = true;
+      renderer.setRenderTarget(this.whole.target);
+      renderer.render(this.nothing, this.camera);
+      for (const x of this.whole.target.textures) x.generateMipmaps = false;
+    }
+    renderer.setClearColor(clear, alpha);
+    renderer.autoClear = auto;
+    renderer.setRenderTarget(old);
     const data = this.state.image.data as Uint8Array;
     this.near.slots.forEach((s, k) => {
       data[k * 4] = ((s.i % 256) + 256) % 256;
@@ -695,45 +758,65 @@ export class GroundBake {
     });
     this.state.needsUpdate = true;
     (this.uniforms['uNear']!.value as THREE.Vector4).set(1 / (texel * TILE * n), 1 / (texel * TILE), n, useNear ? 1 : 0);
-    return jobs.length - now.length;
+    return jobs.length;
   }
 
-  private draw(renderer: THREE.WebGLRenderer, sheet: Sheet, slot: number, i: number, j: number, finish: boolean, atOnce: boolean): void {
+  private job: Job | null = null;
+  private nothing = new THREE.Scene();
+  private spread: Pass;
+  private blurred = false;
+  private sharpened = 0;
+  private plan(sheet: Sheet, slot: number, i: number, j: number): Job {
     const t = sheet.texel;
-    const ox = sheet === this.whole ? this.origin.x : 0;
-    const oy = sheet === this.whole ? this.origin.y : 0;
+    const ox = sheet === this.near ? 0 : this.origin.x;
+    const oy = sheet === this.near ? 0 : this.origin.y;
     this.texel.value = t;
-    this.tile.value.set(ox + (i * TILE - RIM) * t, oy + (j * TILE - RIM) * t, FULL * t, FULL * t);
-    const clear = new THREE.Color();
-    renderer.getClearColor(clear);
-    const alpha = renderer.getClearAlpha();
-    // Alpha must be 1, because the colour is multiplied by it. The kind is therefore stored one higher.
-    renderer.setClearColor(new THREE.Color(99, 0, 0), 1);
-    this.lines.forEach((target, k) => {
-      renderer.setRenderTarget(target);
-      renderer.clear();
-      renderer.render(this.linePasses[k]!.scene, this.camera);
-    });
-    renderer.setClearColor(0, 0);
-    renderer.setRenderTarget(this.marksTarget);
-    renderer.clear();
-    renderer.render(this.markPass.scene, this.camera);
-    const v = this.tile.value;
-    this.painter.draw(renderer, this.content(v.x, v.y, v.x + v.z, v.y + v.w));
-    renderer.setClearColor(clear, alpha);
+    const [x, y, wide] = [ox + (i * TILE - RIM) * t, oy + (j * TILE - RIM) * t, FULL * t];
+    this.tile.value.set(x, y, wide, wide);
+    const box = { x0: x, y0: y, x1: x + wide, y1: y + wide };
+    const { steps, lacks } = this.painter.steps(this.content(box.x0, box.y0, box.x1, box.y1));
+    const first: Step = {
+      weight: 0.8, run: (renderer) => {
+        // Alpha must be 1, because the colour is multiplied by it. The kind is therefore stored one higher.
+        renderer.setClearColor(new THREE.Color(99, 0, 0), 1);
+        this.lines.forEach((target, k) => {
+          renderer.setRenderTarget(target);
+          renderer.clear();
+          renderer.render(this.linePasses[k]!.scene, this.camera);
+        });
+        renderer.setClearColor(0, 0);
+        renderer.setRenderTarget(this.marksTarget);
+        renderer.clear();
+        renderer.render(this.markPass.scene, this.camera);
+      },
+    };
+    return { sheet, slot, i, j, texel: t, steps: [first, ...steps], next: 0, box, lacks, again: false };
+  }
+
+  /** Slopes, hollows and small shadows, and the tile goes to its place on the sheet. */
+  private finish(renderer: THREE.WebGLRenderer, job: Job, atOnce: boolean): void {
+    const { sheet, slot, i, j } = job;
+    const s = sheet.slots[slot]!;
+    // The camera has moved on meanwhile, and the place belongs to another tile.
+    if (sheet === this.near && (sheet.texel !== job.texel || s.i !== i || s.j !== j)) return;
     const sx = (slot % sheet.tiles) * TILE;
     const sy = Math.floor(slot / sheet.tiles) * TILE;
     sheet.target.viewport.set(sx, sy, TILE, TILE);
     sheet.target.scissor.set(sx, sy, TILE, TILE);
     sheet.target.scissorTest = true;
     this.offset.value.set(sx, sy);
-    const mip = sheet === this.whole && finish;
-    for (const x of sheet.target.textures) x.generateMipmaps = mip;
     renderer.setRenderTarget(sheet.target);
     renderer.render(this.relief.pass.scene, this.camera);
-    const s = sheet.slots[slot]!;
+    if (sheet !== this.near) this.blurred = true;
+    if (sheet === this.rough && s.state === 'empty') {
+      this.whole.target.scissorTest = false;
+      this.whole.target.viewport.set(0, 0, this.whole.tiles * TILE, this.whole.tiles * TILE);
+      renderer.setRenderTarget(this.whole.target);
+      renderer.render(this.spread.scene, this.camera);
+      this.sharpened = -9;
+    }
     if (s.state === 'empty') s.since = atOnce ? -1 : this.clock;
-    Object.assign(s, { i, j, state: 'ready' });
+    Object.assign(s, { i, j, state: job.again ? 'stale' : 'ready', lacks: job.lacks });
   }
 
   private buildMarks(): void {
@@ -796,7 +879,7 @@ export class GroundBake {
   }
 
   dispose(): void {
-    for (const t of [...this.lines, this.marksTarget, this.whole.target, this.near.target]) t.dispose();
+    for (const t of [...this.lines, this.marksTarget, this.whole.target, this.near.target, this.rough.target]) t.dispose();
     this.painter.dispose();
   }
 }

@@ -40,11 +40,14 @@ void readGround(vec2 p, out vec4 col, out vec4 nrm) {
   // The picture of the whole map only where the fine one is missing or still fading in.
   if (fine < 1.0) {
     vec2 uv = (p - uWhole.xy) * uWhole.z;
-    col = mix(textureGrad(uWholeCol, uv, px * uWhole.z, py * uWhole.z), col, fine);
-    nrm = mix(textureGrad(uWholeNrm, uv, px * uWhole.z, py * uWhole.z), nrm, fine);
+    float dots = uWhole.z * float(textureSize(uWholeCol, 0).x);
+    float level = max(0.0, 0.5 * log2(max(dot(px, px), dot(py, py)) * dots * dots));
+    vec4 c = textureLod(uWholeCol, uv, level), n = textureLod(uWholeNrm, uv, level);
+    // Not painted yet: the usual colour of this country instead of black.
+    if (n.w < 0.02) { c = vec4(uPlain, 0.05); n = vec4(0.5, 0.5, 1.0, 1.0); }
+    col = mix(c, col, fine);
+    nrm = mix(n, nrm, fine);
   }
-  // Not painted yet: the usual colour of this country instead of black.
-  if (nrm.w < 0.02) { col = vec4(uPlain, 0.05); nrm = vec4(0.5, 0.5, 1.0, 1.0); }
   col.rgb *= col.rgb;
 }
 `;

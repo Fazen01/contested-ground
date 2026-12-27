@@ -70,7 +70,7 @@ Mat grass(vec2 p, vec4 f, float lushness) {
 }
 /** Plants that stand in clumps: x = height of the clump from 0 to 1, y and z = chance numbers of the clump. */
 vec3 clumps(vec2 p, float size) {
-  vec4 t = cells(p / size + vec2(gnoise(p / size * 1.3), gnoise(p / size * 1.3 + 31.0)) * 0.35, 1.0);
+  vec4 t = cells(p / size + gnoise2(p / size * 1.3) * 0.35, 1.0);
   return vec3((1.0 - smoothstep(0.1, 0.85, t.x)) * (0.55 + t.z * 0.45) * vis(size), t.z, t.w);
 }
 Mat meadow(vec2 p, vec4 f) {
@@ -98,7 +98,7 @@ Mat meadow(vec2 p, vec4 f) {
 Mat tufty(vec2 p, vec4 f) {
   Mat g = grass(p, f, 0.03), m = meadow(p, f);
   // Single tussocks that stand close or apart, never a sheet with holes in it.
-  vec4 t = cells(p / 0.85 + vec2(gnoise(p / 0.7), gnoise(p / 0.7 + 31.0)) * 0.4, 1.0);
+  vec4 t = cells(p / 0.85 + gnoise2(p / 0.7) * 0.4, 1.0);
   float tuft = (1.0 - smoothstep(0.12, 0.42 + t.w * 0.3, t.x)) * step(0.28, t.z) * smoothstep(0.0, 0.12, t.y - t.x);
   float k = clamp(tuft + smoothstep(0.05, 0.5, gnoise(p / 1.9 + 77.0) + gSm * 0.3) * 0.5, 0.0, 1.0) * smoothstep(-0.75, 0.1, gnoise(p / 1.2 + 33.0) + gFine * 0.3);
   // Same grass as around it, only longer: a little paler at the tips.
@@ -391,7 +391,7 @@ Mat ice(vec2 p) {
   // Bubbles and old frozen holes.
   vec4 u = cells(p / 0.9 + 31.0, 1.0);
   c = mix(c, K(178.0, 192.0, 196.0), step(0.72, u.z) * smoothstep(0.12, 0.4, gnoise(p / 4.7 + 19.0)) * (1.0 - smoothstep(0.02, 0.10 + u.w * u.w * 0.42, u.x + gFine * 0.12)) * 0.38 * vis(0.3));
-  vec2 bend = vec2(gnoise(p / 3.1), gnoise(p / 3.1 + 50.0)) * 1.1;
+  vec2 bend = gnoise2(p / 3.1) * 1.1;
   vec4 t = cells((p + bend) / 9.5, 1.0), t2 = cells((p + bend * 0.7) / 3.4 + 7.0, 1.0);
   float crack = max((1.0 - smoothstep(0.0, 0.010, t.y - t.x)), (1.0 - smoothstep(0.0, 0.016, t2.y - t2.x)) * step(0.45, noise(p / 5.0)) * 0.6);
   c = mix(c, K(214.0, 224.0, 228.0), crack * 0.7 * vis(0.14));
@@ -445,7 +445,7 @@ Mat paved(vec2 p, vec4 f, float lat, float along, float hw) {
 }
 /** The square of a town: panels of small granite setts between bands of flat stones, sunk here and there, with sand and weeds in the joints. */
 Mat square(vec2 p, vec4 f) {
-  vec2 q = rot(f.y * 3.14159) * p + vec2(gSm, gFine) * 0.05 + vec2(gnoise(p / 5.0 + 3.0), gnoise(p / 5.0 + 23.0)) * 0.22;
+  vec2 q = rot(f.y * 3.14159) * p + vec2(gSm, gFine) * 0.05 + gnoise2(p / 5.0 + 3.0) * 0.22;
   const float P = 5.2;
   vec2 cell = floor(q / P), in1 = q - (cell + 0.5) * P, e = P * 0.5 - abs(in1);
   vec3 panel = hash3(cell + 71.0);

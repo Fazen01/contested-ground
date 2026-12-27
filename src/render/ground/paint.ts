@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { BattleMap } from '../../shared/index.ts';
-import { NOISE_GLSL, folded, lattice } from '../core/noise.ts';
+import { NOISE_GLSL, folded, noiseUniforms } from '../core/noise.ts';
 import { SURFACES_GLSL } from './surfaces.ts';
 
 /**
@@ -68,8 +68,8 @@ void main() {
   bool onRoad = road.w > 1.5 && road.x < road.z + 2.6;
   // Borders are bent by noise so that no straight squares show.
   // Snow has no straight borders at all: the wind has laid it.
-  vec2 wind = uWinter > 0.0 && road.x > road.z + 0.6 ? vec2(gnoise(p / 6.1 + 60.0) + gnoise(p / 2.6 + 33.0) * 0.6, gnoise(p / 6.1 + 90.0) + gnoise(p / 2.6 + 43.0) * 0.6) * 1.9 : vec2(0.0);
-  vec2 g = clamp(p + wind + vec2(gnoise(p / 1.9), gnoise(p / 1.9 + 50.0)) * 0.6 + vec2(gnoise(p / 0.6 + 9.0), gnoise(p / 0.6 + 70.0)) * 0.2, vec2(0.51), uSize - 0.51);
+  vec2 wind = uWinter > 0.0 && road.x > road.z + 0.6 ? (gnoise2(p / 6.1 + 60.0) + gnoise2(p / 2.6 + 33.0) * 0.6) * 1.9 : vec2(0.0);
+  vec2 g = clamp(p + wind + gnoise2(p / 1.9) * 0.6 + gnoise2(p / 0.6 + 9.0) * 0.2, vec2(0.51), uSize - 0.51);
   vec2 b = floor(g), f = g - b;
   vec2 w0 = 0.5 * (1.0 - f) * (1.0 - f), w2 = 0.5 * f * f, w1 = 1.0 - w0 - w2;
   int code[3]; float wgt[3]; float top[3]; vec4 par[3]; int n = 0;
@@ -112,14 +112,17 @@ void main() {
   oWho2 = vec4(packUp(code[2], par[2]), sharp[2], n > 1 && !drifts ? (best - second) / max(wgt[0] + wgt[1] + wgt[2], 1e-3) : 1.0, 1.0);
 }`;
 
+/** Surfaces that differ from another one only by a number share its program. */
+const TWINS: Record<number, number> = { 4: 2, 7: 0, 11: 10, 16: 15 };
 /** How each surface is called. Same numbers as SURFACES. */
 const CALLS = [
-  'grass(p, f, 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.6)', 'square(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.2)',
-  'ploughed(p, f)', 'wheat(p, f)', 'grass(p, f, 0.16)', 'forest(p, f)', 'mud(p, f)', 'water(p, f, 0.35 + gSm * 0.1)', 'water(p, f, 1.0)',
-  'debris(p, f)', 'yard(p, f)', 'sand(p)', 'snow(p, 0.0)', 'snow(p, 1.0)', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
+  'grass(p, f, uCode == 7 ? 0.16 : 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, uCode == 2 ? 0.6 : 0.2)', 'square(p, f)', '',
+  'ploughed(p, f)', 'wheat(p, f)', '', 'forest(p, f)', 'mud(p, f)', 'water(p, f, uCode == 11 ? 1.0 : 0.35 + gSm * 0.1)', '',
+  'debris(p, f)', 'yard(p, f)', 'sand(p)', 'snow(p, uCode == 16 ? 1.0 : 0.0)', '', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
   'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'tufty(p, f)', 'shore(p, f)', 'town(p, f)',
 ];
 const surfaceStep = (code: number) => /* glsl */ `${HEAD}
+uniform int uCode;
 layout(location = 0) out vec4 o0;
 layout(location = 1) out vec4 o1;
 void main() {
@@ -127,7 +130,7 @@ void main() {
   vec4 who = texelFetch(uWho, px, 0), who2 = texelFetch(uWho2, px, 0), f, a, b, c;
   float w = 0.0;
   int k0 = unpack(who.x, a), k1 = unpack(who.z, b), k2 = unpack(who2.x, c);
-  if (k0 == ${code}) { w = who.y; f = a; } else if (k1 == ${code}) { w = who.w; f = b; } else if (k2 == ${code}) { w = who2.y; f = c; }
+  if (k0 == uCode) { w = who.y; f = a; } else if (k1 == uCode) { w = who.w; f = b; } else if (k2 == uCode) { w = who2.y; f = c; }
   if (w <= 0.0) discard;
   begin(px);
   vec2 p = vP;
@@ -139,6 +142,33 @@ void main() {
   o1 = vec4(s.h * w, s.g * w, 0.0, w);
 }`;
 
+/** Average colour and height of every surface, for the first seconds of a first start, while Windows is still preparing the programs. */
+const PLAIN = /* glsl */ `${HEAD}
+uniform vec4 uAverage[25];
+uniform int uLate;
+layout(location = 0) out vec4 o0;
+layout(location = 1) out vec4 o1;
+void add(int k, float w) {
+  if (w <= 0.0 || k > 24 || ((uLate >> k) & 1) == 0) return;
+  vec4 s = uAverage[k];
+  w *= max(0.4 + s.w, 0.12);
+  o0 += vec4(s.rgb * (1.0 + gMid * 0.18 + gSm * 0.14 + gFine * 0.1) * w, 0.0);
+  o1 += vec4((s.w + gSm * 0.02) * w, 0.05 * w, 0.0, w);
+}
+void main() {
+  ivec2 px = ivec2(gl_FragCoord.xy);
+  vec4 who = texelFetch(uWho, px, 0), who2 = texelFetch(uWho2, px, 0), f;
+  begin(px);
+  o0 = o1 = vec4(0.0);
+  add(unpack(who.x, f), who.y); add(unpack(who.z, f), who.w); add(unpack(who2.x, f), who2.y);
+}`;
+const AVERAGES: [number, number, number, number][] = [
+  [0.08, 0.10, 0.032, 0.01], [0.17, 0.17, 0.047, 0.39], [0.29, 0.21, 0.118, -0.03], [0.21, 0.18, 0.125, 0.05], [0.27, 0.20, 0.109, -0.02],
+  [0.17, 0.13, 0.072, 0.05], [0.29, 0.25, 0.069, 1.02], [0.076, 0.096, 0.03, 0.01], [0.063, 0.074, 0.024, 0.16], [0.12, 0.09, 0.047, 0],
+  [0.10, 0.09, 0.038, -0.2], [0.045, 0.05, 0.03, -0.42], [0.33, 0.27, 0.193, 0.08], [0.23, 0.19, 0.117, 0.01], [0.45, 0.38, 0.25, 0.03],
+  [0.75, 0.79, 0.853, 0.11], [0.62, 0.70, 0.813, 0.41], [0.39, 0.44, 0.476, 0.05], [0.17, 0.145, 0.067, 0.15], [0.12, 0.14, 0.032, 0.34],
+  [0.27, 0.23, 0.097, 0.07], [0.11, 0.11, 0.046, 0.19], [0.096, 0.114, 0.035, 0.07], [0.104, 0.097, 0.038, -0.03], [0.26, 0.22, 0.15, 0.03],
+];
 const SETTLE = /* glsl */ `${HEAD}
 uniform sampler2D uSum0, uSum1, uMark0, uMark1;
 layout(location = 0) out vec4 o0;
@@ -414,13 +444,20 @@ void main() {${START}
 }`;
 
 export interface TileContent { codes: Set<number>; banks: boolean; roads: { soft: boolean; hard: boolean }; cuts: Set<number>; wear: boolean; holes: boolean }
+/** One thing to do on the graphics card. Weight: about how long it takes compared with one surface. */
+export interface Step { run: (renderer: THREE.WebGLRenderer) => void; weight: number }
+
+type Mode = 'plain' | 'add' | 'over';
+interface Wanted { name: string; fragment: () => string; mode: Mode; code?: number }
 
 export class Painter {
   /** 0 = colour, 1 = height and gloss. */
   readonly target: THREE.WebGLRenderTarget;
   private common: THREE.WebGLRenderTarget;
   private sum: THREE.WebGLRenderTarget;
-  private steps = new Map<string, THREE.Scene>();
+  private passes = new Map<string, THREE.Scene>();
+  /** Names of the programs that the graphics card has finished preparing. */
+  readonly ready = new Set<string>();
   private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private uniforms: Record<string, THREE.IUniform>;
   private winter: number;
@@ -433,13 +470,14 @@ export class Painter {
     this.target = target(2, THREE.HalfFloatType);
     this.winter = map.season === 'winter' ? 1 : map.season === 'thaw' ? 0.4 : 0;
     this.uniforms = {
-      ...uniforms, uLattice: { value: lattice() }, uNoise: { value: this.common.textures[0] }, uWho: { value: this.common.textures[1] }, uWho2: { value: this.common.textures[2] },
+      ...uniforms, ...noiseUniforms(), uNoise: { value: this.common.textures[0] }, uWho: { value: this.common.textures[1] }, uWho2: { value: this.common.textures[2] },
       uSum0: { value: this.sum.textures[0] }, uSum1: { value: this.sum.textures[1] }, uWinter: { value: this.winter },
+      uCode: { value: 0 }, uLate: { value: 0 }, uAverage: { value: AVERAGES.map((v) => new THREE.Vector4(...v)) },
     };
   }
 
-  private step(name: string, fragment: () => string, mode: 'plain' | 'add' | 'over'): THREE.Scene {
-    const known = this.steps.get(name);
+  private pass({ name, fragment, mode }: Wanted): THREE.Scene {
+    const known = this.passes.get(name);
     if (known) return known;
     const material = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: this.uniforms, fragmentShader: folded(fragment()), defines: { WINTER: this.winter > 0 ? 1 : 0 },
@@ -452,39 +490,80 @@ export class Painter {
     mesh.frustumCulled = false;
     const scene = new THREE.Scene();
     scene.add(mesh);
-    this.steps.set(name, scene);
+    this.passes.set(name, scene);
     return scene;
   }
-  private plan(t: TileContent): { sums: THREE.Scene[]; layers: THREE.Scene[] } {
-    const layers: THREE.Scene[] = [];
-    if (t.banks) layers.push(this.step('bank', () => BANK(this.winter), 'over'));
-    if (t.roads.soft) layers.push(this.step('lane', () => ROAD(false, this.winter), 'over'));
-    if (t.roads.hard) layers.push(this.step('road', () => ROAD(true, this.winter), 'over'));
-    for (const k of t.cuts) if (CUTS[k]) layers.push(this.step(`cut${k}`, () => CUT(k), 'over'));
-    if (t.wear) layers.push(this.step('wear', () => WEAR, 'over'));
-    if (t.holes) layers.push(this.step('holes', () => HOLES, 'over'));
-    return { sums: [...t.codes].map((c) => this.step(`surface${c}`, () => surfaceStep(c), 'add')), layers };
+  /** Without these nothing can be painted at all. */
+  private readonly always: Wanted[] = [
+    { name: 'common', fragment: () => COMMON, mode: 'plain' }, { name: 'settle', fragment: () => SETTLE, mode: 'plain' }, { name: 'plain', fragment: () => PLAIN, mode: 'add' },
+  ];
+  private surfaces(t: TileContent): Wanted[] {
+    return [...t.codes].map((code) => {
+      const own = TWINS[code] ?? code;
+      return { name: `surface${own}`, fragment: () => surfaceStep(own), mode: 'add', code };
+    });
+  }
+  private layers(t: TileContent): Wanted[] {
+    const layers: Wanted[] = [];
+    const add = (name: string, fragment: () => string) => layers.push({ name, fragment, mode: 'over' });
+    if (t.banks) add('bank', () => BANK(this.winter));
+    if (t.roads.soft) add('lane', () => ROAD(false, this.winter));
+    if (t.roads.hard) add('road', () => ROAD(true, this.winter));
+    for (const k of t.cuts) if (CUTS[k]) add(`cut${k}`, () => CUT(k));
+    if (t.wear) add('wear', () => WEAR);
+    if (t.holes) add('holes', () => HOLES);
+    return layers;
   }
 
-  /** Prepares every step that this map can need, side by side, without stopping the page. */
-  async prepare(renderer: THREE.WebGLRenderer, all: TileContent): Promise<void> {
-    this.plan(all);
-    this.step('common', () => COMMON, 'plain');
-    this.step('settle', () => SETTLE, 'plain');
-    await Promise.all([...this.steps.values()].map((s) => renderer.compileAsync(s, this.camera)));
+  /** Prepares what every tile needs. */
+  async prepare(renderer: THREE.WebGLRenderer): Promise<void> {
+    await Promise.all(this.always.map((w) => this.compile(renderer, w)));
+  }
+  /** Prepares every step that this map can need, side by side, without stopping the page. Tells when one of them is ready. */
+  async prepareAll(renderer: THREE.WebGLRenderer, all: TileContent, done: () => void): Promise<void> {
+    await Promise.all([...this.surfaces(all), ...this.layers(all)].map(async (w) => {
+      await this.compile(renderer, w);
+      done();
+    }));
+  }
+  private async compile(renderer: THREE.WebGLRenderer, w: Wanted): Promise<void> {
+    await renderer.compileAsync(this.pass(w), this.camera);
+    this.ready.add(w.name);
   }
 
-  /** The renderer must not clear by itself. */
-  draw(renderer: THREE.WebGLRenderer, content: TileContent): void {
-    const { sums, layers } = this.plan(content);
-    renderer.setRenderTarget(this.common);
-    renderer.render(this.step('common', () => COMMON, 'plain'), this.camera);
-    renderer.setRenderTarget(this.sum);
-    renderer.clear();
-    for (const s of sums) renderer.render(s, this.camera);
-    renderer.setRenderTarget(this.target);
-    renderer.render(this.step('settle', () => SETTLE, 'plain'), this.camera);
-    for (const l of layers) renderer.render(l, this.camera);
+  /** What to do for one tile, in order. lacks: programs that are still being prepared. Until then their surfaces show their average colour. The renderer must not clear by itself. */
+  steps(content: TileContent): { steps: Step[]; lacks: string[] } {
+    const lacks: string[] = [];
+    const steps: Step[] = [];
+    const paint = (target: THREE.WebGLRenderTarget, w: Wanted, weight: number, clear = false) => steps.push({
+      weight, run: (renderer) => {
+        renderer.setRenderTarget(target);
+        if (clear) { renderer.setClearColor(0, 0); renderer.clear(); }
+        if (w.code !== undefined) this.uniforms['uCode']!.value = w.code;
+        renderer.render(this.pass(w), this.camera);
+      },
+    });
+    const [common, settle, plain] = this.always as [Wanted, Wanted, Wanted];
+    paint(this.common, common, 1.6);
+    let late = 0;
+    const sums = this.surfaces(content).filter((w) => {
+      if (this.ready.has(w.name)) return true;
+      lacks.push(w.name);
+      late |= 1 << w.code!;
+      return false;
+    });
+    if (late) {
+      paint(this.sum, plain, 0.6, true);
+      const run = steps[steps.length - 1]!.run;
+      steps[steps.length - 1]!.run = (renderer) => { this.uniforms['uLate']!.value = late; run(renderer); };
+    }
+    sums.forEach((w, i) => paint(this.sum, w, 1, i === 0 && !late));
+    paint(this.target, settle, 0.7);
+    for (const w of this.layers(content)) {
+      if (this.ready.has(w.name)) paint(this.target, w, 0.8);
+      else lacks.push(w.name);
+    }
+    return { steps, lacks };
   }
   dispose(): void {
     for (const t of [this.common, this.sum, this.target]) t.dispose();

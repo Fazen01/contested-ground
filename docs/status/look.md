@@ -95,6 +95,10 @@ Active run: k3v9 since 2026-12-26T22:47Z
     The same as JSON in `document.querySelector('canvas').dataset.perf`. Please write those numbers here, they say where the next saving is. (`keepUp` rests while `perf` is on, so the picture stays sharp.)
 - **Measured again on the same laptop, version `f5e7671`:** first start 33 s (was 44), so the smaller house programs helped, but the goal is still under 15 s, and the first 5 s after it still ran at 7
   pictures per second. Choosing low quality prepares everything once more (27 s). Hill 192 normal: 47 on medium, 57 on low.
+  - *Look, 27 December, 09:45 UTC, second step, ready to be measured:* smooth noise is read from a small picture instead of being worked out, so all programs together have half the operations of `f5e7671`. The battle no longer
+    waits for the 20 programs of the ground surfaces: 2.5 s after everything else is ready it opens, and a field whose program is still missing shows its average colour until then. The choppy seconds after the start were
+    most likely the painting of the ground (84 tiles, two for each picture). It now runs in small steps, as many as fit into the time (`pace` in `scene.ts`), and a rough picture of the whole map lies below from the first moment.
+    With `&perf` the times "must-haves ready", "shaders ready" (the battle opens), and "all of the ground ready" stand in the corner.
 - **From the player: the houses must look really good.** This comes right after speed and soldiers that can be found, and before the rest of the realism list. Then go on with your own list as before.
   Seen close up on the laptop (`map=stlo&view=close`, `map=georges&view=close`, high quality):
   - **Ruins look like torn cardboard boxes.** Walls are thin shells that end in a ragged brown edge. Real walls are 50 to 70 cm of stone: show the thickness, stones and mortar in the break, plaster

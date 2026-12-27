@@ -34,11 +34,9 @@ in vec4 aMan;   // row, optional parts, tone, hidden height
 in vec4 aFoot;  // x, ground, z, second tone
 uniform highp sampler2D uBones;
 uniform vec3 uPalette[16];
-#ifdef RIGID
+// Weapons and blankets follow a single bone. Bodies (slot below 0) follow up to four.
 uniform float uSlot;
-#else
 in vec4 aBone; in vec4 aWeight;
-#endif
 out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite; flat out float vLuck; flat out float vBrim; flat out float vCold; flat out vec3 vHair;
 void main() {
   vLuck = fract(aMan.z * 43.7 + aFoot.w * 17.3 + 3.0);
@@ -48,16 +46,14 @@ void main() {
   vHair = uPalette[1] * mix(vec3(0.35), vec3(2.0, 2.35, 2.9), smoothstep(-0.6, 1.0, aMan.z));
   int row = int(aMan.x + 0.5);
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
-#ifdef RIGID
-  int s = int(uSlot + 0.5) * 3;
-  a = texelFetch(uBones, ivec2(s, row), 0); b = texelFetch(uBones, ivec2(s + 1, row), 0); c = texelFetch(uBones, ivec2(s + 2, row), 0);
-#else
-  for (int i = 0; i < 4; i++) {
+  if (uSlot >= 0.0) {
+    int s = int(uSlot + 0.5) * 3;
+    a = texelFetch(uBones, ivec2(s, row), 0); b = texelFetch(uBones, ivec2(s + 1, row), 0); c = texelFetch(uBones, ivec2(s + 2, row), 0);
+  } else for (int i = 0; i < 4; i++) {
     if (aWeight[i] <= 0.0) continue;
     int s = int(aBone[i] + 0.5) * 3;
     a += aWeight[i] * texelFetch(uBones, ivec2(s, row), 0); b += aWeight[i] * texelFetch(uBones, ivec2(s + 1, row), 0); c += aWeight[i] * texelFetch(uBones, ivec2(s + 2, row), 0);
   }
-#endif
   vec4 p = vec4(position, 1.0);
   vW = vec3(dot(a, p), dot(b, p), dot(c, p));
   int part = int(aPart.x + 0.5);
@@ -70,10 +66,8 @@ void main() {
   if ((mat == 3 || mat == 4 || mat == 14) && ((int(aMan.y + 0.5) >> 15) & 1) == 1) vC = vec3(0.024, 0.024, 0.026) * aPaint.rgb * aPaint.rgb * 4.0;
   // White smock and trousers over everything. Some have only the smock.
   vWhite = 0.0;
-#ifndef RIGID
-  if (((int(aMan.y + 0.5) >> 14) & 1) == 1) vWhite = mat == 3 || mat == 4 && aFoot.w > -0.55 ? 1.0 : mat == 8 ? 0.6 : 0.0;
+  if (uSlot < 0.0 && ((int(aMan.y + 0.5) >> 14) & 1) == 1) vWhite = mat == 3 || mat == 4 && aFoot.w > -0.55 ? 1.0 : mat == 8 ? 0.6 : 0.0;
   if (vWhite > 0.9) vC = mix(vec3(0.56, 0.575, 0.58), vec3(0.43, 0.42, 0.39), aMan.z * 0.5 + 0.5) * aPaint.rgb * aPaint.rgb * 4.0;
-#endif
   // No two uniforms have faded alike.
   if (mat == 3) vC *= vec3(1.0 + aMan.z * 0.2, 1.0 + aMan.z * 0.17, 1.0 + aMan.z * 0.1);
   if (mat == 4 || mat == 5 || mat == 8) vC *= vec3(1.0 + aFoot.w * 0.2, 1.0 + aFoot.w * 0.18, 1.0 + aFoot.w * 0.14);
@@ -85,9 +79,10 @@ void main() {
   vOver = vW.y - aFoot.y - aMan.w;
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
+/** CLOSE: for the army screen, where a man fills the picture. From the air none of that could be seen, so there it is left out of the program. */
 export const MAN_FRAGMENT = /* glsl */ `
 in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat; flat in float vWhite; flat in float vLuck; flat in float vBrim; flat in float vCold; flat in vec3 vHair;
-uniform float uBoost, uDetail, uQuilt;
+uniform float uBoost, uDetail, uQuilt, uSlot;
 layout(location = 0) out vec4 o;
 void main() {
   if (vOver < 0.0 && vOver < (noise(vW.xz * 11.0) - 0.7) * 0.3) discard;
@@ -102,7 +97,8 @@ void main() {
     c *= 1.0 + (w - 1.0) * 0.12 * uDetail * (1.0 - vKind.y);
     float blot = noise(vRest.xy * 13.0 + vRest.z * 17.0);
     c *= 0.93 + 0.14 * blot;
-#ifdef RIGID
+    if (uSlot >= 0.0) {
+#if CLOSE
     float along = vRest.z, across = vRest.y * 1.3 + vRest.x;
     if (vMat == 10) {
       // Oiled walnut: long dark streaks, fine pores, darker where hands and years have been.
@@ -118,7 +114,8 @@ void main() {
       c *= 0.86 + 0.28 * scratch;
       c = mix(c, vec3(0.19, 0.185, 0.175), smoothstep(0.35, 0.8, bent * 0.8 + rub * 0.35 - 0.05) * 0.55);
     }
-#else
+#endif
+    } else {
     if (uQuilt > 0.5 && vWhite < 0.5 && (vMat == 3 || vMat == 4) && vRest.y > 0.42) {
       // Quilted: seams that run down the body, along the sleeves and down the legs, with the padding swelling between them.
       vec2 arm = vec2(abs(vRest.x) - 0.17, vRest.y - 1.41), dir = normalize(vec2(0.52, -0.40));
@@ -128,6 +125,7 @@ void main() {
       c *= 0.84 + 0.24 * smoothstep(0.0, 0.5, 1.0 - seam);
       c *= 1.0 - 0.34 * smoothstep(0.86, 0.97, seam);
     }
+#if CLOSE
     float px = max(length(fwidth(vRest)), 1e-5), near = clamp(0.0042 / px - 0.5, 0.0, 1.0) * (vWhite > 0.5 ? 0.8 : 1.0);
     if (near > 0.0 && (vMat == 3 || vMat == 4 || vMat == 5)) {
       // Creases: across the sleeves, slanting over chest and back, bunched at the knees. Sharp ridges with soft valleys between them.
@@ -137,7 +135,7 @@ void main() {
       vec2 cuff = vec2(vRest.z * 11.0 + dot(arm1, vec2(dir1.y, -dir1.x)) * 9.0, t * 30.0 + vRest.z * 6.0);
       vec2 leg = vec2(vRest.x * 8.0 + 3.0, vRest.y * 14.0 - vRest.z * 11.0 + abs(vRest.x) * 5.0);
       vec2 w0 = (vMat == 3 ? mix(body, cuff, step(0.5, sleeve1)) : leg) + vLuck * 23.0;
-      w0 += vec2(gnoise(w0 * 0.55), gnoise(w0 * 0.55 + 30.0)) * 0.9;
+      w0 += gnoise2(w0 * 0.55) * 0.9;
       float f1 = 1.0 - min(abs(gnoise(w0)) * 2.4, 1.0), f2 = 1.0 - min(abs(gnoise(w0 * 2.1 + 9.0)) * 2.4, 1.0);
       float where = clamp(0.35 + gnoise(w0 * 0.23 + 60.0) * 1.3 + (vMat == 4 ? exp(-pow((vRest.y - 0.50) / 0.10, 2.0)) * 0.5 : exp(-pow((vRest.y - 1.02) / 0.07, 2.0)) * 0.5) + sleeve1 * 0.25, 0.08, 1.0);
       float fold = (f1 * f1 * 0.65 + f2 * f2 * 0.35) * where, bump = fold * 0.0046 * near;
@@ -162,12 +160,13 @@ void main() {
       float weave = sin(vRest.y * 2600.0) * sin((vRest.x + vRest.z) * 2600.0) * clamp(0.0011 / px - 0.4, 0.0, 1.0);
       c *= (1.0 + weave * 0.12) * mix(1.0, 0.72 + 0.44 * noise(vRest.xy * 37.0 + vRest.z * 31.0 + vLuck * 11.0), near);
     }
-    c = mix(c, vec3(0.20, 0.145, 0.09), smoothstep(0.62, 0.0, vRest.y) * smoothstep(0.25, 0.8, blot) * 0.62);
 #endif
+    c = mix(c, vec3(0.20, 0.145, 0.09), smoothstep(0.62, 0.0, vRest.y) * smoothstep(0.25, 0.8, blot) * 0.62);
+    }
   }
-#ifndef RIGID
-  float matt = 1.0;
-  if (vMat == 8 && uDetail > 0.0 && vWhite < 0.1) {
+  float matt = vMat == 8 && uSlot < 0.0 ? 0.34 : 1.0;
+#if CLOSE
+  if (vMat == 8 && uDetail > 0.0 && vWhite < 0.1 && uSlot < 0.0) {
     // Paint with cork or sand in it, so that nothing shines: rubbed, scratched and dusty after a month.
     // From above a pixel is larger than the grain, so there only the mean of it is left.
     float seen = clamp(0.0022 / max(length(fwidth(vRest)), 1e-5) - 0.4, 0.0, 1.0);
@@ -179,10 +178,9 @@ void main() {
     float line = smoothstep(0.86, 0.91, noise(vec2(vRest.x * 30.0 + vRest.y * 22.0, vRest.z * 520.0 + vRest.x * 240.0 + vLuck * 90.0)));
     c = mix(c, vec3(0.13, 0.12, 0.105), line * 0.32 * seen);
     c = mix(c, vec3(0.20, 0.165, 0.115), smoothstep(0.35, 0.85, noise(vRest.xz * 11.0 + vLuck * 40.0)) * 0.3 * smoothstep(-0.1, 0.8, n.y));
-    matt = 0.34;
   }
   // Measured on the resting head: eyes 0.0294 m to each side at a height of 1.6396 m, the chin at 1.54 m, the face looks along -z.
-  bool face = uDetail > 0.0 && vRest.y > 1.48 && vRest.z < 0.02 && (vMat == 0 || vMat == 2 && vRest.y < 1.66);
+  bool face = uSlot < 0.0 && uDetail > 0.0 && vRest.y > 1.48 && vRest.z < 0.02 && (vMat == 0 || vMat == 2 && vRest.y < 1.66);
   float under = 1.0;
   vec2 eye = vec2(abs(vRest.x) - 0.0294, vRest.y - 1.6396);
   if (face && vMat == 2) {
@@ -241,19 +239,18 @@ void main() {
   // Men in the shade of a hedge must still be found.
   vec3 help = c * uSkyCol * (uBoost - 1.0) * 1.6;
   float sun = sunlit(vW, n);
-#ifndef RIGID
+#if CLOSE
   sun *= under;
+#endif
   // Weeks in the open: sunburnt, some paler.
   if (vKind.x > 0.5) c *= mix(vec3(0.74, 0.66, 0.60), vec3(0.62, 0.52, 0.45), fract(vLuck * 5.3)) * mix(vec3(1.0), vec3(1.42, 1.50, 1.58), vCold); // Winter: pale, and the film is exposed for snow.
-#endif
   vec3 l = lit(c, n, sun, 0.35 + 0.65 * ao, vW);
   vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
   float gloss = max(vKind.y, uWet * 0.6);
-#ifndef RIGID
   gloss *= matt;
-#endif
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 26.0) * 0.16;
   l += uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16;
+#if CLOSE
   if (uDetail > 0.0 && (vMat == 9 || vMat == 8 || vMat == 10)) {
     // The world mirrored in metal and oiled wood: bright sky above, dark grass below, the low sun.
     vec3 r = reflect(-v, n);
@@ -262,10 +259,11 @@ void main() {
     float edge = pow(1.0 - max(dot(n, v), 0.0), 4.0);
     l += world * (vMat == 9 ? 0.060 + edge * 0.30 : vMat == 8 ? 0.018 + edge * 0.10 : 0.028 + edge * 0.16) * uDetail;
   }
+#endif
   l += help;
   // Skin lets some light through.
   l += c * uSunCol * vec3(0.26, 0.085, 0.045) * vKind.x * sun * clamp(0.35 - abs(dot(n, uSunDir)), 0.0, 1.0);
-#ifndef RIGID
+#if CLOSE
   if (face) {
     // A film of sweat on the skin, and the sky in the wet eye.
     l += (uSunCol * sun * pow(max(dot(n, h), 0.0), 16.0) * 0.022 + uSkyCol * pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.05) * (vMat == 0 ? 1.0 : 0.0);
@@ -395,9 +393,10 @@ export class Men {
     this.assets = a;
     this.picture = new THREE.DataTexture(this.bones, SLOTS * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
     const common = { uBones: { value: this.picture }, uBoost: this.boost, uDetail: this.detail };
+    const defines = { CLOSE: near ? 1 : 0 };
     const crowds = (nation: Nation, levels: THREE.BufferGeometry[]) => {
-      const uniforms = { ...common, uPalette: palette(nation), uQuilt: { value: nation === 'su' ? 1 : 0 } };
-      const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, side: THREE.DoubleSide });
+      const uniforms = { ...common, uPalette: palette(nation), uSlot: { value: -1 }, uQuilt: { value: nation === 'su' ? 1 : 0 } };
+      const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines, side: THREE.DoubleSide });
       const dark = depthMaterial(MAN_VERTEX, uniforms);
       return { seen: (near ? levels : levels.slice(1)).map((g) => new Crowd(g, ROWS, material, scene, null, shadows.moving)), dark: levels.slice(2).map((g) => new Crowd(g, ROWS, null, scene, dark, shadows.moving)) };
     };
@@ -409,15 +408,15 @@ export class Men {
         this.bodies[n] = c.seen;
         this.shades[n] = c.dark;
         const uniforms = { ...common, uPalette: palette(n), uSlot: { value: SLOT_OTHER }, uQuilt: { value: 0 } };
-        this.blankets[n] = new Crowd(cover, 96, litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines: { RIGID: 1 }, side: THREE.DoubleSide }), scene, depthMaterial(MAN_VERTEX, uniforms, undefined, undefined, { RIGID: 1 }), shadows.moving);
+        this.blankets[n] = new Crowd(cover, 96, litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines, side: THREE.DoubleSide }), scene, depthMaterial(MAN_VERTEX, uniforms), shadows.moving);
       }
       for (const [name, m] of Object.entries(army.weapons)) arm(name, m);
       if (army !== this.assets) Object.assign(this.assets.weapons, army.weapons);
     };
     const arm = (name: string, m: Model) => {
       const uniforms = { ...common, uPalette: palette(armyOf(name)), uSlot: { value: SLOT_WEAPON }, uQuilt: { value: 0 } };
-      const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines: { RIGID: 1 }, side: THREE.DoubleSide });
-      const dark = depthMaterial(MAN_VERTEX, uniforms, undefined, undefined, { RIGID: 1 });
+      const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines, side: THREE.DoubleSide });
+      const dark = depthMaterial(MAN_VERTEX, uniforms);
       this.arms.set(name, m.levels.map((g) => new Crowd(g, 160, material, scene, dark, shadows.moving)));
     };
     this.enlist(a);

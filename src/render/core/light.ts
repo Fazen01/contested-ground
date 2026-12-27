@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BattleMap, Quality, Weather } from '../../shared/index.ts';
 import { clamp } from '../../shared/index.ts';
-import { NOISE_GLSL, hash01, lattice } from './noise.ts';
+import { NOISE_GLSL, hash01, noiseUniforms } from './noise.ts';
 
 /** Metres after which the pattern of cloud shadows repeats. Larger than any map. */
 const SKY = 1680;
@@ -48,7 +48,7 @@ export function createEnv() {
     uSunCol: v3(), uSkyCol: v3(), uBounce: v3(), uHazeCol: v3(),
     uHaze: { value: 0 }, uExposure: { value: 1 }, uSat: { value: 1 }, uContrast: { value: 1 },
     uWet: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uClouds: { value: 0 }, uCloudPic: { value: cloudPicture() as THREE.Texture },
-    uLattice: { value: lattice() },
+    ...noiseUniforms(),
     uWind: { value: new THREE.Vector2(1.6, 0.7) },
     uScreen: { value: new THREE.Vector2(1920, 1200) },
     uShadeA: { value: null as THREE.Texture | null }, uShadeB: { value: null as THREE.Texture | null },

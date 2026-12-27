@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
-import { NOISE_GLSL, folded, lattice } from '../core/noise.ts';
+import { NOISE_GLSL, folded, noiseUniforms } from '../core/noise.ts';
 import { depthMaterial } from '../core/shadows.ts';
 import { STUFF } from './shape.ts';
 
@@ -383,7 +383,7 @@ void main() {
 }
 
 export function buildingMaterials(env: Env, state: THREE.Texture, snow: number): { seen: THREE.ShaderMaterial[]; dark: THREE.ShaderMaterial } {
-  const uniforms = { uState: { value: state }, uSnow: { value: snow }, uLattice: { value: lattice() } };
+  const uniforms = { uState: { value: state }, uSnow: { value: snow }, ...noiseUniforms() };
   return {
     seen: GROUPS.map((g) => litMaterial(env, { vertex: VERTEX, fragment: folded(fragment(g, snow > 0)), uniforms, side: THREE.DoubleSide })),
     // The shadow stays that of the whole house when the roof is opened for the player.

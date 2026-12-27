@@ -81,6 +81,9 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   let first = true;
   let light = '';
   let stills = 0;
+  let pace = 4;
+  let lastDraw = 0;
+  let busy = false;
 
   const placeCamera = () => {
     const distance = cam.width / camera.aspect / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -150,7 +153,14 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   resize();
   // Shaders are prepared before the first picture, side by side, so that the loading screen stays alive.
   meter?.note('built');
-  await Promise.all([ground.bake.prepare(renderer), renderer.compileAsync(scene, camera), renderer.compileAsync(shadows.still, camera), renderer.compileAsync(shadows.moving, camera)]);
+  // Windows works through them in this order.
+  const things = [renderer.compileAsync(scene, camera), renderer.compileAsync(shadows.still, camera), renderer.compileAsync(shadows.moving, camera)];
+  const earth = ground.bake.prepare(renderer);
+  void earth.rest.then(() => meter?.note('all of the ground ready'));
+  await Promise.all([...things, earth.must]);
+  meter?.note('must-haves ready');
+  // The programs of the single surfaces may come later: until then a field shows its average colour.
+  await Promise.race([earth.rest, new Promise((r) => { setTimeout(r, 2500); })]);
   meter?.note('shaders ready');
 
   /** When the graphics card cannot follow, the picture gets a little softer instead of slower, and sharp again when there is time to spare. */
@@ -228,8 +238,11 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       meter?.gpu('painting the ground');
       marks(view.scars);
       mines(view.mines ?? []);
-      // New pieces of ground: two for each picture, one when the graphics card is already behind.
-      ground.bake.update(renderer, box, perPixel, first ? 'all' : dt > 1 / 50 ? 1 : 2, dt || 0.016);
+      // Painting the ground takes only as much time as is left over: more steps as long as the pictures come in time, fewer at once when one was late.
+      const now = performance.now();
+      if (busy) pace = now - lastDraw > 20 ? Math.max(1, pace * 0.6) : Math.min(14, pace + 0.35);
+      lastDraw = now;
+      busy = ground.bake.update(renderer, box, perPixel, first ? 'all' : pace, dt || 0.016) > 0;
       const paintCalls = renderer.info.render.calls;
       meter?.gpu(null);
       meter?.cpu('plants');

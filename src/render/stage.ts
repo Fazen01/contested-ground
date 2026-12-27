@@ -121,8 +121,8 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
       if (!m) return null;
       let c = alone.get(id);
       if (!c) {
-        const uniforms = { uBones: { value: picture }, uBoost: { value: 1.05 }, uDetail: { value: 1 }, uPalette: palette(armyOf(id)), uSlot: { value: SLOT_WEAPON } };
-        c = new Crowd(m.levels[0]!, 1, litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines: { RIGID: 1 }, side: THREE.DoubleSide }), scene, depthMaterial(MAN_VERTEX, uniforms, undefined, undefined, { RIGID: 1 }), shadows.moving);
+        const uniforms = { uBones: { value: picture }, uBoost: { value: 1.05 }, uDetail: { value: 1 }, uPalette: palette(armyOf(id)), uSlot: { value: SLOT_WEAPON }, uQuilt: { value: 0 } };
+        c = new Crowd(m.levels[0]!, 1, litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines: { CLOSE: 1 }, side: THREE.DoubleSide }), scene, depthMaterial(MAN_VERTEX, uniforms), shadows.moving);
         alone.set(id, c);
       }
       return c;
@@ -186,7 +186,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     camera.updateMatrixWorld();
     const box = { x0: 2, y0: 2, x1: 62, y1: 62 };
     if (w.first) w.ground.bake.update(renderer, { x0: middle.x - 13, x1: middle.x + 13, y0: middle.y - 13, y1: middle.y + 13 }, 0.02, 'all', 1);
-    w.ground.bake.update(renderer, { x0: middle.x - 13, x1: middle.x + 13, y0: middle.y - 13, y1: middle.y + 13 }, 0.02, 1, dt);
+    w.ground.bake.update(renderer, { x0: middle.x - 13, x1: middle.x + 13, y0: middle.y - 13, y1: middle.y + 13 }, 0.02, 4, dt);
     const tick = Math.floor(time * 10);
     const shown: SideView = weapon && w.single(weapon) ? { ...view, tick, own: [] } : { ...view, tick };
     w.vehicles.update(shown, time * 10 - tick, 0.01, box, () => {});

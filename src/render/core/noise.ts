@@ -22,31 +22,63 @@ export function lattice(): THREE.DataTexture {
   return table;
 }
 
-/** Noise for shaders. Every material that uses it needs uLattice: { value: lattice() }. */
+/**
+ * Smooth noise is worked out here, once, and read as a picture: 64 x 64 cells with 8 dots in each, so that every use costs one read instead of
+ * some fifty steps. Two kinds of each noise with nothing in common: x and y lean to and fro around 0, z and w lie between 0 and 1.
+ */
+const CELLS = 64;
+const DOTS = 8;
+let picture: THREE.DataTexture | null = null;
+export function grain(): THREE.DataTexture {
+  if (picture) return picture;
+  const n = CELLS * DOTS;
+  const data = new Uint16Array(n * n * 4);
+  const half = THREE.DataUtils.toHalfFloat;
+  const own = (seed: number) => Float32Array.from({ length: CELLS * CELLS }, (_, i) => hash01(i % CELLS, Math.floor(i / CELLS), seed));
+  const [ax, ay, bx, by, c, d] = [own(77), own(78), own(79), own(80), own(81), own(82)] as [Float32Array, Float32Array, Float32Array, Float32Array, Float32Array, Float32Array];
+  for (let y = 0; y < n; y++) {
+    const [j, g] = [Math.floor(y / DOTS), (y % DOTS + 0.5) / DOTS];
+    const v = g * g * g * (g * (g * 6 - 15) + 10);
+    for (let x = 0; x < n; x++) {
+      const [i, f] = [Math.floor(x / DOTS), (x % DOTS + 0.5) / DOTS];
+      const u = f * f * f * (f * (f * 6 - 15) + 10);
+      const [p, q, r, t] = [j * CELLS + i, j * CELLS + (i + 1) % CELLS, ((j + 1) % CELLS) * CELLS + i, ((j + 1) % CELLS) * CELLS + (i + 1) % CELLS] as [number, number, number, number];
+      const lean = (gx: Float32Array, gy: Float32Array): number => {
+        const at = (k: number, fx: number, fy: number) => (gx[k]! * 2 - 1) * fx + (gy[k]! * 2 - 1) * fy;
+        return 1.15 * ((at(p, f, g) * (1 - u) + at(q, f - 1, g) * u) * (1 - v) + (at(r, f, g - 1) * (1 - u) + at(t, f - 1, g - 1) * u) * v);
+      };
+      const plain = (h: Float32Array): number => (h[p]! * (1 - u) + h[q]! * u) * (1 - v) + (h[r]! * (1 - u) + h[t]! * u) * v;
+      const o = (y * n + x) * 4;
+      data[o] = half(lean(ax, ay));
+      data[o + 1] = half(lean(bx, by));
+      data[o + 2] = half(plain(c));
+      data[o + 3] = half(plain(d));
+    }
+  }
+  picture = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
+  picture.wrapS = picture.wrapT = THREE.RepeatWrapping;
+  picture.minFilter = picture.magFilter = THREE.LinearFilter;
+  picture.needsUpdate = true;
+  return picture;
+}
+
+/** What every material that uses NOISE_GLSL needs. */
+export const noiseUniforms = () => ({ uLattice: { value: lattice() as THREE.Texture }, uGrain: { value: grain() as THREE.Texture } });
+
+/** Noise for shaders. */
 export const NOISE_GLSL = /* glsl */ `
 uniform highp usampler2D uLattice;
+uniform highp sampler2D uGrain;
 uvec4 corners(vec2 cell) { return texelFetch(uLattice, ivec2(cell) & ${SIDE - 1}, 0); }
 float hash1(vec2 cell) { return float(corners(cell).r) * (1.0 / 65535.0); }
 vec2 hash2(vec2 cell) { uint n = corners(cell).r; return vec2(float(n & 255u), float(n >> 8)) * (1.0 / 255.0); }
 vec3 hash3(vec2 cell) { uvec4 n = corners(cell); return vec3(float(n.r & 255u), float(n.r >> 8), float(n.a & 255u)) * (1.0 / 255.0); }
 /** Smooth noise, 0 to 1. */
-float noise(vec2 p) {
-  vec2 i = floor(p), f = p - i;
-  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  vec4 v = vec4(corners(i));
-  vec2 m = mix(v.xz, v.yw, f.x);
-  return mix(m.x, m.y, f.y) * (1.0 / 65535.0);
-}
+float noise(vec2 p) { return textureLod(uGrain, p * (1.0 / ${CELLS}.0), 0.0).z; }
 /** Gradient noise, about -1 to 1. No blocky look, for shapes that must feel natural. */
-float gnoise(vec2 p) {
-  vec2 i = floor(p), f = p - i;
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  uvec4 n = corners(i);
-  vec4 gx = vec4(n & 255u) * (1.0 / 127.5) - 1.0, gy = vec4(n >> 8) * (1.0 / 127.5) - 1.0;
-  vec4 d = gx * vec4(f.x, f.x - 1.0, f.x, f.x - 1.0) + gy * vec4(f.y, f.y, f.y - 1.0, f.y - 1.0);
-  vec2 m = mix(d.xz, d.yw, u.x);
-  return 1.15 * mix(m.x, m.y, u.y);
-}
+float gnoise(vec2 p) { return textureLod(uGrain, p * (1.0 / ${CELLS}.0), 0.0).x; }
+/** Two of them at once for the price of one, for pushing a place aside. */
+vec2 gnoise2(vec2 p) { return textureLod(uGrain, p * (1.0 / ${CELLS}.0), 0.0).xy; }
 const mat2 TURN = mat2(0.8, 0.6, -0.6, 0.8);
 float fbm(vec2 p, int octaves) {
   float s = 0.0, a = 0.5;
