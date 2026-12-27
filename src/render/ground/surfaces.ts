@@ -492,6 +492,14 @@ Mat trodden(vec2 p) {
   m.c = mix(m.c, K(176.0, 152.0, 100.0) * straw_(p, uTexel).c, straw * 0.42);
   return m;
 }
+/** Where carts and lorries have crossed open ground: pairs of tracks that wander, part and cross. x = how much, y = the pressed middle of a track. */
+vec2 wheels(vec2 p, float seed) {
+  float lane = gnoise(p / 17.0 + seed) * 5.0 + gnoise(p / 5.1 + seed * 2.0) * 0.42, pair = abs(abs(fract(lane) - 0.5) * 2.4 - 0.36);
+  // How wide a track is follows from how fast the pattern changes there, so that all of them are about as wide as a wheel.
+  float wide = clamp(length(vec2(dFdx(lane), dFdy(lane))) / uTexel * 0.42, 0.04, 0.30);
+  float here = smoothstep(-0.12, 0.22, gnoise(p / 13.0 + seed * 3.0));
+  return vec2(1.0 - smoothstep(wide * 0.4, wide, pair), 1.0 - smoothstep(0.0, wide * 0.5, pair)) * here;
+}
 Mat yard(vec2 p, vec4 f) {
   if (uWinter > 0.0) return trodden(p);
   Mat m = soil(p, 0.22 + gMid * 0.6 + gSm * 0.2);
@@ -503,7 +511,13 @@ Mat yard(vec2 p, vec4 f) {
   cob *= 0.35 + 0.65 * smoothstep(0.35, -0.25, gSm + gnoise(p / 2.9 + 15.0) * 0.8);
   m = Mat(mix(m.c, s.c, cob * 0.8), mix(m.h * 0.35, s.h, cob), mix(m.g, 0.12, cob));
   m.c *= 0.94 + gFine * 0.12 + (noise(p * 7.0) - 0.5) * 0.16;
-  float weeds = smoothstep(0.16, 0.42, gnoise(p / 5.2 + 61.0) + gFine * 0.22 + (noise(p * 5.0) - 0.5) * 0.2) * (1.0 - cob * 0.6);
+  // Darker where the ground stays damp, paler where it is rubbed to dust, and tracks across it.
+  float moist = smoothstep(-0.30, 0.38, gnoise(p / 15.0 + 140.0) * 0.8 + gnoise(p / 4.3 + 33.0) * 0.4 + gSm * 0.12);
+  m.c *= mix(vec3(0.98, 0.97, 0.95), vec3(0.70, 0.675, 0.63), moist * (1.0 - cob * 0.4));
+  vec2 roll = wheels(p, 11.0) * (1.0 - cob * 0.7);
+  m.c = mix(m.c, m.c * mix(vec3(0.76, 0.74, 0.71), vec3(1.16, 1.14, 1.10), roll.y), roll.x * 0.55 * vis(0.12));
+  m.h -= roll.x * 0.022;
+  float weeds = smoothstep(0.16, 0.42, gnoise(p / 5.2 + 61.0) + gFine * 0.22 + (noise(p * 5.0) - 0.5) * 0.2) * (1.0 - cob * 0.6) * (1.0 - roll.x * 0.8);
   m.c = mix(m.c, K(98.0, 104.0, 62.0) * (0.8 + 0.5 * noise(p * 11.0)), weeds * 0.62);
   m.h += weeds * 0.05 * noise(p * 9.0);
   float straw = smoothstep(0.32, 0.62, gnoise(p / 2.6 + 80.0) + gFine * 0.15);
@@ -733,7 +747,7 @@ Mat town(vec2 p, vec4 f) {
   m.h = mix(m.h, 0.06, left);
   // Dust of falling walls lies over everything, thickest where people do not walk.
   float dust = smoothstep(-0.2, 0.3, gnoise(p / 6.0 + 12.0) * 0.8 + gSm * 0.3 + gFine * 0.12 + (r.z - 0.5) * 0.5);
-  m.c = mix(m.c, K(160.0, 150.0, 125.0) * (1.0 + gFine * 0.1 + (noise(p * 13.0) - 0.5) * 0.16), dust * 0.3);
+  m.c = mix(m.c, K(160.0, 150.0, 125.0) * (1.0 + gFine * 0.1 + (noise(p * 13.0) - 0.5) * 0.16), dust * mix(0.14, 0.3, broke));
   float heap = smoothstep(0.0, 0.3, gnoise(p / 8.5 + 90.0) * 0.6 + gnoise(p / 2.9 + 41.0) * 0.5 + gFine * 0.14 + (r.y - 0.5) * 0.36 - 0.05);
   // What stands of the walls between: a line of stones, here a foot high, there gone.
   float on = min(dx, dy), stump = (1.0 - smoothstep(0.17, 0.24, on + gFine * 0.06)) * smoothstep(-0.02, 0.16, gnoise(p / 3.7 + 70.0) + gSm * 0.25 + (r.x - 0.5) * 0.3 - 0.02) * broke;
