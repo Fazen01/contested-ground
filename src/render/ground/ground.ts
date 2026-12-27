@@ -63,9 +63,21 @@ ${GROUND_READ_GLSL}
 layout(location = 0) out vec4 o;
 void main() {
   vec4 col, nrm;
-  // Beyond the edge the land goes on as its own mirror image, until it fades into the dark.
-  vec2 at = abs(vec2(vW.x, -vW.z)), size = vec2(uBounds.z, -uBounds.y);
-  readGround(mix(at, 2.0 * size - at, step(size, at)), col, nrm);
+  // Beyond the edge the land goes on until it fades into the dark: first as its own mirror image, so that nothing breaks off, and after a step as a copy
+  // of what lies further in. A mirror alone shows where it is folded.
+  vec2 place = vec2(vW.x, -vW.z), size = vec2(uBounds.z, -uBounds.y);
+  vec2 past = max(max(-place, place - size), 0.0);
+  float out1 = max(past.x, past.y), copy = out1 > 0.0 ? smoothstep(0.35, 0.65, out1 * 0.95 + gnoise(vW.xz * 0.9) * 0.5 + gnoise(vW.xz * 2.7) * 0.3) : 0.0;
+  if (copy < 1.0) {
+    vec2 at = abs(place);
+    readGround(mix(at, 2.0 * size - at, step(size, at)), col, nrm);
+  }
+  if (copy > 0.0) {
+    vec2 slid = mix(place, mix(24.0 - past, size - 24.0 + past, step(size, place)), step(0.0001, past));
+    vec4 col1 = col, nrm1 = nrm;
+    readGround(clamp(slid, vec2(0.0), size), col, nrm);
+    if (copy < 1.0) { col = mix(col1, col, copy); nrm = mix(nrm1, nrm, copy); }
+  }
   vec2 g = nrm.xy * 2.0 - 1.0;
   vec3 n = vec3(g.x, sqrt(max(1.0 - dot(g, g), 0.02)), -g.y);
   float wet = col.a;
