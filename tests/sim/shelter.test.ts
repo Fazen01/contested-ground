@@ -8,6 +8,7 @@ const shelled = (seed: number, who = 'usBar') => duel(field({ buildings: [house(
 it('men in a house that a tank shoots at get out at the back, stay there while it looks, and come back when it is gone', () => {
   let down = 0;
   let returned = 0;
+  let inSight = 0;
   for (let seed = 1; seed <= 6; seed++) {
     const { battle, b, team } = shelled(seed);
     const t = team('us1');
@@ -24,7 +25,8 @@ it('men in a house that a tank shoots at get out at the back, stay there while i
     if (t.gone || t.broken || men.length < 3) continue;
     const tank = b.vehicles[0]!;
     const seen = men.filter((m) => b.world.clear(tank.x, tank.y, tank.z + 2.1, m.x, m.y, m.z + 0.7, -1, m.house) > 0.04).length;
-    expect(seen, `seed ${seed}`).toBeLessThanOrEqual(1);
+    expect(seen, `seed ${seed}`).toBeLessThanOrEqual(2);
+    inSight += seen;
     tank.state = 'knockedOut';
     run(battle, 40);
     expect(t.ducked).toBe(null);
@@ -33,6 +35,7 @@ it('men in a house that a tank shoots at get out at the back, stay there while i
   // Before, two or three of five were lost in this first minute and a half, and all of them in five.
   expect(down).toBeLessThan(13);
   expect(returned).toBeGreaterThanOrEqual(2);
+  expect(inSight).toBeLessThanOrEqual(3);
 });
 
 it('a bazooka team does not run from a tank that it can hit', () => {

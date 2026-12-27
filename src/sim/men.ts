@@ -5,7 +5,7 @@ import { weapons } from './data/weapons.ts';
 import { alone, failed } from './daring.ts';
 import { cutShort, errand } from './errands.ts';
 import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
-import { clearOfMuzzle, fireShell, headOut, ownInDanger, shutHatch } from './vehicles.ts';
+import { clearOfMuzzle, fireShell, headOut, inTheWay, layShell, ownInDanger, shutHatch } from './vehicles.ts';
 import { BARREL } from './lull.ts';
 import { unseen } from './watch.ts';
 import { DANGER_CELL } from './nav.ts';
@@ -780,14 +780,20 @@ function heavyFire(b: State, m: Man): void {
   m.aimed += 4;
   if (!m.up || b.tick < m.nextShot || m.aimed < 26 || m.mag <= 0) return;
   const from = { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house };
-  if (!clearOfMuzzle(b, from, f) || ownInDanger(b, m.side, from, f, w.kind === 'atGun' ? 13 : 8, null, null, m)) {
+  const at = layShell(b, m.side, from, f);
+  if (!clearOfMuzzle(b, from, at) || ownInDanger(b, m.side, from, at, w.kind === 'atGun' ? 13 : 8, null, null, m)) {
     m.nextShot = b.tick + 20;
+    return;
+  }
+  if (d > 40 && b.world.fly(from.x, from.y, from.z, (at.x - m.x) / d, (at.y - m.y) / d, (at.z - from.z) / d, d, m.house, 1) < d - 25) {
+    m.nextShot = b.tick + 60;
+    if (t.order?.kind === 'fire') b.shout(t, `${inTheWay(b)} is in the way. From here no shell gets there`, 1, 900, 'in the way');
     return;
   }
   m.mag--;
   m.nextShot = b.tick + pause(b, m, 1.2);
   m.aimed = 8;
-  fireShell(b, m, from, f, w, (w.kind === 'atGun' ? 2.2 : 16) * (1.4 - 0.6 * m.rec.traits.aim) * (1 + 2 * m.pinned), 'he', null);
+  fireShell(b, m, from, at, w, (w.kind === 'atGun' ? 2.2 : 16) * (1.4 - 0.6 * m.rec.traits.aim) * (1 + 2 * m.pinned), 'he', null);
 }
 
 function burstOf(m: Man, d: number): number {

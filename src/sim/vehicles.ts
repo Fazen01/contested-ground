@@ -717,14 +717,18 @@ function shootAll(b: State, v: Vehicle): void {
     v.aimed += 5;
     const moving = Math.abs(v.speed) > 0.4;
     const worth = a.vehicle || (sparing(b, v, a) && (a.spot || (d > 25 && d < 600)));
-    if (!moving && worth && b.tick >= v.loaded && v.aimed > (v.bracket ? 10 : 28 - gunner.level * 3) && clearOfMuzzle(b, { x: v.x, y: v.y, z: muzzle(v), house: -1 }, a) && mayShell(b, v, a, gun)) {
-      const ap = !!a.vehicle;
+    const from = { x: v.x, y: v.y, z: muzzle(v), house: -1 };
+    const ap = !!a.vehicle;
+    // The place is chosen first and looked at afterwards: two steps to the side there may be a tree on the way.
+    const ready = !moving && worth && b.tick >= v.loaded && v.aimed > (v.bracket ? 10 : 28 - gunner.level * 3);
+    const wide = ready && a.spot ? 1.6 : 0;
+    const p = !ready || ap ? a : layShell(b, t.side, from, { x: a.x + b.rngFire.range(-wide, wide), y: a.y + b.rngFire.range(-wide, wide), z: a.z });
+    if (ready && clearOfMuzzle(b, from, p) && mayShell(b, v, { ...a, x: p.x, y: p.y, z: p.z }, gun)) {
       const mils = 1.5 * (1.35 - 0.6 * gunner.rec.traits.aim) + (v.bracket ? 0.9 : 3.2) * (d / 500);
       t.ammo[gun.id]!--;
       v.bracket++;
       v.loaded = b.tick + Math.round((600 / gun.practicalRate) * (count >= 4 ? 1 : 1.7) * b.rngFire.range(0.85, 1.25));
-      const spread = a.spot ? 1.6 : 0;
-      fireShell(b, gunner, { x: v.x, y: v.y, z: muzzle(v), house: -1 }, { x: a.x + b.rngFire.range(-spread, spread), y: a.y + b.rngFire.range(-spread, spread), z: a.z + (ap ? 0 : 0.35) }, gun, mils, ap ? 'ap' : 'he', v);
+      fireShell(b, gunner, from, p, gun, mils, ap ? 'ap' : 'he', v);
       return;
     }
   }
@@ -808,6 +812,8 @@ export function ownInDanger(b: State, side: Team['side'], from: { x: number; y: 
   }
   if (friendOnLine(b, side, from.x, from.y, from.z, at.x, at.y, at.z, 0.008, by, own)) return true;
   if (!room) return false;
+  // Where nothing stops it, it flies on until something does.
+  const far = stop < d - 1 ? stop : b.world.fly(from.x, from.y, from.z, Math.sin(h), Math.cos(h), slope, d + 250, from.house, 1);
   const wounded = (by?.team ?? own?.team)?.order?.kind !== 'fire';
   // No gun shoots twice through the same hole. What flies a little low or to the side strikes the bank or the tree it should have passed, and own men lie below: at Hill 192 a Sherman hit seven of its own like this.
   const ux = Math.sin(h);
@@ -833,6 +839,7 @@ export function ownInDanger(b: State, side: Team['side'], from: { x: number; y: 
     const y = from.y + Math.cos(h) * q;
     if (from.z + slope * q - b.world.ground(x, y) < 0.5 + q * 0.006 && menAt(b, side, { x, y }, room * 0.7, wounded)) return true;
   }
+  if (far > d + 2 && menAt(b, side, { x: from.x + Math.sin(h) * far, y: from.y + Math.cos(h) * far }, room, wounded)) return true;
   return menAt(b, side, at, room, wounded) || (stop < d - 1 && menAt(b, side, { x: from.x + Math.sin(h) * stop, y: from.y + Math.cos(h) * stop }, room, wounded));
 }
 
@@ -840,10 +847,12 @@ function mayShell(b: State, v: Vehicle, a: NonNullable<Vehicle['aim']>, gun: Wea
   const from = { x: v.x, y: v.y, z: muzzle(v), house: -1 };
   const room = a.vehicle ? 0 : roomFor(gun);
   // The corner of a house or a bank in between takes the shell. A machine gun may still find a way past it.
-  if (!a.vehicle && v.team.order?.kind !== 'fire') {
+  if (!a.vehicle) {
     const d = Math.max(1, dist(v, a));
-    if (d > 20 && b.world.fly(v.x, v.y, from.z, (a.x - v.x) / d, (a.y - v.y) / d, (a.z - from.z) / d, d, -1, 1) < d - 9) {
+    const told = v.team.order?.kind === 'fire';
+    if (d > 20 && b.world.fly(v.x, v.y, from.z, (a.x - v.x) / d, (a.y - v.y) / d, (a.z - from.z) / d, d, -1, 1) < d - (told ? 25 : 9)) {
       v.aimed -= 10;
+      if (told) b.shout(v.team, `${inTheWay(b)} is in the way. From here no shell gets there`, 1, 900, 'in the way');
       return false;
     }
   }
@@ -875,6 +884,27 @@ function stepAside(b: State, v: Vehicle, a: NonNullable<Vehicle['aim']>, gun: We
       return;
     }
   }
+}
+
+/** What stopped the last line of fire that was tried. */
+export const inTheWay = (b: State): string => ({ house: 'A house', bank: 'A hedge', wall: 'A wall', tree: 'A tree', ground: 'The rise', thing: 'Something', nothing: 'Something' })[b.world.hitKind];
+
+/**
+ * Where the gunner lays his gun. A shell that is aimed at the helmet over a bank passes a hand above it and goes off a hundred metres further on, among whoever is there. So in the open he aims at the feet, and at a hedge
+ * now into the branches, now at the top of the bank.
+ */
+export function layShell(b: State, side: Team['side'], from: { x: number; y: number; z: number; house: number }, at: { x: number; y: number; z: number }): { x: number; y: number; z: number } {
+  const d = Math.max(1, Math.hypot(at.x - from.x, at.y - from.y));
+  const ux = (at.x - from.x) / d;
+  const uy = (at.y - from.y) / d;
+  const end = (z: number): number => b.world.fly(from.x, from.y, from.z, ux, uy, (z - from.z) / d, d + 250, from.house, 1);
+  const over = { x: at.x, y: at.y, z: at.z + 0.35 };
+  const stop = end(over.z);
+  if (stop <= d + 6) return over;
+  const feet = b.world.ground(at.x, at.y) + 0.15;
+  if (end(feet) >= d - 1.5) return { x: at.x, y: at.y, z: feet };
+  if (b.rngFire.chance(0.5) && !menAt(b, side, { x: from.x + ux * stop, y: from.y + uy * stop }, 22)) return over;
+  return { x: at.x, y: at.y, z: at.z - 0.3 };
 }
 
 /** Will a shell leave the own position? Nobody fires into the bank in front of his own gun. */

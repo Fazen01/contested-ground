@@ -70,6 +70,11 @@ What men, guns and tanks do, why, and what has been measured. The state of the w
 - The machine gun, the mortar and the rocket launcher belong to the team (`whoHasWhat` in `setup.ts`): when the gunner has not come back from the last battle, the assistant or the best shot carries it
 - A crew that has run from its mortar or machine gun goes back for it when it is quiet there; when it was told to leave it asks first (`goForWeapon` in `carriers.ts`). A mortar without its tube says where it still stands
 - A tank that aims at another tank through a gap and cannot fire, because a bank is in front of its muzzle, waits twelve seconds and drives on. Before, it stood there until the end of the battle
+- How the men die (766 of them in twenty battles, `wound` counted with what each was doing): 13% at a bank with the head up, 10% at a window, 25% on the way in an attack, 5% on the way back, 6% frozen, 5% lying low behind a
+  bank, 7% of tank crews. The ones who lay low were all hit by fire **along** the hedge. That is what going around the side is for, but now such a man lies flat instead of crouching (`raked` in `men.ts`)
+- 3% were hit by their own side. Two thirds of these by tank shells: a shell aimed at a helmet over a bank passed above it and went off a hundred metres further on. Now the gunner lays his gun on the feet when nothing is in the way, on the
+  branches or on the top of the bank when there is a hedge (`layShell` in `vehicles.ts`), and the danger to own men is looked at for the place where the shell really ends. Nobody fires when a house or a rise stands 25 m or more in front of the target
+- Riflemen leave more room beside their own men in the dark and when they are frightened, as much as they really scatter, and nobody fires close past the ear of the man a few steps ahead (`friendOnLine`)
 - A beaten team runs to where others still hold, and never past a place where the enemy was seen (`retreatPoint`)
 - Crews push their gun as far as its weight allows (`gunPace`): the Soviet 45 mm up to 280 m, a PaK 40 about 120 m in five minutes. Before, every gun was left behind after 100 m
 - The clock does not end a battle while shots fall or while three teams are on their way in, for ten more minutes at most

@@ -45,7 +45,7 @@ describe('the Soviet side', () => {
   });
 
   it('a T-34 stops a Panzer IV that shows its side', () => {
-    const hit = seeds.filter((s) => {
+    const hit = [...seeds, 7, 8, 9, 10, 11, 12].filter((s) => {
       const { battle, b } = duel(field(), s, [['suT34', { x: 150, y: 60 }, 0]], [['dePanzer4', { x: 150, y: 260 }, Math.PI / 2]]);
       run(battle, 60);
       return b.vehicles.some((v) => v.def.id === 'panzer4' && v.state !== 'ok');
