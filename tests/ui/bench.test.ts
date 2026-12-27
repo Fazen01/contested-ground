@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { examine, lengthOf, split, tidy } from '../../src/audio/check.ts';
 import type { Take } from '../../src/audio/check.ts';
 import { fromNear } from '../../src/audio/far.ts';
-import { weigh } from '../../src/audio/loud.ts';
+import { loudness, weigh } from '../../src/audio/loud.ts';
 import { credit } from '../../src/audio/credits.ts';
 import { ruleFor } from '../../src/audio/lines.ts';
 import { box, wav } from '../../src/audio/ogg.ts';
@@ -139,5 +139,19 @@ describe('a far shot made from a near one', () => {
     expect(y.length).toBeGreaterThan(x.length);
     expect(Math.max(...y)).toBeLessThanOrEqual(0.9);
     expect(y.findIndex((v) => Math.abs(v) > 0.05) / MADE).toBeLessThan(0.005);
+  });
+});
+
+describe('the mix', () => {
+  /** How loud the game plays it to somebody beside it, for an ear. Finished recordings are brought to the same (loud.ts). */
+  const heard = (name: string) => { const d = sound(name); return loudness(synth(d.temp, Boolean(d.loop), 0), MADE, Boolean(d.loop)) + 20 * Math.log10(d.level); };
+  it('keeps the order things have out there', () => {
+    const order = ['blast-shell-near', 'blast-mortar-near', 'blast-grenade-near', 'm1-near', 'carbine-near', 'mp40-near', 'crack', 'hit-earth', 'steps-run', 'steps-walk', 'crawl'];
+    for (let i = 1; i < order.length; i++) expect(heard(order[i]!), `${order[i]} against ${order[i - 1]}`).toBeLessThan(heard(order[i - 1]!));
+    // A shout is heard over the wind and through a pause, but no louder than a rifle by more than an ear forgives.
+    expect(heard('voice-us-hit')).toBeLessThan(heard('m1-near') + 2);
+    expect(heard('voice-us-hit')).toBeGreaterThan(heard('amb-wind') + 8);
+    // The front beyond the hills is only just there.
+    expect(heard('amb-front')).toBeLessThan(heard('amb-wind'));
   });
 });
