@@ -246,7 +246,7 @@ function seenMiddle(b: State, t: Team): Vec2 | null {
   return n ? { x: x / n, y: y / n } : null;
 }
 
-function nature(t: Team, sure: boolean): Contact['guess'] {
+export function nature(t: Team, sure: boolean): Contact['guess'] {
   if (t.vehicle) return !sure ? 'vehicle' : t.vehicle.def.kind === 'halftrack' || t.vehicle.def.kind === 'truck' || t.vehicle.def.kind === 'armouredCar' ? 'vehicle' : 'tank';
   if (!sure) return 'infantry';
   if (t.tpl.kind === 'gun') return 'gun';

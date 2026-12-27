@@ -21,6 +21,8 @@ export interface Battle {
   /** The way a team would really take through gates and gaps, shown before the order is given. Changes nothing. null = no way there. */
   route?(team: string, order: OrderKind, path: Vec2[]): { points: Vec2[]; seconds: number } | null;
   result(): BattleResult | null;
+  /** The minutes after the battle: call it instead of `step` once there is a result, as long as somebody still looks. Nobody shoots, the wounded are helped, both sides are seen. The result does not change. */
+  after?(): void;
   /** Changes when anything differs. Used to prove that battles repeat exactly. */
   checksum(): number;
 }

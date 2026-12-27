@@ -2,6 +2,7 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [battle] `Battle.after()` (optional): one tick of the minutes after the battle, instead of `step()`, once `result()` says something. From then on `view()` shows every man of both sides.
 - 2026-12-27 [enemy] `campaign.start(def, player, seed, odds?)` and `CampaignState.odds` (both optional): how strong the other side is in a whole campaign, 0.8 to 1.25, the same numbers as in a quick battle. Without it nothing changes.
 - 2026-12-27 [battle] `ForceSetup.standTo` (optional): the defenders are all awake before a night attack. Without it most of them sleep (`src/sim/watch.ts`).
 - 2026-12-27 [battle] `SideView.mist` (optional): morning fog may lift during a battle. 1 = thick, near 0 = almost gone, left out = none. `SideView.weather` can therefore change from 'fog' to 'clear' or 'overcast'.

@@ -124,6 +124,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - `ForceSetup.standTo`: a side that is attacked before dawn but has not slept (`postWatch`). Enemy sets it
 - "Hold" leaves everybody who already lies well where he is, and keeps a team at the place an order took it to within the last two minutes. Before, it moved the team by some metres each time, and the computer sent it back: some
   teams walked to and fro for minutes
+- **The minutes after the battle** (`aftermath.ts`, `Battle.after()`): when there is a result, nobody shoots any more and the field goes on living as long as somebody looks. Somebody goes to every wounded man, his own first, later the enemy's, further out the longer it is quiet.
+  A friend sits beside a dead man, sergeants count, prisoners are guarded, the beaten side walks home, and at a truce both sides stand up. Small true sentences (`quiet: true`), never the same twice. `view()` shows both sides then, so that one sees at last where they
+  were. The result, written before, does not change. `step()` still does nothing after the end, so scripts and saved games are as before. Screens has to call it
 
 ## Weak right now
 

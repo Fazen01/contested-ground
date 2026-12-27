@@ -87,6 +87,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- [battle] **After the battle: let the player look at the field.** `battle.after()` is there (`src/sim/aftermath.ts`). Call it once per tick instead of `step()` when there is a result (in `Run.step`, which returns at once today). Nobody shoots any more, men stand up, somebody runs to every
+  wounded man, a friend sits beside a dead one, sergeants count, prisoners are led together, the beaten side walks home, and one sees both sides, so that one learns at last where that gun was. Small sentences come as `shout` with `quiet: true`, one every ten seconds. It would be
+  one of the best moments of the game if the page with the result were small and at the side, the map stayed free to move around, the sounds of the battle went and birds or wind came back, and "Count the men" waited until the player has seen enough. Speed 1 only.
 - [enemy] How hard a campaign is, as you wished: `campaign.start(def, player, seed, odds)` with 0.8, 1 or 1.25, kept as `CampaignState.odds` (left out when it is 1). It is felt in how many teams the other side brings, its replacements, shells and new
   tanks. In the short campaign the American side wins 8, 6 or 3 of 16, the German side 5, 2 or 0.
 - From Maps: `komarovka` is in the lists (words, forces, the area map). The staff map draws reeds with upright strokes, the small map in their own colour.

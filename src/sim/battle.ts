@@ -10,8 +10,9 @@ import { drift, land, smokeSources } from './fire.ts';
 import { dangerAt, homeOf, moveMan, think } from './men.ts';
 import { layMines, minesOf, runMines } from './mines.ts';
 import { calmDown, feel } from './nerve.ts';
-import { forget, hearEngines, hearMen, lookAround, updateDanger, visibleNow } from './see.ts';
+import { forget, hearEngines, hearMen, lookAround, updateDanger, visibleNow, nature } from './see.ts';
 import { carryRiders } from './riding.ts';
+import { afterwards } from './aftermath.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
 import { SIDES, State, able, enemyOf, fit, passTime } from './state.ts';
@@ -81,6 +82,11 @@ export class RealBattle implements Battle {
       for (const m of b.men) if (m.health === 'down' && m.bleedOut > 0 && m.bleedOut < n) m.health = 'dead';
       checkEnd(b);
     }
+  }
+
+  /** One tick of the minutes after the battle. The result stays as it is. */
+  after(): void {
+    afterwards(this.state);
   }
 
   order(side: Side, o: Order): OrderReply {
@@ -357,7 +363,25 @@ function pathOf(t: Team): Vec2[] {
   return t.phase === 'rest' && t.delay <= 0 ? [] : t.order.path;
 }
 
+/** It is over, and one can walk over to the other side: this is where they were. */
+function everybody(b: State, side: Side): Contact[] {
+  return b.teams.filter((t) => t.side !== side && t.men.some((m) => !m.gone)).map((t, i) => {
+    const men = t.men.filter((m) => !m.gone && !m.inside);
+    const v = t.vehicle;
+    const at = men[0] ? { x: men.reduce((a, m) => a + m.x, 0) / men.length, y: men.reduce((a, m) => a + m.y, 0) / men.length } : { x: v?.x ?? t.centre.x, y: v?.y ?? t.centre.y };
+    const id = b.known[side].find((k) => k.team === t)?.id ?? `after${i}`;
+    return {
+      id, at, uncertainty: 3, level: 'identified', guess: nature(t, true), lastSeenTick: b.tick,
+      team: {
+        id, template: t.rec.template, kind: t.tpl.kind, name: t.tpl.name, side: t.side, at, soldiers: men.map((m, k) => ({ ...soldierView(b, m, false), id: `${id}-${k}` })), order: 'none', path: [],
+        status: { text: '', tone: 'calm' }, ammo: 1, inCommand: true, ...(v ? { vehicle: { type: v.def.id, at: { x: v.x, y: v.y }, heading: v.heading, turretHeading: v.turret, speed: v.speed, state: v.state } } : {}),
+      },
+    };
+  });
+}
+
 function contactsOf(b: State, side: Side): Contact[] {
+  if (b.result) return everybody(b, side);
   const out: Contact[] = [];
   for (const k of b.known[side]) {
     if (k.lastSign < 0 && b.tick + k.lastSign > 150) continue;
