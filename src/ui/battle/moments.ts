@@ -18,6 +18,8 @@ export class Moments {
   readonly layer = h('div.asides', { 'aria-live': 'off' });
   private now?: { at: Vec2; el: HTMLElement; left: number; wait: number; spot: number };
   private side: Side;
+  /** Where the scrap lies now. Names on the map keep out from under it. */
+  box: Box | null = null;
 
   constructor(side: Side) { this.side = side; }
 
@@ -51,6 +53,7 @@ export class Moments {
   /** `signs`: what stands on the map already, `slips`: news, which would lie across the writing, `panels`: what lies over it. */
   frame(scene: BattleScene, dt: number, free: { right: number; bottom: number }, signs: Box[], slips: Box[], panels: DOMRect[]): void {
     const n = this.now;
+    this.box = null;
     if (!n) return;
     const p = scene.toScreen(n.at);
     const under = panels.some((b) => p.x > b.left && p.x < b.right && p.y > b.top && p.y < b.bottom);
@@ -69,6 +72,7 @@ export class Moments {
     });
     if (spots[n.spot]!.cost > 0) n.spot = spots.reduce((best, s, i) => (s.cost < spots[best]!.cost ? i : best), 0);
     const { x, y } = spots[n.spot]!;
+    this.box = { x, y, w, h: hgt };
     n.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     n.el.style.opacity = String(Math.max(0, Math.min(1, (READ - n.left) / 0.9, n.left / 1.6)));
   }
