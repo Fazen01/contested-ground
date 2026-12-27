@@ -36,6 +36,8 @@ export interface MarkState {
   names: boolean;
   /** Own men are being placed: no clutter. */
   quiet: boolean;
+  /** The battle is over: men are looked at as men, not as signs. Only where the enemy was is still marked. */
+  over?: boolean;
   zones: Vec2[][];
   /** Which side the enemy is on, while the men are placed. */
   foe?: Expected | undefined;
@@ -131,7 +133,7 @@ export class Marks {
     }
     this.mines(s.view);
     this.places(s.view);
-    for (const t of s.view.own) if (t.path.length && t.order !== 'none' && t.order !== 'cancel') this.order(t, s.selected.has(t.id));
+    if (!s.over) for (const t of s.view.own) if (t.path.length && t.order !== 'none' && t.order !== 'cancel') this.order(t, s.selected.has(t.id));
     for (const t of s.view.own) if (t.later?.length) this.later(t, s.selected.has(t.id));
     if (s.preview) this.preview(s.preview);
     if (s.sight) this.sight(s.sight);
@@ -157,7 +159,7 @@ export class Marks {
     ctx.globalAlpha = 1;
     this.tags = [];
     const own = [...s.view.own].sort((a, b) => Number(s.selected.has(a.id)) - Number(s.selected.has(b.id)));
-    for (const t of own) this.team(t, s);
+    if (!s.over) for (const t of own) this.team(t, s);
     if (s.ghost) this.ghost(s.ghost);
   }
 

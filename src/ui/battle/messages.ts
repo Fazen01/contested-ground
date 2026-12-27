@@ -147,6 +147,10 @@ export class Messages {
     this.log.prepend(h('li', { 'data-tone': n.tone, 'data-same': same }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at) }, h('b', null, n.title), ' ', n.text)));
     while (this.log.children.length > 60) this.log.lastElementChild!.remove();
   }
+  /** It is over: what was said in the fight fades away. */
+  fade(): void {
+    for (const l of this.live) l.left = Math.min(l.left, 1);
+  }
   private drop(el: HTMLElement): void {
     this.live = this.live.filter((l) => l.el !== el);
     el.remove();

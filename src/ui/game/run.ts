@@ -108,6 +108,10 @@ export class BattleRun {
     const mind = this.commanders[0]?.mind;
     if (mind && this.battle.tick % 50 === 0) this.enemy.listen(this.battle.tick, mind.explain());
   }
+  /** One tick of the quiet minutes after the battle, as long as somebody still looks at the field. The result and the recording stay as they are. */
+  after(): void {
+    if (this.battle.result()) this.battle.after?.();
+  }
   /** New events the player's men could notice. */
   events(): BattleEvent[] {
     return this.battle.events(this.player);

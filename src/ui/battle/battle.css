@@ -192,6 +192,15 @@
 .slip.off::after { left: auto; right: .55rem; top: calc(50% - .5rem); width: 1rem; height: 1rem; background: var(--ink); clip-path: polygon(0 38%, 55% 38%, 55% 8%, 100% 50%, 55% 92%, 55% 62%, 0 62%); transform: rotate(var(--turn)); }
 
 /* What our men know about the enemy under the pointer. */
+/* After the last shot: only the ground, the people on it, and one strip of paper. */
+.battle[data-phase=over] .dock { opacity: 0; transition: opacity 1.6s; pointer-events: none; } .battle[data-phase=over] .dock * { pointer-events: none; }
+.battle[data-phase=over] :is(.mood, .pace, .sky, .why) { display: none; }
+.battle[data-phase=over] .side { left: 19rem; right: 1.6rem; top: auto; bottom: 1.4rem; width: auto; display: grid; justify-content: center; pointer-events: none; }
+.brief.ending { grid-template-columns: auto minmax(0, 27rem) auto; align-items: center; gap: 1.9rem; padding: 1.05rem 1.3rem 1rem 1.6rem; pointer-events: auto; animation: arrive 1.2s .5s both; }
+.ending .map-title { font-size: 2.1rem; white-space: nowrap; } .ending p { line-height: 1.4; } .ending .lesson-text { font-weight: 600; margin-top: .3rem; } .ending .small { margin-top: .15rem; }
+.who-lies { position: absolute; left: 0; top: 0; z-index: 4; transform: translate(var(--x), var(--y)); width: max-content; max-width: 19rem; padding: .6rem .95rem .55rem; border-left: .32rem solid var(--blue); box-shadow: 0 .3rem 1.2rem rgb(0 0 0 / .5); pointer-events: none; font-size: .94rem; line-height: 1.35; }
+.who-lies[hidden] { display: none; } .who-lies[data-side=foe] { border-color: var(--red); } .who-lies h3 { font: 400 1.4rem/1.15 var(--map); }
+.who-lies p { color: var(--ink-2); } .who-lies .fate-word { color: var(--ink); font-weight: 650; } .who-lies .fate-word[data-dead] { color: var(--red); } .who-lies .hand { font-size: 1.32rem; line-height: 1.15; color: var(--ink); padding-top: .35rem; }
 .about-foe { position: fixed; z-index: 5; width: 17.5rem; padding: .7rem .95rem .7rem; border-left: .32rem solid var(--red); box-shadow: 0 .3rem 1.2rem rgb(0 0 0 / .5); pointer-events: none; font-size: .92rem; line-height: 1.36; }
 .about-foe[hidden] { display: none; }
 .about-foe h3 { font: 400 1.4rem/1.1 var(--map); margin-bottom: .2rem; }

@@ -1,4 +1,4 @@
-import type { BattleScene, Contact, Order, OrderKind, Quality, SideView, SoldierRecord, TeamKind, TeamOrder, TeamView, Vec2 } from '../../shared/index.ts';
+import type { BattleScene, Contact, Order, OrderKind, Quality, SideView, SoldierRecord, TeamKind, TeamOrder, TeamRecord, TeamView, Vec2 } from '../../shared/index.ts';
 import { SURFACES, TICKS_PER_SECOND, clamp, dist, headingTo, startZones } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
@@ -30,6 +30,7 @@ import type { Known } from './intel.ts';
 import { byCover, looks, teamLooks } from './look.ts';
 import { Messages } from './messages.ts';
 import { Moments } from './moments.ts';
+import { Passer, endingStrip } from './quietField.ts';
 import { OrderBar, Roster, TeamPage, TeamStrip } from './panels.ts';
 import { drawPocket, paintPocket } from '../parts/pocket.ts';
 import { openSoldier } from '../parts/soldier.ts';
@@ -106,6 +107,8 @@ class BattleScreen {
   private marks: Marks;
   private messages: Messages;
   private moments: Moments;
+  /** After the battle: who is under the pointer. */
+  private passer: Passer | null = null;
   private roster: Roster;
   private page = new TeamPage((id) => this.aboutMan(id));
   private bar: OrderBar;
@@ -246,12 +249,12 @@ class BattleScreen {
     return null;
   }
   /** The page of one man. The battle waits as long as it is open. */
-  private aboutMan(id: string): void {
-    const man = this.names.get(id);
+  private aboutMan(id: string, now?: { man: SoldierRecord; team: TeamRecord }): void {
+    const man = now?.man ?? this.names.get(id);
     const { map, forces } = this.run.plan.setup;
     const { teams, reserves } = forces[this.run.player];
     if (!man || this.parts.veil) return;
-    openSoldier(this.el, { man, team: [...teams, ...reserves.flatMap((r) => r.teams)].find((t) => t.soldiers.some((s) => s.id === id)), season: map.season, when: this.run.plan.when }, () => { this.parts.veil = null; });
+    openSoldier(this.el, { man, team: now?.team ?? [...teams, ...reserves.flatMap((r) => r.teams)].find((t) => t.soldiers.some((s) => s.id === id)), season: map.season, when: this.run.plan.when }, () => { this.parts.veil = null; });
     this.parts.veil = this.el.querySelector<HTMLElement>('.soldier-veil');
   }
   private opened = false;
@@ -332,12 +335,12 @@ class BattleScreen {
   private frame(dt: number): void {
     const { run } = this;
     let top = 0;
-    if (this.speed && this.phase === 'fighting' && !this.parts.veil) {
+    if (this.speed && this.phase !== 'placing' && !this.parts.veil) {
       this.owed = Math.min(this.owed + dt * this.speed * TICKS_PER_SECOND, 6);
       const until = performance.now() + 26;
       try {
         while (this.owed >= 1 && performance.now() < until) {
-          run.step();
+          if (this.phase === 'over') run.after(); else run.step();
           this.owed--;
         }
       } catch (error) {
@@ -368,9 +371,10 @@ class BattleScreen {
     this.scene.overlay.selected = [...this.selected];
     this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
     this.askAbout(view);
+    this.passer?.frame(this.scene, view, this.pointer.inside && !this.press?.moved && !this.parts.veil ? this.pointer : null, this.canvas.clientWidth);
     const known = this.asked?.known;
     const quarry = known && view.contacts.find((c) => c.id === this.asked!.id);
-    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view), reach: quarry && known.reach.length ? { at: quarry.at, from: known.reach.map((r) => ({ at: r.from, worth: r.worth })) } : undefined });
+    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', over: this.phase === 'over', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view), reach: quarry && known.reach.length ? { at: quarry.at, from: known.reach.map((r) => ({ at: r.from, worth: r.worth })) } : undefined });
     this.messages.frame(this.scene, dt, { left: 12, top: 10, right: innerWidth - 12, bottom: this.floor - 8 }, [...this.marks.tags, ...this.marks.foes], this.pages, (at) => this.marks.ping(at));
     this.moments.frame(this.scene, dt, { right: innerWidth, bottom: this.floor }, [...this.marks.tags, ...this.marks.foes, ...this.messages.used], this.pages);
     // Panels follow four times a second, that is all an eye needs.
@@ -382,7 +386,7 @@ class BattleScreen {
       const rects = (what: string) => [...this.el.querySelectorAll(what)].map((x) => x.getBoundingClientRect()).filter((b) => b.width > 0);
       this.pages = rects(this.tool ? '.board, .log' : '.board, .log, .team-page, .brief, .advice');
       this.marks.panels = [...this.pages, ...rects('.tiles, .support, .coming-up, .team-strip, .order-bar, .signals, .hint')];
-      this.floor = rects('.command-row, .roster').reduce((y, b) => Math.min(y, b.top), innerHeight);
+      this.floor = this.phase === 'over' ? innerHeight : rects('.command-row, .roster').reduce((y, b) => Math.min(y, b.top), innerHeight);
       audio.follow(view, { at: this.camera.centre, width: this.camera.width }, this.speed === 0 || Boolean(this.parts.veil));
       document.body.dataset['ready'] = 'yes';
     }
@@ -494,18 +498,25 @@ class BattleScreen {
 
   private end(): void {
     this.phase = 'over';
+    this.el.dataset['phase'] = 'over';
     const taught = Boolean(this.guide);
     this.guide?.end();
     this.guide = null;
     this.setTool(null);
-    this.setSpeed(this.speed || 1);
-    const r = this.run.battle.result()!;
-    this.parts.side.replaceChildren(h('section.brief.paper.ending', null,
-      h('p.when', null, clock(this.run.view().hour)),
-      h('h1.map-title', null, verdict(r.winner, this.run.player, this.run.plan.setup.attacker)),
-      h('p', null, r.summary),
-      taught ? h('p.lesson-text', null, Guide.closing(r.winner === this.run.player, r.losses[this.run.player].dead + r.losses[this.run.player].wounded)) : null,
-      h('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('page'); this.o.over(this.run); } }, 'Count the men')));
+    this.select(null);
+    this.opened = false;
+    this.messages.log.hidden = true;
+    this.messages.fade();
+    if (this.sergeant) this.sergeant.el.hidden = true;
+    this.setSpeed(1);
+    const { run } = this;
+    const r = run.battle.result()!;
+    const lost = r.losses[run.player];
+    this.passer = new Passer(run.player, r, run.plan.setup.forces);
+    this.el.append(this.passer.el);
+    audio.over();
+    this.parts.side.replaceChildren(endingStrip({ when: clock(run.view().hour), title: verdict(r.winner, run.player, run.plan.setup.attacker), text: r.summary, closing: taught ? Guide.closing(r.winner === run.player, lost.dead + lost.wounded) : null,
+      done: () => { audio.ui('page'); this.o.over(run); } }));
   }
 
   /** The sergeant only speaks while time runs, and never over a page that waits for an answer. */
@@ -595,6 +606,8 @@ class BattleScreen {
     if (this.phase === 'over') return '';
     if (this.tool === 'sight') return 'What can be seen from here. Move the mouse. Esc when done.';
     if (this.tool === 'support') return 'Click where the shells should fall. Somebody must see the place.';
+    const home = !this.tool && this.ground && this.run.view().hearths?.some((x) => dist(x.at, this.ground!.at) < 8);
+    if (home) return this.run.player === 'axis' ? 'Smoke from the chimney: somebody is still at home.' : 'Smoke from the chimney: somebody is still at home. If your men take the house and it stays quiet, they may hear where the enemy has dug in.';
     if (!this.selected.size) return '';
     const field = this.phase === 'fighting' && this.ground && this.run.view().mines?.find((m) => !m.own && dist(m.at, this.ground!.at) < m.radius + 2);
     if (field) return this.teams().some((t) => kindOf(t) === 'engineer') ? 'Mines. Send the engineers close by and let them rest there: they take them out when it is quiet.' : 'Mines. Engineers can clear them, or blow another way through the hedge.';
@@ -1017,6 +1030,11 @@ class BattleScreen {
     this.endPress();
     if (p.kind === 'box') {
       if (!p.moved) {
+        if (this.passer) {
+          const { under } = this.passer;
+          if (under?.own) this.aboutMan(under.man.id, under);
+          return;
+        }
         const g = this.ground;
         this.select(g?.team ?? null, e.shiftKey || e.ctrlKey);
         return;

@@ -64,7 +64,7 @@ function shouts(): string[] {
       for (const t of call.matchAll(/'((?:[^'\\]|\\.)*)'|`((?:[^`$]|\$\{(?:[^{}`]|`[^`]*`)*\})*)`/g)) {
         const text = (t[1] ?? t[2] ?? '').replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, 'X').replace(/\\'/g, "'");
         // Longer texts only: the short ones are keys and names of kinds.
-        if (/ |!/.test(text) && /^[A-Z]/.test(text)) out.push(text);
+        if (/ |!/.test(text) && /^[A-Z]/.test(text) && /[a-z]{3}/.test(text)) out.push(text);
       }
     }
   }

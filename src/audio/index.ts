@@ -425,6 +425,12 @@ class Sound implements AudioModule {
     for (const [key, w] of want) this.loop(key, { ...w, gain: w.gain * 0.7 }, { at: { x: 0, y: 0 }, width: 100 });
     for (const [key, l] of this.loops) if (want.get(key)?.name !== l.name) this.endLoop(key);
   }
+  /** The last shot has been fired. The place itself comes back, faster than in a pause between two fights, and before long something is alive again: a dog, a bell, a crow. */
+  over(): void {
+    const now = this.ctx?.currentTime ?? 0;
+    this.lastNoise = Math.min(this.lastNoise, now - 9);
+    this.nextOnce = now + 22;
+  }
   /** Leaves the battlefield: everything that lasts fades out. */
   leave(): void {
     for (const key of [...this.loops.keys()]) this.endLoop(key);

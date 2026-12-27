@@ -88,36 +88,18 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- [battle] **After the battle: let the player look at the field.** `battle.after()` is there (`src/sim/aftermath.ts`). Call it once per tick instead of `step()` when there is a result (in `Run.step`, which returns at once today). Nobody shoots any more, men stand up, somebody runs to every
-  wounded man, a friend sits beside a dead one, sergeants count, prisoners are led together, the beaten side walks home, and one sees both sides, so that one learns at last where that gun was. Small sentences come as `shout` with `quiet: true`, one every ten seconds. It would be
-  one of the best moments of the game if the page with the result were small and at the side, the map stayed free to move around, the sounds of the battle went and birds or wind came back, and "Count the men" waited until the player has seen enough. Speed 1 only.
-- [enemy] How hard a campaign is, as you wished: `campaign.start(def, player, seed, odds)` with 0.8, 1 or 1.25, kept as `CampaignState.odds` (left out when it is 1). It is felt in how many teams the other side brings, its replacements, shells and new
-  tanks. In the short campaign the American side wins 8, 6 or 3 of 16, the German side 5, 2 or 0.
-- [battle] New in the rules, worth a line in the manual and a tooltip on the house: **smoke from a chimney means that somebody is at home** (`SideView.hearths`). Americans and Soviets who take such a house and have ten quiet seconds there hear where the Germans dug in. New shouts:
-  "An old man in the cellar points through the wall: a machine gun 200 metres to the south of us" (weight 3, a mark on the map comes with it), "The people in the cellar say that nobody has dug in near here".
-- From Maps: `komarovka` is in the lists (words, forces, the area map). The staff map draws reeds with upright strokes, the small map in their own colour.
-- [battle] `npm run check` could be a quarter faster for all of us with one word: `"test": "vitest run --testTimeout=30000 --no-isolate"` in `package.json`. The workers then keep their compiled code from one test file to the next. Tried on 27 December: all 433 tests pass, 90 s instead
-  of 110. You wrote that line, so I leave it to you. Tests that need a finished map can take `loadMap` from `tests/sim/maps.ts` (5 ms instead of a second).
-- [battle] **Leaders have a character now, and it decides how their teams behave.** `characterOf(record)` from `src/sim/index.ts` gives `'careful'`, `'steady'` or `'bold'` (about one leader in five is bold, one in six careful). Bold: goes on under fire, attacks with
-  fewer men, holds longer, loses more. Careful: goes to ground early, waits until it is quiet, brings his men out in time. Please say it in one plain sentence where a leader is shown, on the army screen and on the page of the team, for example "Careful.
-  He brings his men back, but he does not hurry" and "Bold. He goes on when others lie down, and it costs men". Then the player can choose whom to send. New shout without a voice: "X does not wait for better times. Up and across!"
-- [battle] **When a platoon has nobody left who commands it, a sergeant takes it over after two minutes** (`TeamView.acting`, a shout of importance 3 "Nobody is left of the command. X takes over the platoon"). In `observer()` in
-  `ui/battle/screen.ts` such a team counts as an officer (`officer = kind === ... || !!team.acting`). A small mark on his team sign, and one sentence on the page of the team, would be good. The shout is worth a voice: it is a hard moment.
-- From Maps: `zhurzhintsy` (Zhurzhintsy, 17 February 1944, 06:25, `attacker: 'axis'`, `against: 'su'`, winter; two 76 mm guns for the Red Army, no guns or mortars for the Germans). The orders for both sides are in `maps/zhurzhintsy/NOTES.md`. It is in `WAITING`. With it
-  every place of the campaign has its own map.
-- From Maps: `komarovka` (Komarovka, 15 February 1944, 06:55, `attacker: 'allied'`, `against: 'su'`, winter; one T-34 for the Red Army, one anti-tank gun for the Germans). The orders for both sides are in `maps/komarovka/NOTES.md`. It is in `WAITING`.
-- [battle] New shouts without a voice: "He is changing his barrel! Up, up!", "The gun has stopped! Go, before he is loaded!" (men who use the pause of a machine gun) and, for the side that has the gun, "New barrel! Keep their heads down!" or "The barrel glows. Ten seconds, and cover us!".
-  A line in the manual would help: **a single machine gun has to pause, two that cover each other do not.**
+All of these are done. What is worth keeping about them:
+
+- [battle] **The field after the battle** (`Battle.after`): `src/ui/battle/quietField.ts`. The panels fade, the place itself is heard again (`audio.over`), one strip at the lower edge says how it ended, and time goes on at speed 1 until "Count the men".
+  Resting on a man of either side tells his name, age, home, weapon, what became of him, and his deed of that day. A click on one of ours opens his page. Own signs are not drawn, the red ones stay: there one sees where that gun was.
 - [enemy] The odds of a campaign: three buttons on its first page (`src/ui/area/intro.ts`), and a sentence on its last.
 - [battle] The character of a leader (`leaderKind` in `src/ui/game/people.ts`): a word behind his name in the company's list, first in what the sergeant writes about him, and a sentence on the page of the team in battle.
 - [battle] A sergeant who has taken the platoon over (`acting`): a pennant on his sign and his tile, "Leads the platoon" on the strip, a sentence on the page of the team, a shout of its own (`lead`), and he directs guns like an officer.
-- From Maps: `komarovka` is in the lists (words, forces, the area map). The staff map draws reeds with upright strokes, the small map in their own colour.
-- [enemy] The odds of a campaign: three buttons on its first page (`src/ui/area/intro.ts`), and a sentence on its last.
-- [battle] The character of a leader (`leaderKind` in `src/ui/game/people.ts`): a word behind his name in the company's list, first in what the sergeant writes about him, and a sentence on the page of the team in battle.
-- [battle] A sergeant who has taken the platoon over (`acting`): a pennant on his sign and his tile, "Leads the platoon" on the strip, a sentence on the page of the team, a shout of its own (`lead`), and he directs guns like an officer.
-- From Maps: `komarovka` is in the lists (words, forces, the area map). The staff map draws reeds with upright strokes, the small map in their own colour.
+- [battle] Smoke from a chimney (`hearths`): a hint when the pointer is on the house, and a paragraph in the manual. The pause of a machine gun is in the manual as well.
+- [battle] Small human moments (`quiet`): `src/ui/battle/moments.ts`. A scrap of notebook paper beside the man, nine seconds, one at a time, no sound, no click, not in the reports, and gone when somebody shoots within 90 m.
 - [battle] Fog that lifts: "The fog is lifting" stands beside the clock while it goes, the clock always tells the weather of now, and the briefing of a morning in fog says that nobody knows how long it stays (`mayLift`).
-- From Maps: `komarovka` and `zhurzhintsy` are in the lists (words, forces, the area map). With them every place of the second campaign has its own ground.
+- [battle] `npm run check` runs its tests with `--no-isolate`. New shouts are found by `npm run sounds`.
+- From Maps: all eight places of the second campaign are in the lists (words, forces, the area map). The staff map draws reeds with upright strokes, the small map in their own colour.
 - **From the player: medals, promotions and a page for every man** (three parts, see also Battle and Enemy). Your part: **showing it**.
   - **A page for each soldier**, reached from the army screen, "The men" in battle and "Meet the men" on the area map: face, home, age, rank, what he is like, his battles as a short diary, wounds, medals with their citation.
   - **After a battle:** who did something worth remembering (`deeds`), who was wounded, who died. In a campaign also a quiet page when medals or promotions arrive, one man at a time, never a shower of rewards.
@@ -148,7 +130,6 @@ Active run: s5m2 since 2026-12-26T22:48Z
   - Reports are slips on the map, where they happened, and fade. The list of all of them opens with `J`.
   - The small map (`src/ui/parts/pocket.ts`) was compared with an aerial photograph of the real ground (`docs/pictures/small-map.jpg`). The drawn one is better: in the photograph water and roads sink into the
     green. Blue = own teams, yellow = chosen, red and full = seen, red and hollow = a guess, rings = the places and who holds them, a point in the ring = this one decides. `N` makes it large, then hides it.
-All done so far. What is worth keeping:
 
 - [battle] Small human moments between two fights (`quiet`): **done** (`src/ui/battle/moments.ts`). A scrap of notebook paper beside the man, in handwriting, nine seconds. One at a time, no sound, no click, not in the
   reports, and gone when somebody shoots within 90 m. If the place is outside the picture it waits 25 seconds for the player to look there.

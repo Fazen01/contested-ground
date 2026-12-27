@@ -16,7 +16,7 @@ for try in $(seq 1 30); do
   base=$(git rev-parse origin/main)
   set -m
   npm run -s typecheck > "$logs/types" 2>&1 & a=$!
-  npx vitest run --testTimeout=30000 > "$logs/tests" 2>&1 & b=$!
+  npm run -s test > "$logs/tests" 2>&1 & b=$!
   npm run -s build > "$logs/build" 2>&1 & c=$!
   set +m
   late=0
