@@ -187,6 +187,10 @@ export interface Team {
   shelled: number[];
   /** Contact with the enemy has begun for this team. */
   inFight: boolean;
+  /** Friends cross in front of the target: shoot fast, that is what the ammunition is for. */
+  rapid: boolean;
+  /** Last time somebody shot past friends who are in the way. */
+  shifted: number;
 }
 
 export interface Vehicle {

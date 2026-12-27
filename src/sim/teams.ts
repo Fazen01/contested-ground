@@ -85,6 +85,8 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
   if (o.order === 'fallBack' && !target) order.path = [retreatPoint(b, t)];
   if (MOVES.has(o.order) && !order.path.length) return no('Say where to');
   if (o.queue && (t.order || t.queue.length)) {
+    const before = [...t.queue].reverse().find((x) => x.path.length) ?? (t.order?.path.length ? t.order : null);
+    if (order.path.length && !findWay(b, t, order, before?.path[before.path.length - 1])) return no('There is no way to get there');
     t.queue.push(order);
     return { ok: true, warnings };
   }
@@ -196,11 +198,11 @@ export function preview(b: State, t: Team, kind: OrderKind, path: Vec2[]): Way |
   return { points: way.points, seconds: way.seconds / (pace[kind] ?? 1.2) };
 }
 
-function findWay(b: State, t: Team, order: ActiveOrder): Way | null {
+function findWay(b: State, t: Team, order: ActiveOrder, from?: Vec2): Way | null {
   const wishes = wishesFor(b, t, order.kind);
   const lead = leaderOf(t);
   const points: Vec2[] = [];
-  let at: Vec2 = lead ? { x: lead.x, y: lead.y } : t.centre;
+  let at: Vec2 = from ?? (lead ? { x: lead.x, y: lead.y } : t.centre);
   let seconds = 0;
   for (const p of order.path) {
     const w = b.nav.find(at, p, wishes);
@@ -461,6 +463,7 @@ export function runTeam(b: State, t: Team): void {
   dig(b, t);
   if (b.light < 0.35) flarePistol(b, t);
   mind(b, t, s.pinned);
+  cover(b, t);
   gunner(b, t);
   if (t.delay > 0) {
     t.delay -= 10;
@@ -780,6 +783,8 @@ function bound(b: State, t: Team, o: ActiveOrder, men: Man[], s: { pinned: numbe
       best = i;
     }
   }
+  // Nobody crosses before the others shoot, as long as there is somebody to shoot at.
+  if (contact && !away && waiting.length > 0 && t.fireAt && b.tick - t.halfSince < 90 && !waiting.some((m) => b.tick - m.lastShot < 50)) return;
   const p = t.track[best]!;
   t.boundTo = best;
   t.halfSince = b.tick;
@@ -951,8 +956,14 @@ function keepFiring(b: State, t: Team, o: ActiveOrder): void {
     }
     const p = aimPoint(b, t, o);
     if (t.fireAt) Object.assign(t.fireAt, p);
-  } else if (b.tick - t.phaseSince > 1800) {
-    b.shout(t, 'Saving ammunition', 1);
+    return;
+  }
+  // As long as somebody stirs there they keep at it. Otherwise two minutes are enough, and the last quarter of the ammunition is not for hedges.
+  const goal = o.target!;
+  const alive = b.known[t.side].some((k) => dist(k, goal) < 28 + k.unc && b.tick - Math.max(k.lastFire, k.lastSeen) < 600);
+  const low = share(t) < 0.25;
+  if (b.tick - t.phaseSince > 1200 && (!alive || low)) {
+    b.shout(t, low ? 'Saving our last ammunition' : 'Nothing stirs there any more. Holding fire', 1);
     t.order = null;
     t.fireAt = null;
   }
@@ -1106,6 +1117,24 @@ function mind(b: State, t: Team, pinned: number): void {
   if (!best || top < 0.42) return;
   const spot = likelySpot(b, best, t.centre);
   t.fireAt = { x: spot.x, y: spot.y, z: spot.z, spread: clamp(best.unc * 0.6, 2, 9), until: b.tick + 90, contact: best.id };
+}
+
+/** Is somebody of ours in the open near the place we shoot at? Then every second counts more than every round. */
+function cover(b: State, t: Team): void {
+  const f = t.fireAt;
+  t.rapid = false;
+  if (!f || t.holdFire || share(t) < 0.2) return;
+  if (t.phase === 'rush') {
+    t.rapid = t.men.some((m) => m.dash && m.way.length > 0 && !m.halted);
+    return;
+  }
+  for (const o of b.teams) {
+    if (o === t || o.side !== t.side || o.gone || !o.order || o.order.own || (o.phase !== 'rush' && o.phase !== 'assault' && o.phase !== 'moving' && o.phase !== 'stopped')) continue;
+    if (dist(o.centre, f) > 130 || dist(o.centre, t.centre) > 260) continue;
+    if (!o.men.some((m) => able(m) && !m.inSlot && m.house < 0 && b.tick - m.lastMoved < 25)) continue;
+    t.rapid = true;
+    return;
+  }
 }
 
 /** The machine gun must not fall silent because one man fell. */
@@ -1262,7 +1291,10 @@ function describe(b: State, t: Team, s: { able: number; left: number; nerve: num
   if (ammo < 0.03) return say(t, 'Out of ammunition', 'trouble');
   if (o) {
     if (t.phase === 'stopped') return say(t, 'Stopped by fire, shooting back', 'trouble');
-    if (o.kind === 'fire') return say(t, t.men.some((m) => b.tick - m.lastShot < 60) ? 'Firing' : 'Looking for a clear shot', 'busy');
+    if (o.kind === 'fire') {
+      if (!t.men.some((m) => b.tick - m.lastShot < 60)) return say(t, 'Looking for a clear shot', 'busy');
+      return say(t, b.tick - t.shifted < 40 ? 'Firing past our own men' : t.rapid ? 'Covering our men, firing fast' : 'Firing', 'busy');
+    }
     if (o.kind === 'smoke') return say(t, 'Throwing smoke', 'busy');
     if (t.phase === 'rush') return say(t, t.inFight ? 'Advancing in bounds, one half covers' : 'Advancing in bounds', 'busy');
     if (t.phase === 'assault') return say(t, t.tries < 2 ? 'Getting ready to go in' : 'Going in!', 'busy');

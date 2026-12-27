@@ -465,16 +465,44 @@ function fight(b: State, m: Man): void {
   if (!m.up || b.tick < m.nextShot) return;
   const a = b.rngFire.range(0, Math.PI * 2);
   const r = Math.sqrt(b.rngFire.next()) * f.spread;
-  const x = f.x + Math.sin(a) * r;
-  const y = f.y + Math.cos(a) * r;
-  const z = f.z + b.rngFire.range(-0.45, 0.15);
-  if (!reaches(b, m, f.x, f.y, f.z) || friendInWay(b, m, x, y, z)) {
+  let x = f.x + Math.sin(a) * r;
+  let y = f.y + Math.cos(a) * r;
+  let z = f.z + b.rngFire.range(-0.45, 0.15);
+  if (!reaches(b, m, f.x, f.y, f.z)) {
     m.nextShot = b.tick + 12;
     return;
   }
+  if (friendInWay(b, m, x, y, z)) {
+    const p = shiftFire(b, m, f, d);
+    if (!p) {
+      m.nextShot = b.tick + 12;
+      return;
+    }
+    t.shifted = b.tick;
+    ({ x, y, z } = p);
+  }
   shoot(b, m, x, y, z, Math.min(m.mag, burstOf(m, d)));
   const gun = m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle';
-  m.nextShot = b.tick + pause(b, m, t.order?.kind === 'fire' ? (gun ? 0.9 : 1.2) : gun ? 1.25 : 2.2);
+  m.nextShot = b.tick + pause(b, m, t.rapid ? (gun ? 0.62 : 0.75) : t.order?.kind === 'fire' ? (gun ? 0.9 : 1.2) : gun ? 1.25 : 2.2);
+}
+
+/** Friends have run into the line of fire. The fire moves on along the hedge beside them, so that nobody there lifts his head either. */
+function shiftFire(b: State, m: Man, f: { x: number; y: number; z: number }, d: number): { x: number; y: number; z: number } | null {
+  const w = b.world;
+  const nx = (f.y - m.y) / d;
+  const ny = -(f.x - m.x) / d;
+  const above = f.z - w.ground(f.x, f.y);
+  const first = b.rngFire.next() < 0.5 ? 1 : -1;
+  for (const off of [6, 12, 19, 27]) {
+    for (const side of [first, -first]) {
+      const x = f.x + nx * off * side + b.rngFire.range(-2, 2);
+      const y = f.y + ny * off * side + b.rngFire.range(-2, 2);
+      if (x < 1 || y < 1 || x > w.W - 1 || y > w.H - 1) continue;
+      const z = w.ground(x, y) + above;
+      if (!friendInWay(b, m, x, y, z) && reaches(b, m, x, y, z)) return { x, y, z };
+    }
+  }
+  return null;
 }
 
 const hitsTanks = (m: Man): boolean => m.weapon.kind === 'rocket' || m.weapon.kind === 'atGun';
@@ -598,8 +626,9 @@ function chooseTarget(b: State, m: Man): Man | null {
   }
   found.sort((p, q) => q.v - p.v);
   for (let i = 0; i < Math.min(3, found.length); i++) {
-    m.sees = canSee(b, m, found[i]!.e);
-    if (m.sees > 0.05) return found[i]!.e;
+    const e = found[i]!.e;
+    m.sees = canSee(b, m, e);
+    if (m.sees > 0.05 && !(i + 1 < found.length && friendInWay(b, m, e.x, e.y, e.z + topOf(b, e) * 0.62))) return e;
   }
   return null;
 }

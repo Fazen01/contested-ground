@@ -49,6 +49,27 @@ describe('fire and movement', () => {
     expect(around).toBeLessThan(straight * 0.7);
   }, 20000);
 
+  it('covering teams shoot past friends who stand in the line of fire', () => {
+    const { battle, team } = duel(twoHedges(), 3, [['usBar', { x: 150, y: 98 }], ['usRifle', { x: 150, y: 125 }]], [['deRifle', { x: 20, y: 280 }]]);
+    const friends = team('us2').men;
+    // They stand up in a row across the line of fire.
+    const hold = () => friends.forEach((m, i) => Object.assign(m, { x: 147.6 + i * 0.8, y: 125, pose: 'stand', way: [], inSlot: false }));
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'fire', path: [{ x: 150, y: 201 }] });
+    run(battle, 60, hold);
+    expect(team('us1').men.reduce((n, m) => n + m.shots, 0)).toBeGreaterThan(20);
+    expect(friends.every((m) => m.health === 'fit')).toBe(true);
+    expect(battle.tick - team('us1').shifted).toBeLessThan(100);
+  });
+
+  it('a lined up order shows in the view, and one that leads nowhere is refused at once', () => {
+    const { battle } = duel(field({ surface: (_, y) => (y > 200 && y < 215 ? 'deepWater' : 'grass') }), 1, [['usRifle', { x: 150, y: 98 }]], [['deRifle', { x: 20, y: 280 }]]);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 120 }] });
+    expect(battle.order('allied', { type: 'team', teams: ['us1'], order: 'hold', path: [{ x: 160, y: 130 }], facing: 1, queue: true }).ok).toBe(true);
+    const later = battle.view('allied').own.find((t) => t.id === 'us1')!.later;
+    expect(later).toEqual([{ order: 'hold', path: [{ x: 160, y: 130 }], facing: 1 }]);
+    expect(battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 160, y: 250 }], queue: true }).ok).toBe(false);
+  });
+
   it('men behind a hedge live longer than men in the open', () => {
     const losses = (y: number) => mean(seeds(6).map((s) => {
       const { battle, b } = duel(twoHedges(), s, [['usRifle', { x: 150, y }]], [['deGrenadier', { x: 150, y: 202 }]]);

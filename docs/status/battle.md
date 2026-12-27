@@ -35,11 +35,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 ## Wishes from others
 
 (all done so far: placement, digIn, kind, quick start and views, words for what blocks sight, `map.before`, reserve zones, several start zones, mortar
-fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time limit for the slow tests, `startZones`, `scouted`, driving tests in four files)
-- [enemy] Please set the new optional `TeamRecord.vehicleLost = true` in `ending.ts` for every crew whose tank or gun is knocked out, burning or left behind. Until then the
-  campaign guesses from `losses.vehicles` which crew it was.
-- From E: the player can line up orders now (Ctrl gives an order with `queue: true`). Please fill the new optional `TeamView.later` from `t.queue` for own teams, so that the map can draw what comes next.
-  Until then only the line I remember myself is drawn while Ctrl is held. Thank you for `route()`, `fires` and the turning points: all are in use.
+fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time limit for the slow tests, `startZones`, `scouted`, driving tests in four files, `vehicleLost`,
+`TeamView.later`)
 
 ## Notes for whoever continues
 
@@ -49,7 +46,9 @@ fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time 
   a fence 2. Deep water cannot be crossed. An order for a contact uses the contact's id in `targetTeam`.
 - Measured with 16 duels each (27 December): a team that walks over 140 m of open field towards one MG 42 squad loses about one man a minute and
   stops. Three American teams at 100 m pin a grenadier squad (average 0.3) and wear it down in 6 to 8 minutes. With two teams firing, a third that
-  goes around through a lane wins 13 of 16 times and loses 3 men. Straight across the field it wins 5 of 16, and only after a minute of covering fire.
+  goes around through a lane wins 13 of 16 times and loses 3 men. Straight across the field without preparation it gets there 2 of 16 times and loses 6 men,
+  after 80 seconds of covering fire 9 of 16, after four minutes 9 of 16 with 3 lost, with a 60 mm mortar on the hedge as well 16 of 16 with 2 lost
+  (against men in foxholes 6 of 16). Teams with an order to fire shoot faster while friends cross and move their fire along the hedge past them.
 - Whole battles, computer against computer with `assault` forces, 29 battles on ten maps: 22 minutes on average, 30 American and 27 German losses,
   attacker wins 20. Hit by rifles and submachine guns 38%, machine guns 22%, mortars 23%, grenades 8%, guns 7%.
 - Things to look for in whole battles: men with a way who do not move, two men in one place, orders without progress, single steps over 60 ms.

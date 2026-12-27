@@ -1,5 +1,6 @@
 import type { BattleResult, Side, TeamRecord } from '../shared/index.ts';
 import { TICKS_PER_SECOND } from '../shared/index.ts';
+import { weapons } from './data/weapons.ts';
 import type { State } from './state.ts';
 import { SIDES, enemyOf, fit } from './state.ts';
 import { learn, moments, remember } from './story.ts';
@@ -148,6 +149,10 @@ function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summa
     rec.fatigue = Math.min(1, rec.fatigue * 0.5 + 0.3 + 0.4 * (t.men.reduce((a, m) => a + m.tired, 0) / Math.max(1, t.men.length)));
     rec.cohesion = Math.max(0.2, Math.min(1, rec.cohesion + 0.05 - (hurt / Math.max(1, rec.soldiers.length)) * 0.3));
     if (t.vehicle && ['knockedOut', 'burning'].includes(t.vehicle.state)) losses[t.side].vehicles++;
+    // A gun is lost when nobody of the side that keeps the field can go back for it.
+    const gun = t.tpl.crew.some((c) => weapons[c.weapon]?.kind === 'atGun');
+    const beaten = winner === enemyOf(t.side);
+    if (t.vehicle ? ['knockedOut', 'burning', 'abandoned'].includes(t.vehicle.state) && !(t.vehicle.state === 'abandoned' && !beaten) : gun && beaten && (t.gunLeft !== null || !t.men.some((m) => fit(m) && m.weapon.kind === 'atGun'))) rec.vehicleLost = true;
     teams[t.side].push(rec);
   }
   b.scars.gaps = b.world.newGaps.map((g) => ({ lineId: b.map.lines[g.line]!.id, from: g.from, to: g.to }));

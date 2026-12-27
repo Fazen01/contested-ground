@@ -264,6 +264,14 @@ function ownView(b: State, t: Team): TeamView {
   }
   const waits = t.queue[0]?.signal;
   if (waits) v.waitsFor = waits;
+  if (t.queue.length) {
+    v.later = t.queue.map((o) => {
+      const next: NonNullable<TeamView['later']>[number] = { order: o.kind, path: o.path.length ? o.path : o.target ? [o.target] : [] };
+      if (o.facing !== undefined) next.facing = o.facing;
+      if (o.signal) next.signal = o.signal;
+      return next;
+    });
+  }
   return v;
 }
 
