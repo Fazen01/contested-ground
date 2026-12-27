@@ -11,7 +11,7 @@ const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / 
 /** Is there still a floor at this place in the frame of the house? Along the walls it holds longest. */
 export function holds(site: Site, x: number, y: number, storey: number): boolean {
   if (storey === 0 || site.d < 0.16) return true;
-  if (site.d > 0.93) return false;
+  if (site.d > 0.93 || site.burnt) return false;
   const s = Math.round(site.luck * 9999);
   const inset = site.thick * 0.5;
   const rim = site.rects.reduce((m, r) => Math.max(m, Math.min(x - r.x0, r.x1 - x, y - r.y0, r.y1 - y) - inset), -9);
@@ -33,7 +33,7 @@ export function buildFloors(site: Site): void {
         shape.quad(world(x0, h, y0), world(x1, h, y0), world(x1, h, y1), world(x0, h, y1), k === 0 ? plain : STUFF.planks, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
         continue;
       }
-      if (d > 0.93) continue;
+      if (d > 0.93 || site.burnt) continue;
       const loss = smooth(0.16, 0.86, d);
       const alongX = x1 - x0 >= y1 - y0;
       const [l0, l1, w0, w1] = alongX ? [x0, x1, y0, y1] : [y0, y1, x0, x1];
@@ -102,7 +102,8 @@ export function rock(shape: Shape, x: number, y: number, z: number, r: [number, 
  */
 export function buildHeap(site: Site): void {
   const { shape, bits, map, b, rng, d, rects, angle, luck, at } = site;
-  const much = smooth(0.12, 0.95, d);
+  // A house that has burnt out keeps its walls: ash, tiles and stones lie inside, little outside.
+  const much = site.burnt ? 0.42 : smooth(0.12, 0.95, d);
   if (much <= 0.02) return;
   const own = rng.fork('heap');
   const c = Math.cos(angle);
@@ -181,7 +182,7 @@ export function buildHeap(site: Site): void {
   }
   // Beams: long ones from floors and roof trusses, thin ones from rafters, lying over each other in the places where a floor came down.
   const nests = Array.from({ length: Math.max(1, Math.round(area / 45)) }, () => spot(0.2)).filter((v) => v !== null);
-  const beams = Math.round(Math.min(34, 3 + area / 5) * much);
+  const beams = site.burnt ? 2 : Math.round(Math.min(34, 3 + area / 5) * much);
   for (let k = 0; k < beams; k++) {
     const nest = nests.length && own.chance(0.72) ? nests[Math.floor(own.next() * nests.length)]! : spot(1.0);
     if (!nest) continue;
@@ -201,7 +202,7 @@ export function buildHeap(site: Site): void {
     bits.bar([x, p + lift, -y], [ex, q + r * 0.7, -ey], r, STUFF.fallen, own.range(0.8, 1.4));
   }
   // Pieces of roof that slid down with their slates on.
-  if (b.roof !== 'none' && b.roof !== 'thatch' && d > 0.45) for (let k = 0; k < 1 + Math.floor(area / 60); k++) {
+  if (b.roof !== 'none' && b.roof !== 'thatch' && d > 0.45 && !site.burnt) for (let k = 0; k < 1 + Math.floor(area / 60); k++) {
     const o = spot(1.2);
     if (!o) continue;
     const [w, l, a] = [own.range(0.7, 1.7), own.range(0.6, 1.3), own.range(0, Math.PI * 2)];

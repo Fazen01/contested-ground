@@ -27,7 +27,7 @@ export function buildRoofs(site: Site): number {
     const put = (a: P, z: P, c: P, e: P, st: number, uv: [number, number][]) => (r.alongX ? shape.quad(a, z, c, e, st, uv) : shape.quad(e, c, z, a, st, [uv[3]!, uv[2]!, uv[1]!, uv[0]!]));
     const reach = half + over;
     const place = (l: number, f: number, side: number, lift = 0): P => r.pt(l, mid + side * reach * (1 - f), skinAt(site, r, l, f, side) + lift);
-    const covered = b.roof !== 'none' && d < 0.8;
+    const covered = b.roof !== 'none' && d < 0.8 && !site.burnt;
     const rows = b.roof === 'tin' ? 1 : 3;
     if (covered) {
       const steps = Math.max(2, Math.round((e1 - e0) / (d > 0.3 ? 1.1 : 1.7)));
@@ -76,7 +76,7 @@ export function buildRoofs(site: Site): number {
       if (b.roof !== 'tin') ridgeOf(site, r, put);
       if (b.roof !== 'thatch' && b.roof !== 'tin' && d < 0.35) windowsOf(site, r, i, own);
     }
-    if (d > 0.04) frame(site, r, i);
+    if (d > 0.04 && !site.burnt) frame(site, r, i);
     top = Math.max(top, site.eaves + r.rise + r.skin + 0.12);
     r.chimneys.forEach((c, k) => {
       if (!stands(site, r, k)) return;

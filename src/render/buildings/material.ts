@@ -364,7 +364,9 @@ void main() {
   ${own.map(([names, body]) => `if (${is(names)}) {${body}\n  }`).join(' else ')}
   ${g.rooms ? `bool indoor = vInfo.z > 0.5 && vInfo.z < 1.5 || s == ${STUFF.core};
   // Plaster dust and splinters on the floors.
-  if (indoor && (s == ${STUFF.planks} || s == ${STUFF.flags})) c = mix(c, K(182.0, 173.0, 154.0) * (0.94 + 0.12 * fine), smoothstep(-0.1, 0.9, mid * 0.5 + big * 0.5 + vState.y * 1.1 + gnoise(vW.xz * 5.3) * 0.3 + gnoise(vW.xz * 23.0) * 0.16) * 0.5);` : 'const bool indoor = false;'}
+  if (indoor && (s == ${STUFF.planks} || s == ${STUFF.flags})) c = mix(c, K(182.0, 173.0, 154.0) * (0.94 + 0.12 * fine), smoothstep(-0.1, 0.9, mid * 0.5 + big * 0.5 + vState.y * 1.1 + gnoise(vW.xz * 5.3) * 0.3 + gnoise(vW.xz * 23.0) * 0.16) * 0.5);
+  // In a ruin the floor lies under weeks of dirt, chips and rain.
+  if (indoor && (s == ${STUFF.planks} || s == ${STUFF.flags})) c = mix(c, mix(K(104.0, 95.0, 80.0), K(150.0, 138.0, 116.0), smoothstep(0.42, 0.72, noise(vW.xz * 5.1) * 0.6 + noise(vW.xz * 13.0) * 0.4)) * (0.72 + 0.5 * noise(vW.xz * 21.0)) * (1.0 + mid * 0.3), smoothstep(0.35, 0.7, vState.y) * 0.85);` : 'const bool indoor = false;'}
   ${has('bank') ? '' : `if (back && s != ${STUFF.wire} && s != ${STUFF.cloth} && s != ${STUFF.linen}) {
     // Looking into the cut wall.
     c = K(74.0, 66.0, 56.0) * (0.8 + 0.4 * fine);
@@ -377,6 +379,9 @@ void main() {
   if (vBurnt.x > 0.0) {
     // Soot spreads over the roof from where it burns, and licks up the walls above doors and windows.
     float soot = clamp(vBurnt.x * 1.7 - 0.55 + big * 0.6 + mid * 0.5 + edge * 0.8 + (s <= 4 ? smoothstep(0.4, 2.6, vInfo.w) * 0.5 - 0.5 : 0.0), 0.0, 1.0);
+    // Above doors and windows the flames came out: black tongues that thin out upwards. They travel in the fraction of the stuff.
+    float tongue = s <= 4 && !indoor ? smoothstep(0.02, 0.62, fract(vInfo.x + 0.001) * 2.27 + (mid + gnoise(vW.xz * 2.7 + vW.y * 2.0)) * 0.22) : 0.0;
+    soot = max(soot, tongue);
     c = mix(c, K(38.0, 34.0, 31.0) * (0.7 + 0.6 * fine), soot * 0.86);
     ember = edge * vBurnt.y * smoothstep(0.3, 0.75, noise(vW.xz * 3.1 + vec2(uTime * 0.5, -uTime * 0.3)));
     gloss *= 1.0 - soot;

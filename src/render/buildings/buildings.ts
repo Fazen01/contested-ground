@@ -85,7 +85,7 @@ export class Buildings {
     const r = this.chance.fork(b.id);
     const top = buildHouse(shape, this.map, b, r, bits);
     if (old) Object.assign(old, { top, built: b.damage, holes: b.openings.length });
-    else this.houses[index] = { id: b.id, storeyHeight: b.storeyHeight, storeys: b.storeys, top, cut: top, goal: top, damage: b.damage, built: b.damage, holes: b.openings.length, burnt: 0, hot: 0, luck: r.next(), outline: b.outline, own: null };
+    else this.houses[index] = { id: b.id, storeyHeight: b.storeyHeight, storeys: b.storeys, top, cut: top, goal: top, damage: b.damage, built: b.damage, holes: b.openings.length, burnt: b.burnt ? 0.6 : 0, hot: 0, luck: r.next(), outline: b.outline, own: null };
   }
 
   /** What shells and charges have done since the houses were built: more damage, and holes in walls. A house that has changed is built anew, by itself. */

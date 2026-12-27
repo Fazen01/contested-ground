@@ -21,7 +21,7 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, 
   buildWalls(site);
   buildFloors(site);
   buildPartitions(site);
-  if (b.damage < 0.75) furnish(bits, b, site.rects, site.angle, site.world, site.thick, rng.fork('rooms'), (x, y, k) => holds(site, x, y, k));
+  if (b.damage < 0.75 && !b.burnt) furnish(bits, b, site.rects, site.angle, site.world, site.thick, rng.fork('rooms'), (x, y, k) => holds(site, x, y, k));
   let top = buildRoofs(site);
   if (b.kind === 'church' && b.storeys === 1 && b.damage < 0.95 && !map.buildings.some((o) => o.id !== b.id && o.kind === 'church' && o.storeys > 1 && near(o, b) < 3)) top = Math.max(top, tower(site));
   buildHeap(site);

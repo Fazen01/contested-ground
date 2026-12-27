@@ -33,6 +33,8 @@ interface WallSpec {
   foot: number; cap: boolean; seed: number;
   /** The wall is seen only from inside the house. */
   indoor: boolean;
+  /** Black tongues that flames have left on the outer face, 0 to 1 at a place. */
+  soot?: (u: number, h: number) => number;
 }
 
 /**
@@ -82,6 +84,13 @@ export function buildWall(site: Site, w: WallSpec): (u: number) => number {
   const face = (c: Column, h0: number, h1: [number, number], d: number, stuff: number, out: boolean) => {
     if (Math.max(h1[0], h1[1]) - h0 < 0.01) return;
     const uv: [number, number][] = [[c.u0, h0], [c.u1, h0], [c.u1, h1[1]], [c.u0, h1[0]]];
+    if (out && w.soot) {
+      // In pieces of about two feet, so that soot can fade towards its edges.
+      const [nu, nh] = [Math.max(1, Math.round((c.u1 - c.u0) / 0.6)), Math.max(1, Math.round((Math.max(h1[0], h1[1]) - Math.max(h0, 0)) / 0.7))];
+      const at = (r: number, k: number): [number, number] => { const t = k / nu; const top = h1[0] + (h1[1] - h1[0]) * t; return [c.u0 + (c.u1 - c.u0) * t, h0 + (Math.max(top, h0) - h0) * (r / nh)]; };
+      shape.weave(Array.from({ length: nh + 1 }, (_, r) => Array.from({ length: nu + 1 }, (_, k) => spot(...at(r, k), d))), [dy, 0, dx], stuff, at, (r, k) => 0.44 * w.soot!(...at(r, k)));
+      return;
+    }
     const q: [P, P, P, P] = [spot(c.u0, h0, d), spot(c.u1, h0, d), spot(c.u1, Math.max(h1[1], h0), d), spot(c.u0, Math.max(h1[0], h0), d)];
     if (out) shape.quad(...q, stuff, uv);
     else shape.quad(q[1], q[0], q[3], q[2], stuff, [uv[1]!, uv[0]!, uv[3]!, uv[2]!]);
@@ -184,6 +193,14 @@ export function buildWalls(site: Site): void {
     const top = buildWall(site, {
       p, q, from: 0, to: -thick, outside: wall, inside: b.kind === 'barn' || b.kind === 'shed' || b.kind === 'factory' ? wall : STUFF.plaster, holes, full, left: remains(site, e, length, full, stacks), corners,
       foot: site.foot, cap: d > 0.04 || b.roof === 'none', seed: Math.round(site.luck * 9999) + e * 31, indoor: false,
+      ...(site.burnt && { soot: (u: number, h: number) => holes.reduce((m, v) => {
+        // Widest just above the opening, gone after two metres, and never the same twice.
+        const up = h - v.hi + 0.25;
+        if (up < 0 || up > 2.6) return m;
+        const own = 0.45 + 0.9 * hash01(Math.round(v.a * 10), Math.round(v.lo * 10) + e, 48);
+        const side = Math.max(0, v.a - u, u - v.z) / (0.25 + up * 0.22);
+        return Math.max(m, own * Math.max(0, 1 - up / 2.4) * Math.max(0, 1 - side));
+      }, 0) }),
     });
     const box = (u: number, h: number, o: number, hw: number, high: number, hd: number, stuff: number, turn = 0) => { const m = spot(u, h, o); shape.box(m[0], m[1], m[2], hw, high, hd, Math.atan2(dy, dx) + turn, stuff); };
     const upright = (u0: number, u1: number, h0: number, h1: number, o: number, stuff: number) => shape.quad(spot(u0, h0, o), spot(u1, h0, o), spot(u1, h1, o), spot(u0, h1, o), stuff, [[u0, h0], [u1, h0], [u1, h1], [u0, h1]]);
@@ -207,6 +224,8 @@ export function buildWalls(site: Site): void {
           upright(s < 0 ? a - wide : z, s < 0 ? a : z + wide, h, Math.min(h + 0.38, hi), 0.03, STUFF.trim);
         }
       }
+      // Fire leaves no wood.
+      if (site.burnt) { if (o.kind === 'window') box(m, lo - 0.09, 0.05, (z - a) / 2 + 0.12, 0.1, 0.13, frame === STUFF.wood ? wall : frame); continue; }
       const broken = d > 0.05 && own.next() < d * 1.7;
       if (o.kind === 'window') {
         box(m, lo - 0.09, 0.05, (z - a) / 2 + 0.12, 0.1, 0.13, frame);
@@ -292,7 +311,8 @@ export function buildPartitions(site: Site): void {
   const { b, d, luck, H, eaves } = site;
   b.innerWalls.forEach((w, i) => {
     const l = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y);
-    if (l < 0.2 || d > 0.93 && hash01(i, Math.round(luck * 999), 28) > 0.3) return;
+    // Walls of laths and plaster have burnt with the floors.
+    if (l < 0.2 || (d > 0.93 || site.burnt) && hash01(i, Math.round(luck * 999), 28) > 0.3) return;
     const s = luck * 70 + i * 17.3;
     const holes = w.doorAt === undefined ? [] : Array.from({ length: b.storeys }, (_, k) => ({ a: w.doorAt! - 0.5, z: w.doorAt! + 0.5, lo: k * H + 0.02, hi: k * H + 2.05 }));
     const q = smooth(0.15, 0.85, d);

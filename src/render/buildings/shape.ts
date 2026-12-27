@@ -112,6 +112,18 @@ export class Shape {
     this.quad(c(b, -1, -1), c(b, 1, -1), c(b, 1, 1), c(b, -1, 1), stuff);
     this.quad(c(a, 1, -1), c(a, -1, -1), c(a, -1, 1), c(a, 1, 1), stuff);
   }
+  /** A flat piece cut into squares, with its own hue at each corner: for marks that fade. grid: rows of points, all facing the same way as n. */
+  weave(grid: P[][], n: P, stuff: number, uv: (r: number, c: number) => [number, number], hue: (r: number, c: number) => number): void {
+    const cols = grid[0]!.length;
+    const first = this.pos.n / 3;
+    grid.forEach((row, r) => row.forEach((p, c) => { this.hue = hue(r, c); this.point(p, n, stuff, ...uv(r, c)); }));
+    this.hue = 0;
+    for (let r = 0; r + 1 < grid.length; r++) for (let c = 0; c + 1 < cols; c++) {
+      const a = first + r * cols + c;
+      this.face(a, a + 1, a + cols + 1);
+      this.face(a, a + cols + 1, a + cols);
+    }
+  }
   /** A bar without the ends and the underside, which nobody sees from above. */
   beam(a: P, b: P, r: number, stuff: number, flat = 1): void {
     const d: P = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
