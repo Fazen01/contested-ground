@@ -68,9 +68,14 @@ export class Roster {
       }
       setVar(r.ammo, '--v', String(Math.round(t.ammo * 20) / 20));
       setClass(r.ammo, 'low', t.ammo < 0.25);
-      if (r.orderKind !== t.order) {
-        r.orderKind = t.order;
-        r.order.replaceChildren(...(t.order === 'none' || t.order === 'cancel' ? [] : [orderIcon(t.order)]));
+      // Somebody who waits for a signal shows what he will do and which signal it is.
+      const next = t.waitsFor ? t.later?.[0]?.order : undefined;
+      const doing = next ?? t.order;
+      const key = `${doing}${next ? t.waitsFor : ''}`;
+      if (r.orderKind !== key) {
+        r.orderKind = key;
+        r.order.replaceChildren(...(doing === 'none' || doing === 'cancel' ? [] : [orderIcon(doing)]));
+        setAttr(r.order, 'data-signal', next ? String(t.waitsFor) : '');
       }
     }
   }

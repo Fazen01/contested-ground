@@ -269,8 +269,14 @@ export class Marks {
     for (const l of t.later!) {
       const colour = chosen ? INKS.pick : INKS.own;
       const pts = [from, ...l.path].map((p) => this.px(p));
-      if (l.path.length) this.line(pts, colour, chosen ? 2 : 1.3, [6, 6], chosen ? 0.9 : 0.45);
-      if (chosen) this.badge(pts.at(-1)!, l.order, colour, true);
+      // Orders that wait for a signal are a plan, and a plan is read as a whole: always with their sign and the number of the signal.
+      const plan = l.signal !== undefined;
+      if (l.path.length) this.line(pts, colour, chosen ? 2 : plan ? 1.7 : 1.3, [6, 6], chosen ? 0.9 : plan ? 0.8 : 0.45);
+      if (chosen || (plan && l.path.length)) this.badge(pts.at(-1)!, l.order, colour, chosen);
+      if (l.signal && l.path.length) {
+        const end = pts.at(-1)!;
+        this.text(String(l.signal), end.x + this.rem * 0.95, end.y - this.rem * 0.75, { size: 0.86, weight: 700, colour: INKS.pick });
+      }
       if (l.path.length && l.order !== 'fire' && l.order !== 'smoke') from = l.path.at(-1)!;
     }
   }
