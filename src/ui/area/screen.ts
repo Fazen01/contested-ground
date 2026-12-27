@@ -154,7 +154,10 @@ export function campaignScreen(o: CampaignOptions): Screen {
       h('section.diary', null, h('h2.head.with-key', null, 'Diary', (state.fallen ?? []).some((f) => f.side === me) ? h('button.link.small', { type: 'button', onclick: openFallen }, 'The fallen') : null), [...state.diary].reverse().slice(0, 14).map((d) => h('p', null, h('time', null, `${dateOf(def.startDate, d.day)}, ${PHASE[d.phase].toLowerCase()}`), plainRanks(d.text))), state.diary.length ? null : h('p', null, def.intro))].filter((x) => x !== null)),
       h('div.actions', null, h('button.btn.big', { type: 'button', onclick: menu }, 'Menu'), h('button.btn.big.main', { type: 'button', tip: free.length ? `${count(free.length, 'battlegroup')} without a new order will do what they do now.` : 'All have their orders.', onclick: () => { audio.ui('page'); o.advance([...orders.values()]); } }, `End the ${phase}`))].filter((x) => x !== null));
   }
-  const strength = (g: Battlegroup): number => { const men = g.teams.flatMap((t) => t.soldiers); return men.length ? men.filter((m) => m.health === 'fit' || m.health === 'lightWound').length / men.length : 0; };
+  const menOf = (g: Battlegroup): number => g.teams.flatMap((t) => t.soldiers).filter((m) => m.health === 'fit' || m.health === 'lightWound').length;
+  /** Whoever is gone is not in the teams any more, so it is measured by the men they came with, or by the crews the teams should have. */
+  const fullOf = (g: Battlegroup): number => Math.max(g.full ?? 0, g.full ? 0 : g.teams.reduce((n, t) => n + (sim.templates[t.template]?.crew.length ?? t.soldiers.length), 0), menOf(g));
+  const strength = (g: Battlegroup): number => { const full = fullOf(g); return full ? menOf(g) / full : 0; };
   const bar = (label: string, v: number): HTMLElement => h('i', { style: `--v:${clamp(v, 0, 1)}`, 'data-low': v < 0.35 ? '' : undefined, title: `${label} ${Math.round(v * 100)}%` }, label);
 
   // ---------------------------------------------------------------- right: the chosen group or region
@@ -182,12 +185,12 @@ export function campaignScreen(o: CampaignOptions): Screen {
         h('div.chips', null, list.map((c) => h('button', { type: 'button', 'aria-pressed': String(now !== undefined && orderKey(now) === orderKey(c)), onclick: () => give(g.id, c) }, name(c))))) : null);
       const moves = can.filter((c) => c.type === 'move');
       const stances = can.filter((c) => c.type === 'stance');
-      const men = g.teams.flatMap((t) => t.soldiers).filter((m) => m.health === 'fit' || m.health === 'lightWound').length;
+      const [men, full] = [menOf(g), fullOf(g)];
       const line = campaign.supplyLine ? campaign.supplyLine(state, g.id) : undefined;
       const kinds = new Map<string, number>();
       for (const t of g.teams) kinds.set(t.template, (kinds.get(t.template) ?? 0) + 1);
       parts.push(
-        h('header', null, h('p.quiet', null, region(g.region).name), h('h2.map-title', null, g.name), g.story ? h('p', { style: 'font-style:italic' }, g.story) : null, line === null ? h('p.no-way', null, 'Cut off. Nothing reaches them.') : null, h('p', null, `${count(men, 'man', 'men')} in ${count(g.teams.length, 'team')}. ${g.digIn > 0.7 ? 'Deep in the ground. ' : g.digIn > 0.3 ? 'Dug in. ' : ''}${g.supply < 0.35 ? 'Short of everything. ' : g.supply < 0.7 ? 'Supplies are getting low. ' : 'Well supplied. '}${g.cohesion < 0.4 ? 'Close to breaking.' : g.cohesion < 0.7 ? 'Tired.' : 'In good order.'}`)),
+        h('header', null, h('p.quiet', null, region(g.region).name), h('h2.map-title', null, g.name), g.story ? h('p', { style: 'font-style:italic' }, g.story) : null, line === null ? h('p.no-way', null, 'Cut off. Nothing reaches them.') : null, h('p', null, `${men < full * 0.97 ? `${men} of ${full} men` : count(men, 'man', 'men')} in ${count(g.teams.length, 'team')}. ${g.digIn > 0.7 ? 'Deep in the ground. ' : g.digIn > 0.3 ? 'Dug in. ' : ''}${g.supply < 0.35 ? 'Short of everything. ' : g.supply < 0.7 ? 'Supplies are getting low. ' : 'Well supplied. '}${g.cohesion < 0.4 ? 'Close to breaking.' : g.cohesion < 0.7 ? 'Tired.' : 'In good order.'}`)),
         h('section', null, h('h3', null, 'Orders'), moves.map((c) => button(c, asked(c), roadWord(g.region, c.to))),
           [...barred(g)].map(([why, places]) => h('div.order-line.barred', null, h('b', null, `Attack ${places.join(' or ')}`), h('span', null, why))),
           (['scout', 'support'] as const).map((k) => chips(STANCE[k].name, STANCE[k].does, stances.filter((c) => c.stance === k), (c) => region(c.type === 'stance' ? c.target ?? '' : '')?.name ?? 'Here')),
