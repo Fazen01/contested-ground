@@ -197,6 +197,8 @@ export interface SideView {
 export type BattleEvent = { tick: number; at: Vec2 } & (
   | { type: 'shot'; weapon: string; from: Vec2; to: Vec2; fromLift: number; toLift: number; hit: boolean; shooter: string }
   | { type: 'explosion'; size: 'grenade' | 'mortar' | 'shell' | 'heavy' | 'charge' }
+  /** A shell is coming down and can be heard: it lands at `at` in so many ticks. Only for the ear. Nobody may show the place or act on it. */
+  | { type: 'incoming'; size: 'mortar' | 'heavy'; ticks: number }
   | { type: 'casualty'; soldier: string; team: string; side: Side; health: Health }
   | { type: 'nerve'; team: string; side: Side; to: Nerve; because: string }
   | { type: 'vehicleHit'; vehicle: string; result: 'bounce' | 'penetrate' | 'track' | 'burn' }
