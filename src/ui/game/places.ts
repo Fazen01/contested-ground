@@ -11,7 +11,10 @@ export interface PlaceText {
   ground: string;
   attack: Record<Side, string>;
   defend: Record<Side, string>;
+  /** Who the enemy is, when both sides do what they did in reality. */
   enemy: Record<Side, string>;
+  /** The same with the roles turned: the defenders come back. No directions here, because the start areas change. */
+  turned?: Record<Side, string>;
 }
 const FALLBACK: PlaceText = {
   title: 'Practice ground', where: 'Normandy', when: 'July 1944', hour: 6, attacker: 'allied',
@@ -37,6 +40,10 @@ const PLACES: Record<string, PlaceText> = {
       allied: 'Paratroopers of the 3rd Parachute Division. They have had a month to dig into the banks. Expect machine guns in the far corners of the fields, and mortars on the middle.',
       axis: 'Infantry of the 2nd Division with engineers and some Shermans. Heavy artillery behind them.',
     },
+    turned: {
+      allied: 'Paratroopers, coming back for their hill. They know every bank of it, and they built half of the holes.',
+      axis: 'Infantry of the 2nd Division. They have just taken this hill, and they are digging as if they mean to stay.',
+    },
   },
   fromond: {
     title: 'Saint-Fromond bridge', where: 'North of Saint-Lô, on the Vire', when: '7 July 1944', hour: 4.75, attacker: 'allied',
@@ -52,6 +59,10 @@ const PLACES: Record<string, PlaceText> = {
     enemy: {
       allied: 'A German battlegroup in the houses by the bridge, in the tannery on the river and in the old tile works on the hill.',
       axis: 'The 117th Infantry, coming over in boats, with engineers and a footbridge behind them.',
+    },
+    turned: {
+      allied: 'Germans who want the bridge back before anything heavy has crossed it.',
+      axis: 'The 117th Infantry, across the river with what they could carry. Their tanks are still waiting for the bridge.',
     },
   },
   georges: {
@@ -69,6 +80,10 @@ const PLACES: Record<string, PlaceText> = {
       allied: 'Paratroopers, close enough to hear at night. Machine guns in cellars and in the tower, and a farm above the gully in the south.',
       axis: 'The 23rd Infantry, in the northern houses and in the school. They have more shells than we have men.',
     },
+    turned: {
+      allied: 'Paratroopers. They have been through these cellars before, and they do not need maps.',
+      axis: 'The 23rd Infantry, some of them cut off in the school. They have more shells than we have men.',
+    },
   },
   ponthebert: {
     title: 'Pont-Hébert', where: 'North-west of Saint-Lô, on the Vire', when: '14 July 1944', hour: 6.25, attacker: 'allied',
@@ -84,6 +99,10 @@ const PLACES: Record<string, PlaceText> = {
     enemy: {
       allied: 'A German battlegroup in the houses and the church, with guns on the other bank.',
       axis: 'The 119th Infantry. They have been stuck above the town for four days, and they are angry about it.',
+    },
+    turned: {
+      allied: 'A German battlegroup that wants the street and the bridge back.',
+      axis: 'The 119th Infantry. They needed four days for this street and will not give it back for less.',
     },
   },
   dezert: {
@@ -101,6 +120,10 @@ const PLACES: Record<string, PlaceText> = {
       allied: 'Tracks, many of them, somewhere in the south. Nobody can say how many, or on which road.',
       axis: 'The 39th Infantry around the church, with a gap of a thousand yards beside them.',
     },
+    turned: {
+      allied: 'The rest of the tank division, caught in the village with hedges on all sides.',
+      axis: 'The 39th Infantry, awake now, with tank destroyers on the way.',
+    },
   },
   hautsvents: {
     title: 'Les Hauts-Vents', where: 'North-west of Pont-Hébert', when: '11 July 1944', hour: 13, attacker: 'allied',
@@ -116,6 +139,10 @@ const PLACES: Record<string, PlaceText> = {
     enemy: {
       allied: 'Infantry around the crossroads, and eyes, mortars and guns on the ridge behind it.',
       axis: 'Combat Command B, with tanks. They have been up here twice, and twice they went down again.',
+    },
+    turned: {
+      allied: 'Infantry from the ridge, with mortars that have had the crossroads measured for days.',
+      axis: 'Combat Command B. They are on a bare top, their tanks can be seen for miles, and they know it.',
     },
   },
   madeleine: {
@@ -133,6 +160,10 @@ const PLACES: Record<string, PlaceText> = {
       allied: 'Germans on the road we came by, and probably on all the others. Our mortars have five shells each.',
       axis: 'A battalion of the 116th Infantry, tired, short of shells, and with many wounded.',
     },
+    turned: {
+      allied: 'Germans who came through in the night and now sit across our road.',
+      axis: 'The 116th Infantry, tired and short of shells, but there is another battalion trying to reach them.',
+    },
   },
   cavigny: {
     title: 'Cavigny', where: 'East of the Vire, north of Saint-Lô', when: 'July 1944', hour: 6.25, attacker: 'allied',
@@ -148,6 +179,10 @@ const PLACES: Record<string, PlaceText> = {
     enemy: {
       allied: 'Somewhere under the trees. Last night\'s patrol heard them talk and never saw one.',
       axis: 'The 119th Infantry, coming over the brook from the north. They will come slowly if they have learned anything.',
+    },
+    turned: {
+      allied: 'The men we pushed out this morning. They left by ways we have not found yet.',
+      axis: 'The 119th Infantry, spread along hedges they do not know, and getting wet.',
     },
   },
   daye: {
@@ -165,6 +200,10 @@ const PLACES: Record<string, PlaceText> = {
       allied: 'Two Mark IVs far down the road, standing where everybody can see them. Nothing else has been seen.',
       axis: 'The 120th Infantry with tanks of the 743rd. The tankers are glad to see open ground at last.',
     },
+    turned: {
+      allied: 'A few tanks and whoever could be found to walk beside them.',
+      axis: 'The 120th Infantry with tanks of the 743rd, pleased with themselves and out in the open.',
+    },
   },
   martinville: {
     title: 'Martinville ridge', where: 'East of Saint-Lô', when: '15 July 1944', hour: 4.75, attacker: 'allied',
@@ -180,6 +219,10 @@ const PLACES: Record<string, PlaceText> = {
     enemy: {
       allied: 'Paratroopers. On the left they see us, on the right we see nothing at all.',
       axis: 'The 116th Infantry, with tanks that can only use the road on the crest.',
+    },
+    turned: {
+      allied: 'Paratroopers from the slopes on both sides of the crest.',
+      axis: 'The 116th Infantry, along a road where nobody can hide.',
     },
   },
   villiers: {
@@ -197,6 +240,10 @@ const PLACES: Record<string, PlaceText> = {
       allied: 'Infantry in the banks, with machine guns on the gates and lanes. They have been here for weeks.',
       axis: 'Combat Command A with tanks and engineers. It is their first day.',
     },
+    turned: {
+      allied: 'Infantry coming back through banks they have lived in for weeks.',
+      axis: 'Combat Command A. Their first day is behind them, and their tanks stand in the lanes they cut.',
+    },
   },
   hill122: {
     title: 'Hill 122', where: 'North of Saint-Lô', when: '15 July 1944', hour: 19.5, attacker: 'allied',
@@ -212,6 +259,10 @@ const PLACES: Record<string, PlaceText> = {
     enemy: {
       allied: 'A German battlegroup in the hedges behind the edges. You will see them late.',
       axis: 'The 134th Infantry, coming up from Emélie.',
+    },
+    turned: {
+      allied: 'What could be scraped together behind the hill. It is the last height before the town, and they know it.',
+      axis: 'The 134th Infantry, on the last height before the town. They can already see the towers.',
     },
   },
   dollee: {
@@ -229,6 +280,10 @@ const PLACES: Record<string, PlaceText> = {
       allied: 'They hold the cemetery on the other side, and a gun covers the highway.',
       axis: 'Americans who have looked at this town for five weeks and want to be in it before dark.',
     },
+    turned: {
+      allied: 'They want the valley back, and they have a gun left to help them.',
+      axis: 'Americans who have come within sight of the town and will not be moved easily.',
+    },
   },
   stlo: {
     title: 'Saint-Lô', where: 'The town itself', when: '18 July 1944', hour: 19.5, attacker: 'allied',
@@ -245,6 +300,12 @@ const PLACES: Record<string, PlaceText> = {
       allied: 'What is left of the defenders, in the ruins on both sides. Their guns have the crossroads measured to the metre.',
       axis: 'Task Force C, tanks and infantry together, from the cemetery in the north-east.',
     },
+    turned: {
+      allied: 'What is left of the defenders. Nobody expected them to come back, and here they are.',
+      axis: 'Task Force C with tanks, in the ruins. They have the crossroads and want the rest.',
+    },
   },
 };
 export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id.charAt(0).toUpperCase() + id.slice(1), ground: '' };
+/** What is said about the enemy, by whether the player attacks. */
+export const enemyText = (t: PlaceText, player: Side, attack: boolean): string => ((t.attacker === player) === attack ? t.enemy : t.turned ?? t.enemy)[player];

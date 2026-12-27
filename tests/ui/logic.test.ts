@@ -6,6 +6,9 @@ import { shortGroup } from '../../src/ui/area/names.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
 import { NATION, pointsFor, raise, suggestForce } from '../../src/ui/game/forces.ts';
 import { lessonPlan } from '../../src/ui/game/lesson.ts';
+import { expected, inside } from '../../src/ui/game/expected.ts';
+import { placeText } from '../../src/ui/game/places.ts';
+import { startZones } from '../../src/shared/index.ts';
 import { BattleRun } from '../../src/ui/game/run.ts';
 import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
 
@@ -101,6 +104,27 @@ describe('sounds', () => {
       const sound = WEAPON_SOUND[id]?.sound;
       expect(sound, id).toBeDefined();
       expect(names.has(sound!) || (names.has(`${sound}-near`) && names.has(`${sound}-far`)), id).toBe(true);
+    }
+  });
+});
+
+describe('what is said before a battle', () => {
+  it('has words for every map, also with the roles turned', () => {
+    for (const id of mapgen.mapIds().filter((x) => x !== 'testfield')) {
+      expect(placeText(id).ground, id).not.toBe('');
+      expect(placeText(id).turned, id).toBeDefined();
+    }
+  });
+  it('points at the own line with an arrow that does not cover it', async () => {
+    // Fromond has two start areas.
+    for (const id of ['testfield', 'fromond']) {
+      const map = await mapgen.loadMap(id);
+      const own = startZones(map, 'defender').map((z) => z.outline);
+      const wait = expected(map, false);
+      expect(wait.comes.length, id).toBe(startZones(map, 'attacker').length);
+      expect(wait.words, id).toMatch(/^They come from the /);
+      for (const a of wait.comes) expect(own.some((o) => inside(a.to, o)), id).toBe(false);
+      expect(expected(map, true).holds.length, id).toBe(own.length);
     }
   });
 });

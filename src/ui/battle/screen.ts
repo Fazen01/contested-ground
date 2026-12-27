@@ -7,6 +7,9 @@ import type { Screen } from '../app.ts';
 import { everyFrame, h, hideTip, setClass, setText, svg } from '../parts/dom.ts';
 import { icon, orderIcon } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
+import { expected, inside } from '../game/expected.ts';
+import type { Expected } from '../game/expected.ts';
+import { paintFoe } from '../screens/quick.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { BattleRun } from '../game/run.ts';
 import type { SavedBattle } from '../game/saves.ts';
@@ -190,10 +193,11 @@ class BattleScreen {
     }
     this.scene.overlay.zones = zone.map((z) => ({ outline: z.outline, tone: 'own' }));
     const attack = plan.setup.attacker === player;
-    this.parts.side.replaceChildren(h('section.brief.paper', null,
+    this.foe = expected(plan.setup.map, attack);
+    this.parts.side.replaceChildren(h('section.brief.paper.opening', null,
       h('p.when', null, clock(plan.setup.startHour), ', ', WEATHER[plan.setup.weather].name.toLowerCase()),
       h('h1.map-title', null, plan.title),
-      h('dl', null, h('dt', null, 'The ground'), h('dd', null, plan.briefing.ground), h('dt', null, 'Our task'), h('dd', null, plan.briefing.goal), h('dt', null, 'The enemy'), h('dd', null, plan.briefing.enemy)),
+      h('dl', null, h('dt', null, 'The ground'), h('dd', null, plan.briefing.ground), h('dt', null, 'Our task'), h('dd', null, plan.briefing.goal), h('dt', null, 'The enemy'), h('dd', null, plan.briefing.enemy, plan.briefing.enemy.includes(this.foe.wind) ? '' : ` ${this.foe.words}`)),
       h('div.how', null, h('p', null, h('b', null, 'Place your men. '), attack ? 'Drag teams inside the blue line. ' : 'Drag teams inside the blue line. They dig in where you put them. ', 'Hold ', h('kbd', null, 'L'), ' and move the mouse to see what a man could see from there.'),
         h('p', null, 'You can give first orders now. They start when you do.')),
       h('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('confirm'); this.fight(1); } }, attack ? 'Begin the attack' : 'Wait for them')));
@@ -207,6 +211,7 @@ class BattleScreen {
     this.setSpeed(speed);
     void audio.start();
   }
+  private foe: Expected = { holds: [], comes: [], words: '', wind: 'x' };
   private zone() {
     const { setup } = this.run.plan;
     const role = setup.attacker === this.run.player ? 'attacker' : 'defender';
@@ -256,7 +261,7 @@ class BattleScreen {
     this.pointing();
     this.scene.overlay.selected = [...this.selected];
     this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
-    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], spot: this.guide?.spot, ghost: this.ghost(view) });
+    this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view) });
     const strip = this.roster.el.getBoundingClientRect();
     const corner = this.parts.corner.getBoundingClientRect();
     this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner, this.marks.tags, (at) => this.marks.ping(at));
@@ -282,11 +287,7 @@ class BattleScreen {
     if (p?.kind !== 'team' || !p.moved || !this.ground) return undefined;
     const team = view.own.find((t) => t.id === p.team);
     const at = this.ground.at;
-    const inside = (outline: Vec2[]) => outline.reduce((yes, a, i) => {
-      const b = outline[(i + 1) % outline.length]!;
-      return a.y > at.y !== b.y > at.y && at.x < ((b.x - a.x) * (at.y - a.y)) / (b.y - a.y) + a.x ? !yes : yes;
-    }, false);
-    return team && { kind: kindOf(team), at, allowed: this.zone().some((z) => inside(z.outline)) };
+    return team && { kind: kindOf(team), at, allowed: this.zone().some((z) => inside(at, z.outline)) };
   }
   private quality: Quality = settings.quality;
   private building = false;
@@ -899,6 +900,7 @@ class BattleScreen {
         ctx.closePath();
         ctx.stroke();
       }
+      paintFoe(ctx, sheet, this.foe, 0.6);
     }
     for (const p of this.run.plan.setup.map.places) {
       const q = sheet.to(p.at);

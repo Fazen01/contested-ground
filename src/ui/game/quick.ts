@@ -1,7 +1,7 @@
 import type { Side, TeamRecord, Weather } from '../../shared/index.ts';
 import { mapgen } from '../../mapgen/index.ts';
 import { NATION, pointsFor, raise, suggestForce, supportFor } from './forces.ts';
-import { placeText } from './places.ts';
+import { enemyText, placeText } from './places.ts';
 import type { BattlePlan } from './run.ts';
 import { other } from './words.ts';
 
@@ -38,6 +38,6 @@ export async function quickPlan(c: QuickChoice, teams: TeamRecord[]): Promise<Ba
       seed: c.seed, map, startHour: c.hour, weather: c.weather, minutes: 35, attacker,
       forces: { allied: force('allied', c.player === 'allied' ? teams : enemy), axis: force('axis', c.player === 'axis' ? teams : enemy) },
     },
-    briefing: { ground: text.ground, goal: (c.attack ? text.attack : text.defend)[c.player], enemy: text.enemy[c.player] },
+    briefing: { ground: text.ground, goal: (c.attack ? text.attack : text.defend)[c.player], enemy: enemyText(text, c.player, c.attack) },
   };
 }

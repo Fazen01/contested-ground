@@ -2,6 +2,8 @@ import type { BattleMap, BattleScene, Contact, OrderKind, SideView, TeamKind, Te
 import { clamp, dist } from '../../shared/index.ts';
 import { GUESS_KIND, GUESS_WORDS, paintOrderGlyph, paintTeamGlyph } from '../parts/icons.ts';
 import { KIND_NAME, ago, clock, kindOf, standing, teamLabel } from '../game/words.ts';
+import { staffArrow } from '../game/expected.ts';
+import type { Expected } from '../game/expected.ts';
 
 /** Pencil colours for marks on top of the ground. Bright enough for grass, soft enough for a long evening. */
 export const INKS = { own: '#a9cdf5', ownFill: '#245089', enemy: '#ff8f74', enemyFill: '#9c2e20', pick: '#f3cd5c', chalk: '#f1f2e4', dark: 'rgb(13 17 15 / .62)' };
@@ -30,6 +32,8 @@ export interface MarkState {
   /** Own men are being placed: no clutter. */
   quiet: boolean;
   zones: Vec2[][];
+  /** Which side the enemy is on, while the men are placed. */
+  foe?: Expected | undefined;
   /** A team that is being dragged to a new place. */
   ghost?: { kind: TeamKind; at: Vec2; allowed: boolean } | undefined;
   /** A place the lesson points at. */
@@ -107,6 +111,8 @@ export class Marks {
     ctx.clearRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    for (const z of s.foe?.holds ?? []) this.line([...z, z[0]!].map((p) => this.px(p)), INKS.enemy, 2, [11, 9], 0.75);
+    for (const a of s.foe?.comes ?? []) this.advance(a.from, a.to);
     for (const z of s.zones) this.line([...z, z[0]!].map((p) => this.px(p)), INKS.own, 3, [16, 7]);
     if (s.spot) {
       const beat = 1 + Math.sin(performance.now() / 260) * 0.07;
@@ -156,6 +162,17 @@ export class Marks {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
+  }
+  /** A broad red arrow: this is where they come from. */
+  private advance(from: Vec2, to: Vec2): void {
+    const { ctx } = this;
+    const [a, b] = [this.px(from), this.px(to)];
+    const o = staffArrow(a, b, clamp(9 * this.zoom, 13, 34));
+    ctx.beginPath();
+    o.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.fillStyle = 'rgb(174 53 38 / .3)';
+    ctx.fill();
+    this.line(o, INKS.enemy, 3);
   }
   private arrow(from: Vec2, to: Vec2, colour: string, size: number, width: number): void {
     const a = Math.atan2(to.y - from.y, to.x - from.x);

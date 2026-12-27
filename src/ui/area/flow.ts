@@ -4,7 +4,7 @@ import { campaign, loadCampaign } from '../../campaign/index.ts';
 import type { Screen } from '../app.ts';
 import type { BattleOptions } from '../battle/screen.ts';
 import { MAX_TEAMS, NATION, sortTeams } from '../game/forces.ts';
-import { placeText } from '../game/places.ts';
+import { enemyText, placeText } from '../game/places.ts';
 import { BattleRun } from '../game/run.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { packBattle } from '../game/saves.ts';
@@ -148,7 +148,7 @@ export class CampaignFlow {
     const forces = { ...b.setup.forces, [me]: { ...b.setup.forces[me], teams } } as Record<Side, typeof b.setup.forces.allied>;
     return {
       title: this.regionName(b.region), player: me, setup: { ...b.setup, forces }, ...(platoons && { platoons }),
-      briefing: { ground: text.ground || (this.def.regions.find((r) => r.id === b.region)?.note ?? ''), goal: (attack ? text.attack : text.defend)[me], enemy: text.enemy[me] },
+      briefing: { ground: text.ground || (this.def.regions.find((r) => r.id === b.region)?.note ?? ''), goal: (attack ? text.attack : text.defend)[me], enemy: enemyText(text, me, attack) },
       keep: (run: SavedBattle) => ({ kind: 'campaign', state: this.state, queue: this.queue.map(packBattle), battle: { teams: start, platoons, run } }),
       finish: (result) => {
         const said = this.state.diary.length;

@@ -1,3 +1,5 @@
+import { expected, staffArrow } from '../game/expected.ts';
+import type { Expected } from '../game/expected.ts';
 import type { BattleMap, Weather } from '../../shared/index.ts';
 import { startZones } from '../../shared/index.ts';
 import { mapgen } from '../../mapgen/index.ts';
@@ -85,6 +87,25 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
   return { el, dispose: () => sheet?.dispose() };
 }
 
+/** Broad red arrows on a printed sheet: the way he is expected to come. */
+export function paintFoe(ctx: CanvasRenderingContext2D, v: SheetView, foe: Expected, size: number): void {
+  for (const a of foe.comes) {
+    const [from, to] = [v.to(a.from), v.to(a.to)];
+    const d = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    // On a small map the true length would be a dot.
+    const len = Math.max(d, 44 * size);
+    const tail = { x: to.x - ((to.x - from.x) / d) * len, y: to.y - ((to.y - from.y) / d) * len };
+    ctx.beginPath();
+    staffArrow(tail, to, 11 * size).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.fillStyle = 'rgb(174 53 38 / .35)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgb(174 53 38)';
+    ctx.lineWidth = 2.4 * size;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+}
+
 /** Where both sides start, hatched with pencil. */
 export function paintZones(ctx: CanvasRenderingContext2D, v: SheetView, map: BattleMap, c: { attack: boolean }): void {
   for (const z of [...startZones(map, 'attacker'), ...startZones(map, 'defender')]) {
@@ -110,4 +131,5 @@ export function paintZones(ctx: CanvasRenderingContext2D, v: SheetView, map: Bat
     }
     ctx.restore();
   }
+  if (!c.attack) paintFoe(ctx, v, expected(map, false), 1);
 }
