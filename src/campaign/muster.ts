@@ -12,7 +12,8 @@ const FULL = 195;
 export const fitMen = (t: TeamRecord): SoldierRecord[] => t.soldiers.filter((s) => s.health === 'fit' || s.health === 'lightWound');
 const cost = (t: TeamRecord): number => sim.templates[t.template]?.cost ?? 10;
 const crew = (t: TeamRecord): number => Math.max(1, sim.templates[t.template]?.crew.length ?? t.soldiers.length);
-export const usable = (t: TeamRecord): boolean => fitMen(t).length >= Math.min(2, crew(t));
+export const usable = (t: TeamRecord): boolean => !t.vehicleLost && fitMen(t).length >= Math.min(2, crew(t));
+export const isVehicle = (t: TeamRecord): boolean => sim.templates[t.template]?.kind === 'vehicle';
 const SKILL: Record<SoldierRecord['experience'], number> = { green: 0.85, trained: 1, experienced: 1.1, veteran: 1.18, elite: 1.25 };
 
 export function raiseGroup(kind: Company, prefix: string, rng: Rng): TeamRecord[] {
@@ -76,7 +77,7 @@ export function replace(g: Battlegroup, most: number, rng: Rng): number {
   let given = 0;
   for (const t of g.teams) {
     const tpl = sim.templates[t.template];
-    if (!tpl || given >= most) continue;
+    if (!tpl || given >= most || t.vehicleLost) continue;
     const missing = tpl.crew.length - t.soldiers.filter((s) => s.health !== 'evacuated').length;
     if (missing <= 0) continue;
     const fresh = sim.raiseTeam(t.template, `${t.id}r${rng.int(100, 999)}`, rng.fork(t.id));

@@ -83,6 +83,8 @@ export interface TeamRecord {
   fatigue: number;
   /** How well the men know each other, 0 to 1. Drops with replacements. */
   cohesion: number;
+  /** The tank or the gun was lost. The crew cannot fight again until it gets a new one. */
+  vehicleLost?: boolean;
 }
 
 export interface VehicleDef {

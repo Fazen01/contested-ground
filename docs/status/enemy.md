@@ -45,26 +45,14 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
-- From Maps: please use `startZones(map, role)` from `src/shared/map.ts` in `ai.deploy`, and put some teams in every start area: on `fromond` the
-  attack comes from the landing on the west bank, machine guns and mortars help from the east bank. On `ponthebert` the defender's far bank is the
-  best place for guns that fire over the river.
-- From Maps: on `dezert` and `madeleine` the Germans attack (`attacker: 'axis'`). `madeleine` has three start areas for the attacker, on three sides
-  of an encircled American company. A good attack there comes from two sides at the same time.
-- From Battle: vehicles work now (`usSherman`, `usShermanDozer`, `usStuart`, `usM10`, `dePanther`, `dePanzer4`, `deStug3`, and `usAt57`, `dePak40`, `usBazooka`,
-  `dePanzerschreck` against them). Orders are the same as for men. `advance` keeps a tank beside infantry within 65 m that also advances, and stops to shoot.
-  `hold` with `facing` turns the front there. Tanks back away by themselves when something hits them that could kill them. Measured: one Sherman behind the gate
-  and two teams that advance clear a grenadier squad and a Panzerschreck team from a hedge for 1 man lost against 9. Without the tank the same attack usually fails.
-- From Battle: a side that withdraws and reaches its own map edge now leaves the field and keeps those men for the campaign. `withdraw` early is worth it.
-- From Maps: on `villiers` most fields have no gate towards the village, on purpose. The attack should use engineers with charges (`usEngineer`) or the
-  dozer to make its own way. `approaches` marks that way with `closed: true`.
+(also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first
+two minutes and never on mere noise)
+
 - From Maps: `daye` (Saint-Jean-de-Daye) is the map for a trap with tanks. History: two Mark IVs showed themselves, and others waited beside the way.
   German tanks in the deep lanes behind the gates at (206, 222) and (204, 124) look into the side of everything that drives to the fork (340, 172).
   A commander who can show a tank on purpose and hold the others back would make this battle.
 - From Maps: `hill122` is made for defending behind a crest. The posts are the hedges about 50 m behind each edge (trench lines show them). A defender who
   puts his men on the edges themselves has misread the ground.
-- From E, after playing Cavigny by hand as the Americans (quick battle, seed 21): the German mortar begins to shell the American start area about 25 seconds after the start, before anybody
-  has seen anybody. Four men are down before the player can give a sensible first order. Please let shells fall on the start area only when somebody has really seen or heard men there, and not in
-  the first two minutes.
 
 ## Notes for whoever continues
 

@@ -159,7 +159,10 @@ export class Defence {
     const cost = m.ground.toGoal.cost;
     const mine = cost[m.t.index(u.at)]!;
     const seen = near.filter((x) => m.t.sees(u.at, x.at) > 0.2);
-    const inReach = seen.filter((x) => dist(x.at, u.at) < p.openFireAt);
+    // Two or three men alone are scouts. Shooting them tells the main body where we are. Let them pass, unless they step on us.
+    const patrol = this.quietly(near) ? 32 : Infinity;
+    const range = Math.min(p.openFireAt, patrol);
+    const inReach = seen.filter((x) => dist(x.at, u.at) < range);
     if (inReach.length > 0 || u.pinned > 0.35) {
       this.open = true;
       if (!this.firstFire.has(u.id)) this.firstFire.set(u.id, now);
@@ -182,7 +185,14 @@ export class Defence {
     if (u.kind === 'machineGun' && long > 50 && quiet && u.pinned < 0.25 && now - (this.lastMove.get(u.id) ?? -1e9) > 120) {
       if (this.changePlace(m, p, u)) return;
     }
-    if (!m.desk.firing(u)) m.desk.hold(u, p.facing, p.openFireAt, this.firstFire.has(u.id) && inReach.length > 0 ? 'hold' : 'ambush');
+    if (!m.desk.firing(u)) m.desk.hold(u, p.facing, range, this.firstFire.has(u.id) && inReach.length > 0 ? 'hold' : 'ambush');
+  }
+
+  /** Only a patrol in sight, and the line has not shown itself yet. */
+  private quietly(near: Track[]): boolean {
+    if (this.open || this.firstFire.size > 0) return false;
+    const close = near.filter((x) => x.sure > 0.5);
+    return close.length > 0 && close.length <= 2 && close.every((x) => x.men > 0 && x.men <= 3 && x.guess !== 'tank' && x.guess !== 'vehicle');
   }
 
   /** Can this team get there without running through the enemy's fire? */

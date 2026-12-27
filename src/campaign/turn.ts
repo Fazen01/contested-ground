@@ -6,7 +6,8 @@ import { mapgen } from '../mapgen/index.ts';
 import type { BattleMap } from '../shared/index.ts';
 import type { Board, Fight, Piece } from './board.ts';
 import { PHASES, at, baseOf, conclude, endPhase, move, neighbours, other, place } from './board.ts';
-import { choose, fitMen, force, learn, led, pointsOf, powerOf, raiseGroup, replace, resupply, tiredOf } from './muster.ts';
+import { choose, fitMen, force, isVehicle, learn, led, pointsOf, powerOf, raiseGroup, replace, resupply, tiredOf } from './muster.ts';
+import { fieldFor } from './field.ts';
 import type { CampaignPlan } from './saintlo.ts';
 import { PLANS } from './saintlo.ts';
 
@@ -143,7 +144,8 @@ export function advance(old: CampaignState, orders: Record<Side, CampaignOrder[]
 /** Everything the battle needs: who, with what, on which ground, in what light. */
 function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
   const region = b.def.regions.find((r) => r.id === f.region)!;
-  const map = maps.get(standIn(region.battleMap, region.terrain));
+  const plain = maps.get(standIn(region.battleMap, region.terrain));
+  const map = plain && fieldFor(plain, f.attacker);
   if (!map) throw new Error(`Battle map ${region.battleMap} is not loaded. Call loadMaps first`);
   const pool = { allied: [] as TeamRecord[], axis: [] as TeamRecord[] };
   const points = { allied: 0, axis: 0 };
@@ -196,6 +198,9 @@ export function finish(old: CampaignState, battle: PendingBattle, result: Battle
   const def = planOf(s.def).def;
   const where = place(def, battle.region);
   for (const side of SIDES) {
+    // Which crews walked home? The rules say so, or the hardest hit are taken.
+    const crews = result.teams[side].filter(isVehicle);
+    if (!crews.some((t) => t.vehicleLost)) for (const t of crews.sort((x, y) => fitMen(x).length - fitMen(y).length).slice(0, result.losses[side].vehicles)) t.vehicleLost = true;
     for (const t of result.teams[side]) bringBack(s, side, t, where);
     for (const a of battle.setup.forces[side].support) {
       const own = s.support[side].find((x) => x.id === a.id);
@@ -330,6 +335,11 @@ function dawn(s: CampaignState, b: Board): void {
   for (const g of s.groups) {
     for (const t of g.teams) for (const m of t.soldiers) if (m.health === 'lightWound' && rng.chance(0.4)) m.health = 'fit';
     const p = b.pieces.find((x) => x.id === g.id)!;
+    for (const t of g.teams) {
+      if (!t.vehicleLost || p.supply < 0.6 || !rng.chance(g.side === 'allied' ? 0.35 : 0.08)) continue;
+      delete t.vehicleLost;
+      if (g.side === s.player) say(s, `${g.name} gets a new ${isVehicle(t) ? 'tank' : 'gun'}.`);
+    }
     const behind = !!baseOf(b.def, g.region) || neighbours(b.def, g.region).every((n) => s.holders[n.id] === g.side || baseOf(b.def, n.id) === g.side);
     // The American army sent new men every night. The German one had hardly any left.
     const most = p.supply < 0.35 ? 0 : g.side === 'allied' ? (behind ? 10 : 4) : behind ? 5 : 2;

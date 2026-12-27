@@ -3,9 +3,11 @@
  * npm run selfplay -- <map> <battles> [firstSeed] [--teams 14 | --attacker allied --armour] [--jobs 4] [--minutes 40] [--explain] [--allied bold]
  *                     [--axis careful] [--pictures shots]   (one after-action map per battle)
  * Without --teams an attacking company with artillery meets a weaker one that is dug in.
+ * npm run selfplay -- all 8 --report docs/BALANCE.md [--armour]   A table for every map, with the causes of the losses.
  * npm run selfplay -- <campaign> <seed> --campaign [--quick]   A whole campaign, every battle with the real rules (about 5 minutes).
  */
 import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { ai } from '../src/ai/index.ts';
 import { assault } from '../src/campaign/forces.ts';
 import { advanceBoth, campaign, loadCampaign } from '../src/campaign/index.ts';
@@ -23,10 +25,10 @@ const option = (name: string, or: string): string => {
 const SWITCHES = ['--explain', '--campaign', '--quick', '--armour'];
 const plain = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1]?.startsWith('--') && !SWITCHES.includes(args[i - 1]!)));
 const [id = 'testfield', count = '20', first = '1'] = plain;
-const jobs = Math.min(Number(option('jobs', '4')), Number(count));
+const jobs = id === 'all' ? Number(option('jobs', '4')) : Math.min(Number(option('jobs', '4')), Number(count));
 const SIDES: Side[] = ['allied', 'axis'];
 
-interface Line { seed: number; winner: string; how: string; minutes: number; losses: BattleResult['losses'] | null; styles: string[]; ms: number; notes: string[] }
+interface Line { seed: number; winner: string; how: string; minutes: number; losses: BattleResult['losses'] | null; styles: string[]; ms: number; notes: string[]; map: string; attacker: Side; shells: number; hurt: number; contact: number; reached: number }
 
 /** Both officers fight a battle to its end. */
 function duel(setup: BattleSetup, minutes: number, each?: (b: Battle) => void): { battle: Battle; officers: Commander[] } {
@@ -67,21 +69,42 @@ async function playCampaign(): Promise<void> {
   }
 }
 
-async function fight(seed: number): Promise<Line> {
+/** Who attacked here in reality. Everywhere else the Americans did. */
+const GERMAN_ATTACK = ['dezert', 'madeleine'];
+
+async function fight(seed: number, id: string): Promise<Line> {
   const began = performance.now();
   const map = await mapgen.loadMap(id);
   const setup = quickSetup(map, seed, Number(option('teams', '4')));
   if (!args.includes('--teams') && map.width > 300) {
-    setup.attacker = option('attacker', 'allied') as Side;
+    setup.attacker = option('attacker', GERMAN_ATTACK.includes(id) ? 'axis' : 'allied') as Side;
     setup.forces = assault(setup.attacker, createRng(seed), args.includes('--armour'));
   }
   const sheet = args.includes('--pictures') ? new Sheet(map) : null;
-  const { battle, officers } = duel(setup, Number(option('minutes', '60')), sheet ? (b) => sheet.take(b) : undefined);
+  // What the men died of, when it began, and when the attackers first stood on the goal.
+  let shells = 0;
+  let hurt = 0;
+  let contact = 0;
+  let reached = 0;
+  const main = [...map.places].sort((a, b) => b.value - a.value)[0]!;
+  const booms: { tick: number; at: { x: number; y: number } }[] = [];
+  const { battle, officers } = duel(setup, Number(option('minutes', '60')), (b) => {
+    sheet?.take(b);
+    for (const e of b.events()) {
+      if (e.type === 'explosion' && e.size !== 'grenade' && e.size !== 'charge') booms.push({ tick: e.tick, at: e.at });
+      if (e.type === 'casualty') {
+        hurt++;
+        contact ||= e.tick / 600;
+        if (booms.some((x) => Math.abs(x.tick - e.tick) < 5 && Math.hypot(x.at.x - e.at.x, x.at.y - e.at.y) < 36)) shells++;
+      }
+      if (e.type === 'placeTaken' && e.place === main.id && e.by === setup.attacker) reached ||= e.tick / 600;
+    }
+  });
   const r = battle.result();
   const told = officers.map((o) => o.explain());
   await sheet?.save(`${option('pictures', 'shots')}/${id}-${seed}.png`, `${id}, seed ${seed}: ${r?.summary ?? 'no end'} ${(battle.tick / 600).toFixed(1)} min. ${told.map((t) => t.intent).join(' / ')}`);
   return {
-    seed, winner: r?.winner ?? 'none', how: r?.how ?? 'no end', minutes: +(battle.tick / 600).toFixed(1), losses: r?.losses ?? null,
+    map: id, attacker: setup.attacker, shells, hurt, contact, reached, seed, winner: r?.winner ?? 'none', how: r?.how ?? 'no end', minutes: +(battle.tick / 600).toFixed(1), losses: r?.losses ?? null,
     styles: told.map((t) => t.intent), ms: Math.round(performance.now() - began), notes: args.includes('--explain') ? told.flatMap((t) => ['', t.intent, ...t.plan, ...t.beliefs]) : [],
   };
 }
@@ -104,10 +127,31 @@ if (args.includes('--campaign')) {
   await playCampaign();
   process.exit(0);
 }
-const seeds = Array.from({ length: Number(count) }, (_, i) => Number(first) + i);
+/** One row per map. The number to look at first is the share of the attacker's wins: 35 to 65% is a fair fight. */
+function table(lines: Line[], seconds: number): string {
+  const out = ['# Balance', '', `Computer against computer, ${args.includes('--armour') ? 'attackers with two tanks against a defence with an anti-tank gun' : 'an attacking company with artillery against a weaker one in foxholes'}. `
+    + `${count} battles per map, first seed ${first}. Written by \`npm run selfplay -- all ${count} --report\`. Fair is 35 to 65% wins for the attacker. ${count} battles can still be off by about ${Math.round(100 / Math.sqrt(Number(count)))}%.`, '',
+    '| Map | Attacker | Attacker wins | Minutes | First loss, minute | Goal reached | Losses attacker / defender | Losses from shells | How it ended |', '|---|---|---|---|---|---|---|---|---|'];
+  for (const m of [...new Set(lines.map((l) => l.map))].sort()) {
+    const l = lines.filter((x) => x.map === m);
+    const mean = (f: (x: Line) => number) => l.reduce((a, x) => a + f(x), 0) / l.length;
+    const total = (x: Line, s: Side) => (x.losses ? x.losses[s].dead + x.losses[s].wounded + x.losses[s].captured : 0);
+    const a = l[0]!.attacker;
+    const ways: Record<string, number> = {};
+    for (const x of l) ways[`${x.winner === a ? 'attacker' : x.winner === 'none' ? 'nobody' : 'defender'}: ${x.how}`] = (ways[`${x.winner === a ? 'attacker' : x.winner === 'none' ? 'nobody' : 'defender'}: ${x.how}`] ?? 0) + 1;
+    const share = Math.round(100 * mean((x) => (x.winner === a ? 1 : 0)));
+    out.push(`| ${m} | ${a === 'allied' ? 'US' : 'German'} | ${share < 35 || share > 65 ? `**${share}%**` : `${share}%`} | ${mean((x) => x.minutes).toFixed(0)} | ${mean((x) => x.contact).toFixed(1)} | ${l.filter((x) => x.reached > 0).length} of ${l.length} | `
+      + `${mean((x) => total(x, a)).toFixed(0)} / ${mean((x) => total(x, a === 'allied' ? 'axis' : 'allied')).toFixed(0)} | ${Math.round((100 * l.reduce((n, x) => n + x.shells, 0)) / Math.max(1, l.reduce((n, x) => n + x.hurt, 0)))}% | ${Object.entries(ways).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(', ')} |`);
+  }
+  out.push('', `Calculated in ${Math.round(seconds)} seconds.`, '');
+  return out.join('\n');
+}
+
+const fields = id === 'all' ? mapgen.mapIds().filter((m) => m !== 'testfield') : [id];
+const todo = fields.flatMap((map) => Array.from({ length: Number(count) }, (_, i) => ({ map, seed: Number(first) + i })));
 if (args.includes('--child')) {
   const [part = '0'] = option('child', '0').split('/');
-  for (const s of seeds) if ((s - Number(first)) % jobs === Number(part)) console.log(`@${JSON.stringify(await fight(s))}`);
+  for (const [i, t] of todo.entries()) if (i % jobs === Number(part)) console.log(`@${JSON.stringify(await fight(t.seed, t.map))}`);
 } else {
   const began = performance.now();
   const lines: Line[] = [];
@@ -120,5 +164,9 @@ if (args.includes('--child')) {
       done();
     });
   })));
-  report(lines, (performance.now() - began) / 1000);
+  if (args.includes('--report')) {
+    const text = table(lines, (performance.now() - began) / 1000);
+    writeFileSync(option('report', 'docs/BALANCE.md'), text);
+    console.log(text);
+  } else report(lines, (performance.now() - began) / 1000);
 }

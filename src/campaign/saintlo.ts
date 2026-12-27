@@ -27,6 +27,9 @@ export interface CampaignPlan {
   goalText: Record<Side, string>;
 }
 
+/** Maps on which the start areas are laid out for a German attack. On all others the Americans come from the side marked "attacker". */
+export const GERMAN_ATTACK = ['dezert', 'madeleine'];
+
 type R = Omit<Region, 'outline' | 'centre'> & { at: [number, number] };
 const REGIONS: R[] = [
   { id: 'fromond', name: 'Saint-Fromond bridge', battleMap: 'fromond', at: [440, 818], terrain: 'river', value: 2, note: 'The stone bridge over the Vire. Everything west of the river must cross here.' },
@@ -88,23 +91,23 @@ const full: CampaignPlan = {
   groups: [
     { id: 'e117', name: 'Company E, 117th Infantry', side: 'allied', region: 'airel', company: 'usAssault', story: 'First across the Vire. 30th Division.' },
     { id: 'b120', name: 'Company B, 120th Infantry', side: 'allied', region: 'airel', company: 'usAssault', story: 'Over the canal towards the crossroads. 30th Division.' },
-    { id: 'c119', name: 'Company C, 119th Infantry', side: 'allied', region: 'airel', company: 'usAssault', story: 'Follows over the bridge. 30th Division.', day: 2 },
+    { id: 'c119', name: 'Company C, 119th Infantry', side: 'allied', region: 'airel', company: 'usArmour', story: 'Follows over the bridge. 30th Division.', day: 2 },
     { id: 'l134', name: 'Company L, 134th Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'New to the war. 35th Division.', day: 5 },
     { id: 'a137', name: 'Company A, 137th Infantry', side: 'allied', region: 'villiers', company: 'usDefence', story: 'Learns what a hedge is. 35th Division.', digIn: 0.4 },
     { id: 'g23', name: 'Company G, 23rd Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'A month in front of the same village. 2nd Division.' },
-    { id: 'e38', name: 'Company E, 38th Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'Has trained with tanks and engineers for one hill. 2nd Division.' },
+    { id: 'e38', name: 'Company E, 38th Infantry', side: 'allied', region: 'clair', company: 'usArmour', story: 'Has trained with tanks and engineers for one hill. 2nd Division.' },
     { id: 'f116', name: 'Company F, 116th Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'Few are left who came ashore on Omaha beach. 29th Division.', day: 4 },
     { id: 'k115', name: 'Company K, 115th Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'Tired, stubborn, and close to the town. 29th Division.', day: 7 },
     { id: 'heintz', name: 'Battlegroup Heintz', side: 'axis', region: 'fromond', company: 'deDefence', story: 'Men of the 275th Division from Brittany, thinly spread along the river.', digIn: 0.6 },
-    { id: 'gr984', name: '3rd Company, Grenadier Regiment 984', side: 'axis', region: 'jean', company: 'deDefence', story: 'Part of the same battlegroup, at the crossroads.', digIn: 0.4 },
-    { id: 'gr914', name: '6th Company, Grenadier Regiment 914', side: 'axis', region: 'ponthebert', company: 'deDefence', story: 'What is left of the 352nd Division after Omaha.', digIn: 0.3, supply: 0.7 },
+    { id: 'gr984', name: '3rd Company, Grenadier Regiment 984', side: 'axis', region: 'jean', company: 'deGuns', story: 'Part of the same battlegroup, with an anti-tank gun at the crossroads.', digIn: 0.4 },
+    { id: 'gr914', name: '6th Company, Grenadier Regiment 914', side: 'axis', region: 'ponthebert', company: 'deGuns', story: 'What is left of the 352nd Division after Omaha, with one anti-tank gun.', digIn: 0.3, supply: 0.7 },
     { id: 'kentner', name: 'Battlegroup Kentner', side: 'axis', region: 'hill122', company: 'deDefence', story: 'A battlegroup of the 266th Division from Brittany, on the hill that guards the town.', digIn: 0.6 },
     { id: 'gr916', name: '2nd Company, Grenadier Regiment 916', side: 'axis', region: 'dollee', company: 'deDefence', story: '352nd Division, in the low ground between the hills.', digIn: 0.4, supply: 0.7 },
     { id: 'boehm', name: 'Battlegroup Böhm', side: 'axis', region: 'saintlo', company: 'deDefence', story: 'A battlegroup of the 343rd Division, held back in the ruins of the town.', digIn: 0.3 },
     { id: 'fj9', name: '7th Company, Parachute Regiment 9', side: 'axis', region: 'hill192', company: 'deDefence', story: 'A month to dig in. 3rd Parachute Division.', digIn: 0.9 },
     { id: 'fj5', name: '11th Company, Parachute Regiment 5', side: 'axis', region: 'georges', company: 'deDefence', story: 'They hold the church tower. 3rd Parachute Division.', digIn: 0.7 },
     { id: 'fj8', name: '3rd Company, Parachute Regiment 8', side: 'axis', region: 'martinville', company: 'deDefence', story: 'The reserve on the ridge. 3rd Parachute Division.', digIn: 0.3 },
-    { id: 'lehr902', name: '5th Company, Panzer-Lehr 902', side: 'axis', region: 'gilles', company: 'deAssault', story: 'On the march from Caen, only at night. Panzer Lehr Division.', day: 4 },
+    { id: 'lehr902', name: '5th Company, Panzer-Lehr 902', side: 'axis', region: 'gilles', company: 'deArmour', story: 'On the march from Caen, only at night. Panzer Lehr Division.', day: 4 },
     { id: 'lehr901', name: '2nd Company, Panzer-Lehr 901', side: 'axis', region: 'gilles', company: 'deAssault', story: 'Second part of the same division.', day: 5 },
     { id: 'gr943', name: '4th Company, Grenadier Regiment 943', side: 'axis', region: 'south', company: 'deDefence', story: '353rd Division, thrown in where the line is thinnest.', day: 8, supply: 0.8 },
   ],
@@ -133,15 +136,15 @@ const short: CampaignPlan = {
   },
   groups: [
     { id: 'e117', name: 'Company E, 117th Infantry', side: 'allied', region: 'airel', company: 'usAssault', story: 'First across the Vire. 30th Division.' },
-    { id: 'c119', name: 'Company C, 119th Infantry', side: 'allied', region: 'airel', company: 'usAssault', story: 'Follows over the bridge. 30th Division.' },
+    { id: 'c119', name: 'Company C, 119th Infantry', side: 'allied', region: 'airel', company: 'usArmour', story: 'Follows over the bridge. 30th Division.' },
     { id: 'g23', name: 'Company G, 23rd Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'A month in front of the same village. 2nd Division.' },
-    { id: 'e38', name: 'Company E, 38th Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'Has trained with tanks and engineers for one hill. 2nd Division.' },
+    { id: 'e38', name: 'Company E, 38th Infantry', side: 'allied', region: 'clair', company: 'usArmour', story: 'Has trained with tanks and engineers for one hill. 2nd Division.' },
     { id: 'b38', name: 'Company B, 38th Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'In reserve, and it will be needed. 2nd Division.', day: 4 },
     { id: 'heintz', name: 'Battlegroup Heintz', side: 'axis', region: 'fromond', company: 'deDefence', story: 'Men of the 275th Division from Brittany, thinly spread along the river.', digIn: 0.6 },
-    { id: 'gr914', name: '6th Company, Grenadier Regiment 914', side: 'axis', region: 'ponthebert', company: 'deDefence', story: 'What is left of the 352nd Division after Omaha.', digIn: 0.3, supply: 0.7 },
+    { id: 'gr914', name: '6th Company, Grenadier Regiment 914', side: 'axis', region: 'ponthebert', company: 'deGuns', story: 'What is left of the 352nd Division after Omaha, with one anti-tank gun.', digIn: 0.3, supply: 0.7 },
     { id: 'fj9', name: '7th Company, Parachute Regiment 9', side: 'axis', region: 'hill192', company: 'deDefence', story: 'A month to dig in. 3rd Parachute Division.', digIn: 0.9 },
     { id: 'fj5', name: '11th Company, Parachute Regiment 5', side: 'axis', region: 'georges', company: 'deDefence', story: 'They hold the church tower. 3rd Parachute Division.', digIn: 0.7 },
-    { id: 'lehr902', name: '5th Company, Panzer-Lehr 902', side: 'axis', region: 'saintlo', company: 'deAssault', story: 'On the march from Caen, only at night. Panzer Lehr Division.', day: 4 },
+    { id: 'lehr902', name: '5th Company, Panzer-Lehr 902', side: 'axis', region: 'saintlo', company: 'deArmour', story: 'On the march from Caen, only at night. Panzer Lehr Division.', day: 4 },
   ],
 };
 

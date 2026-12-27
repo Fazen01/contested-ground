@@ -7,6 +7,9 @@ import type { Mind, Threat } from './mind.ts';
 import { carefully, driving, pickSpots, seconds, smokePoints } from './mind.ts';
 import { spread } from './paths.ts';
 
+/** Seconds without shells at the start of a battle. */
+const QUIET = 120;
+
 /** Something worth seeing and shooting at from the base of fire. */
 export interface Interest { at: Vec2; cell: number; w: number }
 
@@ -153,11 +156,14 @@ export class Support {
     const tubes = [...m.units.values()].filter((u) => u.kind === 'mortar' && u.men > 0 && !u.broken && !u.moving);
     if (tubes.length === 0) return;
     const now = seconds(m);
+    // Nobody shells an army that is still lining up: the first two minutes belong to the plans, on both sides.
+    if (now < QUIET) return;
     const own = [...m.units.values()].filter((u) => u.men > 0);
     const clear = (p: Vec2) => own.every((u) => dist(u.at, p) > 45);
     const goals: { at: Vec2; w: number; id?: string }[] = [];
     for (const tr of m.beliefs.tracks) {
-      if (tr.beaten || tr.sure < 0.4 || tr.loose > 30 || !clear(tr.at)) continue;
+      // Noise in a hedge is not a target. Somebody must have seen men or a muzzle flash.
+      if (tr.beaten || tr.sure < 0.4 || tr.level === 'sound' || tr.loose > (tr.level === 'suspected' ? 16 : 30) || !clear(tr.at)) continue;
       const stayed = clamp((m.view.tick - tr.firstTick) / 1200, 0, 1);
       goals.push({ at: tr.at, id: tr.id, w: worthShelling(tr) * (0.5 + 0.5 * stayed) * tr.sure });
     }
@@ -224,7 +230,7 @@ export class Support {
   /** Shells from outside the map. Costly, so only on what is worth it. */
   barrage(m: Mind, goals: { at: Vec2; w: number }[]): void {
     const now = seconds(m);
-    if (now - (this.asked.get('barrage') ?? -1e9) < 60) return;
+    if (now < QUIET || now - (this.asked.get('barrage') ?? -1e9) < 60) return;
     const ready = m.view.support.find((s) => s.state === 'ready' && s.asset.missions > 0 && s.asset.kind !== 'flares' && s.asset.kind !== 'smokeBarrage');
     if (!ready) return;
     const own = [...m.units.values()].filter((u) => u.men > 0);

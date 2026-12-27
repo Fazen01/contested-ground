@@ -26,6 +26,8 @@ export interface Track {
   beaten: boolean;
   /** Metres per second. */
   drift: Vec2;
+  /** The most men anyone has counted there. 0 = nobody has seen them. */
+  men: number;
   /** Where a tank points its front, when somebody can see it. */
   heading?: number;
 }
@@ -199,7 +201,7 @@ export class Beliefs {
       if (!tr) {
         if (!fresh && view.tick - c.lastSeenTick > 120 * TICKS_PER_SECOND) continue;
         tr = { id: c.id, at: { ...c.at }, loose: c.uncertainty, guess: c.guess, level: c.level, sure: 0.9, seenTick: c.lastSeenTick,
-          firstTick: view.tick, strength: 1, pinned: 0, beaten: false, drift: { x: 0, y: 0 } };
+          firstTick: view.tick, strength: 1, pinned: 0, beaten: false, drift: { x: 0, y: 0 }, men: 0 };
         this.tracks.push(tr);
         this.absorb(c.at, Math.max(25, c.uncertainty));
       }
@@ -222,6 +224,7 @@ export class Beliefs {
           ? 0 : able.length / Math.max(1, c.team.soldiers.length);
         tr.pinned = able.reduce((a, s) => a + s.pinned, 0) / Math.max(1, able.length);
         tr.beaten = able.length === 0;
+        tr.men = Math.max(tr.men, able.length);
         if (c.team.vehicle) tr.heading = c.team.vehicle.heading;
         if (tr.guess === 'unknown') tr.guess = guessOf(kindOf(c.team));
       }

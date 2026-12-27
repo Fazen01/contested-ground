@@ -31,6 +31,7 @@ export class Officer implements Commander {
   defence: Defence | null = null;
   /** He has decided to leave. */
   leaving = false;
+  private asked = false;
   private readonly setup: Setup;
   private readonly rng: Rng;
   private readonly full = new Map<string, number>();
@@ -68,7 +69,7 @@ export class Officer implements Commander {
       this.keep(m);
       return [{ type: 'withdraw' }];
     }
-    if (view.truceOffered) m.desk.say({ type: 'answerTruce', accept: this.strength(m) < 0.6 });
+    this.truce(m);
     if (this.attacking) (this.attack ??= new Attack(m)).think(m);
     else {
       if (!this.defence) {
@@ -80,6 +81,24 @@ export class Officer implements Commander {
     this.caught(m);
     this.keep(m);
     return m.desk.orders;
+  }
+
+  /**
+   * A truce to bring in the wounded. An attacker who has given up asks for one, once. Whoever is asked agrees when he has
+   * more to lose than to win: the attacker who is stuck, the defender who has hardly anybody left.
+   */
+  private truce(m: Mind): void {
+    const s = this.strength(m);
+    if (m.view.truceOffered) {
+      const stuck = this.attacking && (this.attack?.stage === 'done' || (this.attack?.failures ?? 0) >= 2);
+      const winning = !this.attacking && m.view.enemyMood === 'breaking';
+      m.desk.say({ type: 'answerTruce', accept: !winning && (s < 0.6 || (stuck && s < 0.8)) });
+      return;
+    }
+    if (this.asked || !this.attacking || this.attack?.stage !== 'done' || s > 0.8 || m.view.enemyMood === 'breaking') return;
+    this.asked = true;
+    m.notes.push('Asking for a truce');
+    m.desk.say({ type: 'offerTruce' });
   }
 
   /** Teams on the march that walk into somebody's line of fire. */

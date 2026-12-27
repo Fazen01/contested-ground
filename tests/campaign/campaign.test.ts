@@ -1,6 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { advanceBoth, campaign, loadCampaign } from '../../src/campaign/index.ts';
+import { Terrain } from '../../src/ai/terrain.ts';
+import { startAreas } from '../../src/ai/sites.ts';
+import { fieldFor } from '../../src/campaign/field.ts';
 import { advance } from '../../src/campaign/turn.ts';
+import { mapgen } from '../../src/mapgen/index.ts';
 import { sim } from '../../src/sim/index.ts';
 import type { CampaignOrder, CampaignState, Side, Vec2 } from '../../src/shared/index.ts';
 
@@ -130,6 +134,23 @@ describe('what makes the choices matter', () => {
     expect(campaign.explain!(s, { type: 'move', group: 'e117', to: 'hill192' })).toMatch(/road/);
     expect(campaign.explain!(s, { type: 'move', group: 'heintz', to: 'airel' })).toMatch(/orders/);
   });
+});
+
+describe('counter-attacks', () => {
+  it('come from the other side of the same ground, with room to stand', async () => {
+    for (const id of mapgen.mapIds()) {
+      if (id === 'testfield') continue;
+      const map = await mapgen.loadMap(id);
+      for (const side of ['allied', 'axis'] as Side[]) {
+        const field = fieldFor(map, side);
+        for (const role of ['attacker', 'defender'] as const) expect(startAreas(new Terrain(field), role).flat().length, `${id} ${side} ${role}`).toBeGreaterThan(120);
+      }
+      const near = (z: Vec2[]) => Math.min(...z.map((p) => Math.hypot(p.x - goal.x, p.y - goal.y)));
+      const goal = [...map.places].sort((a, b) => b.value - a.value)[0]!.at;
+      const usual = fieldFor(map, 'allied') === map ? 'axis' : 'allied';
+      expect(near(fieldFor(map, usual).zones[0]!.outline), id).toBeGreaterThan(40);
+    }
+  }, 30000);
 });
 
 describe('the opponent', () => {

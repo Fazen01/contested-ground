@@ -36,6 +36,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 (all done so far: placement, digIn, kind, quick start and views, words for what blocks sight, `map.before`, reserve zones, several start zones, mortar
 fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time limit for the slow tests, `startZones`, `scouted`, driving tests in four files)
+- [enemy] Please set the new optional `TeamRecord.vehicleLost = true` in `ending.ts` for every crew whose tank or gun is knocked out, burning or left behind. Until then the
+  campaign guesses from `losses.vehicles` which crew it was.
 
 ## Notes for whoever continues
 

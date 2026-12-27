@@ -34,9 +34,12 @@ export class Attack {
   private held = 0;
   private grouped = false;
   private pressing = false;
+  private feinted = false;
+  private readonly feints: boolean;
 
   constructor(m: Mind) {
     this.goal = m.ground.places[0]!;
+    this.feints = m.style.id !== 'stubborn' && m.rng.fork('feint').chance(m.style.id === 'bold' ? 0.7 : 0.45);
   }
 
   /** Who does what, by where they stand: nobody marches across the front to take his place. */
@@ -287,6 +290,13 @@ export class Attack {
     this.support.shootAt(m, shooters, crossing ? targets : targets.filter((x) => x.sure), crossing);
     this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track));
     this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w })));
+    // Smoke where nobody comes makes them look the wrong way. Only worth it while the main body has not been seen.
+    if (!this.feinted && this.feints && this.stage === 'advance' && main.at > course.way.length * 0.35 && this.pin.course && this.pin.units(m).length > 0) {
+      this.feinted = true;
+      const leg = this.pin.course.way.slice(this.pin.at, this.pin.at + 22);
+      const eyes = threatsTo(m, leg);
+      if (main.risk < 3 && eyes.length > 0 && this.support.smoke(m, leg, eyes, this.pin.units(m))) m.notes.push('Smoke in front of the pinning group, to draw their eyes');
+    }
     const needy = main.want !== 'nothing' ? main : null;
     if (needy && (needy.want === 'smoke' || needy.waited(m) > 25)) this.support.smoke(m, needy.leg, needy.threats, needy.units(m));
   }
