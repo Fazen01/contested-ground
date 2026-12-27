@@ -1,4 +1,5 @@
 import type { BattleMap, Building, Rng, Vec2 } from '../../shared/index.ts';
+import { clamp } from '../../shared/index.ts';
 import { groundHeight } from '../core/height.ts';
 import { noise01 } from '../core/noise.ts';
 import type { P } from './shape.ts';
@@ -311,31 +312,64 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng):
   }
 
   // ---- what lies around when it has fallen
-  const far = 2.4;
+  const far = 3.4;
   const xs = b.outline.map((p) => p.x);
   const ys = b.outline.map((p) => p.y);
   const [x0, x1, y0, y1] = [Math.min(...xs) - far, Math.max(...xs) + far, Math.min(...ys) - far, Math.max(...ys) + far];
-  const cols = Math.min(26, Math.ceil((x1 - x0) / 0.9));
-  const rows = Math.min(26, Math.ceil((y1 - y0) / 0.9));
+  const cols = Math.min(32, Math.ceil((x1 - x0) / 0.8));
+  const rows = Math.min(32, Math.ceil((y1 - y0) / 0.8));
+  const tall = b.storeys > 1 ? 1.2 : 0.85;
+  const luck = rng.next() * 40;
+  /** Height of the heap: walls fall along their own line and outwards, the middle stays lower, and the edge runs out unevenly. */
+  const pile = (x: number, y: number): number => {
+    const d = rects.reduce((m, r) => {
+      const lx = x * c + y * s;
+      const ly = -x * s + y * c;
+      const out = Math.hypot(Math.max(r.x0 - lx, 0, lx - r.x1), Math.max(r.y0 - ly, 0, ly - r.y1));
+      const deep = Math.min(lx - r.x0, r.x1 - lx, ly - r.y0, r.y1 - ly);
+      return Math.min(m, out > 0 ? out : -deep);
+    }, 99);
+    const broad = noise01(x * 0.27 + luck, y * 0.27, 7);
+    const edge = d + (broad - 0.5) * 4.2 + (noise01(x * 0.9, y * 0.9, 8) - 0.5) * 1.4;
+    const k = clamp(1 - edge / (far * 0.72), 0, 1);
+    const line = Math.exp(-(((d - 0.2) / 1.1) ** 2));
+    const h = 0.1 + (noise01(x * 0.42 + luck, y * 0.42, 5) ** 1.6 * 1.25 + noise01(x * 1.6, y * 1.6, 6) * 0.35 + line * (0.25 + broad * 0.75)) * tall;
+    return h * Math.sqrt(k) - (1 - Math.min(1, k * 5)) * 0.35;
+  };
   const heap: P[][] = [];
   for (let j = 0; j <= rows; j++) {
     const row: P[] = [];
     for (let i = 0; i <= cols; i++) {
       const x = x0 + ((x1 - x0) * i) / cols;
       const y = y0 + ((y1 - y0) * j) / rows;
-      const d = rects.reduce((m, r) => {
-        const lx = x * c + y * s;
-        const ly = -x * s + y * c;
-        return Math.min(m, Math.hypot(Math.max(r.x0 - lx, 0, lx - r.x1), Math.max(r.y0 - ly, 0, ly - r.y1)));
-      }, 99);
-      const g = groundHeight(map, x, y) - floor;
-      const k = Math.max(0, 1 - d / far);
-      const wallLine = Math.max(0, 1 - Math.abs(d - 0.3) / 1.2);
-      row.push([x, floor + g + (0.25 + noise01(x * 0.8, y * 0.8, 5) * 1.0 + noise01(x * 2.3, y * 2.3, 6) * 0.35 + wallLine * 0.4) * Math.sqrt(k) * (b.storeys > 1 ? 1.15 : 0.8) - 0.12, -y]);
+      row.push([x, groundHeight(map, x, y) + pile(x, y), -y]);
     }
     heap.push(row);
   }
   shape.sheet(heap, STUFF.rubble, (r, q) => [q, r]);
+  // Fallen beams, and pieces of wall that came down whole. They rise and sink with the heap.
+  const area = rects.reduce((n, r) => n + (r.x1 - r.x0) * (r.y1 - r.y0), 0);
+  const drop = (reach: number): { x: number; y: number; h: number } | null => {
+    const r = rects[Math.floor(rng.next() * rects.length)]!;
+    const p = world(rng.range(r.x0 - reach, r.x1 + reach), 0, rng.range(r.y0 - reach, r.y1 + reach));
+    const h = pile(p[0], -p[2]);
+    return h > 0.12 ? { x: p[0], y: -p[2], h: groundHeight(map, p[0], -p[2]) + h } : null;
+  };
+  for (let i = 0; i < Math.min(16, 4 + area / 11); i++) {
+    const o = drop(0.6);
+    if (!o) continue;
+    const a = rng.range(0, Math.PI * 2);
+    const l = rng.range(1, 2.6);
+    const e = { x: o.x + Math.cos(a) * l, y: o.y + Math.sin(a) * l };
+    const end = groundHeight(map, e.x, e.y) + Math.max(0, pile(e.x, e.y));
+    shape.bar([o.x, o.h + rng.range(0.1, 0.55), -o.y], [e.x, end + 0.02, -e.y], rng.range(0.07, 0.11), STUFF.fallen);
+  }
+  for (let i = 0; i < Math.min(34, 6 + area / 5); i++) {
+    const o = drop(2.2);
+    if (!o) continue;
+    const big = rng.next() ** 2;
+    shape.box(o.x, o.h - 0.12, -o.y, 0.18 + big * 0.62, 0.22 + big * 0.24, 0.14 + big * 0.3, rng.range(0, Math.PI), STUFF.block, rng.range(-0.5, 0.5));
+  }
   return top + 0.5;
 }
 const mid = (p: P): [number, number, number] => p;

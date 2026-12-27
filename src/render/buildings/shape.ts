@@ -3,7 +3,7 @@ import * as THREE from 'three';
 /** What something is made of. The shader in material.ts draws the surface. */
 export const STUFF = {
   stone: 0, brick: 1, timber: 2, concrete: 3, clay: 4, slate: 5, tile: 6, thatch: 7, tin: 8, wood: 9, plaster: 10, planks: 11, flags: 12, dark: 13,
-  rubble: 14, chimney: 15, trim: 16, bank: 17, rail: 18, wire: 19, paint: 20, hay: 21, cloth: 22, iron: 23, boat: 24,
+  rubble: 14, chimney: 15, trim: 16, bank: 17, rail: 18, wire: 19, paint: 20, hay: 21, cloth: 22, iron: 23, boat: 24, block: 25, fallen: 26,
 } as const;
 export type Stuff = (typeof STUFF)[keyof typeof STUFF];
 type P = [number, number, number];

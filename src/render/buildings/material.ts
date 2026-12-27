@@ -13,7 +13,7 @@ bool gone(vec4 info, vec2 spot, vec3 w, vec4 st, out float edge) {
   if (info.y < 0.5) return false;
   if (info.w > st.x) return true;
   float d = st.y;
-  if (d <= 0.0 || s == 14 || s == 11 && info.w < 0.5 || s == 12) return false;
+  if (d <= 0.0 || s == 14 || s >= 25 || s == 11 && info.w < 0.5 || s == 12) return false;
   float n = noise(w.xz * 0.42 + st.w * 40.0) * 0.6 + noise(w.xz * 1.3 + st.w * 9.0) * 0.28 + noise(w.xz * 4.1 + w.y * 2.0) * 0.12;
   if (s >= 5 && s <= 8 || s == 11 || s == 9 && info.z > 1.5) {
     // Roof skin falls in first, rafters and floors later.
@@ -24,7 +24,10 @@ bool gone(vec4 info, vec2 spot, vec3 w, vec4 st, out float edge) {
   }
   // Walls lose their tops and stay standing longest at the corners.
   float top = mix(30.0, 0.35, smoothstep(0.28, 1.0, d)) * (0.35 + 1.3 * n);
+  // Even of a flattened house some pieces of wall stay up.
+  float stump = smoothstep(0.62, 0.74, noise(w.xz * 0.27 + st.w * 70.0)) * (0.8 + 2.6 * noise(w.xz * 1.1 + 5.0));
   if (d > 0.28) top = min(top, mix(9.0, 0.5, smoothstep(0.28, 0.98, d)) * (0.3 + 1.4 * n));
+  top = max(top, stump);
   edge = 1.0 - smoothstep(0.0, 0.5, top - info.w);
   return info.w > top;
 }`;
@@ -38,7 +41,8 @@ void main() {
   vState = aInfo.y > 0.5 ? texelFetch(uState, ivec2(int(aInfo.y + 0.5), 0), 0) : vec4(1000.0, 0.0, 0.0, 0.5);
   vW = position; vN = normal; vInfo = aInfo; vSpot = aSpot;
   // Rubble rises as the house falls.
-  if (int(aInfo.x + 0.5) == 14 && aInfo.y > 0.5) vW.y = position.y - aInfo.w + mix(-4.0, aInfo.w, smoothstep(0.16, 0.4, vState.y) * (0.45 + 0.55 * smoothstep(0.3, 1.0, vState.y)));
+  int kind = int(aInfo.x + 0.5);
+  if ((kind == 14 || kind >= 25) && aInfo.y > 0.5) vW.y = position.y - aInfo.w + mix(-4.0, aInfo.w, smoothstep(0.16, 0.4, vState.y) * (0.45 + 0.55 * smoothstep(0.3, 1.0, vState.y)));
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 
@@ -48,6 +52,11 @@ ${LEFT_GLSL}
 uniform float uSnow;
 layout(location = 0) out vec4 o;
 vec3 K(float r, float g, float b) { return pow(vec3(r, g, b) / 255.0, vec3(2.2)); }
+/** One broken piece: mostly pale stone, some brick, slate and tile. */
+vec3 masonry(float r) {
+  vec3 a = mix(K(158.0, 147.0, 126.0), K(118.0, 112.0, 102.0), fract(r * 9.0));
+  return r > 0.93 ? K(134.0, 100.0, 82.0) : r > 0.87 ? K(113.0, 109.0, 103.0) : r > 0.79 ? K(182.0, 174.0, 156.0) : a;
+}
 float px;
 float vis(float size) { return clamp(size / px * 0.42 - 0.6, 0.0, 1.0); }
 /** Courses of slates or tiles: returns shade, height step and a random number for each piece. */
@@ -82,15 +91,18 @@ void main() {
     n = normalize(n + (joint - 0.8) * 0.0 + vec3(gnoise(q * 3.0), 0.0, gnoise(q * 3.0 + 9.0)) * 0.18 * vis(0.2));
     if (s == 16) { vec4 u = cells(p * vec2(2.4, 1.3) + 3.0, 0.7); c = K(160.0, 150.0, 128.0) * (0.78 + 0.3 * u.z + 0.14 * fine) * mix(0.72, 1.0, smoothstep(0.03, 0.14, u.y - u.x)); c = mix(c, K(118.0, 118.0, 84.0), smoothstep(0.1, 0.6, big + mid * 0.7) * 0.4); }
     if (s == 14) {
-      // Broken stone, plaster dust, a few tiles and splintered wood.
-      vec4 u = cells(vW.xz * 6.1 + vW.y * 3.0, 1.0);
-      float chunk = smoothstep(0.03, 0.2, u.y - u.x), dust = smoothstep(-0.1, 0.45, mid * 0.8 + big * 0.4);
-      vec3 small = mix(K(142.0, 132.0, 114.0), K(98.0, 90.0, 80.0), u.z) * (0.72 + 0.28 * chunk);
-      small = mix(small, K(122.0, 78.0, 58.0), step(0.9, u.w) * 0.8);
-      c = mix(a * 0.9 * (0.6 + 0.4 * joint), small, 0.62);
-      c = mix(c, K(150.0, 139.0, 119.0) * (0.9 + 0.2 * fine), dust * 0.6);
-      n = normalize(n + vec3(gnoise(vW.xz * 5.0), 0.0, gnoise(vW.xz * 5.0 + 11.0)) * 0.55 + vec3(u.z - 0.5, 0.0, u.w - 0.5) * 0.5);
-      ao = 0.5 + 0.5 * chunk;
+      // Broken masonry in all sizes, each piece tilted its own way, with plaster dust in the hollows.
+      vec2 q1 = vW.xz * 2.3 + vW.y * 0.7 + mid * 0.3, q2 = vW.xz * 5.6 + vW.y * 1.4, q3 = vW.xz * 11.0 + vW.y * 5.0;
+      vec4 k1 = cells(q1, 1.0), k2 = cells(q2, 1.0), k3 = cells(q3, 1.0);
+      float e1 = step(0.55, k1.z) * smoothstep(0.05, 0.13, k1.y - k1.x), e2 = step(0.3, k2.z) * smoothstep(0.05, 0.14, k2.y - k2.x) * vis(0.2), e3 = smoothstep(0.04, 0.16, k3.y - k3.x) * vis(0.1);
+      vec3 powder = K(166.0, 155.0, 135.0) * (0.86 + 0.2 * fine + 0.18 * big);
+      float dust = smoothstep(-0.25, 0.5, mid * 0.7 + big * 0.6 + 0.12);
+      c = mix(masonry(k3.w) * (0.62 + 0.38 * e3), powder, 0.35 + dust * 0.5);
+      c = mix(c, masonry(k2.w) * (0.75 + 0.5 * k2.z), e2 * (1.0 - dust * 0.6));
+      c = mix(c, masonry(k1.w) * (0.75 + 0.4 * k1.z), e1 * (1.0 - dust * 0.35));
+      vec2 lean = (vec2(k3.z, k3.w) - 0.5) * 0.7 * e3 * (1.0 - dust * 0.7) + (vec2(k2.w, fract(k2.z * 7.0)) - 0.5) * 1.3 * e2 + (vec2(k1.w, fract(k1.z * 7.0)) - 0.5) * 1.1 * e1;
+      n = normalize(n + vec3(lean.x, 0.0, lean.y));
+      ao = 0.62 + 0.38 * max(max(e1, e2), dust * 0.8);
     }
   } else if (s == 1 || s == 15) {
     vec3 t = courses(p, 0.23, 0.075, 0.0);
@@ -153,6 +165,14 @@ void main() {
   } else if (s == 11) {
     float line = smoothstep(0.0, 0.05, abs(fract(p.x / 0.18) - 0.5));
     c = K(134.0, 110.0, 82.0) * (0.86 + 0.24 * hash1(vec2(floor(p.x / 0.18), 4.0))) * mix(0.95, 0.6 + 0.4 * line, vis(0.12)) * (0.92 + 0.16 * noise(vec2(p.x * 40.0, p.y * 5.0)));
+  } else if (s == 25) {
+    // A piece of wall that came down whole: stone or brick inside, plaster on one face.
+    vec4 t = cells(vW.xz * 4.2 + vW.y * 5.0, 0.9);
+    c = mix(masonry(fract(t.w * 0.8)), K(178.0, 168.0, 146.0), step(0.6, fract(age * 7.0 + floor(vW.x) * 0.37 + floor(vW.z) * 0.61)) * 0.6) * (0.6 + 0.45 * smoothstep(0.03, 0.15, t.y - t.x)) * (0.85 + 0.3 * fine);
+    n = normalize(n + vec3(t.z - 0.5, 0.0, t.w - 0.5) * 0.35);
+  } else if (s == 26) {
+    float grain = noise(vec2(p.x * 9.0, p.y * 70.0)) - 0.5;
+    c = mix(K(118.0, 98.0, 74.0), K(52.0, 45.0, 39.0), smoothstep(0.35, 0.75, noise(floor(vW.xz * 0.6) + age * 9.0))) * (1.0 + grain * 0.6);
   } else if (s == 13) { c = K(30.0, 32.0, 34.0); gloss = 0.8; }
   else if (s == 17) {
     // Earth bank: overgrown with grass, ivy and moss, bare earth and roots where it is steep or worn.

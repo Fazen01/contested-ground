@@ -11,7 +11,7 @@ import { Painter } from './paint.ts';
 
 /** How far around a line its influence is written, in metres. */
 const REACH = 12;
-const TILE = 512;
+export const TILE = 512;
 const RIM = 96;
 const FULL = TILE + RIM * 2;
 /** Ground drawn beyond the playable edge. */
@@ -542,8 +542,16 @@ export class GroundBake {
         for (const s of this.near.slots) s.state = 'empty';
       }
       const size = texel * TILE;
-      for (let j = Math.floor(box.y0 / size); j <= Math.floor(box.y1 / size); j++) {
-        for (let i = Math.floor(box.x0 / size); i <= Math.floor(box.x1 / size); i++) {
+      // A little more than the flat box, because hills near the edge of the screen stand in the way of what lies behind it.
+      const range = (a: number, b: number): [number, number] => {
+        const pad = (b - a) * 0.07;
+        const [i0, i1] = [Math.floor((a - pad) / size), Math.floor((b + pad) / size)];
+        return i1 - i0 < n ? [i0, i1] : [Math.floor(a / size), Math.floor(b / size)];
+      };
+      const [i0, i1] = range(box.x0, box.x1);
+      const [j0, j1] = range(box.y0, box.y1);
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
           const slot = (((j % n) + n) % n) * n + (((i % n) + n) % n);
           const s = this.near.slots[slot]!;
           if (s.i !== i || s.j !== j) Object.assign(s, { i, j, state: 'empty' });

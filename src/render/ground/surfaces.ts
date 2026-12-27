@@ -234,14 +234,43 @@ Mat stones(vec2 p, float size, vec3 a, vec3 b, vec3 between) {
   vec3 c = mix(between, mix(a, b, t.z) * (0.8 + t.w * 0.4), mix(0.5, s, vis(size)));
   return Mat(c, s * size * (0.2 + t.z * 0.3), 0.08);
 }
+/** One broken piece of a house: mostly pale stone, some brick, slate and plaster. */
+vec3 masonry(float r) {
+  vec3 a = mix(K(158.0, 147.0, 126.0), K(118.0, 112.0, 102.0), fract(r * 9.0));
+  return r > 0.93 ? K(134.0, 100.0, 82.0) : r > 0.87 ? K(113.0, 109.0, 103.0) : r > 0.79 ? K(182.0, 174.0, 156.0) : a;
+}
+/** What shelling leaves of a street: dust, chips, and stones of every size lying at every angle. */
+Mat debris(vec2 p, vec4 f) {
+  vec2 bend = vec2(gFine, gSm) * 0.25;
+  vec4 k1 = cells(p / 0.62 + bend, 1.0), k2 = cells(p / 0.26 + bend, 1.0), k3 = cells(p / 0.11, 1.0);
+  float heap = smoothstep(-0.3, 0.45, gMid * 0.8 + gSm * 0.5);
+  float e1 = step(0.80 - heap * 0.28, k1.z) * smoothstep(0.05, 0.13, k1.y - k1.x) * vis(0.6);
+  float e2 = step(0.72 - heap * 0.45, k2.z) * smoothstep(0.05, 0.15, k2.y - k2.x) * vis(0.26);
+  float e3 = step(0.45 - heap * 0.3, k3.z) * smoothstep(0.04, 0.18, k3.y - k3.x) * vis(0.11);
+  vec3 c = mix(K(150.0, 136.0, 113.0), K(172.0, 160.0, 138.0), heap) * (1.0 + gFine * 0.12 + gSm * 0.1 + (noise(p * 17.0) - 0.5) * 0.2);
+  c = mix(c, masonry(k3.w) * (0.8 + 0.4 * k3.z), e3 * 0.75);
+  c = mix(c, masonry(k2.w) * (0.8 + 0.45 * fract(k2.z * 5.0)), e2 * 0.9);
+  c = mix(c, masonry(k1.w) * (0.82 + 0.4 * fract(k1.z * 5.0)), e1 * 0.92);
+  // Splintered boards and laths.
+  float lath = smoothstep(0.62, 0.7, strands(p, floor(noise(p * 0.55) * 9.0), 0.10, 1.3)) * vis(0.16);
+  c = mix(c, K(108.0, 90.0, 68.0), lath * 0.8);
+  float h = heap * 0.12 + e3 * 0.02 * (0.5 + k3.w) + e2 * (0.035 + 0.05 * k2.w) + e1 * (0.07 + 0.12 * k1.w) + lath * 0.05;
+  return Mat(c, h, 0.05);
+}
 Mat yard(vec2 p, vec4 f) {
   Mat m = soil(p, 0.22 + gMid * 0.6 + gSm * 0.2);
-  m.c = mix(m.c, K(163.0, 144.0, 113.0) * (0.95 + gSm * 0.14), 0.62);
+  // Trodden earth and gravel, greyer where wheels stand, with weeds where nobody walks.
+  m.c = mix(m.c, mix(K(158.0, 143.0, 116.0), K(136.0, 128.0, 110.0), smoothstep(-0.3, 0.4, gBig + gSm * 0.4)) * (0.95 + gSm * 0.16 + gFine * 0.08), 0.66);
   float cob = smoothstep(0.02, 0.3, gMid + gBig * 0.4 + (f.w - 0.45));
   Mat s = stones(p, 0.2, K(132.0, 124.0, 108.0), K(154.0, 144.0, 124.0), K(104.0, 90.0, 68.0));
+  // Dust and dirt lie over the cobbles, most in the hollows.
+  cob *= 0.35 + 0.65 * smoothstep(0.35, -0.25, gSm + gnoise(p / 2.9 + 15.0) * 0.8);
   m = Mat(mix(m.c, s.c, cob * 0.8), mix(m.h * 0.35, s.h, cob), mix(m.g, 0.12, cob));
   m.c *= 0.94 + gFine * 0.12 + (noise(p * 7.0) - 0.5) * 0.16;
-  float straw = smoothstep(0.2, 0.5, gnoise(p / 2.6 + 80.0)) ;
+  float weeds = smoothstep(0.16, 0.42, gnoise(p / 5.2 + 61.0) + gFine * 0.22 + (noise(p * 5.0) - 0.5) * 0.2) * (1.0 - cob * 0.6);
+  m.c = mix(m.c, K(98.0, 104.0, 62.0) * (0.8 + 0.5 * noise(p * 11.0)), weeds * 0.62);
+  m.h += weeds * 0.05 * noise(p * 9.0);
+  float straw = smoothstep(0.32, 0.62, gnoise(p / 2.6 + 80.0) + gFine * 0.15);
   m.c = mix(m.c, K(184.0, 160.0, 104.0) * (1.0 + strands(p, noise(p * 1.3) * 6.0, 0.03, 0.2) * 0.7), straw * 0.4);
   float wet = smoothstep(0.3, 0.5, gnoise(p / 4.1 + 120.0) + gFine * 0.1);
   m.c = mix(m.c, m.c * vec3(0.55, 0.52, 0.47), wet * 0.7);
@@ -296,11 +325,11 @@ Mat paved(vec2 p, vec4 f, float lat, float along, float hw) {
   c *= 1.0 + grit * 0.34;
   float lane = exp(-sq((lat - hw * 0.5) / 0.45));
   c *= 1.0 - lane * 0.07;
-  // Repairs and cracks.
-  vec2 q = vec2(along, lat * sign(gBig + 0.01));
-  vec3 r = hash3(floor(q / vec2(5.5, 1.6)));
-  float patch1 = step(0.86, r.x) * smoothstep(0.0, 0.08, 0.32 - abs(fract(q.x / 5.5) - 0.5)) * smoothstep(0.0, 0.1, 0.38 - abs(fract(q.y / 1.6) - 0.5));
-  c *= 1.0 - patch1 * (0.1 + r.y * 0.2);
+  // Repairs and cracks. The patches lie in the world and not along the road, so that they are not the same on both sides.
+  vec4 r = cells(p / 5.3 + 3.0, 0.8);
+  vec2 q = rot(floor(r.w * 5.0) * 0.7) * p;
+  float patch1 = step(0.68, r.z) * smoothstep(0.30, 0.26, max(r.x + gFine * 0.03, 0.18 + 0.12 * step(0.75, noise(q / 1.3))));
+  c *= 1.0 - patch1 * (0.08 + r.w * 0.16);
   vec4 t = cells(p / 1.5 + gFine * 0.2, 1.0);
   float crack = (1.0 - smoothstep(0.0, 0.035, t.y - t.x)) * smoothstep(0.1, 0.5, gMid + 0.25) * vis(0.05);
   c *= 1.0 - crack * 0.45;

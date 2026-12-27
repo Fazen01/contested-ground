@@ -61,7 +61,8 @@ void main() {
     float w = (i < 0 ? w0.x : i > 0 ? w2.x : w1.x) * (j < 0 ? w0.y : j > 0 ? w2.y : w1.y);
     vec4 c = texelFetch(uCells, clamp(ivec2(b) + ivec2(i, j), ivec2(0), ivec2(uSize) - 1), 0);
     int k = int(c.r * 255.0 + 0.5);
-    if (onRoad && k >= 2 && k <= 4) continue;
+    // The road itself is a layer of its own. Below it goes on what lies beside it, below a field track always short turf.
+    if (onRoad && k >= 2 && k <= 4) { if (road.w < 5.0) continue; k = 0; c.r = 0.0; }
     int at = code[0] == k ? 0 : code[1] == k ? 1 : code[2] == k ? 2 : -1;
     if (at < 0) { if (n == 3) continue; at = n; n++; code[at] = k; }
     wgt[at] += w;
@@ -84,7 +85,7 @@ void main() {
 const CALLS = [
   'grass(p, f, 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.6)', 'paved(p, f, 1.0 + gSm, p.x + p.y, 3.0)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.2)',
   'ploughed(p, f)', 'wheat(p, f)', 'grass(p, f, 0.16)', 'forest(p, f)', 'mud(p, f)', 'water(p, 0.35 + gSm * 0.2)', 'water(p, 1.0)',
-  'stones(p, 0.55, K(150.0, 141.0, 124.0), K(118.0, 108.0, 94.0), K(140.0, 126.0, 104.0))', 'yard(p, f)', 'sand(p)', 'snow(p, 0.0)', 'snow(p, 1.0)', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
+  'debris(p, f)', 'yard(p, f)', 'sand(p)', 'snow(p, 0.0)', 'snow(p, 1.0)', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
   'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)',
 ];
 const surfaceStep = (code: number) => /* glsl */ `${HEAD}
@@ -164,6 +165,8 @@ void main() {${START}
 
 /** Kind: 2 and 4 = earth, 3 = hard road. */
 const ROAD = (hard: boolean, winter: number) => `${LAYER}
+uniform sampler2D uCells;
+uniform vec2 uSize;
 void main() {${START}
   vec4 road = texelFetch(uRoad, px, 0);
   road.w -= 1.0;
@@ -172,11 +175,32 @@ void main() {${START}
   if (road.w < 0.5 || road.x > hw + 2.9 || ${hard ? 'kind != 3' : 'kind == 3'}) discard;
   ${FIELD}
   float traffic = fract(road.w) / 0.95;
+  // A street in a town has kerbs and a pavement of slabs.
+  float town = 0.0;
+  for (int i = 0; i < 8; i++) {
+    vec2 at = p + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * (hw + 1.8);
+    int k = int(texelFetch(uCells, clamp(ivec2(floor(at)), ivec2(0), ivec2(uSize) - 1), 0).r * 255.0 + 0.5);
+    if (k == 12 || k == 13) town += 0.125;
+  }
+  town = step(0.2, town);
   float ragged = gSm * 0.24 + gFine * 0.2;
   float mask = 1.0 - smoothstep(hw - 0.2, hw + 0.4, road.x + ragged);
   float dust = (1.0 - smoothstep(hw, hw + 2.2, road.x + ragged * 2.0)) * 0.42;
   tone(K(152.0, 138.0, 102.0), dust * (0.4 + traffic * 0.6));
   aH *= 1.0 - dust;
+  ${hard ? `if (town > 0.0) {
+    float out1 = road.x - hw;
+    float walk = smoothstep(-0.05, 0.03, out1) * (1.0 - smoothstep(1.35, 1.5, out1 + gFine * 0.12));
+    vec2 slab = vec2(road.y / 0.72, out1 / 0.68);
+    vec2 in1 = abs(fract(slab) - 0.5);
+    float seam = smoothstep(0.5, 0.46, max(in1.x, in1.y));
+    vec3 tone1 = mix(K(134.0, 127.0, 112.0), K(156.0, 147.0, 129.0), hash1(floor(slab))) * mix(1.0, 0.72 + 0.28 * seam, vis(0.09)) * (1.0 + gFine * 0.12);
+    tone1 = mix(tone1, K(170.0, 162.0, 144.0), 1.0 - smoothstep(0.14, 0.18, out1));
+    // Broken and buried in places.
+    walk *= smoothstep(-0.34, -0.08, gMid * 0.8 + gSm * 0.5 + (hash1(floor(slab) + 3.0) - 0.5) * 0.5 + 0.08);
+    lay(Mat(tone1, 0.12 + 0.01 * hash1(floor(slab)), 0.1), walk);
+    mask = min(mask, 1.0 - smoothstep(-0.06, 0.02, out1));
+  }` : ''}
   if (mask > 0.0) {
     ${hard ? 'Mat r = paved(p, middle, road.x, road.y, hw);' : `Mat r = dirt(p, middle, road.x, road.y, hw, kind == 4 ? traffic * 0.4 : 0.35 + traffic * 0.65);
     if (kind == 4) {
@@ -186,6 +210,13 @@ void main() {${START}
       mask *= clamp(worn + gFine * 0.3 + gSm * 0.15, 0.0, 1.0);
     }`}
     ${winter > 0 ? `{ Mat s = snow(p, 0.2); float rut = exp(-sq((road.x - 0.85) / 0.3)); r = blend(r, s, clamp(${winter.toFixed(2)} * (0.72 - rut * 0.6 - traffic * 0.4 + gSm * 0.3), 0.0, 1.0)); }` : ''}
+    ${hard ? `if (town > 0.0) {
+      // Setts below the dust, and dirt in the gutter.
+      vec4 sett = cells(p / 0.17, 0.35);
+      r.c *= mix(1.0, 0.80 + 0.3 * smoothstep(0.03, 0.16, sett.y - sett.x) * (0.8 + 0.4 * sett.z), 0.7 * vis(0.17));
+      r.c = mix(r.c, K(160.0, 147.0, 124.0) * (1.0 + gFine * 0.14), smoothstep(0.0, 0.5, gMid * 0.8 + gSm * 0.5 + 0.1) * 0.55);
+      r.c *= 1.0 - 0.22 * smoothstep(hw - 0.5, hw - 0.08, road.x);
+    }` : ''}
     lay(r, mask);
   }
   finish();

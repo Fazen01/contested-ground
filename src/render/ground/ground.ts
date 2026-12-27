@@ -3,7 +3,7 @@ import type { BattleMap } from '../../shared/index.ts';
 import { groundHeight } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
-import { GroundBake } from './bake.ts';
+import { GroundBake, TILE } from './bake.ts';
 
 const VERTEX = /* glsl */ `
 out vec3 vW;
@@ -14,6 +14,7 @@ void main() {
 
 /** Reads the kept pictures of the ground. Used by the ground itself and by anything that should melt into it. */
 export const GROUND_READ_GLSL = /* glsl */ `
+const float TILE_SIZE = ${TILE}.0;
 uniform sampler2D uWholeCol, uWholeNrm, uNearCol, uNearNrm, uNearState;
 uniform vec4 uWhole, uNear;
 void readGround(vec2 p, out vec4 col, out vec4 nrm) {
@@ -27,10 +28,11 @@ void readGround(vec2 p, out vec4 col, out vec4 nrm) {
     vec4 s = texelFetch(uNearState, slot, 0);
     ivec2 held = ivec2(s.xy * 255.0 + 0.5);
     if (s.z > 0.0 && held == ((tile % 256) + 256) % 256) {
-      vec2 q = p * uNear.x;
-      vec2 dx = dFdx(q), dy = dFdy(q);
-      col = mix(col, textureGrad(uNearCol, fract(q), dx, dy), s.z);
-      nrm = mix(nrm, textureGrad(uNearNrm, fract(q), dx, dy), s.z);
+      vec2 dx = dFdx(p) * uNear.x, dy = dFdy(p) * uNear.x;
+      // Never read across the border of a tile: its neighbour on the sheet may be a different place, or not painted yet.
+      vec2 q = (vec2(slot) + clamp(p * uNear.y - vec2(tile), 0.5 / TILE_SIZE, 1.0 - 0.5 / TILE_SIZE)) / uNear.z;
+      col = mix(col, textureGrad(uNearCol, q, dx, dy), s.z);
+      nrm = mix(nrm, textureGrad(uNearNrm, q, dx, dy), s.z);
     }
   }
   col.rgb *= col.rgb;
