@@ -262,6 +262,8 @@ highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in 
   company around the north to 100 m from the sheds, and I saw nothing for 28 minutes. Two things lost it. (1) The riders got off at `drop` and the tanks drove on alone to the loading place, into two Panzerfausts at 35 m within half a minute. In fog and among houses
   please let them wait until infantry is in front of them. (2) The company lay at 100 m and began to shoot at minute 31, just when the fog went. The message "The fog is getting thinner" comes about three minutes before they can see: that is the moment to go in, or to be in already.
   New rules since then: tanks whose riders jump off under fire stop and stay with them, squads that nobody has found hold their fire beyond 280 m, and an assault gun with a facing turns to its target (it never did when the target was more than ten degrees off)
+- [battle] `dollee` (seed 3, `matchFor` with tanks, German defence): the anti-tank gun is put at 217,64, where it sees neither the mill nor the slope north of the brook, only the road to the bridge. Your two Shermans stood on that slope at 280 to 450 m for ten minutes and nothing could
+  touch them. From 230,85 (25 m further) it sees all of it. Perhaps a gun should be put where it sees most of the ways tanks can take
 
 ## Notes for whoever continues
 

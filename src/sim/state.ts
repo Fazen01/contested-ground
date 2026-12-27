@@ -408,6 +408,10 @@ export class State {
   morale: Record<Side, number> = { allied: 1, axis: 1 };
   strength: Record<Side, number> = { allied: 0, axis: 0 };
   withdrawing: Record<Side, number> = { allied: 0, axis: 0 };
+  /** Their commander has called them back. Nobody turns around then. */
+  recalled: Record<Side, boolean> = { allied: false, axis: false };
+  /** They were on their way out and have turned around once. */
+  turned: Record<Side, boolean> = { allied: false, axis: false };
   truceBy: Side | null = null;
   /** Where each side came from. Worked out when first asked for. */
   home: Partial<Record<Side, Vec2>> = {};

@@ -2,9 +2,12 @@ import type { BattleResult, Side, TeamRecord } from '../shared/index.ts';
 import { TICKS_PER_SECOND } from '../shared/index.ts';
 import { weapons } from './data/weapons.ts';
 import { writeDeeds } from './deeds.ts';
+import { visibleNow } from './see.ts';
 import type { State } from './state.ts';
-import { SIDES, enemyOf, fit } from './state.ts';
+import { SIDES, able, commands, enemyOf, fit, manned } from './state.ts';
 import { learn, moments, remember } from './story.ts';
+import { stopHere } from './teams.ts';
+import { stopVehicle } from './vehicles.ts';
 import { inText, nationOf } from './words.ts';
 
 /** When it is enough, and what is left afterwards. */
@@ -91,8 +94,31 @@ const limitOf = (b: State, side: Side): number => {
   // Every commander has his own idea of when it is enough. It is fixed for the battle, not rolled again and again.
   const own = b.setup.forces[side].morale;
   const roll = ((b.setup.seed * 2654435761 + (side === 'axis' ? 97 : 0)) >>> 8) % 1000 / 1000;
-  return 0.3 - own * 0.1 + roll * 0.1 + (b.setup.attacker === side ? 0.06 : -0.03);
+  // Who sees the others go hangs on a little longer, and so does who has turned around once.
+  return 0.3 - own * 0.1 + roll * 0.1 + (b.setup.attacker === side ? 0.06 : -0.03) - (b.withdrawing[enemyOf(side)] ? 0.06 : 0) - (b.turned[side] ? 0.1 : 0);
 };
+
+/** Both had enough in the same minute. Those who left first see the backs of the others, and somebody shouts. It happens once in a battle, and never when their commander has called them back. */
+function turnAround(b: State, side: Side): boolean {
+  const foe = enemyOf(side);
+  const since = b.tick - b.withdrawing[foe];
+  if (!b.withdrawing[side] || !b.withdrawing[foe] || b.withdrawing[foe] <= b.withdrawing[side] || b.recalled[side] || b.turned[side] || since < 80 || since > 1200) return false;
+  if (!b.men.some((e) => e.side === foe && fit(e) && !e.inside && visibleNow(b, e))) return false;
+  const here = b.teams.filter((t) => t.side === side && !t.gone && !t.broken && t.men.some(able));
+  if (here.length < 3) return false;
+  b.withdrawing[side] = 0;
+  b.turned[side] = true;
+  for (const t of here) {
+    if (t.order?.kind !== 'fallBack') continue;
+    if (t.vehicle) {
+      if (manned(t)) stopVehicle(b, t);
+    } else stopHere(b, t);
+    for (const m of t.men) if (fit(m)) m.nerve = Math.min(1, m.nerve + 0.15);
+  }
+  const voice = here.find((t) => commands(b, t)) ?? here[0]!;
+  b.shout(voice, 'They are running too! Stop! Everybody stays!', 3, 600);
+  return true;
+}
 
 export function checkEnd(b: State, force?: 'truce'): void {
   tally(b);
@@ -121,7 +147,7 @@ export function checkEnd(b: State, force?: 'truce'): void {
       b.withdrawing[side] = b.tick;
       b.tell({ type: 'withdrawal', at: { x: b.world.W / 2, y: b.world.H / 2 }, side });
     }
-    if (b.withdrawing[side]) {
+    if (b.withdrawing[side] && !turnAround(b, side)) {
       const since = (b.tick - b.withdrawing[side]) / 10;
       const close = left.some((m) => b.men.some((e) => e.side === foe && fit(e) && Math.hypot(e.x - m.x, e.y - m.y) < 60));
       const quiet = b.tick - b.lastShotTick > 300;

@@ -115,6 +115,7 @@ export class RealBattle implements Battle {
       }
       case 'withdraw':
         b.withdrawing[side] ||= b.tick;
+        b.recalled[side] = true;
         return { ok: true, warnings: [] };
       case 'offerTruce':
         if (b.truceBy) return { ok: false, reason: 'A truce has already been offered' };

@@ -50,6 +50,25 @@ describe('how battles end', () => {
     expect(home / all).toBeGreaterThan(0.6);
   });
 
+  it('those who are on their way out turn around when the others run too, but not when their commander has called them back', () => {
+    const stays = (called: boolean): boolean => {
+      const { battle, b } = duel(field({ lines: [bocage('h', 200)] }), 4, [['usRifle', { x: 130, y: 90 }], ['usBar', { x: 150, y: 90 }], ['usRifle', { x: 170, y: 90 }]], [['deGrenadier', { x: 130, y: 202 }], ['deRifle', { x: 150, y: 202 }], ['deRifle', { x: 170, y: 202 }]]);
+      run(battle, 20);
+      if (called) battle.order('axis', { type: 'withdraw' });
+      else b.withdrawing.axis = b.tick;
+      run(battle, 12);
+      b.withdrawing.allied = b.tick;
+      let shouted = false;
+      run(battle, 40, () => {
+        for (const e of battle.events('axis')) if (e.type === 'shout' && e.text.includes('running too')) shouted = true;
+      });
+      expect(shouted).toBe(!b.withdrawing.axis);
+      return shouted;
+    };
+    expect(stays(false)).toBe(true);
+    expect(stays(true)).toBe(false);
+  });
+
   it('when everybody goes, a crew without a tank goes too, and one whose track is broken leaves it behind', () => {
     const { battle, b, team } = duel(field({}), 2, [['usSherman', { x: 100, y: 60 }], ['usSherman', { x: 200, y: 60 }], ['usRifle', { x: 150, y: 50 }]], [['deRifle', { x: 150, y: 290 }]]);
     const [first, second] = b.vehicles;
