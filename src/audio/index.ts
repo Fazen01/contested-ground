@@ -1,5 +1,5 @@
-import type { AudioModule, BattleEvent, Nation, Side, SideView, Vec2 } from '../shared/index.ts';
-import { clamp } from '../shared/index.ts';
+import type { AudioModule, BattleEvent, BattleMap, Nation, Side, SideView, Vec2 } from '../shared/index.ts';
+import { SURFACES, clamp } from '../shared/index.ts';
 import { SOUNDS, WEAPON_SOUND, variantsOf } from './sounds.ts';
 import type { Channel, SoundDef } from './sounds.ts';
 import { countryEcho, synth, toBuffer } from './synth.ts';
@@ -251,21 +251,26 @@ class Sound implements AudioModule {
     // Burning fields and houses: the few closest ones, as one voice each. Their number and size changes, so they are named by place.
     const fires = [...(view.fires ?? [])].sort((a, b) => near(a.at) - near(b.at)).slice(0, 4);
     for (const f of fires) if (near(f.at) < reach) want.set(`blaze-${Math.round(f.at.x / 15)}-${Math.round(f.at.y / 15)}`, { name: 'burning', gain: 0.6 + Math.min(0.8, f.radius / 14), at: f.at });
+    const river = nearWater(view.map, listener.at);
+    if (river && near(river.at) < reach) want.set('river', { name: 'amb-river', gain: river.deep ? 1 : 0.4, at: river.at });
     if (!paused && listener.width < 200) {
       const moving = view.own.filter((t) => !t.vehicle && near(t.at) < 90).map((t) => {
         const act = t.soldiers.filter((s) => s.health === 'fit').map((s) => s.action);
         const kind = act.includes('run') ? 'steps-run' : act.includes('crawl') ? 'crawl' : act.includes('walk') ? (cold ? 'steps-snow' : 'steps-walk') : null;
+        if (kind && wet(view.map, t.at)) return { t, kind: 'steps-water' };
         return kind ? { t, kind } : null;
       }).filter((x) => x !== null).sort((a, b) => near(a.t.at) - near(b.t.at)).slice(0, 3);
       for (const m of moving) want.set(`steps-${m.t.id}`, { name: m.kind, gain: 1, at: m.t.at });
     }
-    if (paused) for (const [k, w] of want) if (w.at && !/^(fire|wreck|blaze)/.test(k)) want.delete(k);
+    if (paused) for (const [k, w] of want) if (w.at && !/^(fire|wreck|blaze|river)/.test(k)) want.delete(k);
 
     for (const [key, w] of want) this.loop(key, w, listener);
     for (const [key, l] of this.loops) if (want.get(key)?.name !== l.name) this.endLoop(key);
     if (!paused && now > this.nextOnce) {
-      if (this.nextOnce && quiet > 0.8 && !cold) {
-        const pick = ['once-cow', 'once-dog', 'once-bell'][Math.floor(Math.random() * 3)]!;
+      const dark = view.hour < 4.6 || view.hour > (cold ? 17.5 : 22);
+      const some = dark ? ['once-owl', 'once-dog'] : cold ? ['once-crow', 'once-crow', 'once-dog'] : ['once-cow', 'once-dog', 'once-bell'];
+      if (this.nextOnce && quiet > 0.8) {
+        const pick = some[Math.floor(Math.random() * some.length)]!;
         const a = Math.random() * Math.PI * 2;
         this.emit(pick, { at: { x: listener.at.x + Math.cos(a) * 260, y: listener.at.y + Math.sin(a) * 260 }, listener, gain: 2 });
       }
@@ -342,6 +347,25 @@ class Sound implements AudioModule {
     if (!this.ctx) return;
     (channel === 'master' ? this.master : this.out[channel]).gain.setTargetAtTime(value, this.ctx.currentTime, 0.05);
   }
+}
+
+/** Where water lies on a map, every six metres. Rivers do not move, so once is enough. */
+const waters = new WeakMap<BattleMap, { x: number; y: number; deep: boolean }[]>();
+const DEEP = SURFACES.indexOf('deepWater');
+const SHALLOW = SURFACES.indexOf('shallowWater');
+const wet = (map: BattleMap, at: Vec2): boolean => { const s = map.surface[Math.floor(at.y) * map.width + Math.floor(at.x)]; return s === DEEP || s === SHALLOW; };
+export function nearWater(map: BattleMap, to: Vec2): { at: Vec2; deep: boolean } | null {
+  let list = waters.get(map);
+  if (!list) {
+    list = [];
+    for (let y = 3; y < map.height; y += 6) for (let x = 3; x < map.width; x += 6) if (wet(map, { x, y })) list.push({ x, y, deep: map.surface[y * map.width + x] === DEEP });
+    waters.set(map, list);
+  }
+  let best: { x: number; y: number; deep: boolean } | null = null;
+  let top = Infinity;
+  // A brook must be three times closer than a river to be the one that is heard.
+  for (const w of list) { const d = Math.hypot(w.x - to.x, w.y - to.y) * (w.deep ? 1 : 3); if (d < top) { top = d; best = w; } }
+  return best && { at: { x: best.x, y: best.y }, deep: best.deep };
 }
 
 const isCold = (season: string, weather: string): boolean => season === 'winter' || season === 'thaw' || weather === 'snow';

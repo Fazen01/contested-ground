@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-162 sounds, 396 files with all variants. Start with the 42 sounds marked **1** (131 files): they carry most of a battle.
+166 sounds, 402 files with all variants. Start with the 42 sounds marked **1** (131 files): they carry most of a battle.
 
 ## How to add a sound
 
@@ -155,6 +155,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 2 | `steps-run` | Several men running over grass with full gear. Boots, canvas, a canteen. Only heard close. | near | 4 or more | yes | 1 |  |
 | 3 | `steps-walk` | Several men walking carefully through grass. | near | 4 or more | yes | 1 |  |
 | 3 | `steps-snow` | Several men walking through frozen snow. Every step breaks the crust. On a quiet night this gives them away. | near | 4 or more | yes | 1 |  |
+| 3 | `steps-water` | Several men wading through a ford, up to the knees. Slow, heavy, and far too loud. | near | 4 or more | yes | 1 |  |
 | 3 | `crawl` | Men crawling. Cloth dragged through grass, slow breathing. | near | 4 or more | yes | 1 |  |
 | 3 | `digging` | Small shovels in hard earth, stones scraping. | near | 6 or more | yes | 1 |  |
 
@@ -227,6 +228,9 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `amb-wind-hard` | Strong wind over open ground. For the bare ridge, and for winter. | anywhere | 60 or more | yes | 1 |  |
 | 2 | `amb-rain` | Steady rain on leaves and helmets. | anywhere | 60 or more | yes | 1 |  |
 | 2 | `amb-front` | The war beyond the hills: guns so far away that they are only a slow, uneven rumble. | far | 60 or more | yes | 1 |  |
+| 2 | `amb-river` | A cold river in flood, fifteen metres wide, no waterfall and no rapids: a broad, calm rushing with small gurgles at the bank. The game places it where the water is, so record it close. | near | 30 or more | yes | 1 |  |
+| 3 | `once-crow` | Crows over a snowy field. Two or three hoarse calls, far apart, and nothing after them. | far | 3 |  | 3 |  |
+| 3 | `once-owl` | An owl, once, from a wood that nobody can see. | far | 3 |  | 1 |  |
 | 3 | `once-cow` | A cow somewhere, calling because nobody has milked her. | far | 2 |  | 2 |  |
 | 3 | `once-dog` | A farm dog barking two or three times, far off. | far | 2 |  | 2 |  |
 | 3 | `once-bell` | One stroke of a village church bell, far away. | far | 4 |  | 1 |  |
