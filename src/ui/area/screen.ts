@@ -24,12 +24,12 @@ import { dateOf, seasonIn, shortGroup } from './names.ts';
 import './campaign.css';
 
 const PHASE: Record<Phase, string> = { morning: 'Morning', afternoon: 'Afternoon', night: 'Night' };
-const STANCE: Record<Battlegroup['stance'], { name: string; does: string }> = {
-  attack: { name: 'Attack', does: 'Ready to go forward. No time to dig.' },
-  hold: { name: 'Hold and dig in', does: 'Better positions every hour they stay.' },
-  rest: { name: 'Rest', does: 'Tired men recover and replacements arrive. Bad if they are attacked.' },
-  support: { name: 'Support a neighbour', does: 'Lends teams to the battle next door.' },
-  scout: { name: 'Send out patrols', does: 'Shows what the enemy has beside us, for some risk.' },
+const STANCE: Record<Battlegroup['stance'], { name: string; now: string; does: string }> = {
+  attack: { name: 'Attack', now: 'Ready to attack', does: 'Ready to go forward. No time to dig.' },
+  hold: { name: 'Hold and dig in', now: 'Holds and digs in', does: 'Better positions every hour they stay.' },
+  rest: { name: 'Rest', now: 'Rests', does: 'Tired men recover and replacements arrive. Bad if they are attacked.' },
+  support: { name: 'Support a neighbour', now: 'Helps at', does: 'Lends teams to the battle next door.' },
+  scout: { name: 'Send out patrols', now: 'Sends patrols to', does: 'Shows what the enemy has beside us, for some risk.' },
 };
 const TERRAIN: Record<Region['terrain'], string> = { bocage: 'Hedgerow fields', village: 'Village', town: 'Town', ridge: 'High ground', river: 'River crossing', open: 'Open ground', valley: 'Low, wet ground' };
 
@@ -105,12 +105,22 @@ export function campaignScreen(o: CampaignOptions): Screen {
   }
 
   // ---------------------------------------------------------------- left: the day and its orders
-  const words = (c: CampaignOrder): string => {
-    if (c.type === 'move') { const to = region(c.to); if (to.base) return `Goes back ${to.name.startsWith('Behind ') ? 'b' + to.name.slice(1) : `to ${to.name.replace(/^The /, 'the ')}`}`; return state.holders[c.to] === foe ? `Attacks ${to.name}` : `Moves to ${to.name}`; }
-    if (c.type === 'stance') return `${STANCE[c.stance].name}${c.target ? `: ${region(c.target)?.name ?? c.target}` : ''}`;
-    if (c.type === 'relieve') return `Relieves ${state.groups.find((g) => g.id === c.other)?.name ?? 'a group'}`;
-    return `Shells for ${region(c.region).name}`;
+  /** A region inside a sentence. */
+  const placeIn = (id: string): string => (region(id)?.name ?? id).replace(/^(The|Behind) /, (m) => m.toLowerCase());
+  /** The order as it is given: "Attack Lysyanka". */
+  const asked = (c: CampaignOrder): string => {
+    if (c.type === 'move') { const to = placeIn(c.to); return region(c.to).base ? `Go back ${to.startsWith('behind ') ? to : `to ${to}`}` : state.holders[c.to] === foe ? `Attack ${to}` : `Move to ${to}`; }
+    return c.type === 'stance' ? STANCE[c.stance].name : '';
   };
+  /** The same as something they do: "Attacks Lysyanka". */
+  const words = (c: CampaignOrder): string => {
+    if (c.type === 'move') return asked(c).replace(/^\w+/, (verb) => (verb === 'Go' ? 'Goes' : `${verb}s`));
+    if (c.type === 'stance') return STANCE[c.stance].now + (c.target ? ` ${placeIn(c.target)}` : '');
+    if (c.type === 'relieve') return `Relieves ${state.groups.find((g) => g.id === c.other)?.name ?? 'a group'}`;
+    return `Shells for ${placeIn(c.region)}`;
+  };
+  /** What they do as long as nobody tells them anything. */
+  const idle = (g: Battlegroup): string => (region(g.region).base ? `In reserve, ${placeIn(g.region)}` : g.stance === 'rest' ? `Rests at ${placeIn(g.region)}` : `Holds ${placeIn(g.region)}`);
   /** The state of the way out in one sentence. */
   const wayWords = (w: WayOut, phases: number): string => {
     const names = listed(w.cut.map((id) => region(id).name.replace(/^The /, 'the ')));
@@ -129,7 +139,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
       h('section.groups', null, h('h2.head.with-key', null, 'Our battlegroups', h('small', null, 'supply, strength')), own().map((g) => {
         const order = orders.get(g.id);
         return h('button.group', { type: 'button', 'aria-pressed': String(g.id === chosen), onclick: () => choose(g.id) }, h('b', null, g.name), h('span.bars', null, bar('Supply', g.supply), bar('Strength', strength(g))),
-          h('span.what', { 'data-set': order ? '' : undefined }, order ? words(order) : `${STANCE[g.stance].name}, ${region(g.region).name}`));
+          h('span.what', { 'data-set': order ? '' : undefined }, order ? words(order) : idle(g)));
       })),
       state.support[me].length ? h('section.batteries', null, h('h2.head', null, 'On call'), state.support[me].map((a) => {
         const c = orders.get(`s-${a.id}`);
@@ -163,10 +173,10 @@ export function campaignScreen(o: CampaignOptions): Screen {
       for (const t of g.teams) kinds.set(t.template, (kinds.get(t.template) ?? 0) + 1);
       parts.push(
         h('header', null, h('p.quiet', null, region(g.region).name), h('h2.map-title', null, g.name), g.story ? h('p', { style: 'font-style:italic' }, g.story) : null, line === null ? h('p.no-way', null, 'Cut off. Nothing reaches them.') : null, h('p', null, `${count(men, 'man', 'men')} in ${count(g.teams.length, 'team')}. ${g.digIn > 0.7 ? 'Deep in the ground. ' : g.digIn > 0.3 ? 'Dug in. ' : ''}${g.supply < 0.35 ? 'Short of everything. ' : g.supply < 0.7 ? 'Supplies are getting low. ' : 'Well supplied. '}${g.cohesion < 0.4 ? 'Close to breaking.' : g.cohesion < 0.7 ? 'Tired.' : 'In good order.'}`)),
-        h('section', null, h('h3', null, 'Orders'), moves.map((c) => button(c, words(c), roadWord(g.region, c.to))),
+        h('section', null, h('h3', null, 'Orders'), moves.map((c) => button(c, asked(c), roadWord(g.region, c.to))),
           (['scout', 'support'] as const).map((k) => chips(STANCE[k].name, STANCE[k].does, stances.filter((c) => c.stance === k), (c) => region(c.type === 'stance' ? c.target ?? '' : '')?.name ?? 'Here')),
           chips('Relieve', 'Takes over their positions, so that they can go back.', can.filter((c) => c.type === 'relieve'), (c) => (c.type === 'relieve' ? state.groups.find((x) => x.id === c.other)?.name ?? '' : '')),
-          stances.filter((c) => c.stance !== 'scout' && c.stance !== 'support').map((c) => button(c, words(c), STANCE[c.stance].does)),
+          stances.filter((c) => c.stance !== 'scout' && c.stance !== 'support').map((c) => button(c, asked(c), STANCE[c.stance].does)),
           can.length ? null : h('p.quiet', null, state.phase === 'night' ? 'The men sleep, if they are let.' : 'No orders possible now.')),
         h('section', null, h('h3.with-key', null, 'Teams', h('button.link.small', { type: 'button', onclick: () => { audio.ui('page'); openBook(g); } }, 'Meet the men')), h('ul.kinds', null, [...kinds].map(([id, n]) => { const d = sim.templates[id]; return d ? h('li', null, teamSymbol(d.kind), h('span', null, shortTeam(d.name)), h('b', null, n)) : null; }))));
     }

@@ -230,7 +230,7 @@ const parts: Record<string, () => Promise<void>> = {
     await page.click('.orders-page .btn.main');
     await page.waitForSelector('.order-line', { timeout: 60_000 });
     await see('area map with the way out');
-    await page.click('.order-line:has-text("Attacks")');
+    await page.click('.order-line:has(b:text-matches("^Attack "))');
     await page.click('.orders-page .main');
     await page.waitForSelector('text=Lead them yourself');
     await see('before a battle in the snow');
@@ -248,11 +248,11 @@ const parts: Record<string, () => Promise<void>> = {
     await page.click('text=Meet the men');
     await see('the book');
     await page.click('text=Close the book');
-    await page.click('.order-line:has-text("Attacks")');
+    await page.click('.order-line:has(b:text-matches("^Attack "))');
     // Somebody closes the page in the middle of his orders. They still stand on the map when he comes back.
     await page.goto(page.url().split('?')[0]!);
     await page.click('.big-menu >> text=Continue');
-    await page.waitForSelector('.order-line[aria-pressed=true]:has-text("Attacks")');
+    await page.waitForSelector('.order-line[aria-pressed=true]:has(b:text-matches("^Attack "))');
     await page.click('.orders-page .main');
     for (let i = 0; i < 12 && !(await page.$('.orders-page')); i++) {
       if (await page.$('text=Let the officers lead')) {
