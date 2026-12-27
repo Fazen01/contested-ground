@@ -108,7 +108,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
       state.support[me].length ? h('section.batteries', null, h('h2.head', null, 'On call'), state.support[me].map((a) => {
         const c = orders.get(`s-${a.id}`);
         return h('button.group', { type: 'button', disabled: a.missions === 0, 'aria-pressed': String(battery === a.id), tip: 'Click, then click the region it shall fire for.', onclick: () => { battery = battery === a.id ? null : a.id; lookingAt = null; audio.ui('click'); draw(); } },
-          h('b', null, supportWord(a.id)), h('span.what', { 'data-set': c ? '' : undefined }, battery === a.id ? 'Choose a region on the map' : c?.type === 'assignSupport' ? region(c.region).name : 'Not assigned'));
+          h('b', null, supportWord(a.id)), h('span.what', { 'data-set': c ? '' : undefined }, battery === a.id ? 'Choose a region' : c?.type === 'assignSupport' ? region(c.region).name : 'Not assigned'));
       })) : null,
       coming.length ? h('p.coming', null, coming.map((c) => `${c.group.name} arrives on ${dateOf(def.startDate, c.day)}. `)) : null,
       h('section.diary', null, h('h2.head', null, 'Diary'), [...state.diary].reverse().slice(0, 14).map((d) => h('p', null, h('time', null, `${dateOf(def.startDate, d.day)}, ${PHASE[d.phase].toLowerCase()}`), d.text)), state.diary.length ? null : h('p', null, def.intro))].filter((x) => x !== null)),

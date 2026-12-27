@@ -63,7 +63,14 @@ export const count = (n: number, one: string, many = `${one}s`): string => `${n}
 
 export const kindOf = (t: Pick<TeamView, 'template' | 'kind'> | { template: string }): TeamKind => ('kind' in t && t.kind) || sim.templates[t.template]?.kind || 'rifle';
 export const weaponName = (id: string): string => sim.weapons[id]?.name.replace('Mosin-Nagant rifle', 'Mosin rifle').replace('Mosin-Nagant with PU scope', 'Mosin, scoped').replace('DP light machine gun', 'DP machine gun') ?? id;
-export const shortName = (name: string): string => name.split(' ').at(-1) ?? name;
+const family = (name: string): string => name.split(' ').at(-1) ?? name;
+let twins = new Set<string>();
+/** Teams are known by their leader's family name. Where two leaders share one, both get their initial as well. Said once for every screen that shows teams. */
+export function tellApart(teams: { soldiers: { name: string }[] }[]): void {
+  const names = teams.flatMap((t) => (t.soldiers[0] ? [family(t.soldiers[0].name)] : []));
+  twins = new Set(names.filter((n, i) => names.indexOf(n) !== i));
+}
+export const shortName = (name: string): string => (twins.has(family(name)) ? `${name.charAt(0)}. ${family(name)}` : family(name));
 export const standing = (s: Pick<SoldierView, 'health' | 'nerve'>): boolean => (s.health === 'fit' || s.health === 'wounded') && s.nerve !== 'surrendered';
 
 /** The one word that matters most about a man right now. */

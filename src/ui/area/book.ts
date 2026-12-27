@@ -4,7 +4,7 @@ import { campaign } from '../../campaign/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
-import { EXPERIENCE, ROLE_NAME, count, shortName, shortRank, shortTeam } from '../game/words.ts';
+import { EXPERIENCE, ROLE_NAME, count, shortName, shortRank, shortTeam, tellApart } from '../game/words.ts';
 import { sortTeams } from '../game/forces.ts';
 import { character } from '../game/people.ts';
 import { plate, plateLength } from '../parts/plates.ts';
@@ -17,6 +17,7 @@ const weight = (m: SoldierRecord): number => m.history.length * 2 + m.battles + 
 export function companyBook(state: CampaignState, g: Battlegroup, close: () => void): HTMLElement {
   const teams = sortTeams(g.teams, (t) => sim.templates[t.template]!);
   const men = teams.flatMap((t) => t.soldiers);
+  tellApart(teams);
   const known = men.filter((m) => m.history.length).sort((a, b) => weight(b) - weight(a));
   const away = (state.hospital ?? []).filter((x) => x.group === g.id);
   // Men in hospital may come back, so they are not among those who will not.

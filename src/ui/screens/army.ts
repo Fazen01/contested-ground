@@ -13,7 +13,7 @@ import { choice } from '../parts/dom.ts';
 import { armourPlan, hasVehiclePlate, throughArmour, vehiclePlate } from '../parts/vehicles.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { MAX_TEAMS, templatesOf } from '../game/forces.ts';
-import { EXPERIENCE, ROLE_NAME, count, shortName, shortRank, shortTeam } from '../game/words.ts';
+import { EXPERIENCE, ROLE_NAME, count, shortName, shortRank, shortTeam, tellApart } from '../game/words.ts';
 import { character } from '../game/people.ts';
 import { paintZones } from './quick.ts';
 import './army.css';
@@ -58,6 +58,7 @@ export function arrange(teams: TeamRecord[]): ArmyChoice[] {
 }
 
 export function armyScreen(o: ArmyOptions): Screen {
+  tellApart(o.pool === 'free' ? o.start.map((c) => c.team) : o.pool);
   let company: ArmyChoice[] = [...o.start];
   let shown: TeamRecord | null = company[0]?.team ?? null;
   let man = 0;
@@ -231,6 +232,7 @@ export function armyScreen(o: ArmyOptions): Screen {
       const cards = o.pool === 'free' ? types.filter((t) => g.kinds.includes(t.kind)).map((t) => card(t)) : waiting().filter((t) => g.kinds.includes(def(t).kind)).map((t) => card(def(t), t));
       return cards.length ? h('section', null, h('h3', null, g.name), h('div', null, cards)) : h('section', { hidden: true });
     }));
+    if (o.pool !== 'free' && !waiting().length) pool.replaceChildren(h('p.pool-empty', null, 'Everybody goes. Whoever you leave behind waits here, and is there for the next fight.'));
     pool.scrollLeft = at;
   }
   function drawTeam(): void {

@@ -17,7 +17,7 @@ import { saveSettings, settings } from '../game/settings.ts';
 import { manualPage } from '../screens/manual.ts';
 import { paperPage } from '../screens/saves.ts';
 import { settingsPage } from '../screens/settings.ts';
-import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict, SUPPORT_NAME, smokeLeft } from '../game/words.ts';
+import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict, SUPPORT_NAME, smokeLeft, tellApart } from '../game/words.ts';
 import { nationOn } from '../game/places.ts';
 import { Guide } from './guide.ts';
 import { settle } from './settle.ts';
@@ -132,6 +132,7 @@ class BattleScreen {
     this.roster = new Roster(run.plan.platoons, (id, add) => this.select(id, add), (ids) => { this.select(null); ids.forEach((i) => this.selected.add(i)); audio.ui('click'); }, (id) => { this.hover = id; }, (id) => this.goToTeam(id));
     this.bar = new OrderBar(ORDER_ROW, (k) => this.choose(k));
     const { teams, reserves } = forces[run.player];
+    tellApart([...teams, ...reserves.flatMap((r) => r.teams)]);
     for (const t of [...teams, ...reserves.flatMap((r) => r.teams)]) for (const s of t.soldiers) this.names.set(s.id, { rank: s.rank });
     const start = map.views.find((v) => v.name === (o.view ?? 'normal')) ?? map.views[0];
     this.camera = { centre: start ? { ...start.at } : { x: map.width / 2, y: map.height / 2 }, width: start?.width ?? 160, tilt: 15 };
