@@ -70,9 +70,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 - The new battle screen, the pages of the men and the real bar on the loading page have only been seen on machines without a graphics card. Worth a look on the laptop: is the lower edge comfortable to use, and
   does the bar on the loading page move (`watchCard`)?
-- Photographs on the pages of the men wait until the army screen has worked once with this version, because its first picture stands still while the graphics card learns (a wish to Look)
+- Photographs on the pages of the men are taken only where the browser prepares graphics programs beside the page (`quietly` in `parts/photo.ts`), so not on machines without a graphics card. For pictures: set `globalThis.takePhotos`
 - Nobody has listened to the sounds with ears, only measured them, and they are temporary on purpose (`docs/SOUNDS.md`)
-- Two sounds wait for the rules: the whistle of a shell (`incoming`) and men who can be heard (`noise-men`). Both are wishes to Battle
 
 ## Next, in this order
 

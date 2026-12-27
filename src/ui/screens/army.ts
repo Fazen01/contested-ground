@@ -12,7 +12,6 @@ import { settings, saveSettings } from '../game/settings.ts';
 import { choice } from '../parts/dom.ts';
 import { armourPlan, hasVehiclePlate, throughArmour, vehiclePlate } from '../parts/vehicles.ts';
 import { SheetView } from '../parts/sheet.ts';
-import { stageHasWorked } from '../parts/photo.ts';
 import { openSoldier, ribbons } from '../parts/soldier.ts';
 import { MAX_TEAMS, templatesAt } from '../game/forces.ts';
 import { goneAt } from '../game/places.ts';
@@ -157,8 +156,8 @@ export function armyScreen(o: ArmyOptions): Screen {
     setTimeout(() => void render.createTeamStage(canvas).then((s) => {
       if (gone) { s.dispose(); letGo(canvas); return; }
       stage = s;
-      canvas.classList.add('ready');
-      const proof = setInterval(() => { if (gone || canvas.dataset['ready']) clearInterval(proof); if (canvas.dataset['ready']) stageHasWorked(); }, 500);
+      // Nothing is drawn until the graphics card has its programs. Until then one reads the line behind the canvas.
+      const look = setInterval(() => { if (canvas.dataset['ready']) canvas.classList.add('ready'); if (gone || canvas.dataset['ready']) clearInterval(look); }, 60);
       showTeam();
     }, (e: unknown) => { console.error(e); settings.stage = false; drawTeam(); }), 60);
   };
@@ -287,7 +286,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   /** The team on a piece of ground, with a card for every man below. */
   function stagePage(t: TeamRecord): HTMLElement {
     raiseStage();
-    const page = h('div.stage-page', null, h('div.stage-frame', null, canvas, closer, nameTag), h('div.crew', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i, true))));
+    const page = h('div.stage-page', null, h('div.stage-frame', null, h('p.stage-wait', null, 'They are falling in', h('small', null, 'The first time the graphics card has to learn how to draw them. Choose your men meanwhile.')), canvas, closer, nameTag), h('div.crew', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i, true))));
     showTeam();
     return page;
   }

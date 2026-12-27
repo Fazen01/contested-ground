@@ -7,16 +7,20 @@ import { h, letGo } from './dom.ts';
  * The photograph on a man's page. It is taken once, on the ground of the army screen (`TeamStage`), alone and from close by, and printed in grey with a white
  * border. One studio serves everybody and closes when nobody has asked for a while, because it needs memory on the graphics card.
  */
-/**
- * The first picture of a stage makes the graphics card learn its programs, and on some computers the page stands still for that, half a minute at worst. Nobody
- * should pay that for a photograph. So one is only taken when the army screen has shown its picture on this computer, with this very version of the game.
- */
-const KEY = 'contested-ground.stage';
-export function stageHasWorked(): void {
-  try { localStorage.setItem(KEY, import.meta.url); } catch { /* Then only the army screen has pictures. */ }
-}
-const known = (): boolean => { try { return localStorage.getItem(KEY) === import.meta.url; } catch { return false; } };
 
+/**
+ * The first time the graphics card has to learn how to draw a man. Browsers do that beside the page, and the photograph comes a little later. Where they cannot, which is hardly anywhere with a real
+ * graphics card, the whole page would stand still for it, so nobody is photographed. (`takePhotos` = do it all the same, for taking pictures on a machine without one.)
+ */
+let beside: boolean | undefined;
+function quietly(): boolean {
+  if (beside === undefined) {
+    const probe = document.createElement('canvas');
+    beside = Boolean(probe.getContext('webgl2')?.getExtension('KHR_parallel_shader_compile')) || 'takePhotos' in globalThis;
+    letGo(probe);
+  }
+  return beside;
+}
 const taken = new Map<string, HTMLCanvasElement>();
 let studio: { stage: TeamStage; canvas: HTMLCanvasElement; close: ReturnType<typeof setTimeout> } | null = null;
 let last: Promise<unknown> = Promise.resolve();
@@ -52,7 +56,7 @@ export function photograph(man: SoldierRecord, team: TeamRecord, season: BattleM
   const key = `${man.id} ${man.name} ${season}`;
   const old = taken.get(key);
   if (old) return Promise.resolve(old);
-  if (settings.quality === 'low' || tooSlow || !known()) return Promise.resolve(null);
+  if (settings.quality === 'low' || tooSlow || !quietly()) return Promise.resolve(null);
   const job = last.then(async () => {
     const again = taken.get(key);
     if (again || tooSlow) return again ?? null;
@@ -61,15 +65,17 @@ export function photograph(man: SoldierRecord, team: TeamRecord, season: BattleM
     try {
       // The dead are photographed as they were.
       stage.show({ ...team, id: `photo-${key}`, soldiers: [{ ...man, health: 'fit' }] }, season);
+      // The first time the graphics card has to learn how to draw him, and nothing is drawn until it can.
+      while (!(canvas.dataset['ready'] && stage.toScreen?.(man.id)) && performance.now() - began < 90000) await nextFrame();
       stage.mark?.(man.id);
       const from = performance.now();
       // The camera glides to him, and the ground needs a few pictures to be painted.
-      for (let i = 0; i < 400 && (i < 14 || performance.now() - from < 900); i++) { await nextFrame(); if (i === 1) stage.mark?.(man.id); }
+      for (let i = 0; i < 400 && (i < 14 || performance.now() - from < 900); i++) await nextFrame();
       const head = stage.toScreen?.(man.id);
       if (!head) return null;
       const print = develop(canvas, head);
       taken.set(key, print);
-      tooSlow = performance.now() - began > 12000;
+      tooSlow = performance.now() - from > 9000;
       if (taken.size > 60) taken.delete(taken.keys().next().value!);
       return print;
     } finally { closeLater(tooSlow ? 0 : 7000); }
