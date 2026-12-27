@@ -24,6 +24,8 @@ export interface Mind {
   notes: string[];
   /** 0 = plenty of time, 1 = the day ends before we get there. Makes a commander accept more danger. */
   hurry: number;
+  /** At night, before the first shot: they sleep, and nobody of ours makes a sound. */
+  silent?: boolean;
 }
 
 export const seconds = (m: Mind): number => m.view.tick / 10;

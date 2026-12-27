@@ -11,6 +11,10 @@ Active run: d5m2 since 2026-12-26T22:47Z
   cover, asks for smoke and fire, moves to a fresh way when stopped, gives up in time
 - A platoon that meets a post: some get into cover without a sound, open fire together and keep it down, one or two go around by a covered way and
   finish it from the side (`src/ai/flank.ts`). When the others get the upper hand it is called off
+- Orders stand: a team that fires keeps firing for a while, nobody goes back into hiding in the middle of a fight, a few metres beside the place are good enough. Measured: this alone won
+  more battles than any clever plan (14 to 19 of 24)
+- A post that is to be stormed gets all mortars first
+- At night the attacker sends one silent column and holds everybody else back until the first shot. Defenders let their men sleep
 - Over a field that good hiding places look at, one half goes and the other watches, even when nobody has been seen. Machine guns stand and watch while the riflemen cross, and come up
   when the others lie in the next hedge (`cover` in `support.ts`)
 - Artillery (`src/ai/fireplan.ts`): shells on those who command the way ahead, called so early that they fall while the company still walks up. Waiting for them was tried and cost more
@@ -42,10 +46,11 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Measured
 
-- Attack against defence, 24 battles on six maps (27 December, 03:10): the newest attacker wins 17, losses 30 against 24 men, 25 minutes, one ran out of time.
+- Attack against defence, 24 battles on six maps, rules of commit f97282e, always against the same defender (27 December, 03:35): the attacker of 03:16 wins 12, with mortars before the assault 14,
+  with orders that stand 19. Losses 29 against 26 men, 27 minutes, one ran out of time.
 - Way to the goal with nobody defending, until half the company is there: Martinville 12 minutes, Hill 122 13, Villiers 16, Saint-Jean-de-Daye 28 (a wide way round). Before: 19, 19, 17, 27.
 - Attack with fewer men, 16 battles each on four maps, against 10 teams dug in: 16 teams win 11 (10 without any artillery, so the guns are used badly), 12 teams win 7, 9 teams win 1.
-- At night (18 battles, 23:00) the attacker wins 6, against 8 for a commander who does not know that it is dark, but in 26 instead of 34 minutes. Nights need more work.
+- At night (18 battles, 23:00) the attacker wins 11, losses 33 against 26 men, 31 minutes.
 - One short campaign with every battle fought by the real rules: the Americans take both goals on day 7, 13 battles, no faults.
 - 24 battles move the wins by about 20% from one set of seeds to the next. Only compare versions with the same seeds, and change one side at a time.
 
@@ -72,13 +77,6 @@ Active run: d5m2 since 2026-12-26T22:47Z
   `dePocket: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'deRifle', 'deHmg']`,
   both **without batteries**: 5 to 7 in 12 battles. With artillery for the Germans the spur is shot to pieces and nobody crosses the river. Your officers always choose the carts. The fallen willow at (378, 252) is
   hidden from the spur along its whole length, and they have never tried it. Perhaps they count a narrow way as closed?
-- [battle] Night attacks have a rule of their own now. Before the first shot (`light` under 0.3) two men of every defending team are on watch and the others sleep (`SoldierView.asleep`, the status text
-  says so). `hold` and `ambush` without a path do not wake them, every other order does and leaves them tired, so please give the defenders no moves at the start of a night battle. For the
-  attacker: `sneak` is seen at 35 to 45 m, `assault` creeps by itself to 55 m and then runs, nobody shoots before they are seen, and tanks wake everybody within 160 m. So at night the infantry
-  should go first without preparation, and tanks, mortars and artillery only from the first shot on. That is how Novo-Buda was taken.
-- [battle] Rules changed on 27 December: men in cover duck between two shots, so rifles from hedge to hedge pin but hardly hit. Straight across a field with covering fire now works in 2 of 24
-  (after 80 seconds) or 7 of 24 (after four minutes), from the side 23 of 24, after two minutes of mortar 24 of 24, behind a tank 7 of 12. If your officers weigh ways to attack by numbers, these
-  are the new ones (`docs/status/battle.md`, "Measured with"). The balance of whole battles stayed the same: 9 of 16 for the attacker.
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first
@@ -102,6 +100,7 @@ two minutes and never on mere noise)
   `flank.ts` pinning a post and going around it (attack and counter-attack), `ambush.ts` where tanks wait for tanks,
   `support.ts` who shoots at what and smoke, `attack.ts`, `defend.ts`, `desk.ts` writes the orders, `commander.ts` puts it together.
 - `node scripts/selfplay.ts hill192 8 1 --pictures shots --explain` plays eight battles and draws where everyone went and fell. Look at the pictures.
+- The battle rules change every half hour, so compare versions with one frozen copy of the rules (a git worktree), or the numbers mean nothing.
 - Did a change help? `node scripts/selfplay.ts hill122,daye,hill192,martinville 6 201 --report /tmp/new.md --defend-from <commit>` lets the working tree attack an earlier defender,
   and the same line with `--attack-from <commit>` as well gives the number to compare with. Never judge from battles where both sides changed.
 - The same officer places the teams and leads them: style, hunches and plan come from `head()` in `commander.ts`, which depends only on seed and side.

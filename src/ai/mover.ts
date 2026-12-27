@@ -263,6 +263,8 @@ export class Mover {
     // Nobody runs further than a field. After that they are slower than men who walk, and cannot shoot.
     const spent = this.leg.length * CELL > 95 || us.reduce((a, u) => a + u.tired, 0) / Math.max(1, us.length) > 0.6;
     if (run) return spent ? 'advance' : 'fast';
+    // In the dark they walk while nobody can hear them, and creep where somebody might.
+    if (m.silent) return m.ground.toGoal.cost[c.way[this.next]!]! < 190 || m.beliefs.guess[c.way[this.next]!]! > 0.1 ? 'sneak' : 'move';
     if (this.sneaking) return m.beliefs.guess[c.way[this.next]!]! > 0.15 ? 'sneak' : 'move';
     // Past a gate or over a road at a run. Over a wide field in turns, one half firing.
     const seen = this.leg.filter((i) => m.beliefs.known[i]! > 0.12 && m.t.cover[i]! < 0.5).length * CELL;
@@ -277,7 +279,9 @@ export class Mover {
     if (pinned > 0.5) this.trouble += dt * (pinned > 0.75 ? 1.6 : 1);
     else this.trouble = Math.max(0, this.trouble - dt);
     const lost = this.menAtStart - men;
-    const pace = m.desk.job(moving[0]?.id ?? '')?.kind ?? 'move';
+    let pace = m.desk.job(moving[0]?.id ?? '')?.kind ?? 'move';
+    // Discovered while they were still creeping: up, and at them.
+    if (pace === 'sneak' && !m.silent && !this.sneaking) pace = 'assault';
     // On quiet ground nobody waits for the last man: the front goes on, the others follow.
     const calm = this.risk < 1.2 && pinned < 0.1 && this.quiet(m);
     const there = moving.filter((u) => m.desk.there(u, calm ? 20 : 12)).length;
@@ -440,6 +444,8 @@ export class Mover {
         m.desk.hold(u, facing);
         continue;
       }
+      // A few steps beside the place they were given is good enough.
+      if (!u.moving && m.desk.job(u.id)?.to === null && dist(u.at, m.t.centre(this.spots.get(u.id)!)) < 15) continue;
       m.desk.go(u, this.spots.get(u.id)!, pace, carefully(m), facing);
     }
   }

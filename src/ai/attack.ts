@@ -38,6 +38,7 @@ export class Attack {
   private held = 0;
   private grouped = false;
   private pressing = false;
+  private loud = false;
   /** Where the holding groups met the enemy: no further than that before the others press as well. */
   private stops = new Map<Mover, number>();
   private feinted = false;
@@ -95,7 +96,16 @@ export class Attack {
     this.stageSince = seconds(m);
   }
 
+  /** The first shot of the night, theirs or ours, ends the silence for good. */
+  private listen(m: Mind): void {
+    if (this.loud) return;
+    this.loud = m.t.sight > 160 || [...m.units.values()].some((u) => u.pinned > 0.12 || u.strength < 0.999 || u.view.order === 'fire');
+    if (this.loud && m.silent) m.notes.push('They are awake now');
+    m.silent = !this.loud;
+  }
+
   think(m: Mind): void {
+    this.listen(m);
     // Reinforcements join the reserve.
     for (const u of this.grouped ? m.units.values() : []) {
       const all = this.groups.flatMap((g) => g.teams).concat(this.base);
@@ -193,6 +203,8 @@ export class Attack {
     if (g.phase === 'look' && g.want !== 'nothing' && !this.pressing) this.stops.set(g, (g.haltAt = g.at));
     if (g.phase === 'closed' || g.phase === 'stuck') this.stops.set(g, (g.haltAt = g.at));
     g.haltAt = Math.min(g.haltAt, this.shells.limit(m, g));
+    // One column in the dark is hard enough to keep quiet. The others wait where they are for the first shot.
+    if (m.silent) g.haltAt = g.at;
     g.think(m);
   }
 
@@ -222,7 +234,7 @@ export class Attack {
       m.notes.push('The pinning group attacks as well');
     }
     if (!near) this.pressing = false;
-    this.shells.think(m, main);
+    if (!m.silent) this.shells.think(m, main);
     main.haltAt = this.shells.limit(m, main);
     for (const g of this.groups) g.shells = this.shells.active;
     this.hold(m, pin);
@@ -373,6 +385,8 @@ export class Attack {
     for (const id of this.base) {
       const u = m.units.get(id);
       if (!u || u.men === 0 || u.broken || busy.has(id)) continue;
+      // An engine wakes everybody within a hundred and sixty metres.
+      if (m.silent && u.kind === 'vehicle') continue;
       if (u.kind === 'antiTank' && this.support.hunt(m, u)) continue;
       const company = this.stage === 'advance' ? this.groups.find((g) => g.guns.includes(id) && g.units(m).length > 0) : undefined;
       if (company) {
@@ -384,6 +398,7 @@ export class Attack {
     }
     const tanks = this.base.map((id) => m.units.get(id)).filter((u): u is Unit => u?.kind === 'vehicle');
     if (tanks.length > 0 && this.stage === 'advance') this.support.breach(m, course.way.slice(0, main.at + 1), tanks);
+    if (m.silent) return;
     const targets = threats.map((x) => ({ at: x.at, cell: x.cell, w: x.weight + (x.track ? 0.3 : 0), sure: !!x.track, ...(x.track ? { id: x.track.id } : {}) }));
     for (const tr of m.beliefs.tracks) {
       if (!tr.beaten && tr.sure > 0.5 && tr.loose < 25 && !threats.some((x) => x.track === tr)) targets.push({ at: tr.at, cell: m.t.index(tr.at), w: 0.25, sure: true, id: tr.id });
@@ -392,7 +407,9 @@ export class Attack {
       .filter((u): u is Unit => !!u && u.men > 0 && !u.broken && !busy.has(u.id));
     // Fire at mere suspicions only pays while someone is about to cross.
     this.support.shootAt(m, shooters, crossing ? targets : targets.filter((x) => x.sure), crossing);
-    this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track));
+    // Two minutes of mortar on one post do more than an hour of rifles. The post that is about to be stormed comes first.
+    const focus = [main, this.pin, ...this.sides].map((g) => g.flank).find((f) => f && f.wantsShells);
+    this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track), undefined, focus ? { at: focus.at, id: focus.target } : undefined);
     // The last mission belongs to the fire plan, until the day is nearly over.
     const missions = m.view.support.reduce((n, a) => n + (a.asset.kind === 'howitzerBattery' || a.asset.kind === 'mortarBattery' ? a.asset.missions : 0), 0);
     if (!this.shells.active && (missions > 1 || minutes(m) > m.setup.minutes * 0.7)) this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w })));

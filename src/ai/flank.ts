@@ -17,7 +17,12 @@ export class Flank {
   flankers: string[];
   phase: 'ready' | 'fix' | 'around' | 'storm' | 'won' | 'lost' = 'ready';
   private weak = 0;
+  private creeping = false;
   private stay = new Set<string>();
+  /** A mortar that is told to shoot at this post would help right now. */
+  get wantsShells(): boolean {
+    return this.phase === 'ready' || this.phase === 'fix' || this.phase === 'around';
+  }
   at: Vec2;
   private readonly cell: number;
   private since: number;
@@ -48,6 +53,17 @@ export class Flank {
       const others = b.tracks.filter((x) => x !== post && !x.beaten && x.sure > 0.3 && dist(x.at, post.at) < 320).map((x) => ({ x, v: t.viewFrom(t.index(x.at)) }));
       // Too many friends beside it: whoever goes around one walks into the next.
       if (others.filter((o) => dist(o.x.at, post.at) < 55).length > 1) continue;
+      if (m.silent && dist(post.at, from) < 135) {
+        // They sleep. No preparation and no fire: up to three teams creep close and go in, the others lie ready.
+        const go = [...able].filter((u) => u.kind !== 'platoonHq' && u.kind !== 'machineGun').sort((x, y) => score(y, post.at) - score(x, post.at) || x.id.localeCompare(y.id)).slice(0, Math.max(1, Math.min(3, able.length - 1)));
+        const rest = able.filter((u) => !go.includes(u));
+        if (go.length === 0 || rest.length === 0) continue;
+        const raid = new Flank(m, post, rest, go, t.index(go[0]!.at));
+        raid.creeping = true;
+        raid.next(m, 'storm');
+        m.notes.push('Without a sound, straight at them');
+        return raid;
+      }
       if (dist(post.at, from) < 38) {
         // Already on top of them. No time for a plan: half goes in, half shoots.
         const close = [...able].sort((x, y) => score(y, post.at) - score(x, post.at) || x.id.localeCompare(y.id)).filter((u) => u.kind !== 'platoonHq' && u.kind !== 'machineGun' && !stay?.has(u.id));
@@ -109,7 +125,7 @@ export class Flank {
     const gone = !post || post.beaten || post.sure < 0.25 || post.strength < 0.15;
     if (gone && this.phase !== 'storm') return this.end('won');
     const men = go.reduce((a, u) => a + u.men, 0);
-    if (go.length === 0 || men < this.men * 0.6 || fix.length === 0 || now - this.began > 260) return this.end('lost');
+    if (go.length === 0 || men < this.men * 0.6 || fix.length === 0 || now - this.began > (this.creeping ? 400 : this.tubes(m) ? 340 : 260)) return this.end('lost');
     if (this.phase === 'ready') {
       const set = this.takePosts(m, fix);
       const waited = now - this.since;
@@ -117,12 +133,14 @@ export class Flank {
       else if (waited > 45) return this.end('lost');
       return;
     }
-    this.keepDown(m, fix, go);
+    if (!m.silent) this.keepDown(m, fix, go);
     const upper = this.upperHand(m, fix, post);
     if (this.phase === 'fix') {
       const waited = now - this.since;
-      if (upper > 1.5 && waited > 9 && ((post?.pinned ?? 1) > 0.3 || waited > 18)) this.next(m, 'around');
-      else if (waited > 40) return this.end('lost');
+      const shelled = this.tubes(m);
+      if (upper > 1.5 && waited > 9 && ((post?.pinned ?? 1) > (shelled ? 0.55 : 0.3) || waited > (shelled ? 75 : 18))) this.next(m, 'around');
+      // With mortars on the way it pays to wait: it is they who open the hedge.
+      else if (waited > (this.tubes(m) ? 130 : 40)) return this.end('lost');
       return;
     }
     // If they get the upper hand again while our men are still on the way, call it off before it becomes a massacre.
@@ -143,7 +161,7 @@ export class Flank {
     // Not before nobody is left who fights. Whoever turns his back on men in a ditch is shot from it.
     const inside = go.some((u) => dist(u.at, this.at) < 9);
     if ((gone && now - this.since > 6) || (inside && now - this.since > 12 && (post?.sure ?? 0) < 0.7)) return this.end('won');
-    if (now - this.since > 75) this.end('lost');
+    if (now - this.since > (this.creeping ? 240 : 75)) this.end('lost');
   }
 
   /** Every man of the base of fire goes to cover from which he sees the post, and waits there without shooting. */
@@ -167,6 +185,9 @@ export class Flank {
     }
     return set;
   }
+  private tubes(m: Mind): boolean {
+    return [...m.units.values()].some((u) => u.kind === 'mortar' && u.men > 0 && !u.broken && m.desk.firing(u) && dist(m.desk.job(u.id)?.aim ?? u.at, this.at) < 25);
+  }
   /** Our fire on the post compared with what it still gives back. */
   private upperHand(m: Mind, fix: Unit[], post: Track | undefined): number {
     if (!post) return 9;
@@ -185,7 +206,7 @@ export class Flank {
     for (const u of fix) {
       if (u.moving) continue;
       if (close) {
-        m.desk.hold(u, headingTo(u.at, this.at));
+        m.desk.hold(u, headingTo(u.at, this.at), undefined, 'hold', true);
         continue;
       }
       if (v[m.t.index(u.at)]! > 60 && dist(u.at, this.at) < 260) {

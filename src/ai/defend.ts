@@ -54,6 +54,14 @@ export class Defence {
     this.join(m);
     const near = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.35);
     if (near.length > 0) this.quietSince = now;
+    // At night most of them sleep. An order would only wake them and make them tired.
+    if (m.t.sight < 160 && !this.open && near.length === 0 && [...m.units.values()].every((u) => u.pinned < 0.1)) {
+      if (now < 5) for (const p of this.posts) {
+        const u = m.units.get(p.id);
+        if (u) [p.cell, p.at] = [m.t.index(u.at), { ...u.at }];
+      }
+      return;
+    }
     if (this.strike) this.runStrike(m);
     if (now - this.lastLook < 2) return;
     this.lastLook = now;
@@ -93,9 +101,13 @@ export class Defence {
     p.cell = m.t.index(u.at);
     p.at = { ...u.at };
   }
+  /** Once they lie there, a few metres more or less are no reason to get up again. */
+  private slack(m: Mind, u: Unit): number {
+    return m.desk.job(u.id)?.to === null && !u.moving ? 26 : 14;
+  }
   private stand(m: Mind, p: Post, u: Unit): void {
     this.accept(m, p, u);
-    if (dist(u.at, p.at) > 14 && !m.desk.stuck(u)) this.walk(m, u, p.cell, 'move', p.facing, p.openFireAt);
+    if (dist(u.at, p.at) > this.slack(m, u) && !m.desk.stuck(u)) this.walk(m, u, p.cell, 'move', p.facing, p.openFireAt);
     else if (!u.moving && !(m.desk.firing(u))) m.desk.hold(u, p.facing, p.openFireAt, 'ambush');
   }
 
@@ -144,7 +156,7 @@ export class Defence {
     }
     if (u.men >= was && u.pinned < 0.4) return false;
     const seen = near.filter((x) => m.t.sees(x.at, u.at) > 0.15);
-    if (seen.length === 0 || seen.some((x) => dist(x.at, u.at) < p.openFireAt * 1.1) || u.pinned > 0.8) return false;
+    if (seen.length === 0 || near.some((x) => x.guess !== 'tank' && dist(x.at, u.at) < p.openFireAt + 45) || u.pinned > 0.8) return false;
     const cell = pickSpots(m.t, u.at, 45, 1, (i, d) => (m.beliefs.known[i]! > 0.05 ? -Infinity : m.t.cover[i]! * 0.6 + m.t.hide[i]! * 0.3 - d * 0.015), 8,
       this.posts.filter((q) => q !== p).map((q) => q.at))[0];
     if (cell === undefined) return false;
@@ -161,7 +173,7 @@ export class Defence {
     const now = seconds(m);
     if (this.takeCover(m, p, u, near)) return;
     this.accept(m, p, u);
-    if (dist(u.at, p.at) > 14 && !m.desk.stuck(u)) {
+    if (dist(u.at, p.at) > this.slack(m, u) && !m.desk.stuck(u)) {
       this.walk(m, u, p.cell, now - (this.lastMove.get(u.id) ?? -1e9) < 60 ? 'fallBack' : 'move', p.facing, p.openFireAt);
       return;
     }

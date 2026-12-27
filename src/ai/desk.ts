@@ -4,7 +4,7 @@ import type { Unit } from './forces.ts';
 import { route, wayPoints } from './paths.ts';
 import type { Terrain } from './terrain.ts';
 
-interface Job { key: string; kind: OrderKind; to: Vec2 | null; aim?: Vec2; tick: number; tries: number; then?: { facing: number; openFireAt?: number } }
+interface Job { key: string; kind: OrderKind; to: Vec2 | null; aim?: Vec2; tick: number; tries: number; facing?: number; openFireAt?: number | undefined; then?: { facing: number; openFireAt?: number } }
 
 const URGENT: Partial<Record<OrderKind, number>> = { sneak: 0, move: 1, advance: 2, fast: 3, fallBack: 3, assault: 4 };
 
@@ -137,6 +137,8 @@ export class Desk {
     const same = j?.kind === kind && j.aim !== undefined && dist(j.aim, at) < (u.kind === 'mortar' ? 25 : 10);
     // A mortar needs a minute to find the range. Changing the target all the time means never hitting anything.
     if (u.kind === 'mortar' && kind === 'fire' && j?.kind === 'fire' && u.view.order === 'fire' && this.tick - j.tick < 1200) return;
+    // Ten seconds on one target at least.
+    if (!same && u.kind !== 'mortar' && kind === 'fire' && j?.kind === 'fire' && u.view.order === 'fire' && this.tick - j.tick < 120) return;
     if (same && this.tick - j.tick < (kind === 'smoke' ? 250 : u.view.order === kind ? 600 : 80)) return;
     // Told twice and still not firing: they cannot, whatever the reason is. Leave them alone for a while.
     if (kind === 'fire') {
@@ -164,11 +166,24 @@ export class Desk {
     return this.jobs.get(u.id)?.kind === 'fire';
   }
 
-  hold(u: Unit, facing: number, openFireAt?: number, kind: 'hold' | 'ambush' = 'hold'): void {
+  /**
+   * Stay and watch. Men who get a new word every few seconds do nothing well, so small differences are not worth an order, a team
+   * that fires keeps firing for a while, and nobody goes back into hiding in the middle of a fight. `now` = cease fire at once.
+   */
+  hold(u: Unit, facing: number, openFireAt?: number, kind: 'hold' | 'ambush' = 'hold', now = false): void {
     if (this.blowing(u)) return;
+    const j = this.jobs.get(u.id);
+    const age = this.tick - (j?.tick ?? -1e9);
+    if (j && !now) {
+      if (j.kind === 'fire' && age < 200) return;
+      if (j.kind === 'hold' && kind === 'ambush' && !j.to && age < 600) return;
+      if (j.kind === kind && j.facing !== undefined && Math.cos(j.facing - facing) > 0.88 && Math.abs((j.openFireAt ?? 1000) - (openFireAt ?? 1000)) < 45) return;
+      if (j.kind === kind && age < 80) return;
+    }
     const key = `${kind}:${Math.round(facing * 4)}:${openFireAt === undefined ? '' : Math.round(openFireAt / 20)}`;
-    if (this.jobs.get(u.id)?.key === key) return;
+    if (j?.key === key) return;
     this.note(u, key, kind, null);
+    Object.assign(this.jobs.get(u.id)!, { facing, openFireAt });
     this.send(u, { order: kind, facing, ...(openFireAt === undefined ? {} : { openFireAt }) });
   }
   say(order: Order): void {

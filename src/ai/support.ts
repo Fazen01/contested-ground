@@ -205,7 +205,8 @@ export class Support {
         const d = dist(u.at, x.at);
         if (!x.sure && (u.ammo < (bold ? 0.3 : 0.45) || d > 380)) return;
         if (!fair[k] && u.pinned < 0.12) return;
-        const s = (x.w * (v[x.cell]! / 255) * firepower(u.kind, d)) / (1 + load[k]!);
+        const aim = m.desk.firing(u) ? m.desk.job(u.id)?.aim : undefined;
+        const s = ((x.w * (v[x.cell]! / 255) * firepower(u.kind, d)) / (1 + load[k]!)) * (aim && dist(aim, x.at) < 12 ? 1.5 : 1);
         if (s > top) {
           top = s;
           best = k;
@@ -221,7 +222,7 @@ export class Support {
   }
 
   /** Mortars: known machine guns and guns first, then where the enemy has stayed too long, then suspicion. */
-  mortars(m: Mind, threats: Threat[], moved?: (u: Unit, cell: number) => void): void {
+  mortars(m: Mind, threats: Threat[], moved?: (u: Unit, cell: number) => void, focus?: { at: Vec2; id: string }): void {
     this.displace(m, moved);
     const tubes = [...m.units.values()].filter((u) => u.kind === 'mortar' && u.men > 0 && !u.broken && !u.moving);
     if (tubes.length === 0) return;
@@ -240,6 +241,14 @@ export class Support {
     for (const th of threats) if (!th.track && clear(th.at)) goals.push({ at: th.at, w: th.weight * m.style.shelling });
     goals.sort((a, b) => b.w - a.w);
     for (const u of tubes) {
+      if (focus && now >= QUIET && own.every((o) => dist(o.at, focus.at) > 34) && u.ammo > 0.05) {
+        // Everything on the one post that somebody is waiting to storm.
+        const aim = m.desk.job(u.id)?.aim;
+        if (!aim || dist(aim, focus.at) > 20) m.desk.forget(u.id);
+        m.desk.fire(u, focus.at, 'fire', focus.id);
+        m.beliefs.ownFire.push({ at: { ...focus.at }, tick: m.view.tick, radius: 70 });
+        continue;
+      }
       if (this.smokeAt.some((s) => s.by === u.id && now - s.sec < 25)) continue;
       const g = goals.shift();
       if (g && u.ammo > (g.w > 0.5 ? 0.1 : 0.35) && g.w > 0.12) {

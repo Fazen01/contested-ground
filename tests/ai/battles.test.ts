@@ -75,4 +75,19 @@ describe('whole battles in the hedgerows', () => {
       expect(left).toBeGreaterThan(6);
     }
   }, LIMIT);
+  it('lets an order stand: no team gets a new word every few seconds', () => {
+    often(5, 4, (seed) => {
+      const { battle } = story(seed);
+      const per = new Map<string, number[]>();
+      for (const side of ['allied', 'axis'] as const) for (const o of teamOrders(battle, side)) for (const t of o.teams) per.set(t, [...(per.get(t) ?? []), o.tick]);
+      // Six orders within one minute, counted once per team and minute.
+      let pestered = 0;
+      for (const ticks of per.values()) for (let k = 5; k < ticks.length; k++) {
+        if (ticks[k]! - ticks[k - 5]! >= 600) continue;
+        pestered++;
+        k += 5;
+      }
+      return pestered <= 6;
+    });
+  }, LIMIT);
 });
