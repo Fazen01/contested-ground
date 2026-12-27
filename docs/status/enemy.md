@@ -1,9 +1,38 @@
 # D. Enemy and campaign
 
-Active run: e7k4 since 2026-12-27T11:20Z
+Active run: none
 Finished: no
 
-**The player has decided that this area finishes up now. Read the first wish under "Wishes from others" before anything else.**
+**Stopped by the player on 27 December, 23:24 UTC, in the middle of the plan.** The game on main is whole and nothing half tried is in it. Nothing goes on before the player says so (`docs/LEFT.md`). Whoever does go on reads "Begin here" first, that is enough to start.
+(`Finished` stays at `no` because the plan is not done. The hourly schedule is switched off, so nobody starts because of it.)
+
+## Begin here
+
+Where the player's plan of 27 December stands (the plan itself is under "Wishes from others"):
+
+| Step | State |
+|---|---|
+| 1. Attack better | **Half done.** The best version that has been measured is in the game (`8a88cd2`). The next improvement is written but not proven, see below |
+| 2. Battles that waited | Done, `hill122` as well: tanks and one more rifle squad |
+| 3. Campaigns with real battles | Done. `saintlo` and `korsun` twice each from start to end, 96 battles, no crash, nobody lost or doubled. Left over: `chance` promises too much, see below |
+| 4. Balance of the 24 maps | **Not begun.** Only when the attacker stands still |
+| 5. Finished | Open |
+
+In this order:
+
+1. **Nobody gets up in the view of a known enemy before enough others can shoot at him.** `tests/ai/wip/1-cover.patch` (`git apply`, `watchers` in the new `cover.ts`, `guard` in `mover.ts`). First the others look for places with a line to him (45 seconds), then he is taken by a siege, then blinded with smoke,
+   and when all that fails somebody plans another way, three times at most.
+   - Why: of 30 men lost in an attack 14 to 18 fall to an enemy who has been known for minutes. In 14 of 18 cases nobody was keeping him down, in 15 of 18 nobody else had a line to him, and more than half of the men were on a `fast` order.
+   - Measured so far in 16 battles: 10 won with 27 men lost against 21, the version in the game 9 with 30 against 21. That is chance until somebody has played **80 battles with it, better 150**, on the eight maps `georges`, `dollee`, `hill192`, `villiers`, `cavigny`, `daye`, `martinville`, `hill122`, same seeds for both, always the same defender
+     (`scripts/selfplay.ts` with `--defend-from`, and `--attack-from` for the version to compare with).
+   - Run the tests with it before it goes to main. Nobody has done that yet.
+   - The idea after it, not measured at all: the same question before every order to walk, not only for the group in front. Whoever would walk into the view of a known enemy waits up to 45 seconds until others have a line to him.
+2. If two changes in a row bring nothing that can be told from chance, stop there. The attacker then stands still, and that was the player's own rule for this step.
+3. **`chance` in `src/campaign/board.ts`.** Of 82 battles fought by the officers it expected 34 successful attacks, 23 succeeded. By the ratio of the two sides: 0.9 to 1.1 won 11 of 100, 1.1 to 1.4 26, 1.4 to 2 57, above 2 64. A slope of 3 and a middle of 0.42 fit better than 4 and 0.25. Do it after 1 and look at the
+   outcome of all three campaigns afterwards, because the commanders above plan with the same number.
+4. **The balance of the maps**, once, as described in the plan under "Wishes from others" and in `docs/status/maps.md` under "When the player starts this area again". Never change the attacker and a map in the same round.
+
+Half tried work and the small measuring scripts lie in `tests/ai/wip/`, with a README. Nothing of it is part of the game.
 
 ## Done
 
@@ -102,6 +131,8 @@ Finished: no
 - How strong the other side is can be chosen at the start of a campaign (`odds` 0.8, 1, 1.25): its riflemen, how many teams it sends into a battle, its replacements, shells and new tanks. 16 short campaigns each, computer against computer, quick results: the American
   side wins 8, 6 and 3 and loses 1, 2 and 6, the German side wins 5, 2 and 0 and loses 1, 6 and 6
 - An opponent on the area map who tries 26 plans in 5 imagined situations, 9 phases ahead, and knows only what patrols reported
+- **Medals and promotions** (`honours.ts`, wish from the player): built from `deeds` and wounds, rare, days later, with a citation, also for the dead. A leader who falls is followed by the best of his team, a platoon leader by a
+  sergeant, a company commander by a lieutenant, and the rank comes later. Rules, numbers and sources in `src/campaign/NOTES.md`. Battles settled by the officers have deeds as well (`settle.ts`)
 
 ## Measured
 
@@ -125,13 +156,15 @@ Finished: no
 
 ## Weak right now
 
-- 80% of the attackers' losses fall on men on the move, most of them 40 to 100 m from the enemy
-- The pinning group sometimes takes losses for nothing
-- Tanks go with the infantry now, but they do not yet lead over open ground
-- The campaign has mostly been played by the computer against itself with quick results. One short campaign with real battles ran through without trouble
-- **Medals and promotions** (`honours.ts`, wish from the player): built from `deeds` and wounds, rare, days later, with a citation, also for the dead. A leader who falls is followed by the best of his team, a platoon leader by a
-  sergeant, a company commander by a lieutenant, and the rank comes later. Rules, numbers and sources in `src/campaign/NOTES.md`. Battles settled by the officers have deeds as well (`settle.ts`)
-- Many battles: about 15 in the short campaign, 48 in the long one. The player can leave the smaller ones to his officers
+- **Attack against men who are dug in: 41 of 100 won** (80 battles on eight maps, version of 21:21, 25 to 28 men lost against 18). The 48 of 100 in `docs/LEFT.md` are the better half of the same 80. The version in the game has two small changes since then and was played 16 times: 9 won
+- **He walks past enemies whom he knows, and nobody shoots at them.** Half of his losses. This is the thing to change, see "Begin here"
+- When a siege comes it works (12 to 17 of 20, one or two men lost), but it comes less than once in a battle: one team of ten has a line to the post, the squads are too far away, or the enemy has gone
+- He does not take posts that never move apart one after the other from the side. An assault around a post happens about once in five battles
+- The defender's reserve, his changes of place and his counter-attacks win nothing: a defence without any orders holds as often. Falling back from the line and shifting teams over even cost him men
+- Attacks with far more men sometimes never arrive before the time is up (`dollee` with 94 men against 48, `fromond` with 79 against 28)
+- Tanks go with the infantry, but they do not lead over open ground. At `dezert` (seed 9) both stood 250 m behind
+- The campaign thinks attacks are easier than they are (`chance`, see "Begin here")
+- Many battles: about 15 in the short campaign, 30 to 40 in the long one. The player can leave the smaller ones to his officers
 
 ## Next, in this order
 
@@ -188,7 +221,20 @@ What the run of 27 December (e7k4) found out, so that nobody has to do it again:
 - Tried and thrown away: men who throw themselves down when they walk into fire (42 of 100 instead of 42 to 51), nobody hurried on in the open (38), 110 or 0 seconds of fire before crossing instead of 60 (no difference), a squad over the willow at `tikich` by day
   (it is seen 60 metres before the trunk every time)
 
-To measure first (left over from the run before, 27 December, 11:22):
+- **Crossing a field in the view of a known enemy at the side** (final rules, 16 times each, a hundred metres of field):
+
+  | Who looks at it | Nobody covers | Two teams | Three teams and a mortar | Four teams |
+  |---|---|---|---|---|
+  | Machine gun, 45 to 80 m away | 0 get there, 3 to 4 men lost, whatever the pace | 3 to 4 | 13 to 14 | 16, one man lost |
+  | Rifle squad, 80 m | 3 | 12 | | |
+  | Rifle squad, 120 m | 11 | | | |
+
+- **The large experiment** (238 battles on fourteen maps, 40 habits switched on or off at random, final rules): 37 of 100 won, 30 men lost against 19. Only these can be told from chance: getting out from under shells helps (5 men in the balance, give or take 2), small squads joining each other during an attack hurts
+  (14 wins of 100, give or take 7), and falling back from the line hurts a defender (6 men, give or take 2.4). Everything else, also teams that lie down and do nothing but shoot at the known enemy, moves less than that
+- **Mixes of habits against the version in the game** (final rules, 16 battles each, so give or take 12 wins of 100): the game 9 won, 30 men lost against 21. A siege of every post 5, 32 to 20. That and places at the hedge with a view of the next field 6, 33 to 18. Nobody runs, everybody advances 8, 31 to 22.
+  **Cover before anybody gets up 10, 27 to 21.** Cover, the siege and the places together 7 of 13, 25 to 19, stopped early
+
+Older questions (from 27 December, 11:22, before the new rules; most of them are answered above or by `docs/LEFT.md`):
 
 - The newest version in clear weather against 9d0d356 with 48 battles and fresh seeds (921 and up). If it is worse, look at `dares` and at `met` in `mover.ts` first.
 - Night attacks (23:00) over open ground: `novobuda` and `shanderovka` attacked by `dePocket` against `suOutpost`, and `hill192` and `ponthebert` as counter-attacks. If they succeed much more often than by day, `chance` should know the hour, and
@@ -196,17 +242,16 @@ To measure first (left over from the run before, 27 December, 11:22):
 - After that, bring `chance` in line with the real battles: at the moment it promises about three times as much as comes true. Better attacks are the better cure, so do it last.
 - A weather term for fog in `chance`, so that nobody attacks into it without need.
 
-Then:
+Smaller things for later:
 
 1. `docs/BALANCE.md` shows every map. Lopsided: `madeleine`, `novobuda`, `tikich` too hard, `cavigny`, `daye`, `ponthebert`, `dollee` too easy for the attacker. Make it again when this is better.
 2. Fog (see the wish from Battle). Tried in fog and measured without any use (24 battles each): one team far ahead (6 wins instead of 10), reckoning with more unseen enemies near a known one (9), a wide berth around the place of
    the last losses (8). They were measured with the counting mistake above, so they deserve another try.
-3. The long campaign and `korsun` played with real battles from start to end. Balance for both sides.
-4. Soviet habits, flares at night.
+3. Soviet habits, flares at night.
 
 ## Wishes from others
 
-- **From the player, 27 December 23:14 UTC: finish up now.** This goes before the plan below, whatever step it has reached.
+- Done, except that `Finished` stays at `no`: **From the player, 27 December 23:14 UTC: finish up now.** This goes before the plan below, whatever step it has reached.
   1. Bring the piece you are working on to an end if that takes less than about half an hour. Otherwise leave it out. Start nothing new, no new round of measuring, no balance of the maps.
   2. The best version of the attacker that has been measured stays in the game. Nothing half tried goes to main.
   3. The full check must pass.
@@ -230,16 +275,9 @@ Then:
      - Two tries for a map at most, each measured with the same 24 battles. If it is still lopsided then, write it down and go on. After a change: the map checker, `claims.ts` and `tables.ts`, and a line in the notes of the map.
      - Make `docs/BALANCE.md` once more at the end, with the numbers of the maps as they are then.
   5. **You are finished when 1 to 4 are done and the full check passes.** Do not look for more to do then. Set `Finished: yes` and `Active run: none` at the top of this file, push, and end. The hourly schedule reads that line and starts nobody any more. If you have to stop before that, leave `Finished: no`, and the next run goes on with this plan.
-  **Where this plan stands** (e7k4, 27 December, 22:15 UTC):
-  - Point 1: a large experiment runs through the night. Every battle gets a random mix of 30 habits of the attacker and 8 of the defender, on fourteen maps, with the rules of `7332f48`. Afterwards the best mix is compared with the version in the game on the eight maps, 80 battles or more, and the better one stays.
-    Found on the way: with an enemy known within 250 metres the teams of the attacker walk 45 seconds of a hundred, lie 41 where they see nobody, and shoot at him 4. When they come to a hedge they lie down where they are hidden, not where they see the next field, and get up once more
-    When he met somebody new on his way he planned a walk of 1600 metres around the whole map, with half an hour to go: a plan must fit into the day now, and may not be much longer than the quickest way (`rank` in `planner.ts`). Broken squads no longer get 400 orders in a battle
-  - Point 2: done. Tanks at `stlo`, `hautsvents`, `hill192` and `villiers`, and at `hill122` with one more rifle squad; the four companies of campaign 2 are in `matchFor`
-  - Point 3: played from start to end with real battles, `korsun` (14 battles) and `saintlo` (13 days, 30 battles). No crash, no battle without a result, nobody lost or doubled, a saved game stays below 1.4 MB. What a battle costs and who wins agrees with what the campaign reckons
-    (9.5 attacks should have succeeded in `saintlo`, 7 did). What made no sense, and is mended: the commander above counted a second company at 60 of 100, and in the battle it brought five teams twelve minutes late, so he attacked with 37 men against 65. He went for the same village again
-    in the hope that nobody was there. Bäke's tanks drove off without infantry. Now a second company brings up to eight teams nine minutes later, tanks take its riflemen with them from the start, whoever has fought against somebody knows him (`intel`), and the odds of the plan are those of the battle.
-    Attacks of the Germans in `korsun` have a ratio of 1.12 instead of 0.9 in the middle, and the way out of the pocket opens in 3 of 6 campaigns instead of 1. Both campaigns are played once more with this
-  - Points 4 and 5: not begun
+  **Where this plan stands:** see "Begin here" at the top. What was found in point 3 and is mended: the commander above counted a second company at 60 of 100, and in the battle it brought five teams twelve minutes late, so he attacked with 37 men against 65. He went for the same village again
+  in the hope that nobody was there. Bäke's tanks drove off without infantry. Now a second company brings up to eight teams nine minutes later, tanks take its riflemen with them from the start, whoever has fought against somebody knows him (`intel`), and the odds of the plan are those of the battle.
+  Attacks of the Germans in `korsun` have a ratio of 1.12 instead of 0.9 in the middle, and the way out of the pocket opens in 3 of 6 campaigns instead of 1.
 - [battle] 27 December, 21:45: **the rules stand still from here.** Measure from `7332f48` on. How strong weapons, men and cover are has not changed since `21f47f5` (20:34: flat fire no longer reaches a man at the bottom of his hole, and whoever is shot at along the hedge lies flat); numbers from before that are not
   comparable. `7332f48` changes only what happens before the first step: a team that is set down by the order `place` keeps its foxholes, and `posts` with a facing says where they will stand. Whole battles from the same seed are the same before and after it. The area is finished, so nobody answers wishes there; faults please in `docs/status/battle.md`
 - [battle] 27 December, 21:20: **mindless players against your commander**, 18 battles each (`georges`, `daye`, `cavigny`, `fromond`, `villiers`, `khilki`, seeds 1 to 3, `matchFor`, your `src/ai` of 19:30). Everybody runs at the goal: 0 of 18, 47 men lost for 3. Everybody advances

@@ -1,0 +1,174 @@
+diff --git a/src/ai/attack.ts b/src/ai/attack.ts
+index 2bb4e37..b156490 100644
+--- a/src/ai/attack.ts
++++ b/src/ai/attack.ts
+@@ -339,6 +339,13 @@ export class Attack {
+     main.led = !!led && scouts.at > main.at + 6;
+     if (alive > 0 && !wait) main.think(m);
+     this.converge(m);
++    if (main.blocked) {
++      main.blocked = false;
++      if (!this.planner && main.leg.length > 0) {
++        m.beliefs.markKilling(m.t.centre(main.leg[main.leg.length >> 1]!), 1.2);
++        return this.replan(m, 'Trying another way');
++      }
++    }
+     if (this.commit(m, near)) return;
+     if (main.phase === 'arrived') return this.to(m, 'hold');
+     if (alive === 0 || main.phase === 'closed' || (main.phase === 'stuck' && main.waited(m) > 200)) return this.failed(m);
+diff --git a/src/ai/cover.ts b/src/ai/cover.ts
+new file mode 100644
+index 0000000..68fa4d1
+--- /dev/null
++++ b/src/ai/cover.ts
+@@ -0,0 +1,45 @@
++import { dist } from '../shared/index.ts';
++import type { Track } from './beliefs.ts';
++import type { Mind } from './mind.ts';
++import { CELL } from './terrain.ts';
++
++/** A cell counts as seen when a third of a squad has a line to it. */
++const LINE = 60;
++
++/** Somebody we know who can shoot at men on a stretch of ground, and how many of ours can shoot at him. */
++export interface Watcher { x: Track; metres: number; need: number; have: number }
++
++/** Seconds since anybody has seen him or was hit by him. */
++export const cold = (m: Mind, x: Track): number => (m.view.tick - Math.max(x.seenTick, x.hot ?? -1e9)) / 10;
++
++/**
++ * Measured with the final rules, 16 times each: a squad crosses a hundred metres of field, and somebody looks at it from the side, 80 metres away.
++ *   machine gun: nobody covers 0 of 16 get there and three men are lost, two teams 4 of 16, three teams and a mortar 14, four teams 16 and one man lost. The pace makes no difference.
++ *   rifle squad: nobody covers 3 of 16, two teams 12 of 16 and one man lost. From 120 metres 11 of 16 without anybody.
++ * Of thirty men lost in an attack fifteen fell in the view of an enemy who had been known for minutes, and whom nobody else could see.
++ */
++export function watchers(m: Mind, cells: number[], going: ReadonlySet<string>): Watcher[] {
++  const { t, beliefs: b } = m;
++  const open = cells.filter((c) => t.cover[c]! < 0.5);
++  if (open.length * CELL < 20) return [];
++  const out: Watcher[] = [];
++  for (const x of b.tracks) {
++    if (x.beaten || x.sure < 0.5 || x.loose > 15 || x.strength < 0.2 || x.guess === 'mortar' || x.guess === 'gun' || x.pinned > 0.6 || cold(m, x) > 100) continue;
++    if (m.view.smoke.some((c) => c.density > 0.3 && dist(c.at, x.at) < c.radius + 5)) continue;
++    const heavy = x.guess === 'machineGun' || x.guess === 'tank';
++    const v = t.viewOf(x.at);
++    const metres = open.filter((c) => v[c]! > LINE && dist(t.centre(c), x.at) < (heavy ? 260 : 125)).length * CELL;
++    if (metres < 24) continue;
++    let have = 0;
++    for (const u of m.units.values()) {
++      if (going.has(u.id) || u.men < 2 || u.broken || u.pinned > 0.6 || u.moving || u.ammo < 0.08 || dist(u.at, x.at) > 260) continue;
++      if (u.kind === 'mortar') {
++        const aim = m.desk.firing(u) ? m.desk.job(u.id)?.aim : undefined;
++        if (aim && dist(aim, x.at) < 18) have += 1.5;
++      } else if (t.viewAt(u.at)[t.index(x.at)]! > LINE) have += u.kind === 'machineGun' || u.kind === 'vehicle' ? 1.4 : u.kind === 'platoonHq' || u.men < 4 ? 0.6 : 1;
++    }
++    out.push({ x, metres, need: (heavy ? 2.8 : 1.8) * Math.min(1, metres / 60) * (0.5 + 0.5 * x.strength), have });
++  }
++  return out.sort((p, q) => q.need - q.have - (p.need - p.have));
++}
++export const uncovered = (m: Mind, cells: number[], going: ReadonlySet<string>): Watcher[] => watchers(m, cells, going).filter((w) => w.have < w.need);
+diff --git a/src/ai/mover.ts b/src/ai/mover.ts
+index a79e926..43faead 100644
+--- a/src/ai/mover.ts
++++ b/src/ai/mover.ts
+@@ -6,6 +6,8 @@ import { WORTH } from './forces.ts';
+ import type { Mind, Threat } from './mind.ts';
+ import { carefully, dares, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
+ import type { Field } from './paths.ts';
++import { uncovered } from './cover.ts';
++import type { Watcher } from './cover.ts';
+ import { Siege } from './siege.ts';
+ import { centre } from './sites.ts';
+ import { CELL } from './terrain.ts';
+@@ -43,6 +45,13 @@ export class Mover {
+   /** One enemy post in the way that is being taken from the side. */
+   flank: Flank | Siege | null = null;
+   private flanks = 0;
++  private guardAt = -1;
++  private guardSince = 0;
++  /** The stop from which they go in spite of him. */
++  private passed = -1;
++  private blocks = 0;
++  /** This stretch cannot be crossed: somebody has to find another way. */
++  blocked = false;
+   /** Not before this second does anybody think of a siege again. */
+   private again = -1e9;
+   /** The last post that they have taken: a foothold for the next plan. */
+@@ -373,6 +382,7 @@ export class Mover {
+     }
+     if (this.soften(m, us)) return;
+     if (!ready && this.softened === this.at && this.clearTheWay(m, us, c)) return;
++    if (!m.silent && this.passed !== this.at && !this.guard(m, us)) return;
+     if (this.risk <= limit) return this.go(m, us, c, false);
+     // Too dangerous at a walk. Running behind smoke or covering fire may do.
+     const dash = legRisk(m, this.leg, 2.4);
+@@ -433,6 +443,48 @@ export class Mover {
+     this.settle(m, us, this.next, 'assault');
+   }
+ 
++  /** Nobody gets up in the view of an enemy whom we know before enough others can shoot at him. First they look for places to shoot from, then he is taken, then blinded, and then there is another way. True = go. */
++  private guard(m: Mind, us: Unit[]): boolean {
++    const fit = [...us].filter((u) => u.kind === 'rifle' || u.kind === 'engineer' || u.kind === 'scout').sort((a, b) => b.strength - b.pinned - a.strength + a.pinned || a.id.localeCompare(b.id));
++    const first = new Set(fit.slice(0, us.length < 6 ? 1 : 2).map((u) => u.id));
++    const bad: Watcher[] = uncovered(m, this.leg, first);
++    if (bad.length === 0) return true;
++    const now = seconds(m);
++    if (this.guardAt !== this.at) {
++      this.guardAt = this.at;
++      this.guardSince = now;
++      this.lined.clear();
++    }
++    const w = now - this.guardSince;
++    this.want = 'fire';
++    if (!this.softens) {
++      // Those who only follow or keep somebody busy wait for a while. They lose nothing by it.
++      if (w > (this.busy ? 200 : 75)) this.passed = this.at;
++      return false;
++    }
++    if (m.hurry > 0.8) return true;
++    this.marks = bad.map((q) => ({ at: q.x.at, cell: m.t.index(q.x.at), w: 1.5, id: q.x.id }));
++    if (w < 45) {
++      this.line(m, us);
++      if (us.some((u) => u.moving) || w < 12) return false;
++    }
++    if (seconds(m) >= this.again && this.besiege(m, us)) return false;
++    const hazy = m.view.smoke.some((q) => q.density > 0.3 && bad.some((z) => dist(q.at, z.x.at) < q.radius + 8));
++    if (hazy) return true;
++    if (w < 95) {
++      this.want = 'smoke';
++      return false;
++    }
++    if (this.blocks < 3) {
++      this.blocks++;
++      this.blocked = true;
++      this.guardSince = now;
++      return false;
++    }
++    this.passed = this.at;
++    return true;
++  }
++
+   private go(m: Mind, us: Unit[], c: Course, run: boolean, probe = false): void {
+     // The platoon leader follows, he does not go first.
+     const fit = (u: Unit) => u.strength - u.pinned - 0.4 * u.tired - (u.kind === 'platoonHq' ? 1 : 0) + (u.kind === 'scout' ? 0.4 : 0) - (probe && u.kind === 'machineGun' ? 1 : 0)
+diff --git a/src/ai/planner.ts b/src/ai/planner.ts
+index 0b93820..3debf8c 100644
+--- a/src/ai/planner.ts
++++ b/src/ai/planner.ts
+@@ -1,5 +1,6 @@
+ import type { Place, Vec2 } from '../shared/index.ts';
+ import { dist, headingTo } from '../shared/index.ts';
++import { watchers } from './cover.ts';
+ import type { Mind } from './mind.ts';
+ import { carefully, legRisk, seconds } from './mind.ts';
+ import type { Course } from './mover.ts';
+@@ -54,7 +55,8 @@ export class Planner {
+     });
+     let time = 0;
+     for (const c of way) time += CELL * Math.min(8, t.walk[c]!);
+-    const risk = legRisk(m, way, 1.4);
++    let risk = legRisk(m, way, 1.4);
++    if (m.view) for (const q of watchers(m, way, new Set())) risk += Math.min(4, (q.metres - 20) / 15) * (q.x.guess === 'machineGun' ? 3 : 1.5) * (1 - q.x.pinned);
+     let enemies = 0;
+     const seen = new Set<number>();
+     for (let k = 0; k < way.length - 8; k += 4) {

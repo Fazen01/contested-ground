@@ -1,0 +1,88 @@
+diff --git a/src/ai/siege.ts b/src/ai/siege.ts
+index 077dff8..1e37371 100644
+--- a/src/ai/siege.ts
++++ b/src/ai/siege.ts
+@@ -59,6 +59,8 @@ export class Siege {
+   /** Is it worth it? Only when enough of us lie where they can shoot at him, and are twice as strong as all who can help him. */
+   static begin(m: Mind, us: Unit[], post: Track): Siege | null {
+     const able = us.filter((u) => u.men > 1 && !u.broken && u.kind !== 'mortar' && u.kind !== 'vehicle');
++    // He was there a minute ago. Ten teams once got ready for two minutes against a hedge from which he had gone after the first shot.
++    if (cold(m, post) > 20) return null;
+     const v = m.t.viewOf(post.at);
+     // Whoever does not see him now hardly ever gets to a place from which he does: nine ways of ten lie under somebody's fire. A mortar is worth one team.
+     const ready = able.filter((u) => u.pinned < 0.6 && dist(u.at, post.at) < 190 && v[m.t.index(u.at)]! > LINE).length;
+@@ -91,6 +93,7 @@ export class Siege {
+     if (post) this.at = { ...post.at };
+     const gone = !post || post.beaten || post.sure < 0.25 || post.strength < 0.15;
+     if (gone && this.phase !== 'storm') return this.next(m, 'won');
++    if (post && this.phase === 'fix' && cold(m, post) > 40) return this.next(m, 'lost');
+     if (post && dist(post.at, this.home) > 26 + post.loose * 0.5) {
+       // A few steps along his hedge: everything goes on as before. When he is gone for good, nobody runs after him.
+       if (dist(post.at, this.start) > 70) {
+@@ -100,7 +103,7 @@ export class Siege {
+       this.home = { ...post.at };
+     }
+     const men = [...fix, ...go].reduce((a, u) => a + u.men, 0);
+-    if (men < this.men * 0.6 || now - this.began > 330 || fix.length + go.length < 2) return this.next(m, 'lost');
++    if (men < this.men * 0.6 || now - this.began > 150 || fix.length + go.length < 2) return this.next(m, 'lost');
+     for (const u of go) m.desk.bold.add(u.id);
+     const others = this.neighbours(m, [...fix, ...go]);
+     const { on, free } = this.fire(m, fix, go, others);
+@@ -117,9 +120,8 @@ export class Siege {
+         if (post && (on > 0 || this.shells)) m.beliefs.heldDown([post], () => this.lineUp(m, fix, others, 3));
+         else this.lineUp(m, fix, others, 1.5);
+       }
+-      const pinned = post?.pinned ?? 1;
+-      if (this.heat > (free > 0 ? 80 : pinned > 0.55 ? 25 : pinned > 0.35 ? 45 : 75)) this.goIn(m, fix, others.length);
+-      else if (waited > 110 && this.heat < 5) return this.next(m, 'lost');
++      if (on > 0) this.goIn(m, fix, others.length, waited);
++      if (this.phase === 'fix' && waited > 100) return this.next(m, 'lost');
+       return;
+     }
+     // They run in, each squad to its own piece of the hedge, and nobody calls them back for four metres more or less.
+@@ -191,17 +193,21 @@ export class Siege {
+     return { on, free };
+   }
+ 
+-  /** Two squads, or one when there are no more and he hardly looks up any more. The others go on shooting. */
+-  private goIn(m: Mind, fix: Unit[], others: number): void {
++  /**
++   * Two squads together, as soon as enough others shoot. How long they have shot before makes no difference at all (measured with the final rules, 16 times each, against men in deep foxholes: 5 or 40 seconds of fire, the same),
++   * but how many shoot while the two run makes all of it: three teams 16 of 16 and one man lost, two teams 11 of 16 and five men, one team 2 of 16. With a second post beside him that can shoot at them it takes five teams, or four and a mortar.
++   */
++  private goIn(m: Mind, fix: Unit[], others: number, waited: number): void {
+     const { t } = m;
+     const v = t.viewOf(this.at);
+-    const can = fix.filter((u) => squad(u) && !u.moving && dist(u.at, this.at) < RUN && (this.open(m, u.at) || this.byWay(m, u))).sort((a, b) => worth(b, this.at) - worth(a, this.at) || a.id.localeCompare(b.id));
+-    // Who goes on shooting when they run? With one team only 13 of 24 storms succeeded and six men fell, with two and a mortar all of them. Two men with rifles are no team.
+-    const base = (n: number) => (this.shells ? 1 : 0) + fix.filter((u) => !can.slice(0, n).includes(u) && !u.moving && u.pinned < 0.7 && v[t.index(u.at)]! > LINE).reduce((a, u) => a + (u.men < 3 ? 0.4 : u.kind === 'platoonHq' ? 0.6 : 1), 0);
+-    let n = Math.min(can.length, 2);
+-    while (n > 0 && base(n) < (others > 0 ? 2.6 : 1.9)) n--;
+-    // One squad alone gets in three times of four when a mortar and two teams have shot at him for a minute, and hardly anybody is lost when it does not.
+-    if (n === 0 || (n === 1 && (others > 0 || this.heat < 60))) return;
++    const can = fix.filter((u) => squad(u) && !u.moving && dist(u.at, this.at) < 115 && (this.open(m, u.at) || this.byWay(m, u))).sort((a, b) => worth(b, this.at) - worth(a, this.at) || a.id.localeCompare(b.id));
++    const n = 2;
++    if (can.length < n) return;
++    // Two men with rifles are no team, and a leader with his runners is half a one.
++    const base = (this.shells ? 1 : 0) + fix.filter((u) => !can.slice(0, n).includes(u) && !u.moving && u.pinned < 0.7 && u.ammo > 0.08 && dist(u.at, this.at) < 300 && (v[t.index(u.at)]! > LINE || (others > 0 && m.desk.firing(u)))).reduce((a, u) => a + (u.men < 3 ? 0.4 : u.kind === 'platoonHq' ? 0.6 : 1), 0);
++    const best = others > 0 ? 4.5 : 2.8;
++    const least = others > 0 ? 3.4 : 1.9;
++    if (base < least || (base < best && waited < 35)) return;
+     const squads = can.slice(0, n);
+     // Side by side, each to its own piece of the hedge.
+     const along = headingTo(squads[0]!.at, this.at) + Math.PI / 2;
+@@ -210,7 +216,7 @@ export class Siege {
+     this.aims.clear();
+     this.winding = new Set(squads.filter((u) => !this.open(m, u.at)).map((u) => u.id));
+     squads.forEach((u, k) => {
+-      const d = n === 1 ? 0 : k === 0 ? -5 : 5;
++      const d = k === 0 ? -5 : 5;
+       this.aims.set(u.id, { x: this.at.x + Math.sin(along) * d, y: this.at.y + Math.cos(along) * d });
+     });
+     this.flankers = squads.map((u) => u.id);
+@@ -306,3 +312,5 @@ export class Siege {
+ }
+ const squad = (u: Unit): boolean => (u.kind === 'rifle' || u.kind === 'engineer') && u.men >= 4 && u.pinned < 0.5 && !u.shaken;
+ const worth = (u: Unit, at: Vec2): number => u.men * 0.12 - u.pinned - 0.4 * u.tired - dist(u.at, at) * 0.006;
++/** Seconds since anybody has seen him or was hit by him. */
++const cold = (m: Mind, x: Track): number => (m.view.tick - Math.max(x.seenTick, x.hot ?? -1e9)) / 10;
