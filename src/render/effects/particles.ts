@@ -51,7 +51,8 @@ void main() {
   vec3 p = aFrom.xyz + aSpeed.xyz * gone;
   p.y -= 0.5 * aAir.x * age * age;
   p.xz += uDrift * aAir.z * max(age - 0.4 * gone, 0.0);
-  float seed = h1(aFrom.x + aFrom.z * 1.7 + aFrom.w * 3.1);
+  // Speed and size count too: everything from one burst begins at the same place and time.
+  float seed = h1(fract(aFrom.x * 0.37 + aFrom.z * 0.61 + aFrom.w * 0.83) + fract(aSpeed.x * 1.31 + aSpeed.y * 2.17 + aSpeed.z * 3.71 + aSpeed.w * 5.3 + aSize.y * 7.9));
   float grow = vKind <= 2 ? 1.0 - pow(1.0 - t, 2.4) : t;
   float size = mix(aSize.x, aSize.y, grow);
   float a = seed * 6.2831 + (seed - 0.5) * age * (vKind <= 2 ? 0.25 : 9.0);
@@ -79,7 +80,8 @@ void main() {
   vW = p;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   // Flames lick around what burns, so they are judged as if they were a little closer. Otherwise a roof cuts them off in a straight line.
-  if (vKind == 12) { vec4 q = projectionMatrix * viewMatrix * vec4(p + normalize(cameraPosition - p) * 2.2, 1.0); gl_Position.z = q.z / q.w * gl_Position.w; }
+  // Light lies on everything around it, also where the ground rises.
+  if (vKind == 12 || vKind == 13) { vec4 q = projectionMatrix * viewMatrix * vec4(p + normalize(cameraPosition - p) * (vKind == 13 ? size * 0.8 + 1.0 : 2.2), 1.0); gl_Position.z = q.z / q.w * gl_Position.w; }
 }`;
 const FRAGMENT = /* glsl */ `
 in vec2 vQ; in vec3 vW; in vec4 vLook; in vec3 vTint; in float vSun;
@@ -98,8 +100,8 @@ void main() {
       float torn = 0.3 + 0.7 * smoothstep(0.2, 0.8, noise(way * 2.3 + vTurn.z * 40.0) * 0.7 + noise(way * 6.0 + vTurn.z * 70.0) * 0.3);
       g = smoothstep(torn, 0.0, r) * 2.0;
       c = mix(c, vec3(1.0, 0.93, 0.74), smoothstep(0.7, 0.0, r));
-    } else if (vKind == 13) { g = pow(max(1.0 - r, 0.0), 2.0) * 0.42; }
-    else if (vKind == 14) { g = smoothstep(1.0, 0.0, abs(vQ.x)) * smoothstep(-1.0, 0.8, vQ.y) * smoothstep(1.0, 0.92, vQ.y) * 1.7; c = mix(vec3(1.0, 0.45, 0.16), vec3(1.0, 0.92, 0.6), smoothstep(0.6, 0.0, abs(vQ.x))); c = mix(c, c.grb * vec3(0.7, 1.0, 0.5), step(0.5, vTint.x)); }
+    } else if (vKind == 13) { g = pow(max(1.0 - r, 0.0), 1.7) * 1.15; c = vec3(1.0, 0.68, 0.38); }
+    else if (vKind == 14) { g = smoothstep(1.0, 0.0, abs(vQ.x)) * pow(vQ.y * 0.5 + 0.5, 2.2) * smoothstep(1.0, 0.92, vQ.y) * 1.7; c = mix(vec3(1.0, 0.45, 0.16), vec3(1.0, 0.92, 0.6), smoothstep(0.6, 0.0, abs(vQ.x))); c = mix(c, mix(c.grb * vec3(0.8, 1.0, 0.5), vec3(1.0, 1.0, 0.7), 0.45), step(0.5, vTint.x)); }
     else if (vKind == 12) {
       // A tongue: broad and yellow at the root, red and ragged at the tip.
       float up = vQ.y * 0.5 + 0.5;
@@ -115,8 +117,8 @@ void main() {
     return;
   }
   if (vKind >= 3) {
-    if (r > 0.75 + 0.25 * noise(vQ * 4.0 + vTurn.z * 30.0)) discard;
-    vec3 c = vKind == 3 ? vec3(0.055, 0.038, 0.024) * (0.6 + vTurn.z) : vec3(0.09, 0.13, 0.04) * (0.6 + vTurn.z);
+    if (r > 0.35 + 0.65 * noise(vQ * 1.6 + vTurn.z * 30.0)) discard;
+    vec3 c = vKind == 3 ? vec3(0.055, 0.038, 0.024) * (0.6 + vTurn.z) : vec3(0.05, 0.068, 0.024) * (0.5 + vTurn.z);
     if (vTint.x > 0.0) c = mix(c, vec3(0.15, 0.135, 0.11), vTint.x);
     vec3 n = normalize(vec3(vQ.x, 0.8, -vQ.y));
     o = vec4(develop(lit(c, n, 1.0, 0.8, vW), vW), alpha);
@@ -124,30 +126,36 @@ void main() {
   }
   int tile = int(vTurn.z * 3.99);
   vec2 q = mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x) * vQ;
+  // Bent and stretched, each its own way, or a row of puffs looks like a string of balls.
+  q *= vec2(1.0 + (vTurn.z - 0.5) * 0.7, 1.0 - (vTurn.z - 0.5) * 0.5) * 1.12;
+  q += (vec2(noise(q * 1.7 + vTurn.z * 50.0), noise(q * 1.7 + vTurn.z * 50.0 + 20.0)) - 0.5) * 0.85;
+  float rim = smoothstep(1.0, 0.8, max(abs(q.x), abs(q.y))) * smoothstep(1.0, 0.72, r);
+  if (rim <= 0.0) discard;
   vec4 t = texture(uPuffs, (q * 0.5 + 0.5 + vec2(tile % 2, tile / 2)) * 0.5);
   vec2 f = (t.xy * 2.0 - 1.0) * mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x);
   vec3 n = normalize(vec3(f.x, 0.75, -f.y));
-  vec3 c = vKind == 0 ? vec3(0.52, 0.52, 0.51) : vKind == 1 ? vec3(0.235, 0.18, 0.12) : vec3(0.035, 0.032, 0.03);
-  c = mix(c, vKind == 1 ? vec3(0.085, 0.064, 0.045) : c * 0.45, vTint.x);
+  vec3 c = vKind == 0 ? vec3(0.52, 0.52, 0.51) : vKind == 1 ? vec3(0.215, 0.178, 0.13) : vec3(0.035, 0.032, 0.03);
+  c = mix(c, vKind == 1 ? vec3(0.058, 0.050, 0.041) : c * 0.45, vTint.x);
   float d = dot(n, uSunDir);
   vec3 l = uSunCol * clamp(d * 0.55 + 0.35, 0.0, 1.0) * (0.35 + 0.65 * t.z) + uSkyCol * (0.55 + 0.35 * t.z) + uBounce * 0.4;
   if (uFlares > 0.0) l += flareLight(vW, n, 1.0);
   // Smoke does not only fade, it tears.
   float torn = noise(q * 2.7 + vTurn.z * 60.0) * 0.55 + noise(q * 6.3 + vTurn.z * 90.0) * 0.25 + t.a * 0.42;
-  float a = t.a * alpha * smoothstep(vTurn.w * 0.72 + 0.02, vTurn.w * 0.72 + 0.42, torn);
+  float a = t.a * rim * min(alpha * 1.2, 1.0) * smoothstep(vTurn.w * 0.72 + 0.02, vTurn.w * 0.72 + 0.42, torn);
   if (a < 0.004) discard;
   o = vec4(develop(c * l, vW), a);
 }`;
 
-const MAX = 9000;
+/** Room for each kind: what covers, what shines, and light that falls on the ground. */
+const ROOM = [6000, 3000, 600] as const;
+const MAX = 9600;
 
 export class Particles {
-  private geometry = new THREE.InstancedBufferGeometry();
   private from: THREE.InstancedBufferAttribute;
   private speed: THREE.InstancedBufferAttribute;
   private size: THREE.InstancedBufferAttribute;
   private air: THREE.InstancedBufferAttribute;
-  private glow: THREE.InstancedBufferGeometry;
+  private parts: THREE.InstancedBufferGeometry[];
   private banks: { next: number; used: number; first: number; max: number; dirty: [number, number] }[];
   private battle = { value: 0 };
   private drift = { value: new THREE.Vector2(1.2, -0.5) };
@@ -164,37 +172,35 @@ export class Particles {
     this.size = make(4);
     this.air = make(4);
     for (let i = 0; i < MAX; i++) this.from.setW(i, -1e6), this.speed.setW(i, 1);
-    // Covering and glowing things live in two halves of the same lists.
-    const half = 6000;
-    this.banks = [{ next: 0, used: 0, first: 0, max: half, dirty: [MAX, 0] }, { next: 0, used: 0, first: half, max: MAX - half, dirty: [MAX, 0] }];
+    let first = 0;
+    this.banks = ROOM.map((max) => {
+      const b = { next: 0, used: 0, first, max, dirty: [MAX, 0] as [number, number] };
+      first += max;
+      return b;
+    });
     const uniforms = { uPuffs: { value: puffs }, uBattle: this.battle, uDrift: this.drift };
-    const build = (g: THREE.InstancedBufferGeometry, first: number) => {
+    this.parts = this.banks.map((b, k) => {
+      const g = new THREE.InstancedBufferGeometry();
       g.index = quad.index;
       g.setAttribute('position', quad.getAttribute('position'));
-      for (const [name, a] of [['aFrom', this.from], ['aSpeed', this.speed], ['aSize', this.size], ['aAir', this.air]] as const) {
-        if (first === 0) g.setAttribute(name, a);
-        else {
-          const part = new THREE.InstancedBufferAttribute((a.array as Float32Array).subarray(first * 4), 4);
-          part.setUsage(THREE.DynamicDrawUsage);
-          g.setAttribute(name, part);
-        }
+      for (const [name, all] of [['aFrom', this.from], ['aSpeed', this.speed], ['aSize', this.size], ['aAir', this.air]] as const) {
+        const part = new THREE.InstancedBufferAttribute((all.array as Float32Array).subarray(b.first * 4, (b.first + b.max) * 4), 4);
+        part.setUsage(THREE.DynamicDrawUsage);
+        g.setAttribute(name, part);
       }
+      const material = litMaterial(env, { vertex: MOVE_GLSL, fragment: FRAGMENT, uniforms, transparent: true, depthWrite: false, blending: ([THREE.NormalBlending, THREE.AdditiveBlending, THREE.CustomBlending] as const)[k]! });
+      // Light multiplies what is there, so grass stays grass when a shell lights it up.
+      if (k === 2) Object.assign(material, { blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor });
+      const mesh = new THREE.Mesh(g, material);
+      mesh.renderOrder = [10, 12, 11][k]!;
+      mesh.frustumCulled = false;
+      scene.add(mesh);
       return g;
-    };
-    build(this.geometry, 0);
-    this.glow = build(new THREE.InstancedBufferGeometry(), half);
-    const cover = new THREE.Mesh(this.geometry, litMaterial(env, { vertex: MOVE_GLSL, fragment: FRAGMENT, uniforms, transparent: true, depthWrite: false }));
-    const shine = new THREE.Mesh(this.glow, litMaterial(env, { vertex: MOVE_GLSL, fragment: FRAGMENT, uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    cover.renderOrder = 10;
-    shine.renderOrder = 11;
-    for (const m of [cover, shine]) {
-      m.frustumCulled = false;
-      scene.add(m);
-    }
+    });
   }
 
   add(p: Puff): void {
-    const b = this.banks[p.kind >= 10 ? 1 : 0]!;
+    const b = this.banks[p.kind === PUFF.glow ? 2 : p.kind >= 10 ? 1 : 0]!;
     const i = b.first + b.next;
     b.next = (b.next + 1) % b.max;
     b.used = Math.max(b.used, i - b.first + 1);
@@ -213,7 +219,7 @@ export class Particles {
     this.battle.value = time;
     this.drift.value.set(wind.x, -wind.y);
     this.banks.forEach((b, k) => {
-      const g = k ? this.glow : this.geometry;
+      const g = this.parts[k]!;
       if (b.dirty[1] > b.dirty[0]) {
         for (const name of ['aFrom', 'aSpeed', 'aSize', 'aAir']) {
           const a = g.getAttribute(name) as THREE.InstancedBufferAttribute;

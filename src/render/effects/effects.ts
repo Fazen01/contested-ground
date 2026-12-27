@@ -102,7 +102,7 @@ export class Effects {
       const spread = 0.006 * far * (f.rounds > 1 ? 1 : 0.2);
       const end: V3 = [to[0] + this.r(-spread, spread), to[1], to[2] + this.r(-spread, spread)];
       if (f.tracer > 0 && !f.shell && (k + this.seed) % f.tracer === 0) {
-        const len = Math.min(far * 0.4, 9);
+        const len = Math.min(far * 0.4, 7);
         const time = Math.max(0.05, (far - len) / f.speed);
         const v = f.speed;
         this.p.add({ kind: PUFF.tracer, x: from[0] + u[0] * len, y: from[1] + u[1] * len, z: from[2] + u[2] * len, vx: ((end[0] - from[0]) / far) * v, vy: u[1] * v, vz: ((end[2] - from[2]) / far) * v, life: time, from: 0.045 + dark * 0.03, to: len, delay, alpha: 0.75 + dark * 0.6, tint: german ? 1 : 0 });
@@ -155,7 +155,7 @@ export class Effects {
     const stone = /paved|rubble|courtyard/.test(soil) ? 0.7 : 0;
     const dark = this.env.uNight.value;
     this.p.add({ kind: PUFF.flash, x, y: y + s * 0.4, z, life: 0.1, from: s * 1.1, to: s * 2, alpha: 1.6 });
-    this.p.add({ kind: PUFF.glow, x, y: y + 0.5, z, life: 0.26, from: s * (5 + dark * 8), to: s * (4 + dark * 6), alpha: 0.7 + dark });
+    this.p.add({ kind: PUFF.glow, x, y: y + 0.5, z, life: 0.26, from: s * (4 + dark * 6), to: s * (3 + dark * 5), alpha: 0.6 + dark * 0.6 });
     for (let i = 0; i < b.fire; i++) this.p.add({ kind: PUFF.fire, x: x + this.r(-0.3, 0.3) * s, y: y + this.r(0, 0.6) * s, z: z + this.r(-0.3, 0.3) * s, vy: this.r(1, 3), life: this.r(0.08, 0.2), from: s * 0.35, to: s * this.r(0.5, 0.8), alpha: 0.9 });
     // Earth thrown up and out, in rays.
     for (let i = 0; i < b.clods; i++) {
@@ -171,8 +171,12 @@ export class Effects {
       const reach = this.r(2.2, 5.6) * s;
       for (let k = 1; k <= 6; k++) {
         const q = k / 6;
-        this.p.add({ kind: wet ? PUFF.smoke : PUFF.dust, x, y: y + 0.2, z, vx: Math.cos(a) * reach * q * 3.4, vy: this.r(2, 6) * (1.2 - q), vz: Math.sin(a) * reach * q * 3.4, life: this.r(0.7, 1.9) * (1.3 - q * 0.6), from: s * 0.2 * (1.2 - q * 0.7), to: s * this.r(0.4, 0.75) * (1.25 - q * 0.75), alpha: 0.8, drag: 3.4, fall: 2.5, wind: 0.6, tint: stone > 0 ? 0.2 : this.r(0.65, 1) });
+        this.p.add({ kind: wet ? PUFF.smoke : PUFF.dust, x, y: y + 0.2, z, vx: Math.cos(a) * reach * q * 3.4, vy: this.r(2, 6) * (1.2 - q), vz: Math.sin(a) * reach * q * 3.4, life: this.r(0.7, 1.9) * (1.3 - q * 0.6), from: s * 0.2 * (1.2 - q * 0.7), to: s * this.r(0.4, 0.75) * (1.25 - q * 0.75), alpha: 0.95, drag: 3.4, fall: 2.5, wind: 0.6, tint: stone > 0 ? 0.2 : this.r(0.55, 1) });
       }
+    }
+    // The dark plume in the middle, thrown straight up: from above it swells towards the eye.
+    if (!wet) for (let i = 0; i < 5 + s * 3; i++) {
+      this.p.add({ kind: PUFF.dust, x: x + this.r(-0.35, 0.35) * s, y: y + this.r(0, 0.6) * s, z: z + this.r(-0.35, 0.35) * s, vx: this.r(-1, 1) * s, vy: this.r(5, 13) * Math.sqrt(s), vz: this.r(-1, 1) * s, life: this.r(1.6, 3.4) * Math.sqrt(s), from: s * 0.4, to: s * this.r(0.9, 1.5), alpha: 0.9, drag: 1.9, fall: 5, wind: 0.8, tint: stone > 0 ? 0.25 : this.r(0.75, 1) });
     }
     // Fast ring along the ground, then the column that slowly comes apart in the wind.
     for (let i = 0; i < 18; i++) {
