@@ -21,18 +21,18 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Contacts: sound, suspected, seen, identified. Uncertainty shrinks with every burst they hear
 
 - Mines at the gates in front of prepared positions, found and cleared by engineers (`mines.ts`)
+- Riding on tanks and in half-tracks (`riding.ts`): a `move` order to an own vehicle's team
 - Close assault: gather, rush, clear. Men who are stood over give up. Dawn and dusk during a battle
 
 ## Weak right now
 
-- No team has a half-track yet, although men could ride in it
 - The player cannot order one man to do something, for example to throw a grenade. That may be right
 
 ## Next, in this order
 
 1. Night, fog and rain battles: play them and look.
 2. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do.
-3. Half-track teams for the armoured infantry of the Panzer Lehr Division.
+3. For Korsun: tracks in snow, cold, frozen rivers.
 4. Speed: about 0.45 ms for one tick with 130 men now, the worst single step about 30 ms.
 
 ## Wishes from others

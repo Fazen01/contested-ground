@@ -98,11 +98,13 @@ export function ride(b: State, t: Team): void {
     t.riding = null;
     return;
   }
-  const shot = b.tick - t.lastFire < 15 || b.tick - v.lastHit < 15 || b.tick - v.team.lastFired < 15;
-  const seen = b.men.some((e) => e.side !== t.side && fit(e) && visibleNow(b, e) && Math.hypot(e.x - v.x, e.y - v.y) < 110);
+  // Behind the plates of a half-track rifle bullets are only a noise. They stay in until somebody is hit or the enemy is close.
+  const plates = v.def.kind === 'halftrack';
+  const shot = plates ? b.tick - t.lastHit < 15 || v.state === 'gunDisabled' : b.tick - t.lastFire < 15 || b.tick - v.lastHit < 15 || b.tick - v.team.lastFired < 15;
+  const seen = b.men.some((e) => e.side !== t.side && fit(e) && visibleNow(b, e) && Math.hypot(e.x - v.x, e.y - v.y) < (plates ? 65 : 110));
   if (!goes(v) || shot || seen) {
     getOff(b, t);
-    b.shout(t, shot ? 'Off the tank! Take cover' : seen ? 'There they are! Everybody off' : 'We walk from here', 2, 20);
+    b.shout(t, shot ? (plates ? 'Everybody out!' : 'Off the tank! Take cover') : seen ? 'There they are! Everybody off' : 'We walk from here', 2, 20);
     return;
   }
   say(t, `Riding on the ${v.def.name}`, 'calm');

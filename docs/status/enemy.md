@@ -72,6 +72,8 @@ two minutes and never on mere noise)
 - [battle] For the second campaign: Soviet teams are ready (`raiseTeam('suRifle', ...)`: `suCompanyHq`, `suPlatoonHq`, `suRifle`, `suSmg`, `suMg`, `suMortar50`, `suMortar82`, `suAtr`, `suSapper`, `suScout`,
   `suSniper`, `suGun45`, `suZis3`, `suT34`, `suSu76`) and `deTiger`. They fight whole battles against your Germans already. Infantry can ride on tanks: a `move` order with `targetTeam` set to the
   tank's team. Submachine gunners on T-34 were the way the Soviet side broke through at Korsun: ride to the last covered place, get off, assault together.
+- [battle] New teams for the Panzer Lehr companies: `dePzGrenadier` (armoured infantry, two machine guns) and `deSdkfz251` (half-track with a machine gun, carries ten). For the Americans `usHalftrack`.
+  Men in a half-track are safe from rifles and get out by themselves close to the enemy.
 - [battle] Minefields (`SideView.mines`, `src/sim/mines.ts`): a defender with `digIn` of 0.5 or more has 2 to 6 of them at gates and lanes in front of his line, chosen from the likely ways in.
   Ways go around found ones by themselves. For the attacker: send engineers ahead of everybody else through a gate, or blow a gap. For the campaign: nothing to do, `digIn` decides.
 - [battle] New for you: a platoon or company command may call artillery and mortars on a place nobody sees (a mortar that is only heard): `ok` with a warning, up to 80 m off.
