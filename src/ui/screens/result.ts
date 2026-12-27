@@ -8,6 +8,7 @@ import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan, BattleRun } from '../game/run.ts';
 import { afterwards } from '../game/afterwards.ts';
+import { openSoldier } from '../parts/soldier.ts';
 import { causeIn, countCauses } from '../game/causes.ts';
 import { outline, staffArrow } from '../game/expected.ts';
 import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, clock, count, listed, other, rankWord, shortName, shortRank, shortTeam, signOf, tellApart, verdict } from '../game/words.ts';
@@ -72,15 +73,20 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
 
   // ---- the men
   const today = (m: SoldierRecord) => m.history.slice(before.flatMap((t) => t.soldiers).find((x) => x.id === m.id)?.history.length ?? 0);
-  const deeds = own.flatMap((t) => t.soldiers.flatMap((m) => today(m).map((e) => ({ m, t, text: e.text })))).filter((d) => !HURT.test(d.text));
+  /** What the rules call a deed comes first, the greatest at the top. Without any, the lines of the day that are not wounds. */
+  const known = new Map(before.flatMap((t) => t.soldiers).map((m) => [m.id, m.deeds?.length ?? 0]));
+  const great = own.flatMap((t) => t.soldiers.flatMap((m) => (m.deeds ?? []).slice(known.get(m.id) ?? 0).map((d) => ({ m, t, text: `${d.text.charAt(0).toUpperCase()}${d.text.slice(1)}`, weight: d.weight })))).sort((a, b) => b.weight - a.weight);
+  const small = own.flatMap((t) => t.soldiers.flatMap((m) => today(m).map((e) => ({ m, t, text: e.text })))).filter((d) => !HURT.test(d.text));
+  const deeds = great.length ? great : small;
   const fate = (m: SoldierRecord) => ({ fit: 'ok', lightWound: 'light', evacuated: 'hurt', dead: 'dead', captured: 'gone', missing: 'gone' })[m.health];
   const how = (m: SoldierRecord) => { const line = today(m).findLast((e) => HURT.test(e.text))?.text; return line ? line.charAt(0).toLowerCase() + line.slice(1).replace(/\.$/, '').replace(' with the company', '').replace('wounded and carried', 'carried') : RECORD_HEALTH[m.health].toLowerCase(); };
+  const root = (): HTMLElement => people.closest('main') ?? document.body;
   const team = (t: TeamRecord) => {
     const def = sim.templates[t.template];
     const up = t.soldiers.filter((m) => fate(m) === 'ok' || fate(m) === 'light').length;
     return h('section.fate', null, h('header', null, teamSymbol(signOf(t)), h('h3', null, h('b', null, shortTeam(def?.name ?? 'Team')), ' ', shortName(t.soldiers[0]?.name ?? '')), h('span.quiet', null, up === t.soldiers.length ? 'all back' : `${up} of ${t.soldiers.length} back`)),
       h('ul', null, t.soldiers.map((m) => h('li', { 'data-fate': fate(m), tip: () => [h('b', null, m.name), h('br'), `${rankWord(m.rank)}, ${ROLE_NAME[m.role].toLowerCase()}, ${m.age}, from ${m.home}. ${EXPERIENCE[m.experience]}.`, h('br'), RECORD_HEALTH[m.health], '.', today(m).map((e) => [h('br'), e.text])] },
-        h('span', null, m.name), h('em', null, m.health === 'fit' ? '' : whole(how(m)))))));
+        h('button.his-name', { type: 'button', onclick: () => openSoldier(root(), { man: m, team: t, season: setup.map.season, when: run.plan.when }) }, m.name), h('em', null, m.health === 'fit' ? '' : whole(how(m)))))));
   };
   /** The same deed of many men is one line, the names first. */
   const remembered = (all: { m: SoldierRecord; text: string }[]): { who: string; text: string }[] => {

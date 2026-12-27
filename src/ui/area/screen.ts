@@ -14,6 +14,7 @@ import { cannotKeep } from '../game/saves.ts';
 import { draftOf, keepDraft } from './drafts.ts';
 import { BLUE, RED, drawArea, drawFront, drawMarker, drawNames, drawRegions, drawWayOut, frontLines, groupSpots, loadArea, markerRem, nameWidth, pencil, regionAt, regionGrid } from './areaSheet.ts';
 import { companyBook } from './book.ts';
+import { fallenPage } from './fallen.ts';
 import { mapgen } from '../../mapgen/index.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { groundOf, wayOut } from './ground.ts';
@@ -135,7 +136,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
           h('b', null, supportWord(a.id)), h('span.what', { 'data-set': c ? '' : undefined }, battery === a.id ? 'Choose a region' : c?.type === 'assignSupport' ? region(c.region).name : 'No target'));
       })) : null,
       coming.length ? h('section.coming', null, h('h2.head', null, 'On their way'), [...new Set(coming.map((c) => c.day))].sort((a, b) => a - b).map((day) => h('p', null, h('time', null, dateOf(def.startDate, day)), listed(coming.filter((c) => c.day === day).map((c) => c.group.name))))) : null,
-      h('section.diary', null, h('h2.head', null, 'Diary'), [...state.diary].reverse().slice(0, 14).map((d) => h('p', null, h('time', null, `${dateOf(def.startDate, d.day)}, ${PHASE[d.phase].toLowerCase()}`), plainRanks(d.text))), state.diary.length ? null : h('p', null, def.intro))].filter((x) => x !== null)),
+      h('section.diary', null, h('h2.head.with-key', null, 'Diary', (state.fallen ?? []).some((f) => f.side === me) ? h('button.link.small', { type: 'button', onclick: openFallen }, 'The fallen') : null), [...state.diary].reverse().slice(0, 14).map((d) => h('p', null, h('time', null, `${dateOf(def.startDate, d.day)}, ${PHASE[d.phase].toLowerCase()}`), plainRanks(d.text))), state.diary.length ? null : h('p', null, def.intro))].filter((x) => x !== null)),
       h('div.actions', null, h('button.btn.big', { type: 'button', onclick: menu }, 'Menu'), h('button.btn.big.main', { type: 'button', tip: free.length ? `${count(free.length, 'battlegroup')} without a new order will do what they do now.` : 'All have their orders.', onclick: () => { audio.ui('page'); o.advance([...orders.values()]); } }, `End the ${phase}`))].filter((x) => x !== null));
   }
   const strength = (g: Battlegroup): number => { const men = g.teams.flatMap((t) => t.soldiers); return men.length ? men.filter((m) => m.health === 'fit' || m.health === 'lightWound').length / men.length : 0; };
@@ -187,6 +188,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
 
   let book: HTMLElement | null = null;
   const openBook = (g: Battlegroup) => { book = companyBook(state, g, () => { book?.remove(); book = null; audio.ui('page'); }); el.append(book); };
+  const openFallen = () => { audio.ui('page'); book = fallenPage(state, () => { book?.remove(); book = null; audio.ui('page'); }); el.append(book); };
   /** The ground of a place, so that you know what you order. Built once per visit. */
   let ground: { id: string; view: SheetView; el: HTMLElement } | null = null;
   function showGround(r: Region): HTMLElement | null {

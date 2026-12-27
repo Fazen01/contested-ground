@@ -6,6 +6,7 @@ import { ROLE_NAME, count, shortRank } from '../game/words.ts';
 import { everyFrame, h } from '../parts/dom.ts';
 import { icon } from '../parts/icons.ts';
 import { drawArea, drawFront, drawRegions, frontLines, loadArea, regionGrid } from './areaSheet.ts';
+import { fallenName } from './fallen.ts';
 import { dateOf, seasonIn } from './names.ts';
 import { remembered, tellAgain } from './retell.ts';
 import './ending.css';
@@ -117,10 +118,10 @@ export function endingScreen(state: CampaignState, leave: () => void): Screen {
   /** The dead by the place where they fell, in the order of the days. */
   const places = new Map<string, Fallen[]>();
   for (const f of dead) { const key = `${f.place}, ${date(f.day)}`; places.set(key, [...(places.get(key) ?? []), f]); }
-  const right = h('aside.end-men.scroll', null,
+  const right: HTMLElement = h('aside.end-men.scroll', null,
     known.length ? h('section.end-known', null, h('h2.head', null, 'Worth remembering'), known) : null,
-    dead.length ? h('section.end-dead', null, h('h2.head', null, `The dead, ${dead.length}`), [...places].map(([where, men]) => h('p', null, h('em', null, where), men.map((f) => `${shortRank(f.rank)} ${f.name}`).join(', '), '.'))) : h('section', null, h('h2.head', null, 'Everybody came home')));
+    dead.length ? h('section.end-dead', null, h('h2.head', null, `The dead, ${dead.length}`), [...places].map(([where, men]) => h('p', null, h('em', null, where), men.map((f, i) => [i ? ', ' : '', fallenName(state, f, () => el)]), '.'))) : h('section', null, h('h2.head', null, 'Everybody came home')));
 
-  const el = h('main.screen.paper.campaign-end', null, margin, h('figure.end-figure', null, h('div.end-frame', null, canvas), h('figcaption', null, play, h('div.end-days', null, days))), right);
+  const el: HTMLElement = h('main.screen.paper.campaign-end', null, margin, h('figure.end-figure', null, h('div.end-frame', null, canvas), h('figcaption', null, play, h('div.end-days', null, days))), right);
   return { el, dispose: () => { stop(); watch.disconnect(); }, mood: { hour: 20.5, weather: 'clear', season: seasonIn(def) } };
 }

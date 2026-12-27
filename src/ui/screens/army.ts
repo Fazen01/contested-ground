@@ -12,6 +12,7 @@ import { settings, saveSettings } from '../game/settings.ts';
 import { choice } from '../parts/dom.ts';
 import { armourPlan, hasVehiclePlate, throughArmour, vehiclePlate } from '../parts/vehicles.ts';
 import { SheetView } from '../parts/sheet.ts';
+import { openSoldier, ribbons } from '../parts/soldier.ts';
 import { MAX_TEAMS, templatesAt } from '../game/forces.ts';
 import { goneAt } from '../game/places.ts';
 import { EXPERIENCE, ROLE_NAME, count, rankWord, shortName, shortRank, shortTeam, signOf, tellApart } from '../game/words.ts';
@@ -34,6 +35,8 @@ export interface ArmyOptions {
   /** Whole forces to begin with. */
   sets?: { label: string; make: () => ArmyChoice[] }[];
   seed: number;
+  /** Days of a campaign in words, for a man's page. */
+  when?: (day: string, place: string) => string;
   /** What a point is called: points in a quick battle, supply in the campaign. */
   money: string;
   /** With the company as it stands, so that nothing is lost by a look back. */
@@ -306,7 +309,8 @@ export function armyScreen(o: ArmyOptions): Screen {
   /** What is known about one man, written as in a notebook. */
   function record(t: TeamRecord, s: SoldierRecord): HTMLElement {
     return h('section.record.paper', null,
-      h('div', null, h('h3.head', null, s.name), h('p.quiet', null, `${rankWord(s.rank)}, ${s.age} years, from ${s.home}`)),
+      h('div', null, h('h3.head', null, s.name), h('p.quiet', null, `${rankWord(s.rank)}, ${s.age} years, from ${s.home}`), ribbons(s.medals),
+        h('button.link.small', { type: 'button', onclick: () => openSoldier(el, { man: s, team: t, season: o.map.season, when: o.when }) }, 'His page')),
       h('p.hand', null, character(s)),
       h('dl', null, h('dt', null, 'Role'), h('dd', null, ROLE_NAME[s.role]), h('dt', null, 'Experience'), h('dd', null, `${EXPERIENCE[s.experience]}, ${s.battles ? count(s.battles, 'battle') : 'first battle'}`),
         h('dt', null, 'The team'), h('dd', null, t.fatigue > 0.6 ? 'Worn out' : t.fatigue > 0.3 ? 'Tired' : 'Rested', t.cohesion > 0.65 ? ', knows each other well' : t.cohesion > 0.4 ? ', knows each other' : ', new to each other')),

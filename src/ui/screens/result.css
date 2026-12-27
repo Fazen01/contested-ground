@@ -35,12 +35,11 @@
 .fate .symbol { width: 1.7rem; color: var(--blue); }
 .fate header .quiet { font-size: .88rem; }
 .fate li { display: flex; justify-content: space-between; align-items: baseline; gap: .7rem; padding: .16rem 0 .06rem 2.3rem; border-top: .06rem solid var(--rule); font-size: .95rem; }
-.fate li span { white-space: nowrap; }
-.fate li:hover { background: var(--paper-2); }
+.fate li:hover { background: var(--paper-2); } .his-name { white-space: nowrap; } .his-name:hover { text-decoration: underline; text-decoration-color: var(--yellow-d); text-underline-offset: .2em; }
 .fate em { font-style: normal; text-align: right; }
 .fate [data-fate=light] em { color: var(--ink-2); }
 .fate [data-fate=hurt] em, .fate [data-fate=gone] em { color: var(--red); }
-.fate [data-fate=dead] span { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: .12rem; }
+.fate [data-fate=dead] .his-name { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: .12rem; }
 .fate [data-fate=dead] em { color: var(--red); font-weight: 650; }
 
 /* The frame is as high as the map asks for. What the enemy wanted stands under it. */

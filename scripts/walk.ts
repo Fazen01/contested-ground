@@ -136,6 +136,10 @@ const parts: Record<string, () => Promise<void>> = {
     await page.click('text=Choose your men');
     await page.waitForSelector('.army');
     await see('army');
+    await page.click('text=His page');
+    await page.waitForSelector('.soldier');
+    await see('the page of a man');
+    await page.keyboard.press('Escape');
     // One team less, a look back at the place, and the company must still be the same.
     const names = () => page.locator('.company-list').innerText();
     await page.click('.company-list button >> nth=1');
@@ -153,6 +157,12 @@ const parts: Record<string, () => Promise<void>> = {
     await page.click('.team >> nth=1');
     await page.keyboard.press('KeyM');
     await page.mouse.click(900, 420);
+    await page.keyboard.press('KeyI');
+    await see('the men');
+    await page.click('.man >> nth=0');
+    await page.waitForSelector('.soldier');
+    await page.keyboard.press('Escape');
+    if (await page.$('.soldier, .pause')) throw new Error('Esc closes more or less than the page of the man');
     await see('an order');
     let end = await step(page, 400);
     await page.evaluate(() => { (globalThis as unknown as Handle).battleScreen.run.order({ type: 'withdraw' }); });
@@ -161,6 +171,9 @@ const parts: Record<string, () => Promise<void>> = {
     await page.click('.ending .btn');
     await page.waitForSelector('.result-screen');
     await see('result');
+    await page.click('.his-name >> nth=0');
+    await page.waitForSelector('.soldier');
+    await page.click('.soldier-sheet > .btn');
     await page.click('.moments .link >> nth=0');
     await page.waitForSelector('.replay header');
     await see('a moment again');

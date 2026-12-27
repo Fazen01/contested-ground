@@ -138,6 +138,11 @@ function aboutMan(m: SoldierRecord): Child {
 export class TeamPage {
   readonly el = h('section.team-page.paper', { hidden: true });
   private shown = '';
+  private open: (id: string) => void;
+  /** `open` = shows the page of one man. */
+  constructor(open: (id: string) => void) {
+    this.open = open;
+  }
   private men = new Map<string, { row: HTMLElement; state: HTMLElement; rounds: HTMLElement; press: HTMLElement }>();
   /** Rounds, shells and grenades by kind, when the rules tell. */
   private stock = h('ul.what-is-left');
@@ -214,7 +219,7 @@ export class TeamPage {
     const state = h('span.now');
     const rounds = h('span.rounds', { title: 'Rounds in the weapon' });
     const press = h('span.press', { title: 'Upper bar: how pinned he is. Lower bar: how tired he is.' });
-    const row = h('div.man', { role: 'row', 'data-tip': 'beside', tip: who && (() => aboutMan(who)) },
+    const row = h('button.man', { type: 'button', 'data-tip': 'beside', tip: who && (() => aboutMan(who)), onclick: () => this.open(s.id) },
       h('span.name', null, h('b', null, s.name), h('small', null, [who && shortRank(who.rank), ROLE_NAME[s.role]].filter(Boolean).join(', '))),
       h('span.gun', null, weaponName(s.weapon)), rounds, press, state);
     this.men.set(s.id, { row, state, rounds, press });

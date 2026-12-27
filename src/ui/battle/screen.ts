@@ -31,6 +31,7 @@ import { byCover, looks, teamLooks } from './look.ts';
 import { Messages } from './messages.ts';
 import { OrderBar, Roster, TeamPage, TeamStrip } from './panels.ts';
 import { drawPocket, paintPocket } from '../parts/pocket.ts';
+import { openSoldier } from '../parts/soldier.ts';
 import './battle.css';
 /** The speed for quiet minutes. It ends by itself. */
 const WAIT = 10;
@@ -101,7 +102,7 @@ class BattleScreen {
   private marks: Marks;
   private messages: Messages;
   private roster: Roster;
-  private page = new TeamPage();
+  private page = new TeamPage((id) => this.aboutMan(id));
   private bar: OrderBar;
   private strip = new TeamStrip(() => this.toggleMen());
   private phase: 'placing' | 'fighting' | 'over' = 'fighting';
@@ -233,6 +234,15 @@ class BattleScreen {
     const now = bright(hour);
     for (let m = 1; m <= 75; m++) if (bright(hour + m / 60) !== now) return { light: !now, minutes: m };
     return null;
+  }
+  /** The page of one man. The battle waits as long as it is open. */
+  private aboutMan(id: string): void {
+    const man = this.names.get(id);
+    const { map, forces } = this.run.plan.setup;
+    const { teams, reserves } = forces[this.run.player];
+    if (!man || this.parts.veil) return;
+    openSoldier(this.el, { man, team: [...teams, ...reserves.flatMap((r) => r.teams)].find((t) => t.soldiers.some((s) => s.id === id)), season: map.season, when: this.run.plan.when }, () => { this.parts.veil = null; });
+    this.parts.veil = this.el.querySelector<HTMLElement>('.soldier-veil');
   }
   private opened = false;
   /** The page with every man of the chosen team. */

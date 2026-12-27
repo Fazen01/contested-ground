@@ -5,6 +5,7 @@ import { campaign } from '../../src/campaign/index.ts';
 import { quickSetup, sim } from '../../src/sim/index.ts';
 import { remembered, tellAgain } from '../../src/ui/area/retell.ts';
 import { shortGroup } from '../../src/ui/area/names.ts';
+import { newHonours } from '../../src/ui/area/honours.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
 import { fits } from '../../src/ui/game/kept.ts';
 import { looks, teamLooks } from '../../src/ui/battle/look.ts';
@@ -140,6 +141,26 @@ describe('what he had in mind', () => {
     expect(d.who).toBe('A bold commander. His aim was to hold the church.');
     expect(d.notes.map((n) => n.text)).toEqual(['Has the ground near the church shelled before he attacks.', 'Moves a machine gun before we can silence it.', 'Something quite new.']);
     expect(d.notes[1]!.again).toEqual([5400]);
+  });
+});
+
+describe('what comes with the post', () => {
+  it('is told once: medals first, those of the dead before the others, then new ranks, and nothing about the enemy', () => {
+    const before = campaign.start('firstfive', 'allied', 3);
+    const now = structuredClone(before);
+    const [mine] = now.groups.filter((g) => g.side === 'allied');
+    const [theirs] = now.groups.filter((g) => g.side === 'axis');
+    const medal = { id: 'bronzeStar', day: '2', place: 'Hill 192', text: 'For bravery.' } as const;
+    const [a, b, c] = mine!.teams[1]!.soldiers;
+    a!.medals = [medal];
+    b!.rank = 'Sergeant';
+    theirs!.teams[0]!.soldiers[0]!.medals = [{ ...medal, id: 'ironCross2' }];
+    c!.medals = [{ ...medal, id: 'purpleHeart' }];
+    mine!.teams[1]!.soldiers.splice(2, 1);
+    now.fallen = [{ name: c!.name, rank: c!.rank, group: mine!.name, side: 'allied', day: 2, place: 'Hill 192', how: 'dead', man: c! }];
+    const news = newHonours(before, now);
+    expect(news.map((x) => [x.man.name, x.medal?.id ?? x.rank?.to, x.dead])).toEqual([[c!.name, 'purpleHeart', true], [a!.name, 'bronzeStar', false], [b!.name, 'Sergeant', false]]);
+    expect(newHonours(now, now)).toEqual([]);
   });
 });
 

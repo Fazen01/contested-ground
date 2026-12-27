@@ -98,6 +98,12 @@ Active run: s5m2 since 2026-12-26T22:48Z
   - In a single battle outside a campaign only the page after the battle is needed. The new fields are optional, so show nothing where they are missing.
 - From Maps: one more for the second front, `khilki` (Khilki, 15 February 1944, 16:15, `attacker: 'allied'`, `against: 'su'`, winter; two T-34 for the Red Army, two assault guns for the Germans). The orders for both sides are in
   `maps/khilki/NOTES.md`. It is in `WAITING` as well.
+- **From the player: medals, promotions and a page for every man.** My part is built and waits for the others to fill it (Battle: `deeds`, Enemy: `medals`, ranks, `Fallen.man`). Tried with made-up ones:
+  - The page of a man (`src/ui/parts/soldier.ts`): opened by "His page" on the army screen, a click on a man in "The men" in battle, a name on the page after a battle, "Meet the men" on the area map, and the
+    names of the fallen. His photograph is taken on the ground of the army screen and printed in grey (`parts/photo.ts`). Without the detail for it there is an empty frame.
+  - Thirteen medals and their ribbons (`parts/medals.ts`), true to scale. After a battle the greatest `deeds` stand first under "Remembered".
+  - What comes with the post (`src/ui/area/honours.ts`): one man at a time before the area map, those who died first, new ranks together on one last sheet.
+  - The fallen (`src/ui/area/fallen.ts`): from the diary on the area map, by day and place.
 - **From the player: the panels covered too much ground, and the small map was hard to read. Done on 27 December, please have a look:**
   - `docs/pictures/battle.jpg` is the new battle screen, `battle-men.jpg` the same with the page of the men open (`I`, or a click on "The men"), `battle-map.jpg` with the large map (`N`).
   - Measured at 1920x1200, every pixel under a panel counted once: **11 % with a team chosen, 7 % without** (before: 35 %). With five messages at once on the map it is 15 and 11 %, with the page of the men open 18 %. No letters became smaller.

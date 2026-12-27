@@ -1,0 +1,31 @@
+/* A page for every man: the photograph and the form on the left, what he is and what he did on the right. */
+.soldier { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2.4rem; align-items: start; }
+.photo { width: 13.4rem; padding: .55rem .55rem 1.1rem; background: #f3f1e6; box-shadow: 0 .1rem .5rem rgb(0 0 0 / .35); transform: rotate(-1.2deg); }
+.photo canvas, .no-photo { display: block; width: 100%; aspect-ratio: 330 / 420; }
+.photo canvas { animation: arrive .6s; }
+/* An empty place on a form. */
+.no-photo { display: grid; place-items: center; border: .07rem dashed var(--ink-3); background: var(--paper-2); color: var(--ink-3); font: italic 400 1.1rem/1 var(--map); }
+.ribbons { display: flex; flex-wrap: wrap; gap: .3rem; } .ribbons > span { display: block; height: 1rem; } .ribbons .ribbon { width: 3.5rem; height: 1rem; } .ribbons .as-ribbon { width: auto; height: 1.35rem; margin-top: -.17rem; }
+.soldier-left { display: grid; gap: 1.2rem; }
+.soldier-left dl { font-size: .95rem; }
+.soldier-left dl div { display: grid; grid-template-columns: 5.4rem 1fr; padding: .3rem 0 .18rem; border-bottom: .06rem solid var(--rule); }
+.soldier-left dt { color: var(--ink-2); }
+.soldier-right { display: grid; gap: .7rem; align-content: start; }
+.soldier-right .map-title { font-size: 2.7rem; line-height: 1.05; }
+.soldier-right > .hand { font-size: 1.6rem; line-height: 1.25; max-width: 32rem; }
+.his-end { font-weight: 650; padding-left: .8rem; border-left: .32rem solid var(--ink); }
+.his-medals { display: grid; gap: 1.1rem; margin: .7rem 0 .4rem; padding: 1.1rem 0; border-block: .09rem solid var(--ink); }
+.his-medals > div { display: grid; grid-template-columns: 6.6rem 1fr; gap: 1.3rem; align-items: center; }
+.hangs { display: grid; place-items: center; } .hangs .medal { max-width: 6.4rem; max-height: 9.5rem; width: 6.4rem; filter: drop-shadow(0 .1rem .12rem rgb(0 0 0 / .4)); }
+.his-medals h3 { font: 400 1.5rem/1.15 var(--map); }
+.citation { font: italic 400 1.12rem/1.4 var(--map); padding-top: .25rem; max-width: 34rem; }
+.his-days { padding-top: .5rem; } .his-days ol { display: grid; }
+.his-days li { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; padding: .45rem 0 .3rem; border-top: .06rem solid var(--rule); line-height: 1.4; }
+.his-days li:not(:has(b)) { grid-template-columns: 1fr; }
+.his-days li b { font-weight: 600; font-size: .94rem; color: var(--ink-2); }
+/* A day on which he did something worth telling has a mark in the margin. */
+.his-days li[data-deed] { box-shadow: -.7rem 0 0 -.42rem var(--yellow-d); }
+.nothing-yet { max-width: 30rem; padding-top: .6rem; }
+.soldier-veil { z-index: 20; }
+.soldier-sheet { width: min(66rem, calc(100vw - 4rem)); max-height: calc(100vh - 4rem); padding: 2.4rem 2.6rem 1.8rem; display: grid; gap: 1.6rem; }
+.soldier-sheet > .btn { justify-self: end; }

@@ -15,7 +15,9 @@ export function dateOf(startDate: string, day: number): string {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
-/** Which army a side leads in this campaign: the one that fought on its ground. */
+/** The rules write the day of a campaign as a number. */
+export const whenIn = (startDate: string) => (day: string, place: string): string => [/^\d+$/.test(day) ? dateOf(startDate, Number(day)) : day, place].filter(Boolean).join(', ');
 /** Snow or summer, from its first battlefield. */
 export const seasonIn = (def: CampaignDef): 'winter' | 'summer' => (placeText(def.regions.find((r) => r.battleMap)?.battleMap ?? '').winter ? 'winter' : 'summer');
+/** Which army a side leads in this campaign: the one that fought on its ground. */
 export const nationIn = (def: CampaignDef, side: Side): Nation => nationOn(def.regions.find((r) => r.battleMap)?.battleMap ?? '', side);

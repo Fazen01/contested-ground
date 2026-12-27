@@ -21,6 +21,8 @@ export interface BattlePlan {
   firstOrders?: { side: Side; order: Order }[];
   /** Team id to platoon (0 to 2, 3 = support), from the army screen. */
   platoons?: Record<string, number>;
+  /** How the days of a campaign are written on a man's page. */
+  when?: (day: string, place: string) => string;
   /** What a saved game needs to start this battle again. Without it the battle cannot be saved. */
   keep?: (battle: SavedBattle) => SaveData;
   /** The same battle again with new chances: the enemy lies somewhere else. Without it the battle is repeated as it is. */

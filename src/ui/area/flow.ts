@@ -24,7 +24,8 @@ import { endingScreen } from './ending.ts';
 import { mapsOf, unfoldingScreen } from './intro.ts';
 import { fetchMaps } from '../game/mapThreads.ts';
 import { enemyAt, groundOf, wordsAt } from './ground.ts';
-import { dateOf, nationIn } from './names.ts';
+import { dateOf, nationIn, whenIn } from './names.ts';
+import { honoursScreen, newHonours } from './honours.ts';
 import { campaignScreen } from './screen.ts';
 
 /** What the campaign needs from the rest of the program. */
@@ -101,7 +102,12 @@ export class CampaignFlow {
     this.host.show(endingScreen(this.state, leave));
   }
 
+  /** What has already been told: honours are shown once. */
+  private told: CampaignState | null = null;
   private overview(): void {
+    const news = this.seen && this.told !== this.state ? newHonours(this.seen, this.state) : [];
+    this.told = this.state;
+    if (news.length) { void this.keep(true).catch(() => undefined); this.host.show(honoursScreen(this.state, news, () => this.overview())); return; }
     const kept = this.keep(true);
     this.host.show(campaignScreen({
       kept, state: this.state, before: this.seen, menu: this.host.menu, save: () => this.keep(true),
@@ -164,7 +170,7 @@ export class CampaignFlow {
     for (const c of arrange(pool)) if (!start.some((s) => s.team.id === c.team.id) && start.length < MAX_TEAMS && cost([...start.map((s) => s.team), c.team]) <= budget) start.push(c);
     const battle = `${b.region} ${b.setup.seed}`;
     this.host.show(armyScreen({
-      title: this.regionName(b.region), nation: nationIn(this.def, me), side: me, map: b.setup.map, scars: b.setup.scars, attack: b.setup.attacker === me, budget, pool, start: this.company?.battle === battle ? this.company.teams : start, seed: b.setup.seed, money: 'supply',
+      title: this.regionName(b.region), nation: nationIn(this.def, me), side: me, map: b.setup.map, scars: b.setup.scars, attack: b.setup.attacker === me, budget, pool, start: this.company?.battle === battle ? this.company.teams : start, seed: b.setup.seed, money: 'supply', when: whenIn(this.def.startDate),
       back: (teams) => { this.company = { battle, teams }; this.brief(b); }, next: (company) => void this.lead(b, company.sort((x, y) => x.platoon - y.platoon).map((c) => c.team), Object.fromEntries(company.map((c) => [c.team.id, c.platoon]))),
     }));
   }
@@ -177,7 +183,7 @@ export class CampaignFlow {
     return {
       title: this.regionName(b.region), player: me, setup: { ...b.setup, forces }, ...(platoons && { platoons }),
       briefing: { ground: text.ground || (this.def.regions.find((r) => r.id === b.region)?.note ?? ''), goal: (attack ? text.attack : text.defend)[me], enemy: enemyAt(text, me, attack) },
-      judge: () => void this.officers(b),
+      judge: () => void this.officers(b), when: whenIn(this.def.startDate),
       keep: (run: SavedBattle) => ({ kind: 'campaign', state: this.state, queue: this.queue.map(packBattle), battle: { teams: start, platoons, run } }),
       finish: (result) => {
         const said = this.state.diary.length;

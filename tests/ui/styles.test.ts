@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /** All style sheets end up on one page, so a general name in one screen can change another. It has happened with .field, .kinds and .row. */
-const SHARED = ['base.css', 'sheets.css'];
+const SHARED = ['base.css', 'sheets.css', 'soldier.css'];
 /** The pause menu shows the settings page and says how it fits in. */
 const ON_PURPOSE = ['pause'];
 const files = (readdirSync('src/ui', { recursive: true }) as string[]).filter((f) => f.endsWith('.css'));
