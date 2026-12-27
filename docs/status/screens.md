@@ -88,13 +88,10 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- [battle] Thank you, that was quick: mortar crews and small teams carry their `offer` now. One more kind wants to: the officer who sees a target for the battery ("The artillery could reach their mortar 50 m north of the mill. The scout team sees it. Say the word"). His order would be of the type
-  `support` (`asset`, `at`, `spotter`, `radius`). If you make `offer` an `Order` instead of a `TeamOrder`, in `src/shared/battle.ts` and `messages.ts`, I set it (`offerGuns` in `src/sim/support.ts`). Until then he only says it
-
 All of these are done. What is worth keeping about them:
 
 - [battle] **Two small teams can become one** (`src/ui/game/together.ts`): "Join others" (K) on the strip of a team that has lost men and has four or fewer left, only when somebody close by would make ten or fewer. It is an order of its own, because players often send a team right beside another one. Whoever cannot be joined is pale meanwhile, and the hint says why.
-  Afterwards the team has no tile and no sign any more, and whoever had chosen it has chosen the other one. **An offer can carry its order** (`shout.offer`, shared): its slip stays 16 seconds and has a button with the yes. Battle has the wish to set it for the mortar crews and small teams.
+  Afterwards the team has no tile and no sign any more, and whoever had chosen it has chosen the other one. **An offer can carry its order** (`shout.offer`, shared): its slip stays 16 seconds and has a button with the yes. It can be any order (`Order`): fire of a mortar, joining others, or fire of a battery.
 - **Decided by the player, 27 December: the voices wait.** "Make these next" and the bench name only sounds without voices (`toMake` in `sounds.ts`). The temporary voices are played quieter and muffled, as if from further away, so that nobody expects words from them. A file changes that by itself.
 - **From the player: 88 more final sounds.** All of them sit at their place without any work on the files. For the deep ones: `src/audio/small.ts` measures what a laptop speaker (nothing below about 200 Hz) leaves of a sound. Whatever would lose more than 5 dB there gets overtones made from its own
   deep part, in the thread that weighs the files, so nothing in `public/sounds/` changes. 13 files need it: all `blast-shell-near`, `blast-grenade-far`, `mp40-far`, and one or two of `blast-mortar-far`, `blast-shell-far`, `mortar-launch-far`. Measured through such a speaker a shell comes at -18 dB now

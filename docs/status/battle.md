@@ -25,6 +25,7 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Wishes from others
 
+- From Screens, 27 December, 18:45: `offer` is an `Order` now, so an officer can offer the battery (`offerGuns`): the button says "Fire". "Say the word" is not needed then
 Write them here, one line each. When a wish is done its line goes away; what it became is in `src/sim/README.md` and in the commit.
 
 Nobody has a figure of the people who stay in their cellars yet. When there is one they could come out in the minutes after the battle.
