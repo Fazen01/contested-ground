@@ -651,10 +651,15 @@ Mat town(vec2 p, vec4 f) {
   m.c = mix(m.c, mix(K(150.0, 141.0, 122.0), K(116.0, 110.0, 99.0), w.z) * mix(0.62, 1.0, smoothstep(0.02, 0.12, w.y - w.x)), stump * 0.9);
   m.h += stump * (0.14 + 0.12 * w.w);
   // Single stones and slates that flew further.
-  vec4 k = cells(p / 0.34 + vec2(gFine, gSm) * 0.3, 1.0);
-  float bit = step(mix(0.965, 0.86 - dust * 0.1, broke), k.z) * smoothstep(0.05, 0.14, k.y - k.x) * vis(0.3);
-  m.c = mix(m.c, masonry(k.w) * (0.8 + 0.4 * fract(k.z * 9.0)), bit * 0.85);
-  m.h += bit * 0.05;
+  for (int i = 0; i < 2; i++) {
+    float size = i == 0 ? 0.13 : 0.33;
+    vec4 k = cells(p / size + vec2(gFine, gSm) * 0.3 + float(i) * 23.0, 1.0);
+    float some = mix(0.975, (i == 0 ? 0.8 : 0.93) - dust * 0.08 - gnoise(p / 2.2 + 41.0) * 0.16, broke);
+    float bit = step(some, k.z) * smoothstep(0.05, 0.16, k.y - k.x + (k.w - 0.5) * 0.12) * vis(size * 0.9);
+    // Dust has settled on them too.
+    m.c = mix(m.c, mix(masonry(k.w), K(150.0, 140.0, 119.0), 0.3) * (0.72 + 0.36 * fract(k.z * 9.0)), bit * 0.85);
+    m.h += bit * (i == 0 ? 0.03 : 0.06);
+  }
   // A town that has burnt for days: grey plots, soot blown along by the wind, damp where water mains have broken, a path that is trodden pale.
   float ash = smoothstep(-0.1, 0.3, gnoise(p / 23.0 + 9.0) * 0.7 + gnoise(p / 4.5 + 150.0) * 0.4 + gSm * 0.16 + gFine * 0.1 + (r.x - 0.5) * 0.45);
   m.c = mix(m.c, dot(m.c, vec3(0.3, 0.6, 0.1)) * vec3(1.03, 0.96, 0.80), ash * 0.7) * (1.0 - ash * 0.26 * mix(0.35, 1.0, broke));

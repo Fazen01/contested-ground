@@ -87,7 +87,8 @@ const CASES: [Name[], string][] = [
     n = normalize(n + vec3(gnoise(vW.xz * 7.0), 0.0, gnoise(vW.xz * 7.0 + 19.0)) * 0.34 * vis(0.15));`],
   [['rubble'], `
     // The heap: real pieces from a picture. It ends in single stones, not in a line (p.x = height of the heap).
-    Look b = rubble_(vW.xz, px);
+    // As sharp as the ground beside it: the slope does not count.
+    Look b = rubble_(vW.xz, max(length(fwidth(vW.xz)) * 0.68, 0.003));
     if (p.x + b.h * 0.9 < 0.07 + mid * 0.07 + gnoise(vW.xz * 4.3) * 0.07 + (noise(vW.xz * 11.0) - 0.5) * 0.08) discard;
     float dust = smoothstep(-0.2, 0.7, mid * 0.5 + big * 0.5 + gnoise(vW.xz * 0.6 + 9.0) * 0.5);
     c = mix(b.c * rubble_mean, K(156.0, 144.0, 122.0) * (0.9 + 0.2 * fine), 0.06 + 0.26 * dust) * (1.0 + big * 0.16);
@@ -351,14 +352,15 @@ const CASES: [Name[], string][] = [
     // Straw and dung, forked up over the winter: dark and wet, with bright straw from yesterday. It thins out over the ground at its foot, p.y counts from the top.
     float foot = 2.6 - p.y - 0.12 - (gnoise(vW.xz * 2.1) * 0.5 + gnoise(vW.xz * 6.3) * 0.34 + gnoise(vW.xz * 19.0) * 0.16) * 0.8;
     if (foot < 0.0) discard;
-    Look b = straw_(vW.xz * 1.15, px * 1.15), b2 = straw_(vW.zx * 0.8 + 3.0, px * 0.8);
+    float fine1 = max(length(fwidth(vW.xz)) * 0.68, 0.003);
+    Look b = straw_(vW.xz * 1.15, fine1 * 1.15), b2 = straw_(vW.zx * 0.8 + 3.0, fine1 * 0.8);
     float fork = gnoise(vW.xz * 2.7 + 11.0) * 0.7 + gnoise(vW.xz * 6.1) * 0.4, fresh = smoothstep(0.08, 0.34, gnoise(vW.xz * 0.9 + 4.0 + age * 30.0) * 0.8 + fork * 0.3 + b.h * 4.0 - 0.05);
-    vec3 wet = mix(K(58.0, 47.0, 34.0), K(92.0, 75.0, 50.0), clamp(0.45 + fork * 0.7 + mid * 0.3, 0.0, 1.0)) * mix(vec3(1.0), b2.c, 0.75);
+    vec3 wet = mix(K(58.0, 47.0, 34.0), K(92.0, 75.0, 50.0), clamp(0.45 + fork * 0.45 + gnoise(vW.xz * 9.0) * 0.4 + mid * 0.2, 0.0, 1.0)) * mix(vec3(1.0), b2.c, 0.95);
     c = mix(wet, K(152.0, 132.0, 86.0) * mix(vec3(1.0), b.c, 0.95), fresh * 0.8 + 0.12);
     // Around the foot more straw than dung, trodden flat.
     c = mix(c, K(128.0, 110.0, 74.0) * mix(vec3(1.0), b.c, 1.0), (1.0 - smoothstep(0.0, 0.5, foot)) * 0.6);
-    c *= 1.0 - 0.35 * smoothstep(0.0, 0.5, -fork) * vis(0.3);
-    n = normalize(n + vec3(b.n.x, 0.0, -b.n.y) * 0.7 + vec3(gnoise(vW.xz * 3.3), 0.0, gnoise(vW.zx * 3.3 + 9.0)) * 0.7);
+    c *= 1.0 - 0.2 * smoothstep(0.0, 0.5, -fork) * vis(0.3);
+    n = normalize(n + vec3(b.n.x, 0.0, -b.n.y) * 0.7 + vec3(gnoise(vW.xz * 3.3) + gnoise(vW.xz * 9.0) * 0.8, 0.0, gnoise(vW.zx * 3.3 + 9.0) + gnoise(vW.zx * 9.0 + 5.0) * 0.8) * 0.36);
     gloss = 0.25 * (1.0 - fresh);`],
   [['hide'], `
     // Hides: Norman cows are white with brown and brindled patches, some red-brown, some black and white. Horses bay or grey.
