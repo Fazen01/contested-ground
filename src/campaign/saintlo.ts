@@ -99,7 +99,7 @@ const full: CampaignPlan = {
     { id: 'f116', name: 'Company F, 116th Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'Few are left who came ashore on Omaha beach. 29th Division.', day: 4 },
     { id: 'k115', name: 'Company K, 115th Infantry', side: 'allied', region: 'clair', company: 'usAssault', story: 'Tired, stubborn, and close to the town. 29th Division.', day: 7 },
     { id: 'heintz', name: 'Battlegroup Heintz', side: 'axis', region: 'fromond', company: 'deDefence', story: 'Men of the 275th Division from Brittany, thinly spread along the river.', digIn: 0.6 },
-    { id: 'gr984', name: '3rd Company, Grenadier Regiment 984', side: 'axis', region: 'jean', company: 'deGuns', story: 'Part of the same battlegroup, with an anti-tank gun at the crossroads.', digIn: 0.4 },
+    { id: 'gr984', name: '3rd Company, Grenadier Regiment 984', side: 'axis', region: 'jean', company: 'deTank', story: 'Part of the same battlegroup, with one tank hidden beside the road south of the village.', digIn: 0.4 },
     { id: 'gr914', name: '6th Company, Grenadier Regiment 914', side: 'axis', region: 'ponthebert', company: 'deGuns', story: 'What is left of the 352nd Division after Omaha, with one anti-tank gun.', digIn: 0.3, supply: 0.7 },
     { id: 'kentner', name: 'Battlegroup Kentner', side: 'axis', region: 'hill122', company: 'deDefence', story: 'A battlegroup of the 266th Division from Brittany, on the hill that guards the town.', digIn: 0.6 },
     { id: 'gr916', name: '2nd Company, Grenadier Regiment 916', side: 'axis', region: 'dollee', company: 'deDefence', story: '352nd Division, in the low ground between the hills.', digIn: 0.4, supply: 0.7 },

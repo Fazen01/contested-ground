@@ -56,6 +56,8 @@ export class Mover {
   sneaking = false;
   /** Somebody goes in front. */
   led = false;
+  /** Machine guns that watch over this group. Nobody crosses a dangerous field before one of them is in place. */
+  guns: string[] = [];
   /** Shells are on their way to somewhere in front: nobody goes in before they lift. */
   shells = false;
   private since = 0;
@@ -168,6 +170,28 @@ export class Mover {
     }
   }
 
+  /** How many good hiding places for a post look at the open part of the next stretch. */
+  private lurking(m: Mind): number {
+    const open = this.leg.filter((c, k) => k % 3 === 0 && m.t.cover[c]! < 0.5);
+    if (open.length < 2) return 0;
+    let sum = 0;
+    for (const s of m.ground.sites) {
+      if (s.score < 0.35 || m.t.gap(s.cell, this.leg[this.leg.length >> 1]!) > 170) continue;
+      const v = m.t.viewFrom(s.cell);
+      sum += s.score * (open.filter((c) => v[c]! > 80).length / open.length);
+    }
+    return sum;
+  }
+
+  /** Is there a machine gun in place that sees the next stretch? Without any guns there is nothing to wait for. */
+  private watched(m: Mind): boolean {
+    const here = this.where(m);
+    const guns = this.guns.map((id) => m.units.get(id)).filter((u): u is Unit => !!u && u.men > 1 && !u.broken && !!here && dist(u.at, here) < 260);
+    if (guns.length === 0) return true;
+    const goals = [this.leg[this.leg.length >> 1]!, this.leg[this.leg.length - 1]!, ...this.threats.slice(0, 2).map((x) => x.cell)];
+    return guns.some((u) => !u.moving && goals.some((c) => m.t.viewFrom(m.t.index(u.at))[c]! > 70));
+  }
+
   /** Nobody of them known anywhere near. */
   private quiet(m: Mind): boolean {
     const here = this.where(m);
@@ -194,6 +218,10 @@ export class Mover {
     const patience = m.style.patience * (1 - 0.6 * m.hurry);
     const shaken = us.filter((u) => u.pinned > 0.4 || u.shaken).length;
     if (shaken > us.length / 2 && this.waited(m) < patience) return;
+    if (this.risk > 1 && this.waited(m) < 40 && !this.watched(m)) {
+      this.want = 'nothing';
+      return;
+    }
     if (this.risk <= limit) return this.go(m, us, c, false);
     // Too dangerous at a walk. Running behind smoke or covering fire may do.
     const dash = legRisk(m, this.leg, 2.4);
@@ -212,7 +240,9 @@ export class Mover {
       // Once a mine has been found the engineers go first.
       + (u.kind === 'engineer' && m.beliefs.mined ? 0.8 : 0);
     const order = [...us].sort((a, b) => fit(b) - fit(a) || a.id.localeCompare(b.id));
-    const calm = this.risk < 1.5 + 3 * m.hurry && !run;
+    // All together only where nobody can be waiting. Where a post might look across the field one half goes and the other watches,
+    // even when nobody has been seen: a quiet hedge has killed more men than a noisy one.
+    const calm = this.risk < 0.4 + 3 * m.hurry && !run && this.lurking(m) < 0.8;
     this.lead = (calm || us.length === 1 ? order : order.slice(0, probe ? 1 : Math.ceil(us.length / 2))).map((u) => u.id);
     this.probe = probe;
     if (probe) {

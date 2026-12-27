@@ -1,6 +1,6 @@
 /**
  * Computer against computer.
- * npm run selfplay -- <map> <battles> [firstSeed] [--teams 14 | --attacker allied --armour] [--jobs 4] [--minutes 40] [--explain] [--allied bold]
+ * npm run selfplay -- <map> <battles> [firstSeed] [--teams 14 | --attacker allied --armour] [--jobs 4] [--minutes 40] [--hour 23] [--explain] [--allied bold]
  *                     [--axis careful] [--pictures shots]   (one after-action map per battle)
  * Without --teams an attacking company with artillery meets a weaker one that is dug in.
  * npm run selfplay -- all 8 --report docs/BALANCE.md [--armour]   A table for every map (or some: hill192,daye), with the causes of the losses.
@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { ai } from '../src/ai/index.ts';
-import { assault } from '../src/campaign/forces.ts';
+import { assault, matchFor } from '../src/campaign/forces.ts';
 import { advanceBoth, campaign, loadCampaign, minutesFor } from '../src/campaign/index.ts';
 import { mapgen } from '../src/mapgen/index.ts';
 import { createRng } from '../src/shared/index.ts';
@@ -88,17 +88,16 @@ async function playCampaign(): Promise<void> {
   }
 }
 
-/** Who attacked here in reality. Everywhere else the Americans did. */
-const GERMAN_ATTACK = ['dezert', 'madeleine'];
-
 async function fight(seed: number, id: string): Promise<Line> {
   const began = performance.now();
   const map = await mapgen.loadMap(id);
   const setup = quickSetup(map, seed, Number(option('teams', '4')));
   if (!args.includes('--teams') && map.width > 300) {
     setup.minutes = minutesFor(map);
-    setup.attacker = option('attacker', GERMAN_ATTACK.includes(id) ? 'axis' : 'allied') as Side;
-    setup.forces = assault(setup.attacker, createRng(seed), args.includes('--armour'));
+    const match = matchFor(id, createRng(seed), args.includes('--armour'));
+    setup.startHour = Number(option('hour', String(match.hour ?? setup.startHour)));
+    setup.attacker = option('attacker', match.attacker) as Side;
+    setup.forces = setup.attacker === match.attacker ? match.forces : assault(setup.attacker, createRng(seed), args.includes('--armour'));
   }
   const sheet = args.includes('--pictures') ? new Sheet(map) : null;
   // What the men died of, when it began, and when the attackers first stood on the goal.
@@ -149,7 +148,7 @@ if (args.includes('--campaign')) {
 }
 /** One row per map. The number to look at first is the share of the attacker's wins: 35 to 65% is a fair fight. */
 function table(lines: Line[], seconds: number): string {
-  const out = ['# Balance', '', `Computer against computer, ${args.includes('--armour') ? 'attackers with two tanks against a defence with an anti-tank gun' : 'an attacking company with artillery against a weaker one in foxholes'}. `
+  const out = ['# Balance', '', `Computer against computer, ${args.includes('--armour') ? 'attackers with two tanks against a defence with an anti-tank gun or a tank' : 'an attacking company with artillery against a weaker one in foxholes (the Germans attack with two tanks)'}. `
     + `${count} battles per map, first seed ${first}. Written by \`npm run selfplay -- all ${count} --report\`. Fair is 35 to 65% wins for the attacker. ${count} battles can still be off by about ${Math.round(100 / Math.sqrt(Number(count)))}%.`, '',
     '| Map | Attacker | Attacker wins | Minutes | First loss, minute | Goal reached | Losses attacker / defender | Losses from shells | How it ended |', '|---|---|---|---|---|---|---|---|---|'];
   for (const m of [...new Set(lines.map((l) => l.map))].sort()) {

@@ -1,5 +1,6 @@
 import type { ForceSetup, Rng, Side, SupportAsset } from '../shared/index.ts';
 import { sim } from '../sim/index.ts';
+import { GERMAN_ATTACK } from './saintlo.ts';
 
 /**
  * What a company brings to one battle map: the men who are there, not the paper strength. An attack was given twice the men and most
@@ -16,6 +17,11 @@ export const COMPANIES = {
   usArmour: ['usPlatoonHq', 'usPlatoonHq', 'usSherman', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usEngineer', 'usSherman', 'usScout', 'usMg', 'usBazooka', 'usMortar60', 'usRifle'],
   deArmour: ['dePlatoonHq', 'dePlatoonHq', 'dePanzer4', 'dePzGrenadier', 'deRifle', 'dePzGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle'],
   deGuns: ['dePlatoonHq', 'deGrenadier', 'deGrenadier', 'dePak40', 'deGrenadier', 'deRifle', 'deScout', 'deHmg', 'dePanzerschreck', 'deMortar80'],
+  /** One tank behind a gate instead of the gun: the trap at the crossroads. */
+  deTank: ['dePlatoonHq', 'deGrenadier', 'deGrenadier', 'dePanzer4', 'deGrenadier', 'deRifle', 'deScout', 'deHmg', 'dePanzerschreck', 'deMortar80'],
+  /** Red Army, February 1944: rifles and submachine guns mixed, anti-tank rifles, hardly any trenches in the frozen mud. */
+  suDefence: ['suPlatoonHq', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suMg', 'suMg', 'suAtr', 'suMortar50', 'suMortar82'],
+  suAssault: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suT34', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suRifle'],
 } as const;
 export type Company = keyof typeof COMPANIES;
 
@@ -28,6 +34,9 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   usArmour: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 90 }, { kind: 'smokeBarrage', missions: 1, delaySeconds: 70 }],
   deArmour: [{ kind: 'mortarBattery', missions: 1, delaySeconds: 90 }],
   deGuns: [],
+  deTank: [],
+  suDefence: [],
+  suAssault: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 120 }],
 };
 
 export function company(kind: Company, prefix: string, rng: Rng, morale = 0.8, digIn = 0): ForceSetup {
@@ -47,4 +56,14 @@ export function assault(attacker: Side, rng: Rng, armour = false): Record<Side, 
   return attacker === 'allied'
     ? { allied: company('usAssault', 'us', rng), axis: company('deDefence', 'de', rng, 0.8, 0.5) }
     : { allied: company('usDefence', 'us', rng, 0.8, 0.5), axis: company('deAssault', 'de', rng) };
+}
+
+/** Who attacked on this map in reality, and with what. The Germans came with tanks, or not at all. */
+export function matchFor(map: string, rng: Rng, armour = false): { attacker: Side; forces: Record<Side, ForceSetup>; hour?: number } {
+  // A night in the snow before the breakout from the Korsun pocket.
+  if (map === 'novobuda') return { attacker: 'axis', forces: { allied: company('suDefence', 'su', rng, 0.8, 0.3), axis: company('deAssault', 'de', rng) }, hour: 4.5 };
+  const attacker: Side = GERMAN_ATTACK.includes(map) ? 'axis' : 'allied';
+  const forces = assault(attacker, rng, armour || attacker === 'axis');
+  if (map === 'daye' && armour) forces.axis = company('deTank', 'de', rng.fork('tank'), 0.8, 0.5);
+  return { attacker, forces };
 }

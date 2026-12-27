@@ -11,6 +11,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
   cover, asks for smoke and fire, moves to a fresh way when stopped, gives up in time
 - A platoon that meets a post: some get into cover without a sound, open fire together and keep it down, one or two go around by a covered way and
   finish it from the side (`src/ai/flank.ts`). When the others get the upper hand it is called off
+- Over a field that good hiding places look at, one half goes and the other watches, even when nobody has been seen. Machine guns stand and watch while the riflemen cross, and come up
+  when the others lie in the next hedge (`cover` in `support.ts`)
 - Artillery (`src/ai/fireplan.ts`): shells on those who command the way ahead, called so early that they fall while the company still walks up. Waiting for them was tried and cost more
   battles than it won (11 of 24 instead of 15)
 - Teams of one platoon march one after the other and use different gaps where there are any, so that one shell does not catch two teams
@@ -34,14 +36,13 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Battles last as long as the way to the goal is (`minutesFor` in `src/campaign/field.ts`): 26 minutes for Saint-Georges, 41 for Saint-Jean-de-Daye
 - Quick results lose as many men as the real battles between two officers, and are won as often. Superiority decides: measured with 64 battles, see `chance` in `src/campaign/board.ts`.
   The commander above the companies asks himself once more whether an attack has any hope before the order goes out
-- Real units: paratroop squads on Hill 192, armoured infantry in Panzer Lehr
+- Real units: paratroop squads on Hill 192, armoured infantry in Panzer Lehr, one tank at Saint-Jean-de-Daye. Soviet companies for `novobuda` (self-play knows them)
 - One attack a day for each group, and only with ammunition for it
 - An opponent on the area map who tries 26 plans in 5 imagined situations, 9 phases ahead, and knows only what patrols reported
 
 ## Measured
 
-- Attack against defence, 24 battles on six hard maps (27 December, 02:15): the newest attacker wins 17 against the defender of 02:05, the attacker of 02:05 won 13.
-  Losses 28 against 24 men, 26 minutes, one battle ran out of time.
+- Attack against defence, 24 battles on six maps (27 December, 03:10): the newest attacker wins 17, losses 30 against 24 men, 25 minutes, one ran out of time.
 - Way to the goal with nobody defending, until half the company is there: Martinville 12 minutes, Hill 122 13, Villiers 16, Saint-Jean-de-Daye 28 (a wide way round). Before: 19, 19, 17, 27.
 - Attack with fewer men, 16 battles each on four maps, against 10 teams dug in: 16 teams win 11 (10 without any artillery, so the guns are used badly), 12 teams win 7, 9 teams win 1.
 - At night (18 battles, 23:00) the attacker wins 6, against 8 for a commander who does not know that it is dark, but in 26 instead of 34 minutes. Nights need more work.
@@ -50,7 +51,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Weak right now
 
-- No base of fire: the attackers' machine guns fire only 4 to 12% of the time and walk behind the main body for most of the battle. 80% of the attackers' losses fall on men on the move
+- The attackers' machine guns still fire little (4 to 19% of the time). 80% of the attackers' losses fall on men on the move, most of them 40 to 100 m from the enemy
 - The pinning group sometimes takes losses for nothing
 - Tanks have few battles behind them
 - The campaign has mostly been played by the computer against itself with quick results. One short campaign with real battles ran through without trouble
@@ -73,14 +74,6 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - [battle] Rules changed on 27 December: men in cover duck between two shots, so rifles from hedge to hedge pin but hardly hit. Straight across a field with covering fire now works in 2 of 24
   (after 80 seconds) or 7 of 24 (after four minutes), from the side 23 of 24, after two minutes of mortar 24 of 24, behind a tank 7 of 12. If your officers weigh ways to attack by numbers, these
   are the new ones (`docs/status/battle.md`, "Measured with"). The balance of whole battles stayed the same: 9 of 16 for the attacker.
-- From Maps: `novobuda` is the first map of the Korsun campaign (`maps/KORSUN.md` has all material). The Germans attack (`attacker: 'axis'`), at night, about 04:30, against Soviet teams. I tried it with
-  `usDefence` replaced by `['suPlatoonHq', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suMg', 'suMg', 'suAtr', 'suMortar50', 'suMortar82']`, and your officers fight very sensible battles there. Self-play would need
-  a Soviet company and an option for the hour. The map is not in `mapIds()` yet, but `loadMap('novobuda')` works.
-- From Maps, measured, 12 battles each: on `daye` with `--armour` the defender only has an anti-tank gun, and the American attack wins 10 of 12. With one `dePanzer4` in place of the gun it is 7 of 12,
-  with two (gun and one grenadier squad replaced) 1 of 12. The trap of this map needs a tank that waits. Please give the defender of `daye` one tank, in the company `gr984` of the campaign and in quick battles there.
-- From Maps: `dezert` and `madeleine` are even with `--armour` and 1 to 7 without it. The Germans who attack there should have their tanks (`deArmour`).
-- From E, a fault: in `src/campaign/turn.ts` the man who "Took over the team" gets the role `leader` but keeps his place in `soldiers`. The rules let the first man lead (`leads: i === 0` in `src/sim/setup.ts`),
-  so in the next battle a private leads and the new leader does not, and every screen names the team after the private. Moving him to the front of the list solves all of it: `kept.unshift(...kept.splice(kept.indexOf(next), 1))` before `Object.assign`.
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first
@@ -89,7 +82,7 @@ two minutes and never on mere noise)
 (also done: tanks and guns that wait beside the road on `daye`; showing one tank on purpose as a bait is still open)
 
 (also done: defenders in the trenches of `hill122`, a new leader stands first in his team, teams that cannot reach a post no longer get up every six seconds, mines, artillery by the map)
-(also done: shorter tests)
+(also done: shorter tests, a tank for the defender of `daye`, tanks for the German attacks on `dezert` and `madeleine`: `matchFor` in `src/campaign/forces.ts`)
 
 - [battle] For the second campaign: Soviet teams are ready (`raiseTeam('suRifle', ...)`: `suCompanyHq`, `suPlatoonHq`, `suRifle`, `suSmg`, `suMg`, `suMortar50`, `suMortar82`, `suAtr`, `suSapper`, `suScout`,
   `suSniper`, `suGun45`, `suZis3`, `suT34`, `suSu76`) and `deTiger`. They fight whole battles against your Germans already. Infantry can ride on tanks: a `move` order with `targetTeam` set to the

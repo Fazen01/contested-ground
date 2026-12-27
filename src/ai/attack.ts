@@ -365,10 +365,20 @@ export class Attack {
     interests.push({ at: this.goal.at, cell: m.t.index(this.goal.at), w: 0.3 });
     interests.sort((a, b) => b.w - a.w);
     const front = course.ahead[course.way[main.at]!]!;
+    // One machine gun with those who pin, the others with the main body.
+    const guns = this.base.filter((id) => m.units.get(id)?.kind === 'machineGun' && m.units.get(id)!.men > 0);
+    const pinned = this.pin.units(m).length > 0 && this.pin.course !== null && guns.length > 1 ? 1 : 0;
+    this.pin.guns = guns.slice(guns.length - pinned);
+    main.guns = guns.slice(0, guns.length - pinned);
     for (const id of this.base) {
       const u = m.units.get(id);
       if (!u || u.men === 0 || u.broken || busy.has(id)) continue;
       if (u.kind === 'antiTank' && this.support.hunt(m, u)) continue;
+      const company = this.stage === 'advance' ? this.groups.find((g) => g.guns.includes(id) && g.units(m).length > 0) : undefined;
+      if (company) {
+        this.support.cover(m, u, company);
+        continue;
+      }
       // Guns and tanks stay level with the infantry or behind it.
       if (!u.moving && !(m.desk.firing(u) && crossing)) this.support.place(m, u, interests, (i) => course.ahead[i]! > front - (u.kind === 'vehicle' ? 5 : 20), this.stage === 'scout' ? null : main.where(m));
     }

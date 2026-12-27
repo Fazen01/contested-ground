@@ -4,7 +4,8 @@ import type { Track } from './beliefs.ts';
 import type { Unit } from './forces.ts';
 import { firepower, isRear } from './forces.ts';
 import type { Mind, Threat } from './mind.ts';
-import { carefully, driving, pickSpots, seconds, smokePoints } from './mind.ts';
+import type { Mover } from './mover.ts';
+import { carefully, driving, pickSpots, seconds, smokePoints, threatsTo } from './mind.ts';
 import { spread } from './paths.ts';
 
 /** Seconds without shells at the start of a battle. */
@@ -83,6 +84,49 @@ export class Support {
     const aim = views.reduce((a, x) => (x.w * x.v[best]! > a.w * a.v[best]! ? x : a));
     this.moved.set(u.id, seconds(m) + 60);
     desk.go(u, best, 'move', price, headingTo(t.centre(best), aim.at));
+  }
+
+  /**
+   * Machine guns with a group that goes from hedge to hedge: they stand and watch while the riflemen cross, and come up when the
+   * others lie in the next hedge. In country where nobody sees further than one field that is the whole art of the base of fire.
+   */
+  cover(m: Mind, u: Unit, g: Mover): void {
+    const c = g.course;
+    if (!c || u.moving || u.pinned > 0.6) return;
+    const { t, beliefs: b } = m;
+    const { way } = c;
+    const crossing = g.phase === 'lead' || g.phase === 'trail' || g.phase === 'flank' || g.phase === 'stuck';
+    const stop = t.centre(way[Math.min(g.at, way.length - 1)]!);
+    const next = crossing && g.next > g.at ? g.next : Math.min(way.length - 1, g.at + 18);
+    // What they are there for: whoever can shoot at the next stretch, and the hedge in front.
+    const goals: { cell: number; at: Vec2; w: number }[] = [next, Math.min(way.length - 1, next + 7), Math.floor((g.at + next) / 2)].map((k) => ({ cell: way[k]!, at: t.centre(way[k]!), w: 0.3 }));
+    for (const x of threatsTo(m, way.slice(g.at, next + 12)).slice(0, 5)) goals.push({ cell: x.cell, at: x.at, w: x.track ? 1 : 0.4 });
+    const views = goals.map((x) => ({ ...x, v: t.viewFrom(x.cell) }));
+    const all = goals.reduce((a, x) => a + x.w, 0);
+    const sees = (i: number): number => {
+      let sum = 0;
+      for (const x of views) {
+        const d = dist(t.centre(i), x.at);
+        sum += x.w * (x.v[i]! / 255) * (d < 25 ? 0.3 : d < 320 ? 1 : 0.5);
+      }
+      return sum / all;
+    };
+    const far = dist(u.at, stop);
+    const here = sees(t.index(u.at));
+    // Set up and useful: that is where they stay, whatever else would be a little better.
+    if (here > 0.28 && far < 190) return;
+    if (crossing && far < 110 && here > 0.08) return;
+    if (seconds(m) - (this.moved.get(u.id) ?? -1e9) < 25) return;
+    this.moved.set(u.id, seconds(m));
+    const alone = ![...m.units.values()].some((o) => o.id !== u.id && o.men > 0 && o.view.order === 'fire' && o.pinned < 0.5);
+    const taken = [...m.units.values()].filter((o) => o.id !== u.id).map((o) => m.desk.job(o.id)?.to ?? o.at);
+    const cell = pickSpots(t, stop, 58, 1, (i, d) => {
+      if (t.cover[i]! + t.hide[i]! < 0.6) return -Infinity;
+      const level = c.ahead[way[Math.min(g.at, way.length - 1)]!]! - c.ahead[i]!;
+      return t.cover[i]! * 0.7 + t.hide[i]! * 0.3 + 1.6 * sees(i) - Math.min(1, b.known[i]!) * (alone ? 0.7 : 0.25) - b.killingAt(i) * 0.6 - d * 0.004 - t.gap(i, t.index(u.at)) * 0.0015 - (level > 8 ? (level - 8) * 0.04 : 0);
+    }, 11, taken)[0];
+    if (cell === undefined || t.gap(cell, t.index(u.at)) < 10) return;
+    m.desk.go(u, cell, far > 70 && u.tired < 0.4 && b.danger(t.index(u.at)) > 0.2 ? 'fast' : 'move', carefully(m, 0.7), headingTo(t.centre(cell), t.centre(way[next]!)));
   }
 
   /**
