@@ -1414,6 +1414,12 @@ function goBack(b: State, t: Team): boolean {
   if (b.tick - p.tick < 400 || b.tick - t.lastFire < 300 || t.shelled.length || b.bursts.some((s) => b.tick - s.tick < 300 && Math.hypot(s.x - p.x, s.y - p.y) < 45)) return false;
   if (b.known[t.side].some((k) => k.lastSign >= 0 && b.tick - k.lastSeen < 600 && dist(k, p) < 40)) return false;
   t.back = null;
+  // Not to the place where half of them are lying.
+  const there = b.fallen.filter((f) => f.side === t.side && b.tick - f.tick < 6000 && Math.hypot(f.x - p.x, f.y - p.y) < 18).length;
+  if (there >= 3 || (there > 0 && t.men.filter(able).length * 2 <= t.men.length)) {
+    b.shout(t, 'We are not going back there. Too many of us are lying there already', 2);
+    return false;
+  }
   const at = b.nav.free(p, 8);
   if (!at) return false;
   t.told['returned'] = b.tick;

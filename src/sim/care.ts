@@ -248,7 +248,7 @@ function shareAmmunition(b: State): void {
       }
       if (taken > weapons[id]!.magazine) {
         t.ammo[id] = have + taken;
-        b.shout(t, 'Found more ammunition', 1, 60);
+        b.shout(t, 'Found more ammunition', 1, 300);
       }
     }
   }

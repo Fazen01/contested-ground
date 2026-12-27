@@ -388,3 +388,17 @@ it('nobody kneels down where two others were just shot, and the machine gun may 
   for (let i = 0; i < 2; i++) b.fallen.push({ tick: b.tick, x: first.x, y: first.y, side: 'allied', cause: 'grw34', name: 'a', team: 'Rifle team' });
   expect(free()).toBe(first);
 });
+
+it('a shelled team goes back to its place when it is quiet, but not to a place where three of them lie', () => {
+  const back = (dead: number) => {
+    const { battle, b, team } = duel(field({ lines: [bocage('h', 150)] }), 3, [['usRifle', { x: 150, y: 110 }]], [['deRifle', { x: 150, y: 290 }]]);
+    const t = team('us1');
+    run(battle, 5);
+    t.back = { x: 150, y: 146, facing: 0, tick: b.tick };
+    for (let i = 0; i < dead; i++) b.fallen.push({ tick: b.tick, x: 150 + i, y: 147, side: 'allied', cause: 'mg42', name: 'a', team: 'Rifle team' });
+    run(battle, 110);
+    return t.centre.y;
+  };
+  expect(back(0)).toBeGreaterThan(138);
+  expect(back(3)).toBeLessThan(120);
+});
