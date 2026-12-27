@@ -45,6 +45,9 @@ fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time 
   `fire.ts` bullets, grenades, smoke, `nerve.ts` pinned and nerve, `men.ts` one man, `teams.ts` orders, `setup.ts` start positions, `ending.ts` results.
 - For the AI: crossing a bocage bank without a gap takes a man about 10 seconds (cost 9 per metre over 1.5 m), a hedge 5, a stone wall 4,
   a fence 2. Deep water cannot be crossed. An order for a contact uses the contact's id in `targetTeam`.
-- Measured with 16 to 30 duels each: a team that walks over 140 m of open field towards one MG 42 squad loses about one man a minute and
-  stops. Three American teams at 100 m pin a grenadier squad (average 0.4) and wear it down in 5 minutes. With two teams firing, a third that
-  goes around through a lane wins 15 of 16 times and loses 2 men. Straight across the field it wins 3 of 16.
+- Measured with 16 duels each (27 December): a team that walks over 140 m of open field towards one MG 42 squad loses about one man a minute and
+  stops. Three American teams at 100 m pin a grenadier squad (average 0.3) and wear it down in 6 to 8 minutes. With two teams firing, a third that
+  goes around through a lane wins 13 of 16 times and loses 3 men. Straight across the field it wins 5 of 16, and only after a minute of covering fire.
+- Whole battles, computer against computer with `assault` forces, 29 battles on ten maps: 22 minutes on average, 30 American and 27 German losses,
+  attacker wins 20. Hit by rifles and submachine guns 38%, machine guns 22%, mortars 23%, grenades 8%, guns 7%.
+- Things to look for in whole battles: men with a way who do not move, two men in one place, orders without progress, single steps over 60 ms.

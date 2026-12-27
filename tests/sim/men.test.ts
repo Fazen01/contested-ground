@@ -171,3 +171,20 @@ it('a patrol before the battle gives uncertain contacts, not positions', () => {
     expect(c.team).toBeUndefined();
   }
 });
+
+it('at night a flare lights up men who creep towards the enemy', () => {
+  let flares = 0;
+  let near = 0;
+  for (const s of seeds(3)) {
+    const { battle, b } = duel(field({ lines: [bocage('h', 200)] }), s, [['usRifle', { x: 150, y: 90 }]], [['deGrenadier', { x: 150, y: 202 }], ['dePlatoonHq', { x: 170, y: 215 }], ['deRifle', { x: 20, y: 290 }]], { startHour: 1 });
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 190 }] });
+    run(battle, 120, () => {
+      if (b.flares.length) flares++;
+      const m = b.men.filter((x) => x.side === 'allied');
+      if (!near && m.some((x) => x.known >= 1)) near = Math.min(...m.map((x) => 201 - x.y));
+    });
+  }
+  expect(flares).toBeGreaterThan(100);
+  // Nobody is seen at 100 metres in the dark.
+  expect(near).toBeLessThan(95);
+});

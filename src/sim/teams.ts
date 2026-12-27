@@ -459,6 +459,7 @@ export function runTeam(b: State, t: Team): void {
   }
   t.broken = false;
   dig(b, t);
+  if (b.light < 0.35) flarePistol(b, t);
   mind(b, t, s.pinned);
   gunner(b, t);
   if (t.delay > 0) {
@@ -901,21 +902,41 @@ function openFire(b: State, t: Team, o: ActiveOrder): void {
   t.holdFire = false;
   t.facing = headingTo(t.centre, p);
   // Those without a clear shot look for one close by.
-  const blind = t.men.filter((m) => able(m) && !reaches(b, m, p.x, p.y, p.z));
-  for (const m of blind) {
-    let best: Slot | null = null;
-    let top = 0.4;
-    for (const s of b.slots.near(m, 14)) {
-      if (s.owner) continue;
-      const v = b.slots.score(s, m, Math.sin(t.facing), Math.cos(t.facing), 0);
-      if (v < top) continue;
-      const z = b.slots.floorHeight(s) + b.slots.eye(s);
-      const d = dist(s, p) || 1;
-      if (b.world.fly(s.x, s.y, z, (p.x - s.x) / d, (p.y - s.y) / d, (p.z - z) / d, d, s.house, 1) < d - 3.2) continue;
-      top = v;
-      best = s;
-    }
-    if (best) claim(b, m, best, b.tick - t.lastFire < 60 ? 'crawl' : 'run');
+  for (const m of t.men) if (able(m) && !reaches(b, m, p.x, p.y, p.z)) betterView(b, m, p, 14);
+}
+
+/** Moves a man to a place close by from which his bullets get there. */
+function betterView(b: State, m: Man, p: { x: number; y: number; z: number }, reach: number): boolean {
+  const facing = headingTo(m, p);
+  let best: Slot | null = null;
+  let top = 0.4;
+  for (const s of b.slots.near(m, reach)) {
+    if (s.owner) continue;
+    const v = b.slots.score(s, m, Math.sin(facing), Math.cos(facing), 0);
+    if (v < top) continue;
+    const z = b.slots.floorHeight(s) + b.slots.eye(s);
+    const d = dist(s, p) || 1;
+    if (b.world.fly(s.x, s.y, z, (p.x - s.x) / d, (p.y - s.y) / d, (p.z - z) / d, d, s.house, 1) < d - 3.2) continue;
+    if (b.nav.straight(m.x, m.y, s.x, s.y) > dist(m, s) * 3 + 2 && s.house < 0) continue;
+    top = v;
+    best = s;
+  }
+  return best !== null && claim(b, m, best, b.tick - m.team.lastFire < 60 ? 'crawl' : 'run');
+}
+
+/** The team shoots, but this man has only earth in front of him. The machine gun goes first, never more than two at a time. */
+function seekField(b: State, t: Team): void {
+  const f = t.fireAt;
+  if (!f || t.holdFire || b.tick - (t.told['field'] ?? -9999) < 50) return;
+  t.told['field'] = b.tick;
+  const men = t.men.filter((m) => able(m) && !m.way.length && m.busy === 0 && !m.target && m.pinned < 0.3 && !m.helps && !m.guards && b.tick - m.lastShot > 60 && b.tick - m.lastCover > 150 &&
+    m.weapon.kind !== 'mortar' && m.weapon.kind !== 'atGun' && m.weapon.kind !== 'pistol' && (m.weapon.kind !== 'smg' || dist(m, f) < 80));
+  men.sort((p, q) => (q.weapon.roundsPerBurst > 2 ? 1 : 0) - (p.weapon.roundsPerBurst > 2 ? 1 : 0));
+  let n = 0;
+  for (const m of men) {
+    if (n >= 2 || reaches(b, m, f.x, f.y, f.z)) continue;
+    m.lastCover = b.tick;
+    if (betterView(b, m, f, m.weapon.roundsPerBurst > 2 ? 16 : 10)) n++;
   }
 }
 
@@ -1030,6 +1051,7 @@ function idle(b: State, t: Team): void {
       send(b, m, t.gunLeft.x, t.gunLeft.y, 0, 'run', 6000);
     }
   }
+  seekField(b, t);
   for (const m of t.men) {
     if (!able(m) || m.way.length || m.busy > 0 || m.helps || m.guards) continue;
     // Hit from a side his cover does not protect: change place, but not over open ground.
@@ -1141,6 +1163,34 @@ function gunner(b: State, t: Team): void {
       m.inSlot = Math.hypot(near.x - m.x, near.y - m.y) < 0.6 && near.floor === m.floor;
     }
     b.shout(t, `${m.rec.name} takes over the ${gun.kind === 'mortar' ? 'mortar' : gun.kind === 'rocket' ? gun.name : 'machine gun'}`, 1, 5);
+  }
+}
+
+/** At night a commander who hears something fires a flare over it. It lights up his own men too, if they are out there. */
+function flarePistol(b: State, t: Team): void {
+  if ((t.tpl.kind !== 'platoonHq' && t.tpl.kind !== 'companyHq') || t.holdFire || b.withdrawing[t.side]) return;
+  const used = t.told['flares used'] ?? 0;
+  if (used >= 4 || b.tick - (t.told['flare'] ?? -9999) < 420) return;
+  const man = t.men.find((m) => able(m) && m.busy === 0 && m.pinned < 0.6 && m.house < 0) ?? t.men.find((m) => able(m) && m.busy === 0 && m.pinned < 0.6);
+  if (!man) return;
+  for (const k of b.known[t.side]) {
+    const d = dist(k, t.centre);
+    if (k.unc > 45 || d < 35 || d > 170 || b.tick - Math.abs(k.lastSign) > 80) continue;
+    if (b.flares.some((f) => Math.hypot(f.x - k.x, f.y - k.y) < f.radius * 0.7)) continue;
+    // Not over the heads of friends who are creeping forward.
+    if (b.men.some((m) => m.side === t.side && fit(m) && m.team !== t && Math.hypot(m.x - k.x, m.y - k.y) < 45)) continue;
+    if (!b.rngMen.chance(0.12)) return;
+    t.told['flare'] = b.tick;
+    t.told['flares used'] = used + 1;
+    man.act = 'throw';
+    man.busy = 14;
+    const at = { x: k.x + b.wind.x * 4, y: k.y + b.wind.y * 4 };
+    man.then = () => {
+      b.flares.push({ x: at.x, y: at.y, radius: 85, until: b.tick + 340 });
+      b.tell({ type: 'flare', at, seconds: 34 });
+    };
+    b.shout(t, 'Flare up!', 1, 30);
+    return;
   }
 }
 

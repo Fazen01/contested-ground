@@ -267,6 +267,11 @@ export function think(b: State, m: Man): void {
   }
   stand(b, m);
   if (tendWeapon(b, m)) return;
+  // Head down: he sees nothing now, but he remembers where he was aiming and is quick when he comes up again.
+  if (!m.up) {
+    m.aimed = Math.min(m.aimed, 8);
+    return;
+  }
   fight(b, m);
 }
 
@@ -452,7 +457,7 @@ function fight(b: State, m: Man): void {
   const f = t.fireAt;
   if (!f || t.holdFire) return;
   const d = Math.hypot(f.x - m.x, f.y - m.y);
-  if (d > m.weapon.range.effective * 1.6 || (m.weapon.kind === 'smg' && d > 130) || m.weapon.kind === 'pistol') return;
+  if (d > m.weapon.range.effective * 1.6 || (m.weapon.kind === 'smg' && d > 90) || m.weapon.kind === 'pistol') return;
   if (tryGrenade(b, m, f.x, f.y, d, b.world.houseAt(f.x, f.y))) return;
   m.heading += clamp(turnBetween(m.heading, Math.atan2(f.x - m.x, f.y - m.y)), -0.8, 0.8);
   m.act = b.tick - m.lastShot < 4 ? 'fire' : 'aim';
@@ -570,7 +575,7 @@ function chooseTarget(b: State, m: Man): Man | null {
   const other = enemyOf(m.side);
   const t = m.team;
   const w = m.weapon;
-  const far = Math.min(b.sightRange, w.kind === 'smg' ? 140 : w.kind === 'pistol' ? 45 : w.range.effective * 1.5);
+  const far = Math.min(b.sightRange, w.kind === 'smg' ? 105 : w.kind === 'pistol' ? 40 : w.range.effective * 1.5);
   const limit = t.order?.kind === 'hold' && t.order.openFireAt ? Math.min(far, t.order.openFireAt) : far;
   const found: { e: Man; v: number }[] = [];
   const ammoLow = (t.ammo[w.id] ?? 0) < (t.start[w.id] ?? 0) * 0.25;

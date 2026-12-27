@@ -10,7 +10,8 @@ import type { Nation, WeaponDef, WeaponKind } from '../../shared/index.ts';
  * [know]     Commonly published figure (field manuals FM 23-5, 23-15, 23-45, 23-85, 23-30), not looked up again here.
  * [play]     Our own choice, tuned by playing. The reason is beside it.
  *
- * practicalRate [play]: what frightened men who look for a target really keep up, about half of what the manuals ask for.
+ * practicalRate [play]: rifles about half of what the manuals ask for, because frightened men look for a target first. Machine guns close to the
+ * manuals (MG 42 about 150 rounds a minute on its bipod, 270 on the tripod), because time with the head down is counted separately.
  * suppression: how much one passing bullet frightens, 1 = rifle.
  */
 type Short = [name: string, nation: Nation, kind: WeaponKind, min: number, effective: number, max: number, rate: number, burst: number,
@@ -22,9 +23,9 @@ const rows: Record<string, Short> = {
   m1Carbine: ['M1 carbine', 'us', 'semiRifle', 0, 200, 500, 11, 1, 15, 3.5, 0, 0.8, 2.6], // [know] weaker round, 300 yards
   m1903a4: ['M1903A4 sniper rifle', 'us', 'sniper', 0, 550, 1000, 5, 1, 5, 7, 0, 1.3, 4.6], // [know] loaded one round at a time under the scope
   thompson: ['Thompson submachine gun', 'us', 'smg', 0, 70, 200, 15, 4, 30, 4, 0, 0.7, 5.3], // [know]
-  bar: ['BAR M1918A2', 'us', 'autoRifle', 0, 500, 1100, 14, 3, 20, 3.5, 1, 1.15, 9.5], // [know] 40-60 rounds a minute is its steady rate
-  m1919a4: ['M1919A4 light machine gun', 'us', 'lmg', 0, 800, 1800, 14, 6, 250, 9, 7, 1.15, 20], // [know] 14 kg and a 6 kg tripod
-  m1917a1: ['M1917A1 heavy machine gun', 'us', 'mmg', 0, 1100, 2500, 17, 8, 250, 9, 12, 1.2, 42], // [know] water cooled, very steady
+  bar: ['BAR M1918A2', 'us', 'autoRifle', 0, 500, 1100, 18, 3, 20, 3.5, 1, 1.15, 9.5], // [know] 40-60 rounds a minute is its steady rate
+  m1919a4: ['M1919A4 light machine gun', 'us', 'lmg', 0, 800, 1800, 22, 6, 250, 9, 7, 1.15, 20], // [know] 14 kg and a 6 kg tripod
+  m1917a1: ['M1917A1 heavy machine gun', 'us', 'mmg', 0, 1100, 2500, 28, 8, 250, 9, 12, 1.2, 42], // [know] water cooled, very steady
   colt45: ['M1911 pistol', 'us', 'pistol', 0, 25, 60, 12, 1, 7, 3, 0, 0.5, 1.1], // [know]
   mk2: ['Mk II hand grenade', 'us', 'grenade', 4, 25, 34, 8, 1, 1, 2, 0, 1, 0.6], // [know] FM 23-30: thrown 35 yards, dangerous within 10
   m15wp: ['White phosphorus grenade', 'us', 'smokeGrenade', 4, 20, 28, 6, 1, 1, 2, 0, 1, 0.9], // [know]
@@ -38,16 +39,16 @@ const rows: Record<string, Short> = {
   m3_75: ['75 mm gun M3', 'us', 'tankGun', 0, 900, 2500, 8, 1, 1, 6, 0, 9, 400], // [75M3]
   m7_76: ['3-inch gun M7', 'us', 'tankGun', 0, 1100, 2800, 7, 1, 1, 7, 0, 9, 900], // [know]
   m6_37: ['37 mm gun M6', 'us', 'tankGun', 0, 500, 1500, 12, 1, 1, 4, 0, 5, 190], // [know]
-  m1919tank: ['Coaxial .30 machine gun', 'us', 'lmg', 0, 800, 1800, 16, 8, 250, 8, 0, 1.15, 14], // [know]
+  m1919tank: ['Coaxial .30 machine gun', 'us', 'lmg', 0, 800, 1800, 20, 8, 250, 8, 0, 1.15, 14], // [know]
   m2hb: ['.50 machine gun M2', 'us', 'mmg', 0, 1200, 2500, 11, 5, 110, 9, 0, 2.2, 38], // [know]
   // Germany
   kar98k: ['Karabiner 98k', 'de', 'rifle', 0, 400, 900, 6, 1, 5, 5, 0, 1, 3.9], // [know] bolt action
   g43: ['Gewehr 43', 'de', 'semiRifle', 0, 400, 900, 9, 1, 10, 4, 0, 1, 4.4], // [know]
   k98sniper: ['Karabiner 98k with scope', 'de', 'sniper', 0, 550, 1000, 5, 1, 5, 6, 0, 1.3, 4.4], // [know]
   mp40: ['MP 40', 'de', 'smg', 0, 80, 200, 14, 4, 32, 4, 0, 0.7, 4.7], // [know]
-  fg42: ['FG 42', 'de', 'autoRifle', 0, 400, 900, 13, 3, 20, 3.5, 0, 1.15, 5], // [know] rare, paratroops only
-  mg42: ['MG 42 on bipod', 'de', 'lmg', 0, 550, 1500, 13, 7, 50, 6, 2, 1.25, 11.6], // [TM30-451][IB44] 50 round drum, bursts of 5-7
-  mg42heavy: ['MG 42 on tripod', 'de', 'mmg', 0, 1100, 2500, 17, 9, 250, 8, 14, 1.25, 32], // [TM30-451] about 300 a minute
+  fg42: ['FG 42', 'de', 'autoRifle', 0, 400, 900, 17, 3, 20, 3.5, 0, 1.15, 5], // [know] rare, paratroops only
+  mg42: ['MG 42 on bipod', 'de', 'lmg', 0, 550, 1500, 22, 7, 50, 6, 2, 1.25, 11.6], // [TM30-451][IB44] 50 round drum, bursts of 5-7
+  mg42heavy: ['MG 42 on tripod', 'de', 'mmg', 0, 1100, 2500, 30, 9, 250, 8, 14, 1.25, 32], // [TM30-451] about 300 a minute
   p38: ['Pistole 38', 'de', 'pistol', 0, 25, 60, 12, 1, 8, 3, 0, 0.5, 1], // [know]
   stielhandgranate: ['Stick grenade 24', 'de', 'grenade', 4, 27, 36, 8, 1, 1, 2, 0, 0.9, 0.6], // [know] more blast, fewer fragments
   nebelhandgranate: ['Smoke grenade 39', 'de', 'smokeGrenade', 4, 24, 32, 6, 1, 1, 2, 0, 0, 0.85], // [know]
@@ -59,7 +60,7 @@ const rows: Record<string, Short> = {
   pak40: ['7.5 cm PaK 40', 'de', 'atGun', 0, 1000, 2500, 9, 1, 1, 5, 45, 9, 1425], // [PzB]
   kwk40: ['7.5 cm KwK 40', 'de', 'tankGun', 0, 1000, 2500, 8, 1, 1, 6, 0, 9, 750], // [PzB]
   kwk42: ['7.5 cm KwK 42', 'de', 'tankGun', 0, 1300, 3000, 8, 1, 1, 6, 0, 9, 1000], // [know]
-  mg34tank: ['Coaxial MG 34', 'de', 'lmg', 0, 700, 1500, 16, 7, 150, 7, 0, 1.2, 12], // [TM30-451]
+  mg34tank: ['Coaxial MG 34', 'de', 'lmg', 0, 700, 1500, 20, 7, 150, 7, 0, 1.2, 12], // [TM30-451]
 };
 
 const armourPiercing: Record<string, [at: number, mm: number][]> = {
