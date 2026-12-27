@@ -130,6 +130,9 @@ Then:
 
 ## Wishes from others
 
+- (screens) **How hard a campaign is, chosen at its start.** Quick battles have "The odds: for us, even, against us" (`odds` 0.8, 1, 1.25 in `src/ui/game/quick.ts`). A campaign has nothing like it, so a new player may lose the long one for days, and a
+  good one may win it too easily. Idea: `campaign.start(def, player, seed, odds?)`, kept in the state, and used where it is felt but not seen: replacements, supply and shells of the other side, perhaps how fast its reinforcements come. Not the rules of a
+  battle: a bullet does the same in every campaign. Tell me here when it is there, then I put the three buttons on the first page of a campaign and write it in the saved game.
 - (screens) Komarovka has its own map now and is in the lists. Its `note` in `korsun.ts` still tells of the borrowed one ("Two rows of houses along a ravine"). It lies behind a frozen bog with reeds and four lanes through them.
 - From Maps: `komarovka` is built (15 February 1944, **06:55**, `attacker: 'allied'`), so the campaign need not borrow `novobuda` there. Played with `suBog: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg',
   'suSapper', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suRifle', 'suSmg']` (two howitzer missions, 110 s, and one of smoke, 80 s) against `deBog: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg']` (dig-in 0.3): 4 of 12.
