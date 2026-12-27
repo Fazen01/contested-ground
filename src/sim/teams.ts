@@ -399,7 +399,7 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
       let most = -Infinity;
       for (const p of ground) {
         if (p.used) continue;
-        let v = p.v - Math.abs(p.along + back) / 14 - Math.hypot(p.x - m.x, p.y - m.y) / 60;
+        let v = p.v - Math.abs(p.along + back) / 18 - Math.hypot(p.x - m.x, p.y - m.y) / 60;
         if (v < most) continue;
         for (const g of given) {
           const d = Math.hypot(g.x - p.x, g.y - p.y);
@@ -448,7 +448,7 @@ function openGround(b: State, at: Vec2, fx: number, fy: number, inside: number):
       const far = w.ground(px, py) + 1.2;
       if (w.clear(x, y, z + 1.05, px, py, far) > 0.15) v += 0.45;
       if (w.clear(px, py, far, x, y, z + 0.2) < 0.3) v += 0.3;
-      if (inside < 0 && w.clear(at.x, at.y, eye, x, y, z + 0.8) < 0.05) v -= 0.8;
+      if (inside < 0 && w.clear(at.x, at.y, eye, x, y, z + 0.8) < 0.05) v -= 2;
       out.push({ x, y, along, v, used: false });
     }
   }

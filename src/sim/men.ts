@@ -224,10 +224,40 @@ export function takeCover(b: State, m: Man, reach: number, ahead: Vec2 | null, l
   return true;
 }
 
+/** Caught on top of a bank or in the middle of a hedge: nobody stays there, he rolls down on the side away from the fire. */
+function rollOff(b: State, m: Man): boolean {
+  const w = b.world;
+  if (m.floor !== 0 || m.house >= 0 || w.walk[w.index(m.x, m.y)]! < 4) return false;
+  const f = m.fireFrom;
+  let best: Vec2 | null = null;
+  let top = 9;
+  for (let dy = -3; dy <= 3; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      const x = Math.floor(m.x + dx) + 0.5;
+      const y = Math.floor(m.y + dy) + 0.5;
+      if (!w.inside(x, y)) continue;
+      const c = w.walk[w.index(x, y)]!;
+      if (c <= 0 || c > 2.5 || w.houseAt(x, y) >= 0) continue;
+      const v = Math.hypot(x - m.x, y - m.y) - (f ? 1.2 * Math.sign(Math.hypot(x - f.x, y - f.y) - Math.hypot(m.x - f.x, m.y - f.y)) : 0);
+      if (v < top) {
+        top = v;
+        best = { x, y };
+      }
+    }
+  }
+  if (!best) return false;
+  leaveSlot(m);
+  m.way = [{ ...best, floor: 0 }];
+  m.gait = 'run';
+  m.dash = true;
+  return true;
+}
+
 /** Down on the ground where he is. */
 export function drop(b: State, m: Man): void {
   m.way = [];
   m.dash = false;
+  if (rollOff(b, m)) return;
   if (!m.inSlot) {
     leaveSlot(m);
     m.pose = 'prone';
