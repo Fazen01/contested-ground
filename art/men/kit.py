@@ -142,8 +142,8 @@ def tube(path, radius, sides=8, mat=0, flat=1.0, up=(0, 0, 1), close=True, **k):
     if close:
         f.append(tuple(range(sides - 1, -1, -1)))
         f.append(tuple((len(p) - 1) * sides + i for i in range(sides)))
-    m = Mesh(v, f, mat, **k)
-    return m
+    # Side by side the faces run clockwise, so turn them outwards.
+    return Mesh(v, f, mat, **k).flip()
 
 
 def plate(outline, thick, mat=0, axis='x', bevel=0.0, **k):
@@ -289,6 +289,32 @@ def open_sky(m, rays=40, reach=0.4, seed=1, extra=None):
             s += 1.0 if hit[0] is None else min(1.0, hit[3] / reach) * 0.75
         out[i] = s / rays
     return out
+
+
+def seen_only(m, rays=26, reach=9.0, seed=3):
+    """Leaves out every face that nobody can see from anywhere, because other parts cover it."""
+    t = tree(m)
+    rng = np.random.default_rng(seed)
+    d = rng.normal(size=(rays, 3))
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    keep = []
+    for q in m.f:
+        p = m.v[list(q)]
+        n = np.cross(p[1] - p[0], p[2] - p[0])
+        l = np.linalg.norm(n)
+        if l < 1e-12:
+            continue
+        n /= l
+        c = p.mean(0) + n * 0.0015
+        for r in d:
+            r = r if r @ n > 0 else -r
+            if t.ray_cast(Vector(c), Vector(r), reach)[0] is None:
+                keep.append(q)
+                break
+    r = Mesh(m.v, keep, m.mat, m.w, m.paint, m.bone, m.hard)
+    if hasattr(m, 'ao'):
+        r.ao = m.ao
+    return r
 
 
 def drape(m, body, pins, frames=26, bigger=0.10, stiff=8.0, thick=0.004, gravity=0.5, quality=6):

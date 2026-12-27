@@ -16,7 +16,7 @@ from mathutils import Vector  # noqa: E402
 
 SKIN, HAIR, EYE, JACKET, TROUSERS, LEGGINGS, BOOTS, WEB, HELMET, STEEL, WOOD, LEATHER, PACK, CANTEEN, BADGE, WHITE = range(16)
 # Optional parts, switched on and off for each man in the game.
-ALWAYS, P_HELMET, P_PACK, P_MEDIC, P_RADIO, P_LEADER, P_BELT, P_BANDAGE, P_SLING = range(9)
+ALWAYS, P_HELMET, P_PACK, P_MEDIC, P_RADIO, P_LEADER, P_BELT, P_BANDAGE, P_SLING, P_CAP = range(10)
 CACHE = os.environ.get('CLOTH_CACHE', '/tmp/clothcache')
 
 nation = sys.argv[1]
@@ -521,6 +521,59 @@ if not US:
 jaw = [(-0.098, 0.02, 0.012), (-0.080, -0.012, -0.045), (-0.052, -0.038, -0.093), (-0.02, -0.052, -0.112), (0.02, -0.052, -0.112), (0.052, -0.038, -0.093), (0.080, -0.012, -0.045), (0.098, 0.02, 0.012)]
 put(tube([np.array([x, ey[1] + 0.045 + y, ey[2] + z]) for x, y, z in jaw], 0.0075, 6, LEATHER if not US else WEB, flat=0.28), P_HELMET, 'head').tint(0.8, 0.8, 0.8)
 
+# What men wear in tanks instead: the ribbed helmet of the Americans, the soft field cap with a peak of the Germans.
+if US:
+    wide = lambda a, k: (0.106 * k, blend(a, 0.122, 0.116, 0.126) * k)  # noqa: E731
+    edge = lambda a: blend(a, ey[2] + 0.044, ey[2] + 0.040, ey[2] + 0.010)  # noqa: E731
+    def shell_row(t):
+        return lambda a: (*wide(a, math.sin(t) ** 0.8), edge(a) + (TOP + 0.024 - edge(a)) * max(math.cos(t), 0) ** 0.8)
+    cap = helmet([shell_row(0)] + [shell_row(t) for t in (0.18, 0.4, 0.65, 0.9, 1.12, 1.32, 1.48)] + [lambda a: (*wide(a, 1.03), edge(a) - 0.002), lambda a: (*wide(a, 1.02), edge(a) - 0.010), lambda a: (*wide(a, 0.93), edge(a))])
+    put(cap, P_CAP, 'head')
+    top_tree = tree(cap)
+    for x in (-0.062, -0.031, 0.0, 0.031, 0.062):
+        ribs = []
+        for t in np.linspace(-1.12, 1.12, 13):
+            d = np.array([0, math.sin(t), math.cos(t)])
+            o = np.array([x, C[1], ey[2] + 0.055])
+            hit = top_tree.ray_cast(Vector(o + d * 0.3), Vector(-d), 0.3)
+            if hit[0] is not None:
+                ribs.append(np.array(hit[0]) + d * 0.002)
+        put(tube(ribs, 0.0075, 6, HELMET, flat=0.7), P_CAP, 'head').tint(0.92, 0.92, 0.9)
+    for s in (-1, 1):
+        put(lathe([(0.046, -0.010), (0.049, 0.0), (0.047, 0.012), (0.030, 0.020), (0.012, 0.021)], 14, LEATHER).turn('y', 90 * s).move((s * 0.092, ey[1] + 0.088, ey[2] - 0.012)), P_CAP, 'head')
+        # Goggles pushed up on the forehead.
+        put(lathe([(0.027, -0.012), (0.030, 0.0), (0.028, 0.010)], 12, LEATHER, close=False).turn('x', 72).move((s * 0.032, ey[1] - 0.040, ey[2] + 0.078)), P_CAP, 'head')
+        put(lathe([(0.0265, 0), (0.018, 0.004), (0.002, 0.005)], 12, EYE, close=False).turn('x', 72).move((s * 0.032, ey[1] - 0.046, ey[2] + 0.079)).tint(0.16, 0.17, 0.16), P_CAP, 'head')
+    put(tube([np.array([x, ey[1] + 0.045 + y, ey[2] + z]) for x, y, z in jaw], 0.0085, 6, LEATHER, flat=0.28), P_CAP, 'head')
+else:
+    low = lambda a: blend(a, ey[2] + 0.050, ey[2] + 0.046, ey[2] + 0.024)  # noqa: E731
+    size = lambda a, k: (0.0925 * k, blend(a, 0.110, 0.104, 0.113) * k)  # noqa: E731
+    cap = helmet([lambda a: (0, 0, TOP + 0.012), lambda a: (*size(a, 0.35), TOP + 0.013), lambda a: (*size(a, 0.70), TOP + 0.017), lambda a: (*size(a, 0.88), TOP + 0.014 + 0.006 * math.cos(a)), lambda a: (*size(a, 0.955), TOP + 0.001),
+                  lambda a: (*size(a, 1.005), low(a) + 0.048 - 0.012 * max(math.cos(a), 0)), lambda a: (*size(a, 1.065), low(a) + 0.046 - 0.012 * max(math.cos(a), 0)), lambda a: (*size(a, 1.07), low(a) + 0.022), lambda a: (*size(a, 1.06), low(a)), lambda a: (*size(a, 0.99), low(a) + 0.004)])
+    cap.mat[:] = JACKET
+    put(cap, P_CAP, 'head')
+    pv, pf = [], []
+    for i in range(15):
+        a = math.radians(-66 + 132 * i / 14)
+        out = 0.050 * math.cos(a * 1.36) ** 0.7 if abs(a * 1.36) < math.pi / 2 else 0
+        for k, (e, dz) in enumerate(((0.0, 0.010), (0.55, 0.004), (1.0, -0.010))):
+            rx, ry = size(a, 1.03)
+            pv.append(C + [math.sin(a) * (rx + out * e * 0.6), -math.cos(a) * (ry + out * e), low(a) + dz])
+        if i:
+            for k in range(2):
+                q = (i - 1) * 3 + k
+                pf.append((q, q + 3, q + 4, q + 1))
+    peak = modify(Mesh(pv, pf, JACKET), 'SOLIDIFY', thickness=0.005, offset=0)
+    peak.mat = np.full(len(peak.v), JACKET)
+    peak.paint = np.ones((len(peak.v), 3))
+    put(peak, P_CAP, 'head')
+    # Eagle and cockade.
+    for z, r in ((0.058, 0.007), (0.040, 0.005)):
+        o = C + [0, -0.3, low(0.0) + z - 0.018]
+        hit = tree(cap).ray_cast(Vector(o), Vector((0, 1, 0)))
+        if hit[0] is not None:
+            put(lathe([(r, 0), (r * 0.8, 0.003), (0.001, 0.004)], 8, WHITE).turn('x', 90).move(np.array(hit[0])), P_CAP, 'head').tint(0.7, 0.7, 0.72)
+
 # ------------------------------------------------------------------ gear
 if US:
     collar(0.036, 0.030, 0.026, JACKET)
@@ -876,5 +929,5 @@ solid = Mesh(solid.v, solid.f)
 level(0, thin(groups[ALWAYS], 0.40), [(k, thin(groups[k], 0.75)) for k in extra])
 level(1, skin_over(groups[ALWAYS], 0.010, 2300, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 260, P_PACK: 190}.get(k, 150) / max(1, len(groups[k].f) * 2)))) for k in extra])
 level(2, skin_over(groups[ALWAYS], 0.016, 760, 0.002, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 90, P_PACK: 50}.get(k, 36) / max(1, len(groups[k].f) * 2)))) for k in extra])
-level(3, skin_over(groups[ALWAYS], 0.026, 240, 0.006, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 36, P_PACK: 20}.get(k, 12) / max(1, len(groups[k].f) * 2)))) for k in extra if k in (P_HELMET, P_PACK, P_RADIO, P_MEDIC, P_BANDAGE)])
+level(3, skin_over(groups[ALWAYS], 0.026, 240, 0.006, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 36, P_PACK: 20}.get(k, 12) / max(1, len(groups[k].f) * 2)))) for k in extra if k in (P_HELMET, P_PACK, P_RADIO, P_MEDIC, P_BANDAGE, P_CAP)])
 out.write(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'models', f'men-{nation}.bin'))

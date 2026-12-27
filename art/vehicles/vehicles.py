@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'men'))
 from kit import *  # noqa: E402,F403
 from pack import Pack, skin_over, thin  # noqa: E402
 
-PAINT, STEEL, WOOD, RUBBER, TRACK, CANVAS, DARK, STAR, PACKS, GLASS, INSIDE, RUST = 8, 9, 10, 11, 6, 12, 2, 15, 7, 1, 3, 4
+PAINT, STEEL, WOOD, RUBBER, TRACK, CANVAS, DARK, STAR, PACKS, GLASS, INSIDE, RUST, PLATE = 8, 9, 10, 11, 6, 12, 2, 15, 7, 1, 3, 4, 13  # PLATE: painted, but without Zimmerit
 HULL, TURRET, GUN = 0, 1, 2
 fresh()
 
@@ -68,7 +68,11 @@ def wheel(x, y, z, r, w, holes=0, hub=0.35, tyre=True, dish=0.4):
     s = 1 if x > 0 else -1
     p = [(r * 0.98, -w / 2), (r, -w / 2 + 0.01), (r, w / 2 - 0.01), (r * 0.98, w / 2)]
     m = [lathe(p, 18, RUBBER if tyre else TRACK, 'x').move((x, y, z))]
-    m.append(lathe([(r * 0.84, 0), (r * 0.82, 0.012), (r * hub, 0.012 - w * dish * 0.4), (r * hub, 0.03), (r * hub * 0.7, 0.05), (0.01, 0.05)], 16, PAINT, 'z', close=False).turn('y', 90 * s).move((x + s * w / 2, y, z)))
+    m.append(lathe([(r * 0.86, -0.004), (r * 0.85, 0.014), (r * 0.80, 0.014), (r * 0.78, 0.002), (r * hub, 0.012 - w * dish * 0.4), (r * hub, 0.03), (r * hub * 0.72, 0.05), (r * hub * 0.5, 0.05), (r * hub * 0.46, 0.066), (0.01, 0.07)], 18, PAINT, 'z', close=False).turn('y', 90 * s).move((x + s * w / 2, y, z)))
+    nuts = 8 if r > 0.3 else 6 if r > 0.16 else 0
+    for k in range(nuts):
+        a = 2 * math.pi * k / nuts
+        m.append(lathe([(0.013, 0), (0.011, 0.014)], 6, STEEL).turn('y', 90 * s).move((x + s * (w / 2 + 0.048), y + math.cos(a) * r * hub * 0.6, z + math.sin(a) * r * hub * 0.6)))
     for k in range(holes):
         a = 2 * math.pi * k / holes
         m.append(lathe([(r * 0.12, 0), (r * 0.12, 0.004)], 8, DARK).turn('y', 90 * s).move((x + s * (w / 2 + 0.008), y + math.cos(a) * r * 0.6, z + math.sin(a) * r * 0.6)))
@@ -98,18 +102,20 @@ def arc(cy, cz, r, a0, a1, n=6):
 
 
 def track(x, wide, way, step=0.15, thick=0.05, horn=True):
+    """Every link: a plate, a rib across, the two pin joints, and the guide tooth on the inside."""
     m = []
     for (y, z), (ty, tz) in loop(way, step):
         a = math.degrees(math.atan2(tz, ty))
-        b = box((wide, step * 0.86, thick), TRACK).tint(0.95, 0.95, 0.95)
-        m.append(b.turn('x', a).move((x, y, z)))
-        g = box((wide * 0.96, step * 0.22, thick * 1.7), TRACK).turn('x', a).move((x, y, z))
-        m.append(g.tint(1.25, 1.2, 1.15))
+        l = [box((wide, step * 0.84, thick * 0.8), TRACK).tint(0.95, 0.92, 0.88), box((wide * 0.97, step * 0.2, thick * 1.75), TRACK).tint(1.3, 1.2, 1.1)]
+        l += [box((wide * 0.2, step * 1.04, thick), TRACK).move((q * wide * 0.33, 0, 0)).tint(1.05, 1.0, 0.95) for q in (-1, 1)]
+        if horn:
+            l.append(box((0.035, step * 0.34, 0.085), TRACK, taper=0.6).move((0, 0, thick * 0.5 + 0.035)).tint(1.2, 1.1, 1.0))
+        m.append(join(l).turn('x', a).move((x, y, z)))
     return m
 
 
 def hatch(x, y, z, r, open_=False):
-    p = [lathe([(r, 0), (r, 0.03), (r * 0.9, 0.045), (0.01, 0.05)], 14, PAINT, close=False)]
+    p = [lathe([(r * 1.1, 0), (r * 1.1, 0.012), (r * 1.02, 0.014), (r, 0.032), (r * 0.9, 0.045), (0.01, 0.05)], 20, PAINT, close=False), box((r * 0.5, 0.07, 0.05), PAINT, 0.01).move((0, -r * 1.05, 0.022)), tube([(-0.05, r * 0.55, 0.046), (-0.045, r * 0.55, 0.075), (0.045, r * 0.55, 0.075), (0.05, r * 0.55, 0.046)], 0.008, 5, PAINT)] if r > 0.05 else [lathe([(r, 0), (r, 0.03), (0.01, 0.05)], 8, PAINT, close=False)]
     if open_:
         p = [lathe([(r, 0), (r, 0.05), (r * 0.86, 0.05), (r * 0.86, -0.12), (0.01, -0.12)], 14, DARK, close=False), lathe([(r * 0.95, 0), (r * 0.95, 0.03), (0.01, 0.035)], 14, PAINT, close=False).turn('x', 78).move((0, -r, r * 0.95))]
     return join(p).move((x, y, z))
@@ -128,15 +134,112 @@ def bars(w, r=0.028):
 
 
 def barrel(y0, y1, r0, r1, z, brake=None, x=0.0):
-    p = [tube([(x, y0, z), (x, y0 + (y1 - y0) * 0.35, z), (x, y1, z)], [r0, (r0 + r1) / 2 * 1.02, r1], 12, PAINT), lathe([(r1 * 0.72, 0), (r1 * 0.72, 0.004)], 10, DARK).turn('x', -90).move((x, y1 + 0.002, z))]
+    p = [tube([(x, y0, z), (x, y0 + (y1 - y0) * 0.35, z), (x, y1, z)], [r0, (r0 + r1) / 2 * 1.02, r1], 12, PLATE), lathe([(r1 * 0.72, 0), (r1 * 0.72, 0.004)], 10, DARK).turn('x', -90).move((x, y1 + 0.002, z))]
     if brake:
         l, r = brake
-        p += [tube([(x, y1 - l, z), (x, y1 - l * 0.92, z)], r, 10, PAINT), tube([(x, y1 - l * 0.55, z), (x, y1 - l * 0.42, z)], r, 10, PAINT), tube([(x, y1 - l * 0.08, z), (x, y1, z)], r, 10, PAINT), box((r * 2.1, l * 0.9, r * 0.5), PAINT).move((x, y1 - l / 2, z + r * 0.6)), box((r * 2.1, l * 0.9, r * 0.5), PAINT).move((x, y1 - l / 2, z - r * 0.6))]
+        p += [tube([(x, y1 - l, z), (x, y1 - l * 0.92, z)], r, 10, PLATE), tube([(x, y1 - l * 0.55, z), (x, y1 - l * 0.42, z)], r, 10, PLATE), tube([(x, y1 - l * 0.08, z), (x, y1, z)], r, 10, PLATE), box((r * 2.1, l * 0.9, r * 0.5), PLATE).move((x, y1 - l / 2, z + r * 0.6)), box((r * 2.1, l * 0.9, r * 0.5), PLATE).move((x, y1 - l / 2, z - r * 0.6))]
     return p
 
 
+def bevelled(m, width=0.013):
+    """Cuts the edges of armour plates. The narrow cut faces are rubbed bright, which is what draws the shape of a real tank."""
+    coat = int(m.mat[0])
+    if np.any(m.mat != coat) or coat not in (PAINT, PLATE) or np.ptp(m.v, axis=0).max() < 0.42 or len(m.f) > 90:
+        return [m]
+    r = modify(Mesh(m.v, m.f, coat), 'BEVEL', width=width, segments=1, limit_method='ANGLE', angle_limit=math.radians(28))
+    wide, thin_ = [], []
+    for q in r.f:
+        p = r.v[list(q)]
+        area = np.linalg.norm(sum(np.cross(p[i] - p[0], p[i + 1] - p[0]) for i in range(1, len(q) - 1))) / 2
+        edge = sum(np.linalg.norm(p[i] - p[i - 1]) for i in range(len(q)))
+        (thin_ if area < edge * width * 0.75 else wide).append(q)
+    out = [Mesh(r.v, wide, coat, None, np.ones((len(r.v), 3)) * m.paint.mean(0))]
+    if thin_:
+        out.append(Mesh(r.v, thin_, coat, None, np.ones((len(r.v), 3)) * m.paint.mean(0) * 1.22))
+    for o in out:
+        used = sorted({i for q in o.f for i in q})
+        back = {i: k for k, i in enumerate(used)}
+        o.v, o.mat, o.paint = o.v[used], o.mat[used], o.paint[used]
+        o.f = [tuple(back[i] for i in q) for q in o.f]
+    return out
+
+
+def bolts(points, r=0.014, axis='z', up=1):
+    m = []
+    for x, y, z in points:
+        b = lathe([(r, 0), (r, r * 0.8), (r * 0.6, r * 1.1)], 6, PAINT)
+        m.append((b.turn('y', 90 * up) if axis == 'x' else b.turn('x', -90 * up) if axis == 'y' else b).move((x, y, z)))
+    return m
+
+
+def cable(path, r=0.017):
+    """Steel tow rope with an eye at each end."""
+    p = np.array(path, float)
+    t = np.linspace(0, len(p) - 1, (len(p) - 1) * 5 + 1)
+    c = np.stack([np.interp(t, range(len(p)), p[:, k]) for k in range(3)], 1)
+    for _ in range(3):
+        c[1:-1] = (c[:-2] + c[1:-1] * 2 + c[2:]) / 4
+    m = [tube(c, r, 7, STEEL).tint(1.05, 0.95, 0.85)]
+    for e, q in ((c[0], c[1]), (c[-1], c[-2])):
+        d = (e - q) / np.linalg.norm(e - q)
+        s_ = np.cross(d, (0, 0, 1))
+        s_ /= np.linalg.norm(s_) + 1e-9
+        m.append(tube([e, e + d * 0.05 + s_ * 0.035, e + d * 0.12 + s_ * 0.035, e + d * 0.16, e + d * 0.12 - s_ * 0.035, e + d * 0.05 - s_ * 0.035, e], r * 0.85, 6, STEEL))
+    return m
+
+
+def links(x, y, z, count, wide, step=0.15, face=None):
+    """Spare track links on the armour. face: turns the row from lying flat."""
+    m = []
+    for k in range(count):
+        o = (k - (count - 1) / 2) * step
+        l = [box((wide, step * 0.86, 0.045), TRACK).tint(1.1, 0.95, 0.85), box((wide * 0.96, 0.03, 0.075), TRACK).tint(1.35, 1.15, 1.0), box((0.05, 0.05, 0.11), TRACK).move((0, 0, 0.03))]
+        l += [box((0.045, step * 1.02, 0.05), TRACK).move((q * wide * 0.36, 0, 0)) for q in (-1, 1)]
+        m.append(join(l).move((0, o, 0)))
+    j = join(m)
+    if face:
+        for axis, deg in face:
+            j.turn(axis, deg)
+    return [j.move((x, y, z))]
+
+
+def shovel(x, y, z, l=1.05):
+    return [tube([(x, y - l / 2, z), (x, y + l * 0.28, z)], 0.017, 7, WOOD), tube([(x, y + l * 0.26, z), (x, y + l * 0.36, z)], 0.02, 7, STEEL), box((0.17, l * 0.24, 0.012), STEEL, 0.004).move((x, y + l * 0.42, z)), box((0.13, 0.03, 0.03), WOOD, 0.008).move((x, y - l / 2, z))] + clamps(x, y, z, l * 0.6)
+
+
+def axe(x, y, z, l=0.8):
+    return [tube([(x, y - l / 2, z), (x, y + l / 2, z)], 0.016, 7, WOOD), box((0.19, 0.075, 0.03), STEEL, 0.008).move((x + 0.05, y + l * 0.44, z))] + clamps(x, y, z, l * 0.5)
+
+
+def crowbar(x, y, z, l=1.5):
+    return [tube([(x, y - l / 2, z), (x, y + l / 2 - 0.06, z), (x + 0.02, y + l / 2, z + 0.03)], 0.013, 6, STEEL).tint(1.2, 1.1, 1.0)] + clamps(x, y, z, l * 0.6)
+
+
+def clamps(x, y, z, l):
+    return [box((0.055, 0.028, 0.045), PAINT, 0.004).move((x, y + q * l / 2, z)) for q in (-1, 1)]
+
+
+def lamp(x, y, z, r=0.075, guard=True):
+    m = [lathe([(r * 0.45, -0.09), (r * 0.9, -0.05), (r, 0.0), (r * 0.93, 0.012)], 12, PAINT, 'y').turn('z', 180).move((x, y, z)), lathe([(r * 0.88, 0), (r * 0.7, 0.012), (0.01, 0.018)], 12, GLASS, close=False).turn('x', -90).move((x, y + 0.004, z)), tube([(x, y - 0.03, z - r), (x, y - 0.03, z - r - 0.06)], 0.012, 5, PAINT)]
+    if guard:
+        m += [tube([(x + q * r * 1.35, y - 0.05, z - r * 1.3), (x + q * r * 1.35, y + 0.05, z + r * 0.7), (x + q * r * 0.4, y + 0.02, z + r * 1.6), (x + q * r * 0.4, y - 0.1, z + r * 1.6)], 0.008, 5, PAINT) for q in (-1, 1)]
+    return m
+
+
+def hooks(points):
+    """Rings for lifting."""
+    return [tube([(x - 0.045, y, z), (x - 0.04, y, z + 0.055), (x, y, z + 0.075), (x + 0.04, y, z + 0.055), (x + 0.045, y, z)], 0.012, 6, PAINT) for x, y, z in points]
+
+
+def scope(x, y, z, a=0):
+    """Hooded periscope on a hatch or roof."""
+    return [box((0.17, 0.11, 0.07), PAINT, 0.012).turn('z', a).move((x, y, z + 0.035)), box((0.13, 0.012, 0.035), GLASS).turn('z', a).move((x - math.sin(math.radians(a)) * 0.057, y + math.cos(math.radians(a)) * 0.057, z + 0.04)).tint(0.35, 0.4, 0.45)]
+
+
 def jerrycan(x, y, z, a=0):
-    return box((0.17, 0.34, 0.45), PACKS, 0.03).turn('z', a).move((x, y, z + 0.22)).tint(0.8, 0.85, 0.75)
+    c = [box((0.165, 0.345, 0.43), PACKS, 0.03).move((0, 0, 0.215))] + [box((0.172, 0.24, 0.02), PACKS).turn('x', q * 42).move((0, 0, 0.21)) for q in (-1, 1)]
+    c += [tube([(k * 0.05, -0.09, 0.425), (k * 0.05, -0.08, 0.47), (k * 0.05, 0.06, 0.47), (k * 0.05, 0.07, 0.425)], 0.009, 5, PACKS) for k in (-1, 0, 1)] + [lathe([(0.035, 0), (0.035, 0.035), (0.01, 0.04)], 8, PACKS).move((0, 0.125, 0.425))]
+    return join(c).turn('z', a).move((x, y, z)).tint(0.8, 0.85, 0.75)
 
 
 def bundle(x, y, z, l, r, a=0, tone=1.0):
@@ -183,17 +286,21 @@ def sherman(dozer=False):
         h += wheel(s * 1.06, -2.28, 0.60, 0.27, 0.2, 6, 0.3, False)
         way = arc(2.36, 0.72, 0.36, 95, -55) + [(1.75, 0.03), (-1.55, 0.03)] + arc(-2.28, 0.60, 0.32, -65, -265) + [(-1.2, 0.99), (0.1, 0.98), (1.4, 0.99)]
         h += track(s * 1.06, 0.42, way, 0.152)
-        h.append(box((0.10, 2.0, 0.02), PAINT).move((s * 1.28, 2.0, 1.12)))
+        h += [box((0.46, 0.62, 0.02), PAINT).turn('x', -16).move((s * 1.07, 2.50, 1.13)), box((0.10, 0.5, 0.02), PAINT).move((s * 1.27, 2.0, 1.21))]
         h.append(star(s * 1.312, 0.2, 1.42, 0.20, (s, 0, 0)))
     h += [hatch(0.52, 1.62, 1.80, 0.26), hatch(-0.52, 1.62, 1.80, 0.26)]
     h += [lathe([(0.12, 0), (0.09, 0.06), (0.01, 0.09)], 10, PAINT, close=False).turn('x', -40).move((0.5, 2.12, 1.52)), tube([(0.5, 2.15, 1.55), (0.5, 2.45, 1.57)], 0.016, 6, STEEL)]
     h += grille(0, -1.55, 1.905, 1.3, 0.9, 9)
     h += [star(0, -2.18, 1.835, 0.24)]
     h += [box((0.20, 1.1, 0.10), PAINT, 0.02).move((s * 1.1, -1.2, 1.94)) for s in (-1, 1)]
-    h += [tube([(-1.12, 0.9, 1.92), (-1.12, -0.7, 1.95)], 0.02, 5, WOOD), tube([(-1.02, 0.7, 1.92), (-1.02, -0.6, 1.95)], 0.024, 5, STEEL), tube([(1.13, 0.8, 1.92), (1.13, -0.5, 1.95)], 0.025, 5, WOOD)]
     h += [box((2.0, 0.42, 0.30), CANVAS, 0.07).move((0, -2.82, 1.78)), bundle(0.35, -2.55, 1.76, 1.1, 0.11, 0, 0.9), bundle(-0.6, -2.52, 1.76, 0.8, 0.12, 6, 1.1), jerrycan(0.95, -2.6, 1.74, 90)]
-    for k in range(5):
-        h.append(box((0.42, 0.13, 0.05), TRACK).turn('x', 52).move((0.0, 2.40 - k * 0.085, 1.30 + k * 0.11)))
+    h += links(0.0, 2.17, 1.60, 4, 0.42, 0.152, (('x', -52),))
+    for s in (-1, 1):
+        h += lamp(s * 0.86, 2.44, 1.42, 0.085) + hooks([(s * 0.95, 1.72, 1.74), (s * 0.95, -2.35, 1.76)]) + scope(s * 0.52, 1.70, 1.86)
+        h += [tube([(s * 0.62, 2.76, 0.82), (s * 0.62, 2.92, 0.80), (s * 0.62, 2.95, 0.70), (s * 0.62, 2.80, 0.66)], 0.028, 8, STEEL), box((0.09, 0.10, 0.22), PAINT, 0.015).move((s * 0.62, 2.76, 0.76))]
+        h += [tube([(s * 1.27, y, 1.60), (s * 1.31, y, 1.62), (s * 1.31, y - 0.3, 1.62), (s * 1.27, y - 0.3, 1.60)], 0.010, 5, PAINT) for y in (0.9, -1.2)]
+    h += [q.turn('x', 40, (0, 2.46, 0.78)) for q in bolts([(x, 2.82, 0.78) for x in np.linspace(-0.74, 0.74, 11)], 0.022, 'y')] + [q.turn('x', -38, (0, 2.46, 0.78)) for q in bolts([(x, 2.82, 0.78) for x in np.linspace(-0.74, 0.74, 11)], 0.022, 'y')]
+    h += cable([(-1.24, 1.5, 1.74), (-1.29, 0.8, 1.70), (-1.30, 0.0, 1.66), (-1.28, -0.9, 1.68), (-1.22, -1.8, 1.72), (-1.0, -2.3, 1.82)]) + shovel(1.12, -0.15, 1.965, 1.05) + axe(0.98, 0.35, 1.955) + crowbar(-1.02, 0.1, 1.965, 1.5)
     # Turret.
     o = rounded(1.62, 1.9, 0.62, 5, 0.10)
     t.append(rise(o, [(1.94, 0.90, 0.92, 0), (2.02, 1.0, 1.0, 0), (2.30, 0.98, 0.98, -0.02), (2.50, 0.86, 0.88, -0.05), (2.57, 0.70, 0.74, -0.07)]))
@@ -201,9 +308,11 @@ def sherman(dozer=False):
     t += [hatch(0.36, -0.22, 2.55, 0.31, True), hatch(-0.42, -0.18, 2.55, 0.24), lathe([(0.10, 0), (0.09, 0.09), (0.05, 0.12)], 10, PAINT).move((-0.35, 0.38, 2.53)), box((0.14, 0.10, 0.12), PAINT, 0.02).move((0.36, 0.42, 2.57)), lathe([(0.05, 0), (0.05, 0.16)], 8, PAINT).move((0, -0.62, 2.54))]
     t += [box((0.09, 0.62, 0.12), STEEL, 0.01).move((0.36, -0.62, 2.80)), tube([(0.36, -0.95, 2.82), (0.36, -1.85, 2.82)], 0.025, 8, STEEL), tube([(0.36, -0.62, 2.55), (0.36, -0.62, 2.78)], 0.03, 6, STEEL)]
     t += [star(0, 0.18, 2.578, 0.0001), star(0.80, 0.0, 2.24, 0.22, (1, 0, 0)), star(-0.80, 0.0, 2.24, 0.22, (-1, 0, 0)), bundle(0, -1.42, 2.12, 0.95, 0.12, 0, 0.95), tube([(-0.62, -0.75, 2.4), (-0.64, -0.8, 3.9)], [0.012, 0.004], 5, STEEL)]
+    t += hooks([(0.62, 0.55, 2.44), (-0.62, 0.55, 2.44), (0.5, -0.95, 2.48), (-0.5, -0.95, 2.48)]) + scope(-0.42, -0.10, 2.60) + scope(0.30, 0.10, 2.57) + [lathe([(0.055, 0), (0.05, 0.07), (0.02, 0.1)], 8, PAINT).move((-0.62, -0.75, 2.36)), box((0.26, 0.16, 0.17), PACKS, 0.02).move((0.20, -0.62, 2.78))]
+    g += bolts([(x, 1.045, z) for x in (-0.44, -0.3, 0.3, 0.44) for z in (2.06, 2.38)], 0.018, 'y')
     g += [box((1.02, 0.24, 0.46), PAINT, 0.09).move((0, 0.92, 2.22)), box((0.44, 0.42, 0.34), PAINT, 0.07).move((0, 1.12, 2.22))] + barrel(1.1, 3.0, 0.085, 0.062, 2.22)
     g += [tube([(0.26, 1.0, 2.2), (0.26, 1.24, 2.2)], 0.022, 6, STEEL)]
-    info = dict(pivot=[0, 0.28, 0], turret=True, muzzle=[0, 3.28, 2.22], length=5.84, width=2.62, hatch=[0.36, -0.22, 2.55], gauge=2.1, belt=0.42)
+    info = dict(pivot=[0, 0.28, 0], turret=True, muzzle=[0, 3.28, 2.22], length=5.84, width=2.62, hatch=[0.36, -0.22, 2.55], gauge=2.1, belt=0.42, cast=True)
     if dozer:
         for s in (-1, 1):
             h.append(tube([(s * 1.42, 0.2, 0.55), (s * 1.42, 3.2, 0.5)], 0.085, 6, PAINT))
@@ -302,23 +411,33 @@ def panther():
         h += wheel(s * 1.32, 2.76, 0.78, 0.40, 0.28, 0, 0.4, False) + wheel(s * 1.32, -2.62, 0.62, 0.32, 0.24, 0, 0.35, False)
         way = arc(2.76, 0.78, 0.45, 95, -50) + [(2.2, 0.035), (-1.9, 0.035)] + arc(-2.62, 0.62, 0.38, -62, -262) + [(-1.6, 0.98), (0.4, 0.93), (1.9, 1.0)]
         h += track(s * 1.31, 0.62, way, 0.15, 0.06)
-        h.append(box((0.05, 5.6, 0.42), PAINT).move((s * 1.66, -0.2, 0.98)).tint(0.96, 0.96, 0.96))
+        # Side skirts in plates, no two hanging quite alike, and the mudguard in front.
+        for k in range(5):
+            h.append(box((0.012, 1.08, 0.40 + 0.01 * (k % 2)), PLATE).turn('x', (k * 37 % 5 - 2) * 0.45).turn('y', s * ((k * 53 % 7) - 3) * 0.7).move((s * 1.655, 2.02 - k * 1.11, 0.97)).tint(0.95 + 0.03 * (k % 3), 0.95, 0.95))
+            h += bolts([(s * 1.662, 2.02 - k * 1.11 + e, 1.12) for e in (-0.42, 0.0, 0.42)], 0.016, 'x', s)
+        h += [box((0.70, 0.62, 0.022), PAINT).turn('x', -14).move((s * 1.32, 3.02, 1.03)), box((0.62, 6.0, 0.03), PAINT).move((s * 1.33, -0.25, 1.03))]
+        side = lambda z: 1.61 - (z - 1.04) * 0.686
+        h += hooks([(s * 0.86, 1.72, 1.90), (s * 0.86, -2.9, 1.90)]) + scope(s * 0.52, 1.92, 1.895) + [tube([(s * 0.70, 3.18, 1.02), (s * 0.70, 3.40, 1.0), (s * 0.70, 3.42, 0.86), (s * 0.70, 3.2, 0.82)], 0.032, 8, STEEL)]
         h += [tube([(s * 0.38, -3.32, 1.25), (s * 0.38, -3.48, 1.4), (s * 0.38, -3.5, 1.95)], 0.055, 8, RUST), box((0.42, 0.24, 0.42), PAINT, 0.03).move((s * 0.95, -3.45, 1.5))]
-        for k in range(4):
-            h.append(box((0.03, 0.14, 0.62), TRACK).turn('y', s * -34).move((s * 1.36, 0.8 - k * 0.17, 1.52)))
+        h += links(s * (side(1.46) + 0.035), -2.45, 1.46, 5, 0.60, 0.152, (('y', s * 55.5),))
+        h += bolts([(s * (side(1.12) + 0.004), y, 1.12) for y in np.linspace(-3.0, 2.8, 12)], 0.013, 'x', s)
     h += [hatch(0.52, 1.68, 1.905, 0.27), hatch(-0.52, 1.68, 1.905, 0.27), lathe([(0.13, 0), (0.10, 0.07), (0.01, 0.1)], 10, PAINT, close=False).turn('x', -55).move((0.45, 2.55, 1.52)), tube([(0.45, 2.6, 1.55), (0.45, 2.9, 1.57)], 0.02, 6, STEEL)]
     h += [box((1.05, 0.95, 0.03), PAINT, 0.01).move((0, -2.1, 1.915))] + [lathe([(0.30, 0), (0.30, 0.04), (0.26, 0.05)], 16, PAINT).move((0, y, 1.92)) for y in (-1.62, -2.72)]
     for s in (-1, 1):
         h += [q for y in (-1.55, -2.6) for q in grille(s * 0.75, y, 1.905, 0.42, 0.6, 5)]
-    h += [tube([(-1.22, 1.2, 1.66), (-1.22, -1.4, 1.66)], 0.035, 6, WOOD), tube([(1.2, 0.0, 1.68), (1.2, -1.8, 1.68)], 0.022, 5, STEEL), bundle(0.0, -3.0, 1.9, 1.5, 0.11, 0, 0.9)]
+    h += [lathe([(0.055, -1.32), (0.085, -1.31), (0.085, 1.31), (0.055, 1.32)], 14, PAINT, 'y').move((-1.30, 0.55, 1.62)).tint(0.96, 0.95, 0.92)] + [lathe([(0.092, -0.02), (0.092, 0.02)], 14, PAINT, 'y').move((-1.30, 0.55 + q, 1.62)) for q in (-1.05, 0.0, 1.05)]
+    h += cable([(1.34, 1.9, 1.50), (1.36, 1.2, 1.47), (1.37, 0.4, 1.44), (1.36, -0.5, 1.46), (1.33, -1.5, 1.50)]) + shovel(1.255, 0.75, 1.64, 1.05) + axe(1.24, -0.55, 1.66) + crowbar(1.42, 0.2, 1.36, 1.6) + lamp(-1.05, 2.72, 1.36, 0.08, False)
+    h += [bundle(0.0, -3.0, 1.9, 1.5, 0.11, 0, 0.9), box((0.36, 0.22, 0.24), WOOD, 0.012).move((0.0, -3.44, 1.12)), jerrycan(-0.55, -2.95, 1.90, 90)] + bolts([(x, y, 1.93) for x in (-0.46, 0.46) for y in np.linspace(-2.5, -1.7, 5)], 0.013)
     out = [(-0.60, 1.14), (0.60, 1.14), (1.02, -0.72), (0.88, -1.22), (-0.88, -1.22), (-1.02, -0.72)]
     t.append(rise(out, [(1.93, 1.0, 1.0, 0), (2.62, 0.78, 0.93, -0.03)]))
     t += [lathe([(0.32, 0), (0.32, 0.18), (0.26, 0.24), (0.24, 0.24), (0.22, 0.08), (0.01, 0.08)], 14, PAINT, close=False).move((-0.36, -0.52, 2.62)), hatch(-0.36, -0.95, 2.80, 0.0001), lathe([(0.13, 0), (0.13, 0.05), (0.05, 0.07)], 10, PAINT).move((0.3, 0.32, 2.62)), lathe([(0.10, 0), (0.10, 0.06)], 10, DARK).move((0.0, -0.95, 2.62)), lathe([(0.2, 0), (0.2, 0.02)], 12, PAINT).turn('x', 90).move((0, -1.24, 2.28))]
     t += [cross(0.90, -0.2, 2.26, 0.15, 1).turn('y', -17, (0.90, -0.2, 2.26)), cross(-0.90, -0.2, 2.26, 0.15, -1).turn('y', 17, (-0.90, -0.2, 2.26))]
-    for k in range(4):
-        t.append(box((0.03, 0.14, 0.56), TRACK).turn('y', 17).move((-0.98, -0.62 + k * 0.17 - 0.4, 2.27)))
+    t += links(-1.0, -0.62, 2.26, 3, 0.60, 0.152, (('y', -73),)) + links(1.0, -0.62, 2.26, 3, 0.60, 0.152, (('y', 73),))
+    t += [q for a in range(0, 360, 51) for q in scope(-0.36 - math.sin(math.radians(a)) * 0.27, -0.52 + math.cos(math.radians(a)) * 0.27, 2.80, a)] + hooks([(0.62, 0.72, 2.60), (-0.62, 0.72, 2.60), (0.0, -1.05, 2.62)])
+    t += [tube([(-0.36 + math.cos(k * 0.449) * 0.40, -0.52 + math.sin(k * 0.449) * 0.40, 2.98) for k in range(15)], 0.012, 5, PAINT)]
+    g += bolts([(x, 1.32, z) for x in (-0.24, 0.24) for z in (2.14, 2.40)], 0.018, 'y') + [lathe([(0.028, 0), (0.028, 0.004)], 8, DARK).turn('x', -90).move((0.42, 1.452, 2.27)), lathe([(0.17, 0), (0.17, 0.03), (0.13, 0.05)], 14, PAINT).turn('x', -90).move((0, 1.43, 2.27))]
     g += [lathe([(0.30, -0.50), (0.31, -0.45), (0.31, 0.45), (0.30, 0.50)], 14, PAINT, 'x').move((0, 1.14, 2.27))] + barrel(1.3, 5.28, 0.105, 0.062, 2.27, (0.42, 0.115))
-    return h, t, g, dict(pivot=[0, 0.42, 0], turret=True, muzzle=[0, 5.75, 2.27], length=6.87, width=3.27, hatch=[-0.36, -0.52, 2.80], gauge=2.62, belt=0.62, axis=True)
+    return h, t, g, dict(pivot=[0, 0.42, 0], turret=True, muzzle=[0, 5.75, 2.27], length=6.87, width=3.27, hatch=[-0.36, -0.52, 2.80], gauge=2.62, belt=0.62, axis=True, paste=True)
 
 
 V['panther'] = panther
@@ -345,23 +464,26 @@ def panzer4():
         h += [box((0.44, 5.5, 0.03), PAINT).move((s * 1.2, 0.0, 1.06)), box((0.44, 0.45, 0.03), PAINT).turn('x', -28).move((s * 1.2, 2.92, 0.95))]
         for k in range(5):
             y = 2.0 - k * 0.98
-            h.append(box((0.02, 0.94, 0.88), PAINT).turn('x', (k * 37 % 5 - 2) * 0.5).move((s * 1.60, y, 1.05)).tint(0.97 + 0.02 * (k % 3), 0.97, 0.97))
+            h.append(box((0.016, 0.94, 0.88), PLATE).turn('x', (k * 37 % 5 - 2) * 0.5).move((s * 1.60, y, 1.05)).tint(0.97 + 0.02 * (k % 3), 0.97, 0.97))
         h.append(tube([(s * 1.55, 2.4, 1.5), (s * 1.55, -2.4, 1.5)], 0.015, 5, PAINT))
         h += [q for q in grille(s * 1.02, -1.75, 1.635, 0.32, 1.1, 8)]
     h += [hatch(-0.6, 1.25, 1.685, 0.24), hatch(0.6, 1.25, 1.685, 0.24), lathe([(0.13, 0), (0.11, 0.07), (0.01, 0.1)], 10, PAINT, close=False).turn('x', -90).move((0.62, 1.62, 1.44)), tube([(0.62, 1.68, 1.44), (0.62, 1.95, 1.45)], 0.018, 6, STEEL)]
     h += [box((0.9, 0.6, 0.03), PAINT, 0.01).move((-0.3, -1.6, 1.645)), box((0.7, 0.6, 0.03), PAINT, 0.01).move((0.5, -2.3, 1.645)), lathe([(0.16, -0.75), (0.17, -0.72), (0.17, 0.72), (0.16, 0.75)], 12, RUST, 'x').move((0, -3.02, 0.98))]
     h += [tube([(-1.12, 1.4, 1.12), (-1.12, -0.6, 1.12)], 0.03, 6, WOOD), bundle(0.1, -2.72, 1.63, 1.7, 0.12, 0, 0.95), jerrycan(0.95, -2.62, 1.62)]
-    for k in range(6):
-        h.append(box((0.36, 0.11, 0.05), TRACK).turn('x', 78).move((-0.75 + k * 0.0, 2.72, 0.74 + k * 0.0)) if k == 0 else box((0.12, 0.36, 0.05), TRACK).move((-0.9 + k * 0.3, 2.3, 1.20)))
+    h += links(0.0, 2.28, 1.215, 6, 0.38, 0.125, (('z', 90), ('x', -8))) + links(0.0, 2.83, 0.80, 7, 0.36, 0.125, (('z', 90), ('x', -72)))
+    h += lamp(-1.18, 2.55, 1.20, 0.08, False) + hooks([(0.8, 1.42, 1.68), (-0.8, 1.42, 1.68)]) + scope(-0.6, 1.45, 1.68) + scope(0.6, 1.45, 1.68)
+    h += cable([(-1.24, -1.0, 1.10), (-1.22, -1.8, 1.10), (-1.2, -2.5, 1.12), (-0.9, -2.8, 1.25), (0.0, -2.86, 1.30), (0.9, -2.8, 1.25)]) + shovel(1.20, 1.55, 1.10, 1.0) + axe(1.32, 0.3, 1.10) + crowbar(-1.32, 0.9, 1.10, 1.5) + [box((0.22, 0.24, 0.16), WOOD, 0.01).move((1.22, -0.55, 1.15)), lathe([(0.075, -0.2), (0.08, -0.18), (0.08, 0.18), (0.075, 0.2)], 10, PAINT, 'y').move((-1.18, 1.95, 1.16))]
+    h += bolts([(s * 1.285, y, z) for s in (-1, 1) for y in np.linspace(-0.8, 1.5, 9) for z in (1.18, 1.62)], 0.013, 'x') + bolts([(x, 1.60, z) for x in np.linspace(-1.15, 1.15, 10) for z in (1.18, 1.62)], 0.013, 'y')
     out = [(-0.62, 1.02), (0.62, 1.02), (0.92, 0.30), (0.92, -0.62), (0.70, -1.05), (-0.70, -1.05), (-0.92, -0.62), (-0.92, 0.30)]
     t.append(rise(out, [(1.68, 1, 1, 0), (2.24, 0.84, 0.93, -0.02), (2.27, 0.8, 0.9, -0.03)]))
+    t += [q for a in range(0, 360, 72) for q in scope(math.sin(math.radians(a)) * 0.27, -0.62 + math.cos(math.radians(a)) * 0.27, 2.44, -a)] + hooks([(0.55, 0.75, 2.24), (-0.55, 0.75, 2.24)]) + bolts([(q * 1.19, y, z) for q in (-1, 1) for y in (-0.7, -0.3, 0.1) for z in (1.76, 2.2)], 0.014, 'x')
     skirt = [(-1.02, 0.72), (-1.18, 0.2), (-1.18, -0.85), (-0.86, -1.52), (0.86, -1.52), (1.18, -0.85), (1.18, 0.2), (1.02, 0.72)]
     for (x0, y0), (x1, y1) in zip(skirt, skirt[1:]):
         l = math.hypot(x1 - x0, y1 - y0)
-        t.append(box((l * 0.99, 0.015, 0.56), PAINT).turn('z', math.degrees(math.atan2(y1 - y0, x1 - x0))).move(((x0 + x1) / 2, (y0 + y1) / 2, 1.98)))
+        t.append(box((l * 0.99, 0.015, 0.56), PLATE).turn('z', math.degrees(math.atan2(y1 - y0, x1 - x0))).move(((x0 + x1) / 2, (y0 + y1) / 2, 1.98)))
     t += [lathe([(0.32, 0), (0.32, 0.22), (0.27, 0.27), (0.24, 0.27), (0.22, 0.10), (0.01, 0.10)], 14, PAINT, close=False).move((0, -0.62, 2.24)), lathe([(0.13, 0), (0.12, 0.08), (0.04, 0.1)], 10, PAINT).move((0.05, 0.35, 2.26)), box((0.8, 0.4, 0.4), PAINT, 0.04).move((0, -1.25, 1.98)), cross(1.19, -0.3, 2.0, 0.15, 1), cross(-1.19, -0.3, 2.0, 0.15, -1)]
     g += [box((0.62, 0.34, 0.40), PAINT, 0.05).move((0, 1.05, 1.98))] + barrel(1.15, 3.62, 0.088, 0.058, 1.98, (0.36, 0.105)) + [tube([(0.24, 1.1, 1.98), (0.24, 1.38, 1.98)], 0.018, 6, STEEL)]
-    return h, t, g, dict(pivot=[0, 0.12, 0], turret=True, muzzle=[0, 3.8, 1.98], length=5.92, width=2.88, hatch=[0, -0.62, 2.46], gauge=2.40, belt=0.40, axis=True)
+    return h, t, g, dict(pivot=[0, 0.12, 0], turret=True, muzzle=[0, 3.8, 1.98], length=5.92, width=2.88, hatch=[0, -0.62, 2.46], gauge=2.40, belt=0.40, axis=True, paste=True)
 
 
 V['panzer4'] = panzer4
@@ -380,14 +502,15 @@ def stug3():
     for s in (-1, 1):
         h += [box((0.44, 5.0, 0.03), PAINT).move((s * 1.24, 0.0, 1.06)), box((0.44, 0.45, 0.03), PAINT).turn('x', -28).move((s * 1.24, 2.66, 0.95))]
         for k in range(4):
-            h.append(box((0.02, 0.96, 0.80), PAINT).turn('x', (k * 23 % 5 - 2) * 0.6).move((s * 1.52, 1.4 - k * 1.0, 1.02)))
+            h.append(box((0.016, 0.96, 0.80), PLATE).turn('x', (k * 23 % 5 - 2) * 0.6).move((s * 1.52, 1.4 - k * 1.0, 1.02)))
         h += grille(s * 0.62, -1.75, 1.555, 0.7, 0.9, 7) + [box((0.3, 0.9, 0.24), PAINT, 0.04).move((s * 1.2, -1.5, 1.22))]
     h += [lathe([(0.30, 0), (0.30, 0.16), (0.25, 0.21), (0.22, 0.21), (0.2, 0.06), (0.01, 0.06)], 14, PAINT, close=False).move((-0.45, -0.45, 1.92)), hatch(0.42, -0.5, 1.93, 0.25), box((0.02, 0.55, 0.34), PAINT).move((0.42, 0.02, 2.08)), box((0.5, 0.02, 0.34), PAINT).move((0.42, 0.05, 2.1)), box((0.07, 0.5, 0.09), STEEL).move((0.42, -0.02, 2.12)), tube([(0.42, 0.2, 2.13), (0.42, 0.75, 2.13)], 0.017, 6, STEEL), lathe([(0.10, 0), (0.10, 0.04)], 10, DARK).move((0.0, -0.1, 1.93))]
     h += [box((1.3, 0.12, 0.05), WOOD).move((0, -2.45, 1.6)), bundle(-0.1, -2.25, 1.56, 1.5, 0.13, 0, 0.92), jerrycan(0.75, -2.3, 1.55), jerrycan(-0.95, -1.15, 1.52, 90), lathe([(0.15, -0.6), (0.15, 0.6)], 10, RUST, 'x').move((0, -2.85, 0.95)), cross(1.10, 0.2, 1.5, 0.13, 1).turn('y', -24, (1.1, 0.2, 1.5)), cross(-1.10, 0.2, 1.5, 0.13, -1).turn('y', 24, (-1.1, 0.2, 1.5))]
-    for k in range(7):
-        h.append(box((0.12, 0.36, 0.05), TRACK).turn('x', -12).move((-0.75 + k * 0.25, 1.92, 1.22)))
+    h += links(0.0, 1.95, 1.225, 8, 0.36, 0.125, (('z', 90), ('x', -10))) + lamp(0.0, 2.36, 1.24, 0.08, False) + hooks([(0.75, 0.7, 1.90), (-0.75, 0.7, 1.90)])
+    h += [q for a in range(0, 360, 51) for q in scope(-0.45 - math.sin(math.radians(a)) * 0.25, -0.45 + math.cos(math.radians(a)) * 0.25, 2.08, a)]
+    h += cable([(1.28, 0.6, 1.12), (1.27, -0.4, 1.10), (1.24, -1.5, 1.12), (1.1, -2.3, 1.30), (0.3, -2.62, 1.34)]) + shovel(-1.24, 1.5, 1.10, 1.0) + axe(-1.36, 0.4, 1.10) + crowbar(1.36, 1.0, 1.10, 1.5) + bolts([(x, 1.30, 1.36) for x in np.linspace(-1.05, 1.05, 10)], 0.014, 'y')
     g += [box((0.56, 0.5, 0.44), PAINT, 0.10).move((0.12, 1.22, 1.55))] + barrel(1.3, 3.25, 0.086, 0.058, 1.55, (0.36, 0.105), 0.12)
-    return h, t, g, dict(pivot=[0.12, 1.0, 0], turret=False, muzzle=[0.12, 3.25, 1.55], length=5.4, width=2.95, hatch=[-0.45, -0.45, 2.10], gauge=2.48, belt=0.40, axis=True)
+    return h, t, g, dict(pivot=[0.12, 1.0, 0], turret=False, muzzle=[0.12, 3.25, 1.55], length=5.4, width=2.95, hatch=[-0.45, -0.45, 2.10], gauge=2.48, belt=0.40, axis=True, paste=True)
 
 
 V['stug3'] = stug3
@@ -490,12 +613,12 @@ V['m1at57'] = lambda: field_gun(False)
 
 args = [a for a in sys.argv[1:] if a != 'picture']
 want = args or list(V)
-LOOK = {PAINT: (.36, .37, .25), STEEL: (.24, .24, .25), WOOD: (.45, .33, .2), RUBBER: (.13, .13, .13), TRACK: (.26, .23, .20), CANVAS: (.44, .42, .30), DARK: (.05, .05, .05), STAR: (.85, .85, .82), PACKS: (.38, .39, .27), GLASS: (.8, .8, .7), INSIDE: (.30, .31, .22), RUST: (.36, .24, .17)}
-GER = {**LOOK, PAINT: (.60, .52, .36), PACKS: (.45, .42, .30), INSIDE: (.45, .40, .30)}
+LOOK = {PAINT: (.36, .37, .25), PLATE: (.36, .37, .25), STEEL: (.24, .24, .25), WOOD: (.45, .33, .2), RUBBER: (.13, .13, .13), TRACK: (.26, .23, .20), CANVAS: (.44, .42, .30), DARK: (.05, .05, .05), STAR: (.85, .85, .82), PACKS: (.38, .39, .27), GLASS: (.8, .8, .7), INSIDE: (.30, .31, .22), RUST: (.36, .24, .17)}
+GER = {**LOOK, PAINT: (.60, .52, .36), PLATE: (.60, .52, .36), PACKS: (.45, .42, .30), INSIDE: (.45, .40, .30)}
 if 'picture' in sys.argv:
     name = want[0]
     h, t, g, info = V[name]()
-    show = [Mesh(m.v, m.f, m.mat, None, m.paint) for m in h + t + g]
+    show = [Mesh(q.v, q.f, q.mat, None, q.paint) for m in h + t + g for q in bevelled(m)]
     m = join(show)
     m.move((0, 0, 0))
     picture([m], os.path.join(HERE, f'../../shots/v-{name}.png'), GER if info.get('axis') else LOOK, ((5.6, 8.0, 5.8), (0, 0.4, 0.9)), (760, 560), 46, 12, sun=(0.7, 0.2, 1.2))
@@ -504,11 +627,12 @@ if 'picture' in sys.argv:
 out = Pack()
 for name in want:
     h, t, g, info = V[name]()
-    ms = h + t + g
-    ids = np.concatenate([np.full(len(m.v), p) for p, l in ((HULL, h), (TURRET, t), (GUN, g)) for m in l])
+    fine = {p: [q for m in l for q in bevelled(m)] for p, l in ((HULL, h), (TURRET, t), (GUN, g))}
+    ms = fine[HULL] + fine[TURRET] + fine[GUN]
+    ids = np.concatenate([np.full(len(m.v), p) for p, l in fine.items() for m in l])
     m = join([Mesh(x.v, x.f, x.mat, None, x.paint) for x in ms])
     m.ao = open_sky(m, 20, 0.7)
-    out.add(name, 0, thin(m, 1), ids, sharp=32, hold=info)
+    out.add(name, 0, thin(seen_only(m), 1), ids, sharp=32, hold=info)
     # Lower levels: every part thinned by itself, so that turret and gun stay separate.
     for lvl, goal in ((1, 1500), (2, 420)):
         pieces, pid = [], []
@@ -516,7 +640,7 @@ for name in want:
             if not l:
                 continue
             q = join([Mesh(x.v, x.f, x.mat, None, x.paint) for x in l])
-            q.ao = m.ao[ids == p]
+            q.ao = m.ao[ids == p][nearest(m.v[ids == p], q.v)[1]]
             share = {HULL: 0.62, TURRET: 0.28, GUN: 0.10}[p]
             q = skin_over(q, 0.035 if lvl == 1 else 0.07, int(goal * share), 0.0) if p != GUN else thin(q, min(1, goal * share / sum(len(f) - 2 for f in q.f)))
             pieces.append(q)

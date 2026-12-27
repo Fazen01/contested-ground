@@ -21,7 +21,7 @@ const COLOURS: Record<Nation, V3[]> = {
   us: [[196, 148, 118], [78, 58, 40], [255, 255, 255], [124, 113, 80], [88, 77, 52], [116, 107, 76], [84, 53, 33], [122, 115, 76], [74, 76, 49], [50, 51, 50], [96, 62, 38], [84, 58, 36], [122, 116, 78], [104, 102, 76], [120, 36, 30], [228, 226, 218]],
   de: [[196, 148, 118], [96, 74, 48], [255, 255, 255], [91, 95, 82], [82, 84, 79], [102, 102, 84], [42, 37, 33], [104, 104, 78], [74, 79, 70], [42, 43, 46], [80, 54, 36], [44, 36, 30], [112, 110, 84], [80, 60, 42], [66, 76, 65], [228, 226, 218]],
 };
-const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6, bandage: 7, sling: 8 } as const;
+const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6, bandage: 7, sling: 8, cap: 9 } as const;
 const ROWS = 512;
 
 export const MAN_VERTEX = /* glsl */ `
@@ -57,6 +57,8 @@ void main() {
   int mat = int(aPart.y + 0.5);
   vMat = mat;
   vC = uPalette[mat] * aPaint.rgb * aPaint.rgb * 4.0;
+  // The black uniform of the German tank men.
+  if ((mat == 3 || mat == 4 || mat == 14) && ((int(aMan.y + 0.5) >> 15) & 1) == 1) vC = vec3(0.024, 0.024, 0.026) * aPaint.rgb * aPaint.rgb * 4.0;
   // No two uniforms have faded alike.
   if (mat == 3) vC *= vec3(1.0 + aMan.z * 0.2, 1.0 + aMan.z * 0.17, 1.0 + aMan.z * 0.1);
   if (mat == 4 || mat == 5 || mat == 8) vC *= vec3(1.0 + aFoot.w * 0.2, 1.0 + aFoot.w * 0.18, 1.0 + aFoot.w * 0.14);
@@ -281,6 +283,8 @@ export class Men {
         bearers.add(by.id);
       }
       const nation: Nation = t.template.startsWith('de') || (t.side === 'axis' && !t.template.startsWith('us')) ? 'de' : 'us';
+      const tank = /Sherman|Stuart|M10|Panther|Panzer4|Stug/.test(t.template);
+      const black = /Panther|Panzer4/.test(t.template);
       for (const s of t.soldiers) {
         const inside = t.vehicle && Math.hypot(s.at.x - t.vehicle.at.x, s.at.y - t.vehicle.at.y) < 2.5 && (t.vehicle.state !== 'abandoned' || s.health === 'dead');
         // Only the commander is seen, from the chest up in his hatch, and only while nobody shoots at him.
@@ -297,11 +301,12 @@ export class Men {
         this.place(mind, mind.person.view, nation, x, y, h, hatch ? 1 : scale, row);
         const luck = mind.person.luck;
         const carried = loads.has(s.id);
-        let flags = carried ? 0 : 1 << PART.helmet;
+        let flags = carried ? 0 : 1 << (tank ? PART.cap : PART.helmet);
+        if (black) flags |= 1 << 15;
         if (s.role === 'radioman') flags |= 1 << PART.radio;
         else if (s.role === 'medic') flags |= 1 << PART.medic;
-        else if (s.role === 'leader') flags |= 1 << PART.leader;
-        else if (!inside && !carried && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
+        else if (s.role === 'leader' || (tank && s.role === 'vehicleCommander')) flags |= 1 << PART.leader;
+        else if (!inside && !carried && !tank && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
         if ((s.role === 'loader' || s.role === 'ammoBearer' || s.role === 'gunner') && /mg42|m19/.test(s.weapon)) flags |= 1 << PART.belt;
         if (s.health === 'wounded' || carried) flags |= 1 << PART.bandage;
         if (mind.person.slung) flags |= 1 << PART.sling;

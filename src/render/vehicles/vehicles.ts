@@ -13,7 +13,7 @@ import { loadModels } from '../men/model.ts';
 import type { Box } from '../plants/plants.ts';
 
 /** What art/vehicles/vehicles.py says about each vehicle. */
-interface Body { pivot: V3; turret: boolean; muzzle: V3; length: number; width: number; gauge?: number; belt?: number; hatch?: V3; gun?: boolean; axis?: boolean; wheels?: boolean }
+interface Body { pivot: V3; turret: boolean; muzzle: V3; length: number; width: number; gauge?: number; belt?: number; hatch?: V3; gun?: boolean; axis?: boolean; wheels?: boolean; /** Zimmerit, the ridged paste against magnetic mines. */ paste?: boolean; cast?: boolean }
 
 const VERTEX = /* glsl */ `
 in vec2 aPart; in vec4 aPaint;
@@ -21,7 +21,7 @@ in vec4 aAt;    // x, height, z, heading
 in vec4 aPose;  // turret (from the hull), kick of the gun, pitch, roll
 in vec4 aState; // burnt, chance, German, gun turned down
 uniform vec3 uPivot, uPalette[16];
-out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vP; out vec4 vKind; flat out vec4 vState;
+out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vP; out vec3 vM; out vec4 vKind; out float vEdge; flat out vec4 vState;
 mat3 turnY(float a) { float c = cos(a), s = -sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
 void main() {
   int part = int(aPart.x + 0.5);
@@ -35,38 +35,87 @@ void main() {
   float cp = cos(aPose.z), sp = sin(aPose.z), cr = cos(aPose.w), sr = sin(aPose.w);
   mat3 tilt = mat3(1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, -sp, cp) * mat3(cr, sr, 0.0, -sr, cr, 0.0, 0.0, 0.0, 1.0);
   mat3 r = turnY(aAt.w) * tilt;
-  vW = r * p + aAt.xyz; vN = r * n; vP = position;
+  vW = r * p + aAt.xyz; vN = r * n; vP = position; vM = normal;
   int mat = int(aPart.y + 0.5);
   vC = uPalette[mat] * aPaint.rgb * aPaint.rgb * 4.0;
-  vKind = vec4(mat == 8 ? 1.0 : 0.0, mat == 9 || mat == 6 ? 1.0 : mat == 8 ? 0.45 : 0.0, aPaint.a, float(mat));
+  bool paint = mat == 8 || mat == 13;
+  vKind = vec4(paint ? 1.0 : 0.0, mat == 9 || mat == 6 ? 1.0 : paint ? 0.45 : 0.0, aPaint.a, float(mat));
   vState = aState;
+  // Edges of plates are painted a little brighter in the model. Here that means: rubbed.
+  vEdge = paint ? smoothstep(1.12, 1.2, aPaint.r * aPaint.r * 4.0) : 0.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 const FRAGMENT = /* glsl */ `
-in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vP; in vec4 vKind; flat in vec4 vState;
-uniform float uWinter;
+in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vP; in vec3 vM; in vec4 vKind; in float vEdge; flat in vec4 vState;
+uniform float uWinter, uDetail, uPaste, uCast;
 layout(location = 0) out vec4 o;
 void main() {
-  vec3 n = normalize(vN);
+  vec3 n = normalize(vN), face = n;
   if (!gl_FrontFacing) n = -n;
   vec3 c = vC;
   float seed = vState.y * 60.0, ao = vKind.z;
-  vec3 q = vP * vec3(1.0, 1.0, 1.0);
+  int mat = int(vKind.w + 0.5);
+  vec3 q = vP;
   float big = fbm(q.xz * 0.95 + q.y * 0.7 + seed, 3), fine = noise(q.xz * 21.0 + q.y * 15.0);
+  float px = max(length(fwidth(vP)), 1e-4), bump = 0.0, bare = 0.0, wall = smoothstep(0.92, 0.66, abs(vM.y));
+  // Along the plate and up the plate.
+  float along = abs(vM.x) > abs(vM.z) ? q.z : q.x, up = q.y / max(sqrt(1.0 - vM.y * vM.y), 0.3);
   if (vKind.x > 0.5) {
     if (vState.z > 0.5) {
       // Dark yellow with brown and green sprayed over it in the field.
-      float green = smoothstep(0.03, 0.10, big), brown = smoothstep(0.03, 0.10, fbm(q.zx * 0.9 + q.y + seed + 40.0, 3));
+      float green = smoothstep(0.0, 0.13, big + (fine - 0.5) * 0.05), brown = smoothstep(0.0, 0.13, fbm(q.zx * 0.9 + q.y + seed + 40.0, 3) + (fine - 0.5) * 0.05);
       c = mix(c, vec3(0.080, 0.098, 0.052), green * 0.9);
       c = mix(c, vec3(0.115, 0.062, 0.036), brown * (1.0 - green) * 0.88);
     }
     c *= 0.88 + 0.16 * fine + big * 0.12;
-    // Edges rubbed, rain streaks, dust that settles on flat plates.
-    c *= 0.9 + 0.2 * noise(vec2(q.x * 7.0 + q.z * 7.0, q.y * 1.3));
+    if (uDetail > 0.5) {
+      float grain = noise(q.xz * 95.0 + q.y * 71.0), blot = noise(q.zy * 6.0 + q.x * 5.0 + seed);
+      float flake = 0.0;
+      if (uPaste > 0.5 && mat == 8 && wall > 0.0) {
+        // Rows of ridges drawn with a notched trowel by hand, field by field, and knocked off where the tank has scraped along something.
+        float see = clamp(0.021 / px * 0.45 - 0.5, 0.0, 1.0) * wall;
+        float hand = noise(vec2(along * 3.1, up * 4.0) + seed);
+        vec2 cell = vec2(along / 0.115 + hand * 0.4, up / 0.021 + noise(vec2(along * 13.0, up * 5.0)) * 0.9);
+        float ridge = abs(fract(cell.y) - 0.5) * 2.0, cut = smoothstep(0.0, 0.10, abs(fract(cell.x) - 0.5) * 2.0);
+        flake = smoothstep(0.77, 0.80, noise(vec2(along * 2.1, up * 2.6) + seed * 1.7) * 0.82 + noise(vec2(along * 19.0, up * 19.0)) * 0.18) * (1.0 - vEdge);
+        float body = ridge * mix(0.35, 1.0, cut) * (1.0 - flake);
+        bump += body * 0.0042 * see - flake * 0.004;
+        c *= mix(1.0, 0.66 + 0.42 * body, see);
+        c = mix(c, vec3(0.16, 0.075, 0.045) * (0.7 + 0.6 * grain), flake * 0.8);
+      }
+      if (uCast > 0.5) bump += (noise(q.xz * 60.0 + q.y * 47.0) * 0.6 + noise(q.zy * 27.0 + q.x * 23.0) * 1.0) * 0.0016 * clamp(0.03 / px * 0.4, 0.0, 1.0);
+      // Rain has washed dirt and rust down the plates.
+      float streak = noise(vec2(along * 41.0, up * 1.7 + seed)) * noise(vec2(along * 11.0, up * 0.6));
+      c = mix(c, c * vec3(0.66, 0.60, 0.52), smoothstep(0.38, 0.75, streak) * wall * 0.45);
+      // Boots, branches and tools rub the edges to the metal, and chip the paint elsewhere.
+      float chip = smoothstep(0.74, 0.79, grain * 0.5 + noise(q.xz * 27.0 + q.y * 33.0) * 0.5 + (blot - 0.6) * 0.35);
+      bare = clamp(max(vEdge * smoothstep(0.25, 0.6, blot * 0.6 + grain * 0.5), chip * 0.8), 0.0, 1.0) * (1.0 - flake);
+      c = mix(c, mix(vec3(0.085, 0.082, 0.078), vec3(0.13, 0.066, 0.036), smoothstep(0.5, 0.8, fine)), bare * 0.85);
+    } else c *= 0.9 + 0.2 * noise(vec2(q.x * 7.0 + q.z * 7.0, q.y * 1.3));
     if (uWinter > 0.0) c = mix(c, vec3(0.62, 0.64, 0.64), smoothstep(-0.2, 0.25, big + fine * 0.2) * uWinter * 0.8);
+  } else if (uDetail > 0.5) {
+    if (mat == 10) c *= 0.7 + 0.5 * noise(vec2(q.z * 5.0, q.x * 90.0 + q.y * 90.0));
+    else if (mat == 12 || mat == 7) c *= 0.82 + 0.3 * noise(q.xz * 140.0 + q.y * 120.0) * 1.0 + big * 0.15;
+    else if (mat == 6) { float r = noise(q.zy * 31.0 + q.x * 17.0); c = mix(c, vec3(0.17, 0.085, 0.045), smoothstep(0.45, 0.8, r) * 0.6); bump += r * 0.002; }
   }
-  float dust = smoothstep(0.35, 0.95, n.y) * (0.04 + 0.2 * noise(q.xz * 2.1 + seed)) + smoothstep(1.35, 0.1, vP.y) * (0.36 + 0.4 * fine);
-  if (vKind.w < 14.5) c = mix(c, vec3(0.225, 0.172, 0.115), clamp(dust, 0.0, 0.82) * (1.0 - vState.x));
+  // Dust settles on flat plates, mud cakes on everything low.
+  float clot = noise(q.zy * 7.0 + q.x * 5.0 + seed) * 0.6 + noise(q.zy * 23.0 + q.x * 19.0) * 0.4;
+  float dust = smoothstep(0.35, 0.95, n.y) * (0.04 + 0.2 * noise(q.xz * 2.1 + seed)) + smoothstep(1.2, 0.1, vP.y) * (0.24 + 0.32 * fine) + smoothstep(0.42, 0.62, clot + (0.55 - vP.y) * 0.34) * smoothstep(1.25, 0.75, vP.y) * 0.45;
+  if (vKind.w < 14.5) {
+    float cake = clamp(dust, 0.0, 0.86) * (1.0 - vState.x);
+    c = mix(c, mix(vec3(0.245, 0.19, 0.13), vec3(0.12, 0.088, 0.058), smoothstep(0.35, 0.75, clot)), cake);
+    bump += smoothstep(0.42, 0.7, clot) * smoothstep(1.2, 0.6, vP.y) * 0.006 * uDetail;
+    bare *= 1.0 - cake;
+  }
+  if (uDetail > 0.5) {
+    // Tilts the normal by the slope of the bump, measured between neighbouring pixels.
+    vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, face), r2 = cross(face, dx);
+    float det = dot(dx, r1);
+    vec3 lean = sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2);
+    vec3 bent = abs(det) * face - lean;
+    bent = normalize(length(bent) > 0.0 ? bent : face);
+    n = gl_FrontFacing ? bent : -bent;
+  }
   float burnt = vState.x;
   if (burnt > 0.0) {
     vec3 ash = mix(vec3(0.03, 0.028, 0.027), vec3(0.17, 0.075, 0.04), smoothstep(0.0, 0.35, big + fine * 0.35 - 0.1));
@@ -78,11 +127,19 @@ void main() {
   vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
   float gloss = max(vKind.y * (1.0 - burnt * 0.8), uWet * 0.8);
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 30.0) * 0.2 + uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.22;
+  if (uDetail > 0.5 && burnt < 0.5) {
+    // Bare metal and glass mirror the sky, the grass and the low sun.
+    float metal = mat == 9 ? 1.0 : mat == 6 ? 0.45 : mat == 1 ? 1.6 : bare;
+    vec3 r = reflect(-v, n);
+    vec3 world = mix(vec3(0.05, 0.06, 0.025), uSkyCol * 1.25 + uHazeCol * 0.35, smoothstep(-0.12, 0.3, r.y)) * (0.35 + 0.65 * ao);
+    world += uSunCol * sun * pow(max(dot(r, uSunDir), 0.0), 40.0) * 1.4;
+    l += world * metal * (0.05 + 0.3 * pow(1.0 - max(dot(n, v), 0.0), 4.0));
+  }
   o = vec4(develop(l, vW), 1.0);
 }`;
 /** Same order of materials as in the script. */
-const US: V3[] = [[0, 0, 0], [205, 205, 190], [12, 12, 12], [70, 74, 50], [84, 56, 40], [0, 0, 0], [66, 58, 50], [92, 92, 62], [66, 69, 45], [46, 48, 52], [112, 84, 54], [40, 39, 38], [92, 88, 64], [0, 0, 0], [0, 0, 0], [186, 184, 172]];
-const DE: V3[] = US.map((c, i) => (i === 8 ? [134, 116, 80] : i === 3 ? [100, 88, 62] : i === 7 ? [104, 100, 72] : c));
+const US: V3[] = [[0, 0, 0], [205, 205, 190], [12, 12, 12], [70, 74, 50], [84, 56, 40], [0, 0, 0], [66, 58, 50], [92, 92, 62], [66, 69, 45], [46, 48, 52], [112, 84, 54], [40, 39, 38], [92, 88, 64], [66, 69, 45], [0, 0, 0], [186, 184, 172]];
+const DE: V3[] = US.map((c, i) => (i === 8 || i === 13 ? [134, 116, 80] : i === 3 ? [100, 88, 62] : i === 7 ? [104, 100, 72] : c));
 
 interface Mind { x0: number; y0: number; h0: number; t0: number; x1: number; y1: number; h1: number; t1: number; tick: number; kick: number; trail: Vec2[]; luck: number; pitch: number; roll: number; at: V3; heading: number; turret: number; type: string; dust: number }
 
@@ -91,10 +148,11 @@ class Fleet {
   private lists: THREE.InstancedBufferAttribute[] = [];
   private meshes: THREE.Mesh[][] = [];
   count = 0;
+  private detail = { value: 0 };
   constructor(model: Model, body: Body, env: Env, scene: THREE.Scene, shade: THREE.Scene, winter: number) {
     const max = 24;
     this.lists = [4, 4, 4].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(max * n), n));
-    const uniforms = { uPivot: { value: new THREE.Vector3(...body.pivot) }, uPalette: { value: (body.axis ? DE : US).map((c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))) }, uWinter: { value: winter } };
+    const uniforms = { uPivot: { value: new THREE.Vector3(...body.pivot) }, uPalette: { value: (body.axis ? DE : US).map((c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))) }, uWinter: { value: winter }, uDetail: this.detail, uPaste: { value: body.paste ? 1 : 0 }, uCast: { value: body.cast ? 1 : 0 } };
     const seen = litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms, side: THREE.DoubleSide });
     const dark = depthMaterial(VERTEX, uniforms);
     model.levels.forEach((shape) => {
@@ -118,6 +176,7 @@ class Fleet {
     this.count++;
   }
   done(level: number): void {
+    this.detail.value = level === 0 ? 1 : 0;
     this.meshes.forEach(([seen, dark], i) => {
       seen!.visible = this.count > 0 && i === level;
       dark!.visible = this.count > 0 && i === Math.max(1, level);
