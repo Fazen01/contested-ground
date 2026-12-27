@@ -12,6 +12,7 @@ import { settings, saveSettings } from '../game/settings.ts';
 import { choice } from '../parts/dom.ts';
 import { armourPlan, hasVehiclePlate, throughArmour, vehiclePlate } from '../parts/vehicles.ts';
 import { SheetView } from '../parts/sheet.ts';
+import { stageHasWorked } from '../parts/photo.ts';
 import { openSoldier, ribbons } from '../parts/soldier.ts';
 import { MAX_TEAMS, templatesAt } from '../game/forces.ts';
 import { goneAt } from '../game/places.ts';
@@ -157,6 +158,7 @@ export function armyScreen(o: ArmyOptions): Screen {
       if (gone) { s.dispose(); letGo(canvas); return; }
       stage = s;
       canvas.classList.add('ready');
+      const proof = setInterval(() => { if (gone || canvas.dataset['ready']) clearInterval(proof); if (canvas.dataset['ready']) stageHasWorked(); }, 500);
       showTeam();
     }, (e: unknown) => { console.error(e); settings.stage = false; drawTeam(); }), 60);
   };

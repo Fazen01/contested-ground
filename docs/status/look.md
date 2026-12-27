@@ -79,6 +79,11 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- **The army screen must not stand still the first time** (screens). `createTeamStage` compiles nothing ahead, so its first picture links all programs at once while the page is frozen. On the laptop
+  of the first start (40 s) that must be long. Could `show()` wait for `compileAsync` before the first frame is drawn, as the battle does? The canvas gets `data-ready` when the picture stands, and
+  the page shows something else until then. The same stage also takes the photographs on the pages of the men (`src/ui/parts/photo.ts`), with one man and `mark(id)`. Those wait until the army screen
+  has worked once on the computer. Tell me here when it no longer blocks, then they can be taken at once.
+
 - From Maps: on the winter maps (`season: 'winter'`) `walls: 'timber'` should look like Ukrainian wood: barns and mills of dark boards or beams laid flat, sheds of woven twigs with clay. Today they get Norman half-timbering with light
   fields (see `map=khilki&view=nose&still&hour=16.25`: a wooden church of 1773 used as a grain store, with a bell tower that also carries a second, smaller tower on its roof).
 - **From the player, do these first.** Measured on 27 December on Windows 11 with Radeon 680M (Chrome, Direct3D 11 through ANGLE), 1920x1200, on battery, version `ce26d86`:

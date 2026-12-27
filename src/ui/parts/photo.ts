@@ -7,6 +7,16 @@ import { h, letGo } from './dom.ts';
  * The photograph on a man's page. It is taken once, on the ground of the army screen (`TeamStage`), alone and from close by, and printed in grey with a white
  * border. One studio serves everybody and closes when nobody has asked for a while, because it needs memory on the graphics card.
  */
+/**
+ * The first picture of a stage makes the graphics card learn its programs, and on some computers the page stands still for that, half a minute at worst. Nobody
+ * should pay that for a photograph. So one is only taken when the army screen has shown its picture on this computer, with this very version of the game.
+ */
+const KEY = 'contested-ground.stage';
+export function stageHasWorked(): void {
+  try { localStorage.setItem(KEY, import.meta.url); } catch { /* Then only the army screen has pictures. */ }
+}
+const known = (): boolean => { try { return localStorage.getItem(KEY) === import.meta.url; } catch { return false; } };
+
 const taken = new Map<string, HTMLCanvasElement>();
 let studio: { stage: TeamStage; canvas: HTMLCanvasElement; close: ReturnType<typeof setTimeout> } | null = null;
 let last: Promise<unknown> = Promise.resolve();
@@ -40,7 +50,7 @@ export function photograph(man: SoldierRecord, team: TeamRecord, season: BattleM
   const key = `${man.id} ${man.name} ${season}`;
   const old = taken.get(key);
   if (old) return Promise.resolve(old);
-  if (settings.quality === 'low') return Promise.resolve(null);
+  if (settings.quality === 'low' || !known()) return Promise.resolve(null);
   const job = last.then(async () => {
     const again = taken.get(key);
     if (again) return again;
