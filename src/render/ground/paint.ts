@@ -24,7 +24,11 @@ uniform float uWinter;
 vec3 season(vec3 c) {
   if (uWinter <= 0.0) return c;
   float l = dot(c, vec3(0.3, 0.6, 0.1));
-  return mix(c, l * vec3(1.22, 0.98, 0.63), min(uWinter * 1.6, 0.92) * smoothstep(-0.25, 0.12, (c.g - c.r) / max(l, 1e-3)));
+  // Only what is greener than it is red or blue: snow, stone and earth keep their colour.
+  float green = (c.g - max(c.r * 0.86, c.b * 1.12)) / max(l, 1e-3);
+  c = mix(c, l * vec3(1.18, 0.98, 0.70), min(uWinter * 1.6, 0.96) * smoothstep(0.0, 0.12, green));
+  // Straw has gone grey too.
+  return mix(c, l * vec3(1.14, 0.99, 0.76), min(uWinter, 0.6) * smoothstep(0.55, 0.95, (c.g - c.b) / max(l, 1e-3)));
 }
 in vec2 vP;
 vec4 middle;
@@ -52,7 +56,7 @@ layout(location = 0) out vec4 oNoise;
 layout(location = 1) out vec4 oWho;
 layout(location = 2) out vec4 oWho2;
 /** Grass runs into long grass gradually, a field of corn ends sharply. */
-bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 22; }
+bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 22; }
 float packUp(int code, vec4 c) { return float(code + (int(c.g * 127.0 + 0.5) << 5) + (int(c.b * 63.0 + 0.5) << 12) + (int(c.a * 63.0 + 0.5) << 18)); }
 void main() {
   vec2 p = vP;
@@ -86,11 +90,13 @@ void main() {
   float tufts = gSm * 0.7 + gnoise(p / 1.15 + 13.0) * 0.75 + gFine * 0.45;
   float sharp[3];
   for (int k = 0; k < 3; k++) {
-    if (n > 1) wgt[k] *= max(1.0 + (soft(code[k]) ? tufts * (code[k] == 1 || code[k] == 22 ? 0.9 : -0.3) : gFine * 0.25), 0.02);
+    // Snow is blown thin at its edges and lies in every furrow and between the tufts.
+    float blown = gnoise(p / 0.42 + 5.0) * 0.55 + gnoise(p / 1.3 + 15.0) * 0.7 + gSm * 0.4;
+    if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == 22 ? 0.9 : -0.3) : gFine * 0.25), 0.02);
     best = max(best, wgt[k]);
   }
   for (int k = 0; k < 3; k++) {
-    float w = smoothstep(best * (soft(code[k]) ? 0.34 : 0.55), best, wgt[k]);
+    float w = smoothstep(best * (code[k] == 15 ? 0.12 : soft(code[k]) ? 0.34 : 0.55), best, wgt[k]);
     sharp[k] = w <= 0.01 ? 0.0 : w;
   }
   oWho = vec4(packUp(code[0], par[0]), sharp[0], packUp(code[1], par[1]), sharp[1]);
@@ -137,6 +143,10 @@ void main() {
   h = mix(h, min(h, 0.10 + gFine * 0.05), press);
   c = mix(c, c * (0.80 + gFine * 0.16) + K(168.0, 152.0, 108.0) * 0.06, press * smoothstep(0.2, 0.5, crop));
   h *= 1.0 - clamp(burn, 0.0, 1.0) * 0.5 * step(0.2, h);
+  // Prints in the snow: hollows with blue shade in them.
+  float foot = clamp(texelFetch(uMark1, px, 0).a, 0.0, 1.0);
+  h -= foot * 0.13;
+  c *= mix(vec3(1.0), vec3(0.70, 0.76, 0.86), foot);
   o0 = vec4(c, 1.0);
   o1 = vec4(h, g, 0.0, 1.0);
 }`;
@@ -147,7 +157,7 @@ uniform sampler2D uRoad, uCut, uBank, uMark0, uMark1;
 layout(location = 0) out vec4 o0;
 layout(location = 1) out vec4 o1;
 vec4 aC = vec4(0.0, 0.0, 0.0, 1.0), aH = vec4(0.0, 0.0, 0.0, 1.0);
-void lay(Mat s, float k) { k = clamp(k, 0.0, 1.0); aC = vec4(aC.rgb * (1.0 - k) + s.c * k, aC.a * (1.0 - k)); aH = vec4(aH.xy * (1.0 - k) + vec2(s.h, s.g) * k, 0.0, aH.a * (1.0 - k)); }
+void lay(Mat s, float k) { k = clamp(k, 0.0, 1.0); s.c = season(s.c); aC = vec4(aC.rgb * (1.0 - k) + s.c * k, aC.a * (1.0 - k)); aH = vec4(aH.xy * (1.0 - k) + vec2(s.h, s.g) * k, 0.0, aH.a * (1.0 - k)); }
 void tone(vec3 c, float k) { k = clamp(k, 0.0, 1.0); aC = vec4(aC.rgb * (1.0 - k) + c * k, aC.a * (1.0 - k)); }
 Mat blend(Mat a, Mat b, float k) { return Mat(mix(a.c, b.c, k), mix(a.h, b.h, k), mix(a.g, b.g, k)); }
 void finish() { o0 = vec4(aC.rgb, 1.0 - aC.a); o1 = vec4(aH.xy, 0.0, 1.0 - aH.a); }

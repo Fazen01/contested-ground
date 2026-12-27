@@ -30,6 +30,8 @@ export type Mark =
   | { kind: 'path'; points: Vec2[]; width: number; strength: number }
   /** Corn and long grass trodden down by men who walked through. */
   | { kind: 'trod'; points: Vec2[]; width: number; strength: number }
+  /** Footprints of one man in snow. crawl: he has dragged himself along instead. */
+  | { kind: 'steps'; points: Vec2[]; width: number; strength: number; crawl: boolean }
   | { kind: 'tracks'; points: Vec2[]; width: number; gauge: number; strength: number };
 
 /** values: when the number differs from point to point, as in a lane that rises to a crossroads. */
@@ -207,6 +209,15 @@ void main() {
     float path = 1.0 - smoothstep(hw * 0.25, hw, lat + wob * hw * 0.55);
     o0.a = path * vData.w * (0.8 + wob * 0.5);
     o1.b = path * vData.w * 0.7;
+  } else if (vKind == 7) {
+    // Left, right, left: each print deeper at the heel. From further away they run together into a trodden line.
+    float stride = vData.y / 0.40, foot = mod(floor(stride), 2.0) * 2.0 - 1.0;
+    vec2 q = vec2(vData.x + wob * 0.05 - foot * 0.095, (fract(stride) - 0.5 + (hash1(vec2(floor(stride), 5.0)) - 0.5) * 0.3) * 0.40);
+    float print = 1.0 - smoothstep(0.55, 1.1, length(q / vec2(0.062, 0.155)));
+    float seen = clamp(0.055 / uTexel - 0.35, 0.0, 1.0);
+    o1.a = vData.w * mix((1.0 - smoothstep(0.08, 0.3, abs(vData.x + wob * 0.08))) * 0.42, print, seen);
+  } else if (vKind == 8) {
+    o1.a = vData.w * (1.0 - smoothstep(0.10, 0.34, abs(vData.x + wob * 0.16 + (noise(vP * 7.0) - 0.5) * 0.22))) * (0.55 + 0.45 * noise(vec2(vData.y * 3.1, vData.x * 5.0)));
   } else if (vKind == 5) {
     float lat = abs(vData.x + wob * 0.1), hw = vData.z;
     o1.b = (1.0 - smoothstep(hw * 0.5, hw, lat)) * clamp(vData.w * (0.85 + wob * 0.6), 0.0, 1.0);
@@ -444,6 +455,7 @@ export class GroundBake {
       uWholeCol: { value: this.whole.target.textures[0] }, uWholeNrm: { value: this.whole.target.textures[1] },
       uNearCol: { value: this.near.target.textures[0] }, uNearNrm: { value: this.near.target.textures[1] },
       uNearState: { value: this.state },
+      uPlain: { value: new THREE.Vector3(...(map.season === 'winter' ? [226, 231, 238] : map.season === 'thaw' ? [140, 126, 96] : [98, 102, 60]).map((v) => (v / 255) ** 1.1)) },
       uWhole: { value: new THREE.Vector4(this.origin.x, this.origin.y, 1 / this.span, 0) },
       /** x = 1 / size of the near window in metres, y = 1 / tile size in metres, z = tiles per side, w = 0 when not used. */
       uNear: { value: new THREE.Vector4(1, 1, nearTiles, 0) },
@@ -665,7 +677,7 @@ export class GroundBake {
       }
       const reach = m.kind !== 'tracks' ? m.width * 0.9 : m.gauge / 2 + m.width;
       const z = m.kind !== 'tracks' ? m.width / 2 : Math.round((m.gauge / 2) * 100) + clamp(m.width / 2, 0.01, 0.49);
-      const k = m.kind === 'path' ? 3 : m.kind === 'trod' ? 5 : 4;
+      const k = m.kind === 'path' ? 3 : m.kind === 'trod' ? 5 : m.kind === 'steps' ? (m.crawl ? 8 : 7) : 4;
       let along = 0;
       let last: [number, number] | null = null;
       m.points.forEach((p, i) => {

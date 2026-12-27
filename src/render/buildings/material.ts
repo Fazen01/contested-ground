@@ -176,6 +176,14 @@ void main() {
     vec4 t = cells(p * 5.2, 0.9);
     c = mix(K(126.0, 114.0, 95.0), mix(K(150.0, 139.0, 118.0), K(108.0, 101.0, 90.0), t.z), smoothstep(0.03, 0.14, t.y - t.x) * vis(0.2)) * (0.86 + 0.2 * fine);
     n = vec3(0.0, 1.0, 0.0);
+  } else if (s == 29) {
+    // Willow rods woven in and out around upright sticks.
+    float row = floor(p.y / 0.042), stick = p.x / 0.36;
+    float over = sin((stick + mod(row, 2.0)) * 3.14159), round1 = 1.0 - abs(fract(p.y / 0.042) - 0.5) * 2.0;
+    float grain = noise(vec2(p.x * 7.0, row * 3.7)), v = vis(0.05);
+    c = mix(K(96.0, 80.0, 60.0), K(142.0, 124.0, 98.0), hash1(vec2(row, floor(stick * 0.25)))) * (0.8 + 0.4 * grain);
+    c *= mix(0.72, (0.35 + 0.65 * round1) * (0.72 + 0.28 * over), v);
+    n = normalize(n + vec3(n.z, 0.0, -n.x) * cos(stick * 3.14159) * 0.35 * v);
   } else if (s == 28) {
     // Woven: stripes, a border, faded in the middle.
     vec2 q = p * vec2(1.0, 1.0);

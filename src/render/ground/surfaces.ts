@@ -291,13 +291,23 @@ Mat yard(vec2 p, vec4 f) {
   return m;
 }
 Mat snow(vec2 p, float deep) {
-  float drift = fbm(p / 3.4 * vec2(1.0, 2.2), 3);
-  vec3 c = mix(K(224.0, 229.0, 236.0), K(240.0, 242.0, 246.0), 0.5 + drift);
-  float bare = (1.0 - deep) * smoothstep(0.24, 0.5, gMid + gFine * 0.24 + gSm * 0.18);
-  Mat g = soil(p, 0.6);
-  c *= 1.0 + (noise(p * 14.0) - 0.5) * 0.05;
-  c = mix(c, mix(g.c, K(150.0, 132.0, 92.0), 0.5), bare * 0.75);
-  return Mat(c, 0.1 + deep * 0.25 + drift * 0.09 - bare * 0.08, 0.1);
+  // The wind has carved it: long swells, small sharp ridges that all point one way, and deep drifts with a crest and a lee side.
+  vec2 w = rot(0.62) * p;
+  float swell = gnoise(w / vec2(11.0, 5.0)) * 0.6 + gnoise(w / vec2(4.6, 2.3) + 9.0) * 0.4;
+  float ridge = 1.0 - abs(gnoise(vec2(w.x / 2.9, w.y / 0.62 + swell * 2.0) + 21.0)) * 2.2;
+  ridge = max(ridge, 0.0) * smoothstep(-0.1, 0.4, gnoise(p / 7.0 + 40.0) + gSm * 0.3) * vis(0.4);
+  float roll = w.y / 7.5 + gnoise(w / vec2(17.0, 9.0)) * 1.3, at = fract(roll);
+  float crest = at < 0.72 ? smoothstep(0.0, 0.72, at) : 1.0 - smoothstep(0.72, 1.0, at);
+  float drift = crest * deep * (0.6 + 0.4 * gnoise(p / 13.0 + 3.0));
+  float h = 0.1 + swell * 0.16 + ridge * 0.06 * (1.0 - deep * 0.6) + drift * 0.75 + deep * 0.12;
+  vec3 c = mix(K(206.0, 216.0, 230.0), K(241.0, 243.0, 246.0), clamp(0.45 + swell * 0.8 + ridge * 0.3 + drift * 0.35, 0.0, 1.0));
+  c *= 1.0 + (noise(p * 19.0) - 0.5) * 0.035;
+  // Where it lies thin, last year's grass and clods look out of it.
+  float thin = (1.0 - deep) * smoothstep(0.1, 0.52, gMid * 0.9 + gSm * 0.3 - swell * 0.35);
+  float stalk = smoothstep(0.12, 0.42, gnoise(p * 6.1) * 0.55 + gnoise(p * 14.0 + 5.0) * 0.45 + strands(p, flow(p), 0.03, 0.2) * 0.35 + thin * 0.2 - 0.04) * thin * vis(0.12);
+  c = mix(c, K(142.0, 126.0, 96.0) * (0.75 + 0.5 * noise(p * 23.0)), stalk * 0.8);
+  c = mix(c, c * vec3(0.93, 0.92, 0.90), thin * 0.5);
+  return Mat(c, h + stalk * 0.02, 0.1);
 }
 Mat ice(vec2 p) {
   vec4 t = cells(p / 2.7, 1.0);

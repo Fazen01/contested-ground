@@ -20,6 +20,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Smoke screens follow the thickness grid of the rules. All run on battle time, so pausing freezes them.
 - Fires (`effects/blazes.ts`): a crop fire runs as a front and leaves black ground (`scorch` marks), houses burn from the roof and turn black, and at night
   the largest fires light everything around them. Holes blown in walls (`breaches`) are built into the house.
+- Winter (`novobuda`): snow carved by the wind, deep drifts, withered grass (`season()` in `ground/paint.ts` greys whatever is green), bare trees, wattle instead of plank fences,
+  footprints and crawl furrows of every man in snow (mark `steps`). Ground that is not painted yet has the usual colour of the season instead of black.
 - The Red Army: `men-su.bin`, `weapons-su.bin`, `vehicles-east.bin` (T-34, SU-76, Tiger, ZiS-3, 45 mm). Loaded before the battle on maps with snow or thaw, otherwise when the first
   Soviet team shows up. Quilted jackets, fur caps or helmets, tent sheets worn as capes, drum pouches, ribbed tank helmets.
 - Minefields (`buildings/mines.ts`): lids in dug earth, white tape and a board around those of the enemy. Leaves open above men only when the camera is near.
@@ -56,11 +58,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 - [battle] `SoldierView.asleep` (optional, new): before a night attack most defenders sleep beside their weapons. Lying on the side under a blanket or a coat would tell the story. In winter the rules
   count on white smocks for both sides on snow.
-- From E: vehicles up close are splendid. A small one: ground that is not painted yet shows as black. The battle now opens behind the loading page for its first 45 frames (`src/ui/battle/settle.ts`), so it is seldom seen,
-  but on a slow machine or after a long jump of the view it still is. If the sheets were first cleared with the middle colour of the map's fields, nobody would notice.
-- From Maps: the first winter map stands: `novobuda` (Korsun, February 1944), with snow, drifts, ice, clay houses, thatch and wattle fences. Your snow, bare trees and white roofs look very good already
-  (`map=novobuda&view=normal&still&hour=11`). What disturbs most: grass that shows through the snow is as green as in June. In `season: 'winter'` and `'thaw'` it should be faded straw and brown, also the
-  verges of roads. Then: `deepSnow` is hard to tell from `snow`, and it slows men a lot, so the player must see it.
+- From Maps: `deepSnow` is hard to tell from `snow`, and it slows men a lot, so the player must see it (`novobuda`). It has drifts with a crest now, but nobody has
+  checked yet that they really stand out.
 
 ## Notes for whoever continues
 

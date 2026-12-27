@@ -15,6 +15,8 @@ export function buildLines(map: BattleMap, gaps: { lineId: string; from: number;
     const rng = createRng(map.seed).fork(line.id);
     if (line.kind === 'bocage') for (const p of solidParts(whole)) bank(shape, map, p.points, p.from, line, rng.next());
     else if (line.kind === 'stoneWall') for (const p of solidParts(whole)) wall(shape, map, p.points, line);
+    // Around the gardens of Ukraine stand woven fences.
+    else if (line.kind === 'fence' && (map.season === 'winter' || map.season === 'thaw')) for (const p of solidParts(whole)) wattle(shape, map, p.points, line, rng.fork(`${p.from}`));
     else if (line.kind === 'fence') for (const p of solidParts(whole)) fence(shape, map, p.points, line, rng.fork(`${p.from}`));
     else if (line.kind === 'railway') for (const g of line.gaps) crossing(shape, map, line, g.from, g.to);
     else if (line.kind === 'wire') for (const p of solidParts(whole)) wire(shape, map, p.points, line);
@@ -114,6 +116,27 @@ function fence(shape: Shape, map: BattleMap, points: { x: number; y: number }[],
       shape.bar(q(a, rng.range(-0.05, 0.05)), q(b, rng.chance(0.05) ? -line.height * k : rng.range(-0.05, 0.05)), 0.04, STUFF.rail, 0.6);
     }
   }
+}
+
+function wattle(shape: Shape, map: BattleMap, points: { x: number; y: number }[], line: LineFeature, rng: { range(a: number, b: number): number; chance(p: number): boolean }): void {
+  const steps = walk(points, 0.9).map((p) => {
+    // Panels lean, sag and here and there have gone into the stove.
+    const lean = (noise01(p.along / 6, line.points[0]!.x, 3) - 0.5) * 0.5;
+    return { p, g: groundHeight(map, p.x, p.y), h: line.height * (0.78 + 0.3 * noise01(p.along / 2.6, line.points[0]!.y, 5)), lean, gone: noise01(p.along / 4.2, line.points[0]!.x, 8) > 0.86 };
+  });
+  steps.forEach((a, i) => {
+    const at = (s: typeof a, up: number, d: number): P => [s.p.x - s.p.dy * (d + s.lean * up), s.g + s.h * up, -(s.p.y + s.p.dx * (d + s.lean * up))];
+    if (!a.gone || i % 2 === 0) shape.bar(at(a, -0.12, 0), at(a, 1.1 + rng.range(0, 0.16), 0), 0.026, STUFF.rail);
+    const b = steps[i + 1];
+    if (!b || a.gone) return;
+    const [u0, u1] = [a.p.along, b.p.along];
+    for (const d of [0.035, -0.035]) {
+      const q: [P, P, P, P] = [at(a, 0, d), at(b, 0, d), at(b, 1, d), at(a, 1, d)];
+      if (d > 0) shape.quad(q[1], q[0], q[3], q[2], STUFF.wattle, [[u1, 0], [u0, 0], [u0, a.h], [u1, b.h]]);
+      else shape.quad(...q, STUFF.wattle, [[u0, 0], [u1, 0], [u1, b.h], [u0, a.h]]);
+    }
+    shape.quad(at(a, 1, -0.035), at(b, 1, -0.035), at(b, 1, 0.035), at(a, 1, 0.035), STUFF.wattle, [[u0, 0], [u1, 0], [u1, 0.07], [u0, 0.07]]);
+  });
 }
 
 function wire(shape: Shape, map: BattleMap, points: { x: number; y: number }[], line: LineFeature): void {

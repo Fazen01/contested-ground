@@ -87,7 +87,7 @@ void main() {
     c *= vec3(1.0 + vTone.y * 0.12, 1.0 + vTone.y * 0.02, 1.0 - vTone.y * 0.12) * (1.0 + vTone.x * 0.2);
   }
   c *= 1.0 - uWet * 0.2;
-  if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (wood ? 0.5 : uBare > 0.5 ? 0.22 : 0.55));
+  if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (wood ? 0.5 : uBare > 0.5 ? 0.12 : 0.55));
   float sun = sunlitStill(vW, normalize(vN));
   float d = dot(n, uSunDir);
   vec3 l = uSunCol * cloudShade(vW) * sun * (clamp(d * 0.8 + 0.2, 0.0, 1.0) * (0.3 + 0.7 * ao));
@@ -292,7 +292,7 @@ export class Plants {
       if (!materials.has(plant)) {
         const own = {
           ...uniforms, uCard: { value: look.card }, uSnow: { value: map.season === 'winter' ? 1 : 0 }, uBare: { value: bare || plant === 'deadTree' ? 1 : 0 },
-          uDark: { value: photo(bare ? [62, 54, 44] : look.dark) }, uLight: { value: photo(bare ? [122, 108, 88] : look.light) },
+          uDark: { value: photo(bare ? [44, 38, 32] : look.dark) }, uLight: { value: photo(bare ? [98, 85, 69] : look.light) },
         };
         materials.set(plant, [
           litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms: own, side: THREE.DoubleSide, alphaToCoverage: true }),

@@ -223,6 +223,9 @@ export const palette = (nation: Nation) => ({ value: COLOURS[nation].map((c) => 
 
 export interface Seen { id: string; team: string; own: boolean; x: number; y: number; h: number }
 
+/** Where a man has walked through corn, long grass or snow. */
+export interface Trail { points: Vec2[]; snow: boolean; crawl: boolean }
+
 export class Men {
   /** Where everybody on the screen is right now, for the pointer, the marks on the ground and the leaves. */
   readonly seen: Seen[] = [];
@@ -401,23 +404,28 @@ export class Men {
   private tread(m: Mind, s: SoldierView): void {
     const last = m.trail[m.trail.length - 1];
     if (last && Math.hypot(last.x - s.at.x, last.y - s.at.y) < 0.8) return;
-    const tall = this.crop(s.at.x, s.at.y) > 0.3 && !s.inBuilding;
+    const snow = this.snowy(s.at.x, s.at.y);
+    const tall = (snow || this.crop(s.at.x, s.at.y) > 0.3) && !s.inBuilding && s.lift < 0.5;
     if (last && Math.hypot(last.x - s.at.x, last.y - s.at.y) > 4) m.trail = [];
     if (tall) m.trail.push({ ...s.at });
     if (m.trail.length > 1 && (!tall || m.trail.length > 24)) {
-      this.trails.push(m.trail);
+      this.trails.push({ points: m.trail, snow: this.snowy(m.trail[0]!.x, m.trail[0]!.y), crawl: s.posture === 'prone' });
       m.trail = tall ? [{ ...s.at }] : [];
     } else if (!tall) m.trail = [];
   }
-  private trails: Vec2[][] = [];
+  private trails: Trail[] = [];
+  private snowy(x: number, y: number): boolean {
+    const { width: w, height: h, surface } = this.map;
+    return /snow/i.test(SURFACES[surface[clamp(Math.floor(y), 0, h - 1) * w + clamp(Math.floor(x), 0, w - 1)] ?? 0] ?? '');
+  }
   private flushed = 0;
   /** Fresh trails, handed over every few seconds because painting the ground costs time. */
-  takeTrails(): Vec2[][] {
-    if (this.now - this.flushed < 3.5 && this.now >= this.flushed) return [];
+  takeTrails(): Trail[] {
+    if (this.now - this.flushed < (this.map.season === 'winter' ? 6 : 3.5) && this.now >= this.flushed) return [];
     this.flushed = this.now;
     for (const m of this.minds.values()) {
       if (m.trail.length < 3) continue;
-      this.trails.push(m.trail);
+      this.trails.push({ points: m.trail, snow: this.snowy(m.trail[0]!.x, m.trail[0]!.y), crawl: m.person.view.posture === 'prone' });
       m.trail = m.trail.slice(-1);
     }
     return this.trails.splice(0);
