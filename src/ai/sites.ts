@@ -187,6 +187,18 @@ function findSites(t: Terrain, a: Appraisal, start: Vec2): Site[] {
     const w = t.cover[i]! + t.hide[i]! * 0.3 - 0.25;
     if (w > 0 && Number.isFinite(t.walk[i]!)) shelter.push({ i, w });
   }
+  // The attackers begin with every gun they have. A post they can see from their start line is found in the first minute.
+  const line = zoneCells(t, 'attacker').map((c) => ({ c, v: t.cover[c]! + t.h[c]! * 0.01 })).sort((x, y) => y.v - x.v || x.c - y.c).slice(0, 400);
+  const guns: number[] = [];
+  for (const x of line) if (guns.length < 16 && guns.every((g) => t.gap(g, x.c) > 45)) guns.push(x.c);
+  const early = (cell: number): number => {
+    let n = 0;
+    for (const g of guns) {
+      const d = t.gap(g, cell);
+      if (d < 520) n += (t.viewFrom(g)[cell]! / 255) * (d < 350 ? 1 : 0.5);
+    }
+    return Math.min(1, n / 3);
+  };
   const sites: Site[] = [];
   const near = picks
     .filter((i) => dist(t.centre(i), goal) < Math.max(140, reach * 0.85) && dist(t.centre(i), start) > 60)
@@ -234,7 +246,7 @@ function findSites(t: Terrain, a: Appraisal, start: Vec2): Site[] {
     const flank = along / kill;
     const cover = t.cover[cell]!;
     const depthFit = Math.exp(-(((depth - 60) / 130) ** 2));
-    const score = Math.sqrt(kill) * (0.4 + cover) * (0.55 + 0.45 * depthFit) * (0.8 + 0.5 * flank) / (1 + answer / 40);
+    const score = Math.sqrt(kill) * (0.4 + cover) * (0.55 + 0.45 * depthFit) * (0.8 + 0.5 * flank) / (1 + answer / 40) / (1 + 1.6 * early(cell));
     sites.push({ cell, at, facing, kill, answer, cover, depth, flank, score, covers });
   }
   const top = Math.max(0.001, ...sites.map((s) => s.score));

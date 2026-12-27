@@ -23,6 +23,7 @@ export class Defence {
   private readonly support = new Support();
   private firstFire = new Map<string, number>();
   private lastMove = new Map<string, number>();
+  private men = new Map<string, number>();
   private lastLook = 0;
   private lastStrike = -1e9;
   private lastShift = 0;
@@ -116,8 +117,41 @@ export class Defence {
     this.walk(m, u, cell, 'fallBack', p.facing);
   }
 
+  /**
+   * Under fire from somebody too far away to answer, a tank or a gun on the other slope: go down behind the bank for a
+   * minute, and be back when the infantry comes.
+   */
+  private takeCover(m: Mind, p: Post, u: Unit, near: Track[]): boolean {
+    const now = seconds(m);
+    const was = this.men.get(u.id) ?? u.men;
+    this.men.set(u.id, u.men);
+    if (p.duck) {
+      const home = m.t.centre(p.duck.home);
+      const close = near.some((x) => x.guess !== 'tank' && dist(x.at, home) < p.openFireAt + 40);
+      if (now < p.duck.until && !close) return false;
+      p.cell = p.duck.home;
+      p.at = home;
+      delete p.duck;
+      return false;
+    }
+    if (u.men >= was && u.pinned < 0.4) return false;
+    const seen = near.filter((x) => m.t.sees(x.at, u.at) > 0.15);
+    if (seen.length === 0 || seen.some((x) => dist(x.at, u.at) < p.openFireAt * 1.1) || u.pinned > 0.8) return false;
+    const cell = pickSpots(m.t, u.at, 45, 1, (i, d) => (m.beliefs.known[i]! > 0.05 ? -Infinity : m.t.cover[i]! * 0.6 + m.t.hide[i]! * 0.3 - d * 0.015), 8,
+      this.posts.filter((q) => q !== p).map((q) => q.at))[0];
+    if (cell === undefined) return false;
+    p.duck = { home: p.cell, until: now + 75 };
+    p.cell = cell;
+    p.at = m.t.centre(cell);
+    this.lastMove.set(u.id, now);
+    m.notes.push('A team ducks away from fire it cannot answer');
+    this.walk(m, u, cell, 'fast', p.facing);
+    return true;
+  }
+
   private line(m: Mind, p: Post, u: Unit, near: Track[]): void {
     const now = seconds(m);
+    if (this.takeCover(m, p, u, near)) return;
     if (dist(u.at, p.at) > 14 && !m.desk.stuck(u)) {
       this.walk(m, u, p.cell, now - (this.lastMove.get(u.id) ?? -1e9) < 60 ? 'fallBack' : 'move', p.facing, p.openFireAt);
       return;
@@ -287,7 +321,7 @@ export class Defence {
   /** The attack comes on one side: take someone from the quiet side. */
   private shift(m: Mind, near: Track[]): void {
     const now = seconds(m);
-    if (!this.open || now - this.lastShift < 45 || near.length < 3) return;
+    if (!this.open || now < 240 || now - this.lastShift < 80 || near.length < 3) return;
     const middle = centre(near.map((x) => x.at));
     const idle = this.posts.filter((p) => p.duty === 'line' && !this.firstFire.has(p.id)).map((p) => ({ p, u: m.units.get(p.id) }))
       .filter((x): x is { p: Post; u: Unit } => !!x.u && x.u.men > 0 && !x.u.broken && !x.u.moving && near.every((e) => dist(e.at, x.u!.at) > 150) && m.beliefs.enemyNear(x.u.at, 120) < 0.7);

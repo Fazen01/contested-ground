@@ -23,6 +23,8 @@ export interface Post {
   openFireAt: number;
   /** Where the team goes when this post is given up. */
   second?: number;
+  /** Out of sight for a while, because of somebody they cannot answer. The real post waits. */
+  duck?: { home: number; until: number };
 }
 
 /**

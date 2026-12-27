@@ -60,6 +60,7 @@ export class Desk {
 
   /** Move to a cell along the cheapest way. Returns false if there is none. */
   go(u: Unit, cell: number, pace: OrderKind, price: (i: number) => number, facing?: number, openFireAt?: number, now = false): boolean {
+    if (this.blowing(u)) return true;
     const to = this.t.centre(cell);
     const key = `go:${cell}`;
     const j = this.jobs.get(u.id);
@@ -97,6 +98,7 @@ export class Desk {
 
   /** Fire on a spot, seen or only suspected. With the id of a contact, the fire follows it. */
   fire(u: Unit, at: Vec2, kind: 'fire' | 'smoke' = 'fire', contact?: string): void {
+    if (this.blowing(u)) return;
     const j = this.jobs.get(u.id);
     const same = j?.kind === kind && j.aim !== undefined && dist(j.aim, at) < (u.kind === 'mortar' ? 25 : 10);
     // A mortar needs a minute to find the range. Changing the target all the time means never hitting anything.
@@ -114,11 +116,22 @@ export class Desk {
     this.jobs.set(u.id, { key: `${kind}:${Math.round(at.x)}:${Math.round(at.y)}`, kind, to: null, aim: { ...at }, tick: this.tick, tries: 0 });
     this.send(u, { order: kind, path: [{ ...at }], ...(contact ? { targetTeam: contact } : {}) });
   }
+  /** Lay a charge at a hedge bank or a wall. */
+  blow(u: Unit, at: Vec2): void {
+    this.note(u, `blow:${Math.round(at.x)}:${Math.round(at.y)}`, 'assault', null);
+    this.send(u, { order: 'assault', path: [{ ...at }] });
+  }
+  /** Busy with a charge: leave them to it. */
+  blowing(u: Unit): boolean {
+    const j = this.jobs.get(u.id);
+    return !!j && j.key.startsWith('blow') && this.tick - j.tick < 450;
+  }
   firing(u: Unit): boolean {
     return this.jobs.get(u.id)?.kind === 'fire';
   }
 
   hold(u: Unit, facing: number, openFireAt?: number, kind: 'hold' | 'ambush' = 'hold'): void {
+    if (this.blowing(u)) return;
     const key = `${kind}:${Math.round(facing * 4)}:${openFireAt === undefined ? '' : Math.round(openFireAt / 20)}`;
     if (this.jobs.get(u.id)?.key === key) return;
     this.note(u, key, kind, null);

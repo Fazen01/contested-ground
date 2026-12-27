@@ -43,10 +43,12 @@ export function carefully(m: Mind, fear = 1): (i: number) => number {
   };
 }
 /** The same for vehicles: roads and open ground, away from hedges where men with rockets hide. */
-export function driving(m: Mind): (i: number) => number {
+export function driving(m: Mind, dozer = false): (i: number) => number {
   const { t, beliefs: b } = m;
   return (i) => {
-    const w = t.drive[i]!;
+    let w = t.drive[i]!;
+    // The dozer pushes its own way through a bank, slowly.
+    if (dozer && !Number.isFinite(w) && t.line[i] && Number.isFinite(t.walk[i]!)) w = 7;
     if (!Number.isFinite(w)) return w;
     return w * (1 + 2 * b.known[i]!) * (1 + 3 * b.killingAt(i));
   };

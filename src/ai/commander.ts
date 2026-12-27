@@ -200,7 +200,7 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
       for (const i of zone) {
         const p = t.centre(i);
         if (t.cover[i]! < 0.4 || taken.some((q) => dist(q, p) < 15)) continue;
-        let v = t.cover[i]! * 0.5 - ground.watched[i]! * 0.2;
+        let v = t.cover[i]! * 0.5 - ground.watched[i]! * 0.2 - Math.max(0, t.gap(i, best.way[0]!) - 60) * 0.003;
         for (const e of eyes) v += e.w * (e.v[i]! / 255) * firepower(kind, dist(p, e.at));
         if (v > top + 0.5) [top, spot] = [v - 0.5, i];
       }

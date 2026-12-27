@@ -30,7 +30,7 @@ export interface CampaignPlan {
 type R = Omit<Region, 'outline' | 'centre'> & { at: [number, number] };
 const REGIONS: R[] = [
   { id: 'fromond', name: 'Saint-Fromond bridge', battleMap: 'fromond', at: [440, 818], terrain: 'river', value: 2, note: 'The stone bridge over the Vire. Everything west of the river must cross here.' },
-  { id: 'jean', name: 'Saint-Jean-de-Daye', battleMap: 'jean', at: [242, 867], terrain: 'village', value: 2, note: 'Crossroads on the main road to Saint-Lô. Open fields, good for tanks.' },
+  { id: 'jean', name: 'Saint-Jean-de-Daye', battleMap: 'daye', at: [242, 867], terrain: 'village', value: 2, note: 'Crossroads on the main road to Saint-Lô. Open fields, good for tanks.' },
   { id: 'dezert', name: 'Le Dézert', battleMap: 'dezert', at: [122, 712], terrain: 'bocage', value: 1, note: 'Sunken lanes in the west. Whoever holds it covers the flank of the main road.' },
   { id: 'cavigny', name: 'Cavigny', battleMap: 'cavigny', at: [354, 643], terrain: 'bocage', value: 1, note: 'Orchards along the river road.' },
   { id: 'hautsvents', name: 'Hauts-Vents', battleMap: 'hautsvents', at: [165, 516], terrain: 'ridge', value: 2, note: 'A bare ridge above Pont-Hébert. Seen from everywhere, sees everything.' },
