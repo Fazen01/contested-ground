@@ -56,14 +56,14 @@ with a tank, forget it. There is light for half an hour. After that every cart l
 
 | From | Hill, upper half | Hill, lower half | Street, start | Full street | Path at the first pond | Ice | Meadow behind the houses | Eastern street | Past the farm | Dam road |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Trench south of the crossroads (120, 457) | 100% | 100% | 8% | 5% | 0% | 3% | 13% | 21% | 36% | 100% |
+| Trench south of the crossroads (120, 457) | 86% | 100% | 8% | 5% | 0% | 3% | 13% | 21% | 36% | 100% |
 | Trench at the western houses (68, 441) | 38% | 100% | 0% | 5% | 0% | 0% | 5% | 23% | 52% | 75% |
-| Upper window of the shop (128, 509) | 100% | 100% | 0% | 0% | 0% | 0% | 83% | 17% | 64% | 86% |
-| Foot of the hill (142, 299) | 100% | 100% | 28% | 24% | 5% | 23% | 30% | 21% | 32% | 58% |
-| Trench in the full street (296, 219) | 46% | 22% | 68% | 29% | 0% | 3% | 15% | 2% | 0% | 0% |
-| Trench of the farm (496, 405) | 92% | 73% | 4% | 15% | 100% | 94% | 35% | 10% | 50% | 50% |
+| Upper window of the shop (128, 509) | 89% | 100% | 0% | 0% | 0% | 0% | 83% | 17% | 64% | 86% |
+| Foot of the hill (142, 299) | 92% | 100% | 28% | 20% | 5% | 23% | 30% | 21% | 32% | 58% |
+| Trench in the full street (296, 219) | 46% | 22% | 68% | 25% | 0% | 3% | 15% | 2% | 0% | 0% |
+| Trench of the farm (496, 405) | 89% | 73% | 4% | 13% | 100% | 94% | 35% | 10% | 50% | 50% |
 | Trench at the dam (322, 618) | 0% | 0% | 0% | 2% | 47% | 100% | 30% | 0% | 0% | 3% |
-| Church (196, 518) | 0% | 35% | 0% | 7% | 3% | 0% | 30% | 17% | 39% | 100% |
+| Church (196, 518) | 0% | 35% | 0% | 5% | 3% | 0% | 30% | 17% | 39% | 100% |
 
 **The attacker's hard decision:** the light. At once and down the hill, together with the tanks, while they can still see where they shoot? Or wait until it is dark, and then without them through the street?
 

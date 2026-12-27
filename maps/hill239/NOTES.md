@@ -60,7 +60,7 @@ slope: we can shoot as far as we like, and nobody comes near us. But from here y
 
 | From | Slope in the west | Hollow road | Washout beside it | Shoulder to the top | Dell | Dell to the top | High road, first half | High road, second half | Meadow | Dip in the meadow | Climb |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| The top (598, 392) | 0% | 0% | 0% | 100% | 0% | 42% | 33% | 100% | 0% | 0% | 38% |
+| The top (598, 392) | 0% | 0% | 0% | 82% | 0% | 27% | 33% | 95% | 0% | 0% | 38% |
 | Trench on the shoulder (496, 424) | 100% | 5% | 0% | 100% | 0% | 15% | 0% | 0% | 0% | 0% | 0% |
 | Corner of the wood (420, 470) | 0% | 0% | 0% | 96% | 0% | 12% | 0% | 0% | 0% | 0% | 0% |
 | Edge of the wood (389, 566) | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 57% | 11% | 0% |

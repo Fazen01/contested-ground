@@ -1,6 +1,6 @@
 import type { Rng, Vec2 } from '../shared/index.ts';
 import { boxesOf } from './buildings.ts';
-import { length, nearest, pointAt, slice, vec, vecs } from './geometry.ts';
+import { length, nearest, pointAt, slice, toEdge, vec, vecs } from './geometry.ts';
 import type { P } from './geometry.ts';
 import { SOLID } from './plan.ts';
 import type { BuildingPlan, LinePlan, MapPlan } from './plan.ts';
@@ -226,6 +226,8 @@ export function growFarms(plan: MapPlan, rng: Rng, written: number): MapPlan {
   const buildings = [...plan.buildings];
   const taken = buildings.map((b) => boxesOf(b, 0.1));
   const added: BuildingPlan[] = [];
+  const gardens: NonNullable<MapPlan['patches']> = [];
+  const patches = (plan.patches ?? []).filter((o) => o.surface !== 'grass').map((o) => ({ shape: vecs(o.outline) }));
   const roads = plan.roads.map((r) => ({ line: vecs(r.points), room: r.width / 2 + 1 }));
   const lines = plan.lines.map((l) => ({ line: vecs(l.points), room: (l.width ?? (l.kind === 'bocage' || !l.kind ? 3 : 1)) / 2 + 0.7 }));
   const ways = plan.approaches.map((a) => vecs(a.path));
@@ -287,7 +289,17 @@ export function growFarms(plan: MapPlan, rng: Rng, written: number): MapPlan {
         }
         if (best) add(key, best.shed);
       }
+      // Cabbage, leeks and beans, close to the kitchen door.
+      for (let k = 0; k < 40; k++) {
+        const [w, d] = [r.range(8, 14), r.range(6, 9.5)];
+        const [u, v] = [r.range(-1, 1) * (long / 2 + 13), (r.chance(0.5) ? 1 : -1) * (deep / 2 + d / 2 + r.range(1.4, 9))];
+        const bed = boxesOf({ at: at(u, v), size: [w, d], front: b.front + r.range(-4, 4) });
+        const rim = bed[0]!.flatMap((q, i2) => [q, { x: (q.x + bed[0]![(i2 + 1) % 4]!.x) / 2, y: (q.y + bed[0]![(i2 + 1) % 4]!.y) / 2 }]);
+        if (!free(bed, -1) || patches.some((o) => rim.some((q) => toEdge(o.shape, q) < 0.8) || toEdge(o.shape, vec(at(u, v))) < 0.8)) continue;
+        gardens.push({ outline: bed[0]!.map((q) => p(q.x, q.y)), surface: 'garden', soft: 0.5 });
+        break;
+      }
     }
   }
-  return { ...plan, buildings: [...buildings, ...added] };
+  return { ...plan, buildings: [...buildings, ...added], patches: [...(plan.patches ?? []), ...gardens] };
 }

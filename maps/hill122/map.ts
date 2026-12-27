@@ -90,6 +90,8 @@ export const plan: MapPlan = {
     { outline: [[180, 40], [210, 30], [232, 60], [236, 100], [206, 128], [184, 100]], spacing: 5, kinds: ['oak', 'birch', 'oak'], bushes: 2 },
   ],
   patches: [
+    // Grass inside the walls of the farm, corn outside.
+    { outline: [[380, 350], [352, 366], [326, 351], [331, 323], [356, 309], [376, 328]], surface: 'grass', soft: 1, overCrops: true },
     { outline: [[334, 330], [352, 312], [368, 340], [350, 354]], surface: 'courtyard', soft: 1.5 },
     { outline: [[168, 556], [204, 554], [204, 578], [168, 580]], surface: 'courtyard', soft: 1.5 },
     { outline: [[628, 634], [648, 632], [656, 660], [640, 664]], surface: 'courtyard', soft: 2 },

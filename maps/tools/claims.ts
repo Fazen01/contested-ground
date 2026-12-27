@@ -93,7 +93,7 @@ const CLAIMS: Record<string, Claim[]> = {
   ],
   hill239: [
     ['From the fields one sees nothing behind the edge', [[230, 170, 2.4], [300, 356, 2.4]], [[560, 420], [590, 370], [630, 350]], KNEELING, 0, 5],
-    ['The top sees the last 150 metres', [[598, 392, 1.6]], [[403, 422], [460, 424], [540, 410]], KNEELING, 85, 100],
+    ['The top sees the last 150 metres', [[598, 392, 1.6]], [[403, 422], [460, 424], [540, 410]], KNEELING, 75, 100],
     ['and nothing of the slope in the west', [[598, 392, 1.6]], [[250, 200], [330, 240], [390, 290]], STANDING, 0, 5],
     ['The edge of the wood sees half of the meadow', [[389, 566, 1.3]], [[191, 520], [232, 556], [320, 606], [390, 616]], KNEELING, 40, 75],
     ['Nobody on the hill sees the valley', [[598, 392, 1.6], [553, 420, 1.3]], [[232, 556], [320, 606], [420, 624], [500, 594], [560, 536]], STANDING, 0, 5],

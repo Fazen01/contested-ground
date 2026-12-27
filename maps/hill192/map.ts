@@ -103,6 +103,7 @@ export const plan: MapPlan = {
   ],
   villages: [[[101, 380], [100, 432], [204, 432], [208, 396], [202, 340], [100, 340]]],
   patches: [
+    { outline: [[656, 684], [656, 650], [684, 644], [720, 646], [722, 690], [690, 694]], surface: 'grass', soft: 2, overCrops: true },
     // Cloville: yards, a pond, gardens.
     { outline: [[117, 388], [151, 391], [151, 413], [132, 413], [117, 412]], surface: 'courtyard', soft: 1.5 },
     { outline: [[156, 392], [188, 395], [188, 414], [157, 415]], surface: 'courtyard', soft: 1.5 },

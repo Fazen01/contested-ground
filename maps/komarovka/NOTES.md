@@ -62,8 +62,8 @@ lies behind a machine gun and has been staring down it since midnight. One after
 | Trench at the second lane (536, 418) | 14% | 73% | 8% | 26% | 8% | 38% |
 | Trench at the third lane (562, 428) | 7% | 30% | 100% | 41% | 0% | 53% |
 | Trench at the fourth lane (598, 480) | 0% | 0% | 18% | 100% | 0% | 26% |
-| The church (578, 284) | 44% | 66% | 95% | 100% | 6% | 41% |
-| Trench at the causeway (312, 333) | 2% | 5% | 0% | 0% | 0% | 91% |
+| The church (578, 284) | 44% | 66% | 95% | 100% | 6% | 38% |
+| Trench at the causeway (312, 333) | 2% | 5% | 0% | 0% | 0% | 59% |
 
 **Every trench has its own lane and nobody else's.** Whoever goes through the reeds is seen by nobody, except where he crosses. The church sees down most of the lanes, over the heads of the men in the trenches. From the road to the first reeds
 nobody sees you at all.

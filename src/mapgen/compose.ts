@@ -531,6 +531,12 @@ export function composeAll(written: MapPlan): Composed {
     }
     f.use = best;
   }
+  // Nobody grows corn between his house and his barn. What lies inside the walls of a farm is grass with a few fruit trees.
+  for (const f of fields) {
+    if (!['wheat', 'crops', 'ploughed', 'cutHay'].includes(f.use) || f.cells.length > 2800) continue;
+    const yard = f.cells.reduce((n, i) => n + ([1, -1, W, -W].some((d) => area[i + d] === YARD) ? 1 : 0), 0);
+    if (yard > 24) f.use = f.cells.length > 900 ? 'orchard' : 'pasture';
+  }
 
   // ------------------------------------------------------------ gates
   const open = (p: Piece, along: number, w: number, kind: 'gate' | 'hole' | 'ford'): boolean => {
