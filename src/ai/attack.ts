@@ -43,8 +43,8 @@ export class Attack {
   private stageSince = 0;
   private readonly support = new Support();
   private readonly escort = new Escort();
-  /** Posts that have been blinded with smoke, and when. */
-  private blinded = new Map<string, number>();
+  /** Teams that help the main body with one post, and where they belong. */
+  private readonly lent = new Map<string, Mover>();
   private known = new Set<string>();
   private lastFire = 0;
   private lastPlan = 0;
@@ -352,24 +352,24 @@ export class Attack {
     }
   }
 
-  /** Teams lie in cover because one gun looks at their way. Smoke on that hedge, and they are across before he sees anything again. */
-  private unlock(m: Mind): void {
-    let best: { id: string; at: Vec2; n: number } | null = null;
-    for (const [id, n] of m.desk.barred(20)) {
-      const x = m.beliefs.tracks.find((q) => q.id === id);
-      if (x && (!best || n > best.n) && seconds(m) - (this.blinded.get(id) ?? -1e9) > 110) best = { id, at: x.at, n };
-    }
-    if (best && this.support.blind(m, best.at)) this.blinded.set(best.id, seconds(m));
-  }
-
   /** The main body has a post in front of it, and everybody near it takes part. Whoever does belongs to the main body from now on. */
   private converge(m: Mind): void {
     const f = this.main.flank;
-    if (!(f instanceof Siege)) return;
+    if (!(f instanceof Siege)) {
+      // He is dead or it did not work: everybody back to his own platoon and his own way.
+      for (const [id, g] of this.lent) {
+        if (!this.main.teams.includes(id) || g.teams.length === 0 || !this.groups.includes(g)) continue;
+        this.main.teams = this.main.teams.filter((x) => x !== id);
+        g.reinforce(m, [id]);
+      }
+      this.lent.clear();
+      return;
+    }
     for (const g of [this.scouts, this.reserve, this.pin, ...this.sides]) {
       const ids = g.teams.filter((id) => f.fixers.includes(id) || f.flankers.includes(id));
       if (ids.length === 0) continue;
       g.teams = g.teams.filter((id) => !ids.includes(id));
+      if (g !== this.reserve) for (const id of ids) this.lent.set(id, g);
       this.main.reinforce(m, ids);
     }
   }
@@ -534,7 +534,6 @@ export class Attack {
     this.support.shootAt(m, shooters, crossing ? targets : targets.filter((x) => x.sure), crossing);
     // Two minutes of mortar on one post do more than an hour of rifles. The post that is about to be stormed comes first.
     const focus = [main, this.pin, ...this.sides].map((g) => g.flank).find((f) => f && f.wantsShells);
-    this.unlock(m);
     const mark = main.phase === 'look' && main.softening >= 0 ? main.marks[0] : undefined;
     this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track), undefined, focus ? { at: focus.at, id: focus.target } : mark ? { at: mark.at, ...(mark.id ? { id: mark.id } : {}) } : undefined);
     // The last mission belongs to the fire plan, until the day is nearly over.

@@ -23,8 +23,6 @@ Active run: e7k4 since 2026-12-27T11:20Z
 - Whoever is through does not turn round: without anybody in the way, and nobody hit for two minutes, an attack is not broken off (`barred` in `commander.ts`; the column out of the pocket)
 - When the fog begins to lift and the goal is closer than 230 metres, everybody goes now (`clock` in `attack.ts`)
 - The anti-tank gun stands where it reaches most of the places from which tanks can shoot into the village (`overlook` in `ambush.ts`). At `dollee` 8 metres made the difference between none and two thirds of them
-- Nobody gets up in front of a known gun that has its head up and is not blinded (`traffic` in `commander.ts`), for two and a half minutes at most. And when somebody has been hit further along a way, whoever comes behind stops in the next cover (`halt`),
-  instead of walking into the same line of fire
 - Tanks (`src/ai/escort.ts`): one stop at a time they drive up to a gate or gap beside the riflemen from which they see the next hedge, fire at it, and stay beside infantry. They no longer look for a better place every minute
 - Out of the shells at once (`evade`), and the way of everybody else leads around the ground that is being beaten (`beaten` in `beliefs.ts`)
 - Aircraft (`bombs` in `support.ts`): called on a tank, a gun or several posts close together that somebody has in sight, never closer than 140 metres to own men. Before, no commander ever used them
@@ -148,9 +146,14 @@ What the run of 27 December (e7k4) found out, so that nobody has to do it again:
   of it: everybody lined up at once, by any way, and half of all men lost fell on these runs. Against several posts that help each other a siege is a duel that the side behind the bank wins (27 of 100 instead of 34), so only a lone post is besieged
 - Half a company against five teams on made-up hedge ground (`net`), 96 battles each: before 38 of 100 won, 15.7 men lost against 9.9. Now 34 won, 11.2 against 8.0. The difference in wins is chance, the one in losses is not.
   36 battles on the real maps, against the same battles before: 7 men better in the balance of losses (more than twice the error), wins the same within chance. Battles last 36 instead of 31 minutes
-- **The new attacker is worse than the one of 17:00, and the numbers of Battle are right** (20:00). Eight Normandy maps (`georges`, `dollee`, `hill192`, `villiers`, `cavigny`, `daye`, `martinville`, `hill122`, seeds 1 to 5, `matchFor`, rules of 18:00, the same defender): the attacker
-  of 17:00 wins 60 of 100 in 26 minutes, the one of 19:30 only 25 in 34 minutes, with the same losses. The hedge nets had shown the opposite. So **measure on these eight maps before anything goes to main**. Being taken apart piece by piece now: the many reasons to stop,
-  the new map of danger for men who walk, the siege
+- **The attacker of 19:30 was worse than the one of 17:00, and the numbers of Battle and Maps were right.** Eight Normandy maps (`georges`, `dollee`, `hill192`, `villiers`, `cavigny`, `daye`, `martinville`, `hill122`, seeds 1 to 5, `matchFor`, rules of
+  18:00, always the same defender, 40 battles each): the one of 17:00 wins 55 of 100, 29 men lost against 20, 26 minutes. The one of 19:30 won 25, 28 against 20, 34 minutes. The hedge nets had shown the opposite, because there every post bars the way. What was wrong, taken apart one by one:
+  - He laid siege to every post within 130 metres, also to those beside his way that nobody has to take. Now only to one that looks at the next stretch, when that stretch is too dangerous, or when it holds him up (`besiege` in `mover.ts`). Teams that helped go back to their platoon afterwards
+  - "Nobody gets up in front of a known gun" and "halt where somebody was hit" (`traffic`, `halt`) sound sensible and cost the battle: gone. Whoever waits gives the defender time to come back to his senses
+  - Places where men had fallen counted as closed ground even for those whom nobody could see there. After three casualties he led the company 630 metres around the whole map (`georges`, seed 2)
+  - The rules end a battle when a side has too few men **at the same moment** who can and will fight (`checkEnd` in `ending.ts`). Shells, fire and an assault within two or three minutes win, one post after the other does not. That is why speed counts
+  With these taken out: 43 of 100, 27 against 18, 29 minutes. Being measured now: line up further apart, the earlier end of a failing attack, the march with distance, the map of danger for upright men.
+  **Measure on these eight maps before anything goes to main**
 - **What takes a post, measured with the rules themselves** (duels of 24 to 32 battles, a post behind a hedge, a hundred metres of field, evening of 27 December). It takes ten seconds to ask, so ask before building anything clever:
   two squads together, straight in, after 40 seconds of fire from three teams and a mortar: 24 of 24 taken, half a man lost, also against foxholes. Without the mortar 23 of 24 and two men. One squad alone 16 to 18 of 24. Only one team that shoots: 8 of 24 and five men.
   A second post fifty metres beside it that nobody shoots at: 3 to 15 of 24, with a team or two for it 22 of 24 and two to three men. Aiming fifteen metres beside him costs three men instead of half a one. Smoke on the post itself makes it worse, because the
@@ -189,12 +192,7 @@ Then:
 
 ## Wishes from others
 
-- From Maps, **the attacker has become weaker since about 17:00 on 27 December.** Same ground (`cbb2593`), same defenders, seeds 101 to 112, attacker allied: on `hautsvents` today's attacker wins 1 of 12, the one of `acb9179` (16:20) 3, on `hill122` 0 and 3 (`--attack-from acb9179`).
-  With everybody's rules of 16:24 it was 6 and 3, on `dollee` 4 and now 1. Most battles end with "time ran out": he goes around one post after the other ("pin the post at ... and go around it", three times in 30 minutes), his whole company in four or five fields, and hardly fires.
-  A quarter of an hour more does not help (0 of 12 on `hill122`). I am looking for the commit and write it here.
-- [battle] 27 December, 19:20: **your attacker has become too careful.** 48 battles on eight Normandy maps (`quickSetup`, seeds 1 to 6), the rules the same both times: with `src/ai` of 17:00 (commit 1b1bbf9) he wins 20, in 23 minutes on average, 4 end
-  because the clock runs out. With that of 18:45 he wins 10, in 29 minutes, 14 run out of time. He loses hardly fewer men (25 instead of 27). On `georges`, `dollee` and `hill192` one sees it best. By hand: `dezert`, `matchFor` seed 9, 32 tired Americans
-  against 55 men and two Panzer IV: both tanks stood 250 m behind at 337,91 and 362,87 for 43 minutes and never fired, although the infantry had the head of the lane at minute 19. My guess is the many reasons to stop ("where somebody was hit", "out of shells") without one to go on
+- Done in part (20:40): the attacker had become weaker since 17:00 (Maps, Battle). The reasons are gone, see "Next". Not done yet: both tanks stood 250 m behind at `dezert` (seed 9), and `hautsvents` and `hill122` have to be played again
 - [battle] `novobuda`, German attack at night (`matchFor` seed 14): after the fight in the eastern street 35 of my men crept through the wood in the ravine and stood in the yards 60 m from your trench, and nobody had noticed. After the first shots two men with their ears open belong down there (`whisper.ts` and `hearMen` tell them what they hear)
 - From Maps: **prepared trenches decide too much.** On `tikich` your commander won 0 of 12 against seven teams in three trenches and 13 of 24 without the trenches, on `dezert` 0 and 3, on `villiers` 2 and 5. I have taken away those that nobody had time to dig. On `hill192` he still wins 2 of 12, with nine or sixteen trenches,
   with two or three fire missions: he reaches the last hedge below the top on four different ways, and there he stands (`selfplay hill192 12 101`).

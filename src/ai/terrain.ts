@@ -250,14 +250,14 @@ export class Terrain {
       // The oldest go first. The ones that are needed again and again are made again soon enough.
       if (this.views.size > 1800) for (const old of [...this.views.keys()].slice(0, 600)) this.views.delete(old);
       known = new Uint8Array(this.size);
-      // Crouching and upright men are asked for one after the other, and the rays are the same: both at once.
-      const both = top === TOP || top === TALL;
+      // Whoever asks for upright men asks for crouching ones as well, and the rays are the same: both at once.
+      const both = top === TALL;
       const other = both ? new Uint8Array(this.size) : null;
       const c = from % this.cols;
       const at = l ?? { x: (c + 0.5) * CELL, y: ((from - c) / this.cols + 0.5) * CELL, nx: 0, ny: 0 };
-      for (const s of l && side === 0 ? [1, -1] : [side]) this.cast(from, at.x + at.nx * s * 1.1, at.y + at.ny * s * 1.1, l ? Math.max(height, 1.55) : height, top, known, other, top === TOP ? TALL : TOP);
+      for (const s of l && side === 0 ? [1, -1] : [side]) this.cast(from, at.x + at.nx * s * 1.1, at.y + at.ny * s * 1.1, l ? Math.max(height, 1.55) : height, top, known, other, TOP);
       this.views.set(key, known);
-      if (other) this.views.set(id(top === TOP ? TALL : TOP), other);
+      if (other) this.views.set(id(TOP), other);
     }
     if (this.smoke.length === 0 && this.sight >= DAY) return known;
     let dim = this.dimmed.get(key);

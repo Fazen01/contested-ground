@@ -6,7 +6,6 @@ import { canFight, kindOf } from './forces.ts';
 import { imagine } from './layout.ts';
 import type { Appraisal } from './sites.ts';
 import { centre, startAreas } from './sites.ts';
-import { CELL, TALL } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
 
 /** An enemy team that someone has noticed, kept in mind after it is out of sight. */
@@ -61,9 +60,6 @@ export class Beliefs {
   readonly known: Float32Array;
   /** Danger from enemies that only might be there. */
   readonly guess: Float32Array;
-  /** Both for men who walk upright. A bank that hides whoever lies behind it shows him as soon as he gets up and goes. */
-  readonly tall: Float32Array;
-  readonly tallGuess: Float32Array;
   tick = 0;
   /** Where enemy shells have come down lately. The first two are for finding the range: a warning. */
   shells: { at: Vec2; tick: number }[] = [];
@@ -101,8 +97,6 @@ export class Beliefs {
     this.spot = new Int32Array(this.cols * this.rows);
     this.known = new Float32Array(t.size);
     this.guess = new Float32Array(t.size);
-    this.tall = new Float32Array(t.size);
-    this.tallGuess = new Float32Array(t.size);
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
         let best = -1;
@@ -365,7 +359,7 @@ export class Beliefs {
       near.weight = Math.min(3, near.weight + weight);
       near.tick = this.tick;
       near.at = { x: (near.at.x * 2 + at.x) / 3, y: (near.at.y * 2 + at.y) / 3 };
-    } else this.killing.push({ at: { ...at }, radius: 40, weight, tick: this.tick, by: [], live: 1 });
+    } else this.killing.push({ at: { ...at }, radius: 32, weight, tick: this.tick, by: [], live: 1 });
     this.paint();
   }
 
@@ -440,19 +434,13 @@ export class Beliefs {
     this.dangerKey = key;
     this.known.fill(0);
     this.guess.fill(0);
-    this.tall.fill(0);
-    this.tallGuess.fill(0);
     for (const tr of this.tracks) {
       if (tr.beaten) continue;
       const w = tr.sure * (0.3 + 0.7 * tr.strength) * (1 - 0.7 * tr.pinned);
       this.shine(this.known, tr.at, tr.guess, w, tr.loose);
-      this.shine(this.tall, tr.at, tr.guess, w, tr.loose, TALL);
     }
     const hot = this.suspects(14);
-    for (const s of hot) {
-      this.shine(this.guess, s.at, 'machineGun', Math.min(1, s.p) * 0.8, 0);
-      this.shine(this.tallGuess, s.at, 'machineGun', Math.min(1, s.p) * 0.8, 0, TALL);
-    }
+    for (const s of hot) this.shine(this.guess, s.at, 'machineGun', Math.min(1, s.p) * 0.8, 0);
   }
 
   /** Shells have fallen there: whoever was there is hurt, gone, or lies at the bottom of his hole. */
@@ -472,27 +460,24 @@ export class Beliefs {
 
   /** Thinks something through as if these enemies were kept down: their fire counts for a fifth, and those who might be somewhere else for less than half. */
   heldDown<T>(down: Track[], think: () => T): T {
-    const maps = [this.known, this.guess, this.tall, this.tallGuess];
-    const before = maps.map((x) => x.slice());
+    const known = this.known.slice();
+    const guess = this.guess.slice();
     const his = new Float32Array(this.known.length);
-    const upright = new Float32Array(this.known.length);
     for (const tr of down) {
       const w = 0.8 * tr.sure * (0.3 + 0.7 * tr.strength) * (1 - 0.7 * tr.pinned);
       this.shine(his, tr.at, tr.guess, w, tr.loose);
-      this.shine(upright, tr.at, tr.guess, w, tr.loose, TALL);
     }
     for (let i = 0; i < his.length; i++) {
       if (his[i]! > 0) this.known[i] = Math.max(0, this.known[i]! - his[i]!);
-      if (upright[i]! > 0) this.tall[i] = Math.max(0, this.tall[i]! - upright[i]!);
       this.guess[i] = this.guess[i]! * 0.4;
-      this.tallGuess[i] = this.tallGuess[i]! * 0.4;
     }
     const out = think();
-    maps.forEach((x, k) => x.set(before[k]!));
+    this.known.set(known);
+    this.guess.set(guess);
     return out;
   }
 
-  private shine(out: Float32Array, at: Vec2, kind: Contact['guess'], weight: number, loose: number, top?: number): void {
+  private shine(out: Float32Array, at: Vec2, kind: Contact['guess'], weight: number, loose: number): void {
     if (weight < 0.03) return;
     // Someone we only heard is most likely in the best cover close by.
     let cell = this.t.index(at);
@@ -507,13 +492,9 @@ export class Beliefs {
       });
     }
     // A squad lies along a stretch of hedge, a gun or a tank stands in one place.
-    addFire(this.t, out, cell, kind, weight, loose > 0 && loose < 4 ? at : undefined, kind !== 'tank' && kind !== 'gun' && kind !== 'mortar', top);
+    addFire(this.t, out, cell, kind, weight, loose > 0 && loose < 4 ? at : undefined, kind !== 'tank' && kind !== 'gun' && kind !== 'mortar');
   }
 
-  /** For men on the move. The bank beside which they walk is hardly any cover for them. */
-  walking(i: number): number {
-    return (this.tall[i]! + this.tallGuess[i]! * 0.6) * (1 - 0.4 * this.t.cover[i]!);
-  }
   /** Expected danger in a cell for somebody who lies there, with the cover taken into account. */
   danger(i: number): number {
     return (this.known[i]! + this.guess[i]! * 0.6) * (1 - 0.75 * this.t.cover[i]!);
@@ -554,7 +535,9 @@ export class Beliefs {
   }
   /** How badly own men fared here. Dead ground a few steps away is not part of it: only cells that lie in view of the place where they were hit. */
   killingAt(i: number): number {
-    return this.hurt === null ? 0 : this.hurt[i]!;
+    if (this.hurt === null || this.hurt[i] === 0) return 0;
+    const open = Math.min(1, (this.known[i]! + this.guess[i]!) * 3);
+    return open < 0.05 ? 0 : this.hurt[i]! * open;
   }
 
   /** Enemy teams reckoned to be within the radius, seen and unseen. */

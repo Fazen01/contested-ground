@@ -1,4 +1,3 @@
-import type { Vec2 } from '../shared/index.ts';
 import { headingTo } from '../shared/index.ts';
 import type { Appraisal } from './sites.ts';
 import { startAreas } from './sites.ts';

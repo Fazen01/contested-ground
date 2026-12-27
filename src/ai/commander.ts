@@ -17,7 +17,7 @@ import { Planner, secondCourse } from './planner.ts';
 import { appraise, centre, startAreas, zoneCells } from './sites.ts';
 import type { Style } from './styles.ts';
 import { habits, nationOf, pickStyle } from './styles.ts';
-import { CELL, TALL, Terrain } from './terrain.ts';
+import { Terrain } from './terrain.ts';
 
 type Setup = Omit<BattleSetup, 'forces'>;
 
@@ -78,7 +78,6 @@ export class Officer implements Commander {
       return [{ type: 'withdraw' }];
     }
     this.truce(m);
-    m.desk.gate = this.attacking && !m.silent ? this.traffic(m) : null;
     if (this.attacking) (this.attack ??= new Attack(m)).think(m);
     else {
       if (!this.defence) {
@@ -88,10 +87,7 @@ export class Officer implements Commander {
       this.defence.think(m);
     }
     this.caught(m);
-    if (this.attacking) {
-      this.halt(m);
-      this.evade(m);
-    }
+    if (this.attacking) this.evade(m);
     this.remnants.think(m, this.attack?.closing ?? []);
     this.keep(m);
     return m.desk.orders;
@@ -113,57 +109,6 @@ export class Officer implements Commander {
     this.asked = true;
     m.notes.push('Asking for a truce');
     m.desk.say({ type: 'offerTruce' });
-  }
-
-  /**
-   * Nobody gets up in front of a gun that is known and has its head up. First it is kept down or blinded, then somebody goes, and the others when he is there.
-   * What the Battle session never does when it plays by hand, and what this officer did all the time: more than one squad in the open before the gun is silent.
-   */
-  private traffic(m: Mind): (u: Unit, cells: number[]) => string | null {
-    const { t, beliefs: b } = m;
-    const guns = b.tracks.filter((x) => !x.beaten && x.sure > 0.5 && x.pinned < 0.4 && x.strength > 0.25 && x.loose < 16 && x.level !== 'sound' && x.guess !== 'mortar'
-      && !m.view.smoke.some((c) => c.density > 0.3 && dist(c.at, x.at) < c.radius + 6)).map((x) => ({ x, v: t.viewOf(x.at, TALL) }));
-    const hot = this.fresh(m);
-    return (u, cells) => {
-      if ((guns.length === 0 && !hot) || u.kind === 'vehicle') return null;
-      const here = t.index(u.at);
-      if (hot && b.killingAt(here) < 0.1 && cells.filter((c) => b.killingAt(c) > 0.12).length >= 3) return 'ground';
-      for (const { x, v } of guns) {
-        // Whoever lies in the open in front of him has to get away from there.
-        if (v[here]! > 60 && t.cover[here]! < 0.4) return null;
-        let open = 0;
-        for (let k = 1; k < cells.length; k++) if (v[cells[k]!]! > 60 && dist(t.centre(cells[k]!), x.at) < 230) open += CELL;
-        if (open > 14) return x.id;
-      }
-      return null;
-    };
-  }
-
-  /** Has somebody been hit in the last minute and a half by a man who can still shoot? */
-  private fresh(m: Mind): boolean {
-    return m.beliefs.killing.some((k) => m.beliefs.tick - k.tick < 900 && k.weight * k.live > 0.15);
-  }
-  /**
-   * Somebody has just been hit further along this way. Whoever comes behind stops in the next cover, instead of walking into the same line of fire: one squad after the other went
-   * down in the same lane while everybody was still looking for the man who shot at them.
-   */
-  private halt(m: Mind): void {
-    if (!this.fresh(m)) return;
-    const { t, beliefs: b, desk } = m;
-    const busy = this.attack?.closing ?? [];
-    for (const u of m.units.values()) {
-      const j = desk.job(u.id);
-      if (!u.moving || u.kind === 'vehicle' || u.broken || !j?.to || j.kind === 'assault' || j.kind === 'fallBack' || desk.bold.has(u.id) || desk.away(u) || busy.includes(u.id)) continue;
-      const here = t.index(u.at);
-      if (b.killingAt(here) > 0.1) continue;
-      const way = desk.rest(u);
-      const first = way.findIndex((c) => b.killingAt(c) > 0.12);
-      if (first < 0 || first * CELL > 110 || way.filter((c) => b.killingAt(c) > 0.12).length < 3) continue;
-      const near = b.killing.reduce((p, k) => (dist(k.at, u.at) < dist(p.at, u.at) ? k : p));
-      const cell = t.cover[here]! > 0.4 ? here : (pickSpots(t, u.at, 30, 1, (i, d) => t.cover[i]! + 0.4 * t.hide[i]! - d * 0.02 - 2 * b.killingAt(i) - b.known[i]!)[0] ?? here);
-      if (t.gap(cell, here) < 6) desk.hold(u, headingTo(u.at, near.at), undefined, 'hold', true);
-      else desk.go(u, cell, 'fast', carefully(m), headingTo(u.at, near.at), undefined, true);
-    }
   }
 
   /** Teams on the march that walk into somebody's line of fire. */

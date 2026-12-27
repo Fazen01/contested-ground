@@ -370,25 +370,6 @@ export class Support {
     return done || here.length > 0;
   }
 
-  /** Smoke on one post, so that he cannot see who comes. Returns true when somebody has the order. */
-  blind(m: Mind, at: Vec2): boolean {
-    const now = seconds(m);
-    if (now - (this.asked.get('blind') ?? -1e9) < 25 || m.view.smoke.some((c) => c.density > 0.3 && dist(c.at, at) < c.radius)) return false;
-    const tubes = [...m.units.values()].filter((u) => u.kind === 'mortar' && u.men > 0 && !u.broken && !u.moving && u.ammo > 0.05 && !m.desk.noSmoke.has(u.id));
-    const off = tubes.length === 0 ? m.view.support.find((s) => s.asset.kind === 'smokeBarrage' && s.state === 'ready' && s.asset.missions > 0) : undefined;
-    const spotter = [...m.units.values()].filter((u) => u.men > 0 && !u.broken && u.kind !== 'mortar' && u.kind !== 'vehicle').sort((a, b) => dist(a.at, at) - dist(b.at, at))[0];
-    if (tubes.length === 0 && (!off || !spotter)) return false;
-    this.asked.set('blind', now);
-    for (const u of tubes.slice(0, 2)) {
-      m.desk.forget(u.id);
-      m.desk.fire(u, at, 'smoke');
-      this.smokeAt.push({ at, sec: now, by: u.id });
-      m.beliefs.ownFire.push({ at: { ...at }, tick: m.view.tick, radius: 70 });
-    }
-    if (off && spotter) m.desk.say({ type: 'support', asset: off.asset.id, at, spotter: spotter.id, radius: 30 });
-    return true;
-  }
-
   /** At night, light over those who come. Over them and not over ourselves: whoever stands in the light is shot at. */
   flares(m: Mind, near: Vec2[]): void {
     const now = seconds(m);

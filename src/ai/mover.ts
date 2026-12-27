@@ -190,7 +190,6 @@ export class Mover {
       if (this.phase === 'arrived' || this.phase === 'closed' || this.phase === 'stuck') this.settle(m, us.filter((u) => u.pinned < 0.75), this.at, 'fast');
       else this.enter(m, 'gather');
     }
-    if (this.phase !== 'flank' && this.phase !== 'arrived' && this.besiege(m, all)) return;
     switch (this.phase) {
       case 'gather': {
         this.settle(m, us, this.at, seconds(m) - this.dodged < 25 ? 'fast' : 'move');
@@ -374,7 +373,7 @@ export class Mover {
     const dash = legRisk(m, this.leg, 2.4);
     const helped = this.waited(m) > 12 || this.leg.length * CELL < 25 || dash < limit * 0.6;
     if (dash <= limit * (this.forced ? 2.2 : 1) && helped) return this.go(m, us, c, true);
-    if (this.tryFlank(m, us)) return;
+    if (this.besiege(m, us) || this.tryFlank(m, us)) return;
     this.want = dash > limit * 1.6 ? 'smoke' : 'fire';
     // Nobody has been seen, there are only bad feelings about that hedge. A whole company does not wait for a feeling: one team goes and looks.
     if (this.waited(m) > patience * 0.5 && us.length >= 3 && this.probes < 4 && !this.threats.some((x) => x.track && x.weight > 0.06)) return this.go(m, us, c, true, true);
@@ -565,7 +564,7 @@ export class Mover {
     this.threats = threatsTo(m, us.map((u) => m.t.index(u.at)));
     this.want = 'fire';
     if (this.waited(m) < 12) return;
-    if (this.tryFlank(m, us)) return;
+    if (this.besiege(m, us) || this.tryFlank(m, us)) return;
     if (this.waited(m) < 18) return;
     const calm = us.filter((u) => u.pinned < 0.35).length >= us.length * 0.6;
     this.edge = this.balance(m, us);
@@ -589,11 +588,14 @@ export class Mover {
     return this.balance(m, us) > 1.5 && this.tryFlank(m, us, true);
   }
 
-  /** A post that is known, close, and weaker than all who are near it: from now on nobody thinks of the way any more, only of him. */
+  /**
+   * A post that bars the way, known, close, and weaker than all who are near it: from now on nobody thinks of the way any more, only of him.
+   * Only that one. Whoever stops for everybody he sees beside his way fights for half an hour in the first field, and never gets to the village.
+   */
   private besiege(m: Mind, own: Unit[]): boolean {
     if (!this.softens || m.silent || this.shells || this.flanks >= 9 || seconds(m) - this.tried < 15) return false;
     const now = m.view.tick;
-    const near = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.55 && x.level !== 'sound' && x.loose < 15 && x.strength > 0.2 && x.guess !== 'tank' && x.guess !== 'mortar' && x.guess !== 'gun')
+    const near = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.55 && x.level !== 'sound' && x.loose < 15 && x.strength > 0.2 && x.guess !== 'tank' && x.guess !== 'mortar' && x.guess !== 'gun' && this.threats.some((q) => q.track === x && q.weight > 0.05))
       .map((x) => ({ x, d: Math.min(...own.map((u) => dist(u.at, x.at))) })).filter((q) => q.d < 130 || (q.x.hot !== undefined && now - q.x.hot < 900 && q.d < 190))
       .sort((p, q) => p.d - (p.x.hot ? 30 : 0) - q.d + (q.x.hot ? 30 : 0));
     for (const { x } of near.slice(0, 3)) {

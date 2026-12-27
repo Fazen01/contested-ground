@@ -19,12 +19,8 @@ export class Desk {
   private ways = new Map<string, { cells: number[]; from: Vec2; tick: number }>();
   private queue = new Map<string, number>();
   private readonly units = new Map<string, Unit>();
-  /** May this team go this way now? Asked before anybody gets up for a march. The answer is who bars the way, or null. */
-  gate: ((u: Unit, cells: number[]) => string | null) | null = null;
-  /** Teams for whom that does not count: they go around a post or storm it, while others keep it down. */
+  /** Teams that go around a post or storm it, while others keep it down. */
   readonly bold = new Set<string>();
-  /** Who has been told to wait, and since when. */
-  private held = new Map<string, { since: number; cell: number; again: number; by: string }>();
   /** Teams on their way out of shellfire, and until when nobody calls them back. */
   private out = new Map<string, number>();
   private deaf = new Map<string, { n: number; until: number }>();
@@ -93,22 +89,9 @@ export class Desk {
     let path: Vec2[] = [...via, to];
     // Drivers find their own way through the gates, they know best how wide their tank is.
     if (u.kind !== 'vehicle') {
-      // Told to wait a moment ago. The way is not looked at again every second.
-      const wait = this.held.get(u.id);
-      if (!now && wait && wait.cell === cell && this.tick < wait.again) return true;
       const cells = route(this.t, this.t.index(u.at), cell, this.apart(u, price));
       if (!cells) return false;
       if ((pace === 'move' || pace === 'advance') && this.inTheWay(u, cells)) return true;
-      if (!now && this.gate && pace !== 'assault' && pace !== 'fallBack' && pace !== 'sneak' && !this.bold.has(u.id)) {
-        // Two minutes and a half, then somebody has to decide: a company cannot lie there for ever because of one gun.
-        const since = wait?.since ?? this.tick;
-        const by = this.tick - since < 1500 ? this.gate(u, cells) : null;
-        if (by !== null) {
-          this.held.set(u.id, { since, cell, again: this.tick + 50, by });
-          return true;
-        }
-        this.held.delete(u.id);
-      }
       this.queue.delete(u.id);
       this.ways.set(u.id, { cells, from: { ...u.at }, tick: this.tick });
       path = wayPoints(this.t, cells);
@@ -145,23 +128,6 @@ export class Desk {
       return true;
     }
     return false;
-  }
-
-  /** For whom have teams been waiting for so many seconds, and how many of them? */
-  barred(least: number): Map<string, number> {
-    const out = new Map<string, number>();
-    for (const [id, w] of this.held) {
-      const u = this.units.get(id);
-      if (u && !u.moving && this.tick < w.again + 30 && this.tick - w.since > least * 10) out.set(w.by, (out.get(w.by) ?? 0) + 1);
-    }
-    return out;
-  }
-  /** What is left of the way that somebody is walking. */
-  rest(u: Unit): number[] {
-    const cells = this.ways.get(u.id)?.cells ?? [];
-    let at = 0;
-    cells.forEach((c, k) => { if (dist(this.t.centre(c), u.at) < dist(this.t.centre(cells[at]!), u.at)) at = k; });
-    return cells.slice(at);
   }
 
   /** Caught in the open on the march: get through it at a run, by the best way as things look now. */

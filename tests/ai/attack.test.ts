@@ -86,12 +86,12 @@ describe('attack', () => {
         if (across || b.tick % 10 !== 0) return;
         const e = b.pieces.find((p) => p.id === 'squad')!;
         before += b.pieces.filter((p) => p.side === 'allied' && p.aim && p.order === 'fire' && Math.abs(p.aim.y - e.at.y) < 25).length;
-        const open = b.pieces.filter((p) => p.side === 'allied' && p.men > 0 && p.at.y > 332 && p.at.y < 392).length;
+        const open = b.pieces.filter((p) => p.side === 'allied' && p.men > 0 && p.at.y > 340 && p.at.y < 380).length;
         most = Math.max(most, open);
         across = b.pieces.some((p) => p.side === 'allied' && p.men > 0 && dist(p.at, e.at) < 45);
       });
-      // Half a minute of fire from two teams at least, and never the whole platoon in the open.
-      return (!across || before >= 60) && most <= 4;
+      // Half a minute of fire from two teams at least, and never more than half of the platoon in the middle of the field.
+      return (!across || before >= 60) && most <= 3;
     });
   }, LIMIT);
 

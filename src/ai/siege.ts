@@ -109,6 +109,9 @@ export class Siege {
     this.heat = on >= 2 || (on === 1 && this.shells) ? this.heat + dt : Math.max(0, this.heat - dt * 0.5);
     const waited = now - this.since;
     if (this.phase === 'fix') {
+      // Whoever is caught in the open gets down first, while the others answer. Measured, 24 times each, a squad that is ambushed in the middle of a field: straight on 11 of 24 and three men
+      // lost, back never and one man, down for forty seconds and then in 18 of 24 and two men. Two squads together 24 of 24.
+      if (now - this.began < 25) this.down(m, fix);
       // Whoever is shot at does not hit much. While somebody keeps him busy, the others may show themselves for a moment.
       if ((on < 3 || free > 0) && now - this.sought >= 4) {
         if (post && (on > 0 || this.shells)) m.beliefs.heldDown([post], () => this.lineUp(m, fix, others, 3));
@@ -131,6 +134,16 @@ export class Siege {
     // They need half a minute until everybody has the order and is over the hedge. After that nobody lies in the field for long.
     this.stall = go.some((u) => u.moving && u.pinned < 0.75) ? 0 : this.stall + dt;
     if (go.length === 0 || (waited > 45 && this.stall > 20 && !inside) || waited > 200) this.back(m, go);
+  }
+
+  private down(m: Mind, fix: Unit[]): void {
+    const v = m.t.viewOf(this.at);
+    for (const u of fix) {
+      const here = m.t.index(u.at);
+      if (!u.moving || this.sent.has(u.id) || v[here]! <= LINE || m.t.cover[here]! > 0.4 || dist(u.at, this.at) > 220) continue;
+      this.sent.set(u.id, seconds(m));
+      m.desk.hold(u, headingTo(u.at, this.at), undefined, 'hold', true);
+    }
   }
 
   /** Those who can shoot at the men who go in: they need somebody who shoots at them. */
@@ -183,11 +196,12 @@ export class Siege {
     const { t } = m;
     const v = t.viewOf(this.at);
     const can = fix.filter((u) => squad(u) && !u.moving && dist(u.at, this.at) < RUN && (this.open(m, u.at) || this.byWay(m, u))).sort((a, b) => worth(b, this.at) - worth(a, this.at) || a.id.localeCompare(b.id));
-    const base = (n: number) => fix.filter((u) => !can.slice(0, n).includes(u) && !u.moving && u.pinned < 0.7 && v[t.index(u.at)]! > LINE).length;
+    // Who goes on shooting when they run? With one team only 13 of 24 storms succeeded and six men fell, with two and a mortar all of them. Two men with rifles are no team.
+    const base = (n: number) => (this.shells ? 1 : 0) + fix.filter((u) => !can.slice(0, n).includes(u) && !u.moving && u.pinned < 0.7 && v[t.index(u.at)]! > LINE).reduce((a, u) => a + (u.men < 3 ? 0.4 : u.kind === 'platoonHq' ? 0.6 : 1), 0);
     let n = Math.min(can.length, 2);
-    while (n > 0 && base(n) < (others > 0 ? 2 : 1)) n--;
+    while (n > 0 && base(n) < (others > 0 ? 2.6 : 1.9)) n--;
     // One squad alone gets in three times of four when a mortar and two teams have shot at him for a minute, and hardly anybody is lost when it does not.
-    if (n === 0 || (n === 1 && (others > 0 || this.heat < 60 || base(1) < (this.shells ? 1 : 2)))) return;
+    if (n === 0 || (n === 1 && (others > 0 || this.heat < 60))) return;
     const squads = can.slice(0, n);
     // Side by side, each to its own piece of the hedge.
     const along = headingTo(squads[0]!.at, this.at) + Math.PI / 2;
