@@ -1,7 +1,7 @@
-import type { BattleMap, Commander } from '../../shared/index.ts';
+import type { BattleMap, Commander, Vec2 } from '../../shared/index.ts';
 
-/** What the enemy commander did and why, in plain words. Only shown when the battle is over. `again` = the later times he did the same. */
-export interface EnemyNote { tick: number; text: string; again: number[] }
+/** What the enemy commander did and why, in plain words. Only shown when the battle is over. `again` = the later times he did the same, `at` = where. */
+export interface EnemyNote { tick: number; text: string; again: number[]; at?: Vec2 | undefined }
 
 type Say = string | null | ((m: RegExpMatchArray, near: (x: string, y: string) => string) => string);
 const SHELLS: Record<string, string> = { howitzerBattery: 'Calls howitzers down', mortarBattery: 'Calls mortars down', smokeBarrage: 'Has smoke fired', airStrike: 'Calls aircraft down', flares: 'Has a flare fired' };
@@ -21,13 +21,21 @@ const SAY: [RegExp, Say][] = [
   [/^The pinning group attacks as well$/, 'Lets the other group attack as well.'],
   [/^The reserve joins the last push$/, 'Puts his reserve into the last push.'],
   [/^The reserve goes in$/, 'Sends in his reserve.'],
-  [/^Shells on (-?\d+), (-?\d+) before the attack$/, (m, near) => `Has the ground${near(m[1]!, m[2]!)} shelled before he attacks.`],
+  [/^They have cleared out/, 'Finds our post empty, and does not run after us.'],
+  [/^At the nearest ones, before they have their boots on$/, 'Goes for our nearest men before they have their boots on.'],
+  [/^All together now$/, 'Stops feeling his way, and sends everybody at the same time.'],
+  [/^Mount up$/, 'Lets men climb on his tanks.'],
+  [/^The riders go in$/, 'Has the men ride in on the tanks.'],
+  [/^Too quiet\. A patrol goes to (-?\d+), (-?\d+)$/, (m, near) => `Finds it too quiet, and sends a patrol out${near(m[1]!, m[2]!)}.`],
+  [/^The patrol has met somebody/, 'His patrol has met our men and comes back.'],
+  [/^The patrol comes back, nothing seen$/, 'His patrol comes back. It has seen nothing.'],
+  [/^(?:Shells|Preparatory fire) on (-?\d+), (-?\d+)(?: before the attack)?$/, (m, near) => `Has the ground${near(m[1]!, m[2]!)} shelled before he attacks.`],
   [/^The shells lift$/, 'His shells lift, and his men get up.'],
   [/^Called (\w+) on (-?\d+), (-?\d+)$/, (m, near) => `${SHELLS[m[1]!] ?? 'Calls shells down'}${near(m[2]!, m[3]!)}.`],
   [/^Smoke in front of the pinning group/, 'Lays smoke in the wrong place, to draw our eyes.'],
   [/^Light over the field$/, 'Has a flare fired, to see us.'],
   [/^Engineers open the bank for the tanks$/, 'Lets his engineers open a bank for the tanks.'],
-  [/^Rockets against a tank$/, 'Sends men with rockets after our tank.'],
+  [/^Rockets against a tank$/, 'Sends a few men after our tank.'],
   [/^One team moves to the threatened side$/, 'Sends a team to the side we threaten.'],
   [/^The outpost has done its work$/, 'Pulls his outpost back. It has warned him.'],
   [/^Counter-attack with (\d+) teams?/, (m) => `Hits back with ${m[1]} ${m[1] === '1' ? 'team' : 'teams'}.`],
@@ -69,16 +77,25 @@ export class EnemyDiary {
       if (!dated || this.seen.has(line)) continue;
       this.seen.add(line);
       const text = this.words(dated[3]!);
-      if (text) this.add((Number(dated[1]) * 60 + Number(dated[2])) * 10, text);
+      const at = dated[3]!.match(/(-?\d+), (-?\d+)/);
+      if (text) this.add((Number(dated[1]) * 60 + Number(dated[2])) * 10, text, at ? { x: Number(at[1]), y: Number(at[2]) } : undefined);
     }
   }
   /** One of his notes as a sentence, or null when it is not worth telling. */
   words(note: string): string | null {
+    const known = this.known(note);
+    if (known !== undefined) return known;
+    // Numbers of the map are for the commander's own table, not for the player.
+    const at = note.match(/^(.*) (?:at|to|on) (-?\d+), (-?\d+)(.*)$/);
+    return at ? `${at[1]}${this.near(Number(at[2]), Number(at[3]))}${at[4]}.` : `${note}.`;
+  }
+  /** undefined = nobody has thought about this note yet. A test looks for those. */
+  known(note: string): string | null | undefined {
     for (const [re, say] of SAY) {
       const m = note.match(re);
       if (m) return typeof say === 'function' ? say(m, (x, y) => this.near(Number(x), Number(y))) : say;
     }
-    return `${note}.`;
+    return undefined;
   }
   private near(x: number, y: number): string {
     const d = (p: BattleMap['places'][number]) => Math.hypot(p.at.x - x, p.at.y - y);
@@ -86,9 +103,9 @@ export class EnemyDiary {
     return best && d(best) < 110 ? ` near ${best.name.replace(/^The /, 'the ')}` : '';
   }
   /** What he does again and again is told once, with the times. The same thing twice in a short time is one thing. */
-  private add(tick: number, text: string): void {
+  private add(tick: number, text: string, at?: Vec2): void {
     const old = this.notes.find((n) => n.text === text);
-    if (!old) this.notes.push({ tick, text, again: [] });
+    if (!old) this.notes.push({ tick, text, again: [], at });
     else if (tick - (old.again.at(-1) ?? old.tick) >= 1800) old.again.push(tick);
   }
   /** "Hold The top (bold commander)" in two sentences. */

@@ -156,15 +156,15 @@ export const VEHICLE_STATE: Record<VehicleView['state'], { text: string; bad: bo
 export const SUPPORT_NAME = { mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', airStrike: 'Aircraft', smokeBarrage: 'Smoke shells', flares: 'Flares' } as const;
 export const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 const STOCK_WORD: Partial<Record<WeaponDef['kind'], string>> = { tankGun: 'Shells', atGun: 'Shells', infantryGun: 'Shells', mortar: 'Shells', rocket: 'Rockets', smokeGrenade: 'Smoke', grenade: 'Grenades', rifleGrenade: 'Rifle grenades', demolition: 'Charges', lmg: 'Machine gun', mmg: 'Machine gun' };
-const STOCK_ORDER = ['Shells', 'Rockets', 'Machine gun', 'Rounds', 'Grenades', 'Smoke', 'Rifle grenades', 'AT grenades', 'Charges'];
+const STOCK_ORDER = ['Shells', 'Rockets', 'Panzerfaust', 'Machine gun', 'Rounds', 'Grenades', 'Smoke', 'Rifle grenades', 'AT grenades', 'Charges'];
 /** What a team has left, by what one decides with: is there smoke, are there grenades, how long can the machine gun go on. */
 export function stockOf(stock: Record<string, number>): { word: string; n: number }[] {
   const sum = new Map<string, number>();
   for (const [id, n] of Object.entries(stock)) {
     const kind = sim.weapons[id]?.kind;
     if (!kind) continue;
-    // Thrown by hand, though the rules count it with the rockets.
-    const word = id === 'rpg43' ? 'AT grenades' : STOCK_WORD[kind] ?? 'Rounds';
+    // The rules count both with the rockets. One is thrown by hand, and the other has a name everybody knows.
+    const word = id === 'rpg43' ? 'AT grenades' : /faust/i.test(id) ? 'Panzerfaust' : STOCK_WORD[kind] ?? 'Rounds';
     sum.set(word, (sum.get(word) ?? 0) + n);
   }
   return [...sum].map(([word, n]) => ({ word, n })).sort((a, b) => STOCK_ORDER.indexOf(a.word) - STOCK_ORDER.indexOf(b.word));

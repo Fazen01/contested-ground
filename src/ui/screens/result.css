@@ -10,8 +10,7 @@
 .sergeant-says button { text-align: left; line-height: inherit; }
 .sergeant-says button:hover { text-decoration: underline; text-decoration-color: var(--yellow-d); text-underline-offset: .2em; }
 .sergeant-says [data-tone=good] { color: var(--ink-2); }
-/* The end fades, so that one sees there is more. */
-.told { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1rem; margin-right: -.9rem; padding: 0 .9rem 1.8rem 0; mask-image: linear-gradient(#000 calc(100% - 1.8rem), transparent); }
+.told { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1rem; margin-right: -.9rem; padding: 0 .9rem .6rem 0; }
 .told > * { flex: none; }
 .outcome .actions { margin-top: auto; display: flex; gap: .7rem; }
 .outcome .actions .main { flex: 1; }
@@ -28,10 +27,6 @@
 .held b { font: 400 1.18rem/1.3 var(--map); }
 .held [data-by=own] { color: var(--blue); } .held [data-by=foe] { color: var(--red); } .held [data-by=none] { color: var(--ink-2); }
 .changed { display: grid; gap: .3rem; border-top: .09rem solid var(--ink); padding-top: .8rem; }
-
-.his-plan li { display: grid; grid-template-columns: 3.4rem 1fr; padding: .28rem 0 .18rem; border-top: .06rem solid var(--rule); font-size: .95rem; line-height: 1.35; }
-.his-plan i { font-style: normal; color: var(--ink-2); }
-.his-plan time { color: var(--ink-2); }
 .people { padding: 2.6rem 1.6rem 2rem; border-left: .07rem solid var(--rule); display: grid; gap: 1rem; align-content: start; }
 .deeds { display: grid; gap: .45rem; padding-bottom: 1rem; border-bottom: .09rem solid var(--ink); }
 .fate header { display: flex; align-items: center; gap: .6rem; padding-bottom: .15rem; }
@@ -48,8 +43,19 @@
 .fate [data-fate=dead] span { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: .12rem; }
 .fate [data-fate=dead] em { color: var(--red); font-weight: 650; }
 
-.review { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 15.5rem; min-height: 0; min-width: 0; padding: 1.7rem 1.3rem 1.2rem 0; gap: .7rem 1.2rem; }
+/* The frame is as high as the map asks for. What the enemy wanted stands under it. */
+.review { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 15.5rem; min-height: 0; min-width: 0; padding: 1.7rem 1.3rem 1.2rem 0; gap: .7rem 1.2rem; }
 .review .neat { margin: 0; }
+.review .neat > .sheet { width: 100%; height: auto; aspect-ratio: var(--shape, 1); max-height: calc(100vh - 20rem); }
+.review.report .neat > .sheet { max-height: calc(100vh - 8rem); }
+.review .his-plan { padding: .2rem .5rem .6rem .3rem; }
+.review .his-plan p { color: var(--ink-2); padding: .15rem 0 .5rem; }
+.review .his-plan ol { columns: 17rem 2; column-gap: 2rem; }
+.review .his-plan li { break-inside: avoid; border-top: .06rem solid var(--rule); }
+.review .his-plan button { width: 100%; display: grid; grid-template-columns: 3.4rem 1fr; padding: .3rem 0 .2rem; font-size: .95rem; line-height: 1.35; }
+.review .his-plan button:hover { background: var(--paper-2); }
+.review .his-plan i { font-style: normal; color: var(--ink-2); }
+.review .his-plan time { color: var(--ink-2); }
 .review .controls { padding: .6rem .3rem .2rem; gap: .9rem; }
 .review .play { width: 2.6rem; height: 2.6rem; display: grid; place-items: center; background: var(--ink); color: var(--paper); border-radius: .12rem; }
 .review .play:hover { box-shadow: inset 0 -.22rem 0 var(--yellow); }
@@ -58,7 +64,7 @@
 .graph { flex: 1; height: 3.4rem; min-width: 0; cursor: pointer; }
 .review .what { min-height: 1.5em; font-weight: 600; padding-left: .3rem; }
 .review.report { grid-template-columns: minmax(0, 1fr); }
-.moments { display: grid; gap: .7rem; align-content: start; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; padding-right: .5rem; }
+.moments { grid-area: 1 / 2 / span 3; display: grid; gap: .7rem; align-content: start; padding-right: .5rem; }
 .moments li { display: grid; justify-items: start; gap: .3rem; padding-bottom: .55rem; border-bottom: .06rem solid var(--rule); }
 .moments li > button:first-child { width: 100%; display: grid; align-content: start; font-size: .94rem; line-height: 1.32; padding: .1rem 0 .1rem .7rem; border-left: .25rem solid #c98f00; }
 .moments li > button:first-child:hover { background: var(--paper-2); }

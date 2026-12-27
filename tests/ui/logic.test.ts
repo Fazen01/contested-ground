@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { mapgen } from '../../src/mapgen/index.ts';
 import { campaign } from '../../src/campaign/index.ts';
@@ -138,6 +139,22 @@ describe('what he had in mind', () => {
     expect(d.who).toBe('A bold commander. His aim was to hold the church.');
     expect(d.notes.map((n) => n.text)).toEqual(['Has the ground near the church shelled before he attacks.', 'Moves a machine gun before we can silence it.', 'Something quite new.']);
     expect(d.notes[1]!.again).toEqual([5400]);
+  });
+});
+
+describe('the notes of the enemy commander', () => {
+  /** Every text that `notes.push(...)` in src/ai can make: 5 for a number, one line for each branch. */
+  const notes = readdirSync('src/ai').filter((f) => f.endsWith('.ts')).flatMap((f) => [...readFileSync(`src/ai/${f}`, 'utf8').matchAll(/notes\.push\((.+)\);/g)].flatMap((call) => {
+    const arg = call[1]!;
+    if (!arg.includes('`')) return [...arg.matchAll(/'([^']+)'/g)].map((m) => m[1]!);
+    const text = arg.slice(arg.indexOf('`') + 1, arg.lastIndexOf('`'));
+    const branch = (n: 1 | 2) => text.replace(/\$\{[^}]*\? '([^']*)' : '([^']*)'\}/g, (...m: string[]) => m[n]!).replace(/\$\{[^}]*\}/g, '5');
+    return [branch(1), branch(2)];
+  }));
+  it('all have a sentence of their own', () => {
+    const d = new EnemyDiary([]);
+    expect(notes.length).toBeGreaterThan(30);
+    expect(notes.filter((n) => d.known(n) === undefined)).toEqual([]);
   });
 });
 

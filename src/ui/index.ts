@@ -188,7 +188,7 @@ class App {
     const plan = await this.quickPlan(c, teams, company && Object.fromEntries(company.map((x) => [x.team.id, x.platoon])));
     if (!finish) return this.battle(plan);
     const run = new BattleRun(plan, true);
-    while (!run.battle.result() && run.battle.tick < 30000) run.step();
+    while (!run.battle.result() && run.battle.tick < 60000) run.step();
     this.result(run, plan);
   }
   private async battle(plan: BattlePlan, extra: Partial<BattleOptions> = {}): Promise<void> {

@@ -23,6 +23,11 @@ const RED = '#ae3526';
 export interface Report { plan: BattlePlan; player: Side; settled: BattleResult }
 type Change = { lines: string[]; label: string; next: () => void } | null;
 
+/** "PPSh-41" is one word on paper: no line may end inside it. */
+const whole = (text: string): string => text.replace(/([A-Za-z])-(?=\d)/g, '$1-\u2060');
+/** The rules name what hit one man. Where many fell it is told in the plural. */
+const many = (text: string): string => text.replace(/(most of them by )(an? .+?)(\.?)$/, (all, start: string, cause: string, end: string) => { const g = causeIn(cause); return g ? `${start}${g.toLowerCase()}${end}` : all; });
+
 /** After the battle: what happened, who lived, and the whole fight drawn again on the map. */
 export function resultScreen(run: BattleRun | Report, change: Change, o: { menu: () => void; again: () => void; watch: (m: Moment) => void }): Screen {
   const r = 'settled' in run ? run.settled : run.battle.result()!;
@@ -50,7 +55,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
   const left = (by: string) => by !== 'none' && by !== r.winner && r.winner !== 'none' && ['withdrawal', 'surrender', 'destroyed'].includes(r.how);
   const remarks = 'settled' in run ? [] : afterwards(run);
   /** Shows a moment on the map beside it. Set as soon as there is one. */
-  let look: (x: { tick?: number; at?: Vec2 }) => void = () => undefined;
+  let look: (x: { tick?: number | undefined; at?: Vec2 | undefined }) => void = () => undefined;
   const margin = h('div.margin.outcome', null,
     h('p.head', { style: 'font-style:italic' }, 'settled' in run ? `${title}, ${clock(setup.startHour)}` : `${title}, ${clock(setup.startHour)} to ${clock(setup.startHour + r.durationTicks / 36000)}`),
     h('h1.map-title', null, verdict(r.winner, me, setup.attacker)),
@@ -61,7 +66,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     table,
     held.length ? h('ul.held', null, held.map((p) => h('li', { 'data-by': left(p.by) ? 'none' : p.by === me ? 'own' : p.by === 'none' ? 'none' : 'foe' }, h('b', null, p.name), left(p.by) ? 'given up' : p.by === me ? 'ours' : p.by === 'none' ? 'nobody' : 'theirs'))) : null,
     change?.lines.length ? h('div.changed', null, h('h2.head', null, 'What it changed'), change.lines.map((l) => h('p', null, l))) : null,
-    'settled' in run || !run.enemy.notes.length ? null : h('div.changed.his-plan', null, h('h2.head', null, 'What he had in mind'), h('p', null, run.enemy.who), h('ol', null, run.enemy.notes.map((n) => h('li', null, h('time', null, clock(setup.startHour + n.tick / 36000)), h('span', null, n.text, n.again.length ? h('i', null, ` Again at ${listed(n.again.map((t) => clock(setup.startHour + t / 36000)))}.`) : null)))))),
+    ),
     h('div.actions', null, change ? h('button.btn.big.main', { type: 'button', onclick: change.next }, change.label)
       : [h('button.btn.big', { type: 'button', onclick: o.again }, 'Fight it again'), h('button.btn.big.main', { type: 'button', onclick: o.menu }, 'Main menu')]));
 
@@ -75,7 +80,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     const up = t.soldiers.filter((m) => fate(m) === 'ok' || fate(m) === 'light').length;
     return h('section.fate', null, h('header', null, teamSymbol(def?.kind ?? 'rifle'), h('h3', null, h('b', null, shortTeam(def?.name ?? 'Team')), ' ', shortName(t.soldiers[0]?.name ?? '')), h('span.quiet', null, up === t.soldiers.length ? 'all back' : `${up} of ${t.soldiers.length} back`)),
       h('ul', null, t.soldiers.map((m) => h('li', { 'data-fate': fate(m), tip: () => [h('b', null, m.name), h('br'), `${rankWord(m.rank)}, ${ROLE_NAME[m.role].toLowerCase()}, ${m.age}, from ${m.home}. ${EXPERIENCE[m.experience]}.`, h('br'), RECORD_HEALTH[m.health], '.', today(m).map((e) => [h('br'), e.text])] },
-        h('span', null, m.name), h('em', null, m.health === 'fit' ? '' : how(m))))));
+        h('span', null, m.name), h('em', null, m.health === 'fit' ? '' : whole(how(m)))))));
   };
   /** The same deed of many men is one line, the names first. */
   const remembered = (all: { m: SoldierRecord; text: string }[]): { who: string; text: string }[] => {
@@ -84,15 +89,19 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     return [...by].flatMap(([text, who]) => { const t = text.replace(/\.$/, ''); return who.length > 2 ? [{ who: who.join(', '), text: t === 'Took over the team' ? 'Took over their teams' : t }] : who.map((w) => ({ who: w, text: t })); });
   };
   const people = h('div.people.scroll', null,
-    deeds.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), remembered(deeds).slice(0, 8).map((d) => h('p', null, h('b', null, `${d.who}. `), `${d.text}.`))) : null,
+    deeds.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), remembered(deeds).slice(0, 8).map((d) => h('p', null, h('b', null, `${d.who}. `), whole(`${d.text}.`)))) : null,
     h('h2.head', null, 'The men'), own.map(team));
 
   if ('settled' in run) {
     const sheet = new SheetView(setup.map, { scars: r.scars });
     sheet.marks = (ctx, v) => paintReport(ctx, v, setup.map, setup.attacker === me, r.winner === 'none' ? null : r.winner === me);
-    const el = h('main.screen.paper.result-screen', null, margin, people, h('div.review.report', null, h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, title)), h('span', null, 'Your officers led this battle.')))));
+    const el = h('main.screen.paper.result-screen', { style: `--shape:${setup.map.width / setup.map.height}` }, margin, people, h('div.review.report', null, h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, title)), h('span', null, 'Your officers led this battle.')))));
     return { el, dispose: () => sheet.dispose() };
   }
+  // ---- what the enemy wanted, under the map: each line shows its moment
+  const his = !run.enemy.notes.length ? null : h('section.his-plan.scroll', null, h('h2.head', null, 'What he had in mind'), h('p', null, run.enemy.who), h('ol', null, run.enemy.notes.map((n) => h('li', null,
+    h('button', { type: 'button', tip: 'Look at it on the map.', onclick: () => { audio.ui('click'); look(n); } }, h('time', null, clock(setup.startHour + n.tick / 36000)),
+      h('span', null, n.text, n.again.length ? h('i', null, ` Again at ${listed(n.again.map((t) => clock(setup.startHour + t / 36000)))}.`) : null))))));
   // ---- the battle drawn again
   const view = run.view();
   const rec = run.recorder;
@@ -108,11 +117,11 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
   const seek = (e: PointerEvent) => { if (e.buttons & 1) { at = clamp((e.offsetX / graph.clientWidth) * last, 0, last); playing = false; } };
   graph.addEventListener('pointerdown', seek);
   graph.addEventListener('pointermove', seek);
-  const list = h('ol.moments', null, moments.map((m, i) => h('li', null, h('button', { type: 'button', onclick: () => { at = Math.max(0, m.tick - 60); playing = true; chosen = i; audio.ui('click'); } }, h('time', null, clock(setup.startHour + m.tick / 36000)), h('b', null, m.title), h('span', null, m.text)), h('button.link.small', { type: 'button', onclick: () => { audio.ui('page'); o.watch(m); } }, 'See it on the ground'))));
+  const list = h('ol.moments.scroll', null, moments.map((m, i) => h('li', null, h('button', { type: 'button', onclick: () => { at = Math.max(0, m.tick - 60); playing = true; chosen = i; audio.ui('click'); } }, h('time', null, clock(setup.startHour + m.tick / 36000)), h('b', null, m.title), h('span', null, whole(many(m.text)))), h('button.link.small', { type: 'button', onclick: () => { audio.ui('page'); o.watch(m); } }, 'See it on the ground'))));
   let chosen = -1;
   /** A place somebody talked about, with a circle around it like a chosen moment. */
-  let spot: { tick: number; at: Vec2 } | null = null;
-  look = (x) => { spot = { tick: x.tick!, at: x.at ?? { x: 0, y: 0 } }; at = Math.max(0, spot.tick - 80); playing = true; chosen = -1; };
+  let spot: { tick: number; at?: Vec2 | undefined } | null = null;
+  look = (x) => { spot = { tick: x.tick!, at: x.at }; at = Math.max(0, spot.tick - 80); playing = true; chosen = -1; };
   const shots = rec.events.filter((e) => e.type === 'shot');
   const bangs = rec.events.filter((e) => e.type === 'explosion');
   const falls = rec.events.filter((e): e is Extract<BattleEvent, { type: 'casualty' }> => e.type === 'casualty' && e.health !== 'wounded');
@@ -159,7 +168,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
       }
     }
     const m = chosen < 0 ? spot : moments[chosen];
-    if (m && Math.abs(m.tick - at) < 260) {
+    if (m?.at && Math.abs(m.tick - at) < 260) {
       const p = v.to(m.at);
       ctx.lineWidth = 7;
       ctx.strokeStyle = 'rgb(233 232 218 / .7)';
@@ -207,12 +216,12 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     if (icons !== String(playing)) { icons = String(playing); play.replaceChildren(icon(playing ? 'pause' : 'play')); }
     setText(time, clock(setup.startHour + at / 36000));
     const near = moments.findLast((m) => m.tick <= at + 10);
-    setText(what, near && at - near.tick < 900 ? `${near.title}. ${near.text}` : '');
+    setText(what, near && at - near.tick < 900 ? `${near.title}. ${whole(many(near.text))}` : '');
     sheet.draw();
     drawGraph();
   });
-  const el = h('main.screen.paper.result-screen', null, margin, people,
-    h('div.review', null, h('figure.neat', null, sheet.el, h('figcaption.controls', null, play, time, graph)), list, what));
+  const el = h('main.screen.paper.result-screen', { style: `--shape:${setup.map.width / setup.map.height}` }, margin, people,
+    h('div.review', null, h('figure.neat', null, sheet.el, h('figcaption.controls', null, play, time, graph)), what, his, list));
   return { el, dispose: () => { stop(); sheet.dispose(); } };
 }
 
