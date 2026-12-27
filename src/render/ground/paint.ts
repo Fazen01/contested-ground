@@ -1,0 +1,352 @@
+import * as THREE from 'three';
+import type { BattleMap } from '../../shared/index.ts';
+import { NOISE_GLSL } from '../core/noise.ts';
+import { SURFACES_GLSL } from './surfaces.ts';
+
+/**
+ * Paints one tile of ground in many small steps instead of one enormous shader, because Chrome on Windows needs very long to prepare large
+ * shaders. Only the steps that this map needs are prepared, and only those that this tile needs are drawn.
+ *
+ * 1. "Common" works out the shared noise and which surfaces meet at each point.
+ * 2. One step per surface adds colour, height and gloss, by weight.
+ * 3. "Settle" divides by the weights and presses down what was trodden.
+ * 4. Layers lie on top: hedge banks, roads, ditches and trenches, worn ground, shell holes.
+ */
+const HEAD = /* glsl */ `
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+${NOISE_GLSL}
+${SURFACES_GLSL}
+uniform sampler2D uNoise, uWho, uWho2;
+in vec2 vP;
+vec4 middle;
+void begin(ivec2 px) {
+  vec4 n = texelFetch(uNoise, px, 0);
+  gBig = n.x; gMid = n.y; gSm = n.z; gFine = n.w;
+}
+/** Surface number and the character of its field, packed into one whole number. */
+int unpack(float v, out vec4 field) {
+  int i = int(v);
+  field = vec4(0.0, float((i >> 5) & 127) / 127.0, float((i >> 12) & 63) / 63.0, float((i >> 18) & 63) / 63.0);
+  return i & 31;
+}
+`;
+
+const COMMON = /* glsl */ `
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+${NOISE_GLSL}
+uniform sampler2D uCells, uRoad;
+uniform vec2 uSize;
+in vec2 vP;
+layout(location = 0) out vec4 oNoise;
+layout(location = 1) out vec4 oWho;
+layout(location = 2) out vec4 oWho2;
+float packUp(int code, vec4 c) { return float(code + (int(c.g * 127.0 + 0.5) << 5) + (int(c.b * 63.0 + 0.5) << 12) + (int(c.a * 63.0 + 0.5) << 18)); }
+void main() {
+  vec2 p = vP;
+  oNoise = vec4(fbm(p / 47.0, 3), fbm(p / 12.0 + 31.0, 3), gnoise(p / 2.7 + 7.0), gnoise(p / 0.55 + 90.0));
+  float gSm = oNoise.z, gFine = oNoise.w;
+  vec4 road = texelFetch(uRoad, ivec2(gl_FragCoord.xy), 0);
+  bool onRoad = road.w > 1.5 && road.x < road.z + 2.6;
+  // Borders are bent by noise so that no straight squares show.
+  vec2 g = clamp(p + vec2(gnoise(p / 1.9), gnoise(p / 1.9 + 50.0)) * 0.6 + vec2(gnoise(p / 0.6 + 9.0), gnoise(p / 0.6 + 70.0)) * 0.2, vec2(0.51), uSize - 0.51);
+  vec2 b = floor(g), f = g - b;
+  vec2 w0 = 0.5 * (1.0 - f) * (1.0 - f), w2 = 0.5 * f * f, w1 = 1.0 - w0 - w2;
+  int code[3]; float wgt[3]; float top[3]; vec4 par[3]; int n = 0;
+  for (int k = 0; k < 3; k++) { code[k] = 31; wgt[k] = 0.0; top[k] = 0.0; par[k] = vec4(0.0); }
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    float w = (i < 0 ? w0.x : i > 0 ? w2.x : w1.x) * (j < 0 ? w0.y : j > 0 ? w2.y : w1.y);
+    vec4 c = texelFetch(uCells, clamp(ivec2(b) + ivec2(i, j), ivec2(0), ivec2(uSize) - 1), 0);
+    int k = int(c.r * 255.0 + 0.5);
+    if (onRoad && k >= 2 && k <= 4) continue;
+    int at = code[0] == k ? 0 : code[1] == k ? 1 : code[2] == k ? 2 : -1;
+    if (at < 0) { if (n == 3) continue; at = n; n++; code[at] = k; }
+    wgt[at] += w;
+    if (w > top[at]) { top[at] = w; par[at] = c; }
+  }
+  if (n == 0) { code[0] = 0; wgt[0] = 1.0; par[0] = texelFetch(uCells, ivec2(b), 0); }
+  float best = max(wgt[0], max(wgt[1], wgt[2]));
+  float sharp[3];
+  for (int k = 0; k < 3; k++) {
+    // Grass runs into long grass gradually, a field of corn ends sharply.
+    bool soft = code[k] <= 1 || code[k] == 7 || code[k] == 8;
+    float w = smoothstep(best * (soft ? 0.12 : 0.55), best, wgt[k] * (1.0 + gFine * 0.25 + (soft ? gSm * 0.5 : 0.0)));
+    sharp[k] = w <= 0.01 ? 0.0 : w;
+  }
+  oWho = vec4(packUp(code[0], par[0]), sharp[0], packUp(code[1], par[1]), sharp[1]);
+  oWho2 = vec4(packUp(code[2], par[2]), sharp[2], 0.0, 1.0);
+}`;
+
+/** How each surface is called. Same numbers as SURFACES. */
+const CALLS = [
+  'grass(p, f, 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.6)', 'paved(p, f, 1.0 + gSm, p.x + p.y, 3.0)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.2)',
+  'ploughed(p, f)', 'wheat(p, f)', 'grass(p, f, 0.16)', 'forest(p, f)', 'mud(p, f)', 'water(p, 0.35 + gSm * 0.2)', 'water(p, 1.0)',
+  'stones(p, 0.55, K(150.0, 141.0, 124.0), K(118.0, 108.0, 94.0), K(140.0, 126.0, 104.0))', 'yard(p, f)', 'sand(p)', 'snow(p, 0.0)', 'snow(p, 1.0)', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
+  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)',
+];
+const surfaceStep = (code: number) => /* glsl */ `${HEAD}
+layout(location = 0) out vec4 o0;
+layout(location = 1) out vec4 o1;
+void main() {
+  ivec2 px = ivec2(gl_FragCoord.xy);
+  vec4 who = texelFetch(uWho, px, 0), who2 = texelFetch(uWho2, px, 0), f, a, b, c;
+  float w = 0.0;
+  int k0 = unpack(who.x, a), k1 = unpack(who.z, b), k2 = unpack(who2.x, c);
+  if (k0 == ${code}) { w = who.y; f = a; } else if (k1 == ${code}) { w = who.w; f = b; } else if (k2 == ${code}) { w = who2.y; f = c; }
+  if (w <= 0.0) discard;
+  begin(px);
+  vec2 p = vP;
+  Mat s = ${CALLS[code] ?? CALLS[0]!};
+  w *= max(0.4 + s.h, 0.12);
+  o0 = vec4(s.c * w, 0.0);
+  o1 = vec4(s.h * w, s.g * w, 0.0, w);
+}`;
+
+const SETTLE = /* glsl */ `${HEAD}
+uniform sampler2D uSum0, uSum1, uMark0, uMark1;
+layout(location = 0) out vec4 o0;
+layout(location = 1) out vec4 o1;
+void main() {
+  ivec2 px = ivec2(gl_FragCoord.xy);
+  begin(px);
+  vec4 a = texelFetch(uSum0, px, 0), b = texelFetch(uSum1, px, 0);
+  float w = max(b.w, 1e-4);
+  vec3 c = a.rgb / w;
+  float h = b.x / w, g = b.y / w, crop = h;
+  float press = clamp(texelFetch(uMark1, px, 0).b, 0.0, 1.0), burn = texelFetch(uMark0, px, 0).b;
+  h = mix(h, min(h, 0.10 + gFine * 0.05), press);
+  c = mix(c, c * (0.80 + gFine * 0.16) + K(168.0, 152.0, 108.0) * 0.06, press * smoothstep(0.2, 0.5, crop));
+  h *= 1.0 - clamp(burn, 0.0, 1.0) * 0.5 * step(0.2, h);
+  o0 = vec4(c, 1.0);
+  o1 = vec4(h, g, 0.0, 1.0);
+}`;
+
+/** Layers write what they add, and in alpha how much of the ground below is covered. */
+const LAYER = /* glsl */ `${HEAD}
+uniform sampler2D uRoad, uCut, uBank, uMark0, uMark1;
+layout(location = 0) out vec4 o0;
+layout(location = 1) out vec4 o1;
+vec4 aC = vec4(0.0, 0.0, 0.0, 1.0), aH = vec4(0.0, 0.0, 0.0, 1.0);
+void lay(Mat s, float k) { k = clamp(k, 0.0, 1.0); aC = vec4(aC.rgb * (1.0 - k) + s.c * k, aC.a * (1.0 - k)); aH = vec4(aH.xy * (1.0 - k) + vec2(s.h, s.g) * k, 0.0, aH.a * (1.0 - k)); }
+void tone(vec3 c, float k) { k = clamp(k, 0.0, 1.0); aC = vec4(aC.rgb * (1.0 - k) + c * k, aC.a * (1.0 - k)); }
+Mat blend(Mat a, Mat b, float k) { return Mat(mix(a.c, b.c, k), mix(a.h, b.h, k), mix(a.g, b.g, k)); }
+void finish() { o0 = vec4(aC.rgb, 1.0 - aC.a); o1 = vec4(aH.xy, 0.0, 1.0 - aH.a); }
+`;
+const START = /* glsl */ `
+  ivec2 px = ivec2(gl_FragCoord.xy);
+  vec2 p = vP;
+`;
+const FIELD = 'begin(px); unpack(texelFetch(uWho, px, 0).x, middle);';
+
+const BANK = (winter: number) => `${LAYER}
+void main() {${START}
+  vec4 bank = texelFetch(uBank, px, 0);
+  int kind = int(bank.w - 0.5);
+  float e = bank.x - bank.z;
+  if (kind < 1 || e > 2.8) discard;
+  ${FIELD}
+  float wide = kind == 1 ? 1.7 : kind == 2 ? 1.1 : 0.6;
+  float verge = 1.0 - smoothstep(0.1, wide, e + gSm * 0.5 + gFine * 0.3);
+  // Nettles and long grass at the foot, leaf litter below the bushes.
+  Mat r = meadow(p, middle);
+  r.c = mix(r.c * vec3(0.86, 0.95, 0.78), K(70.0, 84.0, 41.0), 0.45 + gSm * 0.4);
+  float patch0 = kind <= 2 ? 1.0 : smoothstep(-0.25, 0.2, gMid + gSm * 0.5);
+  lay(r, verge * patch0 * (kind <= 2 ? 0.92 : 0.75) * ${(1 - winter * 0.8).toFixed(3)});
+  if (kind <= 2) {
+    Mat s = forest(p, middle);
+    s.c *= vec3(0.86, 0.82, 0.74);
+    lay(s, 1.0 - smoothstep(-0.55, 0.3, e + gFine * 0.3));
+  }
+  finish();
+}`;
+
+/** Kind: 2 and 4 = earth, 3 = hard road. */
+const ROAD = (hard: boolean, winter: number) => `${LAYER}
+void main() {${START}
+  vec4 road = texelFetch(uRoad, px, 0);
+  road.w -= 1.0;
+  int kind = int(floor(road.w));
+  float hw = road.z;
+  if (road.w < 0.5 || road.x > hw + 2.9 || ${hard ? 'kind != 3' : 'kind == 3'}) discard;
+  ${FIELD}
+  float traffic = fract(road.w) / 0.95;
+  float ragged = gSm * 0.24 + gFine * 0.2;
+  float mask = 1.0 - smoothstep(hw - 0.2, hw + 0.4, road.x + ragged);
+  float dust = (1.0 - smoothstep(hw, hw + 2.2, road.x + ragged * 2.0)) * 0.42;
+  tone(K(152.0, 138.0, 102.0), dust * (0.4 + traffic * 0.6));
+  aH *= 1.0 - dust;
+  if (mask > 0.0) {
+    ${hard ? 'Mat r = paved(p, middle, road.x, road.y, hw);' : `Mat r = dirt(p, middle, road.x, road.y, hw, kind == 4 ? traffic * 0.4 : 0.35 + traffic * 0.65);
+    if (kind == 4) {
+      // Only the ruts of a field track are bare.
+      float rutAt = clamp(hw * 0.52, 0.72, 0.95);
+      float worn = max(exp(-sq((road.x - rutAt) / (0.26 + traffic * 0.3))), traffic * 0.7);
+      mask *= clamp(worn + gFine * 0.3 + gSm * 0.15, 0.0, 1.0);
+    }`}
+    ${winter > 0 ? `{ Mat s = snow(p, 0.2); float rut = exp(-sq((road.x - 0.85) / 0.3)); r = blend(r, s, clamp(${winter.toFixed(2)} * (0.72 - rut * 0.6 - traffic * 0.4 + gSm * 0.3), 0.0, 1.0)); }` : ''}
+    lay(r, mask);
+  }
+  finish();
+}`;
+
+const CUTS: Record<number, string> = {
+  1: `float v = 1.0 - smoothstep(0.05, 1.0, q);
+    Mat r = meadow(p, middle); r.c *= vec3(0.78, 0.88, 0.66); r.h *= 0.6;
+    r = blend(r, mud(p, middle), 1.0 - smoothstep(0.1, 0.4, q));
+    lay(r, 1.0 - smoothstep(0.7, 1.35, q));
+    aH.x -= deep * v;`,
+  2: `const float floorAt = 0.62;
+    float v = 1.0 - smoothstep(floorAt, 1.0, q);
+    Mat side = forest(p, middle);
+    side.c = mix(side.c, K(74.0, 88.0, 44.0), smoothstep(-0.2, 0.3, gSm + gFine * 0.5) * 0.7);
+    Mat lane = dirt(p, middle, d, cut.y, hw * floorAt, 0.3);
+    lane.c *= 0.9;
+    lay(blend(lane, side, smoothstep(floorAt - 0.08, floorAt + 0.05, q)), 1.0 - smoothstep(0.95, 1.25, q));
+    aH.x -= deep * v;`,
+  3: `float v = 1.0 - smoothstep(0.55, 1.0, q);
+    Mat r = mud(p, middle); r.g = min(r.g, 0.5);
+    r = blend(r, meadow(p, middle), smoothstep(0.7, 1.05, q + gSm * 0.2));
+    lay(r, 1.0 - smoothstep(1.0, 1.5, q));
+    aH.x -= deep * v * 0.8;
+    Mat w = water(p, clamp(deep * 0.7, 0.2, 1.0));
+    lay(Mat(w.c, -deep * 0.7, 1.0), 1.0 - smoothstep(0.58, 0.68, q));`,
+  4: `Mat e = soil(p, 0.1 + gMid * 0.2);
+    e.c *= 1.08;
+    float spoil = (1.0 - smoothstep(hw + 0.5, hw + 1.35, d + gSm * 0.4 + gFine * 0.2)) * smoothstep(hw - 0.05, hw + 0.1, d);
+    lay(e, 1.0 - smoothstep(hw + 0.6, hw + 1.5, d + gSm * 0.45 + gFine * 0.25));
+    aH.x += spoil * 0.34;
+    float in1 = 1.0 - smoothstep(hw - 0.08, hw + 0.06, d + gFine * 0.04);
+    e.c *= 0.56; e.g = 0.18;
+    lay(e, in1);
+    aH.x -= deep * in1;`,
+  5: `Mat bal = stones(p, 0.11, K(138.0, 130.0, 118.0), K(112.0, 104.0, 94.0), K(92.0, 82.0, 70.0));
+    float bed = 1.0 - smoothstep(1.55, 2.1, d + gFine * 0.2);
+    bal.h += 0.3;
+    lay(bal, bed);
+    float tie = smoothstep(0.38, 0.30, abs(fract(cut.y / 0.62) - 0.5)) * step(d, 1.28) * vis(0.24);
+    tone(K(84.0, 68.0, 52.0) * (1.0 + gFine * 0.2), tie * 0.9); aH.x += tie * 0.05;
+    float rail = 1.0 - smoothstep(0.03, 0.055 + uTexel * 0.5, abs(d - 0.74));
+    tone(K(150.0, 138.0, 126.0), rail); aH.x += rail * 0.14; aH.y = mix(aH.y, 0.6, rail);`,
+};
+const CUT = (kind: number) => `${LAYER}
+void main() {${START}
+  vec4 cut = texelFetch(uCut, px, 0);
+  cut.w -= 1.0;
+  float hw = cut.z, d = cut.x;
+  if (int(floor(cut.w / 8.0)) != ${kind} || d > hw + 2.4) discard;
+  ${FIELD}
+  float deep = cut.w - ${kind * 8}.0;
+  float q = (d + gFine * 0.12 + gSm * 0.1) / hw;
+  ${CUTS[kind]!}
+  finish();
+}`;
+
+const WEAR = `${LAYER}
+void main() {${START}
+  vec4 m0 = texelFetch(uMark0, px, 0), m1 = texelFetch(uMark1, px, 0);
+  if (m0.a <= 0.0 && m1.g <= 0.0) discard;
+  begin(px);
+  float wear = clamp(m0.a, 0.0, 1.0);
+  Mat e = soil(p, 0.12 + gMid * 0.3 + m1.g * 0.35);
+  e.c = mix(e.c, K(161.0, 143.0, 107.0), 0.45);
+  lay(e, smoothstep(0.12, 0.72, wear + gFine * 0.18 + gSm * 0.08) * 0.84);
+  aH.x -= wear * 0.035 + m1.g * 0.05;
+  aC *= 1.0 - m1.g * 0.34;
+  finish();
+}`;
+const HOLES = `${LAYER}
+void main() {${START}
+  vec4 m0 = texelFetch(uMark0, px, 0), m1 = texelFetch(uMark1, px, 0);
+  if (m0.r + m0.g + m0.b + m1.r <= 0.0) discard;
+  begin(px);
+  // Thrown-up subsoil is pale and dry, only the bottom stays damp.
+  Mat e = soil(p, clamp(0.02 + m0.r * 0.55 + gMid * 0.2, 0.0, 1.0));
+  e.c = mix(e.c, K(158.0, 143.0, 114.0) * (1.0 + gFine * 0.1), 0.42 * (1.0 - clamp(m0.r * 1.6, 0.0, 1.0)));
+  vec4 t = cells(p * 3.1, 1.0);
+  e.h += (1.0 - smoothstep(0.1, 0.5, t.x)) * 0.08 * t.z;
+  lay(e, clamp(m0.g * 1.25 + gFine * 0.3 * step(0.05, m0.g), 0.0, 1.0));
+  aH.x += m1.r - m0.r;
+  tone(K(46.0, 42.0, 37.0) * (1.0 + gFine * 0.3), clamp(m0.b + gFine * 0.12 * step(0.02, m0.b), 0.0, 1.0) * 0.8);
+  finish();
+}`;
+
+export interface TileContent { codes: Set<number>; banks: boolean; roads: { soft: boolean; hard: boolean }; cuts: Set<number>; wear: boolean; holes: boolean }
+
+export class Painter {
+  /** 0 = colour, 1 = height and gloss. */
+  readonly target: THREE.WebGLRenderTarget;
+  private common: THREE.WebGLRenderTarget;
+  private sum: THREE.WebGLRenderTarget;
+  private steps = new Map<string, THREE.Scene>();
+  private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private uniforms: Record<string, THREE.IUniform>;
+  private winter: number;
+  constructor(map: BattleMap, size: number, uniforms: Record<string, THREE.IUniform>) {
+    const target = (count: number, type: THREE.TextureDataType) => new THREE.WebGLRenderTarget(size, size, {
+      count, type, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, generateMipmaps: false,
+    });
+    this.common = target(3, THREE.FloatType);
+    this.sum = target(2, THREE.HalfFloatType);
+    this.target = target(2, THREE.HalfFloatType);
+    this.winter = map.season === 'winter' ? 1 : map.season === 'thaw' ? 0.4 : 0;
+    this.uniforms = {
+      ...uniforms, uNoise: { value: this.common.textures[0] }, uWho: { value: this.common.textures[1] }, uWho2: { value: this.common.textures[2] },
+      uSum0: { value: this.sum.textures[0] }, uSum1: { value: this.sum.textures[1] },
+    };
+  }
+
+  private step(name: string, fragment: () => string, mode: 'plain' | 'add' | 'over'): THREE.Scene {
+    const known = this.steps.get(name);
+    if (known) return known;
+    const material = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: this.uniforms, fragmentShader: fragment(),
+      vertexShader: 'precision highp float; uniform vec4 uTile; out vec2 vP; void main() { vP = uTile.xy + uv * uTile.zw; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      ...(mode === 'plain' ? {} : {
+        transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: mode === 'add' ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor,
+      }),
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    mesh.frustumCulled = false;
+    const scene = new THREE.Scene();
+    scene.add(mesh);
+    this.steps.set(name, scene);
+    return scene;
+  }
+  private plan(t: TileContent): { sums: THREE.Scene[]; layers: THREE.Scene[] } {
+    const layers: THREE.Scene[] = [];
+    if (t.banks) layers.push(this.step('bank', () => BANK(this.winter), 'over'));
+    if (t.roads.soft) layers.push(this.step('lane', () => ROAD(false, this.winter), 'over'));
+    if (t.roads.hard) layers.push(this.step('road', () => ROAD(true, this.winter), 'over'));
+    for (const k of t.cuts) if (CUTS[k]) layers.push(this.step(`cut${k}`, () => CUT(k), 'over'));
+    if (t.wear) layers.push(this.step('wear', () => WEAR, 'over'));
+    if (t.holes) layers.push(this.step('holes', () => HOLES, 'over'));
+    return { sums: [...t.codes].map((c) => this.step(`surface${c}`, () => surfaceStep(c), 'add')), layers };
+  }
+
+  /** Prepares every step that this map can need, side by side, without stopping the page. */
+  async prepare(renderer: THREE.WebGLRenderer, all: TileContent): Promise<void> {
+    this.plan(all);
+    this.step('common', () => COMMON, 'plain');
+    this.step('settle', () => SETTLE, 'plain');
+    await Promise.all([...this.steps.values()].map((s) => renderer.compileAsync(s, this.camera)));
+  }
+
+  /** The renderer must not clear by itself. */
+  draw(renderer: THREE.WebGLRenderer, content: TileContent): void {
+    const { sums, layers } = this.plan(content);
+    renderer.setRenderTarget(this.common);
+    renderer.render(this.step('common', () => COMMON, 'plain'), this.camera);
+    renderer.setRenderTarget(this.sum);
+    renderer.clear();
+    for (const s of sums) renderer.render(s, this.camera);
+    renderer.setRenderTarget(this.target);
+    renderer.render(this.step('settle', () => SETTLE, 'plain'), this.camera);
+    for (const l of layers) renderer.render(l, this.camera);
+  }
+  dispose(): void {
+    for (const t of [this.common, this.sum, this.target]) t.dispose();
+  }
+}

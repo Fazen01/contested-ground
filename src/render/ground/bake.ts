@@ -6,7 +6,8 @@ import type { Env } from '../core/light.ts';
 import { NOISE_GLSL } from '../core/noise.ts';
 import { findFields } from './fields.ts';
 import type { Field } from './fields.ts';
-import { SURFACES_GLSL } from './surfaces.ts';
+import type { TileContent } from './paint.ts';
+import { Painter } from './paint.ts';
 
 /** How far around a line its influence is written, in metres. */
 const REACH = 12;
@@ -198,193 +199,6 @@ void main() {
   }
 }`;
 
-const PAINT_FRAGMENT = /* glsl */ `
-precision highp float;
-precision highp int;
-${NOISE_GLSL}
-${SURFACES_GLSL}
-uniform sampler2D uCells, uRoad, uCut, uBank, uMark0, uMark1;
-uniform vec2 uSize;
-uniform float uWinter;
-in vec2 vP;
-layout(location = 0) out vec4 oCol;
-layout(location = 1) out vec4 oHgt;
-
-Mat blend(Mat a, Mat b, float k) { return Mat(mix(a.c, b.c, k), mix(a.h, b.h, k), mix(a.g, b.g, k)); }
-
-void main() {
-  vec2 p = vP;
-  ivec2 px = ivec2(gl_FragCoord.xy);
-  gBig = fbm(p / 47.0, 3); gMid = fbm(p / 12.0 + 31.0, 3); gSm = gnoise(p / 2.7 + 7.0); gFine = gnoise(p / 0.55 + 90.0);
-  vec4 road = texelFetch(uRoad, px, 0), cut = texelFetch(uCut, px, 0), bank = texelFetch(uBank, px, 0);
-  road.w -= 1.0; cut.w -= 1.0; bank.w -= 1.0;
-  vec4 m0 = texelFetch(uMark0, px, 0), m1 = texelFetch(uMark1, px, 0);
-  bool onRoad = road.x < road.z + 2.6;
-
-  // Which surfaces meet here. Borders are bent by noise so that no straight squares show.
-  vec2 g = clamp(p + vec2(gnoise(p / 1.9), gnoise(p / 1.9 + 50.0)) * 0.6 + vec2(gnoise(p / 0.6 + 9.0), gnoise(p / 0.6 + 70.0)) * 0.2, vec2(0.51), uSize - 0.51);
-  vec2 b = floor(g), f = g - b;
-  vec2 w0 = 0.5 * (1.0 - f) * (1.0 - f), w2 = 0.5 * f * f, w1 = 1.0 - w0 - w2;
-  int code[4]; float wgt[4]; float top[4]; vec4 par[4]; int n = 0;
-  vec4 middle = texelFetch(uCells, ivec2(b), 0);
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    float w = (i < 0 ? w0.x : i > 0 ? w2.x : w1.x) * (j < 0 ? w0.y : j > 0 ? w2.y : w1.y);
-    vec4 c = texelFetch(uCells, clamp(ivec2(b) + ivec2(i, j), ivec2(0), ivec2(uSize) - 1), 0);
-    int k = int(c.r * 255.0 + 0.5);
-    if (onRoad && k >= 2 && k <= 4) continue;
-    int at = -1;
-    for (int q = 0; q < n; q++) if (code[q] == k) at = q;
-    if (at < 0) { if (n == 4) continue; at = n++; code[at] = k; wgt[at] = 0.0; top[at] = 0.0; }
-    wgt[at] += w;
-    if (w > top[at]) { top[at] = w; par[at] = c; }
-  }
-  Mat m;
-  if (n == 0) { m = grass(p, middle, 0.0); }
-  else {
-    float sum = 0.0, best = 0.0;
-    for (int q = 0; q < n; q++) best = max(best, wgt[q]);
-    m = Mat(vec3(0.0), 0.0, 0.0);
-    for (int q = 0; q < n; q++) {
-      // Grass runs into long grass gradually, a field of corn ends sharply.
-      bool soft = code[q] <= 1 || code[q] == 7 || code[q] == 8;
-      float w = smoothstep(best * (soft ? 0.12 : 0.55), best, wgt[q] * (1.0 + gFine * 0.25 + (soft ? gSm * 0.5 : 0.0)));
-      if (w <= 0.01) continue;
-      Mat s = surface(code[q], p, par[q]);
-      w *= 0.4 + s.h;
-      m.c += s.c * w; m.h += s.h * w; m.g += s.g * w; sum += w;
-    }
-    m.c /= sum; m.h /= sum; m.g /= sum;
-  }
-  float crop = m.h;
-
-  // Paths worn by feet, and crops pressed flat.
-  float press = clamp(m1.b, 0.0, 1.0);
-  m.h = mix(m.h, min(m.h, 0.10 + gFine * 0.05), press);
-  m.c = mix(m.c, m.c * (0.80 + gFine * 0.16) + K(168.0, 152.0, 108.0) * 0.06, press * smoothstep(0.2, 0.5, crop));
-
-  // Along hedges, walls and fences: nettles and long grass, leaf litter below.
-  if (bank.w > 0.5) {
-    float e = bank.x - bank.z;
-    int kind = int(bank.w + 0.5);
-    float wide = kind == 1 ? 1.7 : kind == 2 ? 1.1 : 0.6;
-    float verge = 1.0 - smoothstep(0.1, wide, e + gSm * 0.5 + gFine * 0.3);
-    Mat r = meadow(p, middle);
-    r.c = mix(r.c * vec3(0.86, 0.95, 0.78), K(70.0, 84.0, 41.0), 0.45 + gSm * 0.4);
-    float patch0 = kind <= 2 ? 1.0 : smoothstep(-0.25, 0.2, gMid + gSm * 0.5);
-    m = blend(m, r, verge * patch0 * (kind <= 2 ? 0.92 : 0.75) * (1.0 - uWinter * 0.8));
-    if (kind <= 2) {
-      float core = 1.0 - smoothstep(-0.55, 0.3, e + gFine * 0.3);
-      Mat s = forest(p, middle);
-      s.c *= vec3(0.86, 0.82, 0.74);
-      m = blend(m, s, core);
-    }
-  }
-
-  if (onRoad) {
-    float hw = road.z;
-    int kind = int(floor(road.w));
-    float traffic = fract(road.w) / 0.95;
-    float ragged = gSm * 0.24 + gFine * 0.2;
-    float mask = 1.0 - smoothstep(hw - 0.2, hw + 0.4, road.x + ragged);
-    float dust = (1.0 - smoothstep(hw, hw + 2.2, road.x + ragged * 2.0)) * 0.42;
-    m.c = mix(m.c, K(152.0, 138.0, 102.0), dust * (0.4 + traffic * 0.6));
-    m.h *= 1.0 - dust;
-    if (mask > 0.0) {
-      Mat r;
-      if (kind == 3) r = paved(p, middle, road.x, road.y, hw);
-      else r = dirt(p, middle, road.x, road.y, hw, kind == 4 ? traffic * 0.4 : 0.35 + traffic * 0.65);
-      if (kind == 4) {
-        Mat gr = grass(p, middle, 0.0);
-        float rutAt = clamp(hw * 0.52, 0.72, 0.95);
-        float worn = max(exp(-sq((road.x - rutAt) / (0.26 + traffic * 0.3))), traffic * 0.7);
-        r = blend(gr, r, clamp(worn + gFine * 0.3 + gSm * 0.15, 0.0, 1.0));
-      }
-      if (uWinter > 0.0) { Mat s = snow(p, 0.2); float rut = exp(-sq((road.x - 0.85) / 0.3)); r = blend(r, s, uWinter * (0.72 - rut * 0.6 - traffic * 0.4 + gSm * 0.3)); }
-      m = blend(m, r, mask);
-    }
-  }
-
-  if (cut.w > 0.5) {
-    float hw = cut.z, d = cut.x;
-    int kind = int(floor(cut.w / 8.0));
-    float deep = cut.w - float(kind) * 8.0;
-    float q = (d + gFine * 0.12 + gSm * 0.1) / hw;
-    if (kind == 1) {
-      float v = 1.0 - smoothstep(0.05, 1.0, q);
-      Mat r = meadow(p, middle); r.c *= vec3(0.78, 0.88, 0.66); r.h *= 0.6;
-      Mat w = mud(p, middle);
-      r = blend(r, w, 1.0 - smoothstep(0.1, 0.4, q));
-      m = blend(m, r, 1.0 - smoothstep(0.7, 1.35, q));
-      m.h -= deep * v;
-    } else if (kind == 2) {
-      float floorAt = 0.62;
-      float v = 1.0 - smoothstep(floorAt, 1.0, q);
-      Mat side = forest(p, middle);
-      side.c = mix(side.c, K(74.0, 88.0, 44.0), smoothstep(-0.2, 0.3, gSm + gFine * 0.5) * 0.7);
-      Mat lane = dirt(p, middle, d, cut.y, hw * floorAt, 0.3);
-      lane.c *= 0.9;
-      Mat r = blend(lane, side, smoothstep(floorAt - 0.08, floorAt + 0.05, q));
-      m = blend(m, r, 1.0 - smoothstep(0.95, 1.25, q));
-      m.h -= deep * v;
-    } else if (kind == 3) {
-      float v = 1.0 - smoothstep(0.55, 1.0, q);
-      Mat r = mud(p, middle); r.g = min(r.g, 0.5);
-      r = blend(r, meadow(p, middle), smoothstep(0.7, 1.05, q + gSm * 0.2));
-      Mat w = water(p, clamp(deep * 0.7, 0.2, 1.0));
-      m = blend(m, r, 1.0 - smoothstep(1.0, 1.5, q));
-      m.h -= deep * v * 0.8;
-      m = blend(m, Mat(w.c, -deep * 0.7, 1.0), 1.0 - smoothstep(0.58, 0.68, q));
-    } else if (kind == 4) {
-      Mat e = soil(p, 0.1 + gMid * 0.2);
-      e.c *= 1.08;
-      float spoil = (1.0 - smoothstep(hw + 0.5, hw + 1.35, d + gSm * 0.4 + gFine * 0.2)) * smoothstep(hw - 0.05, hw + 0.1, d);
-      m = blend(m, e, 1.0 - smoothstep(hw + 0.6, hw + 1.5, d + gSm * 0.45 + gFine * 0.25));
-      m.h += spoil * 0.34;
-      float in1 = 1.0 - smoothstep(hw - 0.08, hw + 0.06, d + gFine * 0.04);
-      Mat fl = soil(p, 0.95);
-      m = blend(m, fl, in1);
-      m.h -= deep * in1;
-    } else {
-      Mat bal = stones(p, 0.11, K(138.0, 130.0, 118.0), K(112.0, 104.0, 94.0), K(92.0, 82.0, 70.0));
-      float bed = 1.0 - smoothstep(1.55, 2.1, d + gFine * 0.2);
-      m = blend(m, bal, bed);
-      m.h += bed * 0.3;
-      float tie = smoothstep(0.38, 0.30, abs(fract(cut.y / 0.62) - 0.5)) * step(d, 1.28) * vis(0.24);
-      m.c = mix(m.c, K(84.0, 68.0, 52.0) * (1.0 + gFine * 0.2), tie * 0.9); m.h += tie * 0.05;
-      float rail = 1.0 - smoothstep(0.03, 0.055 + uTexel * 0.5, abs(d - 0.74));
-      m.c = mix(m.c, K(150.0, 138.0, 126.0), rail); m.h += rail * 0.14; m.g = mix(m.g, 0.6, rail);
-    }
-  }
-
-  // Marks of the battle and of daily life.
-  float wear = clamp(m0.a, 0.0, 1.0);
-  if (wear > 0.0) {
-    Mat e = soil(p, 0.12 + gMid * 0.3 + m1.g * 0.35);
-    e.c = mix(e.c, K(161.0, 143.0, 107.0), 0.45);
-    float k = smoothstep(0.12, 0.72, wear + gFine * 0.18 + gSm * 0.08);
-    m = blend(m, e, k * 0.86 * (1.0 - m.g * 0.5));
-    m.h -= wear * 0.035;
-  }
-  m.h -= m1.g * 0.05;
-  m.c *= 1.0 - m1.g * 0.34;
-  if (m0.g > 0.0 || m0.r > 0.0) {
-    // Thrown-up subsoil is pale and dry, only the bottom stays damp.
-    Mat e = soil(p, clamp(0.02 + m0.r * 0.55 + gMid * 0.2, 0.0, 1.0));
-    e.c = mix(e.c, K(158.0, 143.0, 114.0) * (1.0 + gFine * 0.1), 0.42 * (1.0 - clamp(m0.r * 1.6, 0.0, 1.0)));
-    vec4 t = cells(p * 3.1, 1.0);
-    e.h += (1.0 - smoothstep(0.1, 0.5, t.x)) * 0.08 * t.z;
-    float k = clamp(m0.g * 1.25 + gFine * 0.3 * step(0.05, m0.g), 0.0, 1.0);
-    m = blend(m, e, k);
-  }
-  m.h += m1.r - m0.r;
-  float burn = clamp(m0.b + gFine * 0.12 * step(0.02, m0.b), 0.0, 1.0);
-  m.c = mix(m.c, K(46.0, 42.0, 37.0) * (1.0 + gFine * 0.3), burn * 0.8);
-  m.h *= 1.0 - burn * 0.5 * step(0.2, m.h);
-
-  oCol = vec4(sqrt(clamp(m.c, 0.0, 1.0)), clamp(m.g, 0.0, 1.0));
-  oHgt = vec4(m.h, 0.0, 0.0, 1.0);
-}`;
-
 /** Turns heights into slopes, hollows and the small shadows of furrows, ruts, tussocks and standing corn. */
 const RELIEF_FRAGMENT = /* glsl */ `
 precision highp float;
@@ -414,7 +228,7 @@ vec2 slope(vec2 p) {
 }
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy) - ivec2(uOffset) + ${RIM};
-  vec4 col = texelFetch(uCol, px, 0);
+  vec4 col = vec4(sqrt(clamp(texelFetch(uCol, px, 0).rgb, 0.0, 1.0)), clamp(texelFetch(uHgt, px, 0).g, 0.0, 1.0));
   float h = H(px);
   vec2 micro = vec2(H(px + ivec2(1, 0)) - H(px - ivec2(1, 0)), H(px + ivec2(0, 1)) - H(px - ivec2(0, 1))) / (2.0 * uTexel);
   micro /= 1.0 + length(micro) * 0.55;
@@ -497,11 +311,12 @@ export class GroundBake {
   private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private lines: THREE.WebGLRenderTarget[];
   private marksTarget: THREE.WebGLRenderTarget;
-  private paintTarget: THREE.WebGLRenderTarget;
   private linePasses: Pass[];
   private markMaterial: THREE.ShaderMaterial;
   private markPass: Pass;
-  private paint: { pass: Pass; material: THREE.ShaderMaterial };
+  private painter: Painter;
+  private strips: { roads: Strip[]; cuts: Strip[]; banks: Strip[] };
+  private spots: { x0: number; y0: number; x1: number; y1: number; hole: boolean }[] = [];
   private relief: { pass: Pass; material: THREE.ShaderMaterial };
   private tile = { value: new THREE.Vector4() };
   private texel = { value: 0.1 };
@@ -568,19 +383,12 @@ export class GroundBake {
     });
     this.markPass = new Pass();
 
-    this.paintTarget = floats(2, false);
-    const quadVertex = `precision highp float; uniform vec4 uTile; out vec2 vP;
-      void main() { vP = uTile.xy + uv * uTile.zw; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-    const paint = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, vertexShader: quadVertex, fragmentShader: PAINT_FRAGMENT, depthTest: false, depthWrite: false,
-      uniforms: {
-        uTile: this.tile, uTexel: this.texel, uCells: { value: cellTexture }, uSize: { value: new THREE.Vector2(map.width, map.height) },
-        uRoad: { value: this.lines[0]!.texture }, uCut: { value: this.lines[1]!.texture }, uBank: { value: this.lines[2]!.texture },
-        uMark0: { value: this.marksTarget.textures[0] }, uMark1: { value: this.marksTarget.textures[1] },
-        uWinter: { value: map.season === 'winter' ? 1 : map.season === 'thaw' ? 0.4 : 0 },
-      },
+    this.strips = { roads, cuts, banks };
+    this.painter = new Painter(map, FULL, {
+      uTile: this.tile, uTexel: this.texel, uCells: { value: cellTexture }, uSize: { value: new THREE.Vector2(map.width, map.height) },
+      uRoad: { value: this.lines[0]!.texture }, uCut: { value: this.lines[1]!.texture }, uBank: { value: this.lines[2]!.texture },
+      uMark0: { value: this.marksTarget.textures[0] }, uMark1: { value: this.marksTarget.textures[1] },
     });
-    this.paint = { material: paint, pass: new Pass(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), paint)) };
     // The relief step draws only the middle of the tile, straight into its place on the sheet.
     this.relief = (() => {
       const material = new THREE.ShaderMaterial({
@@ -590,7 +398,7 @@ export class GroundBake {
         fragmentShader: RELIEF_FRAGMENT,
         uniforms: {
           uTile: this.tile, uTexel: this.texel, uOffset: this.offset, uSunDir: env.uPaintSun,
-          uCol: { value: this.paintTarget.textures[0] }, uHgt: { value: this.paintTarget.textures[1] }, uGround: { value: ground },
+          uCol: { value: this.painter.target.textures[0] }, uHgt: { value: this.painter.target.textures[1] }, uGround: { value: ground },
           uGrid: { value: new THREE.Vector4(g.cell, g.cols, g.rows, 0) },
         },
       });
@@ -609,6 +417,37 @@ export class GroundBake {
     };
     this.marks.push(...dailyLife(map));
     this.marksDirty = true;
+  }
+
+  /** What there is to paint in this box, so that nothing else is drawn. */
+  private content(x0: number, y0: number, x1: number, y1: number): TileContent {
+    const { width: w, height: h, surface } = this.map;
+    const codes = new Set<number>();
+    const at = (v: number, max: number) => clamp(Math.floor(v), 0, max - 1);
+    for (let y = at(y0 - 2, h); y <= at(y1 + 2, h); y++) for (let x = at(x0 - 2, w); x <= at(x1 + 2, w); x++) codes.add(surface[y * w + x]!);
+    const near = (s: Strip) => s.points.some((p, i) => {
+      const q = s.points[i + 1] ?? p;
+      const r = s.half + 3;
+      return Math.min(p.x, q.x) - r < x1 && Math.max(p.x, q.x) + r > x0 && Math.min(p.y, q.y) - r < y1 && Math.max(p.y, q.y) + r > y0;
+    });
+    const roads = this.strips.roads.filter(near).map((s) => Math.floor(s.value));
+    // Below a road there is always some grass.
+    if (roads.length) codes.add(0);
+    const marks = this.spots.filter((m) => m.x0 < x1 && m.x1 > x0 && m.y0 < y1 && m.y1 > y0);
+    return {
+      codes, banks: this.strips.banks.some(near), roads: { soft: roads.some((k) => k !== 3), hard: roads.includes(3) },
+      cuts: new Set(this.cuts.filter(near).map((s) => Math.floor(s.value / 8))), wear: marks.some((m) => !m.hole), holes: marks.some((m) => m.hole),
+    };
+  }
+
+  /** Prepares all shaders for this map. The battle may dig trenches and shell holes later, so those are always included. */
+  async prepare(renderer: THREE.WebGLRenderer): Promise<void> {
+    const all = this.content(0, 0, this.map.width, this.map.height);
+    all.cuts.add(4);
+    await Promise.all([
+      this.painter.prepare(renderer, { ...all, wear: true, holes: true }), renderer.compileAsync(this.relief.pass.scene, this.camera),
+      renderer.compileAsync(this.markPass.scene, this.camera), ...this.linePasses.map((p) => renderer.compileAsync(p.scene, this.camera)),
+    ]);
   }
 
   /** Foxholes and trenches dug by the men of this battle. */
@@ -734,8 +573,8 @@ export class GroundBake {
     renderer.setRenderTarget(this.marksTarget);
     renderer.clear();
     renderer.render(this.markPass.scene, this.camera);
-    renderer.setRenderTarget(this.paintTarget);
-    renderer.render(this.paint.pass.scene, this.camera);
+    const v = this.tile.value;
+    this.painter.draw(renderer, this.content(v.x, v.y, v.x + v.z, v.y + v.w));
     renderer.setClearColor(clear, alpha);
     const sx = (slot % sheet.tiles) * TILE;
     const sy = Math.floor(slot / sheet.tiles) * TILE;
@@ -754,6 +593,11 @@ export class GroundBake {
 
   private buildMarks(): void {
     this.marksDirty = false;
+    this.spots = this.marks.map((m) => {
+      const pts = 'points' in m ? m.points : [m.at];
+      const r = 'radius' in m ? m.radius * 3 : 3;
+      return { x0: Math.min(...pts.map((p) => p.x)) - r, y0: Math.min(...pts.map((p) => p.y)) - r, x1: Math.max(...pts.map((p) => p.x)) + r, y1: Math.max(...pts.map((p) => p.y)) + r, hole: m.kind === 'crater' || m.kind === 'burn' };
+    });
     const pos: number[] = [];
     const data: number[] = [];
     const kind: number[] = [];
@@ -807,7 +651,8 @@ export class GroundBake {
   }
 
   dispose(): void {
-    for (const t of [...this.lines, this.marksTarget, this.paintTarget, this.whole.target, this.near.target]) t.dispose();
+    for (const t of [...this.lines, this.marksTarget, this.whole.target, this.near.target]) t.dispose();
+    this.painter.dispose();
   }
 }
 

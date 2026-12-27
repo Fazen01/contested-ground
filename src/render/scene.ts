@@ -114,6 +114,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
     env.uScreen.value.set(renderer.domElement.width, renderer.domElement.height);
   };
   resize();
+  // Shaders are prepared before the first picture, side by side, so that the loading screen stays alive.
+  await Promise.all([ground.bake.prepare(renderer), renderer.compileAsync(scene, camera), renderer.compileAsync(shadows.still, camera), renderer.compileAsync(shadows.moving, camera)]);
 
   /** When the graphics card cannot follow, the picture gets a little softer instead of slower, and sharp again when there is time to spare. */
   let level = 0;

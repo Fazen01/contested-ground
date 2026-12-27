@@ -273,27 +273,16 @@ Mat paved(vec2 p, vec4 f, float lat, float along, float hw) {
   c = mix(c, mix(e.c * 1.12, K(168.0, 152.0, 124.0), 0.45), edge * 0.85);
   return Mat(c, 0.05 * (1.0 - sq(lat / hw)) + grit * 0.01 - crack * 0.015 + edge * e.h * 0.6, 0.14);
 }
-Mat surface(int code, vec2 p, vec4 f) {
-  if (code == 0) return grass(p, f, 0.0);
-  if (code == 1) return meadow(p, f);
-  if (code == 2 || code == 4) return dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, code == 2 ? 0.6 : 0.2);
-  if (code == 3) return paved(p, f, 1.0 + gSm, p.x + p.y, 3.0);
-  if (code == 5) return ploughed(p, f);
-  if (code == 6) return wheat(p, f);
-  if (code == 7) return grass(p, f, 0.16);
-  if (code == 8) return forest(p, f);
-  if (code == 9) return mud(p, f);
-  if (code == 10) return water(p, 0.35 + gSm * 0.2);
-  if (code == 11) return water(p, 1.0);
-  if (code == 12) return stones(p, 0.55, K(150.0, 141.0, 124.0), K(118.0, 108.0, 94.0), K(140.0, 126.0, 104.0));
-  if (code == 13) return yard(p, f);
-  if (code == 14) { Mat m = soil(p, 0.0); m.c = K(196.0, 176.0, 136.0) * (1.0 + gSm * 0.1 + gFine * 0.06); return m; }
-  if (code == 15) return snow(p, 0.0);
-  if (code == 16) return snow(p, 1.0);
-  if (code == 17) return ice(p);
-  if (code == 18) return garden(p, f);
-  if (code == 19) { Mat m = meadow(p, f); Mat w = water(p, 0.5); float k = smoothstep(0.1, 0.24, gMid + gSm * 0.4); m.c *= vec3(0.8, 0.92, 0.72); return Mat(mix(m.c, w.c, k), mix(m.h, 0.0, k), mix(0.12, 1.0, k)); }
-  if (code == 20) return stubble(p, f);
-  return rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34);
+Mat sand(vec2 p) {
+  Mat m = soil(p, 0.0);
+  m.c = K(196.0, 176.0, 136.0) * (1.0 + gSm * 0.1 + gFine * 0.06);
+  return m;
+}
+Mat marsh(vec2 p, vec4 f) {
+  Mat m = meadow(p, f);
+  Mat w = water(p, 0.5);
+  float k = smoothstep(0.1, 0.24, gMid + gSm * 0.4);
+  m.c *= vec3(0.8, 0.92, 0.72);
+  return Mat(mix(m.c, w.c, k), mix(m.h, 0.0, k), mix(0.12, 1.0, k));
 }
 `;
