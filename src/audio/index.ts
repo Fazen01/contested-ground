@@ -8,7 +8,7 @@ import { makeScene } from './scenes.ts';
 import { weigh } from './loud.ts';
 import type { Ready } from './loudWorker.ts';
 
-export { FIRST, SOUNDS, VOICE_LINES, belongs, inShort } from './sounds.ts';
+export { SOUNDS, VOICE_LINES, belongs, inShort, toMake } from './sounds.ts';
 export { weigh } from './loud.ts';
 export { fromNear } from './far.ts';
 export { losesOnSmall, needsOvertones, withOvertones } from './small.ts';
@@ -177,7 +177,7 @@ class Sound implements AudioModule {
     this.armies = { allied, axis };
   }
   /** Plays one sound now. Returns false when it was left out because too much is going on. */
-  private emit(name: string, o: { at?: Vec2; listener?: Listener; gain?: number; delay?: number; rate?: number; keep?: boolean; until?: number } = {}): boolean {
+  private emit(name: string, o: { at?: Vec2; listener?: Listener; gain?: number; delay?: number; rate?: number; keep?: boolean; until?: number; dull?: number } = {}): boolean {
     const ctx = this.ctx;
     const d = DEFS.get(name);
     if (!ctx || !d || ctx.state !== 'running') return false;
@@ -197,6 +197,7 @@ class Sound implements AudioModule {
       cut = clamp(19000 * Math.exp(-far / 330), 900, 20000);
       echo = clamp(0.1 + far / 700, 0, 0.75);
     }
+    if (o.dull) { cut = Math.min(cut, o.dull); echo += 0.25; }
     if (gain < 0.002) return false;
     if (this.playing > MAX_VOICES && !o.keep) return false;
     const variants = this.get(d);
@@ -239,7 +240,9 @@ class Sound implements AudioModule {
     // One after the other on each side: a man cries out, and then somebody calls for the medic.
     if (listener.width > 420 || from < (this.speaking.get(side) ?? -1e9) || !this.seldom(`v-${side}-${line}`, wait)) return;
     this.speaking.set(side, from + 1.1);
-    this.emit(`voice-${this.armies[side]}-${line}`, { at, listener, delay, keep: true });
+    const name = `voice-${this.armies[side]}-${line}`;
+    // A voice made with code beside real guns: from further away nobody minds that it has no words. A recorded one is heard as it is.
+    this.emit(name, { at, listener, delay, keep: true, ...(filesFor(name).length || this.borrowed.has(name) ? {} : { gain: 0.6, dull: 1900 }) });
   }
 
   /** Until when somebody on that side shouts. */

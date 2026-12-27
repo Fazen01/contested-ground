@@ -88,9 +88,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- **Decided by the player, 27 December: the voices wait.** The generator speaks unclearly, above all in German, so they will perhaps be made with another tool later. Until then the temporary ones stay, and "Make these next" should name only sounds without voices.
 All of these are done. What is worth keeping about them:
 
+- **Decided by the player, 27 December: the voices wait.** "Make these next" and the bench name only sounds without voices (`toMake` in `sounds.ts`). The temporary voices are played quieter and muffled, as if from further away, so that nobody expects words from them. A file changes that by itself.
 - **From the player: 88 more final sounds.** All of them sit at their place without any work on the files. For the deep ones: `src/audio/small.ts` measures what a laptop speaker (nothing below about 200 Hz) leaves of a sound. Whatever would lose more than 5 dB there gets overtones made from its own
   deep part, in the thread that weighs the files, so nothing in `public/sounds/` changes. 13 files need it: all `blast-shell-near`, `blast-grenade-far`, `mp40-far`, and one or two of `blast-mortar-far`, `blast-shell-far`, `mortar-launch-far`. Measured through such a speaker a shell comes at -18 dB now
   (it was -25), a mortar bomb at -16, a grenade at -20. The bench writes "overtones" beside them. **To make again: only `thompson-far-1`** (over after 14 ms, a click). Everything else can stay, as far as numbers can tell.

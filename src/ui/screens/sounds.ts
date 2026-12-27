@@ -1,4 +1,4 @@
-import { FIRST, SCENE_LIST, SOUNDS, audio, belongs, cutOff, examine, filesFor, fromNear, inShort, lengthOf, needsOvertones, pack, split, temporary, tidy, weigh } from '../../audio/index.ts';
+import { SCENE_LIST, SOUNDS, audio, belongs, cutOff, examine, filesFor, fromNear, inShort, lengthOf, needsOvertones, pack, split, temporary, tidy, toMake, weigh } from '../../audio/index.ts';
 import type { Remark, SoundDef, Take } from '../../audio/index.ts';
 import type { Screen } from '../app.ts';
 import { h, setText } from '../parts/dom.ts';
@@ -90,14 +90,15 @@ export function soundsScreen(): Screen {
     rows.set(s.name, el);
     return el;
   };
-  const visible = () => SOUNDS.filter((s) => (show === 'all' || (show === 'first' ? FIRST.includes(s.name) && !filesFor(s.name).length : show === 'missing' ? !filesFor(s.name).length : filesFor(s.name).length > 0 || fresh.has(s.name)))
+  const next = toMake();
+  const visible = () => SOUNDS.filter((s) => (show === 'all' || (show === 'first' ? next.includes(s) && !filesFor(s.name).length : show === 'missing' ? !filesFor(s.name).length : filesFor(s.name).length > 0 || fresh.has(s.name)))
     && words.split(/\s+/).every((w) => `${s.name} ${s.like} ${s.group}`.toLowerCase().includes(w)));
   const drawList = () => {
     rows.clear();
     const some = visible();
     if (show === 'first') {
       // In the order in which they are worth most, whatever they belong to.
-      some.sort((a, b) => FIRST.indexOf(a.name) - FIRST.indexOf(b.name));
+      some.sort((a, b) => next.indexOf(a) - next.indexOf(b));
       list.replaceChildren(h('section.paper', null, h('h2.head', null, 'What is heard most in a battle and has no file yet', h('span', null, String(some.length))), some.map(row)));
       drawCount();
       return;

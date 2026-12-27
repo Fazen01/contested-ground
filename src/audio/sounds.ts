@@ -223,6 +223,8 @@ export const FIRST: readonly string[] = [
 ];
 for (const d of list) { if (FIRST.includes(d.name)) d.first = 1; else if (d.first === 1) d.first = 2; }
 export const SOUNDS: readonly SoundDef[] = list;
+/** What to make next, the most useful first. Without the voices: the player has decided on 27 December that they wait, because the generator speaks unclearly, above all in German. */
+export const toMake = (): SoundDef[] => FIRST.map((n) => SOUNDS.find((s) => s.name === n)!).filter((s) => s.channel !== 'voices');
 /** How many temporary variants are made. More would only cost time. */
 export const variantsOf = (d: SoundDef): number => (d.loop ? 1 : Math.min(3, d.variants));
 

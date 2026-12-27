@@ -6,22 +6,22 @@ Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, n
 
 ## Make these next
 
-In this order: what is heard most in a battle and has no file yet (measured in an hour of fighting). The bench shows the same list under "To make next".
+In this order: what is heard most in a battle and has no file yet (measured in an hour of fighting). The voices are not in it, they wait. The bench shows the same list under "To make next".
 
 | | File name | Sounds like | Seconds | Loop | Variants |
 |---|---|---|---|---|---|
 | 1 | `steps-run` | Several men running over grass with full gear. Boots, canvas, a canteen. Only heard close. | 4 or more | yes | 1 |
 | 2 | `steps-walk` | Several men walking carefully through grass. | 4 or more | yes | 1 |
 | 3 | `carbine-near` | M1 carbine. Lighter and snappier than the Garand, almost a slap. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | 0.4 to 1 |  | 3 |
-| 4 | `voice-us-pain` | A man is hit. No words. Short. Never comic, never long. (a short cry) / (a grunt, then breath) / (a stifled groan) | 0.5 to 1.5 |  | 3 |
-| 5 | `voice-de-pain` | A man is hit. No words. Short. Never comic, never long. (a short cry) / (a grunt, then breath) / (a stifled groan) | 0.5 to 1.5 |  | 3 |
-| 6 | `amb-front` | The war beyond the hills: guns so far away that they are only a slow, uneven rumble. | 60 or more | yes | 1 |
-| 7 | `engine-us-idle` | The same engine idling. Uneven and slow. | 6 or more | yes | 1 |
-| 8 | `engine-us` | Sherman tank engine under load. A deep, even aircraft-engine roar with track squeal underneath. | 6 or more | yes | 1 |
-| 9 | `voice-us-hit` | A friend is hit. "He's hit!" / "Man down!" / "Medic!" | 0.5 to 1.5 |  | 3 |
-| 10 | `voice-de-hit` | A friend is hit. "Er ist getroffen!" / "Sanitäter!" / "Mann verwundet!" | 0.5 to 1.5 |  | 3 |
-| 11 | `mortar-incoming` | A mortar bomb in the last half second: a short fluttering whisper. | 0.5 |  | 3 |
-| 12 | `voice-de-contact` | They see the enemy. "Feind voraus!" / "Da drüben!" / "Amis!" | 0.5 to 1.5 |  | 3 |
+| 4 | `amb-front` | The war beyond the hills: guns so far away that they are only a slow, uneven rumble. | 60 or more | yes | 1 |
+| 5 | `engine-us-idle` | The same engine idling. Uneven and slow. | 6 or more | yes | 1 |
+| 6 | `engine-us` | Sherman tank engine under load. A deep, even aircraft-engine roar with track squeal underneath. | 6 or more | yes | 1 |
+| 7 | `mortar-incoming` | A mortar bomb in the last half second: a short fluttering whisper. | 0.5 |  | 3 |
+| 8 | `digging` | Small shovels in hard earth, stones scraping. | 6 or more | yes | 1 |
+| 9 | `crawl` | Men crawling. Cloth dragged through grass, slow breathing. | 4 or more | yes | 1 |
+| 10 | `debris` | Earth, gravel and twigs falling back down after an explosion. | 1.5 to 3 |  | 3 |
+| 11 | `blast-heavy-near` | Shell of 155 mm or a bomb. First a hard, tearing crash, as if the air itself broke, then a long, deep, terrible rumble. Not the rumble alone. | 3 to 5 |  | 4 |
+| 12 | `gun-us-near` | 75 mm gun of a Sherman tank, or the 57 mm anti-tank gun. A hard bang with weight, dust shaken from the ground. | 1.5 to 2.5 |  | 3 |
 
 ## How to add a sound
 
