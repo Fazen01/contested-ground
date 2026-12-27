@@ -85,7 +85,8 @@ export function createGround(map: BattleMap, env: Env, wholeTiles: number, nearT
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
   const cell = map.ground.cell;
-  const chunk = 16;
+  // About 25 pieces for a whole map: enough to skip what is off the screen, few enough to draw them all when zoomed out.
+  const chunk = Math.max(16, Math.ceil(Math.max(map.width, map.height) / cell / 5));
   const cols = Math.ceil(map.width / cell);
   const rows = Math.ceil(map.height / cell);
   const place = (g: THREE.BufferGeometry) => {

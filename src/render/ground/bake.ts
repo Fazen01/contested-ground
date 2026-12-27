@@ -25,6 +25,8 @@ export type Mark =
   | { kind: 'burn'; at: Vec2; radius: number }
   | { kind: 'bare'; at: Vec2; radius: number }
   | { kind: 'path'; points: Vec2[]; width: number; strength: number }
+  /** Corn and long grass trodden down by men who walked through. */
+  | { kind: 'trod'; points: Vec2[]; width: number; strength: number }
   | { kind: 'tracks'; points: Vec2[]; width: number; gauge: number; strength: number };
 
 interface Strip { points: Vec2[]; half: number; value: number }
@@ -181,6 +183,9 @@ void main() {
     float path = 1.0 - smoothstep(hw * 0.25, hw, lat + wob * hw * 0.55);
     o0.a = path * vData.w * (0.8 + wob * 0.5);
     o1.b = path * vData.w * 0.7;
+  } else if (vKind == 5) {
+    float lat = abs(vData.x + wob * 0.1), hw = vData.z;
+    o1.b = (1.0 - smoothstep(hw * 0.5, hw, lat)) * clamp(vData.w * (0.85 + wob * 0.6), 0.0, 1.0);
   } else {
     // Two belts, with the print of the track plates.
     float lat = abs(abs(vData.x) - floor(vData.z) * 0.01), w = fract(vData.z) * 2.0;
@@ -254,8 +259,8 @@ void main() {
 
   // Paths worn by feet, and crops pressed flat.
   float press = clamp(m1.b, 0.0, 1.0);
-  m.h = mix(m.h, min(m.h, 0.12), press);
-  m.c = mix(m.c, m.c * 0.88 + K(168.0, 152.0, 108.0) * 0.1, press * step(0.3, crop));
+  m.h = mix(m.h, min(m.h, 0.10 + gFine * 0.05), press);
+  m.c = mix(m.c, m.c * (0.80 + gFine * 0.16) + K(168.0, 152.0, 108.0) * 0.06, press * smoothstep(0.2, 0.5, crop));
 
   // Along hedges, walls and fences: nettles and long grass, leaf litter below.
   if (bank.w > 0.5) {
@@ -768,9 +773,9 @@ export class GroundBake {
         index.push(a, b, c, a, c, d);
         return;
       }
-      const reach = m.kind === 'path' ? m.width * 0.9 : m.gauge / 2 + m.width;
-      const z = m.kind === 'path' ? m.width / 2 : Math.round((m.gauge / 2) * 100) + clamp(m.width / 2, 0.01, 0.49);
-      const k = m.kind === 'path' ? 3 : 4;
+      const reach = m.kind !== 'tracks' ? m.width * 0.9 : m.gauge / 2 + m.width;
+      const z = m.kind !== 'tracks' ? m.width / 2 : Math.round((m.gauge / 2) * 100) + clamp(m.width / 2, 0.01, 0.49);
+      const k = m.kind === 'path' ? 3 : m.kind === 'trod' ? 5 : 4;
       let along = 0;
       let last: [number, number] | null = null;
       m.points.forEach((p, i) => {

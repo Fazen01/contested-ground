@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BattleMap, SideView, SoldierView, TeamView, Vec2 } from '../../shared/index.ts';
 import { SURFACES, clamp } from '../../shared/index.ts';
-import { groundHeight } from '../core/height.ts';
+import { Banks } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 import { hash01 } from '../core/noise.ts';
@@ -88,12 +88,15 @@ void main() {
 #endif
   }
   c *= uBoost;
+  // Men in the shade of a hedge must still be found.
+  vec3 help = c * uSkyCol * (uBoost - 1.0) * 1.6;
   float sun = sunlit(vW, n);
   vec3 l = lit(c, n, sun, 0.35 + 0.65 * ao, vW);
   vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
   float gloss = max(vKind.y, uWet * 0.6);
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 26.0) * 0.16;
   l += uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16;
+  l += help;
   // Skin lets some light through.
   l += c * uSunCol * vec3(0.5, 0.18, 0.08) * vKind.x * sun * clamp(0.35 - abs(dot(n, uSunDir)), 0.0, 1.0);
   o = vec4(develop(l, vW), 1.0);
@@ -111,6 +114,8 @@ interface Mind {
   muzzle: V3 | null;
   seen: number;
   shotAt: number;
+  /** Where he has walked through standing crops since the last time it was painted. */
+  trail: Vec2[];
 }
 
 /** One shape, drawn for many men at once. */
@@ -181,6 +186,7 @@ export class Men {
   private now = 0;
   private frame = 0;
   private near: boolean;
+  private banks: Banks;
   private boost = { value: 1 };
   private detail = { value: 1 };
   private world = m3();
@@ -190,6 +196,7 @@ export class Men {
   /** Near: true on the army screen, where faces are close enough to look at. */
   constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, a: MenAssets, near = false) {
     this.map = map;
+    this.banks = new Banks(map);
     this.near = near;
     this.assets = a;
     this.picture = new THREE.DataTexture(this.bones, SLOTS * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
@@ -230,8 +237,8 @@ export class Men {
     this.seen.length = 0;
     const level = metresPerPixel < 0.052 ? 0 : metresPerPixel < 0.12 ? 1 : 2;
     // Far away men are drawn a little larger, as on a staff map, so that they can still be found.
-    const scale = this.near ? 1 : clamp(1 + (metresPerPixel - 0.03) * 5.2, 1, 2.1);
-    this.boost.value = this.near ? 1 : 1 + clamp((metresPerPixel - 0.03) * 3, 0, 0.35);
+    const scale = this.near ? 1 : clamp(1.08 + (metresPerPixel - 0.03) * 5.6, 1.08, 2.2);
+    this.boost.value = this.near ? 1 : 1.18 + clamp((metresPerPixel - 0.03) * 4, 0, 0.42);
     this.detail.value = level === 0 ? 1 : 0;
     const all = [...this.bodies.us, ...this.bodies.de, ...this.shades.us, ...this.shades.de, ...[...this.arms.values()].flat()];
     for (const c of all) c.count = 0;
@@ -246,7 +253,7 @@ export class Men {
         const mind = this.mind(s, view.tick);
         const x = hatch ? hatch.at[0] : mind.x0 + (mind.x1 - mind.x0) * blend;
         const y = hatch ? -hatch.at[2] : mind.y0 + (mind.y1 - mind.y0) * blend;
-        const h = hatch ? hatch.at[1] - 1.3 : groundHeight(this.map, x, y) + s.lift;
+        const h = hatch ? hatch.at[1] - 1.3 : this.banks.at(x, y) + s.lift;
         if (!hatch) this.seen.push({ id: s.id, team: t.id, own, x, y, h });
         this.advance(mind, hatch ? { ...s, posture: 'stand', action: 'idle', heading: hatch.heading, weapon: '', inBuilding: 'hatch' } : s, dt);
         if (x < box.x0 - 3 || x > box.x1 + 3 || y < box.y0 - 3 || y > box.y1 + 3 || row >= ROWS) continue;
@@ -282,7 +289,7 @@ export class Men {
       for (let i = 0; i < s.id.length; i++) n = Math.imul(n ^ s.id.charCodeAt(i), 16777619);
       m = {
         from: new Float32Array(KEYS.length), last: new Float32Array(KEYS.length), key: '', mix: 1, span: 0.4, x0: s.at.x, y0: s.at.y, x1: s.at.x, y1: s.at.y, tick, heading: s.heading,
-        person: { view: s, luck: hash01(n, 17), time: 0, walked: 0, speed: 0, since: 9, sinceShot: 9, hold: null, atGun: false }, muzzle: null, seen: 0, shotAt: -99,
+        person: { view: s, luck: hash01(n, 17), time: 0, walked: 0, speed: 0, since: 9, sinceShot: 9, hold: null, atGun: false }, muzzle: null, seen: 0, shotAt: -99, trail: [],
       };
       this.minds.set(s.id, m);
     }
@@ -292,10 +299,37 @@ export class Men {
       m.y0 = jump ? s.at.y : m.y1;
       m.x1 = s.at.x;
       m.y1 = s.at.y;
+      this.tread(m, s);
       m.person.speed = (Math.hypot(m.x1 - m.x0, m.y1 - m.y0) * 10) / Math.max(1, tick - m.tick);
       m.tick = tick;
     }
     return m;
+  }
+
+  /** Men leave a trail in corn and long grass. */
+  private tread(m: Mind, s: SoldierView): void {
+    const last = m.trail[m.trail.length - 1];
+    if (last && Math.hypot(last.x - s.at.x, last.y - s.at.y) < 0.8) return;
+    const tall = this.crop(s.at.x, s.at.y) > 0.3 && !s.inBuilding;
+    if (last && Math.hypot(last.x - s.at.x, last.y - s.at.y) > 4) m.trail = [];
+    if (tall) m.trail.push({ ...s.at });
+    if (m.trail.length > 1 && (!tall || m.trail.length > 24)) {
+      this.trails.push(m.trail);
+      m.trail = tall ? [{ ...s.at }] : [];
+    } else if (!tall) m.trail = [];
+  }
+  private trails: Vec2[][] = [];
+  private flushed = 0;
+  /** Fresh trails, handed over every few seconds because painting the ground costs time. */
+  takeTrails(): Vec2[][] {
+    if (this.now - this.flushed < 3.5 && this.now >= this.flushed) return [];
+    this.flushed = this.now;
+    for (const m of this.minds.values()) {
+      if (m.trail.length < 3) continue;
+      this.trails.push(m.trail);
+      m.trail = m.trail.slice(-1);
+    }
+    return this.trails.splice(0);
   }
 
   /** Lets time pass for one man: turning, walking, and gliding from one way of standing to the next. */
@@ -335,7 +369,7 @@ export class Men {
     // The ground under him.
     const sin = Math.sin(m.heading);
     const cos = Math.cos(m.heading);
-    const g = (dx: number, dy: number) => groundHeight(this.map, x + dx, y + dy);
+    const g = (dx: number, dy: number) => this.banks.at(x + dx, y + dy);
     const inside = s.lift > 0.3 || s.inBuilding !== undefined;
     const ahead = inside ? 0 : (g(sin * 0.7, cos * 0.7) - g(-sin * 0.7, -cos * 0.7)) / 1.4;
     const right = inside ? 0 : (g(cos * 0.5, -sin * 0.5) - g(-cos * 0.5, sin * 0.5)) / 1.0;
@@ -376,10 +410,14 @@ export class Men {
     }
   }
 
+  /** How high the crop stands, as far as it hides a man. */
+  private crop(x: number, y: number): number {
+    const code = this.map.surface[clamp(Math.floor(y), 0, this.map.height - 1) * this.map.width + clamp(Math.floor(x), 0, this.map.width - 1)] ?? 0;
+    return { wheat: 0.85, tallGrass: 0.4, crops: 0.25, marsh: 0.4 }[SURFACES[code] as string] ?? 0;
+  }
   /** Standing corn hides legs. But never so much that the player loses his man. */
   private cover(x: number, y: number, s: SoldierView): number {
-    const code = this.map.surface[clamp(Math.floor(y), 0, this.map.height - 1) * this.map.width + clamp(Math.floor(x), 0, this.map.width - 1)] ?? 0;
-    const deep = { wheat: 0.85, tallGrass: 0.4, crops: 0.25, marsh: 0.4 }[SURFACES[code] as string] ?? 0;
+    const deep = this.crop(x, y);
     if (!deep) return -9;
     const tall = s.health === 'down' || s.health === 'dead' || s.posture === 'prone' ? 0.09 : s.posture === 'crouch' ? 0.45 : 0.85;
     return Math.min(deep, tall);

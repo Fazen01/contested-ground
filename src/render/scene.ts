@@ -140,6 +140,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       vehicles.update(view, blend, perPixel, box, (at, speed) => effects.dust(at, speed));
       ground.bake.addMarks(vehicles.takeMarks());
       men.update(view, blend, perPixel, box, vehicles.hatches);
+      ground.bake.addMarks(men.takeTrails().map((points) => ({ kind: 'trod' as const, points, width: 0.75, strength: 0.95 })));
       const inside = new Map<string, number>();
       for (const t of view.own) for (const s of t.soldiers) if (s.inBuilding && s.health !== 'dead') inside.set(s.inBuilding, Math.max(inside.get(s.inBuilding) ?? 0, s.lift));
       buildings.update(inside, view.scars, first ? 0 : dt);
@@ -147,14 +148,16 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       weatherShow.update(weather, hour, box, perPixel);
       marks(view.scars);
       ground.bake.update(renderer, box, perPixel, first ? 'all' : 2, dt || 0.016);
+      const paintCalls = renderer.info.render.calls;
       plants.update(box, perPixel, men.spots(), map, first ? 0 : dt);
       overlay.update(wishes, men.seen, vehicles.seen, perPixel, dt);
+      const painted = paintCalls;
       const h = groundHeight(map, cam.centre.x, cam.centre.y);
       const centre = new THREE.Vector3((box.x0 + box.x1) / 2, h, -(box.y0 + box.y1) / 2);
       shadows.update(renderer, centre, Math.hypot(box.x1 - box.x0, box.y1 - box.y0) / 2);
       renderer.render(scene, camera);
       first = false;
-      if (review.has('still')) canvas.dataset['cost'] = `${renderer.info.render.calls} draws, ${Math.round(renderer.info.render.triangles / 1000)}k triangles`;
+      if (review.has('still')) canvas.dataset['cost'] = `${renderer.info.render.calls - painted} draws, ${Math.round(renderer.info.render.triangles / 1000)}k triangles, painting ${painted}`;
       if (dt > 0) fps += (1 / dt - fps) * 0.05;
     },
     play(events) {

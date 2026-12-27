@@ -76,17 +76,20 @@ Mat wheat(vec2 p, vec4 f) {
   float row = sin(q.y * 6.28318 / 0.19) * vis(0.17);
   float pass = noise(vec2(floor(q.y / 2.1) * 7.7, 3.0)) - 0.5;
   c *= 1.0 + row * 0.07 + pass * 0.085;
-  // Wind and rain have laid parts of it flat.
+  // Wind and rain have laid parts of it flat, in swirls with soft edges. Thin and thick patches show the soil below.
   float w = fbm(p / 13.0 + f.zw * 30.0, 4);
-  float laid = smoothstep(0.2, 0.32, w + gSm * 0.05);
+  float laid = smoothstep(0.17, 0.42, w + gSm * 0.07);
   float swirl = strands(p, flow(p * 0.7) + a, 0.07, 0.7);
-  c = mix(c, c * (1.1 + swirl * 0.38) + 0.012, laid);
-  float ear = (noise(p * 17.0) - 0.5) * vis(0.075) + (noise(p * 8.0 + 3.0) - 0.5) * vis(0.15) * 0.8 + gnoise(p * 2.6) * vis(0.38) * 0.45;
-  c *= 1.0 + ear * mix(0.62, 0.25, laid);
+  float thick = fbm(p / vec2(21.0, 9.0) + f.wz * 17.0, 3);
+  c *= 1.0 + thick * 0.62 + gSm * 0.1 + gMid * 0.22;
+  c = mix(c, K(134.0, 132.0, 78.0), smoothstep(0.05, 0.4, -thick - gMid * 0.3) * 0.62);
+  c = mix(c, c * (1.08 + swirl * 0.42) + 0.008, laid);
+  float ear = (noise(p * 17.0) - 0.5) * vis(0.075) + (noise(p * 8.0 + 3.0) - 0.5) * vis(0.15) * 0.8 + gnoise(p * 2.6) * vis(0.38) * 0.55 + gnoise(p * 1.1 + 40.0) * 0.3;
+  c *= 1.0 + ear * mix(0.55, 0.25, laid);
   vec4 t = cells(p * 0.8 + 11.0, 1.0);
   float poppy = step(0.86, t.z) * (1.0 - smoothstep(0.05, 0.1, t.x)) * smoothstep(0.0, 0.3, gnoise(p / 7.0 + 21.0)) * vis(0.12);
   c = mix(c, K(150.0, 52.0, 36.0), poppy * 0.75);
-  return Mat(c, mix(1.08, 0.42, laid) + ear * 0.16 + row * 0.02 + swirl * laid * 0.08 + gSm * 0.05, 0.03);
+  return Mat(c, mix(1.06 + thick * 0.12, 0.5, laid) + ear * 0.13 + row * 0.02 + swirl * laid * 0.08 + gSm * 0.06, 0.03);
 }
 Mat stubble(vec2 p, vec4 f) {
   vec2 q = rot(f.y * 3.14159) * p;

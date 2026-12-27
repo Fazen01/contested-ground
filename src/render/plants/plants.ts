@@ -27,10 +27,10 @@ vec3 place(out vec3 n, out float ao, float open) {
   float c = cos(aAt.w), s = sin(aAt.w);
   mat3 r = mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
   vec3 p;
-  float size = uCard * (0.42 + 0.145 * max(aBall.x, aBall.z)) * (1.0 - open * 0.94);
+  float size = uCard * (0.42 + 0.145 * max(aBall.x, aBall.z)) * (1.0 - smoothstep(0.15, 0.7, open));
   if (data.w < 0.5) p = position * aBall.xyz * (1.0 + open * 0.12) + vec3(0.0, aBall.w, 0.0) + off * size;
   else if (data.w < 1.5) p = vec3(position.x * aBall.x, position.y * aBall.w, position.z * aBall.z) + off * aBall.x;
-  else p = (position + off) * aBall.xyz + vec3(0.0, aBall.w, 0.0);
+  else p = (position + off * (1.0 - smoothstep(0.1, 0.5, open))) * aBall.xyz + vec3(0.0, aBall.w, 0.0);
   n = r * normalize(normal / max(aBall.xyz, vec3(0.3)));
   ao = data.x / 255.0;
   return r * p;
@@ -43,7 +43,7 @@ flat out vec2 vTone;
 void main() {
   vec2 q = (aAt.xz - uOpenBox.xy) * uOpenBox.zw;
   vec3 n; float ao;
-  float open = texture(uOpen, q + position.xz * aBall.xz * uOpenBox.zw).r * step(data.w, 0.5);
+  float open = texture(uOpen, q + position.xz * aBall.xz * uOpenBox.zw).r * (data.w > 0.5 && data.w < 1.5 ? 0.0 : 1.0);
   vec3 p = place(n, ao, open);
   // Wind: the whole crown leans, single branches answer in their own time.
   float flex = data.z / 255.0, rnd = data.y / 255.0;
@@ -170,8 +170,8 @@ class Openings {
   private data: Uint8Array;
   private goal: Float32Array;
   private now: Float32Array;
-  private readonly w = 128;
-  private readonly h = 128;
+  private readonly w = 320;
+  private readonly h = 320;
   constructor() {
     this.data = new Uint8Array(this.w * this.h);
     this.goal = new Float32Array(this.w * this.h);
@@ -185,7 +185,7 @@ class Openings {
     this.box.set(0, -map.height, 1 / map.width, 1 / map.height);
     this.goal.fill(0);
     for (const s of spots) {
-      const r = 2.6 + Math.max(cx, cy) * 0.5;
+      const r = 2.4 + Math.max(cx, cy) * 0.5;
       for (let y = Math.max(0, Math.floor((s.y - r) / cy)); y <= Math.min(this.h - 1, (s.y + r) / cy); y++) {
         for (let x = Math.max(0, Math.floor((s.x - r) / cx)); x <= Math.min(this.w - 1, (s.x + r) / cx); x++) {
           const d = Math.hypot((x + 0.5) * cx - s.x, (y + 0.5) * cy - s.y);
