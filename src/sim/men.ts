@@ -807,8 +807,19 @@ export const canSee = lineTo;
 /** Guns, mortars, tank hunters and the command have better things to do than to shoot at riflemen far away and be found for it. */
 export function staysHidden(b: State, t: Team): boolean {
   const k = t.tpl.kind;
-  return (k === 'gun' || k === 'antiTank' || k === 'mortar' || k === 'companyHq') && t.order?.kind !== 'fire' && b.tick - t.lastFire > 300;
+  return (k === 'gun' || k === 'antiTank' || k === 'mortar' || k === 'companyHq' || k === 'scout') && t.order?.kind !== 'fire' && b.tick - t.lastFire > 300;
 }
+
+/**
+ * A squad that nobody has found yet does not give itself away with a burst across half a kilometre. It lets them come. At Khilki one did, on a whole company with tanks, and two minutes later the mortars had it.
+ * The heavy machine guns are there for such distances, and whoever is told to fire does.
+ */
+export function letsThemCome(b: State, t: Team): boolean {
+  const k = t.tpl.kind;
+  return (k === 'rifle' || k === 'engineer' || k === 'platoonHq') && t.phase === 'rest' && t.order?.kind !== 'fire' && b.tick - t.lastFire > 900 && b.tick - t.lastHit > 900;
+}
+/** Metres. From here on a light machine gun and ten rifles really hold somebody up. */
+const COME = 280;
 
 function chooseTarget(b: State, m: Man): Man | null {
   const other = enemyOf(m.side);
@@ -816,6 +827,8 @@ function chooseTarget(b: State, m: Man): Man | null {
   const w = m.weapon;
   const far = Math.min(b.sightRange, w.kind === 'smg' ? 105 : w.kind === 'pistol' ? 40 : w.range.effective * 1.5);
   const limit = Math.min(t.order?.kind === 'hold' && t.order.openFireAt ? Math.min(far, t.order.openFireAt) : far, staysHidden(b, t) ? 120 : Infinity);
+  const waits = letsThemCome(b, t);
+  let farOff = false;
   const found: { e: Man; v: number }[] = [];
   const ammoLow = (t.ammo[w.id] ?? 0) < (t.start[w.id] ?? 0) * 0.25;
   for (const e of b.men) {
@@ -827,6 +840,10 @@ function chooseTarget(b: State, m: Man): Man | null {
     if (p * w.roundsPerBurst < (ammoLow ? 0.05 : 0.012) && b.tick - t.lastFire > 100 && t.order?.kind !== 'fire') continue;
     // A marksman waits for a shot that is worth being found for.
     if (w.kind === 'sniper' && p < 0.14 && d > 60 && t.order?.kind !== 'fire') continue;
+    if (waits && d > COME) {
+      farOff ||= !e.rests;
+      continue;
+    }
     let v = p * (1 + 40 / (d + 20));
     if (b.tick - e.lastShot < 80) v *= 1.5;
     if (e.weapon.kind === 'lmg' || e.weapon.kind === 'mmg') v *= 1.5;
@@ -838,6 +855,8 @@ function chooseTarget(b: State, m: Man): Man | null {
     if (m.inSlot && m.slot && (m.slot.nx || m.slot.ny) && (m.slot.nx * (e.x - m.x) + m.slot.ny * (e.y - m.y)) / d < -0.1) v *= 0.4;
     found.push({ e, v });
   }
+  // Once is enough. The others see that nobody shoots.
+  if (farOff && !found.length && !t.holdFire && b.tick > 100 && b.tick - b.lastShotTick > 300 && !b.teams.some((o) => o.side === t.side && b.tick - (o.told['farOff'] ?? -9999) < 6000)) b.shout(t, 'There they are, a long way off yet. We let them come', 1, 600, 'farOff');
   found.sort((p, q) => q.v - p.v);
   for (let i = 0; i < Math.min(3, found.length); i++) {
     const e = found[i]!.e;

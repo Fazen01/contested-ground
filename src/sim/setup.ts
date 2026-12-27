@@ -77,7 +77,7 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
   if (!t.men.some((m) => m.leads) && t.men[0]) t.men[0].leads = true;
   const def = tpl.vehicle ? vehicles[tpl.vehicle] : undefined;
   if (def) {
-    t.vehicle = { def, team: t, x: 0, y: 0, z: 0, heading: 0, turret: 0, speed: 0, state: 'ok', known: 0, knownAt: -9999, way: [], back: false, face: null, halt: 0, stood: -1, roll: 0, blocked: 0, aim: null,
+    t.vehicle = { def, team: t, x: 0, y: 0, z: 0, heading: 0, turret: 0, speed: 0, state: 'ok', known: 0, knownAt: -9999, way: [], back: false, face: null, halt: 0, stood: -1, sought: -9999, roll: 0, blocked: 0, aim: null,
       aimed: 0, bracket: 0, shift: null, masked: -9999, loaded: 0, mgNext: def.guns.slice(1).map(() => 0), driverGone: 0, lastHit: -9999, hitFrom: null, trail: [], retreat: 0, yields: null };
     b.vehicles.push(t.vehicle);
     for (const m of t.men) m.inside = true;

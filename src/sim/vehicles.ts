@@ -56,6 +56,8 @@ export function vehicleOrder(b: State, t: Team, o: ActiveOrder, queue: boolean):
   if (o.kind === 'fire' && o.target) {
     const g = b.world.ground(o.target.x, o.target.y) + 0.8;
     if (friendOnLine(b, t.side, v.x, v.y, muzzle(v), o.target.x, o.target.y, g, 0.02, null, v, 5)) warnings.push('Our own men are in front of its guns. It fires past them, or waits until they are out of the way');
+    const at = { x: o.target.x, y: o.target.y, z: g + 0.3 };
+    if (!hasShot(b, v, v, at)) warnings.push(v.state !== 'immobilised' && firingSpot(b, v, at) ? 'It has no clear shot from here. It drives to a better spot close by' : 'It has no clear shot from here, nor from anywhere close by');
   }
   if (queue && (t.order || t.queue.length)) {
     t.queue.push(o);
@@ -68,6 +70,37 @@ export function vehicleOrder(b: State, t: Team, o: ActiveOrder, queue: boolean):
   }
   startOrder(b, t, o);
   return { ok: true, warnings };
+}
+
+/** Would a shell get there from this place, or close enough to it? */
+function hasShot(b: State, v: Vehicle, from: Vec2, at: { x: number; y: number; z: number }): boolean {
+  const d = Math.max(1, dist(from, at));
+  const z = b.world.ground(from.x, from.y) + v.def.size.height * (v.def.turret ? 0.74 : 0.62);
+  return b.world.fly(from.x, from.y, z, (at.x - from.x) / d, (at.y - from.y) / d, (at.z - z) / d, d, -1, 1) > d - 7;
+}
+
+/** The nearest place from which it can shoot at that, out of the sight of tanks and guns we know of if there is a choice. */
+function firingSpot(b: State, v: Vehicle, at: { x: number; y: number; z: number }): Vec2[] | null {
+  const spots: { p: Vec2; s: number }[] = [];
+  const foes = b.known[v.team.side].filter((k) => (k.guess === 'tank' || k.guess === 'gun') && k.lastSign >= 0 && k.unc < 35 && dist(k, at) > 12);
+  for (const r of [6, 11, 17, 24, 32]) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + r;
+      const p = { x: v.x + Math.sin(a) * r, y: v.y + Math.cos(a) * r };
+      if (dist(p, at) < Math.min(45, dist(v, at)) || !b.world.inside(p.x, p.y) || !b.roads.fits(v.def, p.x, p.y) || !hasShot(b, v, p, at)) continue;
+      const eyes = foes.filter((k) => b.world.clear(k.x, k.y, b.world.ground(k.x, k.y) + 2, p.x, p.y, b.world.ground(p.x, p.y) + 1.6, b.world.houseAt(k.x, k.y), -1) > 0.1).length;
+      spots.push({ p, s: r + eyes * 25 });
+    }
+  }
+  spots.sort((p, q) => p.s - q.s);
+  for (const { p } of spots.slice(0, 4)) {
+    const way = b.roads.find(v.def, v, p, others(b, v, true), undefined, 160);
+    if (!way || way.length < 2 || dist(way[way.length - 1]!, p) > 3) continue;
+    let length = 0;
+    for (let i = 0; i + 1 < way.length; i++) length += dist(way[i]!, way[i + 1]!);
+    if (length < 60) return way.slice(1);
+  }
+  return null;
 }
 
 /** A gun or a tank they know of, and a piece of the way it looks at. Nobody drives past that without having been told. */
@@ -228,7 +261,8 @@ function drive(b: State, v: Vehicle): void {
   if (!p || !canDrive || b.tick < v.halt) {
     v.speed = Math.max(0, Math.abs(v.speed) - 2.2 * dt) * (v.back ? -1 : 1);
     if (Math.abs(v.speed) < 0.05) v.speed = 0;
-    if (!p && canDrive && v.face !== null) spin(v, v.face, dt);
+    // An assault gun turns to what it shoots at, and back again afterwards.
+    if (!p && canDrive && v.face !== null && (v.def.turret || !v.aim)) spin(v, v.face, dt);
     return;
   }
   const d = dist(v, p);
@@ -534,10 +568,20 @@ function command(b: State, v: Vehicle): void {
     const k = b.known[t.side].find((x) => x.id === o.contact);
     if (k) Object.assign(t.fireAt, likelySpot(b, k, v));
   }
+  // Told to fire, and something stands in between: it drives a few metres until it can.
+  if (o?.kind === 'fire' && t.fireAt && !v.way.length && !v.yields && !v.retreat && v.state !== 'immobilised' && b.tick - v.sought > 150 && !hasShot(b, v, v, t.fireAt)) {
+    v.sought = b.tick;
+    const way = firingSpot(b, v, t.fireAt);
+    if (way) {
+      v.way = way;
+      v.back = Math.abs(turnBetween(v.heading, headingTo(v, way[0]!))) > 1.6;
+      if (t.fireAt.until !== null) t.fireAt.until += 200;
+    }
+  }
   chooseAim(b, v);
   const left = share(v);
   const text = v.state === 'immobilised' ? 'Track broken. Cannot move, still fighting' : v.state === 'gunDisabled' ? 'Main gun out of action' : left < 0.05 ? 'No shells left for the main gun' : v.yields || v.blocked > 20 ? 'Letting another vehicle pass' : v.back ? 'Backing away' : v.way.length ? (b.tick < v.halt ? 'Stopping to look and shoot' : 'Driving') :
-    v.aim ? (b.tick - t.shifted < 60 ? 'Firing past our own men' : b.tick - v.masked < 20 && b.tick - t.lastFired > 40 ? 'Our own men are in the line of fire' : 'In a firefight') : o?.kind === 'ambush' && t.holdFire ? 'In ambush' : 'Watching';
+    v.aim ? (b.tick - t.shifted < 60 ? 'Firing past our own men' : b.tick - v.masked < 20 && b.tick - t.lastFired > 40 ? 'Our own men are in the line of fire' : o?.kind === 'fire' && v.aim.spot && b.tick - Math.max(t.lastFired, t.phaseSince) > 100 ? 'No clear shot from here' : 'In a firefight') : o?.kind === 'ambush' && t.holdFire ? 'In ambush' : 'Watching';
   t.status = { text, tone: v.state !== 'ok' || v.back || left < 0.05 ? 'trouble' : v.aim ? 'busy' : 'calm' };
 }
 
@@ -691,6 +735,8 @@ function shootAll(b: State, v: Vehicle): void {
     const by = crew(v).find((m) => (bow ? m.rec.role === 'hullGunner' : m.rec.role !== 'driver' && m.rec.role !== 'hullGunner'));
     if (!by) return;
     const z = v.z + v.def.size.height * (bow ? 0.55 : 0.78);
+    // Not at a place that lies behind the next house.
+    if (a.spot && b.world.fly(v.x, v.y, z, (a.x - v.x) / d, (a.y - v.y) / d, (a.z - z) / d, d, -1, 1) < d * 0.8 - 5) return;
     // Not through our own men, and not where they already are.
     // Fire at a mere place is spread over some metres, and just as wide on the way there.
     if (friendOnLine(b, t.side, v.x, v.y, z, a.x, a.y, a.z, a.spot ? 0.02 + 4.5 / d : 0.02, null, v, 120) || menAt(b, t.side, a, a.spot ? 8 : d > 40 ? 4 : 2)) {

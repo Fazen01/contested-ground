@@ -7,7 +7,7 @@ import { bail, ownInDanger, strikeVehicle } from '../../src/sim/vehicles.ts';
 import { friendOnLine } from '../../src/sim/fire.ts';
 import { note } from '../../src/sim/see.ts';
 import { done, duel, lost, mean, run, until } from './duel.ts';
-import { bocage, field, line } from './ground.ts';
+import { bocage, field, house, line } from './ground.ts';
 
 describe('driving', () => {
   it('two tanks that meet in a lane: one pulls into a gate and lets the other pass', () => {
@@ -250,4 +250,29 @@ it('an order to a tank says when the way leads through the sights of a gun they 
   // Behind the bank nobody sees it. Beside the end of the bank the gun looks right along the field.
   expect(ask(30)).not.toMatch(/sights/);
   expect(ask(260)).toMatch(/sights of a gun/);
+});
+
+it('an assault gun that looks north turns to what it is told to shoot at in the east, and back again when that is over', () => {
+  const { battle, b, team } = duel(field({}), 2, [['usRifle', { x: 40, y: 290 }]], [['deStug3', { x: 150, y: 60 }], ['deRifle', { x: 150, y: 50 }]]);
+  const v = b.vehicles[0]!;
+  battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 60, facing: 0 });
+  run(battle, 20);
+  const shells = team('de1').ammo['kwk40']!;
+  battle.order('axis', { type: 'team', teams: ['de1'], order: 'fire', path: [{ x: 260, y: 70 }], facing: 0 });
+  run(battle, 40);
+  expect(shells - team('de1').ammo['kwk40']!).toBeGreaterThan(2);
+  battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 60, facing: 0 });
+  run(battle, 25);
+  expect(Math.abs(Math.sin(v.heading))).toBeLessThan(0.1);
+});
+
+it('a tank that is told to fire past the corner of a house drives a few metres until it can, and says so', () => {
+  const map = field({ buildings: [house('h', 145, 86)] });
+  const { battle, b, team } = duel(map, 2, [['usSherman', { x: 150, y: 70 }], ['usRifle', { x: 130, y: 40 }]], [['deRifle', { x: 20, y: 290 }]]);
+  const before = team('us1').ammo['m3_75']!;
+  const reply = battle.order('allied', { type: 'team', teams: ['us1'], order: 'fire', path: [{ x: 150, y: 200 }] });
+  expect(reply.ok && reply.warnings.join(' ')).toMatch(/drives to a better spot/);
+  run(battle, 60);
+  expect(before - team('us1').ammo['m3_75']!).toBeGreaterThan(1);
+  expect(Math.hypot(b.vehicles[0]!.x - 150, b.vehicles[0]!.y - 70)).toBeLessThan(40);
 });

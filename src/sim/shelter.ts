@@ -214,6 +214,6 @@ export function ducking(b: State, t: Team): boolean {
 export function watched(b: State, w: Man): boolean {
   const k = w.team.ducked;
   if (!k || !works(k.by) || !exposed(b, muzzle(k.by), w.x, w.y, w.z, w.house, w.inSlot)) return false;
-  if (b.tick - k.tick > 100) b.shout(w.team, `${w.rec.name} is still ${w.house >= 0 ? 'in there' : 'lying out there'}. As long as ${k.by.team.vehicle ? 'the tank' : 'that gun'} looks at him nobody gets to him`, 2, 300, `watched ${w.id}`);
+  if (b.tick - k.tick > 100) b.shout(w.team, `${w.rec.name} is still ${w.house >= 0 ? 'in there' : 'lying out there'}. As long as ${k.by.team.vehicle ? 'the tank' : 'that gun'} looks at him nobody gets to him`, 2, 90, 'watched');
   return true;
 }

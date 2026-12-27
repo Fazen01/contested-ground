@@ -274,6 +274,8 @@ export interface Vehicle {
   halt: number;
   /** On an advance: when this stop began (-1 while rolling), and until when it does not stop again for infantry. */
   stood: number;
+  /** When it last looked for a place with a clear shot. */
+  sought: number;
   roll: number;
   blocked: number;
   aim: { vehicle: Vehicle | null; man: Man | null; x: number; y: number; z: number; spot: boolean } | null;

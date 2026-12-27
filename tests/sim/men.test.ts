@@ -537,3 +537,20 @@ it('shot at on the last steps they lie down, and go on to their place when it is
   expect(t.order).toBe(null);
   for (const m of late) expect(Math.abs(m.y - 200), m.rec.name).toBeLessThan(8);
 });
+
+it('a squad that nobody has found lets them come, unless it is told to fire', () => {
+  const opens = (told: boolean): number => {
+    const { battle, b, team } = duel(field({}), 4, [['usRifle', { x: 12, y: 12 }]], [['deGrenadier', { x: 285, y: 285 }]], { digIn: 0.8 });
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 230, y: 230 }] });
+    if (told) battle.order('axis', { type: 'team', teams: ['de1'], order: 'fire', path: [{ x: 12, y: 12 }] });
+    let at = 0;
+    run(battle, 140, () => {
+      if (!at && team('de1').lastFired > 0) at = Math.min(...team('us1').men.map((m) => Math.hypot(m.x - 285, m.y - 285)));
+    });
+    return at;
+  };
+  expect(opens(true)).toBeGreaterThan(330);
+  const d = opens(false);
+  expect(d).toBeGreaterThan(200);
+  expect(d).toBeLessThan(290);
+});
