@@ -753,6 +753,8 @@ class BattleScreen {
     on(window, 'keyup', (e) => { this.keys.delete(e.code); if (e.code === 'KeyL') this.pointerMoved = true; });
     for (const type of ['keydown', 'keyup'] as const) on(window, type, (e) => { const now = e.ctrlKey || e.metaKey; if (now !== this.after) { this.after = now; this.pointerMoved = true; } });
     on(window, 'blur', () => { this.keys.clear(); this.after = false; });
+    // Ctrl+W closes a page, and nobody means that in the middle of a battle. Keep it first, then ask.
+    on(window, 'beforeunload', (e) => { if (this.phase !== 'fighting' || this.o.still) return; this.autosave(); e.preventDefault(); });
   }
   private down(e: PointerEvent): void {
     hideTip();
@@ -867,8 +869,9 @@ class BattleScreen {
 
   private key(e: KeyboardEvent): void {
     if (e.target instanceof HTMLInputElement || this.parts.veil) { if (e.code === 'Escape' && this.parts.veil) this.menu(); return; }
+    // Ctrl is held for the next order, and the view must still move. The browser would save the page or make a bookmark.
+    if (/^(Key[WASDL]|Arrow)/.test(e.code) && !e.altKey) { this.keys.add(e.code); if (e.code === 'KeyL') this.pointerMoved = true; if (e.code.startsWith('Arrow') || e.ctrlKey || e.metaKey) e.preventDefault(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (/^(Key[WASDL]|Arrow)/.test(e.code)) { this.keys.add(e.code); if (e.code === 'KeyL') this.pointerMoved = true; if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
     if (e.repeat) return;
     if (e.code === 'Space') { e.preventDefault(); this.togglePause(); return; }
     if (/^Digit[1234]$/.test(e.code)) { this.setSpeed([1, 2, 4, WAIT][Number(e.code[5]) - 1]!); return; }

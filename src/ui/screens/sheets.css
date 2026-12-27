@@ -23,7 +23,8 @@
 .big-menu button { z-index: 0; }
 .big-menu button:hover:not(:disabled) b::after, .big-menu button:focus-visible b::after { transform: scaleX(1) rotate(-.4deg); }
 .big-menu button:disabled { opacity: .45; }
-.margin footer { display: flex; gap: 1.8rem; }
+.margin footer { display: flex; gap: 1.15rem; align-items: end; white-space: nowrap; }
+.margin footer .fill { margin-left: auto; border: 0; padding: 0; } .margin footer .fill .icon { display: block; width: 1.5rem; height: 1.5rem; }
 
 /* Setting up a quick battle */
 .margin.form { padding-top: 2.4rem; padding-bottom: 1.8rem; gap: 1.2rem; }

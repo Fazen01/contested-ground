@@ -3,6 +3,8 @@ import { audio } from '../../audio/index.ts';
 import type { Screen } from '../app.ts';
 import { everyFrame, h } from '../parts/dom.ts';
 import { SheetView } from '../parts/sheet.ts';
+import { canFill, fill, isFull } from '../parts/fullscreen.ts';
+import { icon } from '../parts/icons.ts';
 import { placeText } from '../game/places.ts';
 import './sheets.css';
 
@@ -20,7 +22,8 @@ export function menuScreen(map: BattleMap, items: MenuItem[], small: MenuItem[])
     h('div.margin', null,
       h('header', null, h('h1.game-title', null, 'Contested', h('br'), 'Ground'), h('p.head', null, 'Normandy, July 1944')),
       h('nav.big-menu', null, items.map((i) => h('button', { type: 'button', disabled: i.off, onclick: () => { audio.ui('page'); i.go(); } }, h('b', null, i.label), h('span', null, i.note)))),
-      h('footer', null, small.map((i) => h('button.link', { type: 'button', onclick: () => { audio.ui('page'); i.go(); } }, i.label)))),
+      h('footer', null, small.map((i) => h('button.link', { type: 'button', onclick: () => { audio.ui('page'); i.go(); } }, i.label)),
+        canFill() ? h('button.link.fill', { type: 'button', 'aria-label': 'Fill the whole screen', tip: 'Fill the whole screen, or go back to a window.', onclick: () => { audio.ui('click'); void fill(!isFull()); } }, icon('full')) : null)),
     h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), scaleBar(() => sheet.scale), h('span', null, 'Blue: Americans. Red: Germans.'))));
   return { el, dispose: () => { stop(); sheet.dispose(); } };
 }

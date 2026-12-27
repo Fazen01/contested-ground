@@ -1,6 +1,7 @@
 import type { Quality } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { choice, h, slider } from '../parts/dom.ts';
+import { canFill, fill, isFull } from '../parts/fullscreen.ts';
 import { saveSettings, settings } from '../game/settings.ts';
 import './paper.css';
 
@@ -18,6 +19,7 @@ export function settingsPage(inBattle: boolean): HTMLElement {
       line('Move the view at the edge of the screen', yesNo(settings.edgeScroll, (v) => { settings.edgeScroll = v; }))),
     h('section', null, h('h3', null, 'Picture'),
       line('Detail', choice<Quality>([{ id: 'low', label: 'Low' }, { id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }], settings.quality, (v) => { settings.quality = v; saveSettings(); audio.ui('click'); }), inBattle ? 'Changes when you go back to the battle' : 'Low for old or built-in graphics, high for a gaming card'),
+      canFill() ? line('Fill the whole screen', choice([{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }], isFull() ? 'y' : 'n', (v) => { audio.ui('click'); void fill(v === 'y'); }), 'The best way to play. The browser and its keys stay out of the way') : null,
       line('Show the speed of the picture', yesNo(settings.fps, (v) => { settings.fps = v; })),
       line('Size of text and panels', choice([{ id: 0.88, label: 'Small' }, { id: 1, label: 'Normal' }, { id: 1.12, label: 'Large' }, { id: 1.25, label: 'Larger' }], settings.scale, (v) => { settings.scale = v; saveSettings(); audio.ui('click'); window.dispatchEvent(new Event('resize')); }))),
     h('section', null, h('h3', null, 'Sound'),
