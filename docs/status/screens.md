@@ -80,6 +80,12 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- **From the player: medals, promotions and a page for every man** (three parts, see also Battle and Enemy). Your part: **showing it**.
+  - **A page for each soldier**, reached from the army screen, "The men" in battle and "Meet the men" on the area map: face, home, age, rank, what he is like, his battles as a short diary, wounds, medals with their citation.
+  - **After a battle:** who did something worth remembering (`deeds`), who was wounded, who died. In a campaign also a quiet page when medals or promotions arrive, one man at a time, never a shower of rewards.
+  - **A page for the fallen** of the campaign: names, day, place, and a click to the man himself. Calm and respectful, no score.
+  - Draw the medals and ribbons yourself, small but recognisable, German ones without the swastika. List what they are based on in `docs/CREDITS.md`.
+  - In a single battle outside a campaign only the page after the battle is needed. The new fields are optional, so show nothing where they are missing.
 - **From the player: the panels covered too much ground, and the small map was hard to read. Done on 27 December, please have a look:**
   - `docs/pictures/battle.jpg` is the new battle screen, `battle-men.jpg` the same with the page of the men open (`I`, or a click on "The men"), `battle-map.jpg` with the large map (`N`).
   - Measured at 1920x1200, every pixel under a panel counted once: **about 13 % with a team chosen (15 % with four messages on the map), 9 to 11 % without** (before: 35 %). No letters became smaller.

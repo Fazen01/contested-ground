@@ -121,6 +121,11 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
 
 ## Wishes from others
 
+- **From the player: medals, promotions and a page for every man** (three parts: Battle notes what men did, Enemy and campaign gives medals and ranks, Screens shows them). Your part: **deeds**.
+  Add an optional `SoldierRecord.deeds?: { day, place, tick, kind, weight, text }[]` as a `[shared]` commit, early, so that the others can build on it. `men.brave`, `daring.ts` and `story.ts` know most of it already.
+  A deed is something that really happened and mattered: held a position when the others were gone, brought in a wounded man under fire, took over when the leader fell and kept the team going, went alone
+  against a machine gun or a tank, stayed at the gun so that others got away. **Hitting many enemies is not a deed by itself.** The text says in one plain sentence what he did, where and with whom.
+  Most men in most battles have none.
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right
 nation in the closing words, places that change hands unseen, one empty weapon that is no alarm, shells one hears coming, men who are heard). For Korsun there are weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days, ice and white smocks.
 
