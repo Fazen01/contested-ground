@@ -6,7 +6,8 @@ export interface SavedBattle {
   orders: { tick: number; order: Order }[];
   placement: Record<string, Placement> | undefined;
   tick: number;
-  checksum: number;
+  /** null = nobody has seen this moment, so there is nothing to compare with. */
+  checksum: number | null;
 }
 export type SaveData =
   | { kind: 'quick'; choice: QuickChoice; teams: TeamRecord[]; platoons: Record<string, number> | undefined; battle: SavedBattle }

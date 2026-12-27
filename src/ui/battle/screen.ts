@@ -50,7 +50,9 @@ export interface BattleOptions {
   resume?: SavedBattle;
   progress?: (share: number) => void;
   /** Keeps the battle. `auto` = the copy the game keeps by itself. */
-  save?: (run: BattleRun, auto: boolean) => Promise<void>;
+  save?: (run: BattleRun, auto: boolean, at?: SavedBattle) => Promise<void>;
+  /** Begins again from an earlier moment. */
+  back?: (at: SavedBattle) => void;
   leave: () => void;
   over: (run: BattleRun) => void;
 }
@@ -270,9 +272,14 @@ class BattleScreen {
     if (this.speed && this.phase === 'fighting' && !this.parts.veil) {
       this.owed = Math.min(this.owed + dt * this.speed * TICKS_PER_SECOND, 6);
       const until = performance.now() + 26;
-      while (this.owed >= 1 && performance.now() < until) {
-        run.step();
-        this.owed--;
+      try {
+        while (this.owed >= 1 && performance.now() < until) {
+          run.step();
+          this.owed--;
+        }
+      } catch (error) {
+        this.stuck(error);
+        return;
       }
     }
     const view = run.view();
@@ -321,6 +328,24 @@ class BattleScreen {
   private keptAt = 0;
   /** Pages that lie over the map: slips stay beside them. */
   private pages: DOMRect[] = [];
+  /** The rules have failed. Nobody should lose a battle or a campaign to that, so there is always a way on. */
+  private stuck(error: unknown): void {
+    console.error(error);
+    this.phase = 'over';
+    this.setTool(null);
+    const { run } = this;
+    const at = run.earlier(60);
+    const hour = clock(run.plan.setup.startHour + at.tick / 36000);
+    void this.o.save?.(run, true, at).catch(() => undefined);
+    const { back } = this.o;
+    const { judge } = run.plan;
+    this.parts.veil = h('div.veil', null, h('section.paper.stuck', { role: 'alertdialog', 'aria-label': 'The battle has stopped' }, h('h2.map-title', null, 'The battle has stopped'),
+      h('p.lead', null, 'This is a fault in the game, and nothing you did.'), h('p', null, `Everything until ${hour} is safe. Give your orders a little differently from there, and it will most likely go on.`),
+      h('div', null, back ? h('button.btn.main', { type: 'button', onclick: () => back(at) }, `Go back to ${hour}`) : null, judge ? h('button.btn', { type: 'button', onclick: judge }, 'Let the officers finish it') : null,
+        h('button.btn', { type: 'button', onclick: this.o.leave }, 'Main menu')),
+      h('p.small.quiet', null, error instanceof Error ? error.message : String(error))));
+    this.el.append(this.parts.veil);
+  }
   private autosave(): void {
     this.keptAt = this.run.battle.tick;
     void this.o.save?.(this.run, true).catch(() => undefined);
@@ -1034,6 +1059,8 @@ class BattleScreen {
   }
 
   private menu(): void {
+    // Nothing lies behind that page any more.
+    if (this.parts.veil?.querySelector('.stuck')) return;
     if (this.parts.veil) {
       this.parts.veil.remove();
       this.parts.veil = null;

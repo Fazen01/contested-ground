@@ -29,6 +29,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Pointing at a red sign tells what is known about that enemy, how old it is, and which own teams could hit him from where they are (`src/ui/battle/intel.ts`). Tanks: what a shell would do to the side they show
 - Water is heard where it lies (`nearWater` in `src/audio/index.ts`), men wade through fords, crows in winter and owls at night
 - A staff officer helps new players on the area map (`src/ui/area/staff.ts`), like the sergeant in a battle: one word at a time, each once
+- When the rules throw an error, the player gets a page with a way on: back one minute, let the officers finish it (campaign), or the menu (`stuck()` in `battle/screen.ts`). The walk part `save` tries it
 - What men see is asked through `src/ui/battle/look.ts`: `Battle.sight` measures from the point itself, and a man behind a hedge bank looks over it. Never call `battle.sight` directly for people
 - The page of a tank shows hull and gun as they point, armour and what still works. Every page tells what is left (rounds, grenades, smoke), and the Smoke order shows how many
 - The result page counts what hit the men (`src/ui/game/causes.ts`). The company's book shows what each man is like

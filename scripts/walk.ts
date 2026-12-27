@@ -24,6 +24,8 @@ await server.listen();
 const base = server.resolvedUrls!.local[0]!;
 const browser = await chromium.launch({ executablePath: browserPath, args: ['--use-angle=default', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const faults: string[] = [];
+/** A fault made by this script, to see what the player gets then. */
+const ON_PURPOSE = 'made on purpose';
 
 /** What the running battle offers in development. See the end of battleScreen() in src/ui/battle/screen.ts. */
 interface Handle { battleScreen: { scene: { draw: (...a: unknown[]) => void }; run: { step(): void; order(o: unknown): unknown; battle: { tick: number; checksum(): number; result(): unknown }; view(): { own: { id: string; at: { x: number; y: number } }[] } }; fight(speed: number): void } }
@@ -33,7 +35,7 @@ async function open(name: string): Promise<{ page: Page; see: (what: string) => 
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   page.on('pageerror', (e) => faults.push(`${name}: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') faults.push(`${name}: ${m.text().slice(0, 300)}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes(ON_PURPOSE)) faults.push(`${name}: ${m.text().slice(0, 300)}`); });
   await page.goto(`${base}?sounds`);
   await page.evaluate(() => {
     localStorage.setItem('contested-ground.settings', JSON.stringify({ quality: 'low', stage: false }));
@@ -167,6 +169,18 @@ const parts: Record<string, () => Promise<void>> = {
     await battle(page);
     await leaveAndContinue(page);
     await see('fought again, and continued');
+    // The rules fail in the middle of it: there must be a way on.
+    const before = (await step(page, 900)).tick;
+    await page.evaluate((word) => { (globalThis as unknown as Handle).battleScreen.run.step = () => { throw new Error(word); }; }, ON_PURPOSE);
+    await page.keyboard.press('Digit1');
+    await page.waitForSelector('.stuck');
+    await see('the rules have failed');
+    await forget(page);
+    await page.click('.stuck .btn.main');
+    await battle(page);
+    const after = await step(page, 100);
+    if (after.tick !== before - 500) faults.push(`save: after a fault the battle went on at ${after.tick}, not a minute before ${before}`);
+    await see('and went on a minute earlier');
   },
   async campaign() {
     const { page, see } = await open('campaign');

@@ -25,6 +25,8 @@ export interface BattlePlan {
   keep?: (battle: SavedBattle) => SaveData;
   /** The same battle again with new chances: the enemy lies somewhere else. Without it the battle is repeated as it is. */
   again?: () => Promise<BattlePlan>;
+  /** Ends the battle without fighting it: the officers judge how it went. Only in a campaign. */
+  judge?: () => void;
   /** What the result changed, shown last on the result screen. Runs once. */
   finish?: (result: BattleResult) => { lines: string[]; label: string; next: () => void } | null;
 }
@@ -107,6 +109,12 @@ export class BattleRun {
   snapshot(): SavedBattle {
     return { orders: playerOrders(this.log, this.player), placement: this.plan.setup.forces[this.player].placement, tick: this.battle.tick, checksum: this.battle.checksum() };
   }
+  /** The battle as it was some time ago, to go on from there. For the moment when the rules fail. */
+  earlier(seconds: number): SavedBattle {
+    const now = this.snapshot();
+    const tick = Math.max(0, now.tick - seconds * TICKS_PER_SECOND);
+    return { ...now, tick, checksum: null, orders: now.orders.filter((o) => o.tick <= tick) };
+  }
   /** Fights the battle again up to where it was saved. Returns false when the rules have changed since and it went differently. */
   async resume(saved: SavedBattle, progress: (share: number) => void): Promise<boolean> {
     this.plan.setup.forces[this.player].placement = saved.placement ?? {};
@@ -126,6 +134,6 @@ export class BattleRun {
     }
     give();
     this.battle.events(this.player);
-    return this.battle.checksum() === saved.checksum;
+    return saved.checksum === null || this.battle.checksum() === saved.checksum;
   }
 }

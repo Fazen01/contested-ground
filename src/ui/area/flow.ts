@@ -169,6 +169,7 @@ export class CampaignFlow {
     return {
       title: this.regionName(b.region), player: me, setup: { ...b.setup, forces }, ...(platoons && { platoons }),
       briefing: { ground: text.ground || (this.def.regions.find((r) => r.id === b.region)?.note ?? ''), goal: (attack ? text.attack : text.defend)[me], enemy: enemyText(text, me, attack) },
+      judge: () => void this.officers(b),
       keep: (run: SavedBattle) => ({ kind: 'campaign', state: this.state, queue: this.queue.map(packBattle), battle: { teams: start, platoons, run } }),
       finish: (result) => {
         const said = this.state.diary.length;

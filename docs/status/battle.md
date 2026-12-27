@@ -58,6 +58,10 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Wishes from others
 
+- **CRASH, from E (27 December, 05:00):** a team that moves in bounds and has nobody `able` left stops the whole battle: `Cannot read properties of undefined (reading 'x')` in `gaitFor` < `arrive` < `bound` < `travel` (`teams.ts`). In `bound`,
+  `[].every(...)` is true, so the empty team "arrives", and `arrive` takes `men[0]!`. New since `able` leaves out the man who goes alone (`solo`). `if (!men.length) return;` at the top of `travel` is enough.
+  Seen on `cavigny` (seed 9, attack) and `georges` (seed 1, defend, tick 1232), with everybody ordered to the main place by move, advance, assault and sneak in turn.
+
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right
 nation in the closing words, places that change hands unseen, one empty weapon that is no alarm). For Korsun there are weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days, ice and white smocks.
 
