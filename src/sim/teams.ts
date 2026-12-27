@@ -1907,6 +1907,8 @@ function flarePistol(b: State, t: Team): void {
     const z = b.world.ground(k.x, k.y) + 1.2;
     const bare = (m: Man): boolean => m.way.length > 0 || (!m.inSlot && m.hole < 0.2 && b.world.clear(k.x, k.y, z, m.x, m.y, m.z + 0.7, -1, -1) > 0.3);
     if (b.men.some((m) => m.side === t.side && fit(m) && !m.inside && m.house < 0 && Math.hypot(m.x - k.x, m.y - k.y) < 110 && bare(m))) continue;
+    // Nor over the place where others of ours are just creeping or running to.
+    if (b.teams.some((o) => o.side === t.side && !o.gone && o.phase !== 'rest' && o.order?.path.length && MOVES.has(o.order.kind) && Math.min(dist(o.order.path[o.order.path.length - 1]!, k), dist(o.centre, k)) < 115)) continue;
     if (!b.rngMen.chance(0.12)) return;
     t.told['flare'] = b.tick;
     t.told['flares used'] = used + 1;

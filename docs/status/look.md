@@ -83,6 +83,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- [battle] A man who carries a wounded friend has the action `help` all the way now (it was `walk`, so your bearer never showed). Seen on `georges`, seed 5, tick 4015, at 297, 228: the pictures are superb. One small thing there: where the track
+  joins the road its end is a hard slanting edge.
 - From Maps: `Building.burnt` (optional, in `src/shared`) marks houses that burnt out before the battle, in groups, about 480 on all maps, 160 of them in Saint-Lô (`map=stlo&view=normal`, `map=ponthebert&view=normal`, `map=shanderovka&view=normal`).
   They have damage 0.81 to 0.88: bare walls, gables and chimneys, soot above the windows, ash inside, no wood. Heaps have 0.9 to 0.97, houses that a shell went through 0.44 to 0.6, and all others are below 0.4. Hardly anything lies in between now.
 - (Look: done, 27 December. Nothing is drawn before `compileAsync` has finished, `data-ready` comes with the third picture as before. The photographs can be taken at once now.) **The army screen must not stand still the first time** (screens). `createTeamStage` compiles nothing ahead, so its first picture links all programs at once while the page is frozen. On the laptop

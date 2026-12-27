@@ -76,7 +76,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Covering fire on a hedge is spread along 22 m of it, denser in the middle, each man his own piece, machine guns all of it (`frontage`, `pieceOf`). Before, it all went into five metres and the men at both ends
   shot undisturbed. How often it opens the way is the same: 45 of 100
 - "Hold here" in the middle of a field near the enemy: they take the bank or wall within 25 m, if there is room for most of them, and say so (`betterClose`). An order with a point on the map is still taken literally
-- An officer fires no flare over his own men who creep in the open
+- An officer fires no flare over his own men who creep in the open, nor over the place where others are on their way
 - A charge through snow or a wood goes on until they are there (it used to end after 24 seconds, silently, 40 m short). If it stops short they say so, and "We are in, but there are only 3 of us left"
 - Prisoners (`prisoners.ts`): whoever gives up is waved over instead of being fetched in the fire (half of the guards were shot before), waits behind the line until it is quiet, and walks to the rear alone
   with his hands up. Nobody shoots through him. About half of them talk a minute later: "A prisoner talks: a machine gun at the cider press, and mines 100 metres to the south of us". It is marked on the
@@ -87,7 +87,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
   about something that happened in the rules, with the place, the name and the kind of fire: "went out to Fred Sikorski, who lay wounded in the open 100 m north of the cider press, and dragged him in under
   machine-gun fire". The strongest also become turning points on the page after the battle
 - Two new things men do by themselves (`errands.ts`). **Somebody goes out** for a friend who lies hit in the open where the usual help does not dare to go: a medic, or a man of the same team with good nerves, when
-  the fire lets up, creeping, the last metres at a run, and back with him at a crouch. About once in a battle, three of four work. In the west the enemy often sees what he does and does not aim at him, in the east
+  the fire lets up, creeping, the last metres at a run, and back with him at a crouch, 25 m in 45 seconds. About once in a battle, three of four work. In the west the enemy often sees what he does and does not aim at him, in the east
   hardly ever. **Somebody stays at the gun** when a team falls back under fire, until the others are 45 m away, and comes after them
 - An officer within 30 m of a team that lies stuck may get it going again: he is up first, and seen (`drivenOn` in `teams.ts`). Near a leader heads come up faster (`Man.led`). In duels neither changes who wins by more than chance,
   what counts is a team's own leader: without him 8 assaults of 24 work, with him 11
@@ -142,6 +142,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `hautsvents`, American attack on the hamlet and the crossroads | won, 29:45, 22 to 30 | the orchards in front of the hamlet or the long way through the wood | yes: a man in the first house saw everything, and their mortar came to every hedge I sat on | machine guns behind the houses that stayed silent until I was between them | Curtis Hollis, who went out for Milton Medina under fire and brought him in | yes |
 | `khilki`, Soviet attack at dusk with three T-34 | won, 25 min, 22 to 20 and both assault guns | along the valley street or down from the nose | yes: a squad in the open on the far bank under a machine gun, and my own tanks hit seven of my men who crossed their line of fire (mended) | an assault gun that came around the houses, and a man alone with a Panzerfaust | Pavel Safonov, who went for that gun alone and came back | yes |
 | `villiers`, German defence against the new American attack | won, 20 min, 17 to 44 | keep the reserve at the crossroads or meet them in the west | yes: the machine gun fired too early and drew two mortars, and a barrage on the crossroads took my platoon command, after that nobody heard my orders | two mortars on every gun that fired, a wide move in the west, smoke before the last crossing | Otto Hein, who fetched Gottfried Engel, and "somebody asks Otto Hein why he went out there. He does not know" | yes, the best defence so far |
+| `pochapintsy`, German column at six in the morning, in the dark | broken off, 23 min, about 30 lost, nobody through | straight through the sag in the road or around in the west | yes: my scouts heard nothing and saw nothing until they were 50 m from a machine gun, and I sent a squad at it with two T-34 and a gun beside it. My own officer lit the snow for them (mended) | it did not have to be clever | de5, a squad that was there at a quarter past six and not at half past | yes, around in the west |
 
 What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
 

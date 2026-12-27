@@ -138,7 +138,7 @@ export function moveMan(b: State, m: Man): void {
   const gun = m.weapon.weightKg > 300;
   const hands = gun ? m.team.men.filter((o) => o !== m && able(o) && Math.hypot(o.x - m.x, o.y - m.y) < 15).length : 0;
   const pace = gun ? (gunPace(m.weapon.weightKg) / 0.65) * (hands >= 3 ? 1 : hands ? 0.4 : 0.13) : cost > 3 ? SPEED.walk : SPEED[gait];
-  const speed = (pace * (0.82 + 0.36 * m.rec.traits.fitness) * (1 - 0.35 * m.tired) * (m.hurt ? 0.75 : 1) * (m.carries ? 0.5 : 1) * load) / cost / 10;
+  const speed = (pace * (0.82 + 0.36 * m.rec.traits.fitness) * (1 - 0.35 * m.tired) * (m.hurt ? 0.75 : 1) * (m.carries ? (m.gait === 'sneak' ? 0.9 : 0.5) : 1) * load) / cost / 10;
   const dx = step.x - m.x;
   const dy = step.y - m.y;
   const d = Math.hypot(dx, dy);
@@ -190,7 +190,8 @@ export function moveMan(b: State, m: Man): void {
   m.ready = m.weapon.setupSeconds === 0;
   m.lastMoved = b.tick;
   m.up = true;
-  m.act = gait === 'run' ? 'run' : gait === 'crawl' ? 'crawl' : 'walk';
+  // Who carries a friend is shown so (src/render/men looks for it).
+  m.act = m.carries ? 'help' : gait === 'run' ? 'run' : gait === 'crawl' ? 'crawl' : 'walk';
   m.pose = gait === 'crawl' ? 'prone' : gait === 'sneak' ? 'crouch' : 'stand';
   // Climbing a bank is hard work, but nobody sprints through a hedge.
   const effort = cost > 3 ? 0.0002 : gait === 'run' ? 0.0011 * (1 + Math.min(m.weapon.weightKg, 60) / 30) : gait === 'crawl' ? 0.0004 : gait === 'sneak' ? 0.00012 : 0.00006;
