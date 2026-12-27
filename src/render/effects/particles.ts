@@ -78,6 +78,8 @@ void main() {
   }
   vW = p;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  // Flames lick around what burns, so they are judged as if they were a little closer. Otherwise a roof cuts them off in a straight line.
+  if (vKind == 12) { vec4 q = projectionMatrix * viewMatrix * vec4(p + normalize(cameraPosition - p) * 2.2, 1.0); gl_Position.z = q.z / q.w * gl_Position.w; }
 }`;
 const FRAGMENT = /* glsl */ `
 in vec2 vQ; in vec3 vW; in vec4 vLook; in vec3 vTint; in float vSun;

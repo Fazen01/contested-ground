@@ -105,9 +105,9 @@ export class Blazes {
     const x = s.at.x + (p.x + (q.x - p.x) * m - s.at.x) * k;
     const y = s.at.y + (p.y + (q.y - p.y) * m - s.at.y) * k;
     const h = groundHeight(this.map, s.at.x, s.at.y) + b.storeys * b.storeyHeight + (1 - k) * Math.min(3.2, s.radius * 0.5);
-    if (this.r() < 0.35 + strong * 0.65) {
-      const big = this.r(0.7, 1.9) * (0.4 + strong * 0.75);
-      this.p.add({ kind: PUFF.fire, x, y: h - 0.3, z: -y, vx: this.r(-0.4, 0.4), vy: this.r(2, 5), vz: this.r(-0.4, 0.4), delay, life: this.r(0.4, 1.05), from: big, to: big * 0.35, alpha: 0.95, wind: 0.5 });
+    for (let i = 0; i < 0.6 + strong * 1.6; i++) {
+      const big = this.r(0.7, 2.3) * (0.4 + strong * 0.75);
+      this.p.add({ kind: PUFF.fire, x: x + this.r(-0.8, 0.8), y: h - 0.4, z: -y + this.r(-0.8, 0.8), vx: this.r(-0.4, 0.4), vy: this.r(1.5, 4.5), vz: this.r(-0.4, 0.4), delay, life: this.r(0.45, 1.1), from: big, to: big * 0.4, alpha: 0.85, wind: 0.5 });
     }
     if (this.r() < 0.17 * strong + 0.03) this.p.add({ kind: PUFF.black, x, y: h + 1.2, z: -y, vx: this.r(-0.5, 0.5), vy: this.r(3, 5.5), vz: this.r(-0.5, 0.5), delay, life: this.r(8, 15), from: 1.3, to: this.r(6, 10), alpha: 0.55, drag: 0.32, wind: 1.1 });
     if (this.r() < 0.2 * strong) this.p.add({ kind: PUFF.spark, x, y: h + 1, z: -y, vx: this.r(-1.5, 1.5), vy: this.r(3, 7), vz: this.r(-1.5, 1.5), delay, life: this.r(1.2, 3.4), from: 0.07, to: 0.02, drag: 0.4, wind: 1.2, alpha: 1.6 });
@@ -135,8 +135,8 @@ export class Blazes {
       .sort((a, b) => b.w / (40 + Math.hypot(b.x - cx, b.y - cy)) - a.w / (40 + Math.hypot(a.x - cx, a.y - cy))).slice(0, 3 - first);
     list.forEach((g, i) => {
       const flicker = 0.84 + 0.1 * Math.sin(now * 9.3 + g.x) + 0.08 * Math.sin(now * 17.1 + g.y);
-      this.env.uFlarePos.value[first + i]!.set(g.x + Math.sin(now * 3.1) * 0.5, groundHeight(this.map, g.x, g.y) + g.high, -g.y + Math.cos(now * 2.7) * 0.5, 5 + Math.sqrt(g.w) * 4.2);
-      this.env.uFlareCol.value[first + i]!.set(3.1, 1.25, 0.34).multiplyScalar(flicker * night * (0.5 + g.w * 0.22));
+      this.env.uFlarePos.value[first + i]!.set(g.x + Math.sin(now * 3.1) * 0.5, groundHeight(this.map, g.x, g.y) + g.high, -g.y + Math.cos(now * 2.7) * 0.5, 6 + Math.sqrt(g.w) * 4.6);
+      this.env.uFlareCol.value[first + i]!.set(3.6, 1.15, 0.2).multiplyScalar(flicker * night * (0.7 + g.w * 0.34));
     });
     this.env.uFlares.value = first + list.length;
   }

@@ -170,7 +170,9 @@ vec3 develop(vec3 c, vec3 wp) {
   }
   c *= uExposure;
   float g = dot(c, vec3(0.2627, 0.678, 0.0593));
-  c = max(mix(vec3(g), c, uSat), 0.0);
+  // At night only what a fire lights up keeps its colour.
+  float warm = uNight > 0.0 ? uNight * smoothstep(0.25, 0.95, (c.r - c.b) / (g + 0.001)) * smoothstep(0.015, 0.12, g) * (1.0 - uLamp) : 0.0;
+  c = max(mix(vec3(g), c, mix(uSat, 0.82, warm)), 0.0);
   // Film curve: soft shoulder, slightly lifted and cool darks, warm lights.
   c = c * (c * 2.35 + 0.045) / (c * (c * 2.2 + 0.56) + 0.105);
   c = clamp(c, 0.0, 1.0);
@@ -178,7 +180,7 @@ vec3 develop(vec3 c, vec3 wp) {
   c = pow(c, vec3(1.0 / 2.2));
   c += (1.0 - c) * vec3(0.012, 0.018, 0.028) * (1.0 - uNight * 0.4);
   // Moonlight is grey, but we remember it blue.
-  c = mix(c, c * vec3(0.80, 0.95, 1.20), uNight * 0.7 * (1.0 - uLamp * 0.85));
+  c = mix(c, c * vec3(0.80, 0.95, 1.20), uNight * 0.7 * (1.0 - uLamp * 0.85) * (1.0 - warm));
   vec2 v = gl_FragCoord.xy / uScreen - 0.5;
   c *= 1.0 - dot(v, v) * 0.34;
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 160.0;

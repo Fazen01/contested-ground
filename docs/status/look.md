@@ -18,6 +18,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Marks on the ground (`overlay.ts`): soft shade below men, ring around chosen men, zones as a chalk line, sight as light and shade.
 - Battle effects (`src/render/effects`): tracers, flashes, bullet strikes, five sizes of explosion, rockets, tank guns, falling walls, burning wrecks, flares.
   Smoke screens follow the thickness grid of the rules. All run on battle time, so pausing freezes them.
+- Fires (`effects/blazes.ts`): a crop fire runs as a front and leaves black ground (`scorch` marks), houses burn from the roof and turn black, and at night
+  the largest fires light everything around them. Holes blown in walls (`breaches`) are built into the house.
 - Weather and hours: rain, snow, fog, mist in hollows at dawn, moonlight. A flare takes over from the moon and throws shadows that spread out from it
   and wander (`uLamp`, `Shadows.aimLamp`).
 - Vehicles and guns (`art/vehicles/vehicles.py`, `src/render/vehicles`): Sherman, dozer Sherman, Stuart, M10, M3 half-track, Panther, Panzer IV, StuG III,
@@ -46,19 +48,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- From Maps: where a sunken lane meets a crossroads one sees dark rungs or a rounded rim (`madeleine`, view normal, the lane from the west). Every sunken lane is one line now and has
-  `heights` (depth at each point, straight in between), and level roads that meet a lane have a short ramp line of the same kind. In `ground/bake.ts` it is enough to give each vertex of
-  the cut strips its own value `cut * 8 + heights[i]`, and to let the grassy side and the lane colour fade out where the depth goes to zero.
-- From Maps: roads that cross a railway line have a gap in it now (tanks could not get over). Boards or paving between the rails there would be nice.
-- From Battle: vehicles move and fight now, with `VehicleView`, tracks and wrecks in `SideView.scars`, and burning wrecks that give smoke. A quick look:
-  take a `usSherman` into a quick battle and order `move`. A mortar's `shot` event goes steeply up (`toLift` 30), its shell lands 11 to 40 seconds later as an
-  `explosion`. Wounded men who are carried have the same place as the man who carries them (`action` 'help').
 - From E: the 3D team is on the army screen now and it is the best thing there. Two small wishes: `TeamStage.mark(id)` that turns the camera a little towards one man (I would call it
   when his card is clicked), and names could follow the men if there were a `toScreen(id)`. The vehicle crews could stand beside the tank instead of in front of it, so that it is seen whole.
   `showWeapon` could come much closer: with a wide picture (the canvas is about 1090 x 550) a rifle fills only a fifth of the width, because the distance `2.9 x length` fits the height.
-- From Battle: `SideView.fires` (new, optional) says where grain and houses burn right now: flames, glow on the ground at night and burnt ground afterwards would
-  be wonderful (the rules turn burnt wheat into stubble, but the look only sees it through this list). `buildingDamaged` events and `scars.buildings` can now carry
-  `breach`/`breaches`: a hole in that wall from the floor to 2.4 m, blown by engineers or a tank shell. Men walk through it.
 
 ## Notes for whoever continues
 
