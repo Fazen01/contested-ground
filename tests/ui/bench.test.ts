@@ -2,11 +2,13 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { examine, lengthOf, split, tidy } from '../../src/audio/check.ts';
 import type { Take } from '../../src/audio/check.ts';
+import { weigh } from '../../src/audio/loud.ts';
 import { credit } from '../../src/audio/credits.ts';
 import { ruleFor } from '../../src/audio/lines.ts';
 import { box, wav } from '../../src/audio/ogg.ts';
 import { SCENE_LIST, makeScene } from '../../src/audio/scenes.ts';
 import { SOUNDS, WEAPON_SOUND, belongs } from '../../src/audio/sounds.ts';
+import { synth } from '../../src/audio/synth.ts';
 
 const RATE = 48000;
 const sound = (name: string) => SOUNDS.find((s) => s.name === name)!;
@@ -93,5 +95,36 @@ describe('sound bench', () => {
         if (e.type === 'shout') expect(ruleFor(e.text), e.text).toBeTruthy();
       }
     });
+  });
+});
+
+/** The temporary sounds have their own rate. */
+const MADE = 24000;
+describe('the balance of finished sounds', () => {
+  const rifle = sound('kar98k-near');
+  /** One of every kind, and every weapon close by. */
+  const some = SOUNDS.filter((s, i) => SOUNDS.findIndex((x) => x.temp.of === s.temp.of) === i || (s.temp.of === 'shot' && s.heard === 'near'));
+  const made = (name: string) => synth(sound(name).temp, Boolean(sound(name).loop), 0);
+  it('plays every file as loud as its place asks for', () => {
+    const x = made('kar98k-near');
+    const quiet = x.map((v) => v * 0.4);
+    const [same, up] = [weigh({ name: rifle.name, parts: [x], rate: MADE })[0]!, weigh({ name: rifle.name, parts: [quiet], rate: MADE })[0]!];
+    expect(same).toBeCloseTo(1, 2);
+    expect(up).toBeCloseTo(2.5, 1);
+  });
+  it('makes nothing so loud that it is cut off, and nothing four times louder than it is', () => {
+    for (const s of some) {
+      const x = made(s.name).map((v) => v * 0.05);
+      expect(weigh({ name: s.name, parts: [x], rate: MADE })[0]!).toBeLessThanOrEqual(4);
+      // A single tick at full height has no loudness at all, and still must not be driven over the top.
+      const tick = new Float32Array(MADE / 4);
+      tick[10] = 0.9;
+      expect(weigh({ name: s.name, parts: [tick], rate: MADE })[0]! * 0.9 * s.level).toBeLessThanOrEqual(1.001);
+    }
+  });
+  it('knows a click from a shot', () => {
+    const click = new Float32Array(MADE / 2).map((_, i) => 0.9 * Math.sin(i * 1.1) * Math.exp(-i / (MADE * 0.002)));
+    expect(said({ parts: [click], rate: MADE }, 'kar98k-near')).toMatch(/click and not as a shot/);
+    for (const s of some) expect(said({ parts: [made(s.name)], rate: MADE }, s.name), s.name).not.toMatch(/click and not|too thin/i);
   });
 });

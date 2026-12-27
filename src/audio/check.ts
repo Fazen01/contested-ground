@@ -1,4 +1,5 @@
 import type { SoundDef } from './sounds.ts';
+import { fallsShort } from './loud.ts';
 
 /**
  * Listens to a new recording for the sound bench: what is wrong with it, said in plain words, and the repairs that a machine may do.
@@ -59,6 +60,14 @@ const loudness = (p: Float32Array, from: number, to: number): number => {
   for (let i = from; i < to; i++) sum += p[i]! ** 2;
   return Math.sqrt(sum / Math.max(1, to - from));
 };
+/** After how many seconds nearly everything of a sound is over. */
+function over(p: Float32Array, rate: number): number {
+  let all = 0;
+  for (const v of p) all += v * v;
+  let sum = 0;
+  for (let i = 0; i < p.length; i++) if ((sum += p[i]! * p[i]!) > all * 0.95) return i / rate;
+  return 0;
+}
 /** Does one hear where the end meets the beginning? */
 function seam(p: Float32Array, rate: number): boolean {
   const w = Math.min(Math.round(rate * 0.06), Math.floor(p.length / 4));
@@ -94,6 +103,14 @@ export function examine(t: Take, d: SoundDef): Remark[] {
     if (long > most * 1.6) say(`${secs(long)} long, and the game would like ${d.seconds} s`, false);
     if (long < least * 0.45) say(`Only ${secs(long)} long, and the game would like ${d.seconds} s`, false);
   }
+  // Behind the crack of a shot there is a body, even when everything is over in a tenth of a second.
+  if (d.temp.of === 'shot' && d.temp.crack > 0.1) {
+    const [a] = span(t.parts, top * BEGINS, top * ENDS);
+    const body = over(t.parts[0]!.subarray(a), t.rate);
+    if (body < Math.min(0.016, d.temp.length * 0.2)) say(`Nearly all of it is over after ${secs(body)}. That is heard as a click and not as a shot: it needs a low body behind the crack`, false);
+  }
+  const less = fallsShort(d.name, t.parts[0]!, t.rate);
+  if (less > (d.loop ? 8 : 4)) say(`Too thin for its place. The game turns it up as far as it can, and it is still ${Math.round(less)} dB quieter than it should be`, false);
   if (t.parts.length > 1 && !mayBeWide(d)) say('Two channels. The game puts it in its place by itself, so one is enough', true);
   if (top < 0.6) say(`Quiet, its loudest moment is ${db(top)}`, true);
   return out;

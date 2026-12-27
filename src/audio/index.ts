@@ -5,8 +5,10 @@ import type { Channel, SoundDef } from './sounds.ts';
 import { lineFor } from './lines.ts';
 import { countryEcho, synth, toBuffer } from './synth.ts';
 import { makeScene } from './scenes.ts';
+import { weigh } from './loud.ts';
 
-export { SOUNDS, VOICE_LINES, belongs } from './sounds.ts';
+export { SOUNDS, VOICE_LINES, belongs, inShort } from './sounds.ts';
+export { weigh } from './loud.ts';
 export type { SoundDef } from './sounds.ts';
 export { SCENE_LIST } from './scenes.ts';
 export { cutOff, examine, lengthOf, split, tidy } from './check.ts';
@@ -105,16 +107,37 @@ class Sound implements AudioModule {
     const ctx = this.ctx!;
     void Promise.allSettled(found.map(async (f) => ctx.decodeAudioData(await (await fetch(`./sounds/${f}`)).arrayBuffer()))).then((all) => {
       const good = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-      if (good.length && !this.borrowed.has(d.name)) this.buffers.set(d.name, good);
+      if (good.length && !this.borrowed.has(d.name)) { this.buffers.set(d.name, good); this.balance(d.name, good); }
     });
     return true;
+  }
+  /** What each finished recording is multiplied with to fit in among the others (loud.ts). Known a moment after it is there. */
+  private trims = new WeakMap<AudioBuffer, number>();
+  private scales: Worker | null = null;
+  private onScales = new Map<string, AudioBuffer[]>();
+  private balance(name: string, takes: AudioBuffer[]): void {
+    const what = { name, parts: takes.map((t) => t.getChannelData(0).slice()), rate: takes[0]!.sampleRate };
+    const note = (list: AudioBuffer[], trims: number[]) => list.forEach((t, i) => this.trims.set(t, trims[i] ?? 1));
+    if (typeof Worker === 'undefined') { note(takes, weigh(what)); return; }
+    if (!this.scales) {
+      this.scales = new Worker(new URL('./loudWorker.ts', import.meta.url), { type: 'module' });
+      this.scales.onmessage = (e: MessageEvent<{ name: string; trims: number[] }>) => { note(this.onScales.get(e.data.name) ?? [], e.data.trims); this.onScales.delete(e.data.name); };
+    }
+    this.onScales.set(name, takes);
+    this.scales.postMessage(what, what.parts.map((p) => p.buffer));
+  }
+  /** How much louder or quieter than the file the game plays it, in decibels. null = not weighed, because it is a temporary sound. */
+  trim(name: string, i: number): number | null {
+    const b = this.buffers.get(name)?.[i];
+    const t = b && this.trims.get(b);
+    return t === undefined ? null : 20 * Math.log10(t);
   }
   /** The variants of a sound that are ready now. One that is needed before it is ready is made on the spot. */
   private get(d: SoundDef): AudioBuffer[] {
     const ready = this.buffers.get(d.name);
     if (ready) return ready;
     const lent = this.borrowed.get(d.name)?.map((t) => asBuffer(this.ctx!, t.parts, t.rate));
-    if (lent) { this.buffers.set(d.name, lent); return lent; }
+    if (lent) { this.buffers.set(d.name, lent); this.balance(d.name, lent); return lent; }
     const made = Array.from({ length: variantsOf(d) }, (_, i) => toBuffer(this.ctx!, synth(d.temp, Boolean(d.loop), i)));
     this.buffers.set(d.name, made);
     this.fetch(d);
@@ -147,12 +170,13 @@ class Sound implements AudioModule {
       cut = clamp(19000 * Math.exp(-far / 330), 900, 20000);
       echo = clamp(0.1 + far / 700, 0, 0.75);
     }
-    if (gain < 0.004) return false;
+    if (gain < 0.002) return false;
     if (this.playing > MAX_VOICES && !o.keep) return false;
     const variants = this.get(d);
     let i = Math.floor(Math.random() * variants.length);
     if (variants.length > 1 && i === this.lastVariant.get(name)) i = (i + 1) % variants.length;
     this.lastVariant.set(name, i);
+    gain *= this.trims.get(variants[i]!) ?? 1;
     const when = ctx.currentTime + delay;
     const source = new AudioBufferSourceNode(ctx, { buffer: variants[i]!, playbackRate: (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (d.drift ?? 0)) });
     const g = new GainNode(ctx, { gain: gain * (0.88 + Math.random() * 0.24) });
@@ -396,7 +420,7 @@ class Sound implements AudioModule {
       l = { source, gain, low, pan, name: w.name };
       this.loops.set(key, l);
     }
-    let gain = d.level * w.gain;
+    let gain = d.level * w.gain * (this.trims.get(buffer) ?? 1);
     if (w.at) {
       const dx = w.at.x - listener.at.x;
       const far = Math.hypot(dx, w.at.y - listener.at.y, listener.width * 0.3);
@@ -475,7 +499,7 @@ class Sound implements AudioModule {
       if (!ctx) return;
       this.hush();
       const source = new AudioBufferSourceNode(ctx, { buffer: asBuffer(ctx, parts, rate), loop: Boolean(d.loop) });
-      const gain = new GainNode(ctx, { gain: d.level });
+      const gain = new GainNode(ctx, { gain: d.level * weigh({ name: d.name, parts, rate })[0]! });
       source.connect(gain).connect(this.out[d.channel]);
       source.start();
       this.solo = source;

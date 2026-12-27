@@ -1,6 +1,6 @@
 import type { Recipe } from './sounds.ts';
 
-const RATE = 24000;
+export const RATE = 24000;
 /** Puts samples made by `synth` into a buffer that can be played. */
 export function toBuffer(ctx: BaseAudioContext, samples: Float32Array<ArrayBuffer>): AudioBuffer {
   const b = ctx.createBuffer(1, samples.length, RATE);

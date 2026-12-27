@@ -1,4 +1,4 @@
-import { SCENE_LIST, SOUNDS, audio, belongs, cutOff, examine, filesFor, lengthOf, pack, split, temporary, tidy } from '../../audio/index.ts';
+import { SCENE_LIST, SOUNDS, audio, belongs, cutOff, examine, filesFor, inShort, lengthOf, pack, split, temporary, tidy, weigh } from '../../audio/index.ts';
 import type { Remark, SoundDef, Take } from '../../audio/index.ts';
 import type { Screen } from '../app.ts';
 import { h, setText } from '../parts/dom.ts';
@@ -30,6 +30,11 @@ const decode = async (bytes: ArrayBuffer): Promise<Take> => {
 };
 /** Real quotation marks around what they shout. */
 const quoted = (text: string): string => text.replace(/"([^"]*)"/g, '“$1”');
+/** What the game does so that a recording fits in among the others. */
+const played = (t: Take, s: SoundDef): string => {
+  const db = Math.round(20 * Math.log10(weigh({ name: s.name, parts: [t.parts[0]!], rate: t.rate })[0]!));
+  return db ? `, ${db > 0 ? '+' : '−'}${Math.abs(db)} dB` : '';
+};
 const time = (t: Take): string => `${lengthOf(t).toFixed(lengthOf(t) < 10 ? 2 : 0)} s`;
 function wave(take: Take, tone = ''): HTMLCanvasElement {
   const c = h<HTMLCanvasElement>('canvas.wave', { 'data-tone': tone });
@@ -57,7 +62,7 @@ function wave(take: Take, tone = ''): HTMLCanvasElement {
  */
 export function soundsScreen(): Screen {
   const fresh = new Map<string, Fresh[]>();
-  const known = new Map<string, { take: Take; remarks: Remark[] }>();
+  const known = new Map<string, { take: Take; remarks: Remark[]; played?: string }>();
   const rows = new Map<string, HTMLElement>();
   let chosen = SOUNDS.find((s) => s.first === 1)!;
   let show: Show = 'all';
@@ -78,7 +83,7 @@ export function soundsScreen(): Screen {
     return h('span.sound-bars', { 'aria-label': `${have} of ${s.variants} files` }, Array.from({ length: Math.max(have, s.variants) }, (_, i) => h('i', { class: i < have ? 'have' : '' })), fresh.get(s.name)?.length ? h('em', null, `${fresh.get(s.name)!.length} new`) : null);
   };
   const row = (s: SoundDef) => {
-    const el = h('button.sound', { type: 'button', 'data-name': s.name, onclick: () => { choose(s); audio.test(s.name); } }, h('b', null, s.name, s.first === 1 ? h('i.first', { tip: 'One of those that carry most of a battle' }, '1') : null), h('span', null, quoted(s.like)), bars(s));
+    const el = h('button.sound', { type: 'button', 'data-name': s.name, onclick: () => { choose(s); audio.test(s.name); } }, h('b', null, s.name, s.first === 1 ? h('i.first', { tip: 'One of those that carry most of a battle' }, '1') : null), h('span', null, quoted(inShort(s))), bars(s));
     if (filesFor(s.name).some((f) => known.get(f)?.remarks.length)) el.classList.add('odd');
     if (s === chosen) el.setAttribute('aria-current', 'true');
     rows.set(s.name, el);
@@ -127,13 +132,13 @@ export function soundsScreen(): Screen {
     const mine = fresh.get(s.name) ?? [];
     const far = s.channel === 'battle' || s.channel === 'voices';
     panel.replaceChildren(...h('div', null,
-      h('header', null, h('h2.map-title', null, s.name), h('button.link', { type: 'button', tip: 'For a sound generator or a recordist', onclick: () => void navigator.clipboard.writeText(`${s.like} ${s.seconds} seconds${s.loop ? ', a loop without a seam' : ''}, dry, no music, no other sounds.`).then(() => tell('The words are copied.'), () => tell('The browser does not let me copy.', true)) }, 'Copy the words')),
+      h('header', null, h('h2.map-title', null, s.name), h('button.link', { type: 'button', tip: 'For a sound generator or a recordist', onclick: () => void navigator.clipboard.writeText(`${s.like} ${s.seconds} seconds${s.loop ? ', a loop without a seam' : ''}, without echo, music or any other sound.`).then(() => tell('The words are copied.'), () => tell('The browser does not let me copy.', true)) }, 'Copy the words')),
       h('p.lead', null, quoted(s.like)),
       h('p.small.quiet', null, [s.heard === 'anywhere' ? null : `heard ${s.heard}`, `${s.seconds} seconds`, s.loop ? 'goes round without a seam' : `${s.variants} ${s.variants === 1 ? 'file is' : 'different ones are'} enough`, s.first === 1 ? 'one of the first' : null].filter(Boolean).join(', ')),
       mine.map((f) => freshCard(s, f, mine)),
       files.map((f) => {
         const k = known.get(f);
-        return h('div.sound-file', null, k ? play(k.take) : h('span'), k ? wave(k.take) : h('span.quiet', null, 'Loading'), h('span.small', null, f, h('i', null, k ? time(k.take) : '')),
+        return h('div.sound-file', null, k ? play(k.take) : h('span'), k ? wave(k.take) : h('span.quiet', null, 'Loading'), h('span.small', null, f, h('i', { tip: k?.played ? 'The game weighs every file and plays it as loud as its place among the others asks for' : undefined }, k ? `${time(k.take)}${k.played ?? ''}` : '')),
           import.meta.env.DEV ? h('button.link', { type: 'button', tip: 'Moves it to sounds-aside/. Nothing is deleted.', onclick: () => void aside(f).then(() => refresh(s.name)) }, 'Put aside') : null,
           k?.remarks.length ? h('div.sound-says', null, remarks(k.remarks.map((r) => ({ ...r, mended: false }))), k.remarks.some((r) => r.mended) ? h('button.btn', { type: 'button', onclick: () => { add(s, { raw: k.take, done: tidy(k.take, s), plain: false, remarks: k.remarks, from: f, instead: f }); } }, 'Tidy it up') : null) : null);
       }),
@@ -238,7 +243,7 @@ export function soundsScreen(): Screen {
     const s = belongs(file);
     if (!s || known.has(file)) return;
     const t = await fetch(`./sounds/${file}`).then((r) => r.arrayBuffer()).then(decode).catch(() => null);
-    known.set(file, t ? { take: t, remarks: examine(t, s) } : { take: { parts: [new Float32Array(48)], rate: RATE }, remarks: [{ text: 'The browser cannot read this file', mended: false }] });
+    known.set(file, t ? { take: t, remarks: examine(t, s), played: played(t, s) } : { take: { parts: [new Float32Array(48)], rate: RATE }, remarks: [{ text: 'The browser cannot read this file', mended: false }] });
     refresh(s.name);
   };
 

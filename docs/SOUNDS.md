@@ -22,10 +22,10 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 ## What every file should be like
 
 - **Starts at once.** No silence before the sound, less than 5 milliseconds.
-- **Dry.** No added echo or room. The game adds distance, echo between hedges, direction and damping. The "far" sounds may have their own natural echo.
+- **No room around it.** No added echo. The game adds distance, echo between hedges, direction and damping. The "far" sounds may have their own natural echo. That does not mean thin: a near shot has a low body behind its crack that dies away within 0.1 to 0.2 seconds. Without it one hears a click.
 - **One thing only.** No music, no birds or wind behind a gunshot, no other shots.
 - **Mono** for everything except the loops under "The place itself", which may be stereo. 44.1 or 48 kHz.
-- **Loud, not clipped.** Highest peak around -1 dB. The game sets the balance between sounds.
+- **Loud, not clipped.** Highest peak around -1 dB. The game weighs every file when it loads and plays it as loud as its place among the others asks for, so nobody has to match the files to each other.
 - **Loops** must join end to start without a click. Fade nothing.
 - **Variants** should be the same thing recorded again, not a different weapon or voice character. Small differences are what makes it real.
 - **Voices** are ordinary frightened men, 18 to 30 years old, not actors in a film. Shouted in open air. German lines by German speakers.
@@ -36,27 +36,27 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
-| **1** | `m1-near` | M1 Garand rifle. Sharp, dry crack with a solid punch, and a hint of the action cycling. | near | 0.4 to 1 |  | 4 |  |
+| **1** | `m1-near` | M1 Garand rifle. A sharp crack with a solid punch, and a hint of the action cycling. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 4 |  |
 | **1** | `m1-far` | The same rifle from 300 m across fields. A flat pop, then a soft rolling echo between hedges. | far | 1 to 2.5 |  | 3 |  |
-| 2 | `carbine-near` | M1 carbine. Lighter and snappier than the Garand, almost a slap. | near | 0.4 to 1 |  | 3 |  |
+| 2 | `carbine-near` | M1 carbine. Lighter and snappier than the Garand, almost a slap. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 2 | `carbine-far` | The carbine from far away. A thin pop. | far | 1 to 2.5 |  | 2 |  |
-| **1** | `kar98k-near` | Karabiner 98k rifle. One hard, heavy crack, a little deeper than the Garand. No action noise. | near | 0.4 to 1 |  | 4 |  |
+| **1** | `kar98k-near` | Karabiner 98k rifle. One hard, heavy crack, a little deeper than the Garand. No action noise. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 4 |  |
 | **1** | `kar98k-far` | The Karabiner from 300 m. A deep flat crack with an echo. | far | 1 to 2.5 |  | 3 |  |
-| **1** | `thompson-near` | Thompson submachine gun, .45. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Dull and round, like a fist on a door. | near | 0.4 to 1 |  | 3 |  |
+| **1** | `thompson-near` | Thompson submachine gun, .45. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Dull and round, like a fist on a door. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 3 |  |
 | **1** | `thompson-far` | The Thompson from 200 m. Soft, low knocks. | far | 1 to 2.5 |  | 2 |  |
-| **1** | `mp40-near` | MP 40 submachine gun, 9 mm. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Dry and rattling, slower than most. | near | 0.4 to 1 |  | 3 |  |
+| **1** | `mp40-near` | MP 40 submachine gun, 9 mm. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Hard and rattling, slower than most. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 3 |  |
 | **1** | `mp40-far` | The MP 40 from 200 m. Hollow taps. | far | 1 to 2.5 |  | 2 |  |
-| **1** | `bar-near` | Browning Automatic Rifle. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Like the Garand but heavier, with a mechanical clack. | near | 0.4 to 1 |  | 3 |  |
+| **1** | `bar-near` | Browning Automatic Rifle. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Like the Garand but heavier, with a mechanical clack. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 3 |  |
 | **1** | `bar-far` | The BAR from 300 m. Steady heavy pops. | far | 1 to 2.5 |  | 2 |  |
-| **1** | `browning-near` | Browning .30 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Solid, even, workmanlike. About 8 shots a second. | near | 0.4 to 1 |  | 4 |  |
+| **1** | `browning-near` | Browning .30 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Solid, even, workmanlike. About 8 shots a second. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 4 |  |
 | **1** | `browning-far` | The Browning from 400 m. A calm, slow tapping. | far | 1 to 2.5 |  | 3 |  |
-| **1** | `mg42-near` | MG 42 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. The game plays it 20 times a second, which must become the famous tearing sound, like ripping canvas. Very short, very sharp. | near | 0.4 to 1 |  | 4 |  |
+| **1** | `mg42-near` | MG 42 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. The game plays it 20 times a second, which must become the famous tearing sound, like ripping canvas. Very short, very sharp. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 4 | 4 |
 | **1** | `mg42-far` | The MG 42 from 400 m. One shot of the distant tearing sound, dull and dry. | far | 1 to 2.5 |  | 3 |  |
-| 3 | `mg34-near` | MG 34 in a tank. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Slower and rounder than the MG 42, 14 shots a second, muffled by the vehicle. | near | 0.4 to 1 |  | 3 |  |
+| 3 | `mg34-near` | MG 34 in a tank. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Slower and rounder than the MG 42, 14 shots a second, muffled by the vehicle. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 3 | `mg34-far` | The MG 34 from far away. | far | 1 to 2.5 |  | 2 |  |
-| 2 | `fifty-near` | Browning .50 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Deep, slow and frightening, felt in the chest. 8 shots a second. | near | 0.4 to 1 |  | 3 |  |
+| 2 | `fifty-near` | Browning .50 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Deep, slow and frightening, felt in the chest. 8 shots a second. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 2 | `fifty-far` | The .50 from 500 m. Heavy slow thuds. | far | 1 to 2.5 |  | 2 |  |
-| 3 | `pistol-near` | Army pistol. A short, flat bang without much weight. | near | 0.4 to 1 |  | 2 |  |
+| 3 | `pistol-near` | Army pistol. A short, flat bang without much weight. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 2 |  |
 | 3 | `pistol-far` | A pistol far away. A small pop. | far | 1 to 2.5 |  | 2 |  |
 | 2 | `garand-ping` | The empty clip leaving an M1 Garand. A clear, small metal ping. Only heard very close. | near | 0.4 |  | 2 |  |
 | 3 | `bolt` | A rifle bolt worked quickly: up, back, forward, down. Oiled steel. | near | 0.6 |  | 3 |  |
@@ -66,15 +66,15 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
-| 3 | `mosin-near` | Mosin-Nagant rifle. A long barrel and a hard, bright crack, sharper than the Karabiner. No action noise. | near | 0.4 to 1 |  | 3 |  |
+| 3 | `mosin-near` | Mosin-Nagant rifle. A long barrel and a hard, bright crack, sharper than the Karabiner. No action noise. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 3 | `mosin-far` | The Mosin from 300 m over snow. A clean crack and hardly any echo. | far | 1 to 2.5 |  | 2 |  |
-| 3 | `ppsh-near` | PPSh-41 submachine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Light and very fast, 15 a second. Together a dry, high purr. | near | 0.4 to 1 |  | 3 |  |
+| 3 | `ppsh-near` | PPSh-41 submachine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Light and very fast, 15 a second. Together a high purr. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 3 | `ppsh-far` | The PPSh from 200 m. A quick rattle, like a stick along a fence. | far | 1 to 2.5 |  | 2 |  |
-| 3 | `dp-near` | DP light machine gun, also in tanks. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Slow and even, 9 a second, a little hollow. | near | 0.4 to 1 |  | 3 |  |
+| 3 | `dp-near` | DP light machine gun, also in tanks. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Slow and even, 9 a second, a little hollow. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 3 | `dp-far` | The DP from 400 m. A calm tapping. | far | 1 to 2.5 |  | 2 |  |
-| 3 | `sg43-near` | SG-43 machine gun on wheels. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Heavier and steadier than the DP, 10 a second. | near | 0.4 to 1 |  | 3 |  |
+| 3 | `sg43-near` | SG-43 machine gun on wheels. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Heavier and steadier than the DP, 10 a second. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 3 | `sg43-far` | The SG-43 from 500 m. Steady hammering behind a hill. | far | 1 to 2.5 |  | 2 |  |
-| 3 | `ptrd-near` | PTRD anti-tank rifle, 14.5 mm. One enormous crack, more like a small gun than a rifle. Snow jumps from the ground. | near | 0.4 to 1 |  | 2 |  |
+| 3 | `ptrd-near` | PTRD anti-tank rifle, 14.5 mm. One enormous crack, more like a small gun than a rifle. Snow jumps from the ground. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 2 |  |
 | 3 | `ptrd-far` | The anti-tank rifle from 400 m. A crack that stands out from everything else. | far | 1 to 2.5 |  | 2 |  |
 | 3 | `gun-su-near` | 76 mm gun of a T-34, an SU-76 or a ZiS-3. A flat, violent bang. At short range the shell strikes before one hears the gun. | near | 1.5 to 2.5 |  | 3 |  |
 | 3 | `gun-su-far` | The 76 mm gun from 600 m over open country. A hard bang, and little roll. | far | 1 to 2.5 |  | 2 |  |
@@ -113,7 +113,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 |---|---|---|---|---|---|---|---|
 | **1** | `blast-grenade-near` | Hand grenade in a field. A short hard thud, splinters singing, clods falling. | near | 1 to 2 |  | 4 |  |
 | **1** | `blast-grenade-far` | A grenade beyond the next hedge. A flat thud. | far | 1 to 2 |  | 3 |  |
-| **1** | `blast-mortar-near` | Mortar bomb landing. A sudden hard crash with fragments, no warning. Earth and stones rain down. | near | 1.5 to 3 |  | 4 |  |
+| **1** | `blast-mortar-near` | Mortar bomb landing. A sudden hard crash with fragments, no warning. Earth and stones rain down. | near | 1.5 to 3 |  | 4 | 4 |
 | **1** | `blast-mortar-far` | A mortar bomb 300 m away. A dull crump. | far | 1.5 to 3 |  | 3 |  |
 | **1** | `blast-shell-near` | Shell of 75 to 105 mm. A heavy crash that shakes the ground, long rain of earth. | near | 2 to 4 |  | 4 |  |
 | **1** | `blast-shell-far` | An artillery shell half a kilometre away. A deep crump and a rolling echo. | far | 2 to 4 |  | 3 |  |
@@ -131,7 +131,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | **1** | `incoming` | An artillery shell coming down near you. A rushing, falling whistle that gets louder and then stops, just before the explosion. | anywhere | 1.2 to 2 |  | 3 |  |
 | 2 | `mortar-incoming` | A mortar bomb in the last half second: a short fluttering whisper. | near | 0.5 |  | 3 |  |
 | 2 | `overhead` | Shells passing high above on their way to somebody else. Like a slow train or torn silk. | anywhere | 3 to 5 |  | 3 |  |
-| **1** | `crack` | A bullet passing close: a sharp dry snap in the air, like a whip. No whistle. | near | 0.15 |  | 6 |  |
+| **1** | `crack` | A bullet passing close: a sharp dry snap in the air, like a whip. No whistle. | near | 0.15 |  | 6 | 6 |
 | **1** | `whiz` | A slower or tumbling bullet passing: a short buzz or zip. | near | 0.4 |  | 5 |  |
 | 2 | `ricochet` | A bullet glancing off stone and singing away. Not the cowboy film sound: short and ugly. | near | 0.7 |  | 4 |  |
 | **1** | `hit-earth` | A bullet hitting earth or a hedge bank. A dead slap. | near | 0.3 |  | 5 |  |
@@ -175,7 +175,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | **1** | `voice-de-yes` | They got an order and accept it. Short and flat. "Jawohl!" / "Verstanden!" / "Los!" | near | 0.5 to 1.5 |  | 3 |  |
 | 2 | `voice-us-no` | They refuse. Tense, not disrespectful. "We can't, it's suicide!" / "Not without smoke!" / "No way across!" | near | 0.5 to 1.5 |  | 3 |  |
 | 2 | `voice-de-no` | They refuse. Tense, not disrespectful. "Unmöglich!" / "Nicht ohne Nebel!" / "Da kommen wir nicht rüber!" | near | 0.5 to 1.5 |  | 3 |  |
-| **1** | `voice-us-contact` | They see the enemy. "Contact front!" / "I see them, by the hedge!" / "Krauts!" | near | 0.5 to 1.5 |  | 3 |  |
+| **1** | `voice-us-contact` | They see the enemy. "Contact front!" / "I see them!" / "Over there, by the hedge!" | near | 0.5 to 1.5 |  | 3 |  |
 | **1** | `voice-de-contact` | They see the enemy. "Feind voraus!" / "Da drüben, an der Hecke!" / "Amis!" | near | 0.5 to 1.5 |  | 3 |  |
 | 2 | `voice-us-mg` | A machine gun opens fire at them. "Machine gun!" / "MG! Get down!" | near | 0.5 to 1.5 |  | 2 |  |
 | 2 | `voice-de-mg` | A machine gun opens fire at them. "MG-Feuer!" / "Deckung! MG!" | near | 0.5 to 1.5 |  | 2 |  |
@@ -256,7 +256,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
-| **1** | `amb-day` | Normandy fields in July, morning. Larks high up, a blackbird, insects in the grass. Stops when the shooting starts. | anywhere | 60 or more | yes | 1 |  |
+| **1** | `amb-day` | Normandy fields in July, morning. Larks high up, a blackbird, insects in the grass. Stops when the shooting starts. | anywhere | 60 or more | yes | 1 | 1 |
 | 2 | `amb-dawn` | First light. A few birds waking, far apart, damp and still. | anywhere | 60 or more | yes | 1 |  |
 | 2 | `amb-night` | Summer night in the country. Crickets, an owl far away, nothing else. | anywhere | 60 or more | yes | 1 |  |
 | **1** | `amb-wind` | Light wind in hedges and high grass. Always there, very quiet. This is what silence sounds like. | anywhere | 60 or more | yes | 1 |  |

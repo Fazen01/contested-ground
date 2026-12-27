@@ -43,20 +43,30 @@ export interface SoundDef {
 const list: SoundDef[] = [];
 const add = (d: SoundDef) => { list.push(d); };
 
+/**
+ * What makes a shot out of a click. A sound generator that only reads "dry" and "sharp" leaves the crack and nothing behind it (that
+ * happened with the first Karabiner: 95% of it was over after 11 milliseconds).
+ */
+const body = (t: Extract<Recipe, { of: 'shot' }>): string =>
+  t.length > 0.35 || t.crack < 0.35 ? '' : ` Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within ${t.length >= 0.14 ? '0.1 to 0.2' : '0.05 to 0.1'} seconds.`;
+
+/** The same without that sentence, for a list in which it would stand twenty times. */
+export const inShort = (d: SoundDef): string => d.like.replace(/ Close and without any room around it.*? seconds\./, '');
+
 /** A weapon has a near and a far sound. The game mixes them by distance and adds echo and air by itself. */
 function gun(name: string, near: string, far: string, o: { first: 1 | 2 | 3; level: number; group?: string; variants?: number; temp: Extract<Recipe, { of: 'shot' }>; length?: string }): void {
   const group = o.group ?? 'Small arms';
-  add({ name: `${name}-near`, group, channel: 'battle', like: near, heard: 'near', seconds: o.length ?? '0.4 to 1', variants: o.variants ?? 4, first: o.first, level: o.level, drift: 0.03, temp: o.temp });
+  add({ name: `${name}-near`, group, channel: 'battle', like: near + body(o.temp), heard: 'near', seconds: o.length ?? '0.4 to 1', variants: o.variants ?? 4, first: o.first, level: o.level, drift: 0.03, temp: o.temp });
   add({ name: `${name}-far`, group, channel: 'battle', like: far, heard: 'far', seconds: '1 to 2.5', variants: Math.max(2, (o.variants ?? 4) - 1), first: o.first, level: o.level * 0.75, drift: 0.03,
     temp: { ...o.temp, crack: o.temp.crack * 0.15, length: o.temp.length * 2.2, body: o.temp.body * 0.6 } });
 }
 const one = 'One single shot. The game repeats it at the real rate, so it must start at once and end quickly. ';
 
-gun('m1', 'M1 Garand rifle. Sharp, dry crack with a solid punch, and a hint of the action cycling.', 'The same rifle from 300 m across fields. A flat pop, then a soft rolling echo between hedges.', { first: 1, level: 0.7, temp: { of: 'shot', body: 190, crack: 0.9, length: 0.22, low: 0.5 } });
+gun('m1', 'M1 Garand rifle. A sharp crack with a solid punch, and a hint of the action cycling.', 'The same rifle from 300 m across fields. A flat pop, then a soft rolling echo between hedges.', { first: 1, level: 0.7, temp: { of: 'shot', body: 190, crack: 0.9, length: 0.22, low: 0.5 } });
 gun('carbine', 'M1 carbine. Lighter and snappier than the Garand, almost a slap.', 'The carbine from far away. A thin pop.', { first: 2, level: 0.55, variants: 3, temp: { of: 'shot', body: 260, crack: 0.8, length: 0.15, low: 0.3 } });
 gun('kar98k', 'Karabiner 98k rifle. One hard, heavy crack, a little deeper than the Garand. No action noise.', 'The Karabiner from 300 m. A deep flat crack with an echo.', { first: 1, level: 0.72, temp: { of: 'shot', body: 165, crack: 1, length: 0.25, low: 0.6 } });
 gun('thompson', `Thompson submachine gun, .45. ${one}Dull and round, like a fist on a door.`, 'The Thompson from 200 m. Soft, low knocks.', { first: 1, level: 0.5, variants: 3, temp: { of: 'shot', body: 140, crack: 0.4, length: 0.12, low: 0.6 } });
-gun('mp40', `MP 40 submachine gun, 9 mm. ${one}Dry and rattling, slower than most.`, 'The MP 40 from 200 m. Hollow taps.', { first: 1, level: 0.48, variants: 3, temp: { of: 'shot', body: 210, crack: 0.5, length: 0.11, low: 0.4 } });
+gun('mp40', `MP 40 submachine gun, 9 mm. ${one}Hard and rattling, slower than most.`, 'The MP 40 from 200 m. Hollow taps.', { first: 1, level: 0.48, variants: 3, temp: { of: 'shot', body: 210, crack: 0.5, length: 0.11, low: 0.4 } });
 gun('bar', `Browning Automatic Rifle. ${one}Like the Garand but heavier, with a mechanical clack.`, 'The BAR from 300 m. Steady heavy pops.', { first: 1, level: 0.72, variants: 3, temp: { of: 'shot', body: 170, crack: 0.9, length: 0.16, low: 0.6 } });
 gun('browning', `Browning .30 machine gun. ${one}Solid, even, workmanlike. About 8 shots a second.`, 'The Browning from 400 m. A calm, slow tapping.', { first: 1, level: 0.72, temp: { of: 'shot', body: 175, crack: 0.85, length: 0.13, low: 0.6 } });
 gun('mg42', `MG 42 machine gun. ${one}The game plays it 20 times a second, which must become the famous tearing sound, like ripping canvas. Very short, very sharp.`, 'The MG 42 from 400 m. One shot of the distant tearing sound, dull and dry.', { first: 1, level: 0.75, temp: { of: 'shot', body: 230, crack: 1, length: 0.07, low: 0.45 } });
@@ -66,7 +76,7 @@ gun('pistol', 'Army pistol. A short, flat bang without much weight.', 'A pistol 
 
 const east = 'Second campaign: Red Army weapons';
 gun('mosin', 'Mosin-Nagant rifle. A long barrel and a hard, bright crack, sharper than the Karabiner. No action noise.', 'The Mosin from 300 m over snow. A clean crack and hardly any echo.', { group: east, first: 3, level: 0.72, variants: 3, temp: { of: 'shot', body: 180, crack: 1.1, length: 0.24, low: 0.5 } });
-gun('ppsh', `PPSh-41 submachine gun. ${one}Light and very fast, 15 a second. Together a dry, high purr.`, 'The PPSh from 200 m. A quick rattle, like a stick along a fence.', { group: east, first: 3, level: 0.48, variants: 3, temp: { of: 'shot', body: 280, crack: 0.7, length: 0.07, low: 0.25 } });
+gun('ppsh', `PPSh-41 submachine gun. ${one}Light and very fast, 15 a second. Together a high purr.`, 'The PPSh from 200 m. A quick rattle, like a stick along a fence.', { group: east, first: 3, level: 0.48, variants: 3, temp: { of: 'shot', body: 280, crack: 0.7, length: 0.07, low: 0.25 } });
 gun('dp', `DP light machine gun, also in tanks. ${one}Slow and even, 9 a second, a little hollow.`, 'The DP from 400 m. A calm tapping.', { group: east, first: 3, level: 0.7, variants: 3, temp: { of: 'shot', body: 160, crack: 0.85, length: 0.12, low: 0.6 } });
 gun('sg43', `SG-43 machine gun on wheels. ${one}Heavier and steadier than the DP, 10 a second.`, 'The SG-43 from 500 m. Steady hammering behind a hill.', { group: east, first: 3, level: 0.74, variants: 3, temp: { of: 'shot', body: 150, crack: 0.95, length: 0.11, low: 0.7 } });
 gun('ptrd', 'PTRD anti-tank rifle, 14.5 mm. One enormous crack, more like a small gun than a rifle. Snow jumps from the ground.', 'The anti-tank rifle from 400 m. A crack that stands out from everything else.', { group: east, first: 3, level: 0.92, variants: 2, temp: { of: 'shot', body: 100, crack: 1.2, length: 0.32, low: 1 } });
@@ -136,7 +146,7 @@ add({ name: 'digging', group: 'Men moving', channel: 'battle', like: 'Small shov
 export const VOICE_LINES: Record<string, { when: string; us: string[]; de: string[]; su: string[] }> = {
   yes: { when: 'They got an order and accept it. Short and flat.', us: ['Yes, sir!', 'On it.', 'Moving!'], de: ['Jawohl!', 'Verstanden!', 'Los!'], su: ['Есть!', 'Понял!', 'Пошли!'] },
   no: { when: 'They refuse. Tense, not disrespectful.', us: ["We can't, it's suicide!", 'Not without smoke!', 'No way across!'], de: ['Unmöglich!', 'Nicht ohne Nebel!', 'Da kommen wir nicht rüber!'], su: ['Не пройдём!', 'Без дыма никак!', 'Там верная смерть!'] },
-  contact: { when: 'They see the enemy.', us: ['Contact front!', 'I see them, by the hedge!', 'Krauts!'], de: ['Feind voraus!', 'Da drüben, an der Hecke!', 'Amis!'], su: ['Немцы!', 'Вон они, у хаты!', 'Противник впереди!'] },
+  contact: { when: 'They see the enemy.', us: ['Contact front!', 'I see them!', 'Over there, by the hedge!'], de: ['Feind voraus!', 'Da drüben, an der Hecke!', 'Amis!'], su: ['Немцы!', 'Вон они, у хаты!', 'Противник впереди!'] },
   mg: { when: 'A machine gun opens fire at them.', us: ['Machine gun!', 'MG! Get down!'], de: ['MG-Feuer!', 'Deckung! MG!'], su: ['Пулемёт!', 'Пулемёт! Ложись!'] },
   tank: { when: 'They see a tank.', us: ['Tank!', 'Armor, coming up the lane!'], de: ['Panzer!', 'Panzer von vorn!'], su: ['Танк!', 'Танки на дороге!'] },
   pinned: { when: 'Pinned down. Shouted over fire.', us: ["We're pinned!", "Can't move, need covering fire!", 'Keep your heads down!'], de: ['Wir liegen fest!', 'Feuerschutz!', 'Köpfe runter!'], su: ['Прижали нас!', 'Головы не поднять!', 'Прикройте огнём!'] },

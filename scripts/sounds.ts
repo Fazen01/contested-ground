@@ -34,10 +34,10 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 ## What every file should be like
 
 - **Starts at once.** No silence before the sound, less than 5 milliseconds.
-- **Dry.** No added echo or room. The game adds distance, echo between hedges, direction and damping. The "far" sounds may have their own natural echo.
+- **No room around it.** No added echo. The game adds distance, echo between hedges, direction and damping. The "far" sounds may have their own natural echo. That does not mean thin: a near shot has a low body behind its crack that dies away within 0.1 to 0.2 seconds. Without it one hears a click.
 - **One thing only.** No music, no birds or wind behind a gunshot, no other shots.
 - **Mono** for everything except the loops under "The place itself", which may be stereo. 44.1 or 48 kHz.
-- **Loud, not clipped.** Highest peak around -1 dB. The game sets the balance between sounds.
+- **Loud, not clipped.** Highest peak around -1 dB. The game weighs every file when it loads and plays it as loud as its place among the others asks for, so nobody has to match the files to each other.
 - **Loops** must join end to start without a click. Fade nothing.
 - **Variants** should be the same thing recorded again, not a different weapon or voice character. Small differences are what makes it real.
 - **Voices** are ordinary frightened men, 18 to 30 years old, not actors in a film. Shouted in open air. German lines by German speakers.

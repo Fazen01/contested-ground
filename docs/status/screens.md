@@ -88,11 +88,12 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- **The first final sounds are here, 27 December** (`mg42-near`, `blast-mortar-near`, `crack`, `amb-day`, 15 files, made with a sound generator). Measured, not heard by a person yet; the player will listen and may replace some. Please balance their levels against the temporary ones.
-  The rifle (`kar98k-near`) is held back: 95% of its energy lies in the first 11 ms, against 75 ms in the temporary one, so it is probably only a click. "Dry" in `sounds.ts` seems to lead there: please describe each near shot as dry, but with a short, low body that dies away within 100 to 200 ms.
-  The generator refused `voice-us-contact`. Perhaps "Krauts!" was the reason, so please think of another line in its place, for example "Over there, by the hedge!".
 All of these are done. What is worth keeping about them:
 
+- **From the player: the first final sounds** (`mg42-near`, `blast-mortar-near`, `crack`, `amb-day`). Their levels take care of themselves now, these and all that follow: `src/audio/loud.ts` weighs every file when it is loaded (in a thread of its own, with the filters of ITU-R BS.1770, the
+  loudest eighth of a second) and plays it as loud as the temporary sound it replaces, never more than 12 dB up or down and never over the top. `level` in `sounds.ts` stays the place of a sound among the others. Measured: the MG 42 comes 2 to 4 dB up, the mortar bombs 3 to 4 down, the passing
+  bullets 6 to 8 up, the morning 10 to 12 up. The bench shows it beside each file. Every near shot is now described with a low body behind its crack that dies away within 0.1 to 0.2 s (0.05 to 0.1 for fast weapons), and the bench says so in red when a "shot" is over in a hundredth of a second.
+  `voice-us-contact` has "Over there, by the hedge!" instead of the word the generator refused. `kar98k-near` can be tried again with the new words.
 - From Maps: `airfield` is in the lists. A place can bring its own weather now (`weather` in `places.ts`), because without the fog nobody gets across this one. The Germans have no artillery and no vehicles there, as in its notes.
 - **From the player: blood, without gore.** `settings.blood` ("Blood" under Picture, on from the start) is given to the renderer before every picture as `BattleScene.blood`, so it works at once, also in the middle of a battle and when moments are watched again (the recorder keeps
   `bleeding`). Look draws it. The page of a team says "Bleeds badly" beside the man, who must be helped first and what helps, and the strip says "Norris is bleeding". A man who is down is grey, only the dead are struck out.
