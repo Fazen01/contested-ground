@@ -242,7 +242,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       const now = performance.now();
       if (busy) pace = now - lastDraw > 20 ? Math.max(1, pace * 0.6) : Math.min(14, pace + 0.35);
       lastDraw = now;
-      busy = ground.bake.update(renderer, box, perPixel, first ? 'all' : pace, dt || 0.016) > 0;
+      // How fine the ground is painted follows the zoom alone. If it followed the sharpness of the picture, a slow computer would have to paint everything again.
+      busy = ground.bake.update(renderer, box, cam.width / Math.max(1, canvas.clientWidth * sharpest), first ? 'all' : pace, dt || 0.016) > 0;
       const paintCalls = renderer.info.render.calls;
       meter?.gpu(null);
       meter?.cpu('plants');

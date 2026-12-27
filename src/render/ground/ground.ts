@@ -17,33 +17,37 @@ void main() {
 /** Reads the kept pictures of the ground. Used by the ground itself and by anything that should melt into it. */
 export const GROUND_READ_GLSL = /* glsl */ `
 const float TILE_SIZE = ${TILE}.0;
-uniform sampler2D uWholeCol, uWholeNrm, uNearCol, uNearNrm, uNearState;
-uniform vec4 uWhole, uNear;
+uniform sampler2D uWholeCol, uWholeNrm, uNearCol, uNearNrm, uNearState, uLastCol, uLastNrm;
+uniform vec4 uWhole, uNear, uLast;
 uniform vec3 uPlain;
+/** Is this place painted in the window? Returns how far it has faded in, and where it lies on the sheet. */
+float onSheet(vec2 p, vec4 sheet, int rows, out vec2 q) {
+  q = vec2(0.0);
+  if (sheet.w < 0.5) return 0.0;
+  ivec2 tile = ivec2(floor(p * sheet.y));
+  int n = int(sheet.z);
+  ivec2 slot = ((tile % n) + n) % n;
+  vec4 s = texelFetch(uNearState, slot + ivec2(0, rows * n), 0);
+  if (ivec2(s.xy * 255.0 + 0.5) != ((tile % 256) + 256) % 256) return 0.0;
+  // Never read across the border of a tile: its neighbour on the sheet may be a different place, or not painted yet.
+  q = (vec2(slot) + clamp(p * sheet.y - vec2(tile), 0.5 / TILE_SIZE, 1.0 - 0.5 / TILE_SIZE)) / sheet.z;
+  return s.z;
+}
 void readGround(vec2 p, out vec4 col, out vec4 nrm) {
-  vec2 px = dFdx(p), py = dFdy(p);
+  vec2 px = dFdx(p), py = dFdy(p), q;
   col = nrm = vec4(0.0);
-  float fine = 0.0;
-  if (uNear.w > 0.5) {
-    ivec2 tile = ivec2(floor(p * uNear.y));
-    int n = int(uNear.z);
-    ivec2 slot = ((tile % n) + n) % n;
-    vec4 s = texelFetch(uNearState, slot, 0);
-    ivec2 held = ivec2(s.xy * 255.0 + 0.5);
-    if (s.z > 0.0 && held == ((tile % 256) + 256) % 256) {
-      // Never read across the border of a tile: its neighbour on the sheet may be a different place, or not painted yet.
-      vec2 q = (vec2(slot) + clamp(p * uNear.y - vec2(tile), 0.5 / TILE_SIZE, 1.0 - 0.5 / TILE_SIZE)) / uNear.z;
-      col = textureLod(uNearCol, q, 0.0);
-      nrm = textureLod(uNearNrm, q, 0.0);
-      fine = s.z;
-    }
-  }
-  // The picture of the whole map only where the fine one is missing or still fading in.
+  float fine = onSheet(p, uNear, 0, q);
+  if (fine > 0.0) { col = textureLod(uNearCol, q, 0.0); nrm = textureLod(uNearNrm, q, 0.0); }
+  // What was painted for the zoom before, or the picture of the whole map, only where the fine one is missing or still fading in.
   if (fine < 1.0) {
-    vec2 uv = (p - uWhole.xy) * uWhole.z;
-    float dots = uWhole.z * float(textureSize(uWholeCol, 0).x);
-    float level = max(0.0, 0.5 * log2(max(dot(px, px), dot(py, py)) * dots * dots));
-    vec4 c = textureLod(uWholeCol, uv, level), n = textureLod(uWholeNrm, uv, level);
+    vec4 c, n;
+    if (onSheet(p, uLast, 1, q) > 0.5) { c = textureLod(uLastCol, q, 0.0); n = textureLod(uLastNrm, q, 0.0); }
+    else {
+      vec2 uv = (p - uWhole.xy) * uWhole.z;
+      float dots = uWhole.z * float(textureSize(uWholeCol, 0).x);
+      float level = max(0.0, 0.5 * log2(max(dot(px, px), dot(py, py)) * dots * dots));
+      c = textureLod(uWholeCol, uv, level); n = textureLod(uWholeNrm, uv, level);
+    }
     // Not painted yet: the usual colour of this country instead of black.
     if (n.w < 0.02) { c = vec4(uPlain, 0.05); n = vec4(0.5, 0.5, 1.0, 1.0); }
     col = mix(c, col, fine);

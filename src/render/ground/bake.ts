@@ -437,7 +437,9 @@ interface Job { sheet: Sheet; slot: number; i: number; j: number; texel: number;
 
 export class GroundBake {
   readonly whole: Sheet;
-  readonly near: Sheet;
+  /** The window that follows the camera, and the one of the zoom step before: it stays in the picture until the new one is painted. */
+  near: Sheet;
+  private last: Sheet;
   /** The whole map in a single small tile. It is painted first of all and spread over the large picture, so that there is always something to show. */
   private rough = new Sheet(1, false);
   readonly fields: Field[];
@@ -486,7 +488,8 @@ export class GroundBake {
     this.whole = new Sheet(wholeTiles, true);
     this.whole.texel = this.span / (wholeTiles * TILE);
     this.near = new Sheet(nearTiles, false);
-    this.near.texel = 0;
+    this.last = new Sheet(nearTiles, false);
+    this.near.texel = this.last.texel = 0;
     this.rough.texel = this.span / TILE;
 
     const cellTexture = new THREE.DataTexture(cells, map.width, map.height, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -576,11 +579,13 @@ export class GroundBake {
       fragmentShader: 'precision highp float; uniform sampler2D uCol, uNrm; in vec2 vUv; layout(location = 0) out vec4 a; layout(location = 1) out vec4 b; void main() { a = textureLod(uCol, vUv, 0.0); b = textureLod(uNrm, vUv, 0.0); }',
     })));
 
-    this.state = new THREE.DataTexture(new Uint8Array(nearTiles * nearTiles * 4), nearTiles, nearTiles);
+    // Two rows of tiles above each other: the window of now, and the one before.
+    this.state = new THREE.DataTexture(new Uint8Array(nearTiles * nearTiles * 8), nearTiles, nearTiles * 2);
     this.state.needsUpdate = true;
     this.uniforms = {
       uWholeCol: { value: this.whole.target.textures[0] }, uWholeNrm: { value: this.whole.target.textures[1] },
       uNearCol: { value: this.near.target.textures[0] }, uNearNrm: { value: this.near.target.textures[1] },
+      uLastCol: { value: this.last.target.textures[0] }, uLastNrm: { value: this.last.target.textures[1] }, uLast: { value: new THREE.Vector4(1, 1, nearTiles, 0) },
       uNearState: { value: this.state },
       uPlain: { value: new THREE.Vector3(...(map.season === 'winter' ? [226, 231, 238] : map.season === 'thaw' ? [140, 126, 96] : [98, 102, 60]).map((v) => (v / 255) ** 1.1)) },
       uWhole: { value: new THREE.Vector4(this.origin.x, this.origin.y, 1 / this.span, 0) },
@@ -696,6 +701,15 @@ export class GroundBake {
     const useNear = this.nearOn && texel < this.whole.texel * 0.8;
     if (useNear) {
       if (Math.abs(texel - this.near.texel) > 1e-6) {
+        // Worth keeping only if all of it was there. When somebody zooms fast, the last complete one stays.
+        if (this.complete) {
+          [this.near, this.last] = [this.last, this.near];
+          for (const [k, sheet] of [['uNear', this.near], ['uLast', this.last]] as const) {
+            this.uniforms[`${k}Col`]!.value = sheet.target.textures[0];
+            this.uniforms[`${k}Nrm`]!.value = sheet.target.textures[1];
+          }
+        }
+        if (this.job && this.job.sheet !== this.whole && this.job.sheet !== this.rough) this.job = null;
         this.near.texel = texel;
         for (const s of this.near.slots) s.state = 'empty';
       }
@@ -729,6 +743,7 @@ export class GroundBake {
         jobs.push({ sheet: this.whole, slot: j * w + i, i, j, rank: (seen ? (useNear ? 100 : 0) : 1000) + (s.state === 'stale' ? 400 : 0) + Math.hypot(x - cx, y - cy) / size });
       }
     }
+    this.complete = useNear && !jobs.some((q) => q.sheet === this.near && this.near.slots[q.slot]!.state === 'empty');
     const base = this.rough.slots[0]!;
     if (base.state !== 'ready') jobs.push({ sheet: this.rough, slot: 0, i: 0, j: 0, rank: base.state === 'empty' ? -1 : 900 });
     jobs.sort((a, b) => a.rank - b.rank);
@@ -780,13 +795,16 @@ export class GroundBake {
     renderer.autoClear = auto;
     renderer.setRenderTarget(old);
     const data = this.state.image.data as Uint8Array;
-    this.near.slots.forEach((s, k) => {
+    [...this.near.slots, ...this.last.slots].forEach((s, k) => {
       data[k * 4] = ((s.i % 256) + 256) % 256;
       data[k * 4 + 1] = ((s.j % 256) + 256) % 256;
       data[k * 4 + 2] = s.state === 'empty' ? 0 : Math.round(clamp((this.clock - s.since) / 0.22, 0, 1) * 255);
     });
     this.state.needsUpdate = true;
     (this.uniforms['uNear']!.value as THREE.Vector4).set(1 / (texel * TILE * n), 1 / (texel * TILE), n, useNear ? 1 : 0);
+    const was = this.last.texel;
+    // Only while something is missing, and never one that is much too fine: it would flicker.
+    (this.uniforms['uLast']!.value as THREE.Vector4).set(1 / (was * TILE * n || 1), 1 / (was * TILE || 1), n, was > 0 && was > texel * 0.4 && jobs.length ? 1 : 0);
     return jobs.length;
   }
 
@@ -794,6 +812,8 @@ export class GroundBake {
   private nothing = new THREE.Scene();
   private spread: Pass;
   private blurred = false;
+  /** Everything on the screen is painted as finely as the zoom asks for. */
+  private complete = false;
   private sharpened = 0;
   private plan(sheet: Sheet, slot: number, i: number, j: number): Job {
     const t = sheet.texel;
@@ -908,7 +928,7 @@ export class GroundBake {
   }
 
   dispose(): void {
-    for (const t of [...this.lines, this.marksTarget, this.whole.target, this.near.target, this.rough.target]) t.dispose();
+    for (const t of [...this.lines, this.marksTarget, this.whole.target, this.near.target, this.last.target, this.rough.target]) t.dispose();
     this.painter.dispose();
   }
 }

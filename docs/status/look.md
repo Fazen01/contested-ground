@@ -62,7 +62,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   array at a place that is only known while drawing, and read pictures inside loops with `textureLod`
 - When pictures take longer than 1/45 s for a while, `keepUp` in `scene.ts` lowers the sharpness by itself. It measures real time
 - Straps lie flat and do not hang, and the cloth has no weight at elbows and waist. No full beards
-- Speed has only been counted, never measured on real graphics. At 1280x800 each pixel is shaded about twice in all (leaves 0.5, ground 0.8, houses, mist and the rest 0.6). At 1920x1200, medium: Hill 192 in the normal view about 44 draws and 1 million triangles,
+- Speed has only been counted, never measured on real graphics. At 1280x800 each pixel is shaded about 1.7 times in all (leaves 0.4, ground 0.7, houses, mist and the rest 0.6). At 1920x1200, medium: Hill 192 in the normal view about 44 draws and 1 million triangles,
   the whole of Saint-Lô 96 draws and 1.3 million (with `still` in the address the numbers are in `canvas.dataset.cost`). On the software renderer a steady
   picture (Processor time of the drawing code itself: about 4 ms per picture here, 14 teams on Hill 192.) splits into leaves 59 %, ground 25 %, houses 9 %, dawn mist 7 %. Painting a new piece of ground costs as much as two whole pictures, so it is rationed
 
@@ -114,6 +114,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
   - *Look, 27 December, 09:45 UTC, second step, ready to be measured:* smooth noise is read from a small picture instead of being worked out, so all programs together have half the operations of `f5e7671`. The battle no longer
     waits for the 20 programs of the ground surfaces: 2.5 s after everything else is ready it opens, and a field whose program is still missing shows its average colour until then. The choppy seconds after the start were
     most likely the painting of the ground (84 tiles, two for each picture). It now runs in small steps, as many as fit into the time (`pace` in `scene.ts`), and a rough picture of the whole map lies below from the first moment.
+    *Third step, 27 December, 12:00 UTC:* **a vicious circle is gone**: whenever `keepUp` made the picture softer, the ground cache took it for a zoom and painted every fine tile again, which made the picture slower still. This probably
+    explains the 5 to 7 pictures per second after the first start. The tiles of the zoom step before stay in the picture now until the new ones are painted, so zooming no longer blurs the ground. The program builds a map 1.5 s faster.
+    Counted: each pixel of the ground is worked on exactly once, leaves 0.4 times, houses and the rest 0.4 to 0.7 times.
     With `&perf` the times "must-haves ready", "shaders ready" (the battle opens), and "all of the ground ready" stand in the corner.
   - *Look, 27 December, 10:30 UTC, points 2 and 3, ready to be measured:* **Soldiers** have a thin rim from about 4 cm per pixel upwards (`RIM_VERTEX` in `men.ts`): pale for one's own men, warm red for the enemy, blue and dark red on
     snow, fainter for the wounded, none for the dead. It is the man's own outline laid on the ground along the line of sight, so trees and walls hide it as they hide him. Men also grow a little more with the height
