@@ -133,7 +133,11 @@ What the run of 27 December (e7k4) found out, so that nobody has to do it again:
 - **The quickest honest test: half a company against one single squad** on a made-up net of hedges (`tests/ai/grounds.ts`, `hedgeNet`). An experienced officer takes it for two or three men. The version on main needs 3.9 and always wins, 48 battles take a minute. The rebuild
   of this afternoon (new eyes, map of doubt, a dozen new habits) needed 5 to 6 and lost one battle in ten, although every single habit looked sensible. So nothing of it goes to main before it is at least as good there. Sixty battles on the real maps had only shown "perhaps a little worse"
 - Even an attacker who is told where everybody is wins no more battles (9 of 40, in the measuring script only). So it is not knowledge that is missing, but what he does with it
-- A won attack costs 18 men, a lost one 39 of 60. He gives up far too late
+- A won attack costs 18 men, a lost one 39 of 60. In 117 attacks those that had not succeeded when a fifth of the men were gone were won once in seven, and going on cost another 21 men. He breaks off earlier now (`beaten` in `commander.ts`), unless he is nearly there or
+  the others are about to run: 21 instead of 22 wins of 60, 29.7 instead of 31.4 men lost. It saves less than it should, because the way back costs nearly as much as going on
+- **Whoever walks is seen where a crouching man is not.** More than half of the men who were hit on the march stood where the commander thought nobody could see them: he reckoned with a man one metre high, and men on the march are 1.72 m tall and walk in a strip ten metres
+  wide. Being mended together with the eyes
+- Where he goes hardly matters: with the best of his own six ways (chosen by somebody who knew everything) he wins 42% instead of 37%, with the same losses. Nor does the length of a bound (88 or 64 metres at most: the same losses)
 - Tried and thrown away: men who throw themselves down when they walk into fire (42 of 100 instead of 42 to 51), nobody hurried on in the open (38), 110 or 0 seconds of fire before crossing instead of 60 (no difference), a squad over the willow at `tikich` by day
   (it is seen 60 metres before the trunk every time)
 

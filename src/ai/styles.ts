@@ -16,8 +16,10 @@ export interface Style {
   reserve: number;
   /** Share of the riflemen who attack somewhere else to hold the enemy there. */
   pinning: number;
-  /** Share of men left at which he gives up. */
+  /** Share of men left at which he breaks off an attack that does not get on. */
   giveUp: number;
+  /** Share of men left at which he gives up a place that he has to hold. */
+  holdOut: number;
   /** Seconds the scouts get before the main body follows. */
   scouting: number;
   /** Metres at which his defenders open fire. */
@@ -31,20 +33,20 @@ export interface Style {
 }
 
 const base: Style = {
-  id: 'steady', name: 'Steady', words: 'Does what the book says, and does it well.', risk: 1, patience: 45, whim: 0.25, reserve: 0.25, pinning: 0.25, giveUp: 0.52, scouting: 90, openFire: 130, counter: 0.6,
+  id: 'steady', name: 'Steady', words: 'Does what the book says, and does it well.', risk: 1, patience: 45, whim: 0.25, reserve: 0.25, pinning: 0.25, giveUp: 0.68, holdOut: 0.46, scouting: 90, openFire: 130, counter: 0.6,
   outposts: 0.15, shelling: 0.5,
 };
 export const STYLES: Record<string, Style> = {
   steady: base,
-  careful: { ...base, id: 'careful', name: 'Careful', words: 'Scouts long, shells first, and leaves before it is too late.', risk: 0.7, patience: 65, reserve: 0.3, giveUp: 0.62, scouting: 150, openFire: 110, counter: 0.4, outposts: 0.2, shelling: 0.7 },
-  bold: { ...base, id: 'bold', name: 'Bold', words: 'Moves early, takes risks, and hits back at once.', risk: 1.5, patience: 25, whim: 0.35, reserve: 0.2, giveUp: 0.48, scouting: 45, openFire: 90, counter: 0.9, outposts: 0.1 },
-  stubborn: { ...base, id: 'stubborn', name: 'Stubborn', words: 'Sticks to his plan and to his ground, whatever it costs.', risk: 1.15, patience: 55, whim: 0.15, giveUp: 0.38, counter: 0.7, openFire: 150 },
+  careful: { ...base, id: 'careful', name: 'Careful', words: 'Scouts long, shells first, and leaves before it is too late.', risk: 0.7, patience: 65, reserve: 0.3, giveUp: 0.76, holdOut: 0.56, scouting: 150, openFire: 110, counter: 0.4, outposts: 0.2, shelling: 0.7 },
+  bold: { ...base, id: 'bold', name: 'Bold', words: 'Moves early, takes risks, and hits back at once.', risk: 1.5, patience: 25, whim: 0.35, reserve: 0.2, giveUp: 0.62, holdOut: 0.42, scouting: 45, openFire: 90, counter: 0.9, outposts: 0.1 },
+  stubborn: { ...base, id: 'stubborn', name: 'Stubborn', words: 'Sticks to his plan and to his ground, whatever it costs.', risk: 1.15, patience: 55, whim: 0.15, giveUp: 0.5, holdOut: 0.32, counter: 0.7, openFire: 150 },
 };
 
 /** Germans hold thinly and hit back at once. Americans prepare with fire. Soviet attackers of 1944 mass on a narrow front. */
 export function habits(style: Style, nation: Nation): Style {
   if (nation === 'de') return { ...style, counter: Math.min(1, style.counter + 0.2), reserve: Math.min(0.4, style.reserve + 0.05), openFire: style.openFire - 15 };
-  if (nation === 'su') return { ...style, risk: style.risk * 1.15, reserve: Math.max(0.15, style.reserve - 0.07), pinning: 0.1, shelling: Math.min(1, style.shelling + 0.15), giveUp: style.giveUp - 0.05 };
+  if (nation === 'su') return { ...style, risk: style.risk * 1.15, reserve: Math.max(0.15, style.reserve - 0.07), pinning: 0.1, shelling: Math.min(1, style.shelling + 0.15), giveUp: style.giveUp - 0.05, holdOut: style.holdOut - 0.05 };
   return { ...style, shelling: Math.min(1, style.shelling + 0.25), patience: style.patience + 10 };
 }
 
