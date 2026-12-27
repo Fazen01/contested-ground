@@ -132,6 +132,8 @@ export function moveMan(b: State, m: Man): void {
   const w = b.world;
   let gait = m.gait;
   if (gait === 'run' && m.tired > 0.88) gait = 'walk';
+  // Nobody crawls on his last breath when it has been quiet for a while. He gets up and goes on bent double.
+  if (gait === 'crawl' && m.tired > 0.8 && m.pinned < 0.1 && b.tick - m.lastNearMiss > 200 && b.tick - m.team.lastFire > 100) gait = 'sneak';
   let speedDown = 1;
   const cost = Math.max(0.8, w.walk[w.index(m.x, m.y)]! || 1.5);
   const load = 1 - Math.min(0.35, m.weapon.weightKg / 110);

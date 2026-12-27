@@ -130,6 +130,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - **People who have stayed in their houses** (`locals.ts`): two to six houses on a map, with thin smoke over the chimney (`SideView.hearths`, a wish to Look). A team of the Allies that takes such a house and has ten quiet seconds there hears where the Germans dug in before it began,
   within 230 m, as a mark on the map of 9 to 18 m, or of mines nearby, or that nobody is there. To the Germans they say that they have seen nobody. So it can pay to take a house first
 - Guns and tanks do not shell a place where their own wounded or their own men who gave up are, unless an order says so, and not over a crest on which their own men lie just below the line (`menAt`, `ownInDanger`)
+- A search for a way of up to 260 m looks at detours of at most twice that length or 180 m more, and only then at the whole map (`far` in `Nav.find`). The longest searches took 35 ms, now 12
+- Exhausted men who crawl get up and go on bent double as soon as it has been quiet for a while
 
 ## Weak right now
 

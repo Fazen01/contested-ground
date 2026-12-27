@@ -60,33 +60,35 @@ export class Nav {
       this.heap = h;
       this.key = q;
     }
+    const { heap, key } = this;
     let at = this.size++;
     while (at > 0) {
       const up = (at - 1) >> 1;
-      if (this.key[up]! <= k) break;
-      this.heap[at] = this.heap[up]!;
-      this.key[at] = this.key[up]!;
+      if (key[up]! <= k) break;
+      heap[at] = heap[up]!;
+      key[at] = key[up]!;
       at = up;
     }
-    this.heap[at] = i;
-    this.key[at] = k;
+    heap[at] = i;
+    key[at] = k;
   }
   private pop(): number {
-    const out = this.heap[0]!;
-    const i = this.heap[--this.size]!;
-    const k = this.key[this.size]!;
+    const { heap, key } = this;
+    const out = heap[0]!;
+    const i = heap[--this.size]!;
+    const k = key[this.size]!;
     let at = 0;
     for (;;) {
       let c = at * 2 + 1;
       if (c >= this.size) break;
-      if (c + 1 < this.size && this.key[c + 1]! < this.key[c]!) c++;
-      if (this.key[c]! >= k) break;
-      this.heap[at] = this.heap[c]!;
-      this.key[at] = this.key[c]!;
+      if (c + 1 < this.size && key[c + 1]! < key[c]!) c++;
+      if (key[c]! >= k) break;
+      heap[at] = heap[c]!;
+      key[at] = key[c]!;
       at = c;
     }
-    this.heap[at] = i;
-    this.key[at] = k;
+    heap[at] = i;
+    key[at] = k;
     return out;
   }
 
@@ -217,7 +219,8 @@ export class Nav {
     return f;
   }
 
-  find(start: Vec2, goal: Vec2, wishes: WayWishes = {}): Way | null {
+  /** `far`: look over the whole map, however long the way around is. */
+  find(start: Vec2, goal: Vec2, wishes: WayWishes = {}, far = false): Way | null {
     const w = this.w;
     const a = this.free(start);
     const b = this.free(goal);
@@ -252,6 +255,11 @@ export class Nav {
     const cols = wishes.danger?.cols ?? 0;
     const weight = wishes.danger?.weight ?? 0;
     const seen = wishes.seen ?? null;
+    // Nobody goes around by a kilometre because of a hundred dangerous metres. Without this limit the search looked at the whole map for a way of a hundred.
+    const straight = Math.hypot(b.x - a.x, b.y - a.y);
+    const most = far || straight > 260 ? Infinity : Math.max(straight * 2.2, straight + 180);
+    const sx = s % W;
+    const sy = (s / W) | 0;
     while (this.size > 0) {
       const i = this.pop();
       if (i === g) {
@@ -289,6 +297,7 @@ export class Nav {
         // Rounded like the stored value, otherwise the same way looks a tiny bit better every time it is found.
         const c = Math.fround(base + step * (1 + fear));
         if (known && cost[j]! <= c) continue;
+        if (!known && most !== Infinity && Math.sqrt((nx - sx) * (nx - sx) + (ny - sy) * (ny - sy)) + Math.sqrt((nx - gx) * (nx - gx) + (ny - gy) * (ny - gy)) > most) continue;
         mark[j] = round;
         cost[j] = c;
         from[j] = i;
@@ -297,7 +306,7 @@ export class Nav {
         this.push(j, c + guess * (ax > ay ? ax + 0.4142 * ay : ay + 0.4142 * ax));
       }
     }
-    if (!found) return null;
+    if (!found) return most !== Infinity && looked <= limit ? this.find(start, goal, wishes, true) : null;
     const cells: Vec2[] = [];
     for (let i = g; i !== -1; i = this.from[i]!) cells.push({ x: (i % W) + 0.5, y: ((i / W) | 0) + 0.5 });
     cells.reverse();
