@@ -95,10 +95,11 @@ describe('what is known about an enemy', () => {
     const [bar, rifles] = run.view().own;
     run.order({ type: 'team', teams: [bar!.id], order: 'move', path: [{ x: 58, y: 65 }] });
     run.order({ type: 'team', teams: [rifles!.id], order: 'move', path: [{ x: 84, y: 64 }] });
-    for (let i = 0; i < 1500 && !run.view().contacts.some((c) => c.level === 'identified'); i++) run.step();
-    const view = run.view();
-    const c = view.contacts.find((x) => x.level === 'identified')!;
-    const k = knownAbout(c, view, view.tick, run.battle);
+    // Until somebody is clearly seen, and one of ours has him in his line of fire.
+    const seen = () => { const v = run.view(); const c = v.contacts.find((x) => x.level === 'identified'); return c && { view: v, c, k: knownAbout(c, v, v.tick, run.battle) }; };
+    let now = seen();
+    for (let i = 0; i < 2500 && !now?.k.reach.length; i++) { run.step(); if (i % 5 === 0) now = seen(); }
+    const { view, c, k } = now!;
     expect(k.title).toContain('rifle');
     expect(k.reach.length).toBeGreaterThan(0);
     for (const r of k.reach) { expect(view.own.some((t) => t.id === r.id)).toBe(true); expect(r.metres).toBeLessThan(200); }
@@ -116,7 +117,7 @@ describe('what is known about an enemy', () => {
 
 describe('forces', () => {
   // One ordinary place, one of the other front, and one where a side has lost its guns.
-  const cases = ['hill192', 'novobuda', 'tikich', 'hill239', 'shanderovka', 'khilki', 'pochapintsy'].flatMap((map) => (['allied', 'axis'] as const).flatMap((side) => [[map, side, true], [map, side, false]] as const));
+  const cases = ['hill192', 'novobuda', 'tikich', 'hill239', 'shanderovka', 'khilki', 'komarovka', 'pochapintsy'].flatMap((map) => (['allied', 'axis'] as const).flatMap((side) => [[map, side, true], [map, side, false]] as const));
   it.each(cases)('on %s the officers of the %s stay within their points (attack: %s)', (map, side, attack) => {
     const there = templatesAt(map, side).map((t) => t.id);
     for (const size of [110, 200, 280]) {

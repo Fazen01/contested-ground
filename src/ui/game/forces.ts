@@ -6,7 +6,8 @@ import { armourAt, shareAt, goneAt, nationOn } from './places.ts';
 export const MAX_TEAMS = 16;
 /** Points for the attacker. Self-play says that a defender on prepared ground is worth about half as much again. */
 export const SIZES = [{ id: 110, label: 'A platoon' }, { id: 200, label: 'A company' }, { id: 280, label: 'With armour' }] as const;
-export const pointsFor = (map: string, points: number, attack: boolean): number => (attack ? points : Math.round(points * shareAt(map)));
+/** A platoon against a third of a platoon is no battle, so with few men a place never takes more from the defender than elsewhere. */
+export const pointsFor = (map: string, points: number, attack: boolean): number => (attack ? points : Math.round(points * (points < 200 ? Math.max(0.67, shareAt(map)) : shareAt(map))));
 
 /** Teams that were only on one front: no Tigers near Saint-Lô, and no paratroopers of the 3rd Division at Korsun. */
 const ONLY_AGAINST: Record<string, Nation> = { deTiger: 'su', deFallschirm: 'us' };
