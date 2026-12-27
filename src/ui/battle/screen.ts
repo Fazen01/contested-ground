@@ -24,6 +24,8 @@ import type { Preview, SightLine } from './marks.ts';
 import { Messages } from './messages.ts';
 import { OrderBar, Roster, TeamPage } from './panels.ts';
 import './battle.css';
+/** The speed for quiet minutes. It ends by itself. */
+const WAIT = 10;
 
 type Tool = OrderKind | 'sight' | 'support';
 /** Around the pointer when the right button is held. Fixed places, so the hand learns them. */
@@ -80,6 +82,8 @@ class BattleScreen {
   private phase: 'placing' | 'fighting' | 'over' = 'fighting';
   private speed = 0;
   private lastSpeed = 1;
+  /** Somebody was moving when the waiting began. */
+  private onTheWay = false;
   private owed = 0;
   private selected = new Set<string>();
   private hover: string | null = null;
@@ -143,7 +147,7 @@ class BattleScreen {
     const time = h('b.time');
     const left = h('span.left-time.quiet');
     const why = h('span.why');
-    const speedNames: [number, 'pause' | 'play' | 'play2' | 'play4', string][] = [[0, 'pause', 'Pause. Space'], [1, 'play', 'Normal speed. 1'], [2, 'play2', 'Twice as fast. 2'], [4, 'play4', 'Four times as fast. 3']];
+    const speedNames: [number, 'pause' | 'play' | 'play2' | 'play4' | 'wait', string][] = [[0, 'pause', 'Pause. Space'], [1, 'play', 'Normal speed. 1'], [2, 'play2', 'Twice as fast. 2'], [4, 'play4', 'Four times as fast. 3'], [WAIT, 'wait', 'Wait until something happens, or everybody is in place. 4']];
     const speeds = speedNames.map(([v, i, t]) => h('button', { type: 'button', 'aria-label': t, tip: t, 'data-v': v, onclick: () => (v ? this.setSpeed(v) : this.togglePause()) }, icon(i)));
     const places = h('div.places');
     const own = h('b');
@@ -225,7 +229,9 @@ class BattleScreen {
   }
   private setSpeed(v: number, why = ''): void {
     if (this.phase === 'placing') return;
-    if (v) this.lastSpeed = v;
+    // Waiting is something one does once. Space afterwards goes on at an ordinary speed.
+    if (v && v !== WAIT) this.lastSpeed = v;
+    if (v === WAIT) { why ||= 'Waiting'; this.onTheWay = this.run.view().own.some((t) => t.path.length > 0); }
     this.speed = v;
     for (const b of this.parts.speeds) setClass(b, 'on', Number(b.dataset['v']) === v);
     setText(this.parts.why, why);
@@ -252,9 +258,11 @@ class BattleScreen {
       if (this.speed && !run.auto) {
         const met = settings.pauseOnContact && events.some((e) => e.type === 'contact' && e.side === run.player && e.level !== 'sound') && !this.met;
         if (met) { this.met = true; this.setSpeed(0, 'First contact'); }
+        else if (this.speed === WAIT && top >= 2) this.setSpeed(1, 'Something happened');
         else if (top === 3 && settings.slowDown && this.speed > 1) this.setSpeed(1, 'Slowed down: something happened');
       }
     }
+    if (this.speed === WAIT && this.onTheWay && !view.own.some((t) => t.path.length > 0)) this.setSpeed(1, 'Everybody is in place');
     this.measure();
     if (settings.quality !== this.quality && !this.o.quality && !this.parts.veil) void this.rebuild(settings.quality);
     this.moveCamera(dt);
@@ -859,7 +867,7 @@ class BattleScreen {
     if (/^(Key[WASDL]|Arrow)/.test(e.code)) { this.keys.add(e.code); if (e.code === 'KeyL') this.pointerMoved = true; if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
     if (e.repeat) return;
     if (e.code === 'Space') { e.preventDefault(); this.togglePause(); return; }
-    if (/^Digit[123]$/.test(e.code)) { this.setSpeed([1, 2, 4][Number(e.code[5]) - 1]!); return; }
+    if (/^Digit[1234]$/.test(e.code)) { this.setSpeed([1, 2, 4, WAIT][Number(e.code[5]) - 1]!); return; }
     if (/^F[123]$/.test(e.code)) { e.preventDefault(); this.signalButton(Number(e.code[1]) as 1 | 2 | 3); return; }
     if (e.code === 'Escape') {
       if (this.tool) this.setTool(null);
@@ -966,7 +974,7 @@ class BattleScreen {
 
 const SUPPORT_NAME = { mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', airStrike: 'Aircraft', smokeBarrage: 'Smoke shells', flares: 'Flares' } as const;
 const KEYS: [string[], string][] = [
-  [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
+  [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['4'], 'Wait until something happens'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
   [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy'], [['Hold right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
   [['Tab'], 'Next team'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
 ];

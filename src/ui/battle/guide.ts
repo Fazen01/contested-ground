@@ -33,7 +33,7 @@ const STEPS: Step[] = [
     done: (g) => g.bar.path.length > 0 && heads(g.bar, (p) => p.y > 52) },
   { title: 'Now the rifles', spot: { at: { x: 84, y: 64 }, radius: 7 }, text: (g) => ['Choose ', h('b', null, `${leaderOf(g.rifles)}'s rifles`), ' and send them to the same hedge, close to the lane. The right mouse button is quicker: just click where they should go.'],
     done: (g) => g.rifles.path.length > 0 && heads(g.rifles, (p) => p.y > 45) },
-  { title: 'Let time run', ring: '.speeds', text: () => [k('Space'), ' starts and stops time. You can think and give orders while it stands still, for as long as you like. ', k('3'), ' makes quiet minutes pass faster.'],
+  { title: 'Let time run', ring: '.speeds', text: () => [k('Space'), ' starts and stops time. You can think and give orders while it stands still, for as long as you like. ', k('3'), ' makes quiet minutes pass faster, and ', k('4'), ' lets time run until something happens.'],
     done: (g) => g.speed > 0 },
   { title: 'Wait and listen', text: () => 'They walk carefully. Time slows down by itself when something happens.',
     done: (g) => g.view.contacts.length > 0 || (g.bar.at.y > 60 && !g.bar.path.length) },
