@@ -97,6 +97,8 @@ export const plan: MapPlan = {
     { id: 'bridgeTrench', kind: 'trench', straight: true, points: [[466, 200], [470, 188], [464, 178]], width: 1, height: 1.1 }, { id: 'southTrench', kind: 'trench', straight: true, points: [[552, 146], [566, 150], [580, 146]], width: 1, height: 1.1 },
     { id: 'northTrench', kind: 'trench', straight: true, points: [[472, 700], [468, 712], [472, 726]], width: 1, height: 1.1 },
     { id: 'churchWall', kind: 'stoneWall', straight: true, points: [[646, 566], [642, 614], [686, 620], [694, 574], [668, 568]], height: 1.2 },
+    // The tanner's yard: a wall higher than a man between his store and the gardens.
+    { id: 'tannerWall', kind: 'stoneWall', straight: true, points: [[569.5, 559], [571, 568], [570, 580]], height: 2.6 },
     { id: 'meadowDitch', kind: 'ditch', points: [[346, 192], [338, 260], [328, 340], [312, 420], [314, 500], [320, 556]], width: 1.8, height: 0.9 }, { id: 'meadowDitch2', kind: 'ditch', points: [[328, 340], [350, 336], [372, 334]], width: 1.4, height: 0.7 },
     { id: 'meadowDitch3', kind: 'ditch', points: [[300, 610], [306, 690], [298, 776]], width: 1.6, height: 0.8 },
   ],
