@@ -64,6 +64,10 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - A beaten team runs to where others still hold, and never past a place where the enemy was seen (`retreatPoint`)
 - Crews push their gun as far as its weight allows (`gunPace`): the Soviet 45 mm up to 280 m, a PaK 40 about 120 m in five minutes. Before, every gun was left behind after 100 m
 - The clock does not end a battle while shots fall or while three teams are on their way in, for ten more minutes at most
+- A squad climbs a hedge side by side, each man where he stands (`TrackPoint.over`), gathers for a few seconds behind it and goes on together. Before, they went one after the other through the same spot: it
+  took two minutes, they were worn out before the field began, and an assault came in one man at a time. The leader of an assault waits for those who are still running up
+- Nobody gives himself up to an enemy who is frozen, pinned or cannot see him (`threats` in `nerve.ts`). Whoever sees the enemy run or raise his hands takes heart. A prisoner on his way to the rear is free
+  again when only his own people are around him
 - An officer fires no flare over his own men who creep in the open
 - A charge through snow or a wood goes on until they are there (it used to end after 24 seconds, silently, 40 m short). If it stops short they say so, and "We are in, but there are only 3 of us left"
 - Prisoners (`prisoners.ts`): whoever gives up is waved over instead of being fetched in the fire (half of the guards were shot before), waits behind the line until it is quiet, and walks to the rear alone
@@ -127,14 +131,13 @@ nation in the closing words, places that change hands unseen, one empty weapon t
   `fire.ts` bullets, grenades, smoke, `nerve.ts` pinned and nerve, `men.ts` one man, `teams.ts` orders, `setup.ts` start positions, `ending.ts` results.
 - For the AI: crossing a bocage bank without a gap takes a man about 10 seconds (cost 9 per metre over 1.5 m), a hedge 5, a stone wall 4,
   a fence 2. Deep water cannot be crossed. An order for a contact uses the contact's id in `targetTeam`.
-- Measured with 24 duels each (27 December, after own bullets stopped scaring the men they fly past): a team that walks over 140 m of open field towards one MG 42 squad loses two men in two
-  minutes and stops. Shooting from hedge to hedge alone decides nothing in 25 minutes. One team attacks a grenadier squad in a hedge over 100 m of field: straight on it gets there 3 of 24
-  times and loses 6 men; after 80 seconds of covering fire from two teams 18 of 24 and 3 men; after four minutes about the same; with a 60 mm mortar on the hedge as well 23 of 24 and 1 man
-  (9 of 16 and 4 men against foxholes); around through a lane while two teams fire 20 of 24 and 2 men. With a Sherman in the gate firing first and then driving with them 12 of 12 and 0.4 men,
-  10 of 12 and 3 men when a Panzerschreck waits in the hedge (4 of 12 tanks lost). So covering fire opens the way, and a mortar, a tank or the way around makes it cheap.
+- Measured on 27 December with 16 duels each: one rifle team attacks a grenadier squad behind a hedge over 100 m of field, a second hedge covers the German rear. Straight on it gets there 0 times and loses 4
+  of 6 men. After 80 seconds of covering fire from two teams 8 times and 2.8 men (5 and 4.1 against foxholes), with a 60 mm mortar as well 13 times and 0.8 men, as an `advance` with covering fire 5 times and
+  3.9 men. Around the side behind a hedge, a minute of fire along the German line, then the assault: 16 times and 0.4 men. When other Germans look into the back field, the way around fails as often as the
+  way across. So covering fire opens the way, a mortar or a tank makes it cheap, and the side decides. `tests/sim/assault.test.ts` keeps it so. With a Sherman in the gate firing first and then driving with them
+  12 of 12 and 0.4 men, 10 of 12 and 3 men when a Panzerschreck waits in the hedge (4 of 12 tanks lost).
   Smoke: a mortar that blinds the hedge itself gets them in 14 to 16 of 16 times for 2 men. Smoke thrown into the middle of the field helps nobody, because it hides the enemy from the covering
-  teams as well (the order says so). The `advance` order crosses 70 m of open field in a minute and a half with one or two men lost while others cover it. When its goal is an enemy they know
-  of, it ends in an assault by itself (`goIn`): 13 of 24 and 3 men.
+  teams as well (the order says so). When the goal of an `advance` is an enemy they know of, it ends in an assault by itself (`goIn`).
   The first lesson (`lessonPlan`, 10 seeds): around 7 of 10, across 2 of 10, staying at the first hedge a stalemate.
 - The first volley of an ambush is aimed in peace (`Team.sprung`): everybody comes up together, and it hits about twice as well for four seconds.
 - On the last metres of an assault men shoot from the hip (`fromTheHip`). It hits nobody, but it keeps heads down.

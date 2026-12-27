@@ -191,7 +191,8 @@ export function moveMan(b: State, m: Man): void {
   m.up = true;
   m.act = gait === 'run' ? 'run' : gait === 'crawl' ? 'crawl' : 'walk';
   m.pose = gait === 'crawl' ? 'prone' : gait === 'sneak' ? 'crouch' : 'stand';
-  const effort = gait === 'run' ? 0.0011 * (1 + Math.min(m.weapon.weightKg, 60) / 30) : gait === 'crawl' ? 0.0004 : gait === 'sneak' ? 0.00012 : 0.00006;
+  // Climbing a bank is hard work, but nobody sprints through a hedge.
+  const effort = cost > 3 ? 0.0002 : gait === 'run' ? 0.0011 * (1 + Math.min(m.weapon.weightKg, 60) / 30) : gait === 'crawl' ? 0.0004 : gait === 'sneak' ? 0.00012 : 0.00006;
   m.tired = Math.min(1, m.tired + (effort * (1 + 5 * rise) * Math.min(cost, 3)) / (0.55 + m.rec.traits.fitness));
 }
 

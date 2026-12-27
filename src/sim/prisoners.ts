@@ -24,6 +24,12 @@ export function prisoners(b: State): void {
       continue;
     }
     if (p.sent) {
+      // His own people are back, and nobody of the others is left to stop him.
+      const his = b.men.some((o) => o.side === p.side && able(o) && near(o, p) < 20);
+      if (his && !b.men.some((o) => o.side !== p.side && able(o) && near(o, p) < 45)) {
+        Object.assign(p, { sent: false, way: [], mood: 'shaken', nerve: 0.3, moodSince: b.tick });
+        continue;
+      }
       if (p.way.length && b.tick - p.moodSince < 900) continue;
       p.gone = true;
       p.captured = true;

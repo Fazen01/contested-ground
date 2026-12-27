@@ -192,6 +192,8 @@ function become(b: State, m: Man, to: Nerve, friends: number): void {
     // It is easier not to be the last one.
     for (const f of m.team.men) if (f !== m && fit(f) && f.nerve < 0.3 && Math.hypot(f.x - m.x, f.y - m.y) < 12) f.nerve = Math.min(f.nerve, 0.1);
   }
+  // Hands go up, backs are turned: whoever sees that knows that it is going his way.
+  if (to === 'surrendered' || to === 'fleeing') for (const e of b.men) if (e.side !== m.side && fit(e) && Math.hypot(e.x - m.x, e.y - m.y) < 45) e.nerve = Math.min(1, e.nerve + (e.team.phase === 'assault' ? 0.06 : 0.03));
   if (to === 'surrendered' || to === 'fleeing' || to === 'frozen') {
     const last = m.team.told[`nerve ${to}`] ?? -9999;
     if (b.tick - last > 200) {
@@ -217,11 +219,23 @@ function become(b: State, m: Man, to: Nerve, friends: number): void {
 
 /** What a man does when he cannot take any more depends on where he is. */
 function breaking(b: State, m: Man, friends: number, covered: boolean): Nerve {
-  const foe = nearestFoe(b, m);
-  if (foe < 28 && (friends === 0 || m.pinned > 0.4)) return 'surrendered';
+  // He gives up to men who stand there and could shoot him, not to somebody who lies in a hole himself and shakes.
+  const foes = threats(b, m);
+  if (foes > friends && (friends === 0 || m.pinned > 0.4)) return 'surrendered';
   // Running is only possible when his head is not held down.
   if (m.pinned > 0.7 || (covered && b.rngMen.chance(0.55)) || b.rngMen.chance(0.25)) return 'frozen';
   return 'fleeing';
+}
+
+/** Enemies close by who see him and are able to do something about it. */
+function threats(b: State, m: Man): number {
+  let n = 0;
+  for (const e of b.men) {
+    if (e.side === m.side || e.inside || e.rests || !able(e) || e.pinned > 0.7) continue;
+    const d = Math.hypot(e.x - m.x, e.y - m.y);
+    if (d < 28 && (d < 6 || b.world.clear(e.x, e.y, e.z + 1.3, m.x, m.y, m.z + 0.7, e.house, m.house) > 0.15)) n++;
+  }
+  return n;
 }
 
 export function nearestFoe(b: State, m: Man): number {

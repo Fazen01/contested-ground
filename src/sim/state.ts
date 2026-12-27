@@ -156,6 +156,8 @@ export interface TrackPoint {
   dy: number;
   left: number;
   right: number;
+  /** On the way to this point they climb over a bank or push through a hedge: what that costs. */
+  over?: number;
 }
 
 export interface Team {

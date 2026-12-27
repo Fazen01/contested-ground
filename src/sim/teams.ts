@@ -305,12 +305,22 @@ function findWay(b: State, t: Team, order: ActiveOrder, from?: Vec2): Way | null
 function makeTrack(b: State, way: Way): TrackPoint[] {
   const out: TrackPoint[] = [];
   const room = (x: number, y: number, nx: number, ny: number): number => {
-    for (const r of [7, 4.5, 2.5, 1.2]) if (b.nav.straight(x, y, x + nx * r, y + ny * r) < r * 1.6 + 0.3) return r;
+    // In the middle of a bank there is as much room as the bank is long.
+    const here = b.world.walk[b.world.index(x, y)]!;
+    for (const r of [7, 4.5, 2.5, 1.2]) if (b.nav.straight(x, y, x + nx * r, y + ny * r) < r * Math.max(1.6, here > 2.5 ? here * 1.25 : 0) + 0.3) return r;
     return 0;
   };
   const put = (x: number, y: number, dx: number, dy: number) => out.push({ x, y, dx, dy, left: room(x, y, -dy, dx), right: room(x, y, dy, -dx) });
   const p = way.points;
   let carry = 0;
+  // They start behind a hedge that they have to climb. Then the place they start from counts too.
+  if (p.length > 1) {
+    const l = dist(p[0]!, p[1]!) || 1;
+    const dx = (p[1]!.x - p[0]!.x) / l;
+    const dy = (p[1]!.y - p[0]!.y) / l;
+    const d = Math.min(l, STEP);
+    if (b.nav.straight(p[0]!.x, p[0]!.y, p[0]!.x + dx * d, p[0]!.y + dy * d) > d * 2.2 + 2) put(p[0]!.x, p[0]!.y, dx, dy);
+  }
   for (let i = 0; i + 1 < p.length; i++) {
     const a = p[i]!;
     const q = p[i + 1]!;
@@ -337,8 +347,16 @@ function makeTrack(b: State, way: Way): TrackPoint[] {
     const ay = a.y + a.dx * off;
     const bx = q.x - q.dy * off;
     const by = q.y + q.dx * off;
-    return b.nav.straight(ax, ay, bx, by) < Math.hypot(bx - ax, by - ay) * 1.7 + 0.3;
+    return b.nav.straight(ax, ay, bx, by) < (q.over ? q.over * 1.35 + 1 : Math.hypot(bx - ax, by - ay) * 1.7 + 0.3);
   };
+  // Over a bank they climb side by side. Only gates and doors are passed one after the other.
+  for (let i = 0; i + 1 < out.length; i++) {
+    const a = out[i]!;
+    const q = out[i + 1]!;
+    const d = dist(a, q);
+    const cost = b.nav.straight(a.x, a.y, q.x, q.y);
+    if (cost < Infinity && cost > d * 2.2 + 2) q.over = cost;
+  }
   const less = (r: number): number => (r > 5 ? 4.5 : r > 3 ? 2.5 : r > 2 ? 1.2 : 0);
   for (let i = 0; i + 1 < out.length; i++) {
     const a = out[i]!;
@@ -794,17 +812,24 @@ export function guide(b: State, t: Team): void {
     // The team stays together, but it does not lie in the open for the sake of one exhausted man.
     const eager = t.order!.kind === 'fast' || t.order!.kind === 'assault' || t.order!.kind === 'fallBack';
     const behind = file.slice(i + 1).find((x) => !x.m.hurt && x.m.tired < 0.75)?.m;
-    if ((ahead && ahead.track <= next && waited < (eager ? 80 : 200)) || (behind && m.track - behind.track > (eager ? 5 : 3) && waited < (eager ? 80 : 200)) || (waited < 150 && crowded(b, m, p.x, p.y))) {
+    // Just over the bank: a few seconds until the others are over it too, and then on together.
+    const gather = t.track[Math.max(0, m.track)]!.over && behind && behind.track < m.track && waited < 60;
+    if (gather || (ahead && !p.over && ahead.track <= next && waited < (eager ? 80 : 200)) || (behind && m.track - behind.track > (eager ? 5 : 3) && waited < (eager ? 80 : 200)) || (waited < 150 && crowded(b, m, p.x, p.y))) {
       if (!m.way.length && m.pose === 'stand') m.pose = 'crouch';
       return;
     }
-    const wish = place === 0 ? 0 : (place % 2 ? 1 : -1) * (2.2 + Math.floor((place + 1) / 2) * 1.3);
-    const off = wish > 0 ? Math.min(wish, p.left) : -Math.min(-wish, p.right);
+    // Over a bank everybody climbs where he stands.
+    const beside = (m.y - p.y) * p.dx - (m.x - p.x) * p.dy;
+    const wish = p.over ? beside : place === 0 ? 0 : (place % 2 ? 1 : -1) * (2.2 + Math.floor((place + 1) / 2) * 1.3);
+    const here = p.over && Math.abs(beside) < 34 && b.nav.straight(m.x, m.y, p.x - p.dy * beside, p.y + p.dx * beside) < p.over * 1.3 + 2;
+    const off = here ? beside : wish > 0 ? Math.min(wish, p.left) : -Math.min(-wish, p.right);
     let x = p.x - p.dy * off;
     let y = p.y + p.dx * off;
+    // All the way over, not up onto the top of the bank.
+    if (here) for (let k = 0; k < 6 && b.world.walk[b.world.index(x, y)]! > 2.5; k++) { x += p.dx; y += p.dy; }
     const from = m.way[0] ?? m;
     // Free all the way? Walking along inside a bank is as slow as pushing through it.
-    const free = (): boolean => m.floor === 0 && b.nav.straight(from.x, from.y, x, y) < Math.hypot(x - from.x, y - from.y) * 1.4 + 1.2;
+    const free = (): boolean => m.floor === 0 && b.nav.straight(from.x, from.y, x, y) < (p.over ? p.over * 1.5 + 2 : Math.hypot(x - from.x, y - from.y) * 1.4 + 1.2);
     let direct = free();
     if (!direct) {
       x = p.x;
@@ -1150,7 +1175,11 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
     const coming = men.filter((m) => !close.includes(m) && m.way.length > 0).length;
     const foes = b.men.filter((e) => e.side !== t.side && fit(e) && visibleNow(b, e) && dist(e, goal) < 14);
     const quiet = foes.length === 0 || foes.every((e) => e.pinned > 0.5);
-    if (waited > 45 && ready >= Math.max(1, men.length * 0.6) && (coming === 0 || waited > 260) && (quiet || waited > 110) && s.nerve > 0.25) {
+    const late = waited > (t.holdFire ? 1300 : 480) && (men.every((m) => !m.way.length) || waited > 1300);
+    const few = waited > 300 && foes.length === 0 && b.tick - t.lastFire > 100 ? 0.4 : 0.6;
+    const gathered = waited > 45 && ready >= Math.max(1, men.length * few) && (coming === 0 || waited > 260) && (quiet || waited > 110);
+    // They have waited long enough, most of them are there and nobody holds them down: then now.
+    if ((gathered || (late && close.length >= men.length * 0.6 && s.pinned < 0.4)) && s.nerve > 0.25) {
       t.tries = 2;
       t.phaseSince = b.tick;
       b.shout(t, t.holdFire ? 'Not a sound. Go!' : 'Going in!', 2);
@@ -1163,8 +1192,8 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
       rushIn(b, t, goal, men);
       return;
     }
-    if (waited > (t.holdFire ? 1300 : 480)) {
-      b.shout(t, s.pinned > 0.4 ? 'We cannot get in. They have us pinned' : ready < men.length * 0.6 ? 'Too few of us got here. We cannot go in' : 'They will not go in', 3);
+    if (late) {
+      b.shout(t, s.pinned >= 0.4 ? 'We cannot get in. They have us pinned' : close.length < men.length * 0.6 ? 'Too few of us got here. We cannot go in' : 'They will not go in', 3);
       t.order = null;
       t.phase = 'rest';
     }
