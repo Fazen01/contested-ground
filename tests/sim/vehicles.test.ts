@@ -3,7 +3,7 @@ import type { Vec2 } from '../../src/shared/index.ts';
 import { vehicles } from '../../src/sim/data/vehicles.ts';
 import { weapons } from '../../src/sim/data/weapons.ts';
 import { sim } from '../../src/sim/index.ts';
-import { ownInDanger, strikeVehicle } from '../../src/sim/vehicles.ts';
+import { bail, ownInDanger, strikeVehicle } from '../../src/sim/vehicles.ts';
 import { done, duel, lost, mean, run, until } from './duel.ts';
 import { bocage, field, line } from './ground.ts';
 
@@ -202,4 +202,21 @@ it('a tank whose hatches are shut hardly sees who comes from behind, bullets shu
   expect(words.join()).toMatch(/They have shut the hatches|We have hit the one who looked out/);
   expect(shot).toBeGreaterThan(0);
   expect(shot).toBeLessThan(8);
+});
+
+it('a tank that burns is no enemy any more, and nobody reports it again', () => {
+  const { battle, b, team } = duel(field({}), 3, [['usRifle', { x: 150, y: 60 }]], [['dePanzer4', { x: 150, y: 220 }, Math.PI]]);
+  battle.order('allied', { type: 'team', teams: ['us1'], order: 'hold', path: [], openFireAt: 20 });
+  const tanks = (): string[] => battle.view('allied').contacts.filter((c) => c.guess === 'tank' || c.guess === 'vehicle').map((c) => c.id);
+  until(battle, 40, () => tanks().length > 0);
+  const known = tanks();
+  expect(known.length).toBe(1);
+  bail(b, team('de1').vehicle!, 'burning');
+  run(battle, 8);
+  expect(tanks()).toEqual([]);
+  let again = 0;
+  run(battle, 60, (tick) => {
+    if (tick % 10 === 0) again += tanks().length;
+  });
+  expect(again).toBe(0);
 });

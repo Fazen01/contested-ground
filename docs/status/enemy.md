@@ -226,6 +226,10 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
   minute, costs about four men when other posts look into the field behind. Straight on after covering fire 8 of 16, with a mortar 13 of 16. A tank alone at a hedge is lost 6 times in 10, with a
   squad beside it 1 in 10
 - [battle] A contact now stays in `view.contacts` for up to ten minutes (machine guns, guns, tanks), also when all of them are dead and nobody saw it. `lastSeenTick` tells how old it is
+- [battle] New on 27 December, 15:15: infantry with nothing against tanks leaves a house that a tank shoots at, lies behind it, and comes back when the tank turns away or riflemen come within 60 m (`src/sim/shelter.ts`). So the best moment to cross
+  the field in front of a house is while the tank fires at it
+- [battle] Played by hand: `dezert` (seed 12, `matchFor` with armour, German attack in the morning). Your infantry was good: down the lane, along the orchard hedge and then around me in the east. But both Panzer IV stood without an order for the first
+  five minutes, drove about in the fields 90 m from their start for another eight, and fired their first shell at 13:39, when the infantry had already lost 30 men. One of them behind the squads at minute five would have cost me the middle lane
 
 ## Notes for whoever continues
 

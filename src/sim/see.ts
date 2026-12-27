@@ -3,7 +3,7 @@ import { clamp } from '../shared/index.ts';
 import { loudness, weapons } from './data/weapons.ts';
 import { DANGER_CELL } from './nav.ts';
 import type { Known, Man, State, Team } from './state.ts';
-import { SIDES, able, bodyArea, enemyOf, eyeOf, fit, teamCentre, topOf } from './state.ts';
+import { SIDES, able, bodyArea, drives, enemyOf, eyeOf, fit, teamCentre, topOf } from './state.ts';
 import { headOut } from './vehicles.ts';
 import { noise, stir } from './watch.ts';
 import { compass } from './words.ts';
@@ -107,7 +107,7 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     if (t.side !== other || t.gone) continue;
     const d = Math.hypot(t.centre.x - x, t.centre.y - y);
     if (d > far + 40) continue;
-    if (t.vehicle) {
+    if (drives(t)) {
       lookAtVehicle(b, side, t, x, y, eye, house, attention);
       if (t.men.every((m) => m.inside)) continue;
     }
@@ -235,7 +235,8 @@ function follow(k: Known, c: Vec2, share: number): void {
 
 /** The middle of the men who were seen in the last seconds. */
 function seenMiddle(b: State, t: Team): Vec2 | null {
-  if (t.vehicle) return { x: t.vehicle.x, y: t.vehicle.y };
+  const v = drives(t);
+  if (v) return { x: v.x, y: v.y };
   let x = 0;
   let y = 0;
   let n = 0;
@@ -250,7 +251,8 @@ function seenMiddle(b: State, t: Team): Vec2 | null {
 }
 
 export function nature(t: Team, sure: boolean): Contact['guess'] {
-  if (t.vehicle) return !sure ? 'vehicle' : t.vehicle.def.kind === 'halftrack' || t.vehicle.def.kind === 'truck' || t.vehicle.def.kind === 'armouredCar' ? 'vehicle' : 'tank';
+  const v = drives(t);
+  if (v) return !sure || v.def.kind === 'halftrack' || v.def.kind === 'truck' || v.def.kind === 'armouredCar' ? 'vehicle' : 'tank';
   if (!sure) return 'infantry';
   if (t.tpl.kind === 'gun') return 'gun';
   if (t.tpl.kind === 'mortar') return 'mortar';
@@ -403,7 +405,7 @@ export function hearMen(b: State): void {
   const quiet = b.light < 0.35 ? 1 : 0.5;
   for (let i = 0; i < b.teams.length; i++) {
     const t = b.teams[i]!;
-    if ((b.tick + i * 13) % 30 !== 0 || t.gone || t.vehicle) continue;
+    if ((b.tick + i * 13) % 30 !== 0 || t.gone || drives(t)) continue;
     let loud = 0;
     let steps = 0;
     let who: Man | null = null;
@@ -448,11 +450,16 @@ export function forget(b: State): void {
   for (const side of SIDES) {
     b.known[side] = b.known[side].filter((k) => {
       const old = b.tick - Math.abs(k.lastSign);
-      if (k.team.vehicle && ['knockedOut', 'burning', 'abandoned'].includes(k.team.vehicle.state)) return old < 50;
+      const v = drives(k.team);
+      // That tank is no enemy any more. If its crew is seen running, they are men like others.
+      if (k.team.vehicle && !v && (k.guess === 'tank' || k.guess === 'vehicle')) {
+        k.lastSign = -Math.max(1, Math.abs(k.lastSign));
+        return old < 50;
+      }
       if (k.lastSign < 0) return old < 200;
       // All of them out of the fight. Whoever saw that knows it. The others only notice that it is quiet there.
       if ((k.team.gone || !k.team.men.some((m) => fit(m))) && k.lastSeen > k.lastSign - 60) return old < 200;
-      const inSight = k.team.vehicle ? k.team.vehicle.known >= SEEN && b.tick - k.team.vehicle.knownAt < 30 : k.team.men.some((m) => fit(m) && visibleNow(b, m));
+      const inSight = v ? v.known >= SEEN && b.tick - v.knownAt < 30 : k.team.men.some((m) => fit(m) && visibleNow(b, m));
       if (inSight) {
         k.empty = null;
         const c = seenMiddle(b, k.team);
@@ -460,7 +467,7 @@ export function forget(b: State): void {
           k.unc = Math.min(k.unc, 3);
           follow(k, c, 0.5);
         }
-        const sure = k.team.vehicle ? k.team.vehicle.known >= RECOGNISED : k.team.men.some((m) => fit(m) && m.known >= RECOGNISED);
+        const sure = v ? v.known >= RECOGNISED : k.team.men.some((m) => fit(m) && m.known >= RECOGNISED);
         k.level = sure ? 'identified' : 'seen';
         return true;
       }

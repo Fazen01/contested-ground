@@ -3,6 +3,7 @@ import { dangerAt, homeOf, leaveSlot, send, takeCover } from './men.ts';
 import { roused } from './deeds.ts';
 import { goOut } from './errands.ts';
 import { prisoners, questions } from './prisoners.ts';
+import { watched } from './shelter.ts';
 import type { Man, State, Team } from './state.ts';
 import { able, commands, enemyOf, fit, manned } from './state.ts';
 
@@ -34,6 +35,7 @@ function wounded(b: State): void {
   for (const w of b.men) {
     if (w.health !== 'down' || w.gone || w.carriedBy || w.bleedOut === 0 || (w.id + Math.floor(b.tick / 10)) % 4 !== 0) continue;
     if (b.men.some((h) => h.helps === w || h.errand?.who === w)) continue;
+    if (w.team.ducked && watched(b, w)) continue;
     let best: Man | null = null;
     let top = 0;
     for (const h of b.men) {

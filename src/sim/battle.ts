@@ -17,7 +17,7 @@ import { watchFlanks } from './warn.ts';
 import { askLocals, hearths } from './locals.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
-import { SIDES, State, able, enemyOf, fit, passTime } from './state.ts';
+import { SIDES, State, able, drives, enemyOf, fit, passTime } from './state.ts';
 import { whereabouts } from './deeds.ts';
 import { callSupport, runCharges, runSupport } from './support.ts';
 import { dropDig, giveSignal, giveTeamOrder, guide, preview, runTeam, share, stopHere } from './teams.ts';
@@ -396,7 +396,7 @@ function contactsOf(b: State, side: Side): Contact[] {
     const c: Contact = { id: k.id, at: { x: k.x, y: k.y }, uncertainty: k.unc, level: k.level, guess: k.guess, lastSeenTick: Math.max(0, k.lastSeen) };
     if (k.level === 'identified') {
       const seen = k.team.men.filter((m) => !m.gone && !m.inside && (fit(m) ? visibleNow(b, m) : m.knownAt > 0));
-      const v = k.team.vehicle && k.team.vehicle.known >= 1 ? k.team.vehicle : null;
+      const v = (drives(k.team)?.known ?? 0) >= 1 ? drives(k.team) : null;
       if (seen.some((m) => fit(m)) || v) {
         c.team = {
           id: k.id, template: k.team.rec.template, kind: k.team.tpl.kind, name: k.team.tpl.name, side: k.team.side, at: { x: k.x, y: k.y },

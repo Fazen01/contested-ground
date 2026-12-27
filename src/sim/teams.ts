@@ -13,6 +13,7 @@ import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
 import { board, boarding, getOff, ride } from './riding.ts';
 import { deadly, likelySpot, traps, visibleNow } from './see.ts';
+import { duck, ducking } from './shelter.ts';
 import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
 import { able, commands, daringOf, fit, leaderOf, manned, teamCentre } from './state.ts';
@@ -795,6 +796,10 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   if (balk(b, t)) return;
+  if (t.ducked ? ducking(b, t) : t.gunned && duck(b, t)) {
+    describe(b, t, s);
+    return;
+  }
   if (t.shelled.length && leaveBarrage(b, t)) return;
   if (hadEnough(b, t, s)) return;
   if (joinOthers(b, t)) return;
@@ -1051,6 +1056,7 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
     case 'rush': bound(b, t, o, men, s); return;
     case 'assault': storm(b, t, o, men, s); return;
     case 'settling': {
+      if (lastSteps(b, t, o, men, s)) return;
       if (men.every((m) => !m.way.length && m.busy === 0) || b.tick - t.phaseSince > 900) {
         t.phase = 'rest';
         t.phaseSince = b.tick;
@@ -1065,6 +1071,26 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
     }
     default: return;
   }
+}
+
+/**
+ * Shot at on the last steps, they lie where it happened, some of them behind the last house. When it is quiet again they go on to where they were sent, three times at most.
+ * True as long as somebody still has to go.
+ */
+function lastSteps(b: State, t: Team, o: ActiveOrder, men: Man[], s: { pinned: number }): boolean {
+  const end = t.track[t.track.length - 1];
+  if (!end || !o.path.length || t.tries >= 3) return false;
+  const short = men.filter((m) => m.halted && !m.way.length && !m.helps && !m.carries && !m.guards && dist(m, end) > (m.inSlot ? 11 : 4));
+  if (!short.length) return false;
+  if (b.tick - t.phaseSince > 900) {
+    b.shout(t, `We are not all in position. ${big(whoFires(b, t))}`, 2, 60, 'short');
+    return false;
+  }
+  if (b.tick - t.lastFire < 80 || b.tick - t.lastHit < 120 || s.pinned > 0.2 || short.some((m) => m.busy > 0)) return true;
+  t.tries++;
+  for (const m of short) m.halted = false;
+  settle(b, t, end, facingFor(b, t, end), b.tick - t.lastFire < 600 ? 'sneak' : 'walk', short);
+  return true;
 }
 
 /**
@@ -1314,6 +1340,8 @@ function arrive(b: State, t: Team, o: ActiveOrder): void {
   t.phaseSince = b.tick;
   const men = t.men.filter(able);
   const facing = facingFor(b, t, last);
+  t.tries = 0;
+  for (const m of men) m.halted = false;
   if (men.length) settle(b, t, last, facing, gaitFor(b, t, men[0]!, o));
   t.holdFire = o.kind === 'ambush';
 }
@@ -1840,8 +1868,8 @@ function idle(b: State, t: Team): void {
 /** Decides if the team shoots at places where it only suspects somebody. */
 function mind(b: State, t: Team, pinned: number): void {
   if (t.holdFire) {
-    // An ambush is over when somebody shoots at them and hits. Mortar shells may fall anywhere, they give nothing away.
-    const aimed = b.tick - t.lastFire < 60 && b.tick - t.lastBurst > 100;
+    // An ambush is over when somebody shoots at them and hits. Mortar shells may fall anywhere, and a tank puts its shells into every hedge it does not like: they give nothing away.
+    const aimed = b.tick - t.lastFire < 60 && b.tick - t.lastBurst > 100 && !(t.gunned && b.tick - t.gunned.tick < 120);
     const found = t.hitBy >= Math.max(1, Math.min(2, t.men.length - 3)) || (aimed && pinned > 0.35);
     if (found && t.order?.kind !== 'sneak') {
       t.holdFire = false;
@@ -1849,7 +1877,7 @@ function mind(b: State, t: Team, pinned: number): void {
     }
     return;
   }
-  if (t.order?.kind === 'fire' || t.tpl.kind === 'mortar' || staysHidden(b, t)) return;
+  if (t.order?.kind === 'fire' || t.tpl.kind === 'mortar' || t.ducked || staysHidden(b, t)) return;
   if (t.fireAt && t.fireAt.until > b.tick) return;
   t.fireAt = null;
   if (t.phase === 'moving' || t.phase === 'settling') return;
@@ -2063,6 +2091,7 @@ function describe(b: State, t: Team, s: { able: number; left: number; nerve: num
   if (s.pinned > 0.55) return say(t, 'Pinned down', 'trouble');
   if (s.nerve < 0.25) return say(t, 'Shaken. They need a leader', 'trouble');
   if (ammo < 0.03) return say(t, 'Out of ammunition', 'trouble');
+  if (t.ducked) return say(t, t.ducked.by.team.vehicle ? 'Keeping out of the sight of the tank' : 'Keeping out of the sight of the gun', 'trouble');
   const out = t.men.find((m) => m.solo);
   if (out) return say(t, `${out.rec.name} is out there alone`, 'busy');
   if (o) {

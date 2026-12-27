@@ -218,7 +218,8 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
   m.team.lastHit = b.tick;
   m.lastCause = cause;
   if (by && by.side !== m.side) {
-    if (m.team.holdFire && weapons[cause]?.kind !== 'mortar') m.team.hitBy++;
+    // Shells from a tank or a gun only mean that somebody suspects this hedge.
+    if (m.team.holdFire && !/^(mortar|tankGun|atGun)$/.test(weapons[cause]?.kind ?? '')) m.team.hitBy++;
     by.kills++;
     by.lastHitTick = b.tick;
   }
@@ -433,6 +434,14 @@ export function burst(b: State, s: Shell): void {
     if (s.size === 'mortar' || s.size === 'heavy' || ours) m.team.lastBurst = b.tick;
     if (ours && d < Math.min(17, s.radius * 0.7) && open > 0.2) b.shout(m.team, 'Those are our own shells! Much too close', 2, 120, 'own shells');
     if (s.size !== 'grenade' && d < 30) m.team.shelled.push(b.tick);
+    if (gun && s.size === 'shell' && d < 14) {
+      const g = m.team.gunned;
+      if (g && g.by.team === gun.team && b.tick - g.tick < 300) {
+        if (g.tick !== b.tick) g.n++;
+        g.tick = b.tick;
+        g.inside ||= m.house >= 0 && (house === m.house || d < 5);
+      } else m.team.gunned = { by: gun, tick: b.tick, n: 1, inside: m.house >= 0 && (house === m.house || d < 5) };
+    }
     if (near > 0.3) shake(b, m, 0.035 * near * (s.size === 'heavy' ? 2 : 1), 'shelled');
   }
   for (const v of b.vehicles) {

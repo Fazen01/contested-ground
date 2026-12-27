@@ -521,3 +521,19 @@ it('a team that goes along a sunken lane stays down in it', () => {
   expect(all).toBeGreaterThan(500);
   expect(up / all).toBeLessThan(0.05);
 });
+
+it('shot at on the last steps they lie down, and go on to their place when it is quiet', () => {
+  const { battle, b, team } = duel(field({ lines: [bocage('h', 200)] }), 4, [['usRifle', { x: 150, y: 120 }]], [['deRifle', { x: 280, y: 20 }]]);
+  battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 5 });
+  battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 197 }] });
+  const t = team('us1');
+  until(battle, 200, () => t.phase === 'settling');
+  // Those at the back are still in the field.
+  const late = t.men.filter((m) => m.way.length && Math.hypot(m.x - 150, m.y - 197) > 8);
+  expect(late.length).toBeGreaterThan(1);
+  for (const m of late) Object.assign(m, { halted: true, way: [], pinned: 0.3, pose: 'prone' });
+  t.lastFire = b.tick;
+  until(battle, 90, () => !t.order);
+  expect(t.order).toBe(null);
+  for (const m of late) expect(Math.abs(m.y - 200), m.rec.name).toBeLessThan(8);
+});

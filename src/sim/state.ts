@@ -224,6 +224,10 @@ export interface Team {
   shelled: number[];
   /** The place they had to leave because of shells. They go back there when it is over. */
   back: { x: number; y: number; facing: number; tick: number } | null;
+  /** A tank or a gun has fired into their place: who, how often, and when last. */
+  gunned: { by: Man; tick: number; n: number; /** One went off in their house or at the wall beside them. */ inside: boolean } | null;
+  /** Out of its sight for a while. Where they lay before. */
+  ducked: { by: Man; x: number; y: number; facing: number; tick: number; order: ActiveOrder | null; /** Since when it does not look there any more. */ free: number; /** The places it could see. */ from: { x: number; y: number; z: number; house: number }[] } | null;
   /** Contact with the enemy has begun for this team. */
   inFight: boolean;
   /** When an ambush was sprung. The first volley is aimed in peace. */
@@ -562,6 +566,8 @@ export class State {
 type WithoutTick<T> = T extends unknown ? Omit<T, 'tick'> : never;
 export type BattleEventInput = WithoutTick<BattleEvent>;
 
+/** Their vehicle, as long as it is one. A wreck is a thing that stands about, and its crew are men on foot. */
+export const drives = (t: Team): Vehicle | null => (t.vehicle && !/knockedOut|burning|abandoned/.test(t.vehicle.state) ? t.vehicle : null);
 export const fit = (m: Man): boolean => (m.health === 'fit' || m.health === 'wounded') && !m.gone && m.mood !== 'surrendered';
 /** Still sits in a vehicle that somebody can use. */
 export const manned = (t: Team): boolean => t.vehicle !== null && t.men.some((m) => m.inside && fit(m));
