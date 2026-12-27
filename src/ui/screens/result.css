@@ -29,6 +29,7 @@
 .changed { display: grid; gap: .3rem; border-top: .09rem solid var(--ink); padding-top: .8rem; }
 .people { padding: 2.6rem 1.6rem 2rem; border-left: .07rem solid var(--rule); display: grid; gap: 1rem; align-content: start; }
 .deeds { display: grid; gap: .45rem; padding-bottom: 1rem; border-bottom: .09rem solid var(--ink); }
+.deeds button { display: inline; line-height: inherit; } .his-deed:hover { text-decoration: underline; text-decoration-color: var(--yellow-d); text-underline-offset: .2em; }
 .fate header { display: flex; align-items: center; gap: .6rem; padding-bottom: .15rem; }
 .fate h3 { flex: 1; }
 .fate h3 b { font-weight: 650; }

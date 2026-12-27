@@ -75,18 +75,20 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
   const today = (m: SoldierRecord) => m.history.slice(before.flatMap((t) => t.soldiers).find((x) => x.id === m.id)?.history.length ?? 0);
   /** What the rules call a deed comes first, the greatest at the top. Without any, the lines of the day that are not wounds. */
   const known = new Map(before.flatMap((t) => t.soldiers).map((m) => [m.id, m.deeds?.length ?? 0]));
-  const great = own.flatMap((t) => t.soldiers.flatMap((m) => (m.deeds ?? []).slice(known.get(m.id) ?? 0).map((d) => ({ m, t, text: `${d.text.charAt(0).toUpperCase()}${d.text.slice(1)}`, weight: d.weight })))).sort((a, b) => b.weight - a.weight);
-  const small = own.flatMap((t) => t.soldiers.flatMap((m) => today(m).map((e) => ({ m, t, text: e.text })))).filter((d) => !HURT.test(d.text));
-  const deeds = great.length ? great : small;
+  const great = own.flatMap((t) => t.soldiers.flatMap((m) => (m.deeds ?? []).slice(known.get(m.id) ?? 0).map((d) => ({ m, t, text: `${d.text.charAt(0).toUpperCase()}${d.text.slice(1)}`, weight: d.weight, tick: d.tick })))).sort((a, b) => b.weight - a.weight);
+  const deeds = own.flatMap((t) => t.soldiers.flatMap((m) => today(m).map((e) => ({ m, t, text: e.text })))).filter((d) => !HURT.test(d.text));
   const fate = (m: SoldierRecord) => ({ fit: 'ok', lightWound: 'light', evacuated: 'hurt', dead: 'dead', captured: 'gone', missing: 'gone' })[m.health];
   const how = (m: SoldierRecord) => { const line = today(m).findLast((e) => HURT.test(e.text))?.text; return line ? line.charAt(0).toLowerCase() + line.slice(1).replace(/\.$/, '').replace(' with the company', '').replace('wounded and carried', 'carried') : RECORD_HEALTH[m.health].toLowerCase(); };
   const root = (): HTMLElement => people.closest('main') ?? document.body;
+  const pageOf = (man: SoldierRecord, t: TeamRecord) => openSoldier(root(), { man, team: t, season: setup.map.season, when: run.plan.when });
+  /** Where a man of ours was at that moment, from the recording. */
+  const standing = (id: string, tick: number): Vec2 | undefined => ('settled' in run ? undefined : run.recorder.at(tick, run.view()).own.flatMap((x) => x.soldiers).find((x) => x.id === id)?.at);
   const team = (t: TeamRecord) => {
     const def = sim.templates[t.template];
     const up = t.soldiers.filter((m) => fate(m) === 'ok' || fate(m) === 'light').length;
     return h('section.fate', null, h('header', null, teamSymbol(signOf(t)), h('h3', null, h('b', null, shortTeam(def?.name ?? 'Team')), ' ', shortName(t.soldiers[0]?.name ?? '')), h('span.quiet', null, up === t.soldiers.length ? 'all back' : `${up} of ${t.soldiers.length} back`)),
       h('ul', null, t.soldiers.map((m) => h('li', { 'data-fate': fate(m), tip: () => [h('b', null, m.name), h('br'), `${rankWord(m.rank)}, ${ROLE_NAME[m.role].toLowerCase()}, ${m.age}, from ${m.home}. ${EXPERIENCE[m.experience]}.`, h('br'), RECORD_HEALTH[m.health], '.', today(m).map((e) => [h('br'), e.text])] },
-        h('button.his-name', { type: 'button', onclick: () => openSoldier(root(), { man: m, team: t, season: setup.map.season, when: run.plan.when }) }, m.name), h('em', null, m.health === 'fit' ? '' : whole(how(m)))))));
+        h('button.his-name', { type: 'button', onclick: () => pageOf(m, t) }, m.name), h('em', null, m.health === 'fit' ? '' : whole(how(m)))))));
   };
   /** The same deed of many men is one line, the names first. */
   const remembered = (all: { m: SoldierRecord; text: string }[]): { who: string; text: string }[] => {
@@ -95,6 +97,9 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     return [...by].flatMap(([text, who]) => { const t = text.replace(/\.$/, ''); return who.length > 2 ? [{ who: who.join(', '), text: t === 'Took over the team' ? 'Took over their teams' : t }] : who.map((w) => ({ who: w, text: t })); });
   };
   const people = h('div.people.scroll', null,
+    great.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), great.slice(0, 8).map((d) => h('p', null,
+      h('button.his-name', { type: 'button', onclick: () => pageOf(d.m, d.t) }, h('b', null, `${shortRank(d.m.rank)} ${d.m.name}. `)), ' ',
+      h('button.his-deed', { type: 'button', tip: 'Look at it on the map.', onclick: () => { audio.ui('click'); look({ tick: d.tick, at: standing(d.m.id, d.tick) }); } }, whole(`${d.text}.`))))) :
     deeds.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), remembered(deeds).slice(0, 8).map((d) => h('p', null, h('b', null, `${d.who}. `), whole(`${d.text}.`)))) : null,
     h('h2.head', null, 'The men'), own.map(team));
 
