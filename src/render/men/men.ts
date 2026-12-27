@@ -13,6 +13,7 @@ import type { Model, Skeleton, V3 } from './model.ts';
 import { loadModels } from './model.ts';
 import type { Person } from './moves.ts';
 import { blanket } from './blanket.ts';
+import { shellFrame } from './load.ts';
 import type { Faces } from './faces.ts';
 import { FACE_GLSL, fitFaces } from './faces.ts';
 import { moment } from './moves.ts';
@@ -30,6 +31,8 @@ const COLOURS: Record<Nation, V3[]> = {
 export const nationOf = (template: string, side = 'allied'): Nation => (template.startsWith('su') ? 'su' : template.startsWith('de') || (side === 'axis' && !template.startsWith('us')) ? 'de' : 'us');
 const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6, bandage: 7, sling: 8, cap: 9, fur: 10, cape: 11, drum: 12 } as const;
 const ROWS = 512;
+/** The bone of the chest, which carries the pack. */
+const SLOT_BACK = 3;
 
 /** Where somebody was hit, on the resting body: height and to the side. Chest, belly, shoulder, thighs, arm, lower leg. */
 const WOUNDS = [[0.09, 1.27], [-0.10, 1.20], [0.05, 1.07], [-0.17, 1.38], [0.12, 0.80], [-0.12, 0.72], [0.30, 1.31], [0.15, 0.42]] as const;
@@ -452,6 +455,8 @@ export class Men {
   private called = false;
   private arms = new Map<string, Crowd[]>();
   private blankets: Partial<Record<Nation, Crowd>> = {};
+  /** Frames with shells on the backs of those who fetch them. */
+  private frames: Partial<Record<Nation, Crowd>> = {};
   private map: BattleMap;
   private assets: MenAssets;
   private now = 0;
@@ -488,6 +493,7 @@ export class Men {
       return { seen: (near ? levels : levels.slice(1)).map((g) => new Crowd(g, ROWS, material, scene, null, shadows.moving)), dark: levels.slice(2).map((g) => new Crowd(g, ROWS, null, scene, dark, shadows.moving)) };
     };
     const cover = blanket();
+    const shells = shellFrame();
     // Pale on green, strong on snow.
     const snow = map.season === 'winter' || map.season === 'thaw';
     const tones = { uOwn: { value: snow ? new THREE.Vector3(0.10, 0.34, 0.62) : new THREE.Vector3(0.84, 0.81, 0.69) }, uFoe: { value: snow ? new THREE.Vector3(0.80, 0.14, 0.07) : new THREE.Vector3(0.90, 0.38, 0.24) } };
@@ -504,6 +510,8 @@ export class Men {
         }
         const uniforms = { ...common, uPalette: palette(n), uSlot: { value: SLOT_OTHER }, uQuilt: { value: 0 } };
         this.blankets[n] = new Crowd(cover, 96, litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines, side: THREE.DoubleSide }), scene, depthMaterial(MAN_VERTEX, uniforms), shadows.moving);
+        const back = { ...uniforms, uSlot: { value: SLOT_BACK } };
+        this.frames[n] = new Crowd(shells, 24, litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms: back, defines, side: THREE.DoubleSide }), scene, depthMaterial(MAN_VERTEX, back), shadows.moving);
       }
       for (const [name, m] of Object.entries(army.weapons)) arm(name, m);
       if (army !== this.assets) Object.assign(this.assets.weapons, army.weapons);
@@ -549,7 +557,7 @@ export class Men {
     this.size = scale;
     this.boost.value = this.near ? 1 : 1.18 + clamp((metresPerPixel - 0.03) * 6, 0, 0.62);
     this.detail.value = level === 0 ? 1 : 0;
-    const all = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...Object.values(this.blankets), ...Object.values(this.rims), ...[...this.arms.values()].flat()];
+    const all = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...Object.values(this.blankets), ...Object.values(this.frames), ...Object.values(this.rims), ...[...this.arms.values()].flat()];
     for (const c of all) c.count = 0;
     let row = 0;
     const team = (t: TeamView, own: boolean) => {
@@ -599,7 +607,7 @@ export class Men {
         const fur = nation === 'su' && !tank && (luck * 17) % 1 < (s.role === 'leader' ? 0.65 : 0.36);
         const cape = nation === 'su' && !s.asleep && this.map.season !== 'winter' && !tank && !inside && !carried && s.role !== 'radioman' && s.role !== 'medic' && (luck * 29) % 1 < 0.3;
         let flags = carried || s.asleep ? 0 : 1 << (tank ? PART.cap : fur ? PART.fur : PART.helmet);
-        if (cape) flags |= 1 << PART.cape;
+        if (cape && !s.burden) flags |= 1 << PART.cape;
         if (nation === 'su' && /ppsh|dp27/.test(s.weapon)) flags |= 1 << PART.drum;
         if (black) flags |= 1 << 15;
         // On snow both sides wear white over their coats.
@@ -608,7 +616,7 @@ export class Men {
         if (s.role === 'radioman') flags |= 1 << PART.radio;
         else if (s.role === 'medic') flags |= 1 << PART.medic;
         else if (s.role === 'leader' || (tank && s.role === 'vehicleCommander')) flags |= 1 << PART.leader;
-        else if (!inside && !carried && !tank && !cape && !s.asleep && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
+        else if (!inside && !carried && !tank && !cape && !s.asleep && !s.burden && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
         if ((s.role === 'loader' || s.role === 'ammoBearer' || s.role === 'gunner') && /mg42|m19/.test(s.weapon)) flags |= 1 << PART.belt;
         if (s.health === 'wounded' || carried) flags |= 1 << PART.bandage;
         if (mind.person.slung) flags |= 1 << PART.sling;
@@ -619,6 +627,7 @@ export class Men {
         this.bodies[nation]![level]!.add(row, flags, tone, hidden, x, h, -y, tone2);
         this.shades[nation]![Math.min(level, 1)]!.add(row, flags, tone, -9, x, h, -y, tone2);
         if (clear > 0 && s.health !== 'dead') this.rims[nation]?.add(row, flags, own ? 1 : -1, clear * (own ? (picked ? 0.62 : 0.36) : 0.56) * (s.health === 'down' ? 0.65 : 1), x, h, -y, 0);
+        if (s.burden === 'shells' && !carried && s.health !== 'dead' && this.frames[nation]!.count < 24) this.frames[nation]!.add(row, flags, 0, hidden, x, h, -y, tone2);
         if (s.asleep && this.blankets[nation]!.count < 96) this.blankets[nation]!.add(row, flags, tone, -99, x, h, -y, tone2);
         if (!hatch && !carried) this.arms.get(s.weapon)?.[Math.min(level, 2)]?.add(row, flags, 0, hidden, x, h, -y, tone2);
         row++;

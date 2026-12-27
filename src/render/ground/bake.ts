@@ -60,12 +60,13 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
     let along = s.start ?? 0;
     for (let i = 0; i < s.points.length; i++) {
       const p = s.points[i]!;
-      // Beyond an end that leads nowhere the distance along the road is far below zero, so that the painter can let it break off.
+      // Beyond an end that leads nowhere the distance along the road is below zero (minus 24 at the end itself), so that the painter can let it break off.
+      // Not further down: the picture that holds it knows large numbers only in steps of half a metre.
       // It holds how far beyond the end a place lies, and wins over the road itself for the last metres.
       const dead = s.dead?.[i === 0 ? 0 : i === s.points.length - 1 ? 1 : 2];
       const before = s.points[i === 0 ? 1 : i - 1] ?? p;
       const away = Math.hypot(p.x - before.x, p.y - before.y) || 1;
-      const reach = (x: number, y: number) => (dead ? -1000 + ((x - p.x) * (p.x - before.x) + (y - p.y) * (p.y - before.y)) / away : along);
+      const reach = (x: number, y: number) => (dead ? -24 + ((x - p.x) * (p.x - before.x) + (y - p.y) * (p.y - before.y)) / away : along);
       const apex = put(p.x, p.y, 0, reach(p.x, p.y), s, i, dead ? 3 : 0);
       let last = -1;
       for (let k = 0; k <= 20; k++) {

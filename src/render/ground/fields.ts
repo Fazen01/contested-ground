@@ -7,6 +7,8 @@ import { fallenTrunk, walk } from '../core/height.ts';
 export const TUFTS = 28;
 /** Turf that feet, carts and hens have worn away in patches, around yards. */
 export const WORN = 26;
+/** Ice that a river has pushed together, as opposed to a frozen pond. */
+export const JAM = 24;
 /** Grass that stones of a fallen house have rolled into. */
 export const STREWN = 25;
 /** Worn bare from side to side and much wider than a track: airstrips. */
@@ -175,6 +177,9 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     return null;
   };
   const wetMap = surface.includes(bog);
+  const ice = SURFACES.indexOf('ice');
+  const pushed = new Set<number>();
+  for (let i = w; i < w * h - w; i++) if (surface[i] === ice && [i - 1, i + 1, i - w, i + w].some((j) => surface[j] === deep)) pushed.add(label[i]!);
   const { strip, way } = wideWorn(map);
   for (let i = 0; i < w * h; i++) {
     const own = fields[label[i]!];
@@ -182,7 +187,7 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     const host = own && surface[i] === long ? around.get(own.id) : undefined;
     const mired = own && surface[i] === ploughed ? around.get(own.id) : undefined;
     const f = host !== undefined ? fields[host] : mired !== undefined ? fields[mired] : own;
-    cells[i * 4] = edge !== null ? edge : host !== undefined || surface[i] === long && !sheet[i] ? TUFTS : (surface[i] === mud || mired !== undefined) && shore(i) ? SHORE : mired !== undefined ? mud : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : strip[i] ? STRIP : Math.min(surface[i]!, STRIP - 1);
+    cells[i * 4] = edge !== null ? edge : surface[i] === ice && pushed.has(label[i]!) ? JAM : host !== undefined || surface[i] === long && !sheet[i] ? TUFTS : (surface[i] === mud || mired !== undefined) && shore(i) ? SHORE : mired !== undefined ? mud : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : strip[i] ? STRIP : Math.min(surface[i]!, STRIP - 1);
     cells[i * 4 + 1] = Math.round((((strip[i] ? way[strip[i]! - 1]! : f?.angle ?? 0) / Math.PI + 2) % 1) * 255);
     // In a town the tone says how much has fallen round about.
     cells[i * 4 + 2] = Math.round((cells[i * 4] === TOWN ? Math.min(1, fallen(i) * 4) : f?.tone ?? 0.5) * 255);

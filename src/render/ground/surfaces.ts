@@ -287,6 +287,45 @@ Mat forest(vec2 p, vec4 f) {
   h += fern * (0.34 - l * 0.35);
   return Mat(c, h, 0.05);
 }
+/** Plates of ice. x = metres to the edge of this one, y and z = metres from its middle, w = chance number. */
+vec4 plate(vec2 p, float size, out vec2 r) {
+  vec2 q = p / size, b = floor(q), mid = vec2(0.0);
+  float d1 = 9.0, d2 = 9.0;
+  r = vec2(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 c = b + vec2(i, j), m = c + 0.5 + (hash2(c + 11.0) - 0.5) * 0.85;
+    float d = distance(q, m);
+    if (d < d1) { d2 = d1; d1 = d; mid = m; r = hash2(c + 77.0); } else d2 = min(d2, d);
+  }
+  return vec4((d2 - d1) * 0.5 * size, (q - mid) * size, fract(r.x * 37.0 + r.y * 11.0));
+}
+/** The top of a floe: snow on grey ice, a rim that has been ground white, silt from the bottom of the river. */
+vec3 floe(vec2 p, vec4 a, vec2 r) {
+  float lies = smoothstep(-0.3, 0.3, gnoise(p / 1.3 + r * 30.0) + gFine * 0.3 + (r.y - 0.35) * 1.4);
+  vec3 c = mix(K(128.0, 146.0, 151.0), K(214.0, 222.0, 229.0), lies) * (0.92 + 0.16 * noise(p * 9.0));
+  c = mix(c, K(150.0, 136.0, 112.0), step(0.86, a.w) * 0.5 * smoothstep(-0.2, 0.3, gnoise(p / 0.9 + 60.0)));
+  return mix(c, K(232.0, 237.0, 241.0), (1.0 - smoothstep(0.03, 0.34, a.x)) * 0.75);
+}
+/** Where the river has pushed its ice together: slabs over and under each other, tilted, with black gaps full of crushed pieces. */
+Mat jam(vec2 p, vec4 f) {
+  vec2 q = p + gnoise2(p / 6.0 + 9.0) * 1.1 + gnoise2(p / 0.9) * 0.08;
+  vec2 r, r2;
+  vec4 a = plate(q, 3.5, r), b = plate(q + 40.0, 1.25, r2);
+  // Some have broken into small ones.
+  float whole = a.x;
+  if (r.x < 0.36) { b.x = min(b.x, whole); a = b; r = r2; }
+  float on = smoothstep(0.02, 0.10, a.x - 0.05 - r.y * 0.10 + gFine * 0.05);
+  float turn = a.w * 6.28318, tilt = 0.10 + 0.34 * step(0.4, r.y) * r.y;
+  float h = 0.10 + r.x * 0.26 + dot(a.yz, vec2(cos(turn), sin(turn))) * tilt;
+  // Crushed ice between them.
+  vec4 k = cells(p / 0.3, 1.0);
+  float bit = step(0.42, k.z) * smoothstep(0.06, 0.2, k.y - k.x);
+  float slush = smoothstep(-0.35, 0.3, gnoise(p / 4.0 + 33.0) + gSm * 0.3);
+  vec3 dark = mix(K(44.0, 52.0, 56.0), K(128.0, 140.0, 146.0), slush);
+  vec3 gap = mix(dark, K(186.0, 196.0, 202.0) * (0.8 + 0.3 * k.w), bit * 0.85 * vis(0.25));
+  gap = mix(gap, mix(dark, K(160.0, 170.0, 176.0), 0.45), 1.0 - vis(0.25));
+  return Mat(mix(gap, floe(p, a, r), on), mix(-0.12 + bit * 0.05, h, on), mix(0.6 - bit * 0.4, 0.12, on));
+}
 Mat water(vec2 p, vec4 f, float deep) {
   // Slow Norman rivers are olive and brown, paler over sand, with long beds of weed that the current combs, and lily pads where it stands still.
   vec2 q = rot(f.y * 3.14159) * p;
@@ -301,6 +340,16 @@ Mat water(vec2 p, vec4 f, float deep) {
   vec4 pad = cells(p * (3.1 + 0.6 * step(0.0, gBig)) + 9.0, 1.0);
   float lily = step(0.3, pad.z) * (1.0 - smoothstep(0.22 + pad.w * 0.16, 0.30 + pad.w * 0.16, pad.x)) * smoothstep(0.22, 0.40, gnoise(p / 5.5 + 66.0) + gSm * 0.12 + (pad.w - 0.5) * 0.2) * vis(0.26) * step(uWinter, 0.0);
   c = mix(c, mix(K(66.0, 86.0, 40.0), K(112.0, 120.0, 66.0), fract(pad.z * 7.0)), lily * 0.88);
+  // Floes on a river in winter: a few large ones and strings of small ones where the current is slow.
+  if (uWinter > 0.0 && deep > 0.95) {
+    float many = gnoise(q / vec2(26.0, 7.0) + 90.0) * 0.6 + gnoise(p / 8.0 + 17.0) * 0.4;
+    for (int i = 0; i < 2; i++) {
+      vec2 r;
+      vec4 a = plate(q + float(i) * 31.0 + gnoise2(p / 1.1) * 0.12, i == 0 ? 3.1 : 1.15, r);
+      float on = step((i == 0 ? 0.93 : 0.88) - many * 0.55, r.x) * smoothstep(0.0, 0.05, a.x - (0.12 + r.y * 0.3) * (i == 0 ? 1.5 : 0.6));
+      if (on > 0.0) return Mat(mix(c, floe(p, vec4(a.x - 0.2, a.yzw), r), on), mix(-0.12 - deep * 0.3, -0.3 + r.y * 0.05, on), mix(1.0, 0.12, on));
+    }
+  }
   return Mat(c, -0.12 - deep * 0.3, 1.0 - lily * 0.75);
 }
 /** Rolled hard by many wheels, all the same way: dark streaks along it, drier in the middle of nothing, wet where the ground has given way. */

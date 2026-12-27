@@ -150,7 +150,7 @@ const CALLS = [
   'grass(p, f, uCode == 7 ? 0.16 : 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, uCode == 2 ? 0.6 : 0.2)', 'square(p, f)', '',
   'ploughed(p, f)', 'wheat(p, f)', '', 'forest(p, f)', 'mud(p, f)', 'water(p, f, uCode == 11 ? 1.0 : 0.35 + gSm * 0.1)', '',
   'debris(p, f)', 'yard(p, f)', 'sand(p)', 'snow(p, uCode == 16 ? 1.0 : 0.0)', '', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
-  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'reeds(p, f)', '', '', 'strewn(p, f)', 'worn(p, f)', 'airstrip(p, f)',
+  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'reeds(p, f)', '', 'jam(p, f)', 'strewn(p, f)', 'worn(p, f)', 'airstrip(p, f)',
   'tufty(p, f)', 'shore(p, f)', 'town(p, f)',
 ];
 const surfaceStep = (code: number) => /* glsl */ `${HEAD}
@@ -283,9 +283,11 @@ void main() {${START}
   gOut = kind == 4 ? smoothstep(0.78, 0.94, traffic) : smoothstep(1.005, 1.04, traffic);
   traffic = min(traffic, 1.0);
   // A street in a town has kerbs and a pavement of slabs.
+  // Villages in the Ukraine have neither. The places it asks are pushed about, or the change would come in squares of a metre.
   float town = 0.0;
-  for (int i = 0; i < 8; i++) {
-    vec2 at = p + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * (hw + 1.8);
+  vec2 ask = gnoise2(p / 1.7 + 27.0) * 2.2 + gnoise2(p / 0.5 + 3.0) * 0.5;
+  if (uWinter <= 0.0) for (int i = 0; i < 8; i++) {
+    vec2 at = p + ask + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * (hw + 1.8);
     int k = int(texelFetch(uCells, clamp(ivec2(floor(at)), ivec2(0), ivec2(uSize) - 1), 0).r * 255.0 + 0.5);
     if (k == 12 || k == 13 || k == ${TOWN}) town += 0.125;
   }
@@ -297,15 +299,18 @@ void main() {${START}
   float ragged = gSm * 0.24 + gFine * 0.2;
   float mask = 1.0 - smoothstep(hw - 0.2, hw + 0.4, road.x + ragged);
   // Where the road leads nowhere it crumbles away over the last metres, the kerb first.
-  bool dead = road.y < -500.0;
+  bool dead = road.y < -12.0;
+  float ending = 0.0;
   if (dead) {
-    float beyond = road.y + 1000.0;
+    float beyond = road.y + 24.0;
     road.x = sqrt(max(road.x * road.x - beyond * beyond, 0.0));
     road.y = beyond;
-    mask = (1.0 - smoothstep(hw - 0.2, hw + 0.4, road.x + ragged)) * (1.0 - smoothstep(-2.6, -1.4, beyond + gMid * 3.2 + ragged * 4.0 + gnoise(p / 0.9) * 0.9));
-    square = 1.0;
+    mask = (1.0 - smoothstep(hw - 0.2, hw + 0.4, road.x + ragged)) * (1.0 - smoothstep(-2.0, -0.8, beyond + (gMid * 3.2 + ragged * 4.0 + gnoise(p / 0.9) * 0.9) * smoothstep(-3.2, -1.4, beyond)));
+    // The road itself takes over three metres before its end. There both must look the same.
+    ending = smoothstep(-3.0, -0.5, beyond);
+    square = max(square, smoothstep(-3.0, -1.8, beyond));
   }
-  float dust = (1.0 - smoothstep(hw, hw + 2.2, road.x + ragged * 2.0)) * (dead ? 0.12 : 0.42);
+  float dust = (1.0 - smoothstep(hw, hw + 2.2, road.x + ragged * 2.0)) * mix(0.42, 0.12, ending);
   // Where everything is worn, no dust shows, and only the ruts are left.
   bool strip = int(texelFetch(uCells, clamp(ivec2(floor(p)), ivec2(0), ivec2(uSize) - 1), 0).r * 255.0 + 0.5) == ${STRIP};
   if (strip) dust = 0.0;
