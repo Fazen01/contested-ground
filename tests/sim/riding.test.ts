@@ -44,17 +44,18 @@ it('nobody climbs on with a mortar, and not more men than there is room for', ()
   expect(on('us4')).toBe(false);
 });
 
-it('a half-track brings its squad through rifle fire, which a walking squad does not survive', () => {
-  const hurt = (inside: boolean, seed: number): number => {
+it('a half-track brings its squad through rifle fire that stops a squad on foot', () => {
+  const across = (inside: boolean, seed: number): boolean => {
     const d = duel(field({ width: 400, height: 400, lines: [bocage('h', 200, 0, 400)] }), seed, [['deSdkfz251', { x: 60, y: 60 }, Math.PI / 2], ['dePzGrenadier', { x: 60, y: 75 }]], [['usRifle', { x: 200, y: 204 }]]);
     if (inside) d.battle.order('allied', { type: 'team', teams: ['us2'], order: 'move', targetTeam: 'us1' });
     run(d.battle, 40);
     if (inside) d.battle.order('allied', { type: 'team', teams: ['us1'], order: 'fast', path: [{ x: 340, y: 60 }] });
     else d.battle.order('allied', { type: 'team', teams: ['us2'], order: 'fast', path: [{ x: 340, y: 75 }] });
     run(d.battle, 100);
-    return d.team('us2').men.filter((m) => m.health !== 'fit').length;
+    return d.team('us2').centre.x > 300;
   };
   const seeds = [1, 2, 3, 4];
-  const sum = (inside: boolean) => seeds.reduce((n, s) => n + hurt(inside, s), 0);
-  expect(sum(true)).toBeLessThan(sum(false));
+  const through = (inside: boolean) => seeds.filter((s) => across(inside, s)).length;
+  expect(through(true)).toBeGreaterThan(1);
+  expect(through(false)).toBe(0);
 });

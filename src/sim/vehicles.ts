@@ -677,7 +677,7 @@ const menAt = (b: State, side: Team['side'], p: Vec2, room: number): boolean =>
   b.men.some((f) => f.side === side && Math.abs(f.x - p.x) < room && Math.abs(f.y - p.y) < room && fit(f) && !f.inside && f.mood !== 'surrendered');
 
 /** How far our own men must be from where a shell goes off. */
-const roomFor = (w: WeaponDef): number => (w.blast ? clamp(w.blast.radius * 0.8, 6, 15) : 0);
+const roomFor = (w: WeaponDef): number => (w.blast ? clamp(w.blast.radius, 6, 20) : 0);
 
 /** Would this shell hit our own vehicle or men on its way, or go off among them? Counts where it will really burst, for instance in the hedge in front of the target. */
 export function ownInDanger(b: State, side: Team['side'], from: { x: number; y: number; z: number; house: number }, at: { x: number; y: number; z: number }, room: number, own: Vehicle | null, target: Vehicle | null = null, by: Man | null = null): boolean {
@@ -713,7 +713,7 @@ function stepAside(b: State, v: Vehicle, a: NonNullable<Vehicle['aim']>, gun: We
   const ny = -(f.x - v.x) / d;
   const first = b.rngFire.next() < 0.5 ? 1 : -1;
   const above = f.z - b.world.ground(f.x, f.y);
-  for (const off of [9, 16, 24, 32]) {
+  for (const off of [9, 16, 24, 32, 42]) {
     for (const side of [first, -first]) {
       const x = f.x + nx * off * side;
       const y = f.y + ny * off * side;
