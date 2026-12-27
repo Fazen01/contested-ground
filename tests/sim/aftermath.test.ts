@@ -23,8 +23,10 @@ it('when it is over nobody shoots, somebody goes to every wounded man, both side
   battle.events('allied');
   const shots = b.men.reduce((n, m) => n + m.shots, 0);
   const words: string[] = [];
+  let carried = false;
   for (let i = 0; i < 1800; i++) {
     battle.after();
+    if (b.men.some((m) => m.carries && m.way.length)) carried = true;
     for (const e of battle.events('allied')) {
       expect(e.type).toBe('shout');
       if (e.type === 'shout' && e.quiet) words.push(e.text);
@@ -36,6 +38,7 @@ it('when it is over nobody shoots, somebody goes to every wounded man, both side
     expect(helper, w.rec.name).toBeDefined();
     expect(w.health).toBe('down');
   }
+  expect(carried).toBe(true);
   expect(new Set(words).size).toBe(words.length);
   expect(words.length).toBeGreaterThan(5);
   expect(words.join(' ')).toContain(men[3]!.rec.name);

@@ -25,7 +25,7 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Wishes from others
 
-- (screens) Two ideas for the minutes after the battle: a man who carries something away with him, and a few who come out of the houses (`hearths`) and look at the damage.
+Nothing open. Of the two ideas from Screens for the minutes after the battle, helpers now carry their wounded to the platoon command. People who come out of their houses would have to be drawn first, and nobody has a figure of one.
 
 Done so far, newest first: teams stay down in sunken lanes, big shells open the line above their hole (`tearLine`), `SoldierView.bleeding`, shorter tests, reeds, deeds, `DeployZone.home`, the Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`,
 columns on one lane, own fire that is called own fire, places that change hands unseen, shells one hears coming, men who are heard.

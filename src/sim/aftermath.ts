@@ -122,6 +122,10 @@ function live(b: State, c: Calm, m: Man): void {
       m.act = 'help';
       // The result is written. This is only for what one sees: the bandage is on.
       if (b.tick - r.wake > 220) r.who.bleedOut = 0;
+      if (r.until && b.tick > r.until) {
+        r.until = 0;
+        carryAway(b, c, m, r.who);
+      }
       return;
     case 'mourn':
       if (!r.who || !close(m, r.who, 3) || b.tick > r.until) {
@@ -202,8 +206,24 @@ function help(b: State, c: Calm, m: Man, r: Rest): boolean {
   const w = hurt[0];
   if (!w || (mood === 'leaving' && w.side !== m.side)) return false;
   if (!close(m, w, 1.6) && !go(b, m, besides(m)(w), mood === 'low' && long < 60 ? 'sneak' : w.side === m.side ? 'run' : 'walk')) return false;
-  Object.assign(r, { job: 'tend', who: w });
+  Object.assign(r, { job: 'tend', who: w, until: b.tick + c.rng.int(500, 1100) });
   return true;
+}
+
+/** He is bandaged. Now on somebody's back to where the others are, or a piece of the way home. */
+function carryAway(b: State, c: Calm, m: Man, w: Man): void {
+  if (w.side !== m.side || w.carriedBy || w.house >= 0 || m.hurt) return;
+  const post = b.teams.find((t) => t.side === m.side && !t.gone && (t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq') && t.men.some(here));
+  const home = homeOf(b, m.side);
+  const at = post && dist(post.centre, w) > 15 && dist(post.centre, w) < 170 ? post.centre : null;
+  const d = dist(home, w) || 1;
+  const goal = at ?? { x: w.x + ((home.x - w.x) / d) * Math.min(90, d), y: w.y + ((home.y - w.y) / d) * Math.min(90, d) };
+  const spot = b.nav.free({ x: goal.x + c.rng.range(-5, 5), y: goal.y + c.rng.range(-5, 5) }, 8);
+  if (!spot || !go(b, m, spot, c.mood[m.side] === 'low' ? 'sneak' : 'walk')) return;
+  m.carries = w;
+  w.carriedBy = m;
+  m.x = w.x;
+  m.y = w.y;
 }
 
 /** The living first, then the dead, then the others. */
@@ -246,8 +266,10 @@ function speak(b: State, c: Calm, side: Side): void {
   };
   const other = b.teams.find((t) => t.side === enemyOf(side))?.tpl.nation === 'de' ? 'German' : b.teams.find((t) => t.side === enemyOf(side))?.tpl.nation === 'su' ? 'Russian' : 'American';
   for (const [m, r] of c.rest) {
-    if (m.side !== side || !here(m) || m.gone || m.way.length) continue;
+    if (m.side !== side || !here(m) || m.gone) continue;
     const name = m.rec.name;
+    if (m.carries) add(`carry ${m.carries.id}`, 2.5, m, `${name} carries ${m.carries.rec.name}. It is further than it looked`, `${m.carries.rec.name} says that he can walk. ${name} carries him all the same`, `${name} has ${m.carries.rec.name} on his back and tells him about the food at home`);
+    if (m.way.length) continue;
     if (r.job === 'tend' && r.who) {
       const w = r.who;
       if (w.side !== side) add('enemy', 3, m, `${name} gives a wounded ${other} his water`, `${name} ties up a wounded ${other}. ${Math.abs(w.rec.age - m.rec.age) < 3 ? 'They are the same age' : 'Neither of them says anything'}`);
