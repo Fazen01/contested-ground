@@ -139,7 +139,7 @@ export function soundsScreen(): Screen {
       }),
       !files.length && !mine.length ? temporary(s).slice(0, 1).map((t) => h('div.sound-file', null, play(t), wave(t, 'temporary'), h('span.small', null, 'Temporary', h('i', null, 'made with code')))) : null,
       h('div.sound-drop', null, h('p', null, h('b', null, 'Drop recordings here'), ' or on a line of the list. Files with the right name find their line by themselves, and several shots in one recording become several files.'),
-        h('div', null, h('button.btn', { type: 'button', onclick: () => pick.click() }, 'Choose files'), recordButton())),
+        h('div', null, h('button.btn', { type: 'button', onclick: () => pick.click() }, 'Choose files'), recordButton()), origin),
       far ? h('div.sound-far', null, h('span', null, 'As the game plays it'), ([['beside you', 5], ['80 m', 80], ['200 m', 200], ['400 m', 400]] as const).map(([label, m]) => h('button.btn', { type: 'button', onclick: () => audio.test(s.name, m) }, label))) : null).childNodes);
   };
   const freshCard = (s: SoundDef, f: Fresh, mine: Fresh[]) => {
@@ -193,7 +193,7 @@ export function soundsScreen(): Screen {
     tell([n ? `${n} ${n === 1 ? 'recording lies' : 'recordings lie'} on the bench${to.size > 1 ? `, for ${to.size} sounds` : ''}.` : '', lost.length ? `${few(lost)}: the name does not say which sound this is. Drop it on its line.` : '', unread.length ? `${few(unread)}: the browser cannot read this.` : ''].filter(Boolean).join(' '), Boolean(lost.length || unread.length));
     if (n && to.size === 1) { const f = fresh.get(one!.name)!.at(-n)!; audio.hear(f.done.parts, f.done.rate, one!); }
   };
-  const server = (file: string, method: 'PUT' | 'DELETE', body?: BodyInit) => fetch(`./sound-bench/${file}`, { method, headers: { 'x-sound-bench': '1' }, body: body ?? null });
+  const server = (file: string, method: 'PUT' | 'DELETE', body?: BodyInit) => fetch(`./sound-bench/${file}`, { method, headers: { 'x-sound-bench': '1', 'x-source': encodeURIComponent(source.value), 'x-licence': encodeURIComponent(licence.value) }, body: body ?? null });
   const aside = async (file: string): Promise<boolean> => {
     const r = await server(file, 'DELETE').catch(() => null);
     if (!r?.ok) { tell(`${file} could not be put aside.`, true); return false; }
@@ -215,7 +215,7 @@ export function soundsScreen(): Screen {
       audio.use(s.name, fresh.has(s.name) ? fresh.get(s.name)!.map((x) => (x.plain ? x.raw : x.done)) : null);
       if (f.instead) await aside(f.instead);
       await look(file);
-      tell(`${file} is in public/sounds now. Write in docs/CREDITS.md where it comes from.`);
+      tell(`${file} is in public/sounds now, and docs/CREDITS.md says where it comes from.`);
       return true;
     }
     if (import.meta.env.DEV) { tell(`${file} could not be kept${r ? `: ${await r.text()}` : ''}.`, true); return false; }
@@ -231,7 +231,7 @@ export function soundsScreen(): Screen {
     for (const [name, l] of [...fresh]) for (const f of [...l]) if (await keep(SOUNDS.find((s) => s.name === name)!, f)) n++;
     drawList();
     drawPanel();
-    tell(`${n} files kept. Write in docs/CREDITS.md where they come from.`);
+    tell(`${n} files kept${import.meta.env.DEV ? ', and docs/CREDITS.md says where they come from' : ''}.`);
   };
   /** Reads a file that is kept already, and checks it. */
   const look = async (file: string) => {
@@ -241,6 +241,14 @@ export function soundsScreen(): Screen {
     known.set(file, t ? { take: t, remarks: examine(t, s) } : { take: { parts: [new Float32Array(48)], rate: RATE }, remarks: [{ text: 'The browser cannot read this file', mended: false }] });
     refresh(s.name);
   };
+
+  /** Where the recordings come from. The same for many in a row, so it is asked once and remembered. */
+  const KEY = 'contested-ground.bench';
+  const before = (() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as { source?: string; licence?: string }; } catch { return {}; } })();
+  const remember = () => { try { localStorage.setItem(KEY, JSON.stringify({ source: source.value, licence: licence.value })); } catch { /* Then it is asked again. */ } };
+  const source = h<HTMLInputElement>('input', { type: 'text', value: before.source ?? 'Recorded for this game', 'aria-label': 'Source', oninput: remember });
+  const licence = h<HTMLInputElement>('input', { type: 'text', value: before.licence ?? 'Our own work', 'aria-label': 'Licence', oninput: remember });
+  const origin = import.meta.env.DEV ? h('div.sound-origin', null, h('label', null, h('span', null, 'Where they come from'), source), h('label', null, h('span', null, 'Licence'), licence)) : null;
 
   // ---- the microphone
   const recordButton = () => h('button.btn', { type: 'button', 'data-on': recorder ? 'yes' : undefined, onclick: () => void record() }, recorder ? 'Stop recording' : 'Record');

@@ -13,9 +13,9 @@ Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, n
 3. The bench says what is wrong and mends what it can: silence at the beginning, too quiet, two channels, a loop one hears the seam of. What it cannot mend (cut off, too long) it says in red.
 4. Hear it: alone, from 5 to 400 metres, and in the middle of a small fight with all the others.
 5. "Keep" writes it to `public/sounds/` under the right name. "Put aside" moves a file to `sounds-aside/`. Nothing is overwritten or deleted.
-6. Write its source and licence in `docs/CREDITS.md`.
+6. Under the drop field stands where the recordings come from, and their licence. "Keep" writes it into `docs/CREDITS.md` as well.
 
-**By hand:** name the file `<name>-<number>.ogg`, for example `m1-near-1.ogg`, `m1-near-2.ogg` (also fine: mp3, wav, m4a), put it in `public/sounds/` and reload the page. No code needs to change. The bench checks these files too.
+**By hand:** name the file `<name>-<number>.ogg`, for example `m1-near-1.ogg`, `m1-near-2.ogg` (also fine: mp3, wav, m4a), put it in `public/sounds/`, write its source and licence in `docs/CREDITS.md`, and reload the page. No code needs to change. The bench checks these files too.
 
 As many or as few variants as you like: the game uses the numbers it finds. A sound without a file keeps its temporary version.
 

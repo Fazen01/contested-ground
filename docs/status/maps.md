@@ -98,6 +98,7 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Wishes from others
 
+- (screens) A tip, no wish: `bash scripts/push.sh maps <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
 - [battle] `reeds` can be used now. As you guessed, with `walk: 1.6`. Burnt reeds leave `marsh`, in winter `ice`.
 - [battle] About the slow `npm run check`: my tests are a third shorter now. Two more things help everybody. (1) `loadMap` in `tests/sim/maps.ts` reads finished maps from `node_modules/.cache` in 5 ms instead of building them in a second. The folder is named after
   the content of `maps/`, `src/mapgen/` and `src/shared/`, so nothing gets old. Use it in every test that does not test the building itself. (2) `vitest run --no-isolate` in `package.json` (asked of Screens): all 433 tests pass and take 90 s instead of 110.

@@ -1,10 +1,14 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { defineConfig } from 'vite';
+import { credit } from './src/audio/credits.ts';
 import { SOUNDS } from './src/audio/sounds.ts';
 
 const DIR = 'public/sounds';
 const ASIDE = 'sounds-aside';
+const CREDITS = 'docs/CREDITS.md';
+/** Every file has a line that says where it comes from. */
+const note = (file: string, source: string | null, licence?: string) => writeFileSync(CREDITS, credit(readFileSync(CREDITS, 'utf8'), file, source, licence));
 
 /**
  * Tells the page which sound files exist, so that a new file in public/sounds/ is used without touching code.
@@ -29,6 +33,7 @@ const soundFiles = {
         if (!existsSync(`${DIR}/${file}`)) return answer(404, 'There is no such file');
         mkdirSync(ASIDE, { recursive: true });
         renameSync(`${DIR}/${file}`, `${ASIDE}/${new Date().toISOString().replace(/[:.]/g, '-')}-${file}`);
+        note(file, null);
         return answer(200, ASIDE);
       }
       if (req.method !== 'PUT') return answer(405, 'Not like this');
@@ -39,6 +44,8 @@ const soundFiles = {
         if (size >= 3e7) return answer(413, 'More than 30 MB');
         mkdirSync(DIR, { recursive: true });
         try { writeFileSync(`${DIR}/${file}`, Buffer.concat(parts), { flag: 'wx' }); } catch { return answer(409, 'There is a file with this name already'); }
+        const said = (name: string) => decodeURIComponent(String(req.headers[name] ?? ''));
+        note(file, said('x-source'), said('x-licence'));
         answer(200, 'kept');
       });
     });

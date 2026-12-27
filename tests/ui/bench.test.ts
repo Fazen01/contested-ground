@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { examine, lengthOf, split, tidy } from '../../src/audio/check.ts';
 import type { Take } from '../../src/audio/check.ts';
+import { credit } from '../../src/audio/credits.ts';
 import { ruleFor } from '../../src/audio/lines.ts';
 import { box, wav } from '../../src/audio/ogg.ts';
 import { SCENE_LIST, makeScene } from '../../src/audio/scenes.ts';
@@ -72,6 +73,15 @@ describe('sound bench', () => {
     }
     // The time on the last page cuts the silence at the end off again.
     expect([at, last]).toEqual([file.length, 312 + 55000]);
+  });
+  it('notes where a file comes from, one line for each source', () => {
+    const before = '# Credits\n\n| Asset | Where | Source | Licence |\n|---|---|---|---|\n| A font | x | y | z |\n\nMore words.\n';
+    let text = credit(before, 'm1-near-2.ogg', 'Recorded for this game', 'Our own work');
+    text = credit(text, 'm1-near-1.ogg', 'Recorded for this game', 'Our own work');
+    text = credit(text, 'mg42-far-1.ogg', 'A | strange\nname', 'CC0');
+    expect(text.split('\n').slice(4, 8)).toEqual(['| A font | x | y | z |', '| Sounds: m1-near-1.ogg, m1-near-2.ogg | `public/sounds/` | Recorded for this game | Our own work |', '| Sounds: mg42-far-1.ogg | `public/sounds/` | A strange name | CC0 |', '']);
+    for (const f of ['m1-near-1.ogg', 'm1-near-2.ogg', 'mg42-far-1.ogg']) text = credit(text, f, null);
+    expect(text).toBe(before);
   });
   it('only plays small fights with weapons and shouts that have a sound', () => {
     SCENE_LIST.forEach((_, i) => {

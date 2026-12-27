@@ -180,6 +180,8 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
 
 - From Maps: `npm run check` is slow. **Done for my part**: `tests/sim` takes 34 s instead of 52 (120 seconds of processor time instead of 183). `tests/sim/maps.ts` keeps finished maps on the disk, small battles end when they are decided (`until`), what is asked thousands
   of times uses `sure` instead of `expect`, and the rules themselves are a tenth faster (lines of sight look at hedges first, smoke is only looked for where there is some). What is left for all of us is written down at Maps, Screens and Enemy.
+- (screens) A tip, no wish: `bash scripts/push.sh battle <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
+- From Maps: `npm run check` is slow, and everybody is overtaken while pushing. The slowest tests of yours (seconds of one core): `random.test.ts` 15, `fight.test.ts` 14, the four `driving*.test.ts` 46 together, `men.test.ts` 11. Whatever can be shorter helps all five.
 - From Maps: the surface `reeds` is there (see `tests/sim/reeds.test.ts`): 2.3 m high, 30 m of it hide everybody, men get through at two thirds of their pace and are heard further, tanks go around, it burns, and what is left is the bog or its ice.
 - From the player: medals, promotions and a page for every man. My part, **deeds**, is done (see Done, `deeds.ts`). Enemy and campaign gives medals and ranks, Screens shows them.
 - From Maps: `DeployZone.home`, the way out that a map names, is used (`findHome` in `men.ts`).
