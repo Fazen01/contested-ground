@@ -9,7 +9,10 @@ import type { Child } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { WEATHER, count, other, shortTeam } from '../game/words.ts';
 import { drawArea, frontLines, loadArea, regionAt, regionGrid } from './areaSheet.ts';
-import { shortGroup } from './names.ts';
+import { companyBook } from './book.ts';
+import { mapgen } from '../../mapgen/index.ts';
+import { SheetView } from '../parts/sheet.ts';
+import { dateOf, shortGroup } from './names.ts';
 import './campaign.css';
 
 const BLUE = '#2a5ea8';
@@ -24,11 +27,6 @@ const STANCE: Record<Battlegroup['stance'], { name: string; does: string }> = {
 };
 const TERRAIN: Record<Region['terrain'], string> = { bocage: 'Hedgerow fields', village: 'Village', town: 'Town', ridge: 'High ground', river: 'River crossing', open: 'Open ground', valley: 'Low, wet ground' };
 
-export function dateOf(startDate: string, day: number): string {
-  const d = new Date(`${startDate}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + day - 1);
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-}
 const orderKey = (o: CampaignOrder): string => JSON.stringify(o);
 const groupOf = (o: CampaignOrder): string | null => ('group' in o ? o.group : null);
 
@@ -157,7 +155,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
           chips('Relieve', 'Takes over their positions, so that they can go back.', can.filter((c) => c.type === 'relieve'), (c) => (c.type === 'relieve' ? state.groups.find((x) => x.id === c.other)?.name ?? '' : '')),
           stances.filter((c) => c.stance !== 'scout' && c.stance !== 'support').map((c) => button(c, words(c), STANCE[c.stance].does)),
           can.length ? null : h('p.quiet', null, state.phase === 'night' ? 'The men sleep, if they are let.' : 'No orders possible now.')),
-        h('section', null, h('h3', null, 'Teams'), h('ul.kinds', null, [...kinds].map(([id, n]) => { const d = sim.templates[id]; return d ? h('li', null, teamSymbol(d.kind), h('span', null, shortTeam(d.name)), h('b', null, n)) : null; }))));
+        h('section', null, h('h3.with-key', null, 'Teams', h('button.link.small', { type: 'button', onclick: () => { audio.ui('page'); openBook(g); } }, 'Meet the men')), h('ul.kinds', null, [...kinds].map(([id, n]) => { const d = sim.templates[id]; return d ? h('li', null, teamSymbol(d.kind), h('span', null, shortTeam(d.name)), h('b', null, n)) : null; }))));
     }
     if (r && (lookingAt || !g)) {
       const holder = state.holders[r.id];
@@ -168,13 +166,32 @@ export function campaignScreen(o: CampaignOptions): Screen {
       parts.push(h('header', null, h('p.quiet', null, r.base ? 'Behind the front.' : `${TERRAIN[r.terrain]}. ${holder === me ? 'Held by us' : holder === foe ? 'Held by the enemy' : 'Held by nobody'}.`), h('h2.map-title', null, r.name), h('p', null, r.note), no ? h('p.no-way', null, h('b', null, g!.name), ` cannot go there: ${no.charAt(0).toLowerCase()}${no.slice(1).replace(/\.$/, '')}.`) : null),
         h('section', null, h('h3', null, 'The enemy here'), seen.length ? seen.map((q) => h('p', null, h('b', null, q.x.name), `. ${q.k!.confidence > 0.75 ? 'Certain' : q.k!.confidence > 0.4 ? 'Probably' : 'A guess'}, from ${q.k!.day === state.day ? 'today' : dateOf(def.startDate, q.k!.day)}.`)) : h('p.quiet', null, holder === me ? 'None that we know of.' : 'We know nothing. A patrol from next door could find out.')),
         shells.length ? h('section', null, h('h3', null, 'Shells for a battle here'), shells.map((c) => { const id = c.type === 'assignSupport' ? c.asset : ''; const on = orders.get(`s-${id}`); return h('button.order-line', { type: 'button', 'aria-pressed': String(on !== undefined && orderKey(on) === orderKey(c)), onclick: () => give(`s-${id}`, c) }, h('b', null, supportWord(id)), h('span', null, 'Fires in this region until the next phase.')); })) : null,
-        chosen ? h('button.link', { type: 'button', onclick: () => { lookingAt = null; draw(); } }, 'Back to the battlegroup') : null);
+        showGround(r), chosen ? h('button.link', { type: 'button', onclick: () => { lookingAt = null; draw(); } }, 'Back to the battlegroup') : null);
     }
     right.replaceChildren(...parts.flat().filter((x): x is Node => x instanceof Node));
     if (!parts.length) right.append(h('p.quiet', null, 'Choose a battlegroup, or a place on the map.'));
   }
   const supportWord = (id: string): string => { const a = state.support[me].find((s) => s.id === id); return a ? `${{ mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', airStrike: 'Aircraft', smokeBarrage: 'Smoke shells', flares: 'Flares' }[a.kind]}, ${count(a.missions, 'mission')}` : id; };
   const roadWord = (a: string, b: string): string => { const r = def.roads.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a)); return r ? { main: 'Along the main road.', minor: 'By small roads, slowly.', bridge: 'Over the bridge.' }[r.kind] : 'Across country.'; };
+
+  let book: HTMLElement | null = null;
+  const openBook = (g: Battlegroup) => { book = companyBook(state, g, () => { book?.remove(); book = null; audio.ui('page'); }); el.append(book); };
+  /** The ground of a place, so that you know what you order. Built once per visit. */
+  let ground: { id: string; view: SheetView; el: HTMLElement } | null = null;
+  function showGround(r: Region): HTMLElement | null {
+    if (r.base || !r.battleMap) return null;
+    if (ground?.id === r.id) return ground.el;
+    ground?.view.dispose();
+    ground = null;
+    const box = h('div.ground', null, h('p.quiet', null, 'Unfolding the map…'));
+    setTimeout(() => void mapgen.loadMap(r.battleMap).then((map) => {
+      if (!box.isConnected) return;
+      const view = new SheetView(map, { scars: state.scars[r.id] ?? map.before });
+      ground = { id: r.id, view, el: box };
+      box.replaceChildren(view.el);
+    }), 30);
+    return box;
+  }
 
   // ---------------------------------------------------------------- choosing
   function choose(id: string): void { battery = null; chosen = id; lookingAt = null; audio.ui('click'); draw(); }
@@ -390,9 +407,9 @@ export function campaignScreen(o: CampaignOptions): Screen {
     veil = h('div.veil', { onpointerdown: (e: Event) => { if (e.target === veil) menu(); } }, h('section.paper.small-menu', { role: 'dialog' }, h('h2.map-title', null, 'Pause'), h('button.btn.main', { type: 'button', onclick: menu }, 'Back to the map'), kept, h('button.btn', { type: 'button', onclick: () => { void o.save().finally(o.menu); } }, 'Save and leave')));
     el.append(veil);
   }
-  const key = (e: KeyboardEvent) => { if (e.code === 'Escape') { if (battery) { battery = null; draw(); } else if (lookingAt) { lookingAt = null; draw(); } else menu(); } };
+  const key = (e: KeyboardEvent) => { if (e.code === 'Escape') { if (book) { book.remove(); book = null; } else if (battery) { battery = null; draw(); } else if (lookingAt) { lookingAt = null; draw(); } else menu(); } };
   window.addEventListener('keydown', key);
   draw();
   const stop = everyFrame(paint);
-  return { el, dispose: () => { stop(); watch.disconnect(); window.removeEventListener('keydown', key); } };
+  return { el, dispose: () => { stop(); ground?.view.dispose(); watch.disconnect(); window.removeEventListener('keydown', key); } };
 }

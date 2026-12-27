@@ -19,7 +19,8 @@ import type { Report } from '../screens/result.ts';
 import { scaleBar } from '../screens/menu.ts';
 import { paintZones } from '../screens/quick.ts';
 import { sim } from '../../sim/index.ts';
-import { campaignScreen, dateOf } from './screen.ts';
+import { dateOf } from './names.ts';
+import { campaignScreen } from './screen.ts';
 
 /** What the campaign needs from the rest of the program. */
 export interface Host {

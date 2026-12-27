@@ -266,7 +266,7 @@ export function armyScreen(o: ArmyOptions): Screen {
       h('p.hand', null, lines),
       h('dl', null, h('dt', null, 'Role'), h('dd', null, ROLE_NAME[s.role]), h('dt', null, 'Experience'), h('dd', null, `${EXPERIENCE[s.experience]}, ${s.battles ? count(s.battles, 'battle') : 'first battle'}`),
         h('dt', null, 'The team'), h('dd', null, t.fatigue > 0.6 ? 'Worn out' : t.fatigue > 0.3 ? 'Tired' : 'Rested', t.cohesion > 0.65 ? ', knows each other well' : t.cohesion > 0.4 ? ', knows each other' : ', new to each other')),
-      s.history.length ? h('ul.scroll', null, s.history.slice(-4).map((e) => h('li', null, h('b', null, `${e.day}, ${e.place}. `), e.text))) : null);
+      s.history.length ? h('ul.scroll', null, s.history.slice(-4).map((e) => h('li', null, h('b', null, `${/^\d+$/.test(e.day) ? `Day ${e.day}` : e.day}${e.place ? `, ${e.place}` : ''}. `), e.text))) : null);
   }
   function drawWeapon(): void {
     if (!shown) { side.replaceChildren(ground()); return; }
