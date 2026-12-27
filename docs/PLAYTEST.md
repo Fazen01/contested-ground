@@ -2,9 +2,14 @@
 
 Written down by the player's own session while he plays. **Nothing here is to be built yet. The player says when.** No area takes anything from this list by itself.
 
+Each point is one of two kinds:
+
+- **Wanted:** 2, 3, 4, 5, 6, 7, 8, 9. To be built when the player says so.
+- **Unsure:** 1. Only written down so that it is not forgotten. **Not to be built, also not when he says "build the list", until he has said yes to this very point.**
+
 ## 27 December 2026, evening: the first battles
 
-1. **Orders one after the other, seen and cancelled one by one.** **Not decided yet** (28 December): Ctrl stays as it is now, but he is not sure he wants the list described here. Ask him before building any of point 1. His example: throw smoke, then run behind it on a way of his own, first to the left and then straight on. He wants to take single steps out of the queue again.
+1. **Orders one after the other, seen and cancelled one by one.** **Unsure, do not build** (28 December): Ctrl stays as it is now, but he does not know whether he wants the list described here. His example: throw smoke, then run behind it on a way of his own, first to the left and then straight on. He wants to take single steps out of the queue again.
    - There already: Ctrl puts an order after the one they have (`queue` in `TeamOrder`), Shift adds points to a way, and orders that wait are drawn on the map (`later` in `marks.ts`). He did not know that, so it is too well hidden.
    - Missing: a small list of what the chosen team will do, in order, where a click takes one step out. Today only Stop (`Z`) exists, and it forgets everything. When a step is taken out, the next way must begin where the one before it ends.
    - To look at: does a move that waits for smoke begin when the grenade has left the hand, or when the smoke is thick enough to hide somebody? It should be the second.
@@ -29,3 +34,9 @@ Written down by the player's own session while he plays. **Nothing here is to be
    - The lesson, the manual and the list of keys must say the same.
 7. **Better written texts.** The player wants to let a Gemini model rewrite them: menus, the lesson, the manual, reports, what the men say, the stories after a battle, the campaigns. Texts stand in many files of `src/ui`, in `src/sim` (what the men shout) and in `src/campaign`, so collect them in one place first. Then they can be given away and brought back without touching rules or screens. Names, numbers, keys and facts must stay right, and lines must stay as short as the place they stand in.
 8. **Swedish or English, chosen in the settings.** Translated by a Gemini model as well, after point 7, or it has to be done twice. The game needs a language in its settings and every text in both. Shouts are put together from parts ("X is hit. Y takes over"), so whole sentences with places for names, not single words.
+9. **See the line of fire while choosing where to fire** (28 December). As long as Fire is chosen and the pointer moves, the line from the team to the pointer is green as far as they can shoot, and red from the place where something stops the shot. The old games had this as well (there: red, dark red, black).
+   - Today the line for Fire looks the same all the way (`previewFor` in `src/ui/battle/screen.ts`, drawn in `marks.ts`), and the warning "Nobody has a clear shot from here" comes only after the order. Holding `L` shows something like it already (`sightLine`), but nobody finds that while aiming.
+   - To see and to hit are two things in the rules: leaves, crops and smoke hide a man and stop no bullet (`sight` against `fly` in `src/sim/world.ts`). So the line must ask for the shot, not only for the view. Proposal, not decided by him: a third, duller colour where they can shoot but not see.
+   - Say in a word or two what is in the way (a house, the bank, the rise), as `L` does. The red part is dashed as well, for those who cannot tell red from green.
+   - A whole team lies there, not one man: show the line of the men who can shoot best, and say so when only some of them can ("2 of 9"). Mortars shoot over everything, for them there is no red.
+   - The same for a tank and a gun, and with several teams one line each. It has to follow the pointer without the picture getting slower.

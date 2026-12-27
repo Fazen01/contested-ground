@@ -4,11 +4,11 @@ Written on 28 December 2026, when the player closed the five areas. The game can
 
 ## 1. What the player found while playing
 
-Eight points, described in [PLAYTEST.md](PLAYTEST.md). This comes first.
+Nine points, described in [PLAYTEST.md](PLAYTEST.md). This comes first. The player is unsure about point 1: it is remembered here, but not built.
 
 | | What | Size |
 |---|---|---|
-| 1 | Orders one after the other: a list one can see, single steps can be taken out. **Not decided yet, ask the player first.** Ctrl stays as it is | Middle |
+| 1 | **Unsure, do not build.** Orders one after the other: a list one can see, single steps can be taken out. Ctrl stays as it is | Middle |
 | 2 | Reports at the side, as a choice in the settings | Small |
 | 3 | No wind at all, the birds stay | Small |
 | 4 | The menu of the browser must not open while giving orders (Edge) | Small |
@@ -16,8 +16,9 @@ Eight points, described in [PLAYTEST.md](PLAYTEST.md). This comes first.
 | 6 | A normal right click opens the wheel, and it stays open | Middle |
 | 7 | Better written texts, by a Gemini model. All texts must be collected in one place first | Large |
 | 8 | Swedish or English in the settings, by a Gemini model, after 7 | Large |
+| 9 | The line of fire while aiming: green as far as they can shoot, red from where something is in the way | Small |
 
-4 and 6 belong together. 2 to 6 can be done by one session.
+4 and 6 belong together. 2 to 6 and 9 can be done by one session.
 
 ## 2. Sounds
 
