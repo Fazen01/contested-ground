@@ -1,6 +1,7 @@
 import type { BattleMap, Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { layers, nearest, toEdge, vecs } from './geometry.ts';
+import type { P } from './geometry.ts';
 import type { GroundPlan } from './plan.ts';
 
 export type Ground = BattleMap['ground'];
@@ -49,6 +50,14 @@ export function buildGround(plan: GroundPlan, width: number, height: number, see
     }
   }
   return { cell: CELL, cols, rows, h };
+}
+
+/**
+ * A gully as rain cuts it (balka, yar), for `ground.folds`: a winding bed, and arms that are shallower. Arms are written from their upper end to the bed. Never build one
+ * as a ditch: that looks like a slot cut with a knife. Rows of bushes along one side make it readable from above.
+ */
+export function balka(bed: P[], depth: number, width: number, arms: P[][] = []): NonNullable<GroundPlan['folds']> {
+  return [{ path: bed, depth, width }, ...arms.map((path) => ({ path, depth: depth * 0.62, width: width * 0.68 }))];
 }
 
 export function heightAt(g: Ground, x: number, y: number): number {

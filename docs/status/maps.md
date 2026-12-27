@@ -23,7 +23,6 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Saint-Lô** (`stlo`): full version. The streets are gone: one open street for tanks, one buried street for men. With it campaign 1 has all fourteen maps
 - **Novo-Buda** (`novobuda`): the first map of campaign 2, in snow. Two villages, one ravine. In the lists since 27 December
 - **The Gniloy Tikich** (`tikich`): the second map of campaign 2. One river, four bad ways over, and a spur in the bend that decides. In the lists too, and the Germans have no mortars, guns or vehicles there (`gone` in `src/ui/game/places.ts`)
-- **Novo-Buda** (`novobuda`): the first map of campaign 2, in snow. Two villages, one ravine. Not in the lists yet, see `WAITING` in `src/mapgen/index.ts`
 - **The Gniloy Tikich** (`tikich`): the second map of campaign 2. One river, four bad ways over, and a spur in the bend that decides. Also waiting
 - **Hill 239** (`hill239`): the third map of campaign 2, for tanks. West of the edge one sees half a kilometre, behind it hardly two hundred metres. In the lists since 27 December
 - **Shanderovka** (`shanderovka`): the fourth map of campaign 2, a Soviet attack at dusk. The best way to the crossroads is blocked by a column of carts: a wall for tanks, cover for men. In the lists since 27 December
@@ -56,7 +55,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `madeleine` | German | 83 | 33 | 13 | Short |
   | `daye` | American | 58 | 75 | 31 | Germans listen in the western lane now |
   | `dollee` | American | 58 | | 34 | |
-  | `novobuda` | German | 42 | 33 | 35 | At 04:30. Some Soviet teams sleep in the eastern street now |
+  | `novobuda` | German | 75 | 42 | 36 | At 04:30. Real gullies since 27 December, before that 42 and 33 |
   | `tikich` | German | 25 | 42 | 29 | At 07:00, no artillery |
   | `hill239` | German | 33 | 58 | 36 | A gully keeps tanks out of the valley |
   | `shanderovka` | Soviet | 42 | | 41 | At 17:30, while the light goes. By day 11 to 1 |

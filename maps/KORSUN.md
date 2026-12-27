@@ -55,7 +55,7 @@ All villages still exist:
 
 `homesteads` in the plan builds clay houses with yard, barn, wattle fence, orchard and garden along a village street. `snow: { cover, wind, frozen }` lays snow over a finished map: thin where the wind
 sweeps, deep behind fences and in hollows, ice on ponds. `trampled` in the snow plan shows where many people
-went. Ravines are best made as `folds` of the ground (depth 4 to 5, width 13): as ditches they look like canals. `bare` names ground that is empty on purpose, so that the checker accepts it.
+went. Ravines are best made with `balka()` from `src/mapgen/ground.ts` (folds of the ground, depth 3 to 5, width 13, with side arms): as ditches they look like slots cut with a knife. `bare` names ground that is empty on purpose, so that the checker accepts it.
 
 ## Ideas, not tested
 

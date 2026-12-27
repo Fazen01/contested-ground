@@ -53,18 +53,19 @@ other side. We go in with the bayonet, house by house, and we are through the fi
 | Down one slope and up the other | Short | Fifteen metres down and fifteen up towards the muzzles, with a frozen bog in between |
 | Up the ravine from the south | Hidden from both streets for most of the way | Long, and in the bottom nobody can help you |
 
-**Measured with the real battle rules** (by daylight, at night everything is less), how much of a way each post sees of a man standing:
+**Measured with the real battle rules** (by daylight, at night everything is less), how much of a way each post sees of a man on his knees:
 
-| From | The dam road | The open slope | The gully beside it |
-|---|---|---|---|
-| The western street (182, 330) | 100% | 62% | 4% |
-| The trench on the rim, south (208, 266) | 44% | 53% | 7% |
-| The trench on the rim, north (218, 376) | 33% | 31% | 4% |
+| From | The dam road | The open slope | The gully in the middle | The gully north of the road |
+|---|---|---|---|---|
+| The western street (182, 330) | 100% | 36% | 6% | 0% |
+| The trench on the rim, south (208, 266) | 44% | 100% | 9% | 4% |
+| The trench on the rim, north (218, 376) | 33% | 14% | 0% | 0% |
 
-So the slope is not simply deadly: four gullies cut into it, and a man on his knees in one of them is not seen at all.
+So the slope is not simply deadly. Rain has cut five gullies into it, winding and with side arms. Whoever finds one of them comes down unseen. Whoever misses it goes down before the eyes of the southern trench. But the snow lies deep in them,
+and that costs time. No tank gets up the western slope: the bank there is too steep. Tanks have the dam, the way around the head, and the road in the south.
 
-**The snow in the east:** the trenches behind the gardens see about half of it (52%), because the ground bends. The half next to the start is dead ground, the last hundred metres are not. A man who crawls there is
-seen on a quarter of the way.
+**The snow in the east** (by daylight, from the two trenches behind the gardens): because the ground bends, the first eighty metres from the start are dead ground, even for a man who walks upright. From 110 metres before the trenches a walking
+man is seen, from 90 metres one on his knees. Who crawls is hidden until 50 metres. The old balk with its weeds is the last place to stop and wait.
 
 **The attacker's hard decision:** the longer nobody shoots, the more men are over the snow. The first shot wakes the other street. Who gives the word, and when? And then: straight on after them over the dam while
 they still run, or wait for the guns?
@@ -73,7 +74,9 @@ they still run, or wait for the guns?
 
 ## Played
 
-In the dark at 04:30, a German assault company against a Soviet company, by computer, 24 battles: the attacker won 9, the defender 15, in 35 minutes on average, with 29 Soviet and 34 German men lost. A few Soviet teams sleep in
-the eastern street. When they wake up they fall back over the ravine, and the fighting ends in the western street. The attackers come around the head of the ravine, straight across it, or up from the south.
+In the dark at 04:30, a German assault company against a Soviet company, by computer, 24 battles: the attacker won 14, the defender 10, in 36 minutes on average, with 31 men lost on each side. A few Soviet teams sleep in
+the eastern street. When they wake up they fall back over the ravine, and the fighting ends in the western street. The main body goes around the head of the ravine or straight across it, and a smaller group comes up from the south.
+
+The gullies were straight ditches at first. From above they looked like slots cut with a knife, and nobody used them. Since they are folds of the ground, the attacker wins more often (before: 9 of 24).
 
 Before the eastern street had start zones of its own, all Soviet teams stood in the western one, and the first half of the idea never happened.

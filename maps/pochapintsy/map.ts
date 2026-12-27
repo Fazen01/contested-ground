@@ -1,12 +1,7 @@
 import { compose } from '../../src/mapgen/compose.ts';
-import type { P } from '../../src/mapgen/geometry.ts';
+import { balka } from '../../src/mapgen/ground.ts';
 import type { MapPlan } from '../../src/mapgen/plan.ts';
 import type { BattleMap } from '../../src/shared/index.ts';
-
-/** A gully as rain cuts it: a winding bed, and short arms that grow shallower uphill. */
-function balka(bed: P[], depth: number, width: number, arms: P[][]): { path: P[]; depth: number; width: number }[] {
-  return [{ path: bed, depth, width }, ...arms.map((path) => ({ path, depth: depth * 0.62, width: width * 0.68 }))];
-}
 
 /**
  * The road from Zhurzhintsy to Pochapintsy, 17 February 1944, before dawn. Before the light: see NOTES.md for sources, what is real and what is invented.

@@ -238,6 +238,11 @@ function cover(plan: MapPlan, map: BattleMap, walk: Uint8Array, r: Report): void
     if (x >= 0 && y >= 0 && x < W && y < H) far[y * W + x] = 0;
   };
   for (const l of map.lines as LineFeature[]) if (l.kind !== 'fence' && l.kind !== 'wire') for (let s = 0, t = length(l.points); s <= t; s += 0.8) put(pointAt(l.points, s).at);
+  // A narrow gully hides a man as well as a ditch does. Its last metres at both ends are too shallow.
+  for (const f of plan.ground.folds ?? []) if (f.depth >= 2 && f.width <= 24) {
+    const bed = vecs(f.path);
+    for (let s = f.width * 0.7, t = length(bed) - f.width * 0.7; s <= t; s += 0.8) put(pointAt(bed, s).at);
+  }
   for (const b of map.buildings) for (const p of b.outline) put(p);
   for (const c of map.before?.craters ?? []) if (c.radius > 1) put(c.at);
   for (const p of map.props) if (p.solid) put(p.at);

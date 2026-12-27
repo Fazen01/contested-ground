@@ -81,6 +81,10 @@ const CLAIMS: Record<string, Claim[]> = {
   novobuda: [
     ['The western street sees the dam road', [[182, 330, 1.6]], [[474, 397], [412, 394], [322, 367], [271, 351], [218, 325]], STANDING, 85, 100],
     ['It does not see the way around the head of the ravine', [[182, 330, 1.6]], 'Around the head of the ravine', STANDING, 0, 10, [0, 0.7]],
+    ['The southern trench sees every kneeling man on the open slope', [[208, 266, 1.3]], [[450, 300], [410, 296], [360, 290], [320, 286], [290, 284]], KNEELING, 80, 100],
+    ['and hardly one in the gully beside it', [[208, 266, 1.3]], [[438, 236], [416, 248], [396, 238], [372, 246], [352, 234], [328, 240], [306, 228], [286, 232]], KNEELING, 0, 20],
+    ['The first eighty metres of the snow are dead ground', [[558, 246, 1.3], [556, 392, 1.3]], [[745, 340], [680, 340]], STANDING, 0, 10],
+    ['A man who crawls over it is hidden until fifty metres', [[558, 246, 1.3], [556, 392, 1.3]], [[745, 340], [625, 340]], LYING, 0, 20],
   ],
   tikich: [
     ['The spur sees nobody on the willow', [[331, 265, 1.3], [324, 216, 1.3]], [[389, 253.5], [366, 250.6]], KNEELING, 0, 5],

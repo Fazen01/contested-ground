@@ -1,4 +1,5 @@
 import { compose } from '../../src/mapgen/compose.ts';
+import { balka } from '../../src/mapgen/ground.ts';
 import type { MapPlan } from '../../src/mapgen/plan.ts';
 import type { BattleMap } from '../../src/shared/index.ts';
 
@@ -31,7 +32,19 @@ export const plan: MapPlan = {
       [238.2, 238.7, 238.5, 237.7, 236.5, 235.4, 234.4, 234.0, 235.0, 237.0, 239.1, 240.5, 241.0, 240.8, 240.5, 240.8, 241.4, 241.7, 241.6],
     ],
     // The ground falls away to the east, so that the last stretch to the village goes uphill. The real plateau is flatter.
-    folds: [{ path: [[748, -60], [742, 200], [752, 420], [744, 700]], depth: 6.5, width: 130 }],
+    folds: [
+      { path: [[748, -60], [742, 200], [752, 420], [744, 700]], depth: 6.5, width: 130 },
+      // Side gullies that rain has cut into the slopes. They go up almost to the gardens.
+      ...balka([[412, 458], [390, 446], [368, 456], [346, 444], [322, 448], [300, 440], [284, 444]], 3, 12, [[[384, 482], [372, 468], [362, 456]], [[352, 420], [340, 434], [332, 446]]]),
+      ...balka([[466, 88], [446, 74], [422, 82], [402, 70], [380, 78], [352, 66]], 3.2, 13, [[[424, 110], [416, 96], [410, 78]], [[440, 48], [428, 62], [416, 76]]]),
+      ...balka([[208, 418], [224, 430], [240, 424], [254, 430], [268, 428]], 2.6, 11, []),
+      ...balka([[438, 236], [416, 248], [396, 238], [372, 246], [352, 234], [328, 240], [306, 228], [286, 232]], 3.2, 13, [[[412, 276], [400, 262], [392, 242]], [[362, 208], [354, 220], [346, 234]]]),
+      ...balka([[450, 164], [428, 152], [404, 160], [382, 148], [360, 154], [340, 140]], 2.8, 12, [[[404, 186], [398, 174], [392, 156]]]),
+      // The pit where the village has always dug the clay for its houses.
+      { path: [[334, 312], [346, 324], [362, 326], [372, 318]], depth: 2.8, width: 12 },
+      // An old balk between two fields.
+      { path: [[600, 640], [604, 520], [598, 420], [602, 300], [596, 180], [604, 60], [600, 0]], depth: -0.55, width: 4.5 },
+    ],
   },
   roads: [
     { id: 'eastStreet', points: [[474, 643], [470, 590], [467, 551], [467, 452], [475, 397], [493, 327], [500, 265], [495, 167], [507, 13], [503, -3]], surface: 'mud', width: 5, traffic: 0.7 },
@@ -52,14 +65,6 @@ export const plan: MapPlan = {
     { id: 'brook', kind: 'stream', points: [[268, 640], [272, 622], [279, 578], [281, 552], [276, 481], [271, 405], [269, 362]], curved: true, width: 1.8, height: 0.8 },
     { id: 'brook2', kind: 'stream', points: [[263, 338], [262, 300], [264, 274]], curved: true, width: 1.8, height: 0.8 },
     { id: 'brook3', kind: 'stream', points: [[270, 166], [287, 150], [301, 134], [322, 105], [338, 75], [345, 62], [381, 16], [396, 0]], curved: true, width: 2, height: 0.9 },
-    // Side gullies that rain has cut into the slopes. They go up almost to the gardens.
-    { id: 'gullyEast', kind: 'ditch', points: [[290, 452], [330, 446], [372, 456], [406, 450]], width: 3.2, height: 1.6 },
-    { id: 'gullySouthEast', kind: 'ditch', points: [[352, 74], [392, 84], [430, 74], [462, 82]], width: 3.4, height: 1.7 },
-    { id: 'gullyWest', kind: 'ditch', points: [[262, 424], [236, 430], [214, 424]], width: 2.8, height: 1.4 },
-    { id: 'gullyMiddle', kind: 'ditch', points: [[296, 236], [332, 246], [368, 238], [404, 246], [432, 240]], width: 3, height: 1.5 },
-    // The pit where the village has always dug the clay for its houses.
-    { id: 'clayPit', kind: 'ditch', points: [[338, 316], [350, 325], [366, 322]], width: 7, height: 1.7 },
-    { id: 'gullyPond', kind: 'ditch', points: [[356, 150], [386, 158], [416, 152], [446, 160]], width: 2.8, height: 1.4 },
     // Trenches of those who hold the village: behind the last gardens in the east, and on the western rim.
     { id: 'eastTrench1', kind: 'trench', straight: true, points: [[562, 226], [558, 246], [564, 264]], width: 1, height: 1.2 },
     { id: 'eastTrench2', kind: 'trench', straight: true, points: [[552, 372], [556, 392], [549, 410]], width: 1, height: 1.2 },
@@ -68,7 +73,6 @@ export const plan: MapPlan = {
     { id: 'rimTrench1', kind: 'trench', straight: true, points: [[214, 356], [218, 376], [212, 394]], width: 1, height: 1.2 },
     { id: 'rimTrench2', kind: 'trench', straight: true, points: [[212, 250], [206, 266], [210, 282]], width: 1, height: 1.2 },
     // Old balks between the fields: a hand's breadth of earth with dry weeds, and snow behind them.
-    { id: 'balk1', kind: 'ditch', points: [[600, 640], [604, 520], [598, 420], [602, 300], [596, 180], [604, 60], [600, 0]], width: 1.4, height: 0.45 },
     { id: 'wireEast', kind: 'wire', straight: true, points: [[584, 214], [580, 250], [586, 284]] },
     { id: 'farmFence', kind: 'fence', points: [[4, 286], [44, 284]], height: 1.3 }, { id: 'farmFence2', kind: 'fence', points: [[4, 440], [46, 438]], height: 1.3 },
     { id: 'councilWall', kind: 'fence', points: [[80, 222], [80, 196], [118, 196], [120, 222]], height: 1.2 },
@@ -122,8 +126,8 @@ export const plan: MapPlan = {
     { at: [262, 292], kind: 'willow', crown: 3, height: 8 }, { at: [250, 316], kind: 'willow', crown: 2.6, height: 7 }, { at: [280, 212], kind: 'willow', crown: 2.8, height: 8 }, { at: [246, 240], kind: 'willow', crown: 2.8, height: 8 },
   ],
   rows: [
-    { line: [[300, 300], [326, 330], [318, 352]], kind: 'bush', every: 6 }, { line: [[300, 440], [360, 442], [400, 440]], kind: 'bush', every: 6 }, { line: [[360, 92], [420, 84], [456, 92]], kind: 'bush', every: 6 },
-    { line: [[300, 246], [366, 250], [430, 252]], kind: 'bush', every: 8 }, { line: [[330, 520], [380, 500], [420, 520]], kind: 'bush', every: 9 },
+    { line: [[300, 300], [326, 330], [318, 352]], kind: 'bush', every: 6 }, { line: [[408, 468], [388, 456], [368, 466]], kind: 'bush', every: 6 }, { line: [[344, 454], [322, 458], [302, 450]], kind: 'bush', every: 6 }, { line: [[462, 98], [444, 84], [424, 92]], kind: 'bush', every: 6 }, { line: [[402, 80], [380, 88], [356, 76]], kind: 'bush', every: 6 }, { line: [[604, 620], [607, 520], [601, 420], [605, 300], [599, 180]], kind: 'bush', every: 21 },
+    { line: [[434, 247], [416, 258], [398, 249]], kind: 'bush', every: 6 }, { line: [[372, 256], [352, 245], [328, 250], [308, 238]], kind: 'bush', every: 6 }, { line: [[446, 174], [428, 163], [404, 170]], kind: 'bush', every: 7 }, { line: [[330, 520], [380, 500], [420, 520]], kind: 'bush', every: 9 },
     { line: [[330, 200], [352, 150], [372, 100]], kind: 'bush', every: 7 }, { line: [[306, 230], [322, 262]], kind: 'bush', every: 7 },
   ],
   props: [
