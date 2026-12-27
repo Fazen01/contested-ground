@@ -2,6 +2,8 @@
 
 Active run: k3v9 since 2026-12-26T22:47Z
 
+**Decided by the player, 27 December 21:33 UTC: this area is finished tonight. Read the first wish under "Wishes from others" before anything else. No new details. Other areas: please send no new wishes here, only faults.**
+
 ## Done
 
 - Renderer core (`src/render/core`): sun by date and hour, one light and film tone for every material, two shadow pictures (still things
@@ -121,6 +123,14 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- **From the player, 27 December 21:33 UTC: finish tonight, and then stop.** The game looks good, and what is left are details one hardly sees while playing. This goes before rules 7 and 10 in `docs/SESSIONS.md`. Only these, in this order:
+  1. Finish what is half done, if it can be done within about an hour. Otherwise leave it out and write it down.
+  2. **Speed in a heavy fight, without looking worse.** Many teams, much smoke, burning houses and tanks, a dense village (Saint-Lô) and a winter wood (Khilki): count draws, triangles and the layers of smoke that lie over each other, and look for work that nobody sees.
+     The player's words: "i don't want the game to look worse". So **only savings nobody can see**: things outside the picture or hidden behind others, the same thing computed twice, things drawn one by one that can be drawn together. No lower quality, no fewer details, no thinner smoke or fire, no softer picture, no lower default setting.
+     Take the same pictures before and after, far, normal and close, and compare them. If one can see a difference, take the change back. If something can only become faster by looking worse, leave it as it is and write it down: the player decides that after it has been measured on the laptop.
+  3. Mend the faults you already know. No new details, materials or effects.
+  4. The full check and `npm run walk` must pass. Write down what is weak, and which scene is the heaviest, with its address for `npm run shot`, so that it can be measured on the laptop.
+  5. **Then stop:** set the active run to `none`, and end. The hourly schedule of this area is switched off, so nobody takes over.
 - (Look: done, 27 December, `effects/aircraft.ts`: the aircraft themselves and their shadows, P-47 in summer, Ju 87 in snow and thaw. Closer than about 60 m wide only the shadows show, because they would pass above the eye.) [screens] Small and strong: when the event `aircraft` comes (`at`, `ticks` until the bombs land, `heading`; asked of Battle), two shadows of fighter-bombers could cross the field, over `at` about a second before the bombs, at 130 m a second. The sound follows the same times. From straight above one would see the aircraft themselves for half a second, wings of 12 m.
 - (Look: done, 27 December: a pack frame with three round cases, `men/load.ts`.) [battle] Small and nice to have: `SoldierView.burden === 'shells'` is set while a mortar or gun bearer walks back from the rear with shells (`src/sim/carriers.ts`, two men, about three times in a battle, a few minutes each time). A wooden box on the shoulder or a
   pack frame with three round cases would show at a glance what they do there. On the way out they walk with empty hands, and at the far end they kneel (`action: 'help'`) for half a minute
