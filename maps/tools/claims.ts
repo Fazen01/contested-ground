@@ -117,6 +117,13 @@ const CLAIMS: Record<string, Claim[]> = {
     ['In the reeds nobody is seen', [[474, 408, 1.3], [536, 418, 1.3], [562, 428, 1.3], [598, 480, 1.3], [312, 333, 1.3]], [[344, 596], [392, 604], [424, 560], [452, 548]], STANDING, 0, 20],
     ['Nobody sees the way from the road to the reeds', [[474, 408, 1.3], [536, 418, 1.3], [562, 428, 1.3], [598, 480, 1.3], [578, 284, 1.5]], [[230, 590], [300, 612]], STANDING, 0, 10],
   ],
+  zhurzhintsy: [
+    ['From the edge a gun sees the middle of the hollow', [[388, 290, 1.3]], [[580, 160], [490, 150], [400, 142]], STANDING, 50, 100],
+    ['but on the lower half of the slope hardly a man on his knees', [[388, 290, 1.3]], [[540, 180], [490, 206], [450, 236]], KNEELING, 0, 40],
+    ['Two steps back it sees nothing of the hollow', [[388, 346, 1.3]], [[706, 214], [580, 160], [490, 150], [400, 142], [300, 156]], STANDING, 0, 5],
+    ['Nobody sees into the ravine', [[388, 290, 1.3], [474, 354, 1.3], [364, 404, 1.3]], [[628, 204], [612, 268], [594, 324], [572, 372], [544, 420], [508, 462]], STANDING, 0, 10],
+    ['The trench at the church sees the street from the north-east', [[344, 558, 1.3]], [[448, 648], [380, 594], [316, 541]], STANDING, 85, 100],
+  ],
   khilki: [
     ['A gun on the common sees the street over the nose', [[470, 440, 1.7]], [[466, 694], [471, 567], [474, 548], [440, 526], [429, 513]], STANDING, 60, 100],
     ['and nothing of the valley street', [[470, 440, 1.7]], [[79, 464], [92, 455], [261, 371], [285, 355]], STANDING, 0, 10],

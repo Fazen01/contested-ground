@@ -92,6 +92,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
   He brings his men back, but he does not hurry" and "Bold. He goes on when others lie down, and it costs men". Then the player can choose whom to send. New shout without a voice: "X does not wait for better times. Up and across!"
 - [battle] **When a platoon has nobody left who commands it, a sergeant takes it over after two minutes** (`TeamView.acting`, a shout of importance 3 "Nobody is left of the command. X takes over the platoon"). In `observer()` in
   `ui/battle/screen.ts` such a team counts as an officer (`officer = kind === ... || !!team.acting`). A small mark on his team sign, and one sentence on the page of the team, would be good. The shout is worth a voice: it is a hard moment.
+- From Maps: `zhurzhintsy` (Zhurzhintsy, 17 February 1944, 06:25, `attacker: 'axis'`, `against: 'su'`, winter; two 76 mm guns for the Red Army, no guns or mortars for the Germans). The orders for both sides are in `maps/zhurzhintsy/NOTES.md`. It is in `WAITING`. With it
+  every place of the campaign has its own map.
+- From Maps: `komarovka` (Komarovka, 15 February 1944, 06:55, `attacker: 'allied'`, `against: 'su'`, winter; one T-34 for the Red Army, one anti-tank gun for the Germans). The orders for both sides are in `maps/komarovka/NOTES.md`. It is in `WAITING`.
 - **From the player: medals, promotions and a page for every man** (three parts, see also Battle and Enemy). Your part: **showing it**.
   - **A page for each soldier**, reached from the army screen, "The men" in battle and "Meet the men" on the area map: face, home, age, rank, what he is like, his battles as a short diary, wounds, medals with their citation.
   - **After a battle:** who did something worth remembering (`deeds`), who was wounded, who died. In a campaign also a quiet page when medals or promotions arrive, one man at a time, never a shower of rewards.

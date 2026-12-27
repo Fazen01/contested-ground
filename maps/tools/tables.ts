@@ -64,6 +64,13 @@ const TABLES: Record<string, Table[]> = {
     ways: [['First lane', [[460, 430], [332, 598]]], ['Second lane', [[527, 442], [440, 640]]], ['Third lane', [[560, 452], [538, 648]]], ['Fourth lane', [[604, 512], [622, 644]]],
       ['Through the reeds', [[344, 596], [392, 604], [424, 560], [452, 548], [470, 500], [500, 490], [524, 480]]], ['The causeway', [[149, 448], [222, 398], [281, 349]]]],
   }],
+  zhurzhintsy: [{
+    head: 'From', man: 1.6,
+    posts: [['Gun pit at the edge', 388, 290, 1.3], ['Trench above the western washout', 274, 298, 1.3], ['Trench above the ravine', 474, 354, 1.3], ['Trench at the church', 344, 558, 1.3], ['Trench inside the ring', 364, 404, 1.3], ['Among the limbers', 388, 346, 1.3]],
+    ways: [['The hollow, east', [[706, 214], [650, 178], [580, 160]]], ['The hollow, middle', [[580, 160], [490, 150], [400, 142]]], ['The hollow, west', [[400, 142], [300, 156], [180, 170]]], ['The slope, lower half', [[540, 180], [490, 206], [450, 236]]], ['The slope, last steps', [[450, 236], [430, 264], [420, 290]]],
+      ['The washout', [[378, 156], [372, 178], [352, 196], [350, 222], [330, 240], [322, 264], [334, 286]]], ['The ravine', [[628, 204], [612, 268], [594, 324], [572, 372], [544, 420], [508, 462], [486, 478]]], ['Behind the eastern street', [[486, 478], [440, 470], [400, 438]]],
+      ['The street from the north-east', [[448, 648], [380, 594], [316, 541]]], ['The common in the west', [[140, 338], [170, 390], [230, 440]]]],
+  }],
   khilki: [{
     head: 'The gun stands', man: 2,
     posts: [['on the common between the two streets', 470, 440, 1.7], ['in the middle of the valley street', 380, 300, 1.7], ['on the pasture beside the church', 560, 610, 1.7], ['over the brook, where the gully ends', 410, 280, 1.7], ['over the bridge, on the open slope', 460, 250, 1.7],
