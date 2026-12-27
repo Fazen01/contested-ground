@@ -77,6 +77,8 @@ export const plan: MapPlan = {
   divide: { largest: 5200, smallest: 1900, hedge: { height: 3 } },
   mix: { lowOrchard: 3, orchard: 1.4, oldOrchard: 2.2, pasture: 2.8, meadow: 1.6, cutHay: 0.9, crops: 0.8, wheat: 0.6 },
   fields: [
+    // Around the village the cows stand, the orchards begin behind.
+    { at: [100, 300], use: 'pasture' }, { at: [130, 80], use: 'pasture' }, { at: [198, 84], use: 'meadow' }, { at: [313, 28], use: 'pasture' }, { at: [146, 167], use: 'pasture' },
     // The heart of the orchards: low branches.
     { at: [262, 362], use: 'lowOrchard' }, { at: [318, 376], use: 'lowOrchard' }, { at: [430, 380], use: 'lowOrchard' }, { at: [500, 392], use: 'lowOrchard' }, { at: [250, 290], use: 'lowOrchard' }, { at: [330, 312], use: 'lowOrchard' }, { at: [440, 290], use: 'lowOrchard' }, { at: [540, 330], use: 'lowOrchard' },
     { at: [110, 360], use: 'lowOrchard' }, { at: [300, 230], use: 'lowOrchard' }, { at: [500, 250], use: 'oldOrchard' }, { at: [160, 220], use: 'orchard' },
