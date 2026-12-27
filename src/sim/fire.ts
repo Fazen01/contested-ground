@@ -201,7 +201,7 @@ export function fall(b: State, m: Man): void {
   m.spot = null;
   m.act = 'fall';
   if (m.slot) {
-    m.slot.owner = '';
+    if (m.slot.owner === m.rec.id) m.slot.owner = '';
     m.slot = null;
     m.inSlot = false;
   }
@@ -249,7 +249,7 @@ export function burst(b: State, s: Shell): void {
     if (gap) {
       b.tell({ type: 'lineBroken', at: { x, y }, line: gap.line.id, from: gap.from, to: gap.to });
       b.groundChanged();
-    }
+    } else for (let i = 0; i < w.houses.length; i++) if (Math.hypot(w.houses[i]!.cx - x, w.houses[i]!.cy - y) < w.houses[i]!.radius + 2) openWall(b, i, x, y, 0, 1.8);
   }
   // A shell on a roof goes off up there. Men on the ground floor are fairly safe from it.
   const roof = house >= 0 && s.size !== 'grenade' && s.size !== 'charge';
@@ -301,6 +301,19 @@ export function burst(b: State, s: Shell): void {
       hurtHouse(b, i, (power * share * 9) / Math.max(5, o.radius));
     }
   }
+}
+
+/** A hole in the wall that men can use. */
+export function openWall(b: State, index: number, x: number, y: number, storey: number, width: number): boolean {
+  const hole = b.world.breachHouse(index, { x, y }, storey, width);
+  if (!hole) return false;
+  const h = b.world.houses[index]!;
+  let mark = b.scars.buildings.find((s) => s.id === h.src.id);
+  if (!mark) b.scars.buildings.push((mark = { id: h.src.id, damage: h.damage }));
+  (mark.breaches ??= []).push(hole);
+  b.tell({ type: 'buildingDamaged', at: { x, y }, building: h.src.id, damage: h.damage, breach: hole });
+  b.groundChanged();
+  return true;
 }
 
 export function hurtHouse(b: State, index: number, amount: number): void {

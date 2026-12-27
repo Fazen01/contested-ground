@@ -188,7 +188,7 @@ export type BattleEvent = { tick: number; at: Vec2 } & (
   | { type: 'casualty'; soldier: string; team: string; side: Side; health: Health }
   | { type: 'nerve'; team: string; side: Side; to: Nerve; because: string }
   | { type: 'vehicleHit'; vehicle: string; result: 'bounce' | 'penetrate' | 'track' | 'burn' }
-  | { type: 'buildingDamaged'; building: string; damage: number }
+  | { type: 'buildingDamaged'; building: string; damage: number; breach?: { edge: number; at: number; width: number; storey: number } }
   | { type: 'lineBroken'; line: string; from: number; to: number }
   | { type: 'smoke'; radius: number }
   | { type: 'flare'; seconds: number }

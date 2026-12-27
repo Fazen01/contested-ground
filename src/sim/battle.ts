@@ -189,7 +189,7 @@ function leaveField(t: Team): void {
     m.gone = true;
     m.safe = true;
     m.way = [];
-    if (m.slot) m.slot.owner = '';
+    if (m.slot?.owner === m.rec.id) m.slot.owner = '';
     m.slot = null;
     m.inSlot = false;
   }

@@ -132,7 +132,8 @@ export function startZones(map: { zones: DeployZone[] }, role: DeployZone['role'
 /** What earlier battles did to this ground. The campaign stores it and gives it to the next battle here. */
 export interface MapScars {
   craters: { at: Vec2; radius: number }[];
-  buildings: { id: string; damage: number }[];
+  /** breaches: holes blown into the walls, like Building.openings of kind 'breach'. */
+  buildings: { id: string; damage: number; breaches?: { edge: number; at: number; width: number; storey: number }[] }[];
   gaps: { lineId: string; from: number; to: number }[];
   wrecks: { vehicle: string; at: Vec2; heading: number; burnt: boolean }[];
   trenches: Vec2[][];

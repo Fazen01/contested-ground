@@ -1,7 +1,7 @@
 import type { OrderReply, Vec2, WeaponDef } from '../shared/index.ts';
 import { clamp, dist, headingTo } from '../shared/index.ts';
 import { weapons } from './data/weapons.ts';
-import { bullet, burst, frighten, gauss, wound } from './fire.ts';
+import { bullet, burst, frighten, gauss, openWall, wound } from './fire.ts';
 import { homeOf, nearestSafe } from './men.ts';
 import { shake } from './nerve.ts';
 import { hearShot, likelySpot, turnBetween, visibleNow } from './see.ts';
@@ -402,7 +402,7 @@ function makeRoom(b: State, v: Vehicle): void {
     m.y = y;
     m.z = b.world.ground(x, y);
     if (m.inSlot && m.slot) {
-      m.slot.owner = '';
+      if (m.slot.owner === m.rec.id) m.slot.owner = '';
       m.slot = null;
       m.inSlot = false;
     }
@@ -702,6 +702,8 @@ export function fireShell(b: State, by: Man, from: { x: number; y: number; z: nu
       by, side: by.side, weapon: w.id, pen: 0 });
     if (kind === 'house' && !v) {
       const i = world.houseAt(x + ux * 0.8, y + uy * 0.8);
+      // A shell of 75 mm goes through a farmhouse wall now and then, and leaves a hole a man can use.
+      if (i >= 0 && (w.kind === 'tankGun' || w.kind === 'atGun') && blast.radius > 15 && b.rngFire.chance(0.4)) openWall(b, i, x, y, world.storeyOf(i, z), 1.3);
       if (i >= 0 && w.kind === 'rocket') for (const m of b.men) if (fit(m) && m.house === i && Math.hypot(m.x - x, m.y - y) < 4 && b.rngFire.chance(0.4)) wound(b, m, by, from.x, from.y, false);
     }
   } else if (!v) {

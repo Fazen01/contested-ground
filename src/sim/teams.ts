@@ -308,7 +308,7 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
   men.sort((p, q) => (WANTS[q.weapon.kind === 'lmg' || q.weapon.kind === 'mmg' || q.weapon.kind === 'autoRifle' ? 'gunner' : q.rec.role] ?? 0.5) -
     (WANTS[p.weapon.kind === 'lmg' || p.weapon.kind === 'mmg' || p.weapon.kind === 'autoRifle' ? 'gunner' : p.rec.role] ?? 0.5) || p.id - q.id);
   const others = b.teams.filter((o) => o !== t && o.side === t.side && !o.gone);
-  const all = b.slots.near(at, reach).filter((s) => !s.owner || t.men.some((m) => m.rec.id === s.owner));
+  const all = b.slots.near(at, reach).filter((s) => !s.owner || men.some((m) => m.rec.id === s.owner));
   const scored = all.map((s) => ({ s, quick: b.slots.score(s, at, fx, fy, 0) })).filter((x) => x.quick > -5).sort((p, q) => q.quick - p.quick).slice(0, 44);
   // Holding a house means holding all of it: the other windows are better than the grass outside.
   const inside = b.world.houseAt(at.x, at.y);
@@ -526,6 +526,7 @@ function start(b: State, t: Team): void {
     m.track = 0;
     if (t.phase === 'moving') {
       leaveSlot(m);
+      m.dash = false;
       m.way = [];
     }
   }
@@ -549,6 +550,7 @@ export function guide(b: State, t: Team): void {
   let k = 0;
   for (const m of t.men) {
     if (!able(m)) continue;
+    if (m.dash && !m.way.length) m.dash = false;
     const place = k++;
     if (m.track < 0 || m.halted || m.busy > 0 || m.way.length || m.dash) continue;
     if (m.track > slowest + 6) {
@@ -569,6 +571,7 @@ export function guide(b: State, t: Team): void {
       y = p.y;
     }
     m.track = next;
+    if (m.slot) leaveSlot(m);
     m.gait = gaitFor(b, t, m, t.order);
     if (b.nav.straight(m.x, m.y, x, y) < Infinity) m.way = [{ x, y, floor: m.floor }];
     else send(b, m, x, y, 0, m.gait);

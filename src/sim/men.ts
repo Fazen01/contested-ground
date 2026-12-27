@@ -16,7 +16,7 @@ const SPEED: Record<Gait, number> = { walk: 1.25, run: 3.5, sneak: 0.8, crawl: 0
 // ---------------------------------------------------------------- going somewhere
 
 export function leaveSlot(m: Man): void {
-  if (m.slot) m.slot.owner = '';
+  if (m.slot && m.slot.owner === m.rec.id) m.slot.owner = '';
   m.slot = null;
   m.inSlot = false;
 }
@@ -56,6 +56,14 @@ export function send(b: State, m: Man, x: number, y: number, floor: number, gait
 
 export function claim(b: State, m: Man, s: Slot, gait: Gait): boolean {
   if (m.slot !== s) leaveSlot(m);
+  if (s.owner && s.owner !== m.rec.id) {
+    // Somebody of the team had it. He gets another one.
+    const o = m.team.men.find((x) => x.rec.id === s.owner);
+    if (o) {
+      o.slot = null;
+      o.inSlot = false;
+    }
+  }
   m.slot = s;
   s.owner = m.rec.id;
   if (Math.hypot(s.x - m.x, s.y - m.y) < 0.4 && s.floor === m.floor) {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sim } from '../../src/sim/index.ts';
 import { duel, lost, mean, run } from './duel.ts';
 import { bocage, field, house, line } from './ground.ts';
 
@@ -92,6 +93,16 @@ describe('shells and charges', () => {
     expect(way.seconds).toBeLessThan(30);
   });
 
+  it('engineers open the wall of a house, and men go in through the hole', () => {
+    // The only door is on the south side. They come from the north.
+    const { battle, b } = duel(field({ buildings: [house('b', 145, 100)] }), 1, [['usEngineer', { x: 150, y: 135 }]], [['deRifle', { x: 20, y: 20 }]]);
+    const before = b.nav.find({ x: 150, y: 120 }, { x: 150, y: 104 })!.seconds;
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'assault', path: [{ x: 150, y: 108 }] });
+    run(battle, 90);
+    expect(b.scars.buildings[0]?.breaches?.length).toBe(1);
+    expect(b.nav.find({ x: 150, y: 120 }, { x: 150, y: 104 })!.seconds).toBeLessThan(before * 0.75);
+  });
+
   it('smoke hides men from the gun', () => {
     const seen = (smoke: boolean) => mean(seeds(4).map((s) => {
       const { battle, b } = duel(field({ lines: [bocage('h', 200)] }), s, [['usRifle', { x: 150, y: 60 }]], [['deGrenadier', { x: 150, y: 202 }]]);
@@ -145,4 +156,18 @@ it('events tell a side no more than its men could notice', () => {
   expect(shots).toBeGreaterThan(3);
   expect(far / shots).toBeGreaterThan(0.8);
   expect(battle.events().some((e) => e.type === 'shot' && e.shooter.startsWith('de1'))).toBe(true);
+});
+
+it('a patrol before the battle gives uncertain contacts, not positions', () => {
+  const { battle, b } = duel(field({ lines: [bocage('h', 200), bocage('g', 100)] }), 6, [['usRifle', { x: 150, y: 98 }]], [['deGrenadier', { x: 60, y: 202 }], ['deHmg', { x: 240, y: 202 }]]);
+  b.setup.forces.allied.scouted = 1;
+  const again = sim.createBattle(b.setup);
+  const seen = again.view('allied').contacts;
+  expect(battle.view('allied').contacts.length).toBe(0);
+  expect(seen.length).toBe(2);
+  for (const c of seen) {
+    expect(c.level).toBe('suspected');
+    expect(c.uncertainty).toBeGreaterThanOrEqual(15);
+    expect(c.team).toBeUndefined();
+  }
 });

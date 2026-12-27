@@ -2,6 +2,8 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [battle] Holes in house walls: optional `breaches` in `MapScars.buildings` and optional `breach` in the `buildingDamaged` event. Same meaning as
+  `Building.openings`, from the floor to 2.4 m.
 - 2026-12-26 [maps] `DeployZone.use` (optional) and `startZones(map, role)`: some maps have two start areas for one side (men cut off, men across
   the river). The first zone is always one, others only with `use: 'start'`. All other zones are for reserves.
 - 2026-12-26 [screens] Optional `Battle.route(team, order, path)`: the way a team would really take, for the preview line while the player points. Without it the screen draws straight lines.

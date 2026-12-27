@@ -7,6 +7,7 @@ import { experienceLevel } from './raise.ts';
 import type { Man, State, Team } from './state.ts';
 import { SIDES, enemyOf, fit, teamCentre } from './state.ts';
 import { claim, homeOf } from './men.ts';
+import { note } from './see.ts';
 import { settle } from './teams.ts';
 import { inPolygon } from './world.ts';
 
@@ -17,6 +18,23 @@ export function raiseSides(b: State): void {
   for (const side of SIDES) deploy(b, side);
   // Now that everybody stands somewhere, the way home can be judged better.
   b.home = {};
+  for (const side of SIDES) patrolReport(b, side, b.setup.forces[side].scouted ?? 0);
+}
+
+/** What the night patrol brought back: somebody is about there. The nearest ones, because it did not get further. */
+function patrolReport(b: State, side: Side, share: number): void {
+  if (share <= 0) return;
+  const own = b.teams.filter((t) => t.side === side && !t.vehicle);
+  const foes = b.teams.filter((t) => t.side !== side && t.men.length);
+  const far = (t: Team): number => Math.min(...own.map((o) => dist(o.centre, t.centre)), 9999);
+  foes.sort((p, q) => far(p) - far(q));
+  for (const t of foes.slice(0, Math.round(foes.length * clamp(share, 0, 1)))) {
+    const k = note(b, side, t, t.centre.x, t.centre.y, b.rngSee.range(15, 25), 'suspected', false);
+    if (!k) continue;
+    k.guess = t.vehicle ? 'vehicle' : t.tpl.kind === 'machineGun' && b.rngSee.chance(0.6) ? 'machineGun' : 'infantry';
+    // They remember it for ten minutes, not only for as long as a noise.
+    k.lastSign = 6000;
+  }
 }
 
 export function addTeam(b: State, side: Side, record: TeamRecord): Team {

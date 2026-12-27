@@ -163,7 +163,11 @@ export class World {
       const line = this.lineIndex.get(gap.lineId);
       if (line !== undefined) this.newGaps.push({ line, from: gap.from, to: gap.to });
     }
-    this.houses = map.buildings.map((b) => this.makeHouse(b, scars?.buildings.find((s) => s.id === b.id)?.damage ?? b.damage));
+    this.houses = map.buildings.map((b) => {
+      const old = scars?.buildings.find((s) => s.id === b.id);
+      const holes = (old?.breaches ?? []).map((x) => ({ ...x, kind: 'breach' as const }));
+      return this.makeHouse(holes.length ? { ...b, openings: [...b.openings, ...holes] } : b, old?.damage ?? b.damage);
+    });
     this.houses.forEach((h, i) => this.markInside(h, i));
 
     const solids = map.props.filter((p) => p.solid);
@@ -561,6 +565,29 @@ export class World {
     const r = width + 5;
     this.rebuild({ x0: Math.floor(found.x - r), y0: Math.floor(found.y - r), x1: Math.ceil(found.x + r), y1: Math.ceil(found.y + r) });
     return { line: this.map.lines[found.line]!, from, to };
+  }
+
+  /** Blows a hole into the outer wall next to a point. Returns it, or null if there is no wall or already a way in. */
+  breachHouse(index: number, at: Vec2, storey: number, width: number): { edge: number; at: number; width: number; storey: number } | null {
+    const h = this.houses[index];
+    if (!h) return null;
+    const o = h.src.outline;
+    let best: { edge: number; at: number; d: number; len: number } | null = null;
+    o.forEach((a, edge) => {
+      const b = o[(edge + 1) % o.length]!;
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const s = clamp(((at.x - a.x) * (b.x - a.x) + (at.y - a.y) * (b.y - a.y)) / (len || 1), 0, len);
+      const d = Math.hypot(at.x - a.x - ((b.x - a.x) * s) / (len || 1), at.y - a.y - ((b.y - a.y) * s) / (len || 1));
+      if (!best || d < best.d) best = { edge, at: s, d, len };
+    });
+    const f = best as { edge: number; at: number; d: number; len: number } | null;
+    if (!f || f.d > 2.5 || f.len < width + 0.6) return null;
+    const hole = { edge: f.edge, at: clamp(f.at, width / 2 + 0.3, f.len - width / 2 - 0.3), width, storey: clamp(storey, 0, h.src.storeys - 1) };
+    if (h.src.openings.some((x) => x.edge === hole.edge && x.storey === hole.storey && x.kind !== 'window' && Math.abs(x.at - hole.at) < (x.width + width) / 2)) return null;
+    h.src = { ...h.src, openings: [...h.src.openings, { ...hole, kind: 'breach' }] };
+    const r = h.radius + 5;
+    this.rebuild({ x0: Math.floor(h.cx - r), y0: Math.floor(h.cy - r), x1: Math.ceil(h.cx + r), y1: Math.ceil(h.cy + r) });
+    return hole;
   }
 
   damageHouse(index: number, amount: number): number {
