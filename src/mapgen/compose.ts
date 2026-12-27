@@ -4,6 +4,7 @@ import { raiseBuilding } from './buildings.ts';
 import { crossings } from './crossings.ts';
 import { dist, bounds, closed, curve, inside, layers, length, nearest, noise2, offset, pointAt, rectangle, resample, slice, toEdge, vec, vecs } from './geometry.ts';
 import { buildGround, carveRiver, heightAt, level, raiseDeck } from './ground.ts';
+import { laneWidth, sunkenLines } from './lanes.ts';
 import type { FieldPlan, FieldUse, MapPlan } from './plan.ts';
 import { SOLID } from './plan.ts';
 import { buildStreets } from './village.ts';
@@ -196,7 +197,7 @@ export function composeAll(written: MapPlan): Composed {
     const sides = r.hedges === 'both' ? [1, -1] : r.hedges === 'left' ? [1] : r.hedges === 'right' ? [-1] : [];
     for (const side of sides) {
       const s = shaped(`${r.id}${side}`, 'bocage', r.hedge ?? {});
-      const line = offset(road.line, side * (road.width / 2 + 0.8 + s.width / 2));
+      const line = offset(road.line, side * (Math.max(road.width / 2 + 0.8, laneWidth(road) / 2 + 0.1) + s.width / 2));
       pieces.push(...cut({ id: `${r.id}-${side > 0 ? 'left' : 'right'}`, kind: 'bocage', points: natural(line, 0.35, i * 2 + side), ...s, gaps: [], road: r.id }, false));
     }
   });
@@ -233,6 +234,21 @@ export function composeAll(written: MapPlan): Composed {
     // Not where another road comes in.
     return out.filter((w) => length(w.points) > 3 && roads.every((r) => w.points.every((q) => nearest(r.line, q).d > r.width / 2 + 0.3)));
   };
+  const levelCrossings = (rails: Vec2[]): LineFeature['gaps'] => {
+    const found: LineFeature['gaps'] = [];
+    for (const r of roads) {
+      let from = -1;
+      for (let s = 0, total = length(rails); s <= total; s += 0.5) {
+        const on = nearest(r.line, pointAt(rails, s).at).d < r.width / 2 + 0.9;
+        if (on && from < 0) from = s;
+        if (from >= 0 && (!on || s + 0.5 > total)) {
+          found.push({ from, to: s, kind: 'gate' });
+          from = -1;
+        }
+      }
+    }
+    return found.sort((a, b) => a.from - b.from);
+  };
   plan.lines.forEach((l, i) => {
     const kind = l.kind ?? 'bocage';
     const wild = !l.straight && (GREEN.includes(kind) || kind === 'stream' || kind === 'ditch');
@@ -241,7 +257,10 @@ export function composeAll(written: MapPlan): Composed {
     if (l.curved) pts = curve(pts, 5);
     pts = wild ? natural(pts, 1.1, 40 + i) : pts;
     if (kind === 'stream' && !l.overRoads) pieces.push(...parapets(l.id ?? `line${i + 1}`, pts, l.width ?? SHAPE.stream.width));
-    pieces.push(...cut({ id: l.id ?? `line${i + 1}`, kind, points: pts, ...shaped(l.id ?? `line${i + 1}`, kind, l), gaps: [] }, l.overRoads ?? false));
+    const made = cut({ id: l.id ?? `line${i + 1}`, kind, points: pts, ...shaped(l.id ?? `line${i + 1}`, kind, l), gaps: [] }, l.overRoads ?? false);
+    // A railway runs over the roads, but its bank does not: every road has a level crossing.
+    if (l.overRoads) for (const p of made) p.gaps.push(...levelCrossings(p.points));
+    pieces.push(...made);
   });
 
   // ------------------------------------------------------------ closed areas
@@ -725,9 +744,14 @@ export function composeAll(written: MapPlan): Composed {
 
   // ------------------------------------------------------------ buildings
   const buildings = plan.buildings.map((b, i) => raiseBuilding(b, b.id ?? `b${i + 1}`, root.fork(`building${i}`)));
-  for (const p of patches) if (p.surface === 'courtyard') level(ground, p.shape, 14);
+  const bare = { ...ground, h: ground.h.slice() };
+  // A farmer levels his yard. Nobody levels a whole quarter of a town.
+  for (const p of patches) {
+    const b = bounds(p.shape);
+    if (p.surface === 'courtyard' && Math.max(b.x1 - b.x0, b.y1 - b.y0) < 60) level(ground, p.shape, 14, bare);
+  }
   for (const b of buildings) {
-    level(ground, b.outline, 13);
+    level(ground, b.outline, 13, bare);
     if (b.damage > 0.3) {
       const reach = b.damage * 4;
       fillShape(b.outline, (i, x, y) => {
@@ -875,28 +899,8 @@ export function composeAll(written: MapPlan): Composed {
       if (within(at, 3) && !wet(at, radius) && buildings.every((b) => toEdge(b.outline, at) > radius)) craters.push({ at, radius });
     }
   }
-  const lines: LineFeature[] = [];
-  for (const r of roads) {
-    if (r.sunken <= 0) continue;
-    // Both ends rise to the level of the next road, unless the lane leaves the map.
-    const total = length(r.line);
-    const ramp = 12;
-    const lane = (id: string, from: number, to: number, depth: number, deeper?: [number, number]): void => {
-      if (to - from <= 0.5) return;
-      const points = slice(r.line, from, to);
-      const line: LineFeature = { id: `${r.id}-${id}`, kind: 'sunkenLane', points, width: r.width + 1, height: +depth.toFixed(2), gaps: [] };
-      if (deeper) line.heights = points.map((_, i) => +(deeper[0] + ((deeper[1] - deeper[0]) * length(points.slice(0, i + 1))) / (to - from)).toFixed(2));
-      lines.push(line);
-    };
-    const startIn = within(r.line[0]!, 3) ? ramp : 0;
-    const endIn = within(r.line[r.line.length - 1]!, 3) ? ramp : 0;
-    for (let k = 0; k < 3; k++) {
-      if (startIn) lane(`in${k}`, (startIn * k) / 3, (startIn * (k + 1)) / 3, (r.sunken * (k + 1)) / 4, [(r.sunken * k) / 3, (r.sunken * (k + 1)) / 3]);
-      if (endIn) lane(`out${k}`, total - (endIn * (k + 1)) / 3, total - (endIn * k) / 3, (r.sunken * (k + 1)) / 4, [(r.sunken * (k + 1)) / 3, (r.sunken * k) / 3]);
-    }
-    lane('lane', startIn, total - endIn, r.sunken);
-  }
   const round = (p: Vec2): Vec2 => ({ x: +p.x.toFixed(2), y: +p.y.toFixed(2) });
+  const lines: LineFeature[] = sunkenLines(roads, within).map((l) => ({ ...l, points: l.points.map(round) }));
   for (const p of pieces) lines.push({ id: p.id, kind: p.kind, points: p.points.map(round), width: p.width, height: p.height, gaps: p.gaps });
 
   const roadLines: RoadLine[] = roads.map((r) => ({ points: r.line.map(round), width: r.width, surface: r.surface, traffic: r.traffic }));

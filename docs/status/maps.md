@@ -35,17 +35,18 @@ Active run: m5w2 since 2026-12-26T22:48Z
   |---|---|---|---|---|
   | `hill192` | American | 4 to 5 | 33 | Measured by Enemy |
   | `georges` | American | 2 to 2 | 25 | |
-  | `ponthebert` | American | 0 to 4 | 30 | The way around the plateau is really used |
+  | `ponthebert` | American | 6 to 2 | 25 | Eight battles |
   | `fromond` | American | 1 to 3 | 12 | Decided by mortar shells in 5 minutes, a matter of the rules |
   | `dezert` | German | 1 to 3 | 26 | Still without tanks |
   | `hautsvents` | American | 1 to 3 | 29 | |
-  | `martinville` | American | 0 to 4 | 34 | Few losses, out of time: the main objective was too far. Moved to the crest farm, not played again yet |
-  | `villiers` | American | 4 to 0 | 17 | Too easy for the attacker. Look at the pictures |
+  | `martinville` | American | 2 to 6 | 30 | Eight battles |
+  | `villiers` | American | 2 to 6 | 25 | Eight battles |
   | `cavigny` | American | 3 to 1 | 25 | |
+  | `stlo` | American | 1 to 7 | 31 | Eight battles, with the Champ de Mars as the main objective. With Sainte-Croix it was 2 to 6 |
   | `daye` | American | 1 to 3 | 31 | Without tanks the bait has no hook |
-  | `hill122` | American | 0 to 4 | 36 | Out of time on the second edge |
-  | `dollee` | American | 4 to 0 | 20 | The northern height shot the defenders out of the open cemetery. Yew hedges added, main objective moved to the houses at the gate. Not played again yet |
-  | `madeleine` | German | 0 to 4 | 32 | The attacker only comes from the west. Three sides are possible |
+  | `hill122` | American | 1 to 7 | 34 | Eight battles. Out of time, although the start is closer now |
+  | `dollee` | American | 5 to 3 | 27 | Eight battles |
+  | `madeleine` | German | 1 to 7 | 14 | Eight battles. The attack breaks down after a few minutes |
 
 - Props are only names until Look has models for them
 
@@ -63,6 +64,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
 | `node maps/tools/preview.ts <map> out.png --plan` | Drawing from above in two seconds, with zones and places |
 | `node maps/tools/preview.ts <map> out.png 150 390 170` | The same, zoomed: middle x, y and width |
 | `node maps/tools/posts.ts <map> 640,350,90` | Where would you put the machine gun? The ten spots that see most of the 90 m around (640, 350) |
+| `node maps/tools/drive.ts <map>` | Drives a Panther and a Sherman along every road by the real battle rules and says where one does not fit |
 | `node maps/tools/real.ts <map> "330,62,1.5" dollee "318,340>318,240"` | What the real battle rules let a post see of men along a line or way, standing, kneeling, lying |
 | `node maps/tools/preview.ts <map> out.png --seen 552,452,6.6` | What can be seen from x, y with the eyes at this height |
 

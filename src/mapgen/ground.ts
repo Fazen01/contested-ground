@@ -62,10 +62,10 @@ export function heightAt(g: Ground, x: number, y: number): number {
   return (g.h[i]! * (1 - fx) + g.h[i + 1]! * fx) * (1 - fy) + (g.h[i + g.cols]! * (1 - fx) + g.h[i + g.cols + 1]! * fx) * fy;
 }
 
-/** Levels the ground under a building or yard and blends it into the slope around. */
-export function level(g: Ground, shape: readonly Vec2[], soft: number): void {
+/** Levels the ground under a building or yard and blends it into the slope around. `natural` is the ground before anybody built on it. */
+export function level(g: Ground, shape: readonly Vec2[], soft: number, natural: Ground): void {
   const mid = shape.reduce((s, p) => ({ x: s.x + p.x / shape.length, y: s.y + p.y / shape.length }), { x: 0, y: 0 });
-  const target = shape.reduce((s, p) => s + heightAt(g, p.x, p.y), heightAt(g, mid.x, mid.y)) / (shape.length + 1);
+  const target = shape.reduce((s, p) => s + heightAt(natural, p.x, p.y), heightAt(natural, mid.x, mid.y)) / (shape.length + 1);
   const reach = Math.max(...shape.map((p) => Math.hypot(p.x - mid.x, p.y - mid.y))) + soft;
   for (let r = Math.max(0, Math.floor((mid.y - reach) / g.cell)); r <= Math.min(g.rows - 1, Math.ceil((mid.y + reach) / g.cell)); r++) {
     for (let c = Math.max(0, Math.floor((mid.x - reach) / g.cell)); c <= Math.min(g.cols - 1, Math.ceil((mid.x + reach) / g.cell)); c++) {
@@ -100,7 +100,7 @@ export function raiseDeck(g: Ground, a: Vec2, b: Vec2, width: number, ends: [num
     for (let c = 0; c < g.cols; c++) {
       const p = { x: c * g.cell, y: r * g.cell };
       const n = nearest([a, b], p);
-      if (n.d > width / 2 + 0.8 || n.along <= 0.01 || n.along >= len - 0.01) continue;
+      if (n.d > width / 2 + 1.5 || n.along <= 0.01 || n.along >= len - 0.01) continue;
       const t = n.along / len;
       g.h[r * g.cols + c] = ends[0] + (ends[1] - ends[0]) * t + rise * Math.sin(Math.PI * t);
     }
