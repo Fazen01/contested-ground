@@ -242,7 +242,7 @@ class BattleScreen {
     this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], spot: this.guide?.spot, ghost: this.ghost(view) });
     const strip = this.roster.el.getBoundingClientRect();
     const corner = this.parts.corner.getBoundingClientRect();
-    this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner);
+    this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner, this.marks.tags);
     // Panels follow four times a second, that is all an eye needs.
     const now = Math.floor(performance.now() / 250);
     if (now !== this.lastPanel) {

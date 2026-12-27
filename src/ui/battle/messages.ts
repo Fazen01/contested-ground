@@ -13,7 +13,7 @@ export class Messages {
   readonly layer = h('div.slips');
   readonly log = h('ol.log.scroll');
   readonly notes: Note[] = [];
-  private live: { note: Note; el: HTMLElement; left: number }[] = [];
+  private live: { note: Note; el: HTMLElement; left: number; spot: number }[] = [];
   private last = new Map<string, number>();
   private losses = new Map<string, { note: Note; n: number }>();
   private map: BattleMap;
@@ -85,7 +85,7 @@ export class Messages {
       if (n.key.startsWith('loss-')) this.losses.set(n.title, { note: n, n: 1 });
       const el = h('button.slip', { type: 'button', 'data-tone': n.tone, onclick: () => { this.go(n.at); this.drop(el); } }, h('b', null, n.title), h('span', null, n.text));
       this.layer.append(el);
-      this.live.push({ note: n, el, left: SECONDS[n.weight] });
+      this.live.push({ note: n, el, left: SECONDS[n.weight], spot: 0 });
       if (this.live.length > SHOWN) {
         const weakest = this.live.slice(0, -1).reduce((a, b) => (b.note.weight < a.note.weight ? b : a));
         this.drop(weakest.el);
@@ -100,7 +100,7 @@ export class Messages {
   }
 
   /** Keeps the slips beside their place, and inside the free part of the screen. */
-  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }, corner: { left: number; top: number }): void {
+  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }, corner: { left: number; top: number }, tags: { x: number; y: number; w: number; h: number }[] = []): void {
     const used: { x: number; y: number; w: number; h: number }[] = [];
     for (const l of [...this.live]) {
       l.left -= dt;
@@ -108,13 +108,23 @@ export class Messages {
       const p = scene.toScreen(l.note.at);
       const w = l.el.offsetWidth;
       const hgt = l.el.offsetHeight;
-      let x = p.x + 18;
-      let y = p.y - hgt - 34;
       const off = p.x < free.left || p.x > free.right || p.y < free.top || p.y > free.bottom;
-      x = Math.max(free.left + 6, Math.min(x, free.right - w - 6));
-      y = Math.max(free.top + 6, Math.min(y, free.bottom - hgt - 6));
-      // The staff map in the corner is not covered, and does not cover.
-      if (x + w > corner.left - 6 && y + hgt > corner.top - 6) y = corner.top - hgt - 8;
+      // The first corner around the place that hides neither a team nor another slip.
+      const fit = ([px, py]: readonly [number, number]) => {
+        const x = Math.max(free.left + 6, Math.min(px, free.right - w - 6));
+        let y = Math.max(free.top + 6, Math.min(py, free.bottom - hgt - 6));
+        // The staff map in the corner is not covered, and does not cover.
+        if (x + w > corner.left - 6 && y + hgt > corner.top - 6) y = corner.top - hgt - 8;
+        const over = (q: { x: number; y: number; w: number; h: number }) => x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + hgt > q.y;
+        const cost = used.filter(over).length * 10 + tags.filter((t) => over({ x: t.x - 24, y: t.y - 20, w: t.w + 48, h: t.h + 34 })).length;
+        return { x, y, cost };
+      };
+      const spots = ([[p.x + 22, p.y - hgt - 34], [p.x - w - 22, p.y - hgt - 34], [p.x + 26, p.y + 26], [p.x - w - 26, p.y + 26], [p.x - w / 2, p.y - hgt - 84], [p.x - w / 2, p.y + 62]] as const).map(fit);
+      const before = spots[l.spot];
+      // Stay where it is as long as that works, so that nothing jumps about.
+      if (!before || before.cost > 0) l.spot = spots.reduce((best, s, i) => (s.cost < spots[best]!.cost ? i : best), 0);
+      const { x } = spots[l.spot]!;
+      let { y } = spots[l.spot]!;
       for (const u of used) if (x < u.x + u.w && x + w > u.x && y < u.y + u.h && y + hgt > u.y) y = u.y + u.h + 4;
       used.push({ x, y, w, h: hgt });
       l.el.classList.toggle('off', off);

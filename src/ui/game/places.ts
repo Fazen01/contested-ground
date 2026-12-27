@@ -102,5 +102,37 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'The 39th Infantry around the church, with a gap of a thousand yards beside them.',
     },
   },
+  hautsvents: {
+    title: 'Les Hauts-Vents', where: 'North-west of Pont-Hébert', when: '11 July 1944', hour: 13, attacker: 'allied',
+    ground: 'A bare top with a crossroads, and behind it a higher ridge that looks down on it. Whoever stands up there is seen from three sides.',
+    attack: {
+      allied: 'Take the crossroads, and know beforehand where your men will lie ten minutes later. Do not stay where you can see far.',
+      axis: 'They are on the top and have nowhere to hide. Throw them off before they have dug in.',
+    },
+    defend: {
+      allied: 'Keep the crossroads. Taking it cost an hour, keeping it can cost the company.',
+      axis: 'Let them have the top if you must. From the ridge behind it we count them one by one.',
+    },
+    enemy: {
+      allied: 'Infantry around the crossroads, and eyes, mortars and guns on the ridge behind it.',
+      axis: 'Combat Command B, with tanks. They have been up here twice, and twice they went down again.',
+    },
+  },
+  madeleine: {
+    title: 'La Madeleine', where: 'East of Saint-Lô', when: '16 July 1944', hour: 6.25, attacker: 'axis',
+    ground: 'A crossroads, a few farmhouses and one ring of hedges around them. There is no front here and no rear. They can come from any side.',
+    attack: {
+      allied: 'Break through to the men who are cut off.',
+      axis: 'They went too far and are alone. Find the weak side of the ring and break it before help comes.',
+    },
+    defend: {
+      allied: 'Hold the ring until help arrives. Decide early what you keep back in the middle.',
+      axis: 'Keep the ring closed. Nobody gets in, nobody gets out.',
+    },
+    enemy: {
+      allied: 'Germans on the road we came by, and probably on all the others. Our mortars have five shells each.',
+      axis: 'A battalion of the 116th Infantry, tired, short of shells, and with many wounded.',
+    },
+  },
 };
 export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id.charAt(0).toUpperCase() + id.slice(1), ground: '' };

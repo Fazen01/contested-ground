@@ -149,7 +149,6 @@
 .slip b { font-weight: 700; }
 .slip[data-tone=enemy], .slip[data-tone=loss] { border-color: var(--red); } .slip[data-tone=loss] b { color: var(--red); } .slip[data-tone=own] { border-color: var(--blue); }
 .slip::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0; }
-.slip:not(.off)::after { left: -.32rem; top: 100%; width: .08rem; height: 1.5rem; background: var(--paper); transform: rotate(18deg); transform-origin: top; }
 .slip.off { padding-right: 2.1rem; }
 .slip.off::after { left: auto; right: .55rem; top: calc(50% - .5rem); width: 1rem; height: 1rem; background: var(--ink); clip-path: polygon(0 38%, 55% 38%, 55% 8%, 100% 50%, 55% 92%, 55% 62%, 0 62%); transform: rotate(var(--turn)); }
 

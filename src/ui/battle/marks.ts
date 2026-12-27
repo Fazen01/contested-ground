@@ -123,7 +123,7 @@ export class Marks {
     ctx.globalAlpha = alpha;
     ctx.setLineDash(dash);
     ctx.strokeStyle = 'rgb(13 17 15 / .78)';
-    ctx.lineWidth = width + 3;
+    ctx.lineWidth = width + (width > 2 ? 3 : 1.8);
     ctx.stroke();
     ctx.strokeStyle = wax(ctx, colour);
     ctx.lineWidth = width;
@@ -189,16 +189,16 @@ export class Marks {
   private order(t: TeamView, chosen: boolean): void {
     const pts = [t.at, ...t.path].map((p) => this.px(p));
     const colour = chosen ? INKS.pick : INKS.own;
-    const alpha = chosen ? 1 : 0.72;
+    const alpha = chosen ? 1 : 0.5;
     if (t.order === 'fire' || t.order === 'smoke') {
       this.line(pts, colour, chosen ? 2.4 : 1.7, [2, 7], alpha);
       this.badge(pts.at(-1)!, t.order, colour, chosen);
       return;
     }
     if (t.order === 'hold' || t.order === 'ambush' || t.order === 'none') return;
-    this.line(pts, colour, chosen ? 3 : 2, t.order === 'sneak' ? [3, 6] : t.order === 'fallBack' ? [11, 6] : [], alpha);
+    this.line(pts, colour, chosen ? 3 : 1.4, t.order === 'sneak' ? [3, 6] : t.order === 'fallBack' ? [11, 6] : [], alpha);
     const end = pts.at(-1)!;
-    this.arrow(pts.at(-2)!, end, colour, 11, chosen ? 3 : 2);
+    this.arrow(pts.at(-2)!, end, colour, chosen ? 11 : 8, chosen ? 3 : 1.6);
     if (t.order !== 'move' && Math.hypot(end.x - pts[0]!.x, end.y - pts[0]!.y) > this.rem * 4) this.badge({ x: end.x, y: end.y - this.rem * 1.35 }, t.order, colour, chosen);
   }
   private badge(at: Vec2, kind: OrderKind, colour: string, chosen = false): void {
