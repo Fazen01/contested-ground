@@ -21,11 +21,12 @@ const lines = await page.evaluate(async () => {
   const at = (y: number) => ({ x: 0, y });
   const shot = (weapon: string, d: number) => ({ type: 'shot', tick: 1, at: at(d), weapon, from: at(d), to: { x: 900, y: 900 }, fromLift: 1, toLift: 1, hit: false, shooter: 's' });
   const boom = (size: string, d: number) => ({ type: 'explosion', tick: 1, at: at(d), size });
-  type Thing = ReturnType<typeof shot> | ReturnType<typeof boom> | { voice: string; d: number } | null;
+  type Thing = ReturnType<typeof shot> | ReturnType<typeof boom> | { voice: string; d: number } | { type: 'shout'; text: string; tick: number; at: { x: number; y: number }; team: string; side: string; importance: number } | null;
   const list: [string, Thing][] = [
     ['wind and birds', null], ['M1, 20 m', shot('m1', 20)], ['M1, 100 m', shot('m1', 100)], ['Karabiner, 200 m', shot('kar98k', 200)], ['BAR, 30 m', shot('bar', 30)], ['MP 40, 40 m', shot('mp40', 40)], ['MG 42, 60 m', shot('mg42', 60)],
     ['MG 42, 220 m', shot('mg42', 220)], ['MG 42, 400 m', shot('mg42', 400)], ['grenade, 25 m', boom('grenade', 25)], ['mortar bomb, 30 m', boom('mortar', 30)], ['mortar bomb, 150 m', boom('mortar', 150)], ['shell, 50 m', boom('shell', 50)],
     ['shell, 400 m', boom('shell', 400)], ['heavy shell, 80 m', boom('heavy', 80)], ['heavy shell, 600 m', boom('heavy', 600)], ['a shout, 25 m', { voice: 'hit', d: 25 }], ['a cry, 60 m', { voice: 'pain', d: 60 }],
+    ['whispering, 15 m', { type: 'shout', tick: 1, at: at(0), team: 't', side: 'allied', importance: 3, text: 'X raises his hand. Somebody is whispering in German close by, to the north. Fifteen metres. Grenades?' }],
   ];
   const off = new OfflineAudioContext(2, RATE * list.length * EACH, RATE);
   // The game asks whether its sound is running. This one runs as fast as it can be calculated, with a stop for every quarter of a second.

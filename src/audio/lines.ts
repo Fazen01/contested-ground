@@ -7,6 +7,10 @@ const RULES: [RegExp, string | null][] = [
   [/through our windows!|in its sights!/i, 'back'], [/^riflemen! /i, 'contact'], [/^careful! that one is ours|^cease fire!/i, 'ownfire'], [/is still standing there\. we stay|^we are not all in position|^our riders are off|^there they are, a long way off|say the word$|^somebody over there, a long way off/i, null], [/^they are running too!/i, 'steady'],
   // What somebody offers is said to the captain, not shouted over the field. When aircraft come, the engines are louder than any man.
   [/could get at the tank|of us are left\. we could|^we can reach |could reach |directs the fire now$|join us(\. he leads now)?$|heads down!$|^aircraft!/i, null], [/^we are out of it\./i, 'back'],
+  // Two squads on both sides of a hedge. First nobody makes a sound, then everybody shouts at once.
+  [/is whispering in /i, null], [/pins? out\. one, two|^grenades! they are/i, 'grenade'],
+  // Men who may go back, and those who could not come along.
+  [/^understood\. we stay/i, 'yes'], [/still lying over there|^the last ones have come in/i, null],
   // Two men fetch shells for a mortar or a gun.
   [/ back for more shells$/i, 'ammo'], [/ is back with .+ shells$/i, null], [/ is hit on his way for/i, 'hit'],
   // People who live here tell our men something, across a kitchen table.

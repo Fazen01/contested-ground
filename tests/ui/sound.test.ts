@@ -70,6 +70,10 @@ describe('what is heard', () => {
     audio.play([shell(400), shell(410)], listener);
     expect(names()).toEqual(['overhead']);
   });
+  it('somebody who whispers behind the hedge is heard from there', () => {
+    audio.play([{ type: 'shout', tick: 1, at: { x: 100, y: 300 }, team: 't', side: 'allied', importance: 3, text: 'Earl Hughes raises his hand. Somebody is whispering in German on the other side of the hedge, to the east. Fifteen metres. Grenades?' }], listener);
+    expect(heard).toMatchObject([{ name: 'whisper', at: { x: 115 } }]);
+  });
   it('aircraft are over the place a moment before their bombs', () => {
     audio.play([{ type: 'aircraft', tick: 1, at: { x: 100, y: 300 }, ticks: 110, heading: 0 }], listener);
     expect(heard).toMatchObject([{ name: 'aircraft', until: 13.8 }]);

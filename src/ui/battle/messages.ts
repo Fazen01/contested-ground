@@ -15,8 +15,8 @@ const SHOWN = 4;
 const SECONDS = { 1: 4, 2: 7, 3: 11 } as const;
 /** An offer waits long enough to be read and thought about. */
 const OFFER = 16;
-/** The yes to an offer, in the word for what happens then. */
-const yes = (o: Order): string => (o.type === 'support' ? 'Fire' : o.type !== 'team' ? 'Go ahead' : o.order === 'fire' ? 'Fire' : o.order === 'smoke' ? 'Smoke' : o.targetTeam ? 'Join them' : 'Go ahead');
+/** The yes to an offer, in the word for what happens then. Whoever asks a question gets his answer. */
+const yes = (o: Order, text: string): string => (/Grenades\?$/.test(text) ? 'Grenades' : o.type === 'support' ? 'Fire' : o.type !== 'team' ? 'Go ahead' : o.order === 'fallBack' ? 'Go back' : o.order === 'fire' ? 'Fire' : o.order === 'smoke' ? 'Smoke' : o.targetTeam ? 'Join them' : 'Go ahead');
 
 /** What a team shouts, without its own name in front: the slip has it already. */
 const spoken = (text: string, name: string): string => {
@@ -144,7 +144,7 @@ export class Messages {
     const { offer } = n;
     const el: HTMLElement = h(offer ? 'div.slip.offer' : 'button.slip', { type: offer ? undefined : 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', 'data-weight': String(n.weight), onpointerenter: offer && (() => { this.peek = offer; }), onpointerleave: offer && (() => { this.peek = null; }), onclick: () => { this.go(n.at, n.team); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text));
     this.layer.append(el);
-    if (offer) el.append(h('button.yes', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); this.drop(el); this.agree(offer); } }, yes(offer), keyCap('Y')));
+    if (offer) el.append(h('button.yes', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); this.drop(el); this.agree(offer); } }, yes(offer, n.text), keyCap('Y')));
     this.live.push({ note: n, el, left: offer ? OFFER : SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
     if (n.key.startsWith('c-')) this.met = true;
     if (this.live.length > SHOWN) {

@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-196 sounds, 466 files with all variants. Start with the 42 sounds marked **1** (124 files): they carry most of a battle.
+197 sounds, 469 files with all variants. Start with the 42 sounds marked **1** (124 files): they carry most of a battle.
 
 ## Make these next
 
@@ -287,6 +287,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `once-crow` | Crows over a snowy field. Two or three hoarse calls, far apart, and nothing after them. | far | 3 |  | 3 |  |
 | 3 | `once-owl` | An owl, once, from a wood that nobody can see. | far | 3 |  | 1 |  |
 | 3 | `once-cow` | A cow somewhere, calling because nobody has milked her. | far | 2 |  | 2 |  |
+| 2 | `whisper` | Two men whispering on the other side of a thick hedge, a few steps away. Only breath and consonants, no word can be understood, in no language. A pause in the middle, as if they listened themselves. | near | 3 |  | 3 |  |
 | 3 | `once-dog` | A farm dog barking two or three times, far off. | far | 2 |  | 2 |  |
 | 3 | `once-bell` | One stroke of a village church bell, far away. | far | 4 |  | 1 |  |
 

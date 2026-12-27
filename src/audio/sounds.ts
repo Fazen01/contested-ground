@@ -20,7 +20,8 @@ export type Recipe =
   | { of: 'voice'; pitch: number; syllables: number; urgency: number }
   | { of: 'steps'; rate: number; soft: number }
   | { of: 'paper'; length: number }
-  | { of: 'aircraft'; freq: number; seconds: number };
+  | { of: 'aircraft'; freq: number; seconds: number }
+  | { of: 'whisper'; seconds: number };
 
 export interface SoundDef {
   name: string;
@@ -195,6 +196,7 @@ add({ name: 'amb-river', group: 'The place itself', channel: 'ambient', like: 'A
 add({ name: 'once-crow', group: 'The place itself', channel: 'ambient', like: 'Crows over a snowy field. Two or three hoarse calls, far apart, and nothing after them.', heard: 'far', seconds: '3', variants: 3, first: 3, level: 0.16, drift: 0.05, temp: { of: 'voice', pitch: 390, syllables: 2, urgency: 1 } });
 add({ name: 'once-owl', group: 'The place itself', channel: 'ambient', like: 'An owl, once, from a wood that nobody can see.', heard: 'far', seconds: '3', variants: 1, first: 3, level: 0.12, temp: { of: 'voice', pitch: 400, syllables: 1, urgency: 0.05 } });
 add({ name: 'once-cow', group: 'The place itself', channel: 'ambient', like: 'A cow somewhere, calling because nobody has milked her.', heard: 'far', seconds: '2', variants: 2, first: 3, level: 0.16, temp: { of: 'voice', pitch: 85, syllables: 1, urgency: 0.1 } });
+add({ name: 'whisper', group: 'The place itself', channel: 'battle', like: 'Two men whispering on the other side of a thick hedge, a few steps away. Only breath and consonants, no word can be understood, in no language. A pause in the middle, as if they listened themselves.', heard: 'near', seconds: '3', variants: 3, first: 2, level: 0.075, temp: { of: 'whisper', seconds: 3 } });
 add({ name: 'once-dog', group: 'The place itself', channel: 'ambient', like: 'A farm dog barking two or three times, far off.', heard: 'far', seconds: '2', variants: 2, first: 3, level: 0.14, temp: { of: 'voice', pitch: 320, syllables: 3, urgency: 1 } });
 add({ name: 'once-bell', group: 'The place itself', channel: 'ambient', like: 'One stroke of a village church bell, far away.', heard: 'far', seconds: '4', variants: 1, first: 3, level: 0.16, temp: { of: 'metal', freq: 330, length: 3 } });
 

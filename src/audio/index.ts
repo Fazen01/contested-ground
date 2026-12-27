@@ -327,6 +327,12 @@ class Sound implements AudioModule {
         // Small moments between two fights are only written, never heard.
         if (e.quiet) continue;
         const line = lineFor(e.text);
+        const [, there, metres] = WHISPER.exec(e.text) ?? [];
+        if (there) {
+          const [a, d] = [COMPASS.indexOf(there) * (Math.PI / 4), { Ten: 10, Fifteen: 15, Twenty: 20 }[metres as 'Ten' | 'Fifteen' | 'Twenty']];
+          this.emit('whisper', { at: { x: e.at.x + Math.sin(a) * d, y: e.at.y + Math.cos(a) * d }, listener, keep: true });
+          continue;
+        }
         // Not our man: a voice from over there, as far off as such cries are heard.
         const way = CRY.exec(e.text)?.[1];
         if (way) {
@@ -605,6 +611,8 @@ function asBuffer(ctx: AudioContext, parts: Float32Array[], rate: number): Audio
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 /** Our men hear somebody of the others who is hit (`hearCry` in the rules). */
 const CRY = /Somebody to the ([a-z-]+) calls for help/;
+/** Whispering behind the hedge (src/sim/whisper.ts): where, and how many steps away. */
+const WHISPER = /is whispering .+, to the ([a-z-]+)\. (Ten|Fifteen|Twenty) metres/;
 /** Is a point within a step of this line, or of the edge of this house? */
 function beside(line: Vec2[], p: Vec2, closed: boolean): boolean {
   for (let i = closed ? 0 : 1; i < line.length; i++) {
