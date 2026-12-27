@@ -8,13 +8,15 @@ import type { Screen } from '../app.ts';
 import { choice, h } from '../parts/dom.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { SIZES } from '../game/forces.ts';
-import { nationOn, placeText } from '../game/places.ts';
+import { armourAt, nationOn, placeText } from '../game/places.ts';
 import type { QuickChoice } from '../game/quick.ts';
 import { PEOPLE, WEATHER } from '../game/words.ts';
 import { scaleBar } from './menu.ts';
 import './sheets.css';
 
 const HOURS = [{ id: 3.5, label: 'Night' }, { id: 4.75, label: 'First light' }, { id: 6.25, label: 'Morning' }, { id: 13, label: 'Midday' }, { id: 19.5, label: 'Evening' }];
+/** In February the sun rises after seven and sets at five. */
+const SHORT_DAY = [{ id: 4.5, label: 'Night' }, { id: 6.75, label: 'First light' }, { id: 8.5, label: 'Morning' }, { id: 12, label: 'Midday' }, { id: 16.75, label: 'Evening' }];
 const STYLES = [
   { id: '', label: 'Any', note: 'You find out who he is when you meet him.' },
   { id: 'careful', label: 'Careful', note: 'Scouts long, shells first, and gives up in good time.' },
@@ -48,7 +50,10 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
     figure.replaceChildren(v.el, h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), scaleBar(() => v.scale), h('span', null, c.attack ? 'You start inside the blue line.' : 'You hold inside the blue line.')));
   };
   const taskChoice = () => choice([{ id: 'a', label: 'Attack' }, { id: 'd', label: 'Defend' }], c.attack ? 'a' : 'd', (v) => { c.attack = v === 'a'; redraw(); });
-  const hourChoice = () => choice(HOURS, c.hour, (v) => { c.hour = v; audio.ui('click'); });
+  // A place keeps the hour it really happened at. The nearest part of the day is marked.
+  const hours = () => (placeText(c.map).winter ? SHORT_DAY : HOURS);
+  const nearest = (hour: number) => hours().reduce((a, b) => (Math.abs(b.id - hour) < Math.abs(a.id - hour) ? b : a)).id;
+  const hourChoice = () => choice(hours(), nearest(c.hour), (v) => { c.hour = v; audio.ui('click'); });
   /** Who fights here depends on the place, and so does the weather one can expect. */
   const sideChoice = () => choice((['allied', 'axis'] as const).map((id) => ({ id, label: PEOPLE[nationOn(c.map, id)].many })), c.player, (v) => { c.player = v as QuickChoice['player']; redraw(); });
   const sides = h('div', null, sideChoice());
@@ -56,6 +61,8 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
   const skyChoice = () => choice(skies(c.map).map((w) => ({ id: w, label: WEATHER[w].name })), c.weather, (v) => { c.weather = v; weatherNote.textContent = WEATHER[v].note; audio.ui('click'); });
   const sky = h('div', null, skyChoice());
   const task = h('div', null, taskChoice());
+  const sizeChoice = () => choice(SIZES.map((s) => ({ id: s.id, label: s.label })), c.points as (typeof SIZES)[number]['id'], (v) => { c.points = v; audio.ui('click'); });
+  const size = h('div', null, sizeChoice());
   const hour = h('div', null, hourChoice());
   // Two fronts, two armies. Each has its own list, so that a long war does not become a long list.
   const ids = mapgen.mapIds();
@@ -69,11 +76,13 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
     last.set(front(id), id);
     // Start from what really happened there.
     c.attack = text.attacker === c.player;
-    c.hour = HOURS.reduce((a, b) => (Math.abs(b.id - text.hour) < Math.abs(a.id - text.hour) ? b : a)).id;
+    c.hour = text.hour;
     audio.ui('page');
     if (!skies(id).includes(c.weather)) { c.weather = 'overcast'; weatherNote.textContent = WEATHER.overcast.note; }
     sides.replaceChildren(sideChoice());
     sky.replaceChildren(skyChoice());
+    const armour = armourAt(id)?.size;
+    if (armour) { c.points = armour; size.replaceChildren(sizeChoice()); }
     task.replaceChildren(taskChoice());
     hour.replaceChildren(hourChoice());
     if (moved) places.replaceChildren(...list());
@@ -94,7 +103,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
       h('div.fields', null,
         field('Where', fronts.length > 1 ? choice(fronts, front(c.map), (f) => take(last.get(f) ?? ids.find((id) => front(id) === f)!)) : null, places),
         h('div.pair', null, field('You lead', sides), field('Your task', task)),
-        field('Forces', choice(SIZES.map((s) => ({ id: s.id, label: s.label })), c.points as (typeof SIZES)[number]['id'], (v) => { c.points = v; audio.ui('click'); })),
+        field('Forces', size),
         field('The odds', choice([{ id: 0.8, label: 'For us' }, { id: 1, label: 'Even' }, { id: 1.25, label: 'Against us' }], c.odds, (v) => { c.odds = v; audio.ui('click'); })),
         field('Hour', hour),
         field('Weather', sky, weatherNote),

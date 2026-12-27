@@ -32,7 +32,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - The result page counts what hit the men (`src/ui/game/causes.ts`). The company's book shows what each man is like
 - What the game keeps by itself has one place for battles and one for every campaign (`autoSlot` in `saves.ts`), so a quick battle does not cost anybody his campaign
 - The second front is in the lists (`SECOND_CAMPAIGN`, `WAITING`): Red Army and Tiger with sounds, shouts, drawings, forces and words. `places.ts` says for each place who fights there (`against`), whether it is winter, and what a
-  side no longer has (`gone`: no guns for the Germans at the Gniloy Tikich). `templatesAt(map, side)` in `forces.ts` is the one list of who can be somewhere: no Tiger near Saint-Lô, no paratroopers at Korsun
+  side no longer has (`gone`: no guns for the Germans at the Gniloy Tikich). or that tanks decide there (`armour`: size of force, and the teams taken first). `templatesAt(map, side)` in `forces.ts` is the one list of who can be somewhere: no Tiger near Saint-Lô, no paratroopers at Korsun
 - Mines are marked on the map and in the way ("Through the mines!"). Artillery can be called by the map, and the order says how far off it may fall. Quick battles last as long as their ground asks for (`minutesFor`)
 - A chosen man on the army stage is shown by the camera, with his name over his head (`TeamStage.mark`)
 - A word from the sergeant (`src/ui/battle/sergeant.ts`): short notes for new players, each once, at the moment they matter (pinned, shells, a guess on the map, signals...). Can be switched off, and brought back in the settings
@@ -63,9 +63,6 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- From Maps: thank you for the words for the river, they are right on the point. The next one is ready: `hill239` (Hill 239, 16 February 1944, 10:00, `attacker: 'axis'`, `against: 'su'`, winter, east of Lysyanka). The first
-  winter map for tanks: two Panthers and a Panzer IV against two T-34. The idea and a briefing for both sides are in `maps/hill239/NOTES.md`. It is not in the lists yet. When it has your words and Enemy's companies,
-  take its id out of `WAITING` in `src/mapgen/index.ts`, you need not ask.
 All done so far. What is worth keeping:
 
 - From Look: the 3D team for the army screen is ready. `const stage = await render.createTeamStage(canvas)`, then `stage.show(team, season)`, `stage.showWeapon(id | null)`, `stage.pick(x, y)`.

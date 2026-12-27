@@ -14,6 +14,8 @@ export interface PlaceText {
   winter?: true;
   /** What a side no longer has here: kinds of teams, and all guns behind the front. `why` is written on the army screen. */
   gone?: Partial<Record<Side, { kinds: TeamKind[]; why: string }>>;
+  /** A place for tanks: the size of force to begin with, and the teams that officers take before all others. */
+  armour?: { size: number; first: Record<Side, string[]> };
   ground: string;
   attack: Record<Side, string>;
   defend: Record<Side, string>;
@@ -331,6 +333,27 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'Rifle regiments, and more every hour. They have mortars, and they do not wait for the weather.',
     },
   },
+  hill239: {
+    title: 'Hill 239', where: 'Ukraine, east of Lysyanka', when: '16 February 1944', hour: 10, attacker: 'axis', against: 'su', winter: true,
+    armour: { size: 280, first: { axis: ['dePlatoonHq', 'dePanther', 'dePanther', 'dePzGrenadier', 'dePanzer4', 'dePzGrenadier', 'deRifle'], allied: ['suPlatoonHq', 'suT34', 'suT34', 'suRifle', 'suSmg', 'suMg'] } },
+    ground: 'Half a kilometre of open snow, and then an edge. From below nobody sees what stands behind it, and up there nobody sees much further than two hundred metres. In the north a valley goes around, for men on foot.',
+    attack: {
+      allied: 'Throw them off the hill before the pocket comes out to them.',
+      axis: 'Take the hill. Fifteen kilometres behind it they are waiting for us, and tonight they come to us up there. So we have to be up there.',
+    },
+    defend: {
+      allied: 'Hold the hill. Let them drive. Up here you need only one shot, and you know where they will come over.',
+      axis: 'Hold the hill until the men from the pocket are through.',
+    },
+    enemy: {
+      allied: 'Panthers. In the open they are better than you, and they shoot twice as far. They will come over the edge one after the other.',
+      axis: 'T-34s behind the crest, close together, and riflemen in between. Whoever drives over the edge first gets it in the belly.',
+    },
+    turned: {
+      allied: 'A few Panthers that have come a long way through the mud, and tired riflemen. In the open they are better than you.',
+      axis: 'A tank brigade that knows every hollow here, with men riding on the tanks.',
+    },
+  },
   tikich: {
     title: 'The Gniloy Tikich', where: 'Ukraine, east of Lysyanka', when: '17 February 1944', hour: 7, attacker: 'axis', against: 'su', winter: true,
     gone: {
@@ -359,6 +382,8 @@ const PLACES: Record<string, PlaceText> = {
 export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id.charAt(0).toUpperCase() + id.slice(1), ground: '' };
 /** What is said about the enemy, by whether the player attacks. */
 export const enemyText = (t: PlaceText, player: Side, attack: boolean): string => ((t.attacker === player) === attack ? t.enemy : t.turned ?? t.enemy)[player];
+/** Set for places where tanks decide. */
+export const armourAt = (map: string) => PLACES[map]?.armour;
 export const goneAt = (map: string, side: Side) => PLACES[map]?.gone?.[side];
 /** Which army a side is on this map. */
 export const nationOn = (map: string, side: Side): Nation => (side === 'axis' ? 'de' : PLACES[map]?.against ?? 'us');

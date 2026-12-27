@@ -1,7 +1,7 @@
 import type { Nation, Rng, Side, SupportAsset, TeamRecord, TeamTemplate } from '../../shared/index.ts';
 import { createRng } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
-import { goneAt, nationOn } from './places.ts';
+import { armourAt, goneAt, nationOn } from './places.ts';
 
 export const MAX_TEAMS = 16;
 /** Points for the attacker. Self-play says that a defender on prepared ground is worth about half as much again. */
@@ -31,7 +31,10 @@ export function suggestForce(map: string, side: Side, attack: boolean, points: n
   const there = templatesAt(map, side);
   const picks: string[] = [];
   let left = points;
-  for (const id of TASTE[`${nationOn(map, side)}-${attack ? 'attack' : 'defend'}`] ?? []) {
+  const taste = TASTE[`${nationOn(map, side)}-${attack ? 'attack' : 'defend'}`] ?? [];
+  // With only a platoon to spend, one tank would be all there is.
+  const first = points > 150 ? armourAt(map)?.first[side] ?? [] : [];
+  for (const id of [...first, ...taste]) {
     const t = there.find((x) => x.id === id);
     if (!t || t.cost > left || picks.length >= MAX_TEAMS) continue;
     picks.push(id);
