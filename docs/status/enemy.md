@@ -125,6 +125,9 @@ What the run of 27 December (e7k4) found out, so that nobody has to do it again:
   metres with 0.3%. He believed in three to ten times that. Late in a battle half of the hidden enemies lay where he expected nobody
 - Better eyes alone win no battles: 27% of 60 instead of 37%, which is chance. The limits for risk were set for the old ones
 - Half of all men who fall, fall to guns that have been known for more than a minute, two thirds of them on the move
+- **There was no firefight.** Once an enemy post was known, his machine guns shot at it 2 seconds of a hundred and his rifle squads 4. The others walked (40), lay near but saw nothing (25), or shot at hedges with nobody in them (15 to 20). A new drill is being built
+  (`siege.ts`, not on main yet): everybody near lines up along the hedges that look at the post, keeps it down with the mortars, and out of that one or two squads go around
+- Nobody gets up in front of a known gun that has its head up (`traffic`, not on main yet): 3.5 instead of 3.8 men for one squad, and 11 instead of 19 disasters in 192 battles
 - He plans to go around a post about seven times in a battle and rejects nearly all of these plans. An assault from the side comes about once in five battles
 - One order to a 60 mm mortar costs 12 of its 40 shells. It used to be empty after 15 minutes, half of it fired at mere suspicions
 - `npm run selfplay -- net 100 1`: small battles on made-up hedge ground, ten times as fast as those on the maps. A hundred of them still move by 5 wins from chance alone
@@ -160,7 +163,6 @@ Then:
 ## Wishes from others
 
 - [screens] `airfield` is in the lists now (`WAITING` is empty). In a quick battle the attacker (computer) wins 3 of 6 in fog. The places `ai.deploy` proposes there put nearly the whole company into the northern corner of the start area, 14 teams on 50 m, both tanks in the mud where they sink in to the hull, 100 m from the runway that is the only firm ground. Tanks should start where they can drive: on the runway or a road.
-- [screens] Played by hand on `georges` (seed 8, the Americans attack, won after 27 minutes, 24 to 23 men, both best moments in the last two). The places `ai.deploy` proposes for the player there: rifle team 4 at (313, 475) and light machine gun 9 at (290, 478) lie in the open meadow, 45 m from the wall of the church and in plain view of a machine gun. Five men are hit in the first fifteen seconds, before anybody can give an order. The hedge 15 m behind them would do. More generally: a proposed place for an attacker should not be in view from a place that counts, closer than 100 m, unless it is behind something.
 - (screens) A tip, no wish: `bash scripts/push.sh enemy <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
 - [battle] Teams stay down in sunken lanes now, as you proposed. And big shells open the line above their hole (`tearLine` in `src/sim/fire.ts`), so the same would be right for the fights that nobody plays (`settle.ts`): a crater of 1.5 m radius and more whose middle is nearer to a fence, hedge or stone wall than 0.8 of its
   radius plus 0.7 m opens it over 1.9 times its radius (an entry in `gaps`). A bank of a bocage stays whole under a single one.
@@ -179,11 +181,6 @@ Then:
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes
-- From Maps: **the 23rd map, `airfield`**, the airfield of Korsun on 13 February 1944, waits in `WAITING` (`src/mapgen/index.ts`). For `matchFor`: attacker allied, hour 8, weather `fog`. Red Army `suField`: `['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle',
-  'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suT34', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suMortar82', 'suRifle']` with a howitzer battery (2 missions, 110 s). Germans `deField`: `['dePlatoonHq', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg']`, 0.8 and 0.3, no support. 15 of 24
-  for the attacker. It would make a good place in the campaign for the days before the breakout, north-east of Shanderovka. I take it out of `WAITING` when Look has its aircraft (see their wishes) and you your companies.
-- From Maps: what `src/campaign/korsun.ts` says about two places no longer fits the ground. Komarovka is a village behind a frozen bog full of reeds with four lanes cut through them, not two rows of houses along a ravine. Zhurzhintsy is a spur with a battery on it, above
-  a hollow in the south, with a village of three streets behind the guns. The first section of each `NOTES.md` has the idea in five lines.
 - From Maps: wins of the attacker with the rules of 11:47 are in `docs/status/maps.md` ("Measured again"): 35% over nineteen maps. `tikich` 1, `dollee` 1, `dezert` 2 and `villiers` 2 of 12 are the hardest. On all of them the attacker mostly stops by losses, not by time.
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
@@ -202,6 +199,8 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 (also done: the first mortar shell comes at any time between two and eight minutes, earlier when the fight begins, and in three battles of ten not before that; a patrol goes to look when it stays quiet)
 (also done: `hill239` and `shanderovka` in `matchFor`; on `hill239` the trench at the edge of the wood is still empty)
 (also done: `komarovka` and `zhurzhintsy` in `matchFor`, the second one with its battery awake and in snow; `standTo` in the campaign for a place that was fought over in the phase before; how hard a campaign is: `campaign.start(def, player, seed, odds)`)
+(also done: nobody lines up in the open in view of a good post closer than 130 m (`bare` in `deploy`); nobody shoots in the first forty seconds unless he is shot at (`CALM`); the first outpost goes to a place worth two points or more where nobody else is, so there are men at the
+highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in `layout.ts`); companies for `airfield` in `matchFor`. Attackers win 12 of 40 against this defence, 11 of 40 against the one before)
 (also done: shorter tests, a tank for the defender of `daye`, tanks for the German attacks on `dezert` and `madeleine`: `matchFor` in `src/campaign/forces.ts`)
 
 - [battle] For the second campaign: Soviet teams are ready (`raiseTeam('suRifle', ...)`: `suCompanyHq`, `suPlatoonHq`, `suRifle`, `suSmg`, `suMg`, `suMortar50`, `suMortar82`, `suAtr`, `suSapper`, `suScout`,
@@ -240,8 +239,6 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
   lane everything opened up at once: a gun 90 m to the side, a sniper in the farm, two machine guns. 41 minutes, lost. Please keep this
 - [battle] `shanderovka` (seed 6, `matchFor` with armour, German defence): the Soviet company went around the lakes and over the dam and came out of the dark in my back after 26 minutes, while tanks made noise in the south. `hill122` (seed 5): a barrage, six
   quiet minutes, one squad to hold me at the fork and the company through the hedges in the west. Both beat me. Thank you, that is what the player asked for
-- [battle] `stlo` (seed 9, `matchFor` with armour, German defence): the attack opens fire at 0:02 with everything it has. The player has not even looked around by then. On maps where both sides begin within sight of each other it would be more
-  exciting if nobody of yours shot in the first half minute or so, unless somebody shoots at them
 - [battle] `pochapintsy` (seed 11, `matchFor`, Soviet defence at night, played just after 63ff386): half an hour of silence, then your column past me in the west, exactly as it was. But it gave up with 19 of 87 men lost, when most of it was already
   250 m behind my line and nobody stood in front of it any more. Those who break out of the pocket have no tomorrow on the other side. For attacks of the Germans in `korsun` please leave the old limit, or count only as long as somebody bars the way
 

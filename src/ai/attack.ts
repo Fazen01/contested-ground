@@ -5,7 +5,7 @@ import { Flank } from './flank.ts';
 import type { Unit } from './forces.ts';
 import { WORTH, isInfantry, isRear } from './forces.ts';
 import type { Mind } from './mind.ts';
-import { carefully, minutes, pickSpots, seconds, threatsTo } from './mind.ts';
+import { CALM, carefully, minutes, pickSpots, seconds, threatsTo } from './mind.ts';
 import type { Course } from './mover.ts';
 import { Mover } from './mover.ts';
 import { trace } from './paths.ts';
@@ -429,6 +429,11 @@ export class Attack {
   private keepFiring(m: Mind): void {
     const now = seconds(m);
     if (now - this.lastFire < 3) return;
+    // Where both sides begin in sight of each other nobody opens up in the first moments. Whoever plays against him must be able to look around first.
+    if (now < CALM && ![...m.units.values()].some((u) => u.pinned > 0.12 || u.strength < 0.999)) {
+      if (now < 3) for (const u of m.units.values()) if (u.kind !== 'mortar' && u.men > 0) m.desk.hold(u, headingTo(u.at, this.goal.at), 45);
+      return;
+    }
     this.lastFire = now;
     const main = this.main;
     const course = main.course;

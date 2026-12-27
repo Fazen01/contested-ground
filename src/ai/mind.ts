@@ -32,6 +32,8 @@ export interface Mind {
   trunk?: boolean;
 }
 
+/** Seconds at the start in which nobody opens fire unless somebody shoots at him. The player must be able to look around first. */
+export const CALM = 40;
 export const seconds = (m: Mind): number => m.view.tick / 10;
 export const minutes = (m: Mind): number => m.view.tick / 600;
 

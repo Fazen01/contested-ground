@@ -206,7 +206,15 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   const second = secondCourse(m, courses);
   const roles = shareOut(list, m, best, second);
   const free = new Set(zone);
-  const seen = (i: number) => beliefs.guess[i]! * 1.5 + ground.watched[i]! * 0.8;
+  // Good places for a post close to the start, whether anybody is expected there or not. Nobody lines up in a meadow in plain view of a churchyard wall.
+  const bare = new Float32Array(t.size);
+  for (const at of [...ground.sites.filter((x) => x.score > 0.25).map((x) => x.at), ...setup.map.places.filter((x) => x.value > 1).map((x) => x.at)]) {
+    const near = zone.filter((i) => dist(t.centre(i), at) < 130);
+    if (near.length === 0) continue;
+    const v = t.viewFrom(t.index(at));
+    for (const i of near) bare[i] = Math.max(bare[i]!, (v[i]! / 255) * (1 - dist(t.centre(i), at) / 260));
+  }
+  const seen = (i: number) => beliefs.guess[i]! * 1.5 + ground.watched[i]! * 0.8 + 1.5 * bare[i]! * (1 - 0.6 * t.cover[i]!);
   const taken: Vec2[] = [];
   const line = (ids: string[], c: Course, far: number, radius: number, apart = 13): void => {
     const p = t.centre(c.way[0]!);
@@ -234,7 +242,7 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
       for (const i of zone) {
         const p = t.centre(i);
         if (t.cover[i]! < 0.4 || taken.some((q) => dist(q, p) < 15)) continue;
-        let v = t.cover[i]! * 0.5 - ground.watched[i]! * 0.2 - Math.max(0, t.gap(i, best.way[0]!) - 60) * 0.003;
+        let v = t.cover[i]! * 0.5 - ground.watched[i]! * 0.2 - bare[i]! * (1 - 0.6 * t.cover[i]!) - Math.max(0, t.gap(i, best.way[0]!) - 60) * 0.003;
         for (const e of eyes) v += e.w * (e.v[i]! / 255) * firepower(kind, dist(p, e.at));
         if (v > top + 0.5) [top, spot] = [v - 0.5, i];
       }
@@ -264,7 +272,7 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   for (const area of startAreas(t, 'attacker')) {
     const here = new Set(area);
     const want = (list.length >= 12 ? 2 : 1) - Object.values(out).filter((p) => here.has(t.index(p.at))).length;
-    const cells = want > 0 ? pickSpots(t, centre(area.map((c) => t.centre(c))), 120, want, (i, d) => (here.has(i) ? t.cover[i]! + 0.3 * t.hide[i]! - d * 0.004 : -Infinity), 12, taken) : [];
+    const cells = want > 0 ? pickSpots(t, centre(area.map((c) => t.centre(c))), 120, want, (i, d) => (here.has(i) ? t.cover[i]! + 0.3 * t.hide[i]! - bare[i]! - d * 0.004 : -Infinity), 12, taken) : [];
     for (const cell of cells) {
       const id = lend.shift();
       if (!id || !out[id]) continue;

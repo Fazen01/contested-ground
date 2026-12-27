@@ -7,7 +7,7 @@ import { WORTH, isRear } from './forces.ts';
 import type { Post } from './layout.ts';
 import { layOut } from './layout.ts';
 import type { Mind } from './mind.ts';
-import { carefully, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
+import { CALM, carefully, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
 import { route } from './paths.ts';
 import { centre } from './sites.ts';
 import { Support } from './support.ts';
@@ -114,7 +114,7 @@ export class Defence {
   private stand(m: Mind, p: Post, u: Unit): void {
     this.accept(m, p, u);
     if (dist(u.at, p.at) > this.slack(m, u) && !m.desk.stuck(u)) this.walk(m, u, p.cell, 'move', p.facing, p.openFireAt);
-    else if (!u.moving && !(m.desk.firing(u))) m.desk.hold(u, p.facing, p.openFireAt, 'ambush');
+    else if (!u.moving && !(m.desk.firing(u))) m.desk.hold(u, p.facing, seconds(m) < CALM ? Math.min(40, p.openFireAt) : p.openFireAt, 'ambush');
   }
 
   /**
@@ -211,7 +211,7 @@ export class Defence {
   private line(m: Mind, p: Post, u: Unit, near: Track[]): void {
     const now = seconds(m);
     // Two or three men alone are scouts. Shooting them tells the main body where we are. Let them pass, unless they step on us.
-    const range = Math.min(p.openFireAt, this.quietly(near) ? 32 : Infinity);
+    const range = Math.min(p.openFireAt, this.quietly(near) ? 32 : now < CALM ? 40 : Infinity);
     // Fire at a hedge is no reason to answer: often they only want to know whether anybody is there. But who is hit and sees them coming fires.
     const aimed = u.pinned > 0.35 && near.some((x) => dist(x.at, u.at) < p.openFireAt * 1.5 && m.t.sees(u.at, x.at) > 0.2);
     if (aimed || u.strength < 0.7 || near.some((x) => dist(x.at, u.at) < range && m.t.sees(u.at, x.at) > 0.2)) {

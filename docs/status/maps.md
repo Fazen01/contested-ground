@@ -103,6 +103,7 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Wishes from others
 
+- [enemy] The companies for `airfield` are in `matchFor` (your two lists, at eight in the fog). From my side it can come out of `WAITING`. In the campaign it has no place yet.
 - **From the player, 27 December: big craters lie under hedges that still stand** (`docs/pictures/hedge-over-crater.webp`). Counted on `889ec0d`: 405 of the 4,710 craters lie on a hedge, bank or stone wall without an opening (nearer to its line than 0.8 of the crater radius plus half the width of the line), 69 of them with a radius above 2.1 m.
   Only the 14 maps in Normandy have them: Hill 192 69 (13 big), Pont-Hébert 41 (9), Saint-Lô 39 (7), Villiers 35 (6), Martinville 32 (7), La Madeleine 31 (3), Le Dézert 29 (6), Saint-Georges 29 (3), Hill 122 28 (4). The loop over `shells` in `compose.ts` keeps craters away from water and houses, but not from lines.
   Wanted: a big crater on a line either moves off it, or the line is really open there: a stretch in `before.gaps` about as wide as the hole, so that rules, bank and leaves all agree. Only a few real gaps for each map, where the shelling was worst, because every gap is a new way in and a new line of sight:

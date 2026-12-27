@@ -116,10 +116,14 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
   closeTheHoles(t, g, posts, sites, taken);
   const lineDepth = posts.reduce((a, p) => a + g.toGoal.cost[p.cell]!, 0) / Math.max(1, posts.length);
   for (const u of outposts) {
+    // A bridge or a street that counts is not left to whoever comes first, even far in front: two men there, who fire and run, are worth more than any hedge.
+    const lonely = g.places.slice(1).filter((p) => p.value > 1 && !posts.some((q) => dist(q.at, p.at) < 80));
     // Far enough in front to warn, with a hidden way back.
     const s = best((x) => {
       const ahead = x.depth - lineDepth;
-      return ahead < 40 || g.fromStart.cost[x.cell]! < 60 ? 0 : Math.exp(-(((ahead - 110) / 70) ** 2)) * (x.cover + 0.2);
+      if (ahead < 40 || g.fromStart.cost[x.cell]! < 60) return 0;
+      const place = lonely.some((p) => dist(p.at, x.at) < 45) ? 3 : 0;
+      return Math.max(place, Math.exp(-(((ahead - 110) / 70) ** 2))) * (x.cover + 0.2);
     });
     if (!s) {
       line.push(u);
