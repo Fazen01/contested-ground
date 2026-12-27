@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { TeamRecord } from '../../src/shared/index.ts';
+import type { Order, TeamRecord } from '../../src/shared/index.ts';
 import { createRng } from '../../src/shared/index.ts';
 import { sim } from '../../src/sim/index.ts';
 import { addTeam } from '../../src/sim/setup.ts';
@@ -66,5 +66,33 @@ it('the weapon belongs to the team: when its gunner has not come back from the l
     expect(has({ ...rec, id: `${rec.id}3`, soldiers: others.slice(-1) }), template).toBe(least > 1 ? 0 : 1);
     // Nobody ends up with two of them because the first gunner is still there.
     expect(has({ ...rec, id: `${rec.id}4`, soldiers: rec.soldiers.filter((s) => s.weapon !== 'm1' && s.weapon !== 'kar98k') }), template).toBe(all);
+  }
+});
+
+it('a crew that has run from its mortar goes back for it when it is quiet, and asks first when it was told to leave', () => {
+  for (const ran of [true, false]) {
+    const { battle, b, team } = crew(4);
+    const t = team('us1');
+    run(battle, 5);
+    const f = t.men.find((m) => m.weapon.kind === 'mortar')!;
+    Object.assign(f, { health: 'dead' });
+    // The others are a field away.
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 90 }] });
+    t.men.forEach((m, i) => { if (m !== f) Object.assign(m, { x: 146 + i * 2, y: 92, slot: null, inSlot: false, way: [] }); });
+    until(battle, 60, () => !t.order);
+    if (ran) t.told['nerve fleeing'] = b.tick;
+    expect(battle.order('allied', { type: 'team', teams: ['us1'], order: 'fire', path: [{ x: 150, y: 290 }] })).toMatchObject({ ok: false, reason: expect.stringContaining('The mortar still stands') });
+    let said = '';
+    let offer: Order | undefined;
+    const has = (): boolean => t.men.some((m) => m !== f && m.weapon.kind === 'mortar');
+    for (let s = 0; s < 240 && !has(); s++) run(battle, 1, () => {
+      for (const e of battle.events('allied')) if (e.type === 'shout' && e.text.startsWith('The mortar still stands')) {
+        said = e.text;
+        if (e.offer && !offer) battle.order('allied', (offer = e.offer));
+      }
+    });
+    expect(said).toContain(ran ? 'We go back for it' : 'Shall we go and get it?');
+    expect(!!offer).toBe(!ran);
+    expect(has()).toBe(true);
   }
 });

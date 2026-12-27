@@ -60,7 +60,7 @@ export function duck(b: State, t: Team): boolean {
     if (!m.inSlot || !m.up || m.house >= 0) continue;
     m.up = false;
     m.duckUntil = b.tick + 30 + ((m.id * 7) % 30);
-    if (t.holdFire) b.shout(t, `${g.by.team.vehicle ? 'A tank is' : 'A gun is'} shelling our hedge. They only guess. Heads down, and nobody shoots`, 2, 900, 'only guess');
+    if (t.holdFire) b.shout(t, `${g.by.team.vehicle ? 'A tank is' : 'A gun is'} shelling ${behindWhat(b, m)}. They only guess. Heads down, and nobody shoots`, 2, 900, 'only guess');
   }
   const out = men.filter((m) => m.hole < 0.3 && (t.gunned!.inside && m.house >= 0 || exposed(b, at, m.x, m.y, m.z, m.house, m.inSlot)));
   if (!out.length) return false;
@@ -216,4 +216,12 @@ export function watched(b: State, w: Man): boolean {
   if (!k || !works(k.by) || !exposed(b, muzzle(k.by), w.x, w.y, w.z, w.house, w.inSlot)) return false;
   if (b.tick - k.tick > 100) b.shout(w.team, `${w.rec.name} is still ${w.house >= 0 ? 'in there' : 'lying out there'}. As long as ${k.by.team.vehicle ? 'the tank' : 'that gun'} looks at him nobody gets to him`, 2, 240, 'watched');
   return true;
+}
+
+/** What he lies behind, in a word. */
+function behindWhat(b: State, m: Man): string {
+  if (m.house >= 0) return 'our house';
+  const l = b.world.lineNear(m, 2.5);
+  const kind = l ? b.map.lines[l.line]?.kind : undefined;
+  return kind === 'bocage' || kind === 'hedge' ? 'our hedge' : kind === 'stoneWall' ? 'our wall' : 'the ground around us';
 }

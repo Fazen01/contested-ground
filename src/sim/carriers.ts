@@ -1,10 +1,12 @@
 import type { Vec2 } from '../shared/index.ts';
 import { dist } from '../shared/index.ts';
+import { whereabouts } from './deeds.ts';
 import type { Errand } from './errands.ts';
 import { dangerAt, homeOf, leaveSlot } from './men.ts';
 import type { Man, State, Team } from './state.ts';
 import { able, fit } from './state.ts';
-import { settle } from './teams.ts';
+import { begin, settle } from './teams.ts';
+import { gunName } from './words.ts';
 
 /**
  * A mortar has its shells beside it for ten minutes, a gun for a few more. Then the bearers go back to where the company has put the rest down, and come with as much as a man can carry.
@@ -127,5 +129,37 @@ export function carryShells(b: State, m: Man, e: Errand): boolean {
   const n = w.kind === 'atGun' ? LOAD.gun : w.weightKg > 30 ? LOAD.heavy : LOAD.light;
   t.ammo[w.id] = Math.min(t.start[w.id] ?? n, (t.ammo[w.id] ?? 0) + n);
   b.shout(t, `${m.rec.name} is back with ${n} shells`, 1, 60, 'shells');
+  return false;
+}
+
+const HEAVY = ['atGun', 'mortar', 'mmg', 'lmg', 'rocket'];
+const thing = (m: Man): string => (m.weapon.kind === 'mmg' || m.weapon.kind === 'lmg' ? 'machine gun' : m.weapon.kind === 'atGun' ? 'gun' : gunName(m.weapon.name).toLowerCase().includes('mortar') ? 'mortar' : gunName(m.weapon.name));
+
+/** The weapon this team lives by lies beside the man who carried it, and all the others are somewhere else. */
+export function leftWeapon(t: Team): Man | undefined {
+  const men = t.men.filter(able);
+  if (men.length < 2) return undefined;
+  return t.men.find((f) => !fit(f) && !f.gone && !f.taken && HEAVY.includes(f.weapon.kind) && dist(f, t.centre) > 26 && !men.some((m) => m.weapon.kind === f.weapon.kind || m.fetch === f));
+}
+
+/**
+ * A crew that has run from its mortar is no use to anybody. When it is quiet over there they go back for it by themselves. If they left because they were told to, they ask first. True when they are on their way.
+ */
+export function goForWeapon(b: State, t: Team): boolean {
+  if (b.tick % 50 >= 10 || t.vehicle || t.phase !== 'rest' || (t.order && t.order.kind !== 'hold') || t.queue.length || t.broken || t.ducked || t.dozes || b.withdrawing[t.side]) return false;
+  const f = leftWeapon(t);
+  if (!f || b.tick - Math.max(t.lastFire, t.lastHit) < 300 || t.men.some((m) => m.mood === 'fleeing')) return false;
+  if (b.bursts.some((s) => b.tick - s.tick < 400 && Math.hypot(s.x - f.x, s.y - f.y) < 45) || dangerAt(b, t.side, f.x, f.y) > 0.4) return false;
+  if (b.known[t.side].some((k) => k.lastSign >= 0 && b.tick - k.lastSign < 900 && dist(k, f) < 45)) return false;
+  const at = b.nav.free(f, 8);
+  if (!at) return false;
+  if ((t.told['nerve fleeing'] ?? -1) > (t.told['ordered'] ?? 0)) {
+    if (b.tick - (t.told['go for it'] ?? -9999) < 1800) return false;
+    t.told['go for it'] = b.tick;
+    b.shout(t, `The ${thing(f)} still stands ${whereabouts(b, f)}. We go back for it`, 2, 60);
+    begin(b, t, { kind: 'move', path: [at], own: true });
+    return true;
+  }
+  b.shout(t, `The ${thing(f)} still stands ${whereabouts(b, f)}. Shall we go and get it?`, 2, 3000, 'left weapon', { type: 'team', teams: [t.id], order: 'move', path: [at] });
   return false;
 }

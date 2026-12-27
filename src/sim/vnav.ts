@@ -223,33 +223,55 @@ export class VehicleNav {
     }
   }
 
-  /** Which squares hang together. Only worked out when somebody asks, because it needs the whole map. */
+  /** Which squares hang together. Only worked out when somebody asks, because it needs the whole map: row by row, every unbroken stretch joins those it touches in the row above. */
   private findRegions(def: VehicleDef, m: Measured): void {
     if (m.sizes.length) return;
     const { W, H } = this.w;
     const { room } = m;
-    m.region = new Int32Array(W * H);
-    m.sizes = [0];
     const need = this.need(def);
-    const stack: number[] = [];
-    for (let start = 0; start < W * H; start++) {
-      if (m.region[start] || room[start]! < need) continue;
-      const id = m.sizes.length;
-      let n = 0;
-      m.region[start] = id;
-      stack.push(start);
-      while (stack.length) {
-        const i = stack.pop()!;
-        n++;
-        const x = i % W;
-        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
-          if (j < 0 || j >= W * H || m.region[j] || room[j]! < need) continue;
-          m.region[j] = id;
-          stack.push(j);
+    const region = new Int32Array(W * H);
+    const parent = [0];
+    const root = (k: number): number => {
+      while (parent[k] !== k) k = parent[k] = parent[parent[k]!]!;
+      return k;
+    };
+    for (let y = 0; y < H; y++) {
+      let mine = 0;
+      let above = 0;
+      for (let i = y * W; i < (y + 1) * W; i++) {
+        if (room[i]! < need) {
+          mine = above = 0;
+          continue;
         }
+        const up = y > 0 ? region[i - W]! : 0;
+        if (!mine) {
+          mine = up;
+          if (!mine) parent.push((mine = parent.length));
+        } else if (up && up !== above) {
+          const a = root(mine);
+          const c = root(up);
+          if (a < c) parent[c] = a;
+          else parent[a] = c;
+        }
+        above = up;
+        region[i] = mine;
       }
-      m.sizes.push(n);
     }
+    // The pieces are numbered in the order in which one meets them.
+    const id = new Int32Array(parent.length);
+    m.sizes = [0];
+    for (let i = 0; i < region.length; i++) {
+      const k = region[i]!;
+      if (!k) continue;
+      const r = root(k);
+      if (!id[r]) {
+        id[r] = m.sizes.length;
+        m.sizes.push(0);
+      }
+      region[i] = id[r]!;
+      m.sizes[id[r]!]!++;
+    }
+    m.region = region;
   }
 
   private gatesFor(def: VehicleDef): Gate[] {

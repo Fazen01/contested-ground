@@ -4,7 +4,7 @@ import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { friendInWay, throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
-import { fetchShells } from './carriers.ts';
+import { fetchShells, goForWeapon } from './carriers.ts';
 import { dare } from './daring.ts';
 import { count, roused, tookIt, watchThem, whereabouts } from './deeds.ts';
 import { stayBehind } from './errands.ts';
@@ -455,6 +455,7 @@ export function begin(b: State, t: Team, order: ActiveOrder): void {
   // Also those who are only just climbing up. Somebody who sits there already would otherwise stay up there with an order to walk.
   if (t.riding || t.order?.board || t.men.some((m) => m.rides)) getOff(b, t);
   t.order = order;
+  if (!order.own) t.told['ordered'] = b.tick;
   t.fireAt = null;
   t.asked = 0;
   t.tries = 0;
@@ -821,6 +822,7 @@ export function runTeam(b: State, t: Team): void {
   if (!t.vehicle) throwBack(b, t);
   if (joinOthers(b, t)) return;
   if (t.back && goBack(b, t)) return;
+  if (goForWeapon(b, t)) return;
   const o = t.order;
   if (!o) {
     idle(b, t);

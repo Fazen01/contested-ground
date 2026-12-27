@@ -15,7 +15,9 @@ export function askLeave(b: State, t: Team, s: { able: number; left: number; ner
   if (t.phase === 'moving' || t.phase === 'rush' || t.phase === 'assault') return;
   const n = t.men.length;
   const lost = n - s.left;
-  if (n < 5 || lost < 2 || lost < n * 0.3 || s.able < 2 || s.nerve > 0.6) return;
+  if (n < 5 || lost < 2 || lost < n * 0.3 || s.able < 2 || s.nerve > (n < 6 ? 0.48 : 0.6)) return;
+  // One after the other. Three slips at once help nobody.
+  if (b.teams.some((o) => o.side === t.side && b.tick - (o.told['plea'] ?? -9999) < 450)) return;
   if (b.tick - t.lastFire > 100 || b.tick - t.lastHit > 700 || b.tick - (t.told['plea'] ?? -9999) < 3000) return;
   // Only against something that is stronger than they are.
   let against = 0;

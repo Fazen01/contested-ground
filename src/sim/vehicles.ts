@@ -538,18 +538,18 @@ function command(b: State, v: Vehicle): void {
     if (!t.order && t.queue[0] && !t.queue[0].signal) startOrder(b, t, t.queue.shift()!);
   } else if (o?.kind === 'advance' || o?.kind === 'move') {
     // Stay with the infantry. Stop, two or three shells, and on again: a tank that stands shooting until nothing moves any more never gets anywhere.
-    if (v.aim && !v.back && o.kind === 'advance') {
+    if (v.aim && !v.back && (o.kind === 'advance' || v.aim.vehicle)) {
       if (b.tick >= v.roll) {
         if (v.stood < 0) v.stood = b.tick;
         const deadly = v.aim.man && (v.aim.man.weapon.kind === 'atGun' || v.aim.man.weapon.kind === 'rocket');
-        if (v.aim.vehicle || b.tick - v.stood < (deadly ? 600 : 160)) v.halt = Math.max(v.halt, b.tick + 12);
+        // It aims at a tank, and no shell leaves the barrel: a bank or the corner of a house is in the way. Waiting does not help, driving on does.
+        if (v.aim.vehicle ? b.tick - Math.max(v.stood, v.loaded) < 120 : b.tick - v.stood < (deadly ? 600 : 160)) v.halt = Math.max(v.halt, b.tick + 15);
         else {
           v.stood = -1;
           v.roll = b.tick + 140;
         }
       }
     } else v.stood = -1;
-    if (o.kind === 'move' && v.aim?.vehicle && !v.back) v.halt = b.tick + 15;
     // It may just have pulled aside for another one and stand there without a way.
     const next = v.way[0];
     if (o.kind === 'advance' && next) {

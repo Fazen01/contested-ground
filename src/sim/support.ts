@@ -1,5 +1,6 @@
 import type { Order, OrderReply, Side, SupportAsset, Vec2, WeaponDef } from '../shared/index.ts';
 import { clamp, dist, headingTo } from '../shared/index.ts';
+import { leftWeapon } from './carriers.ts';
 import { shells as KINDS, weapons } from './data/weapons.ts';
 import { whereabouts } from './deeds.ts';
 import { gauss } from './fire.ts';
@@ -93,7 +94,8 @@ const closest = (w: WeaponDef, seen: boolean): number => (seen ? 20 + w.blast!.r
 export function mortarOrder(b: State, t: Team, o: ActiveOrder, ask = false): OrderReply {
   const at = o.target!;
   const tube = t.men.find((m) => able(m) && m.weapon.kind === 'mortar');
-  if (!tube) return no('Nobody can work the mortar any more');
+  const left = tube ? undefined : leftWeapon(t);
+  if (!tube) return no(left ? `The mortar still stands ${whereabouts(b, left)}. Somebody has to go back for it first` : 'Nobody can work the mortar any more');
   const w = tube.weapon;
   const d = dist(tube, at);
   if (d < w.range.min) return no(`Too close. The mortar cannot hit anything nearer than ${w.range.min} metres`);
