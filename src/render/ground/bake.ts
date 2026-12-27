@@ -35,7 +35,7 @@ export type Mark =
   | { kind: 'tracks'; points: Vec2[]; width: number; gauge: number; strength: number };
 
 /** values: when the number differs from point to point, as in a lane that rises to a crossroads. */
-interface Strip { points: Vec2[]; half: number; value: number; values?: number[] | undefined }
+interface Strip { points: Vec2[]; half: number; value: number; values?: number[] | undefined; /** Like values, for the width. */ halves?: number[]; /** Metres along the line at its first point. */ start?: number }
 
 /** Distance to the nearest line, drawn as tents: the depth test keeps the closest one. */
 function tents(strips: Strip[]): THREE.BufferGeometry {
@@ -44,12 +44,13 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
   const index: number[] = [];
   // Compared by distance to the EDGE of the line, so that a wide road wins over a narrow track inside its own width.
   const put = (x: number, y: number, d: number, along: number, s: Strip, at: number): number => {
-    pos.push(x, y, d - s.half + 6);
-    data.push(d, along, s.half, s.values?.[at] ?? s.value);
+    const half = s.halves?.[at] ?? s.half;
+    pos.push(x, y, d - half + 6);
+    data.push(d, along, half, s.values?.[at] ?? s.value);
     return pos.length / 3 - 1;
   };
   for (const s of strips) {
-    let along = 0;
+    let along = s.start ?? 0;
     for (let i = 0; i < s.points.length; i++) {
       const p = s.points[i]!;
       const apex = put(p.x, p.y, 0, along, s, i);
@@ -81,6 +82,30 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
   g.setAttribute('data', new THREE.Float32BufferAttribute(data, 4));
   g.setIndex(index);
   return g;
+}
+
+/** Where one road goes on as another, a wide street narrows down to a lane over some metres, instead of ending in a step. */
+function joinRoads(roads: Strip[]): void {
+  const ends = roads.flatMap((s) => [0, 1].map((last) => {
+    const n = s.points.length;
+    const [e, b] = last ? [s.points[n - 1]!, s.points[Math.max(0, n - 3)]!] : [s.points[0]!, s.points[Math.min(n - 1, 2)]!];
+    const l = Math.hypot(e.x - b.x, e.y - b.y) || 1;
+    return { s, last, e, dx: (e.x - b.x) / l, dy: (e.y - b.y) / l };
+  }));
+  for (const a of ends) {
+    const b = ends.find((o) => o.s !== a.s && Math.hypot(o.e.x - a.e.x, o.e.y - a.e.y) < 2.5 && o.dx * a.dx + o.dy * a.dy < -0.6);
+    if (!b) continue;
+    const alike = Math.floor(a.s.value) === Math.floor(b.s.value);
+    const [half, value] = [(a.s.half + b.s.half) / 2, alike ? (a.s.value + b.s.value) / 2 : a.s.value];
+    a.s.halves ??= a.s.points.map(() => a.s.half);
+    a.s.values ??= a.s.points.map(() => a.s.value);
+    a.s.points.forEach((p, i) => {
+      const k = Math.max(0, 1 - Math.hypot(p.x - a.e.x, p.y - a.e.y) / 16) ** 2 * (3 - 2 * Math.max(0, 1 - Math.hypot(p.x - a.e.x, p.y - a.e.y) / 16));
+      a.s.halves![i]! += (half - a.s.half) * k;
+      a.s.values![i]! += (value - a.s.value) * k;
+    });
+    if (!a.last && b.last) a.s.start = (b.s.start ?? 0) + lineLength(b.s.points);
+  }
 }
 
 /** Makes lines that end at the edge of the map run on outside it. */
@@ -396,6 +421,7 @@ export class GroundBake {
       points: extend(r.points, map), half: r.width / 2,
       value: Math.max(2, SURFACES.indexOf(r.surface)) + clamp(r.traffic ?? 0.4, 0, 1) * 0.95,
     }));
+    joinRoads(roads);
     const cuts: Strip[] = [];
     const banks: Strip[] = [];
     for (const line of map.lines) {

@@ -82,6 +82,7 @@ void main() {
   vec3 n = normalize(vN);
   bool back = !gl_FrontFacing;
   if (back) n = -n;
+  vec3 plain = n;
   float age = vState.w, gloss = 0.0, ao = 1.0;
   vec2 p = vSpot;
   vec3 c;
@@ -306,6 +307,9 @@ void main() {
     // On carts, crates and animals only patches stay: most on hay and canvas, hardly any on bars, wheels and hides.
     if (vInfo.y < 0.5 && (s == 9 || s == 8 || s == 11 || s >= 21 && s <= 24 || s == 13 || s == 30 || s == 33))
       lies *= smoothstep(0.02, 0.22, gnoise(vW.xz * 1.6 + 3.0) * 0.7 + gnoise(vW.xz * 5.3) * 0.35 + (s == 21 || s == 22 ? 0.16 : s == 11 ? 0.02 : -0.12));
+    // Heaps of stone: the snow fills the gaps and rounds everything off, only edges and beams look out.
+    if (s == 14 || s == 25 || s == 26) lies = uSnow * 0.93 * smoothstep(0.42, 0.66, plain.y * 0.95 + gnoise(vW.xz * 0.9) * 0.55 + gnoise(vW.xz * 4.1) * 0.22 - (s == 26 ? 0.42 : 0.12));
+    n = normalize(mix(n, plain, lies * 0.8));
     c = mix(c, vec3(0.80, 0.84, 0.90), lies);
   }
   // Rain darkens stone, wood and slate, most where it lands.
