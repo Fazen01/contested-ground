@@ -19,12 +19,11 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Weak right now
 
-- The army screen has no 3D team yet (waits for `TeamStage` from Look)
 
 ## Next, in this order
 
 1. (first version done) Style, battle controls, battle information, placement, result, army screen, menu, quick battle. Keep improving them by playing.
-2. Army screen: the 3D team when Look has it. Result: watch a highlight in 3D.
+2. (done) Army screen with the 3D team, weapons and armour on paper. Result: watch a highlight in 3D.
 3. (done) Settings, saves with export to file.
 4. (first version done) The area map: a staff map that comes alive, regions, front line, battlegroups, supply, orders.
 5. (first version done) Sound system: when each sound plays, how loud, distance, echo, direction, many at once, and silence. **The final sound files are made by the player** (gunshots, explosions, engines, shouts, wind, birds). Use simple temporary sounds, don't spend time polishing them, and load every sound from `public/sounds/` by file name so that files can be swapped without touching code. Early on, write `docs/SOUNDS.md`: a table of every sound the game needs with file name, what it should sound like, near or far, length, loop or not, and how many variants.

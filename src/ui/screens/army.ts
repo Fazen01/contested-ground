@@ -1,4 +1,4 @@
-import type { BattleMap, MapScars, Nation, SoldierRecord, TeamRecord, TeamTemplate, WeaponDef } from '../../shared/index.ts';
+import type { BattleMap, MapScars, Nation, SoldierRecord, TeamRecord, TeamStage, TeamTemplate, WeaponDef } from '../../shared/index.ts';
 import { createRng } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { sim } from '../../sim/index.ts';
@@ -7,10 +7,13 @@ import { h, hideTip, setText } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { icon, teamSymbol } from '../parts/icons.ts';
 import { plate } from '../parts/plates.ts';
+import { render } from '../../render/index.ts';
+import { settings, saveSettings } from '../game/settings.ts';
+import { choice } from '../parts/dom.ts';
 import { armourPlan, hasVehiclePlate, throughArmour, vehiclePlate } from '../parts/vehicles.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { MAX_TEAMS, templatesOf } from '../game/forces.ts';
-import { EXPERIENCE, ROLE_NAME, count, shortName, shortTeam } from '../game/words.ts';
+import { EXPERIENCE, ROLE_NAME, count, shortName, shortRank, shortTeam } from '../game/words.ts';
 import { paintZones } from './quick.ts';
 import './army.css';
 
@@ -99,6 +102,60 @@ export function armyScreen(o: ArmyOptions): Screen {
   const money = h('div.money');
   const spare = h('b.num');
   const center = h('section.shown');
+  /** The team as they stand in the field. Built once and kept, because building takes a moment. */
+  const canvas = h<HTMLCanvasElement>('canvas.stage');
+  let stage: TeamStage | null = null;
+  let onStage = '';
+  let gone = false;
+  const wantStage = () => settings.stage && settings.quality !== 'low';
+  const raiseStage = () => {
+    if (stage || canvas.dataset['asked'] || !wantStage()) return;
+    canvas.dataset['asked'] = '1';
+    // One picture of the page first, so that nothing seems to hang.
+    setTimeout(() => void render.createTeamStage(canvas).then((s) => {
+      if (gone) { s.dispose(); return; }
+      stage = s;
+      canvas.classList.add('ready');
+      showTeam();
+    }, (e: unknown) => { console.error(e); settings.stage = false; drawTeam(); }), 60);
+  };
+  const showTeam = () => {
+    if (!stage || !shown) return;
+    if (onStage !== shown.id) { onStage = shown.id; closeUp = null; stage.show(shown, o.map.season); }
+  };
+  let pressAt = { x: 0, y: 0 };
+  canvas.addEventListener('pointerdown', (e) => { pressAt = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!shown || !stage || Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 5) return;
+    const id = stage.pick(e.offsetX, e.offsetY);
+    const i = shown.soldiers.findIndex((s) => s.id === id);
+    if (i >= 0) { man = i; gun = shown.soldiers[i]!.weapon; audio.ui('click'); drawTeam(); drawWeapon(); }
+  });
+  /** Who that is, beside the pointer, and his card below. */
+  const nameTag = h('p.stage-name.paper', { hidden: true });
+  const closer = h('p.stage-hint', null, 'Drag to walk around them. Wheel to come closer.');
+  let near: string | null = null;
+  const point = (id: string | null, x = 0, y = 0) => {
+    const i = shown?.soldiers.findIndex((s) => s.id === id) ?? -1;
+    nameTag.hidden = i < 0;
+    if (i >= 0) { nameTag.textContent = `${shortRank(shown!.soldiers[i]!.rank)} ${shown!.soldiers[i]!.name}`; nameTag.style.transform = `translate(${x + 16}px, ${y + 14}px)`; }
+    if (id !== near) { near = id; center.querySelectorAll('.man-card').forEach((c, n) => c.classList.toggle('near', n === i)); }
+  };
+  canvas.addEventListener('pointermove', (e) => {
+    if (!stage) return;
+    const id = e.buttons ? null : stage.pick(e.offsetX, e.offsetY);
+    canvas.style.cursor = id ? 'pointer' : e.buttons ? 'grabbing' : 'grab';
+    point(id, e.offsetX, e.offsetY);
+  });
+  canvas.addEventListener('pointerleave', () => point(null));
+  /** The weapon that is shown alone instead of the team. */
+  let closeUp: string | null = null;
+  const lookClose = (id: string | null) => {
+    closeUp = id;
+    stage?.showWeapon(id);
+    closer.textContent = id ? 'Drag to turn it.' : 'Drag to walk around them. Wheel to come closer.';
+    drawWeapon();
+  };
   const side = h('aside.weapon.paper.scroll');
   const pool = h('div.pool.scroll');
   const go = h<HTMLButtonElement>('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('page'); o.next(company); } }, 'To the ground');
@@ -163,12 +220,22 @@ export function armyScreen(o: ArmyOptions): Screen {
     const no = inside ? null : obstacle(t);
     center.replaceChildren(
       h('header.paper', null, teamSymbol(d.kind), h('div', null, h('h2.map-title', null, d.name, ' ', h('em', null, shortName(t.soldiers[0]!.name))), h('p', null, h('b', null, `${d.strength}.`), ` ${d.weakness}.`)),
+        settings.quality === 'low' ? null : viewSwitch(),
         h('div.act', null,
           !inside && o.pool === 'free' ? h('button.btn', { type: 'button', tip: 'The same kind of team with other men.', onclick: () => look(raise(t.template)) }, 'Other men') : null,
           inside ? h('button.btn', { type: 'button', onclick: () => leave(t.id) }, 'Leave them behind') : h('button.btn.main', { type: 'button', disabled: Boolean(no), onclick: () => join(t) }, 'Take them with you'),
           no ? h('p.small.no', null, no) : null)),
-      d.vehicle && hasVehiclePlate(d.vehicle) ? vehiclePage(d.vehicle, t) : h('div.lineup', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i))),
+      wantStage() ? stagePage(t) : d.vehicle && hasVehiclePlate(d.vehicle) ? vehiclePage(d.vehicle, t) : h('div.lineup', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i))),
       record(t, t.soldiers[man]!));
+  }
+  const viewSwitch = (): HTMLElement => h('div.view-switch', null, choice([{ id: 'field', label: 'In the field' }, { id: 'paper', label: d3Label() }], wantStage() ? 'field' : 'paper', (v) => { settings.stage = v === 'field'; saveSettings(); audio.ui('page'); drawTeam(); }));
+  const d3Label = (): string => (shown && def(shown).vehicle ? 'Armour' : 'Weapons');
+  /** The team on a piece of ground, with a card for every man below. */
+  function stagePage(t: TeamRecord): HTMLElement {
+    raiseStage();
+    const page = h('div.stage-page', null, h('div.stage-frame', null, canvas, closer, nameTag), h('div.crew', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i, true))));
+    showTeam();
+    return page;
   }
   /** A vehicle is shown as itself: from the side at true scale, its armour from above, and the crew below. */
   function vehiclePage(id: string, t: TeamRecord): HTMLElement {
@@ -212,8 +279,8 @@ export function armyScreen(o: ArmyOptions): Screen {
     const id = gun && arms.includes(gun) ? gun : strongest;
     const w = id ? sim.weapons[id] : undefined;
     side.replaceChildren(
-      ...(w ? [weaponPage(w, t.ammo[w.id] ?? d.carried[w.id] ?? 0)] : []),
-      h('div.arms', null, h('h3', null, 'They carry'), arms.map((a) => h('button', { type: 'button', 'aria-pressed': String(a === id), onclick: () => { gun = a; audio.ui('click'); drawWeapon(); } },
+      ...(w ? [weaponPage(w, t.ammo[w.id] ?? d.carried[w.id] ?? 0, stage && wantStage() && inHand.has(w.id) && !single(w) ? { on: closeUp === w.id, press: () => { audio.ui('click'); lookClose(closeUp === w.id ? null : w.id); } } : null)] : []),
+      h('div.arms', null, h('h3', null, 'They carry'), arms.map((a) => h('button', { type: 'button', 'aria-pressed': String(a === id), onclick: () => { gun = a; audio.ui('click'); if (closeUp) lookClose(inHand.has(a) ? a : null); else drawWeapon(); } },
         h('span', null, sim.weapons[a]!.name), h('i.num', null, amount(sim.weapons[a]!, t.ammo[a] ?? d.carried[a] ?? 0))))),
       ground());
   }
@@ -266,7 +333,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   // The row scrolls sideways with an ordinary wheel.
   pool.addEventListener('wheel', (e) => { if (!e.deltaX) { pool.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   draw();
-  return { el, dispose: () => { sheet.dispose(); off.forEach((f) => f()); ghost?.remove(); } };
+  return { el, dispose: () => { gone = true; stage?.dispose(); sheet.dispose(); off.forEach((f) => f()); ghost?.remove(); } };
 }
 
 /** Long weapons stand upright beside each other at their true size. */
@@ -281,7 +348,7 @@ const single = (w: WeaponDef): boolean => ['grenade', 'smokeGrenade', 'rifleGren
 const amount = (w: WeaponDef, n: number): string => (n ? (single(w) ? `${n}` : `${n} rounds`) : '');
 
 /** One weapon as a page in a manual: drawing, reach, what it can stop. */
-function weaponPage(w: WeaponDef, rounds: number): HTMLElement {
+function weaponPage(w: WeaponDef, rounds: number, close: { on: boolean; press: () => void } | null): HTMLElement {
   const top = [40, 80, 160, 200, 400, 800, 1000, 1200, 2000, 3000, 4000].find((m) => w.range.max * 1.05 <= m) ?? 4000;
   const pc = (m: number) => `${Math.min(100, (m / top) * 100)}%`;
   const reach = h('div.reach', { style: `--min:${pc(w.range.min)};--good:${pc(w.range.effective)};--max:${pc(w.range.max)}` }, h('i.possible'), h('i.good'), [0, 0.25, 0.5, 0.75, 1].map((f) => h('span', { style: `left:${f * 100}%` }, `${Math.round(top * f)}${f === 1 ? ' m' : ''}`)));
@@ -294,7 +361,7 @@ function weaponPage(w: WeaponDef, rounds: number): HTMLElement {
     rounds ? [h('dt', null, 'The team has'), h('dd', null, amount(w, rounds))] : null,
   ];
   const best = Math.max(0, ...w.penetration.map((p) => p.mm));
-  return h('div.weapon-page', null, h('h2.head', null, w.name), h('div.drawing', null, plate(w.id)),
+  return h('div.weapon-page', null, h('h2.head', null, w.name), h('div.drawing', null, plate(w.id)), close ? h('button.link.closer', { type: 'button', onclick: close.press }, close.on ? 'Back to the men' : 'Take it in your hand') : null,
     h('h3', null, 'Reach'), reach, h('p.legend', null, h('span.k1', null, 'good'), h('span.k2', null, 'possible'), h('span.k3', null, 'wasted')),
     h('dl', null, what),
     best ? h('div.armour', null, h('h3', null, 'Goes through armour'), w.penetration.slice(0, 4).map((p) => h('p', null, h('span', null, `${p.at} m`), h('i', { style: `width:${Math.min(100, p.mm / 1.9)}%` }), h('b.num', null, `${p.mm} mm`))),
