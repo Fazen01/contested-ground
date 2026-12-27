@@ -96,3 +96,36 @@ it('one empty weapon is no alarm, a team that cannot shoot any more is', () => {
   run(battle, 60, listen);
   expect(heard.filter((e) => e.importance === 3).length).toBe(1);
 });
+
+describe('men who cannot take any more', () => {
+  it('the leader goes over to a man who is frozen and gets him going again', () => {
+    const { battle, b, team } = duel(field({ lines: [bocage('h', 200)] }), 2, [['usRifle', { x: 150, y: 60 }]], [['deRifle', { x: 280, y: 290 }]]);
+    const t = team('us1');
+    const lead = t.men.find((m) => m.leads)!;
+    lead.rec.traits.leadership = 0.7;
+    const m = t.men.find((x) => !x.leads)!;
+    Object.assign(m, { mood: 'frozen', moodSince: 0, nerve: 0 });
+    let nearest = Infinity;
+    const heard: string[] = [];
+    run(battle, 40, () => {
+      if (m.mood === 'frozen') nearest = Math.min(nearest, Math.hypot(m.x - lead.x, m.y - lead.y));
+      for (const e of battle.events('allied')) if (e.type === 'shout') heard.push(e.text);
+    });
+    expect(nearest).toBeLessThan(2);
+    expect(m.mood).not.toBe('frozen');
+    expect(heard).toContain(`${lead.rec.name} gets ${m.rec.name} going again`);
+    expect(b.men.every((x) => !x.helps)).toBe(true);
+  });
+
+  it('an officer stops a man who runs past him', () => {
+    let stopped = 0;
+    for (let s = 1; s <= 6; s++) {
+      const { battle, team } = duel(field(), s, [['usRifle', { x: 150, y: 100 }], ['usPlatoonHq', { x: 150, y: 86 }]], [['deRifle', { x: 150, y: 290 }]]);
+      const m = team('us1').men.find((x) => !x.leads)!;
+      Object.assign(m, { mood: 'fleeing', moodSince: 0, nerve: 0.02 });
+      run(battle, 24);
+      if (m.mood !== 'fleeing') stopped++;
+    }
+    expect(stopped).toBeGreaterThanOrEqual(3);
+  });
+});

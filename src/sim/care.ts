@@ -12,6 +12,7 @@ const quiet = (b: State, t: Team): boolean => b.tick - t.lastFire > 120;
 /** Once a second. */
 export function care(b: State): void {
   wounded(b);
+  rally(b);
   if (b.tick % 20 === 7) prisoners(b);
   if (b.tick % 100 === 57) shareAmmunition(b);
 }
@@ -53,6 +54,10 @@ function wounded(b: State): void {
 
 function assist(b: State, m: Man): void {
   const w = m.helps!;
+  if (fit(w)) {
+    comfort(b, m, w);
+    return;
+  }
   if (!able(m) || w.health !== 'down' || w.carriedBy || m.pinned > 0.6) {
     m.helps = null;
     return;
@@ -76,6 +81,66 @@ function assist(b: State, m: Man): void {
     if (!takeCover(b, m, 14, null, 0.3)) m.pose = 'prone';
   };
 }
+
+/** A man who cannot move any more hears no orders. His leader, or an officer close by, goes over to him. An officer also stops men who run past him. */
+function rally(b: State): void {
+  for (const w of b.men) {
+    if ((w.mood !== 'frozen' && w.mood !== 'fleeing') || !fit(w) || w.inside || b.tick - w.moodSince < 80) continue;
+    const runs = w.mood === 'fleeing';
+    if (!runs && (w.id + Math.floor(b.tick / 10)) % 3 !== 0) continue;
+    if (b.men.some((h) => h.helps === w)) continue;
+    for (const t of b.teams) {
+      if (t.side !== w.side || t.gone || t.vehicle || (t !== w.team && t.tpl.kind !== 'platoonHq' && t.tpl.kind !== 'companyHq')) continue;
+      const h = t.men.find((x) => x.leads);
+      if (!h || h === w || !free(h) || h.rec.traits.leadership < 0.3) continue;
+      const d = near(h, w);
+      if (runs) {
+        if (d > 13 || h.pinned > 0.2 || !b.rngMen.chance(0.25 + 0.4 * h.rec.traits.leadership)) continue;
+        Object.assign(w, { mood: 'shaken', moodSince: b.tick, nerve: Math.max(w.nerve, 0.3), way: [], pinned: Math.min(w.pinned, 0.2) });
+        b.shout(w.team, `${h.rec.name} stops ${w.rec.name}, who was running away`, 1, 30);
+        note(h, 'stopped a man who ran');
+        break;
+      }
+      if (d > (t === w.team ? 28 : 45) || t.phase === 'rush' || t.phase === 'assault' || t.holdFire || t.order?.kind === 'fallBack' || t.order?.kind === 'fast') continue;
+      // Not into the fire himself.
+      if (dangerAt(b, w.side, w.x, w.y) > 0.45 && b.tick - w.lastNearMiss < 60) continue;
+      const a = Math.atan2(h.x - w.x, h.y - w.y);
+      if (!send(b, h, w.x + Math.sin(a) * 0.8, w.y + Math.cos(a) * 0.8, w.floor, b.tick - h.team.lastFire < 80 ? 'crawl' : 'sneak', 8000)) continue;
+      leaveSlot(h);
+      h.helps = w;
+      break;
+    }
+  }
+}
+
+function comfort(b: State, m: Man, w: Man): void {
+  if (!able(m) || w.mood !== 'frozen' || m.pinned > 0.7) {
+    m.helps = null;
+    return;
+  }
+  if (m.way.length || m.busy > 0) return;
+  if (near(m, w) > 2) {
+    m.helps = null;
+    return;
+  }
+  m.heading = Math.atan2(w.x - m.x, w.y - m.y);
+  m.pose = b.tick - m.team.lastFire < 80 ? 'prone' : 'crouch';
+  m.act = 'help';
+  m.busy = 70;
+  m.then = () => {
+    m.helps = null;
+    if (fit(w) && w.mood === 'frozen') {
+      Object.assign(w, { mood: 'shaken', moodSince: b.tick, nerve: Math.max(w.nerve, 0.24 + 0.2 * m.rec.traits.leadership), pinned: Math.min(w.pinned, 0.2), duckUntil: 0 });
+      b.shout(m.team, `${m.rec.name} gets ${w.rec.name} going again`, 1, 20);
+      note(m, 'got a man going who could not move any more');
+    }
+    if (!takeCover(b, m, 14, null, 0.3)) m.pose = 'prone';
+  };
+}
+
+const note = (m: Man, text: string): void => {
+  if (!m.notes.includes(text)) m.notes.push(text);
+};
 
 /** A team that falls back takes its wounded along, one man for each. */
 export function takeWounded(b: State, t: Team): number {
