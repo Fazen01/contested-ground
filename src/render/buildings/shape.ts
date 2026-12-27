@@ -76,6 +76,15 @@ export class Shape {
     this.quad(c(b, -1, -1), c(b, 1, -1), c(b, 1, 1), c(b, -1, 1), stuff);
     this.quad(c(a, 1, -1), c(a, -1, -1), c(a, -1, 1), c(a, 1, 1), stuff);
   }
+  /** A bar without the ends and the underside, which nobody sees from above. */
+  beam(a: P, b: P, r: number, stuff: number, flat = 1): void {
+    const d: P = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const up: P = Math.abs(d[1] / (Math.hypot(...d) || 1)) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const s = scale(cross(d, up), r);
+    const t = scale(cross(s, d), r * flat);
+    const c = (p: P, i: number, j: number): P => [p[0] + s[0] * i + t[0] * j, p[1] + s[1] * i + t[1] * j, p[2] + s[2] * i + t[2] * j];
+    for (const [i0, j0, i1, j1] of [[1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]] as const) this.quad(c(a, i0, j0), c(b, i0, j0), c(b, i1, j1), c(a, i1, j1), stuff);
+  }
   /** A grid of points that share their normals, for soft shapes such as banks and heaps. */
   sheet(rows: P[][], stuff: number, uv: (r: number, c: number) => [number, number], skip?: (r: number, c: number) => boolean): void {
     const cols = rows[0]!.length;
@@ -106,7 +115,7 @@ export class Shape {
   }
   /** A heap thrown up with forks and shovels: ragged at the foot, lumpy on top. square: 0 = oval, 1 = fills a corner. */
   mound(at: (x: number, y: number, z: number) => P, w: number, d: number, h: number, stuff: number, rough: number, seed: number, square = 0): void {
-    const [rings, sides] = [9, 34];
+    const [rings, sides] = Math.max(w, d) < 3 ? [5, 16] : [9, 34];
     const rows = Array.from({ length: rings + 1 }, (_, r) => Array.from({ length: sides + 1 }, (_, k): P => {
       const a = ((k % sides) / sides) * Math.PI * 2;
       const [c, s] = [Math.cos(a), Math.sin(a)];

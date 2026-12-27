@@ -53,7 +53,7 @@ const crates: Piece = { wide: 1.4, deep: 0.8, draw: (put) => { put(-0.3, 0, 0, 0
 const bench: Piece = { wide: 2.2, deep: 0.65, draw: (put) => { put(0, 0, 0.82, 2.2, 0.07, 0.62, STUFF.planks); for (const u of [-0.95, 0.95]) put(u, 0, 0, 0.1, 0.82, 0.55, STUFF.wood); put(0.6, 0, 0.89, 0.35, 0.16, 0.2, STUFF.iron); } };
 
 /** What stood in the rooms. Only for looks: it keeps to the walls, away from doors and windows, so that men rarely walk through it. */
-export function furnish(shape: Shape, b: Building, rects: Rect[], angle: number, world: World, thick: number, rng: Rng): void {
+export function furnish(shape: Shape, b: Building, rects: Rect[], angle: number, world: World, thick: number, rng: Rng, holds: (x: number, y: number, storey: number) => boolean): void {
   if (b.kind === 'bunker' || b.kind === 'ruin') return;
   const H = b.storeyHeight;
   const busy: { x: number; y: number; r: number }[] = [];
@@ -106,6 +106,7 @@ export function furnish(shape: Shape, b: Building, rects: Rect[], angle: number,
       const size = Math.min(piece.wide, piece.deep) / 2 + Math.abs(piece.wide - piece.deep) * 0.25;
       if (!free(o[0], -o[2], size, k, Math.max(0, Math.min(piece.wide, piece.deep) / 2 - 0.35))) continue;
       busy.push({ x: o[0], y: -o[2], r: size });
+      if ([[0, 0], [-0.5, 0], [0.5, 0], [0, -0.5], [0, 0.5]].some(([u, v]) => !holds(x + u! * size * 2, y + v! * size * 2, k))) return true;
       place(piece, x, y, [0, Math.PI / 2, Math.PI, -Math.PI / 2][side]!, k * H + 0.035);
       return true;
     }
@@ -143,7 +144,7 @@ export function furnish(shape: Shape, b: Building, rects: Rect[], angle: number,
       const y = r.y0 + (r.y1 - r.y0) * rng.range(0.4, 0.6);
       const o = world(x, k * H + 0.036, y);
       shape.hue = rng.range(0, 0.44);
-      if (free(o[0], -o[2], 0.9, k, 0)) shape.box(o[0], o[1], o[2], 1.1, 0.012, 0.75, angle + rng.range(-0.15, 0.15), STUFF.rug);
+      if (free(o[0], -o[2], 0.9, k, 0) && [[-1, -0.7], [1, -0.7], [1, 0.7], [-1, 0.7], [0, 0]].every(([u, v]) => holds(x + u!, y + v!, k))) shape.box(o[0], o[1], o[2], 1.1, 0.012, 0.75, angle + rng.range(-0.15, 0.15), STUFF.rug);
     }
   }
   shape.inside = 0;

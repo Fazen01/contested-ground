@@ -65,7 +65,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   const overlay = new Overlay(map, env, scene);
   named('marks');
   const wishes: BattleScene['overlay'] = { selected: [], paths: [], zones: [] };
-  const buildings = new Buildings(map, env, scene, shadows);
+  const buildings = new Buildings(map, env, scene, shadows, await loadLooks());
   named('houses');
 
   const partOf = (o: THREE.Object3D): string => {

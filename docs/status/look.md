@@ -19,8 +19,11 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Soldiers: built by `art/men/*.py` (Blender, cloth simulation for the uniforms), four levels of detail, all hand weapons in
   `weapons.py`. Bodies are posed in the game by `src/render/men/solve.ts` (hands and feet reach their goals) from the poses in
   `moves.ts`. Any action blends into any other. Optional parts (pack, radio, medic, map case) are switched per man.
-- Buildings, walls, fences, wire, hedge banks, gates and all props (`src/render/buildings`). Houses are cut open above own men inside. The rooms have furniture (`rooms.ts`), and the cut walls show their core. Damage 0 to 1
-  makes holes in the roof, then bare rafters, broken walls and rubble.
+- Houses (`src/render/buildings`): built with the damage they have now. `plan.ts` measures the house and its roofs, `walls.ts` builds walls of real thickness that break stone by stone (first above windows, last at
+  corners and chimneys), with frames, shutters, dressed stones, buttresses and pointed windows for churches, `ruins.ts` the broken floors on their joists and the heap (stones, lumps of wall, beams, pieces of roof), `roofs.ts` the skin,
+  trusses, rafters, battens, chimneys with hearths, dormers, skylights, gutters and the church tower. The shader only takes away single slates (`gone()` in `material.ts`) and what stands above own men inside.
+  When a shell hits a house during the battle, `mend()` in `buildings.ts` builds this one house anew, one for each picture. Outlines, storeys and openings come from the map.
+- Walls, fences, wire, hedge banks, gates and all props (`lines.ts`, `props.ts`). The rooms have furniture (`rooms.ts`), but not above holes in the floor.
 - Marks on the ground (`overlay.ts`): soft shade below men, ring around chosen men, zones as a chalk line, sight as light and shade.
 - Battle effects (`src/render/effects`): tracers, flashes, bullet strikes, five sizes of explosion, rockets, tank guns, falling walls, burning wrecks, flares.
   Smoke screens (`effects/clouds.ts`) are one body of smoke in three layers with a shadow, made by one function of place from the thickness grid of the rules. All run on battle time, so pausing freezes them.
@@ -122,6 +125,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
   - **Every house is the same box.** Vary shape and age: L-shapes, lean-tos, dormers, chimneys of different size, sagging ridges, moss and lichen on the north side, patched roofs, gutters.
   - **The churches** look like barns without a roof: buttresses, tall pointed windows, a choir, a tower.
   - Grass meets paving in a hard edge and is too bright green in Saint-Lô.
+  *Look, 27 December, 12:15 UTC: done as a first version, everything in this list except L-shapes and lean-tos (the outline comes from the map, because the rules use it). All shader programs together have 24,600 operations now,
+  63,000 in `f5e7671`. The number of triangles has grown (Saint-Lô close: 0.9 million), please look at `&perf` there.*
   Most of this is form and baked texture, so it should cost little per picture. Compare with photographs of Saint-Lô and Norman farms from 1944. What is already good and should stay: the light, the
   shadows, the hedges, the churchyard, the garden plots.
 - **From the player, right after those three: as realistic as a real aerial photograph, and still fast.** Both count. Speed comes first, then every step towards realism has to fit within 60 pictures
@@ -141,7 +146,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 (Done: carts and horses that are not all white in snow, `fallenTree`, dark wet things in water, snow in ditches and on trenches, sleeping men, white smocks, deep snow.)
 - From Maps: church towers can be climbed now. A `church` with more than one storey **is** its tower (`georges`, `daye`: `churchTower`, three storeys of 5.5 m, a belfry window on every side). Please do not call `tower()` in `houses.ts`
   for it, but give it the steep saddle roof itself, and draw no second tower on a nave that has such a building within 3 m. Today Saint-Jean-de-Daye has two towers, one of them standing on the other. When this is done I will give
-  the other villages real towers too.
+  the other villages real towers too. (Look: done, 27 December. A church with more than one storey gets the steep saddle roof, and a nave within 3 m of it no second tower.)
 None open right now. (Done: carts and horses that are not all white in snow, `fallenTree`, dark wet things in water, snow in ditches and on trenches, sleeping men, white smocks, deep snow.)
 
 ## Notes for whoever continues

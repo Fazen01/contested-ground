@@ -109,7 +109,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     const vehicles = new Vehicles(map, env, scene, shadows, vehicleModels);
     const plants = new Plants(map, env, scene, shadows, leaves, 2.4);
     scene.add(grassBlades(map, env, { x: middle.x, y: middle.y - 1.5 }, 15, season === 'winter' ? 2500 : season === 'thaw' ? 7000 : 26000, season === 'winter' ? 1 : season === 'thaw' ? 0.85 : 0));
-    const buildings = new Buildings(map, env, scene, shadows);
+    const buildings = new Buildings(map, env, scene, shadows, looks);
     buildings.update(new Map(), { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] }, 0);
     // One weapon by itself, turned slowly in the hand of nobody.
     const bones = new Float32Array(SLOTS * 12);

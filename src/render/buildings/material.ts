@@ -3,40 +3,37 @@ import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 import { NOISE_GLSL, folded, noiseUniforms } from '../core/noise.ts';
 import { depthMaterial } from '../core/shadows.ts';
+import type { LookName, Looks } from '../ground/looks.ts';
+import { LOOKS_GLSL, lookUniforms } from '../ground/looks.ts';
 import { STUFF } from './shape.ts';
 
-/** What is left of a wall or roof. Shared by the picture and the shadow. State: x = cut height, y = damage, z = opened, w = chance. */
+/**
+ * What is not there: everything above the height at which a house is cut open, and the slates that a roof has lost. They go one by one, in patches that
+ * grow with the damage. Walls, floors and rafters are built broken (walls.ts, ruins.ts, roofs.ts). Shared by the picture and the shadow.
+ * State: x = cut height, y = damage, z = opened, w = chance.
+ */
 const LEFT_GLSL = /* glsl */ `
 uniform highp sampler2D uState;
-bool gone(vec4 info, vec2 spot, vec3 w, vec4 st, out float edge) {
+bool gone(vec4 info, vec2 spot, vec4 st, out float edge) {
   edge = 0.0;
-  int s = int(info.x + 0.5);
   if (info.y < 0.5) return false;
   if (info.w > st.x) return true;
-  float d = st.y;
-  // Nothing stays up higher than the walls that could still carry it.
-  if (d > 0.28 && s != 14 && s < 25 && info.w > mix(9.0, 0.5, smoothstep(0.28, 0.98, d)) * 1.7 + 1.0 + 1.6 * noise(w.xz * 0.9)) return true;
-  // What stands on the ground floor stays, table tops too.
-  bool downstairs = info.z > 1.1 && info.z < 1.4 && info.w <= 2.1;
-  if (d <= 0.0 || s == 14 || s == 25 || s == 26 || downstairs || s == 11 && info.w < 0.5 || s == 12) return false;
-  float n = noise(w.xz * 0.42 + st.w * 40.0) * 0.6 + noise(w.xz * 1.3 + st.w * 9.0) * 0.28 + noise(w.xz * 4.1 + w.y * 2.0) * 0.12;
-  // Furniture upstairs (inside = 1.25) goes where its floor goes.
-  bool loose = info.z > 1.1 && info.z < 1.4 && info.w > 2.1;
-  if (s >= 5 && s <= 8 && info.z < 1.1 || s == 11 || s == 9 && info.z > 1.5 || loose) {
-    // Roof skin falls in first, rafters and floors later.
-    float k = s == 9 && !loose ? smoothstep(0.45, 0.95, d) : smoothstep(0.04, 0.72, d);
-    float left = n - k * 1.02 + 0.02;
-    edge = 1.0 - smoothstep(0.0, 0.09, left);
-    return left < 0.0;
+  int s = int(info.x + 0.5);
+  if (st.y < 0.03 || s < 5 || s > 8) return false;
+  vec2 mid = spot;
+  float own = 0.0;
+  if (s == 7) own = noise(spot * vec2(7.0, 1.6)) - 0.5;
+  else {
+    vec2 size = s == 5 ? vec2(0.24, 0.17) : s == 6 ? vec2(0.19, 0.16) : vec2(0.8, 1.9);
+    float row = floor(spot.y / size.y), shift = s == 8 ? 0.0 : mod(row, 2.0) * 0.5 + hash1(vec2(row, 3.0)) * (s == 5 ? 0.12 : 0.05);
+    float col = floor(spot.x / size.x + shift);
+    mid = vec2((col + 0.5 - shift) * size.x, (row + 0.5) * size.y);
+    own = hash1(vec2(col, row) + 11.0) - 0.5;
   }
-  // Walls lose their tops and stay standing longest at the corners.
-  float top = mix(30.0, 0.35, smoothstep(0.28, 1.0, d)) * (0.35 + 1.3 * n);
-  // Even of a flattened house some pieces of wall stay up.
-  float stump = smoothstep(0.62, 0.74, noise(w.xz * 0.27 + st.w * 70.0)) * (0.8 + 2.6 * noise(w.xz * 1.1 + 5.0));
-  if (d > 0.28) top = min(top, mix(9.0, 0.5, smoothstep(0.28, 0.98, d)) * (0.3 + 1.4 * n));
-  top = max(top, stump);
-  edge = 1.0 - smoothstep(0.0, 0.5, top - info.w);
-  return info.w > top;
+  float n = noise(mid * vec2(0.42, 0.36) + st.w * 40.0) * 0.68 + noise(mid * vec2(1.25, 0.8) + st.w * 9.0) * 0.32 + own * 0.16;
+  float left = n - smoothstep(0.0, 0.76, st.y) * 1.12 + 0.10;
+  edge = 1.0 - smoothstep(0.0, 0.07, left);
+  return left < 0.0;
 }`;
 
 const VERTEX = /* glsl */ `
@@ -47,13 +44,7 @@ void main() {
   vBurnt = aInfo.y > 0.5 ? texelFetch(uState, ivec2(int(aInfo.y + 0.5), 1), 0).xy : vec2(0.0);
   vState = aInfo.y > 0.5 ? texelFetch(uState, ivec2(int(aInfo.y + 0.5), 0), 0) : vec4(1000.0, 0.0, 0.0, 0.5);
   vW = position; vN = normal; vInfo = aInfo; vSpot = aSpot;
-  // Rubble rises as the house falls.
   int kind = int(aInfo.x + 0.5);
-  if ((kind == 14 || kind == 25 || kind == 26 && aInfo.z < 0.5) && aInfo.y > 0.5) {
-    // As long as the house stands there is none.
-    if (vState.y < 0.16) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-    vW.y = position.y - aInfo.w + mix(-4.0, aInfo.w, smoothstep(0.16, 0.4, vState.y) * (0.45 + 0.55 * smoothstep(0.3, 1.0, vState.y)));
-  }
   if (kind == 36) {
     // Laundry: lifted by the wind, flapping more the lower it hangs.
     float t = uTime + position.x * 0.7 + position.z * 1.1, gust = 0.75 + 0.35 * sin(t * 0.83) + 0.18 * sin(t * 2.3);
@@ -70,27 +61,24 @@ type Name = keyof typeof STUFF;
 const CASES: [Name[], string][] = [
   [['stone', 'flags', 'trim'], `
     // Rough field stone in lime mortar.
-    vec2 q = s == 0 ? p * vec2(2.3, 3.4) : s == 12 ? p * 1.8 : p * vec2(1.6, 2.6);
-    vec4 t = cells(q + mid * 0.12, 0.85);
-    float joint = smoothstep(0.02, 0.16, t.y - t.x);
-    vec3 a = mix(K(150.0, 138.0, 116.0), K(124.0, 116.0, 104.0), t.z);
-    a = mix(a, K(166.0, 146.0, 112.0), step(0.74, t.w));
-    c = mix(K(166.0, 155.0, 132.0), a, mix(0.7, joint, vis(0.3))) * (0.9 + 0.2 * fine);
-    n = normalize(n + vec3(gnoise(q * 3.0), 0.0, gnoise(q * 3.0 + 9.0)) * 0.18 * vis(0.2));
+    // Laid in rough courses, large and small ones mixed, grey schist and warm sandstone, washed out at the joints.
+    vec2 q = s == 0 ? p * vec2(2.7, 5.2) : s == 12 ? p * 1.8 : p * vec2(1.6, 2.6);
+    vec4 t = cells(q + vec2(mid * 0.12, gnoise(p * 1.7) * 0.18), 0.78);
+    float joint = smoothstep(0.03, 0.2, t.y - t.x);
+    vec3 a = mix(K(146.0, 134.0, 114.0), K(126.0, 119.0, 107.0), t.z);
+    a = mix(a, K(158.0, 142.0, 114.0), step(0.78, t.w));
+    a *= 0.86 + 0.28 * fract(t.w * 7.0);
+    c = mix(K(150.0, 139.0, 118.0), a * mix(0.82, 1.04, joint), mix(0.75, joint, vis(0.3))) * (0.9 + 0.2 * fine) * (1.0 + mid * 0.1);
+    n = normalize(n + (vec3(t.z, 0.0, t.w) - vec3(0.5, 0.0, 0.5)) * 0.22 * vis(0.2) + vec3(gnoise(q * 3.0), 0.0, gnoise(q * 3.0 + 9.0)) * 0.12 * vis(0.2));
     if (s == 16) { vec4 u = cells(p * vec2(2.4, 1.3) + 3.0, 0.7); c = K(160.0, 150.0, 128.0) * (0.78 + 0.3 * u.z + 0.14 * fine) * mix(0.72, 1.0, smoothstep(0.03, 0.14, u.y - u.x)); c = mix(c, K(118.0, 118.0, 84.0), smoothstep(0.1, 0.6, big + mid * 0.7) * 0.4); }`],
   [['rubble'], `
-    // Broken masonry in all sizes, each piece tilted its own way, with plaster dust in the hollows.
-    vec2 q1 = vW.xz * 2.3 + vW.y * 0.7 + mid * 0.3, q2 = vW.xz * 5.6 + vW.y * 1.4, q3 = vW.xz * 11.0 + vW.y * 5.0;
-    vec4 k1 = cells(q1, 1.0), k2 = cells(q2, 1.0), k3 = cells(q3, 1.0);
-    float e1 = step(0.55, k1.z) * smoothstep(0.05, 0.13, k1.y - k1.x), e2 = step(0.3, k2.z) * smoothstep(0.05, 0.14, k2.y - k2.x) * vis(0.2), e3 = smoothstep(0.04, 0.16, k3.y - k3.x) * vis(0.1);
-    vec3 powder = K(166.0, 155.0, 135.0) * (0.86 + 0.2 * fine + 0.18 * big);
-    float dust = smoothstep(-0.25, 0.5, mid * 0.7 + big * 0.6 + 0.12);
-    c = mix(masonry(k3.w) * (0.62 + 0.38 * e3), powder, 0.35 + dust * 0.5);
-    c = mix(c, masonry(k2.w) * (0.75 + 0.5 * k2.z), e2 * (1.0 - dust * 0.6));
-    c = mix(c, masonry(k1.w) * (0.75 + 0.4 * k1.z), e1 * (1.0 - dust * 0.35));
-    vec2 lean = (vec2(k3.z, k3.w) - 0.5) * 0.7 * e3 * (1.0 - dust * 0.7) + (vec2(k2.w, fract(k2.z * 7.0)) - 0.5) * 1.3 * e2 + (vec2(k1.w, fract(k1.z * 7.0)) - 0.5) * 1.1 * e1;
-    n = normalize(n + vec3(lean.x, 0.0, lean.y));
-    ao = 0.62 + 0.38 * max(max(e1, e2), dust * 0.8);`],
+    // The heap: real pieces from a picture. It ends in single stones, not in a line (p.x = height of the heap).
+    Look b = rubble_(vW.xz, px);
+    if (p.x + b.h * 0.9 < 0.05 + mid * 0.05) discard;
+    float dust = smoothstep(-0.2, 0.7, mid * 0.5 + big * 0.5 + gnoise(vW.xz * 0.6 + 9.0) * 0.5);
+    c = mix(b.c * rubble_mean, K(156.0, 144.0, 122.0) * (0.9 + 0.2 * fine), 0.06 + 0.26 * dust) * (1.0 + big * 0.16);
+    n = normalize(n + vec3(b.n.x, 0.0, -b.n.y) * 1.15);
+    ao = 0.8 + 0.2 * smoothstep(-0.1, 0.12, b.h);`],
   [['brick', 'chimney'], `
     vec3 t = courses(p, 0.23, 0.075, 0.0);
     float joint = smoothstep(0.06, 0.16, t.y) * t.x;
@@ -107,7 +95,25 @@ const CASES: [Name[], string][] = [
   [['concrete'], `
     c = K(142.0, 138.0, 128.0) * (0.9 + 0.12 * mid + 0.1 * fine); c *= 1.0 - 0.2 * smoothstep(0.2, 0.6, gnoise(vec2(p.x * 1.6, p.y * 0.3)));`],
   [['clay', 'plaster'], `
-    c = (s == 4 ? K(186.0, 164.0, 126.0) : K(176.0, 164.0, 140.0)) * (0.94 + 0.1 * mid + 0.06 * fine); c = mix(c, K(140.0, 122.0, 96.0), smoothstep(0.35, 0.6, mid + big) * 0.5);`],
+    c = (s == 4 ? K(186.0, 164.0, 126.0) : K(182.0, 172.0, 150.0)) * (0.94 + 0.1 * mid + 0.06 * fine); c = mix(c, K(140.0, 122.0, 96.0), smoothstep(0.35, 0.6, mid + big) * 0.5);
+    if (s == 10) {
+      // Inside: every room has its own paint or paper, a darker dado below, and holes where the joists of the next floor sat.
+      float high = 2.0 + fract(vInfo.x + 0.001) * 5.0, k = floor(p.y / high), up = p.y - k * high;
+      float r = hash1(vec2(floor(p.x / 4.3 + hash1(vec2(k, 9.0))), k + floor(age * 60.0)));
+      vec3 paper = r < 0.22 ? K(142.0, 146.0, 118.0) : r < 0.42 ? K(166.0, 134.0, 118.0) : r < 0.6 ? K(128.0, 142.0, 150.0) : r < 0.75 ? K(176.0, 156.0, 112.0) : c;
+      c = mix(c, paper * (0.95 + 0.1 * step(0.5, fract(p.x / 0.11)) * vis(0.1)), 0.8);
+      c *= mix(0.74, 1.0, smoothstep(0.86, 0.90, up));
+      if (vState.y > 0.12) {
+        float hole = (1.0 - smoothstep(0.055, 0.065, abs(fract(p.x / 0.72) - 0.5) * 0.72)) * step(high - 0.25, up) * step(up, high - 0.05);
+        // Damp has loosened the plaster: field stone shows.
+        float bare = smoothstep(0.0, 0.05, gnoise(p * 0.8 + age * 30.0) * 0.7 + gnoise(p * 2.6) * 0.3 - 0.42 + vState.y * 0.55);
+        vec4 t = cells(p * vec2(2.3, 3.4), 0.85);
+        c = mix(c, mix(K(140.0, 128.0, 106.0), K(112.0, 104.0, 90.0), t.z) * mix(0.62, 1.0, smoothstep(0.02, 0.14, t.y - t.x)), bare);
+        c *= 1.0 - hole * 0.8;
+        // Rain runs down the open walls.
+        c *= 1.0 - 0.28 * smoothstep(0.1, 0.5, gnoise(vec2(p.x * 1.9, p.y * 0.22) + 7.0)) * smoothstep(0.25, 0.5, vState.y);
+      }
+    }`],
   [['slate'], `
     vec3 t = courses(p, 0.24, 0.17, 0.12);
     c = mix(K(70.0, 71.0, 72.0), K(98.0, 96.0, 92.0), t.z);
@@ -124,8 +130,9 @@ const CASES: [Name[], string][] = [
     gloss = 0.35 * (1.0 - moss);`],
   [['tile'], `
     vec3 t = courses(p, 0.19, 0.16, 0.05);
-    c = mix(K(122.0, 74.0, 54.0), K(150.0, 98.0, 70.0), t.z);
-    c = mix(c, K(92.0, 64.0, 53.0), step(0.84, t.z) * 0.8);
+    c = mix(K(112.0, 80.0, 65.0), K(142.0, 106.0, 84.0), t.z);
+    c = mix(c, K(88.0, 68.0, 59.0), step(0.80, t.z) * 0.8);
+    c = mix(c, K(152.0, 124.0, 98.0), step(t.z, 0.07) * 0.7);
     c *= mix(0.9, t.x * (0.62 + 0.42 * smoothstep(0.0, 0.35, t.y)), vis(0.16)) * (1.0 + big * 0.16 + mid * 0.1);
     n = normalize(n + vec3((t.z - 0.5) * 0.14, 0.0, (fract(t.z * 7.0) - 0.5) * 0.14));
     c = mix(c, K(150.0, 142.0, 104.0), smoothstep(0.35, 0.7, big * 0.6 + mid * 0.6 + fine * 0.2) * 0.45);`],
@@ -146,19 +153,24 @@ const CASES: [Name[], string][] = [
     gloss = 0.4;`],
   [['wood', 'rail'], `
     float grain = noise(vec2(p.x * 46.0, p.y * 6.0)) - 0.5;
-    c = (s == 9 ? K(98.0, 78.0, 58.0) : K(134.0, 122.0, 102.0)) * (1.0 + grain * 0.4 + mid * 0.16);`],
+    c = (s == 9 ? K(106.0, 92.0, 74.0) : K(138.0, 126.0, 106.0)) * (1.0 + grain * 0.45 + mid * 0.2 + big * 0.2);`],
   [['paint'], `
     float line = smoothstep(0.0, 0.06, abs(fract(p.x / 0.16) - 0.5));
-    vec3 a = age < 0.3 ? K(104.0, 120.0, 118.0) : age < 0.55 ? K(92.0, 106.0, 84.0) : age < 0.75 ? K(178.0, 170.0, 150.0) : K(116.0, 74.0, 58.0);
+    // Paint of its house: grey-blue, green, cream, ox blood. Window frames (hue above 0.35) are always pale.
+    float own = fract(vInfo.x + 0.001) * 3.0;
+    own = own > 1.02 ? 0.6 : own < 0.01 ? age : own;
+    vec3 a = own < 0.3 ? K(104.0, 120.0, 118.0) : own < 0.55 ? K(92.0, 106.0, 84.0) : own < 0.78 ? K(176.0, 168.0, 148.0) : K(116.0, 80.0, 66.0);
     c = a * mix(1.0, 0.7 + 0.3 * line, vis(0.1)) * (0.9 + 0.2 * fine);`],
   [['planks'], `
     float line = smoothstep(0.0, 0.05, abs(fract(p.x / 0.18) - 0.5));
     c = K(134.0, 110.0, 82.0) * (0.86 + 0.24 * hash1(vec2(floor(p.x / 0.18), 4.0))) * mix(0.95, 0.6 + 0.4 * line, vis(0.12)) * (0.92 + 0.16 * noise(vec2(p.x * 40.0, p.y * 5.0)));`],
   [['core'], `
-    // The core of a wall that the player looks into: rubble and mortar between two dressed faces.
-    vec4 t = cells(p * 5.2, 0.9);
-    c = mix(K(126.0, 114.0, 95.0), mix(K(150.0, 139.0, 118.0), K(108.0, 101.0, 90.0), t.z), smoothstep(0.03, 0.14, t.y - t.x) * vis(0.2)) * (0.86 + 0.2 * fine);
-    n = vec3(0.0, 1.0, 0.0);`],
+    // The core of a wall: rough stones laid in clay between two better faces, the mortar washed out.
+    vec4 t = cells(p * 3.7 + age * 9.0, 0.95);
+    float joint = smoothstep(0.03, 0.17, t.y - t.x);
+    c = mix(K(118.0, 104.0, 82.0), mix(K(164.0, 152.0, 128.0), K(110.0, 103.0, 92.0), t.z), mix(0.6, joint, vis(0.2))) * (0.86 + 0.24 * fine);
+    n = normalize(n + (vec3(t.z, fract(t.w * 5.0), t.w) - 0.5) * 0.55 * vis(0.2));
+    ao = mix(1.0, 0.68 + 0.32 * joint, vis(0.2));`],
   [['wattle'], `
     // Willow rods woven in and out around upright sticks.
     float row = floor(p.y / 0.042), stick = p.x / 0.36;
@@ -174,10 +186,12 @@ const CASES: [Name[], string][] = [
     vec3 base1 = hue < 0.35 ? K(122.0, 62.0, 50.0) : hue < 0.65 ? K(82.0, 92.0, 106.0) : K(116.0, 108.0, 74.0);
     c = mix(base1, base1 * 0.62 + K(150.0, 138.0, 112.0) * 0.3, stripe * 0.7) * (0.85 + 0.3 * noise(q * vec2(60.0, 90.0)) * vis(0.03));`],
   [['block'], `
-    // A piece of wall that came down whole: stone or brick inside, plaster on one face.
-    vec4 t = cells(vW.xz * 4.2 + vW.y * 5.0, 0.9);
-    c = mix(masonry(fract(t.w * 0.8)), K(178.0, 168.0, 146.0), step(0.6, fract(age * 7.0 + floor(vW.x) * 0.37 + floor(vW.z) * 0.61)) * 0.6) * (0.6 + 0.45 * smoothstep(0.03, 0.15, t.y - t.x)) * (0.85 + 0.3 * fine);
-    n = normalize(n + vec3(t.z - 0.5, 0.0, t.w - 0.5) * 0.35);`],
+    // Single stones, some with mortar still on them, dust on top.
+    float own = fract(vInfo.x + 0.001) * 2.27;
+    c = masonry(own) * (0.86 + 0.24 * fine + 0.14 * gnoise(vW.xz * 6.0 + vW.y * 5.0 + own * 40.0));
+    c = mix(c, K(168.0, 157.0, 134.0), smoothstep(0.55, 0.95, n.y) * (0.22 + 0.3 * noise(vW.xz * 2.1 + own * 9.0)));
+    n = normalize(n + vec3(gnoise(vW.xz * 9.0 + own * 9.0), 0.0, gnoise(vW.zx * 9.0 + own * 5.0)) * 0.16);
+    ao = 0.82;`],
   [['fallen'], `
     float grain = noise(vec2(p.x * 9.0, p.y * 70.0)) - 0.5;
     c = mix(K(118.0, 98.0, 74.0), K(52.0, 45.0, 39.0), smoothstep(0.35, 0.75, noise(floor(vW.xz * 0.6) + age * 9.0))) * (1.0 + grain * 0.6);`],
@@ -224,6 +238,9 @@ const CASES: [Name[], string][] = [
     if (loose && p.y < 1.05 && mess * 0.9 + 0.55 > p.y * 1.35) discard;
     c = mix(K(118.0, 102.0, 68.0), K(184.0, 168.0, 122.0), clamp(0.1 + n.y * 0.7 + big * 0.3 + lock * 0.3 + mess * 0.35, 0.0, 1.0)) * (1.0 + fine1 * 0.75 + stalk * 0.8 + mess * 0.3);
     if (loose) c = K(170.0, 156.0, 110.0) * (1.0 + mess * 0.7);
+    Look b = straw_(loose || n.y > 0.8 ? vW.xz : p, px);
+    c *= mix(vec3(1.0), b.c, 0.95);
+    n = normalize(n + vec3(b.n.x, 0.0, -b.n.y) * 0.5);
     n = normalize(n + vec3(lock + fine1 * 1.4, 0.0, -lock - fine1 * 1.4) * 0.36 + vec3(mess, 0.0, gnoise(vW.zx * 5.0 + 7.0)) * 0.4);
     ao = loose ? 0.9 : mix(0.62, 1.0, smoothstep(0.0, 1.1, vInfo.w));`],
   [['linen'], `
@@ -278,7 +295,7 @@ const CASES: [Name[], string][] = [
 ];
 
 /** What can happen to the things a program draws. Everything else is left out of it. */
-interface Group { stuffs: Name[]; house?: boolean; rooms?: boolean; wet?: boolean; patches?: boolean; heaps?: boolean }
+interface Group { stuffs: Name[]; house?: boolean; rooms?: boolean; wet?: boolean; patches?: boolean; heaps?: boolean; looks?: LookName[] }
 /**
  * Which stuffs share a program. One program with all of them needed 35 seconds on Windows, and everybody waited for it. Many small ones are
  * prepared side by side, and only those that the map needs.
@@ -287,9 +304,9 @@ const GROUPS: Group[] = [
   { stuffs: ['stone', 'flags', 'trim', 'brick', 'chimney', 'timber', 'concrete', 'clay', 'plaster', 'core'], house: true, rooms: true },
   { stuffs: ['slate', 'tile', 'thatch', 'tin'], house: true },
   { stuffs: ['wood', 'rail', 'paint', 'planks', 'wattle', 'rug', 'dark', 'wire', 'iron', 'boat', 'cloth', 'linen', 'water'], house: true, rooms: true, wet: true, patches: true },
-  { stuffs: ['rubble', 'block', 'fallen'], heaps: true },
+  { stuffs: ['rubble', 'block', 'fallen'], heaps: true, looks: ['rubble'] },
   { stuffs: ['bank'] },
-  { stuffs: ['hay', 'tomb', 'earth', 'bark', 'dung', 'hide'], wet: true, patches: true },
+  { stuffs: ['hay', 'tomb', 'earth', 'bark', 'dung', 'hide'], wet: true, patches: true, looks: ['straw'] },
 ];
 const LOOKUP = new Map<number, number>(GROUPS.flatMap((g, i) => g.stuffs.map((n): [number, number] => [STUFF[n], i])));
 export const PROGRAMS = GROUPS.length;
@@ -321,10 +338,11 @@ vec3 courses(vec2 p, float wide, float high, float ragged) {
   return vec3(mix(1.0, gap, 0.35), fy, hash1(id));
 }
 ${g.house ? LEFT_GLSL : ''}
+${g.looks ? LOOKS_GLSL(g.looks) : ''}
 void main() {
   px = max(length(fwidth(vW)), 0.004);
   float edge = 0.0;
-  ${g.house ? 'if (gone(vInfo, vSpot, vW, vState, edge)) discard;' : g.heaps ? 'if (vInfo.y > 0.5 && vInfo.w > vState.x) discard;' : ''}
+  ${g.house ? 'if (gone(vInfo, vSpot, vState, edge)) discard;' : g.heaps ? 'if (vInfo.y > 0.5 && vInfo.w > vState.x) discard;' : ''}
   int s = int(vInfo.x + 0.5);
   vec3 n = normalize(vN);
   bool back = !gl_FrontFacing;
@@ -344,8 +362,8 @@ void main() {
   }`}
   float ember = 0.0;
   ${g.house || g.heaps ? `// Fire and dust around holes.
-  c = mix(c, K(46.0, 41.0, 37.0), edge * 0.6);
-  c *= 1.0 - vState.y * 0.18;
+  c = mix(c, K(46.0, 41.0, 37.0), edge * 0.3);
+  c *= 1.0 - vState.y * 0.1;
   if (vBurnt.x > 0.0) {
     // Soot spreads over the roof from where it burns, and licks up the walls above doors and windows.
     float soot = clamp(vBurnt.x * 1.7 - 0.55 + big * 0.6 + mid * 0.5 + edge * 0.8 + (s <= 4 ? smoothstep(0.4, 2.6, vInfo.w) * 0.5 - 0.5 : 0.0), 0.0, 1.0);
@@ -377,17 +395,18 @@ void main() {
   vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
   gloss = max(gloss, uWet * mix(0.3, 0.9, smoothstep(0.2, 0.8, n.y)));
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 22.0) * 0.14 + uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.3;
+  ${g.house || g.heaps ? '// Sunlit ground throws light back at the walls.\n  l += c * uSunCol * 0.13 * (0.5 - 0.5 * n.y) * ao;' : ''}
   l += vec3(1.7, 0.42, 0.07) * ember;
   o = vec4(develop(l, vW), 1.0);
 }`;
 }
 
-export function buildingMaterials(env: Env, state: THREE.Texture, snow: number): { seen: THREE.ShaderMaterial[]; dark: THREE.ShaderMaterial } {
-  const uniforms = { uState: { value: state }, uSnow: { value: snow }, ...noiseUniforms() };
+export function buildingMaterials(env: Env, state: THREE.Texture, snow: number, looks: Looks): { seen: THREE.ShaderMaterial[]; dark: THREE.ShaderMaterial } {
+  const uniforms = { uState: { value: state }, uSnow: { value: snow }, ...noiseUniforms(), ...lookUniforms(looks) };
   return {
     seen: GROUPS.map((g) => litMaterial(env, { vertex: VERTEX, fragment: folded(fragment(g, snow > 0)), uniforms, side: THREE.DoubleSide })),
     // The shadow stays that of the whole house when the roof is opened for the player.
     dark: depthMaterial(VERTEX, uniforms, `${NOISE_GLSL}\n${LEFT_GLSL}\nin vec3 vW; in vec4 vInfo; in vec2 vSpot; flat in vec4 vState;
-      void main() { float e; vec4 st = vState; st.x = 1000.0; if (gone(vInfo, vSpot, vW, st, e)) discard; }`),
+      void main() { float e; vec4 st = vState; st.x = st.x < -50.0 ? st.x : 1000.0; if (gone(vInfo, vSpot, st, e)) discard; }`),
   };
 }
