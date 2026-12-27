@@ -117,6 +117,10 @@ describe('a whole campaign', () => {
       const s = playOut('firstfive', seed, check);
       expect(s.outcome).toBeDefined();
       expect(s.battles.length).toBeGreaterThan(4);
+      // Every report from a battle that nobody played says something else.
+      const told = s.battles.map((b) => b.result.summary);
+      expect(told.join(' ')).not.toMatch(/undefined|null|\bthe The\b/);
+      expect(new Set(told).size).toBeGreaterThan(told.length * 0.8);
       expect(JSON.stringify(s).length).toBeLessThan(1.5e6);
     }
   }, 60000);

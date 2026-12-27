@@ -108,7 +108,7 @@ async function fight(seed: number, id: string): Promise<Line> {
   if (id === 'net') Object.assign(setup, { attacker: 'allied', startHour: 11, weather: 'clear', minutes: 28, forces: halves(seed) });
   else if (!args.includes('--teams') && map.width > 300) {
     setup.minutes = minutesFor(map);
-    const match = matchFor(id, createRng(seed), args.includes('--armour'));
+    const match = matchFor(id, createRng(seed), args.includes('--armour') || undefined);
     setup.startHour = Number(option('hour', String(match.hour ?? setup.startHour)));
     if (match.weather) setup.weather = match.weather;
     setup.attacker = option('attacker', match.attacker) as Side;

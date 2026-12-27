@@ -2,6 +2,7 @@ import type { BattleMap, BattleResult, CampaignState, Deed, LineFeature, MapScar
 import { clamp, createRng, dist } from '../shared/index.ts';
 import { sim } from '../sim/index.ts';
 import { chance, other } from './board.ts';
+import { told } from './report.ts';
 import { SIDES, planOf } from './turn.ts';
 
 const GROUND: Record<string, number> = { bocage: 1.45, village: 1.4, town: 1.55, ridge: 1.5, river: 1.5, open: 1, valley: 1.05 };
@@ -49,7 +50,7 @@ export function settle(s: CampaignState, battle: PendingBattle): BattleResult {
   }
   return {
     winner, how: wins ? 'withdrawal' : 'exhausted',
-    summary: wins ? (ratio > 1.4 ? 'The attack went as planned.' : 'After hours of close fighting the defenders gave way.') : (ratio < 0.7 ? 'The attack never got past the first field.' : 'The attack came close, and stopped.'),
+    summary: told(s, battle.setup, planOf(s.def).def.regions.find((r) => r.id === battle.region)!.name, wins, ratio, createRng(battle.setup.seed).fork('words')),
     durationTicks: 18000, teams, losses, places: battle.setup.map.places.map((p) => ({ id: p.id, holder: p.value === 3 ? winner : 'none' })),
     scars: scarred(battle, rng), highlights: [],
   };

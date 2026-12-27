@@ -110,8 +110,11 @@ export function assault(attacker: Side, rng: Rng, armour = false): Record<Side, 
     : { allied: company('usDefence', 'us', rng, 0.8, 0.5), axis: company('deAssault', 'de', rng) };
 }
 
+/** Where the Americans had tanks with them, by the sources of the maps: 3rd Armored Division, 741st Tank Battalion, Task Force C. */
+const WITH_TANKS = ['hautsvents', 'hill192', 'villiers', 'stlo'];
+
 /** Who attacked on this map in reality, and with what. The Germans came with tanks, or not at all. */
-export function matchFor(map: string, rng: Rng, armour = false): { attacker: Side; forces: Record<Side, ForceSetup>; hour?: number; weather?: Weather } {
+export function matchFor(map: string, rng: Rng, armour = WITH_TANKS.includes(map)): { attacker: Side; forces: Record<Side, ForceSetup>; hour?: number; weather?: Weather } {
   // A night in the snow before the breakout from the Korsun pocket.
   if (map === 'novobuda') return { attacker: 'axis', forces: { allied: company('suOutpost', 'su', rng, 0.8, 0.3), axis: company('deAssault', 'de', rng) }, hour: 4.5 };
   if (map === 'tikich') return { attacker: 'axis', forces: { allied: company('suRiver', 'su', rng, 0.8, 0.3), axis: company('dePocket', 'de', rng) }, hour: 7 };
