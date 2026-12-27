@@ -9,7 +9,8 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 logs=$(mktemp -d)
 for try in $(seq 1 30); do
   git fetch -q origin main
-  git show "origin/main:docs/status/$area.md" | grep -q "^Active run: $id" || { echo "Another run owns this area now. Nothing was pushed."; exit 2; }
+  # Not grep -q: it stops at the first match, and with pipefail a git show that is cut off counts as a failure.
+  git show "origin/main:docs/status/$area.md" | grep "^Active run: $id" > /dev/null || { echo "Another run owns this area now. Nothing was pushed."; exit 2; }
   lock=$(git hash-object package-lock.json)
   git rebase -q origin/main || { git rebase --abort; echo "Conflict with main: rebase by hand."; exit 3; }
   [ "$(git hash-object package-lock.json)" = "$lock" ] || npm ci --prefer-offline > /dev/null 2>&1

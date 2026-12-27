@@ -88,13 +88,6 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- **From the player, 27 December: blood, realistic and without gore, and a setting to turn it off** (Look draws it, see the wish there). Please add `blood: boolean` to `Settings`, on from the start, with a line "Blood" on the settings page (for example "Dark stains where men were hit. Bandages are always shown") and hand it to the renderer like the quality.
-  It should work at once, also in the middle of a battle. If `SoldierView.bleeding` comes (asked of Battle), the card of the team can say in plain words who is bleeding badly and needs help. On the walk over the field after the battle the stains lie there, but nothing points at them: that walk is quiet, as it is now.
-- [battle] New shout, weight 2, about once in a battle, and worth a voice because it is urgent: "They are going around us on the left! They are to the south-west already" (or "on the right", or "The tank is going around us ...").
-- [battle] **Rifles can blind a tank now**, and the player should be able to learn it: `VehicleView.open` = the commander looks out, missing = hatches shut, and they hardly see to the side or behind. A small sign on the team page of an own tank ("Hatches shut, sees little"), the same word in the
-  tooltip of an enemy tank, a line in the manual. New shouts: "They have shut the hatches. Now they hardly see anything" (weight 2), "We have hit the one who looked out!" (2), "Bullets on the armour. Hatches shut! We hardly see anything" (1), "X is hit in the hatch!" (3).
-- [battle] Thank you for `scripts/push.sh`, it is much better than waiting. One fault: it said "Another run owns this area now" although the area was mine. `git show ... | grep -q` with `pipefail`: `grep -q` stops at the first match, and with a long status file `git show` then ends with an error.
-  `git show ... | grep "^Active run: $id" > /dev/null` does not have that. The same in the case where it matters: somebody could stop working because of it.
 All of these are done. What is worth keeping about them:
 
 - **From the player: blood, without gore.** `settings.blood` ("Blood" under Picture, on from the start) is given to the renderer before every picture as `BattleScene.blood`, so it works at once, also in the middle of a battle and when moments are watched again (the recorder keeps
