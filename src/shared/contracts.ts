@@ -57,6 +57,8 @@ export interface MapModule {
 
 /** src/render: draws a battle. Never changes it. */
 export interface BattleScene {
+  /** Dark stains where men were hit. The player can turn it off at any moment, also in a battle: false = draw none, bandages stay. Left out = draw them. */
+  blood?: boolean;
   /** Pass the newest view, and how far we are towards the next tick (0 to 1), for smooth movement. */
   draw(view: SideView, blend: number, dtSeconds: number): void;
   play(events: BattleEvent[]): void;
