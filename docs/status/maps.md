@@ -56,6 +56,20 @@ Active run: m5w2 since 2026-12-26T22:48Z
 2. Look at every map in the real game, far, normal and close, and repair the weakest.
 3. Campaign 2 (Korsun) only when campaign 1 is good.
 
+## Campaign 2 (Korsun): what is prepared
+
+Not started. The rules of the plan say: only when campaign 1 is good. This was found out on the way:
+
+- Heights (Terrain Tiles `N49E030`, `N49E031`) and today's roads, waters, woods and houses (Overture, release 2026-12-16.0, box 30.72 to 31.30 E, 49.14 to 49.44 N) can be loaded on the
+  cloud machine. All villages of the plan still exist: Lysyanka 49.2526 N 30.8275 E, Shanderovka 49.3415 N 31.0211 E, Khilki 49.3383 N 30.9671 E, Komarovka 49.3093 N 30.9767 E,
+  Novo-Buda 49.3051 N 31.0402 E, Pochapintsy 49.2722 N 30.9270 E, Zhurzhintsy 49.3115 N 30.8767 E, Khizhintsy 49.3310 N 30.8286 E, Korsun 49.4180 N 31.2557 E.
+- A height of about 240 m lies at 49.2767 N 30.8639 E, on the road from Lysyanka to Pochapintsy. That is probably Hill 239. The hamlet at 49.2770 N 30.8545 E is probably Oktyabr.
+- The river Gniloy Tikich winds through a valley 1 to 3 km south-east of there. Sources differ on its width in the thaw: 15, 20 to 30, or 30 metres, two metres deep.
+- Known: breakout in the night from 16 to 17 February 1944. Hill 239 should have been in German hands and was not, so the columns turned south to the river without a bridge.
+- Ideas so far: *Gniloy Tikich*: everybody wants to the other bank, and there is one thing to cross on. *Hill 239*: the hill that should have been ours. *Novo-Buda*: a village on a bare height, taken
+  by night, held by day. The ravines (balkas) are the hedges of this country: hidden ways that all end somewhere bad.
+- Needed from others: Soviet teams and weapons (Battle), Soviet soldiers and clay houses with thatch (Look).
+
 ## How to work
 
 | Command | Does |
