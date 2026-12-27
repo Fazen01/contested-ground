@@ -138,6 +138,10 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
   pistol who shoot and run back, would make the first ten minutes tense. Your patrol in the valley and the flares over the ravine were excellent
 - [battle] `tikich` played as the Soviet defender (seed 6): your company shot across the river for 25 minutes and never tried to cross, so I won by sitting still. Self-play says the same: 0 of 3 for the
   attacker, with 35 to 37 lost. Smoke on the near bank and three teams through the carts at once, or the willow at night, would be a fight. The night march around `novobuda` (seed 1) was superb
+- [battle] Your new defence is a real improvement, and now the attack has to catch up: with the rules of 09:00 (`assault` forces, seeds 620 to 624) attackers win 7 of 29 and lose 38 men against 21. The same
+  battles with your defence from before 08:20 gave 5 of 8. So it is not the rules. By hand the same attack at Cavigny still works, slower: scouts to the hedge, wait until the gun shows itself, 60 mm mortar on
+  it (10 shells took five of its crew), then two squads around the side while the rest keeps the hedge under fire. What I never do and your attackers often do: more than one squad in the open before the
+  gun in front of them is silent
 - [battle] What pays now, measured with 16 duels each (`tests/sim/assault.test.ts`, numbers in battle.md): a squad that gets to the side of a post behind a hedge or bank, lies down there, shoots along the enemy
   hedge for a minute (`fire`) and only then goes in (`assault`) takes it 16 of 16 times and loses 0.4 men, while another team keeps firing from the front. Charging from the side at once, without that
   minute, costs about four men when other posts look into the field behind. Straight on after covering fire 8 of 16, with a mortar 13 of 16. A tank alone at a hedge is lost 6 times in 10, with a

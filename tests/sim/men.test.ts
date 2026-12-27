@@ -426,3 +426,24 @@ it('men say how many already lie on the way, and balk once when there are many',
   if (!first.ok) expect(first.reason).toMatch(/^7 of ours already lie there/);
   expect(go().ok).toBe(true);
 });
+
+it('told to hold in the middle of a field, they go to the bank close by, but not to one across the field', () => {
+  const ends = (bankAt: number): { covered: number; y: number } => {
+    let covered = 0;
+    let y = 0;
+    for (const s of seeds(4)) {
+      const { battle, b, team } = duel(field({ lines: [bocage('h', bankAt), bocage('far', 260)] }), s, [['usRifle', { x: 150, y: 120 }]], [['deRifle', { x: 150, y: 263 }]]);
+      b.known.allied.push({ id: 'a9', side: 'allied', team: team('de1'), x: 150, y: 262, unc: 6, ex: 0, ey: 0, level: 'suspected', guess: 'infantry', lastSeen: 0, lastSign: 0, lastFire: -9999, bursts: 0,
+        field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected' });
+      battle.order('allied', { type: 'team', teams: ['us1'], order: 'hold', path: [], facing: 0 });
+      run(battle, 60);
+      covered += team('us1').men.filter((m) => m.inSlot).length;
+      y += team('us1').centre.y / 4;
+    }
+    return { covered, y };
+  };
+  const near = ends(140);
+  expect(near.covered).toBeGreaterThan(18);
+  expect(near.y).toBeGreaterThan(132);
+  expect(ends(170).y).toBeLessThan(128);
+});

@@ -416,6 +416,31 @@ export function stopHere(b: State, t: Team): void {
 
 const WANTS: Record<string, number> = { gunner: 2.4, marksman: 2.4, leader: 0.9, assistant: 1, rifleman: 1, engineer: 0.8, loader: 0.2, ammoBearer: 0, medic: 0, radioman: 0.1 };
 
+/** Told to hold in the middle of a field: is there a bank or a wall within twenty-five metres where most of them would find a place? */
+function betterClose(b: State, t: Team, facing: number): Vec2 | null {
+  const fx = Math.sin(facing);
+  const fy = Math.cos(facing);
+  const at = t.centre;
+  const men = t.men.filter(able).length;
+  if (men < 2 || b.world.houseAt(at.x, at.y) >= 0 || b.world.walk[b.world.index(at.x, at.y)]! <= 0) return null;
+  const good = b.slots.near(at, 26).filter((s) => !s.owner && b.slots.score(s, s, fx, fy, 0) > 0.45);
+  const round = (p: Vec2, reach: number): number => good.reduce((n, s) => n + (dist(s, p) < reach ? 1 : 0), 0);
+  if (t.men.filter((m) => able(m) && m.inSlot).length + round(at, 10) >= men * 0.6) return null;
+  const foe = b.known[t.side].filter((k) => k.lastSign >= 0 && k.unc < 40).map((k) => ({ k, d: dist(k, at) })).sort((p, q) => p.d - q.d)[0];
+  let best: Vec2 | null = null;
+  let top = 0;
+  for (const s of good) {
+    const n = Math.min(men + 2, round(s, 8));
+    if (n < men * 0.6 || (foe && dist(foe.k, s) < Math.min(80, foe.d - 6))) continue;
+    const v = n / men - dist(s, at) / 30 - dangerAt(b, t.side, s.x, s.y);
+    if (v <= top) continue;
+    if (b.nav.straight(at.x, at.y, s.x, s.y) > dist(s, at) * 2 + 8) continue;
+    top = v;
+    best = { x: s.x, y: s.y };
+  }
+  return best;
+}
+
 /** Gives every man a place around a point, looking towards the danger. The machine gun chooses first. */
 export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, only?: Man[], reach = 11 + t.men.length * 1.2): void {
   const fx = Math.sin(facing);
@@ -731,7 +756,10 @@ function start(b: State, t: Team): void {
     // Hold or ambush where they are.
     t.phase = 'settling';
     const watched = o.kind === 'ambush' || t.inFight || b.known[t.side].some((k) => dist(k, t.centre) < 350);
-    settle(b, t, t.centre, facingFor(b, t, t.centre), b.tick - t.lastFire < 100 ? 'crawl' : watched ? 'sneak' : 'walk');
+    const facing = facingFor(b, t, t.centre);
+    const hedge = watched && !t.dig ? betterClose(b, t, facing) : null;
+    if (hedge) b.shout(t, 'Nothing to hide behind out here. We take the cover close by', 1, 60);
+    settle(b, t, hedge ?? t.centre, facing, b.tick - t.lastFire < 100 ? hedge ? 'run' : 'crawl' : watched ? 'sneak' : 'walk');
     return;
   }
   // Worked out a moment ago when the order was given. Only look again if they or the ground have moved.

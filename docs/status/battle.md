@@ -75,6 +75,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - `incoming` is told a second before a heavy shell lands and half a second before a mortar shell. Men in the open throw themselves down when they hear a heavy one, old hands more often than new ones
 - Covering fire on a hedge is spread along 22 m of it, denser in the middle, each man his own piece, machine guns all of it (`frontage`, `pieceOf`). Before, it all went into five metres and the men at both ends
   shot undisturbed. How often it opens the way is the same: 45 of 100
+- "Hold here" in the middle of a field near the enemy: they take the bank or wall within 25 m, if there is room for most of them, and say so (`betterClose`). An order with a point on the map is still taken literally
 - An officer fires no flare over his own men who creep in the open
 - A charge through snow or a wood goes on until they are there (it used to end after 24 seconds, silently, 40 m short). If it stops short they say so, and "We are in, but there are only 3 of us left"
 - Prisoners (`prisoners.ts`): whoever gives up is waved over instead of being fetched in the fire (half of the guards were shot before), waits behind the line until it is quiet, and walks to the rear alone
@@ -159,6 +160,8 @@ nation in the closing words, places that change hands unseen, one empty weapon t
 - A force that defends and says nothing about `digIn` gets 0.4: scraped holes. Pass 0 for men who were caught on the march.
 - Men in an ambush lie still under stray bullets and are not found beyond about 120 m as long as they hold fire. A defender who opens fire at 200 m
   on a company with tanks is beaten in five minutes, one who waits for 90 m holds for half an hour.
+- Pictures of the same twenty metres every fifteen seconds find what neither numbers nor messages show (all covering fire in one bush, a squad that climbs its hedge in single file). Draw both sides, their
+  ways and their shots, small and often
 - Playing by hand finds more than statistics: write a list of orders with times, run the battle from its seed to a time, look at the messages and a picture of
   what one side knows, add orders, run it again. Every run gives the same battle.
 - Artillery and mortars can be called on a place nobody sees, by a platoon or company command: `ok` with a warning, up to 80 m off, no correction.
