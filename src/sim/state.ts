@@ -456,6 +456,9 @@ export class State {
     return l;
   }
 
+  /** Warnings that a side hears once in a battle. */
+  readonly warned = new Set<string>();
+
   private readonly said = new Map<string, { tick: number; x: number; y: number }>();
 
   /** about: the same matter in other words also counts as said. */

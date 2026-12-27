@@ -1285,7 +1285,7 @@ function leaveBarrage(b: State, t: Team): boolean {
   // In a trench or a deep ditch it is safer than anywhere on the way.
   if (here.filter((m) => m.inSlot && (m.slot!.kind === 'trench' || m.slot!.kind === 'ditch' || m.slot!.kind === 'hole') && m.slot!.h > 0.7).length * 2 > here.length) return false;
   const hurt = t.men.some((m) => !fit(m) && b.tick - m.lastNearMiss < 250);
-  if (bursts < (hurt ? 2 : 3) || t.dig > 0.25 || t.order || b.tick - (t.told['barrage'] ?? -9999) < 350 || teamState(t).pinned > 0.85) return false;
+  if (bursts < (hurt ? 2 : 3) || t.dig > 0.25 || t.order || b.tick - (t.told['barrage'] ?? -9999) < 900 || teamState(t).pinned > 0.85) return false;
   t.told['barrage'] = b.tick;
   // Once only. If it starts again as soon as they are back, somebody has that place on his map.
   t.back = b.tick - (t.told['returned'] ?? -9999) > 3000 ? { x: t.centre.x, y: t.centre.y, facing: t.facing, tick: b.tick } : null;
@@ -1371,6 +1371,16 @@ function changePlace(b: State, t: Team): void {
   b.shout(t, 'Changing place before they find us', 1, 90);
 }
 
+/** Half a company in one orchard corner: an old hand sees what a single mortar would do to them, and says so before it happens. */
+function packed(b: State, t: Team): void {
+  if (b.tick < 600 || b.tick - t.phaseSince < 80 || b.warned.has('crowd ' + t.side) || t.riding) return;
+  let near = 0;
+  for (const m of b.men) if (m.side === t.side && !m.inside && !m.gone && m.house < 0 && Math.abs(m.x - t.centre.x) < 22 && Math.abs(m.y - t.centre.y) < 22 && fit(m)) near++;
+  if (near < 19) return;
+  b.warned.add('crowd ' + t.side);
+  b.shout(t, 'There are too many of us in one place. A single mortar could hit us all', 2);
+}
+
 /** Standing somewhere: shoot back, turn to a new danger, straggling men come in. */
 function idle(b: State, t: Team): void {
   if (t.phase !== 'rest') {
@@ -1396,6 +1406,7 @@ function idle(b: State, t: Team): void {
     }
   }
   seekField(b, t);
+  if (!t.vehicle) packed(b, t);
   if (t.tpl.kind === 'sniper' && !t.order) changePlace(b, t);
   for (const m of t.men) {
     if (!able(m) || m.way.length || m.busy > 0 || m.helps || m.guards) continue;

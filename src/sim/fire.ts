@@ -351,7 +351,7 @@ export function burst(b: State, s: Shell): void {
     const bang = s.size === 'grenade' ? 0.75 : s.size === 'mortar' ? 0.9 : 1.1;
     const near = 1 - d / reach;
     frighten(b, m, bang * near * (open < 0.2 ? 0.6 : 1), x, y);
-    if (s.size !== 'grenade' && d < 45) m.team.shelled.push(b.tick);
+    if (s.size !== 'grenade' && d < 30) m.team.shelled.push(b.tick);
     if (near > 0.3) shake(b, m, 0.035 * near * (s.size === 'heavy' ? 2 : 1), 'shelled');
   }
   for (const v of b.vehicles) {
