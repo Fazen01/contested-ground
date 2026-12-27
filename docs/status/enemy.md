@@ -284,4 +284,5 @@ highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in 
   and the same line with `--attack-from <commit>` as well gives the number to compare with. Never judge from battles where both sides changed.
 - The same officer places the teams and leads them: style, hunches and plan come from `head()` in `commander.ts`, which depends only on seed and side.
 - The drill field is only for tests of thinking. Its rules are simpler and harsher than `src/sim`.
-- Speed on a cloud machine: about 2 ms per second of battle for the attacker, 1 ms for the defender, first thought up to 70 ms.
+- Speed on a cloud machine: about 4 ms per second of battle for the attacker, 2 ms for the defender, first thought up to 160 ms, placing a company one second. **Measure it after every change of thinking**: for half an hour on 27 December the attacker on main
+  needed 634 ms for one thought late in a battle, because every team that had been told to wait asked for a new way every second. The wins and losses had not shown it

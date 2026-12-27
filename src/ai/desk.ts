@@ -24,7 +24,7 @@ export class Desk {
   /** Teams for whom that does not count: they go around a post or storm it, while others keep it down. */
   readonly bold = new Set<string>();
   /** Who has been told to wait, and since when. */
-  private held = new Map<string, number>();
+  private held = new Map<string, { since: number; cell: number; again: number }>();
   /** Teams on their way out of shellfire, and until when nobody calls them back. */
   private out = new Map<string, number>();
   private deaf = new Map<string, { n: number; until: number }>();
@@ -93,14 +93,17 @@ export class Desk {
     let path: Vec2[] = [...via, to];
     // Drivers find their own way through the gates, they know best how wide their tank is.
     if (u.kind !== 'vehicle') {
+      // Told to wait a moment ago. The way is not looked at again every second.
+      const wait = this.held.get(u.id);
+      if (!now && wait && wait.cell === cell && this.tick < wait.again) return true;
       const cells = route(this.t, this.t.index(u.at), cell, this.apart(u, price));
       if (!cells) return false;
       if ((pace === 'move' || pace === 'advance') && this.inTheWay(u, cells)) return true;
       if (!now && this.gate && pace !== 'assault' && pace !== 'fallBack' && pace !== 'sneak' && !this.bold.has(u.id)) {
         // Two minutes and a half, then somebody has to decide: a company cannot lie there for ever because of one gun.
-        const since = this.held.get(u.id) ?? this.tick;
+        const since = wait?.since ?? this.tick;
         if (this.tick - since < 1500 && !this.gate(u, cells)) {
-          this.held.set(u.id, since);
+          this.held.set(u.id, { since, cell, again: this.tick + 50 });
           return true;
         }
         this.held.delete(u.id);

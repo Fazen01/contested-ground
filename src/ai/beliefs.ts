@@ -81,6 +81,7 @@ export class Beliefs {
   /** How many of them must still be somewhere, because nobody has seen them yet. */
   private hidden: number;
   private counted = new Set<string>();
+  private hurt: Float32Array | null = null;
   /** Where each team stood when it last looked round. */
   private looked = new Map<string, Vec2>();
   private last = new Map<string, { men: number; pinned: number; at: Vec2 }>();
@@ -360,6 +361,7 @@ export class Beliefs {
       near.tick = this.tick;
       near.at = { x: (near.at.x * 2 + at.x) / 3, y: (near.at.y * 2 + at.y) / 3 };
     } else this.killing.push({ at: { ...at }, radius: 40, weight, tick: this.tick, by: [], live: 1 });
+    this.paint();
   }
 
   /** Looking at a hedge for a while without seeing anyone makes it less suspicious, but never quite safe. */
@@ -528,19 +530,26 @@ export class Beliefs {
       k.live = k.by.length > 0 && live > 0 ? live : k.by.length > 0 ? 0 : Math.exp(-(this.tick - k.tick) / 3000);
       k.view ??= this.t.viewFrom(this.t.index(k.at));
     }
+    this.paint();
+  }
+  /** The map that `killingAt` reads. Ways are asked for it a hundred thousand times in a second. */
+  private paint(): void {
+    if (this.killing.length === 0) {
+      this.hurt = null;
+      return;
+    }
+    const hurt = (this.hurt ??= new Float32Array(this.t.size));
+    hurt.fill(0);
+    for (const k of this.killing) {
+      this.t.around(k.at, k.radius, (i, d) => {
+        const w = k.weight * k.live * (1 - (0.5 * d) / k.radius) * (d < 6 ? 1 : (k.view?.[i] ?? 255) / 255);
+        if (w > hurt[i]!) hurt[i] = w;
+      });
+    }
   }
   /** How badly own men fared here. Dead ground a few steps away is not part of it: only cells that lie in view of the place where they were hit. */
   killingAt(i: number): number {
-    let w = 0;
-    if (this.killing.length === 0) return 0;
-    const { cols } = this.t;
-    const x = ((i % cols) + 0.5) * CELL;
-    const y = (Math.floor(i / cols) + 0.5) * CELL;
-    for (const k of this.killing) {
-      const d = Math.hypot(k.at.x - x, k.at.y - y);
-      if (d < k.radius) w = Math.max(w, k.weight * k.live * (1 - (0.5 * d) / k.radius) * (d < 6 ? 1 : (k.view?.[i] ?? 255) / 255));
-    }
-    return w;
+    return this.hurt === null ? 0 : this.hurt[i]!;
   }
 
   /** Enemy teams reckoned to be within the radius, seen and unseen. */

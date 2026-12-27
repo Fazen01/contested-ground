@@ -102,6 +102,7 @@ export class Terrain {
   private readonly grain: Float32Array;
   private readonly nearestRay: Float32Array;
   private readonly said: Uint8Array;
+  private readonly said2: Uint8Array;
   private smoke: { x: number; y: number; r: number; d: number }[] = [];
   private smokeKey = '';
   private smokeTick = -1e9;
@@ -126,6 +127,7 @@ export class Terrain {
     this.h = f(); this.block = f(); this.veil = f(); this.cover = f(); this.hide = f(); this.walk = f(); this.drive = f();
     this.grain = f(); this.nearestRay = f();
     this.said = new Uint8Array(this.size);
+    this.said2 = new Uint8Array(this.size);
     this.building = new Int16Array(this.size);
     this.line = new Uint8Array(this.size);
     this.hedge = new Uint8Array(this.size);
@@ -239,16 +241,21 @@ export class Terrain {
     const house = this.building[from]!;
     const height = eye + (house >= 0 ? this.upper(house) : 0);
     const l = house >= 0 ? undefined : this.along.get(from);
-    const key = ((from * 64 + Math.min(63, Math.round(height * 4))) * 16 + Math.min(15, Math.round(top * 5))) * 4 + (l ? side + 1 : 3);
+    const id = (tall: number): number => ((from * 64 + Math.min(63, Math.round(height * 4))) * 16 + Math.min(15, Math.round(tall * 5))) * 4 + (l ? side + 1 : 3);
+    const key = id(top);
     let known = this.views.get(key);
     if (!known) {
       // The oldest go first. The ones that are needed again and again are made again soon enough.
       if (this.views.size > 1800) for (const old of [...this.views.keys()].slice(0, 600)) this.views.delete(old);
       known = new Uint8Array(this.size);
+      // Crouching and upright men are asked for one after the other, and the rays are the same: both at once.
+      const both = top === TOP || top === TALL;
+      const other = both ? new Uint8Array(this.size) : null;
       const c = from % this.cols;
       const at = l ?? { x: (c + 0.5) * CELL, y: ((from - c) / this.cols + 0.5) * CELL, nx: 0, ny: 0 };
-      for (const s of l && side === 0 ? [1, -1] : [side]) this.cast(from, at.x + at.nx * s * 1.1, at.y + at.ny * s * 1.1, l ? Math.max(height, 1.55) : height, top, known);
+      for (const s of l && side === 0 ? [1, -1] : [side]) this.cast(from, at.x + at.nx * s * 1.1, at.y + at.ny * s * 1.1, l ? Math.max(height, 1.55) : height, top, known, other, top === TOP ? TALL : TOP);
       this.views.set(key, known);
+      if (other) this.views.set(id(top === TOP ? TALL : TOP), other);
     }
     if (this.smoke.length === 0 && this.sight >= DAY) return known;
     let dim = this.dimmed.get(key);
@@ -308,13 +315,15 @@ export class Terrain {
    * Rays to every square on the edge of the map. Hedges and walls are thin lines with gaps, as they are for the men: one looks through one's own, and nobody looks
    * through the next one. A man behind his hedge is seen when he looks over it, somebody on this side of it is seen altogether.
    */
-  private cast(from: number, ox: number, oy: number, height: number, top: number, out: Uint8Array): void {
+  private cast(from: number, ox: number, oy: number, height: number, top: number, out: Uint8Array, out2: Uint8Array | null, top2: number): void {
     const { cols, rows, h, solid, veil, grain, pieceFrom, pieceList, piece } = this;
     // Several rays go through every square close by. The one that passes nearest to its middle says what is seen of it.
     const nearest = this.nearestRay.fill(9);
     const said = this.said.fill(0);
+    const said2 = this.said2.fill(0);
     const z = h[from]! + height;
     out[from] = 255;
+    if (out2) out2[from] = 255;
     const x0 = ox / CELL;
     const y0 = oy / CELL;
     const reach = Math.ceil(FAR / CELL);
@@ -363,10 +372,9 @@ export class Terrain {
           if (near) continue;
           // Behind it lies perhaps somebody who looks over it.
           mine ||= c === i;
-          if ((h[c]! + Math.max(top, 1.4) - z) / s >= slope) {
-            const v = (clear * 140 + 0.5) | 0;
-            if (v > out[c]!) out[c] = v;
-          }
+          const v = (clear * 140 + 0.5) | 0;
+          if (v > out[c]! && (h[c]! + Math.max(top, 1.4) - z) / s >= slope) out[c] = v;
+          if (out2 && v > out2[c]! && (h[c]! + Math.max(top2, 1.4) - z) / s >= slope) out2[c] = v;
         }
         if (!mine && bar > slope) slope = bar;
         // A man in a house shows himself at its edge, so only what lies before him hides him.
@@ -379,6 +387,11 @@ export class Terrain {
           // Ripe wheat is a hand higher than a crouching man, so one must look down on him.
           if (v > 0 && grain[i]! > top) v *= Math.exp((-0.2 * (grain[i]! - top) * d) / Math.max(0.1, z - g - top));
           said[i] = v;
+          if (out2) {
+            v = (g + top2 - z) / d >= slope ? clear * 255 : 0;
+            if (v > 0 && grain[i]! > top2) v *= Math.exp((-0.2 * (grain[i]! - top2) * d) / Math.max(0.1, z - g - top2));
+            said2[i] = v;
+          }
         }
         if (bar > slope) slope = bar;
         const s = solid[i]! > 0 ? (g + solid[i]! - z) / d : (g - z) / d;
@@ -393,6 +406,7 @@ export class Terrain {
       }
     }
     for (let i = 0; i < out.length; i++) if (said[i]! > out[i]!) out[i] = said[i]!;
+    if (out2) for (let i = 0; i < out2.length; i++) if (said2[i]! > out2[i]!) out2[i] = said2[i]!;
   }
 
   private inTheDark(clear: Uint8Array, o: Vec2): Uint8Array {
