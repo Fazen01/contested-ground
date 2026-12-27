@@ -147,7 +147,7 @@ export class Effects {
     const s = this.surface({ x: at[0], y: -at[2] });
     const wet = /Water|marsh/.test(s);
     const snow = /snow|ice/i.test(s);
-    this.p.add({ kind: wet || snow ? PUFF.smoke : PUFF.dust, x: at[0], y: at[1] + 0.05, z: at[2], vx: -u[0] * 0.8 + this.r(-0.5, 0.5), vy: this.r(0.8, 1.8), vz: -u[2] * 0.8 + this.r(-0.5, 0.5), life: this.r(0.5, 1.1), from: 0.08 * size, to: this.r(0.35, 0.6) * size, delay, alpha: 0.6, drag: 3, wind: 0.8 });
+    this.p.add({ kind: wet || snow ? PUFF.smoke : PUFF.dust, x: at[0], y: at[1] + 0.05, z: at[2], vx: -u[0] * 0.8 + this.r(-0.5, 0.5), vy: this.r(0.8, 1.8), vz: -u[2] * 0.8 + this.r(-0.5, 0.5), life: this.r(0.5, 1.1), from: 0.08 * size, to: this.r(0.35, 0.6) * size, delay, alpha: 0.6, drag: 3, wind: 0.8, tint: snow ? -0.9 : 0 });
     for (let i = 0; i < 2; i++) this.p.add({ kind: PUFF.clod, x: at[0], y: at[1], z: at[2], vx: this.r(-1.4, 1.4), vy: this.r(1.4, 3), vz: this.r(-1.4, 1.4), life: this.r(0.3, 0.55), from: 0.028 * size, to: 0.028 * size, delay, fall: 9.8, tint: s === 'pavedRoad' || s === 'rubble' ? 1 : 0 });
   }
 
@@ -160,6 +160,7 @@ export class Effects {
     const soil = this.surface(at);
     const wet = /Water|marsh/.test(soil);
     const stone = /paved|rubble|courtyard/.test(soil) ? 0.7 : 0;
+    const snow = /snow|ice/i.test(soil);
     const dark = this.env.uNight.value;
     this.p.add({ kind: PUFF.flash, x, y: y + s * 0.4, z, life: 0.1, from: s * 1.1, to: s * 2, alpha: 1.6 });
     this.p.add({ kind: PUFF.glow, x, y: y + 0.5, z, life: 0.26, from: s * (4 + dark * 6), to: s * (3 + dark * 5), alpha: 0.6 + dark * 0.6 });
@@ -176,14 +177,20 @@ export class Effects {
     for (let i = 0; i < jets; i++) {
       const a = (i / jets) * 6.28 + this.r(-0.25, 0.25);
       const reach = this.r(2.2, 5.6) * s;
-      for (let k = 1; k <= 6; k++) {
-        const q = k / 6;
-        this.p.add({ kind: wet ? PUFF.smoke : PUFF.dust, x, y: y + 0.2, z, vx: Math.cos(a) * reach * q * 3.4, vy: this.r(2, 6) * (1.2 - q), vz: Math.sin(a) * reach * q * 3.4, life: this.r(0.7, 1.9) * (1.3 - q * 0.6), from: s * 0.2 * (1.2 - q * 0.7), to: s * this.r(0.4, 0.75) * (1.25 - q * 0.75), alpha: 0.95, drag: 3.4, fall: 2.5, wind: 0.6, tint: stone > 0 ? 0.2 : this.r(0.55, 1) });
+      const powder = snow && i % 3 !== 0;
+      for (let k = 1; k <= 8; k++) {
+        const q = k / 8;
+        this.p.add({ kind: wet || powder ? PUFF.smoke : PUFF.dust, x, y: y + 0.2, z, vx: Math.cos(a) * reach * q * 3.4, vy: this.r(2, 6) * (1.2 - q), vz: Math.sin(a) * reach * q * 3.4, life: this.r(0.7, 1.9) * (1.3 - q * 0.6), from: s * 0.2 * (1.2 - q * 0.7), to: s * this.r(0.45, 0.85) * (1.2 - q * 0.6), alpha: 0.95 - q * 0.35, drag: 3.4, fall: 2.5, wind: 0.6, tint: powder ? -0.9 : stone > 0 ? 0.2 : this.r(0.55, 1) });
       }
     }
     // The dark plume in the middle, thrown straight up: from above it swells towards the eye.
     if (!wet) for (let i = 0; i < 5 + s * 3; i++) {
       this.p.add({ kind: PUFF.dust, x: x + this.r(-0.35, 0.35) * s, y: y + this.r(0, 0.6) * s, z: z + this.r(-0.35, 0.35) * s, vx: this.r(-1, 1) * s, vy: this.r(5, 13) * Math.sqrt(s), vz: this.r(-1, 1) * s, life: this.r(1.6, 3.4) * Math.sqrt(s), from: s * 0.4, to: s * this.r(0.9, 1.5), alpha: 0.9, drag: 1.9, fall: 5, wind: 0.8, tint: stone > 0 ? 0.25 : this.r(0.75, 1) });
+    }
+    // Powder snow blown out in a flat ring, much wider than the burst.
+    if (snow) for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * 6.28 + this.r(0, 0.4);
+      this.p.add({ kind: PUFF.smoke, x: x + Math.cos(a) * s * 0.8, y: g + 0.4, z: z + Math.sin(a) * s * 0.8, vx: Math.cos(a) * s * this.r(6, 11), vy: this.r(0.4, 1.4), vz: Math.sin(a) * s * this.r(6, 11), life: this.r(1.6, 3.6), from: s * 0.5, to: s * this.r(1.4, 2.4), alpha: 0.55, drag: 3.6, wind: 0.9, tint: -0.9 });
     }
     // Fast ring along the ground, then the column that slowly comes apart in the wind.
     for (let i = 0; i < 18; i++) {

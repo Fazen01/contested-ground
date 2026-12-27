@@ -81,7 +81,8 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   // Flames lick around what burns, so they are judged as if they were a little closer. Otherwise a roof cuts them off in a straight line.
   // Light lies on everything around it, also where the ground rises.
-  if (vKind == 12 || vKind == 13) { vec4 q = projectionMatrix * viewMatrix * vec4(p + normalize(cameraPosition - p) * (vKind == 13 ? size * 0.8 + 1.0 : 2.2), 1.0); gl_Position.z = q.z / q.w * gl_Position.w; }
+  // Clouds too, or the slope of the ground cuts them off.
+  if (vKind == 12 || vKind == 13 || vKind <= 2) { vec4 q = projectionMatrix * viewMatrix * vec4(p + normalize(cameraPosition - p) * (vKind == 13 ? size * 0.8 + 1.0 : vKind <= 2 ? size * 0.9 + 0.35 : 2.2), 1.0); gl_Position.z = q.z / q.w * gl_Position.w; }
 }`;
 const FRAGMENT = /* glsl */ `
 in vec2 vQ; in vec3 vW; in vec4 vLook; in vec3 vTint; in float vSun;
@@ -134,14 +135,15 @@ void main() {
   vec4 t = texture(uPuffs, (q * 0.5 + 0.5 + vec2(tile % 2, tile / 2)) * 0.5);
   vec2 f = (t.xy * 2.0 - 1.0) * mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x);
   vec3 n = normalize(vec3(f.x, 0.75, -f.y));
-  vec3 c = vKind == 0 ? vec3(0.52, 0.52, 0.51) : vKind == 1 ? vec3(0.215, 0.178, 0.13) : vec3(0.035, 0.032, 0.03);
-  c = mix(c, vKind == 1 ? vec3(0.058, 0.050, 0.041) : c * 0.45, vTint.x);
+  vec3 c = vKind == 0 ? vec3(0.52, 0.52, 0.51) : vKind == 1 ? vec3(0.235, 0.178, 0.112) : vec3(0.035, 0.032, 0.03);
+  c = mix(c, vKind == 1 ? vec3(0.070, 0.050, 0.031) : c * 0.45, vTint.x); // Below 0: whiter, for snow.
   float d = dot(n, uSunDir);
   vec3 l = uSunCol * clamp(d * 0.55 + 0.35, 0.0, 1.0) * (0.35 + 0.65 * t.z) + uSkyCol * (0.55 + 0.35 * t.z) + uBounce * 0.4;
   if (uFlares > 0.0) l += flareLight(vW, n, 1.0);
   // Smoke does not only fade, it tears.
-  float torn = noise(q * 2.7 + vTurn.z * 60.0) * 0.55 + noise(q * 6.3 + vTurn.z * 90.0) * 0.25 + t.a * 0.42;
-  float a = t.a * rim * min(alpha * 1.2, 1.0) * smoothstep(vTurn.w * 0.72 + 0.02, vTurn.w * 0.72 + 0.42, torn);
+  // Into grains and threads, not into scraps with an edge of their own.
+  float torn = noise(q * 2.7 + vTurn.z * 60.0) * 0.36 + noise(q * 7.3 + vTurn.z * 90.0) * 0.27 + noise(q * 17.0 + vTurn.z * 30.0) * 0.18 + t.a * 0.40 * (1.0 - r * 0.45);
+  float a = t.a * rim * min(alpha * 1.2, 1.0) * smoothstep(vTurn.w * 0.72 - 0.10, vTurn.w * 0.72 + 0.50, torn);
   if (a < 0.004) discard;
   o = vec4(develop(c * l, vW), a);
 }`;
