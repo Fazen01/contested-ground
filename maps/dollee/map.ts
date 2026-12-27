@@ -63,12 +63,12 @@ export const plan: MapPlan = {
     { id: 'drain2', kind: 'ditch', points: [[286, 156], [282, 206]], width: 1.4, height: 0.7 },
     // The terrace: a hedge half-way, then the wall of the cemetery along the edge. It holds the ground up: breast high from within, more than a man from below.
     { id: 'terraceHedge', points: [[40, 118], [100, 128], [160, 128], [206, 112]], height: 2.8 },
-    { id: 'cemeteryNorth', kind: 'stoneWall', straight: true, points: [[222, 34], [226, 52], [305, 62], [376, 72], [470, 84], [488, 88]], height: 1.15 },
+    { id: 'cemeteryNorth', kind: 'stoneWall', straight: true, points: [[226, 53], [305, 62], [376, 72], [470, 84], [488, 88]], height: 1.15 },
     // Hedges of box and yew. The northern height looks down into the cemetery, and they are what hides a man there.
     { id: 'yew1', kind: 'hedge', straight: true, points: [[288, 26.5], [330, 28], [366, 34]], height: 2.1, trees: 0 }, { id: 'yew2', kind: 'hedge', straight: true, points: [[378, 36], [420, 42], [486, 58]], height: 2.1, trees: 0 },
     { id: 'yew3', kind: 'hedge', straight: true, points: [[240, 42], [286, 47], [362, 55]], height: 2.1, trees: 0 }, { id: 'yew4', kind: 'hedge', straight: true, points: [[376, 57], [430, 65], [478, 72]], height: 2.1, trees: 0 },
     { id: 'yew5', kind: 'hedge', straight: true, points: [[288, 11], [360, 13], [440, 22], [496, 36]], height: 2.1, trees: 0 },
-    { id: 'cemeteryWest', kind: 'stoneWall', straight: true, points: [[222, 34], [222, 0]], height: 1.9 },
+    { id: 'cemeteryWest', kind: 'stoneWall', straight: true, points: [[223.5, 22], [223.5, 0]], height: 1.9 },
     { id: 'cemeteryEast', kind: 'stoneWall', straight: true, points: [[488, 88], [508, 42], [510, 0]], height: 1.9 },
     { id: 'eastTerrace', points: [[500, 98], [560, 110], [640, 126], [720, 140]], height: 3 },
     { id: 'eastTerrace2', points: [[512, 44], [600, 54], [720, 62]], height: 3 },
@@ -78,6 +78,8 @@ export const plan: MapPlan = {
   streets: [
     { id: 'verdunNorth', line: [[14, 62], [90, 92.5], [120, 103], [150, 105], [184, 93]], side: 'left', front: [8, 12], deep: [7, 8.5], between: [0, 4], empty: 0.15, damage: [0.5, 0.95], plot: 0 },
     { id: 'verdunSouth', line: [[18, 51], [93, 81], [122, 91], [148, 93], [180, 82]], side: 'right', front: [8, 12], deep: [7, 8.5], between: [0, 3], empty: 0.12, damage: [0.5, 0.95], plot: 24 },
+    // These backs stand against the cemetery. Without them the northern height would look straight into the street.
+    { id: 'gateEast', line: [[215.2, 50], [215, 22]], side: 'left', front: [8, 10], deep: [6, 7], between: [0.2, 1], damage: [0.45, 0.8], plot: 0 },
     { id: 'gateWest', line: [[206, 50], [207, 30], [209, 4]], side: 'right', front: [8, 11], deep: [7, 8.5], between: [0, 2], empty: 0.1, damage: [0.5, 0.95], plot: 0 },
   ],
   villages: [[[-10, 30], [-10, 110], [120, 130], [216, 120], [216, -10], [-10, -10]], [[60, 160], [60, 210], [150, 230], [160, 170], [100, 150]]],
@@ -111,6 +113,7 @@ export const plan: MapPlan = {
     { id: 'millHouse', kind: 'farmhouse', at: [88, 184], size: [14, 7], front: 344, damage: 0.5 },
     { id: 'vault', kind: 'shed', at: [268, 35], size: [6.5, 5], front: 190, walls: 'stone', roof: 'slate', damage: 0.1 },
     { id: 'vault2', kind: 'shed', at: [326, 34], size: [4, 4], front: 190, walls: 'stone', roof: 'slate', damage: 0.3 }, { id: 'vault3', kind: 'shed', at: [398, 45], size: [4, 4], front: 190, walls: 'stone', roof: 'slate', damage: 0.15 }, { id: 'vault4', kind: 'shed', at: [446, 34], size: [4.5, 4], front: 10, walls: 'stone', roof: 'slate', damage: 0.5 },
+    { id: 'cornerInn', kind: 'shop', at: [219.6, 63.5], size: [13, 7], front: 276, storeys: 3, damage: 0.5 },
     { id: 'gateHouse', kind: 'house', at: [232, 26], size: [10, 7], front: 272, damage: 0.55 },
     { id: 'costilsFarm', kind: 'farmhouse', at: [428, 508], size: [18, 7.5], front: 180, damage: 0.2 },
     { id: 'costilsBarn', kind: 'barn', at: [398, 490], size: [20, 8.5], front: 90, damage: 0.3 },

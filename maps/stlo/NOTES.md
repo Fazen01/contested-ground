@@ -44,7 +44,7 @@ The full texts could not be opened from the machine this was written on. The fac
 ## Briefing
 
 *Saint-Lô, 18 July 1944, 17:45. Task Force C.* The cemetery is ours. A road block by its wall has been pushed aside. In front of us are the crossroads, and behind them something that used to be a town.
-The tank commander says that he can drive one street. The engineers say that the other one is not a street. Take Sainte-Croix, go on to the Champ de Mars, and do not stand still at
+The tank commander says that he can drive one street. The engineers say that the other one is not a street. Take Sainte-Croix or the stud farm, whichever opens first, go on to the Champ de Mars, and do not stand still at
 the crossroads: their guns have it measured to the metre.
 
 ## Walking through it

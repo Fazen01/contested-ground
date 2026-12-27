@@ -235,7 +235,7 @@ export const plan: MapPlan = {
   ],
   gaps: [
     // The cemetery: one gate, and the holes the shells made.
-    { at: [561, 372], width: 4 }, { at: [560, 440], kind: 'hole' }, { at: [562, 318], kind: 'hole' }, { at: [600, 303], kind: 'hole' }, { at: [662, 320], kind: 'hole' }, { at: [600, 492], kind: 'hole' }, { at: [680, 503], kind: 'hole' }, { at: [620, 495] },
+    { at: [561, 372], width: 4 }, { at: [560, 440], kind: 'hole' }, { at: [562, 318], kind: 'hole' }, { at: [561, 346], kind: 'hole', width: 5 }, { at: [559, 466], kind: 'hole' }, { at: [540, 356], kind: 'hole', width: 5 }, { at: [538, 432], kind: 'hole' }, { at: [600, 303], kind: 'hole' }, { at: [662, 320], kind: 'hole' }, { at: [600, 492], kind: 'hole' }, { at: [680, 503], kind: 'hole' }, { at: [620, 495] },
     // The stud farm.
     { at: [380, 384], width: 4 }, { at: [500, 327], width: 4 }, { at: [420, 330], kind: 'hole' }, { at: [539, 400], kind: 'hole' }, { at: [460, 441], kind: 'hole' }, { at: [382, 350], kind: 'hole' },
     { at: [43, 327], width: 4 }, { at: [26, 300], kind: 'hole' }, { at: [61, 300], kind: 'hole' }, { at: [12, 297] },
@@ -275,9 +275,10 @@ export const plan: MapPlan = {
     { at: [280, 370], radius: 90, craters: 60 }, { at: [330, 230], radius: 130, craters: 60 }, { at: [180, 230], radius: 110, craters: 50 }, { at: [480, 240], radius: 100, craters: 46 }, { at: [570, 240], radius: 60, craters: 46 }, { at: [620, 390], radius: 90, craters: 60 }, { at: [460, 390], radius: 80, craters: 34 }, { at: [60, 200], radius: 80, craters: 36 }, { at: [400, 120], radius: 150, craters: 50 }, { at: [150, 100], radius: 90, craters: 26 }, { at: [360, 560], radius: 120, craters: 40 }, { at: [620, 170], radius: 80, craters: 24 },
   ],
   places: [
-    { id: 'croix', name: 'Sainte-Croix', at: [486, 276], radius: 28, value: 3 },
-    { id: 'mars', name: 'The Champ de Mars', at: [280, 368], radius: 38, value: 2 },
-    { id: 'basculePlace', name: 'La Bascule', at: [566, 242], radius: 24, value: 2 },
+    { id: 'croix', name: 'Sainte-Croix', at: [486, 276], radius: 28, value: 2 },
+    { id: 'mars', name: 'The Champ de Mars', at: [300, 368], radius: 36, value: 3 },
+    { id: 'studfarm', name: 'The stud farm', at: [458, 384], radius: 34, value: 2 },
+    { id: 'basculePlace', name: 'La Bascule', at: [566, 242], radius: 24, value: 1 },
     { id: 'prisonGate', name: 'The prison', at: [56, 240], radius: 30, value: 1 },
     { id: 'dolleeBridge', name: 'The bridge over the Dollée', at: [342, 600], radius: 24, value: 1 },
   ],
