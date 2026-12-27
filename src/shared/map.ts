@@ -62,6 +62,11 @@ export interface LineFeature {
    * For ditch, sunkenLane, stream and trench: depth BELOW the surrounding ground. The ground grid does not contain it.
    */
   height: number;
+  /**
+   * When the line is not equally high or deep everywhere: the value at each point, straight in between. Used where a sunken lane rises to
+   * the level of a crossroads. `height` stays a fair average for whoever does not need more.
+   */
+  heights?: number[];
   /** Openings, as distance along the line. */
   gaps: { from: number; to: number; kind: 'gate' | 'hole' | 'ford' }[];
 }
