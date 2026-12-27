@@ -4,7 +4,7 @@ const RULES: [RegExp, string | null][] = [
   // Rifles against a tank: its crew shuts the hatches. What the riflemen say about it is for the man beside them.
   [/^bullets on the armour/i, 'hatches'], [/ is hit\S*( in the hatch)?!$/i, 'hit'], [/^they have (shut the hatches|their heads down)|^we have hit the one/i, null],
   // A tank shoots into the house, and they go out at the back until it looks elsewhere.
-  [/through our windows!|in its sights!/i, 'back'], [/^riflemen! /i, 'contact'], [/^careful! that one is ours|^cease fire!/i, 'ownfire'], [/is still standing there\. we stay|^we are not all in position/i, null],
+  [/through our windows!|in its sights!/i, 'back'], [/^riflemen! /i, 'contact'], [/^careful! that one is ours|^cease fire!/i, 'ownfire'], [/is still standing there\. we stay|^we are not all in position|^our riders are off/i, null],
   // Two men fetch shells for a mortar or a gun.
   [/ back for more shells$/i, 'ammo'], [/ is back with .+ shells$/i, null], [/ is hit on his way for/i, 'hit'],
   // People who live here tell our men something, across a kitchen table.
