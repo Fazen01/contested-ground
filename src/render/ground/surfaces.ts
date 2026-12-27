@@ -361,12 +361,21 @@ Mat snow(vec2 p, float deep) {
   return Mat(c, h + stalk * 0.02, 0.1);
 }
 Mat ice(vec2 p) {
-  vec4 t = cells(p / 2.7, 1.0);
-  float crack = 1.0 - smoothstep(0.0, 0.03, t.y - t.x);
-  vec3 c = mix(K(150.0, 172.0, 180.0), K(196.0, 208.0, 214.0), 0.5 + gMid * 0.9);
-  float s = smoothstep(0.1, 0.45, gSm + gMid);
-  c = mix(c * (1.0 + crack * 0.35), K(232.0, 236.0, 241.0), s);
-  return Mat(c, s * 0.05, mix(0.85, 0.12, s));
+  // A frozen pond: dark where the wind has swept it, milky where water froze over snow, long cracks, and drifts that all lie one way.
+  vec2 w = rot(0.62) * p;
+  float swept = gnoise(w / vec2(17.0, 6.0) + 5.0) * 0.75 + gnoise(w / vec2(5.2, 1.7) + 11.0) * 0.4 + gFine * 0.05;
+  float milk = gnoise(p / 6.3 + 71.0) * 0.7 + gnoise(p / 1.9 + 3.0) * 0.3;
+  vec3 c = mix(K(66.0, 82.0, 88.0), K(142.0, 160.0, 166.0), smoothstep(-0.35, 0.45, milk));
+  // Bubbles and old frozen holes.
+  vec4 u = cells(p / 0.9 + 31.0, 1.0);
+  c = mix(c, K(178.0, 192.0, 196.0), step(0.72, u.z) * smoothstep(0.12, 0.4, gnoise(p / 4.7 + 19.0)) * (1.0 - smoothstep(0.02, 0.10 + u.w * u.w * 0.42, u.x + gFine * 0.12)) * 0.38 * vis(0.3));
+  vec2 bend = vec2(gnoise(p / 3.1), gnoise(p / 3.1 + 50.0)) * 1.1;
+  vec4 t = cells((p + bend) / 9.5, 1.0), t2 = cells((p + bend * 0.7) / 3.4 + 7.0, 1.0);
+  float crack = max((1.0 - smoothstep(0.0, 0.010, t.y - t.x)), (1.0 - smoothstep(0.0, 0.016, t2.y - t2.x)) * step(0.45, noise(p / 5.0)) * 0.6);
+  c = mix(c, K(214.0, 224.0, 228.0), crack * 0.7 * vis(0.14));
+  float s = smoothstep(-0.08, 0.16, swept);
+  Mat n = snow(p, 0.0);
+  return Mat(mix(c, n.c, s * 0.96), s * (0.05 + n.h * 0.5), mix(0.72, 0.1, s));
 }
 /** lat = metres from the middle, along = metres along the road, half = half width. */
 Mat dirt(vec2 p, vec4 f, float lat, float along, float hw, float traffic) {
