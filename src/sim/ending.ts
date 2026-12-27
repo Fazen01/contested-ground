@@ -5,6 +5,7 @@ import { writeDeeds } from './deeds.ts';
 import { visibleNow } from './see.ts';
 import type { State } from './state.ts';
 import { SIDES, able, commands, enemyOf, fit, manned } from './state.ts';
+import { partAgain } from './join.ts';
 import { learn, moments, remember } from './story.ts';
 import { stopHere } from './teams.ts';
 import { stopVehicle } from './vehicles.ts';
@@ -179,6 +180,7 @@ export function checkEnd(b: State, force?: 'truce'): void {
 function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summary: string): void {
   const teams: Record<Side, TeamRecord[]> = { allied: [], axis: [] };
   const losses: BattleResult['losses'] = { allied: zero(), axis: zero() };
+  partAgain(b);
   for (const t of b.teams) {
     const rec = structuredClone(t.rec);
     rec.ammo = Object.fromEntries(Object.entries(t.ammo).map(([id, n]) => [id, n + t.men.reduce((a, m) => a + (m.weapon.id === id && fit(m) ? m.mag : 0), 0)]));

@@ -347,6 +347,7 @@ function ownView(b: State, t: Team): TeamView {
     v.soldiers = t.men.filter((m) => !m.gone).map((m) => soldierView(b, m, true));
   }
   if (t.riding) v.rides = t.riding.team.id;
+  if (t.joined) v.joined = t.joined.id;
   const waits = t.queue[0]?.signal;
   if (waits) v.waitsFor = waits;
   if (t.queue.length) {

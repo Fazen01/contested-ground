@@ -12,6 +12,7 @@ import { canSee, claim, dangerAt, drop, GUN_PUSH, gunPace, homeOf, leaveSlot, re
 import { lull, seize } from './lull.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
+import { join, joining } from './join.ts';
 import { board, boarding, getOff, ride } from './riding.ts';
 import { deadly, likelySpot, traps, visibleNow } from './see.ts';
 import { duck, ducking } from './shelter.ts';
@@ -77,8 +78,8 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     const shift = (place - (of - 1) / 2) * 16;
     path = path.map((p) => ({ x: clamp(p.x + Math.cos(a) * shift, 1, b.world.W - 1), y: clamp(p.y - Math.sin(a) * shift, 1, b.world.H - 1) }));
   }
-  if (o.order === 'move' && o.targetTeam && !t.vehicle) {
-    const reply = board(b, t, o.targetTeam);
+  if ((o.order === 'move' || o.order === 'fast' || o.order === 'sneak') && o.targetTeam && !t.vehicle) {
+    const reply = (o.order === 'move' ? board(b, t, o.targetTeam) : null) ?? join(b, t, o.targetTeam, o.order);
     if (reply) return reply;
   }
   // Told to stay where they are, they go on sleeping. For everything else they get up.
@@ -774,6 +775,7 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   if (t.order?.board && t.delay <= 0 && boarding(b, t, t.order)) return;
+  if (t.order?.join && t.delay <= 0 && joining(b, t, t.order)) return;
   if (t.dozes && t.delay <= 0 && (!t.order || t.phase === 'rest') && nightWatch(b, t)) {
     // A sentry at the command post who is not sure what he heard may light it up. Everybody else sleeps on.
     if (b.rngMen.chance(0.25)) flarePistol(b, t);
@@ -2142,6 +2144,7 @@ function describe(b: State, t: Team, s: { able: number; left: number; nerve: num
     if (t.phase === 'rush') return say(t, t.inFight ? 'Advancing in bounds, one half covers' : 'Advancing in bounds', 'busy');
     if (t.phase === 'assault') return say(t, t.tries < 2 ? 'Getting ready to go in' : 'Going in!', 'busy');
     if (t.phase === 'settling') return say(t, 'Taking up positions', 'calm');
+    if (t.phase === 'moving' && o.join) return say(t, `On their way to the ${lower(b.teams.find((x) => x.id === o.join)?.tpl.name ?? 'others')}`, 'calm');
     if (t.phase === 'moving') {
       const text: Partial<Record<OrderKind, string>> = { move: 'Moving carefully', fast: 'Running', sneak: 'Sneaking', assault: 'Moving up for the assault', fallBack: 'Falling back', hold: 'Moving to the position', ambush: 'Moving to the ambush' };
       return say(t, text[o.kind] ?? 'Moving', 'calm');

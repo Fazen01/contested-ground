@@ -159,6 +159,8 @@ export interface ActiveOrder {
   own?: boolean;
   /** Climb on this vehicle, by team id. */
   board?: string;
+  /** Walk over to this own team, by team id, and be one with it from then on. */
+  join?: string;
   /** Out from under the shells: nobody stops for a near miss. */
   escape?: boolean;
   /** The way that was found when the order was given, and what was true then. */
@@ -245,6 +247,8 @@ export interface Team {
   woke: number;
   /** All the others are gone. A man alone hides and slips away, unless he has very strong nerves. */
   lone: boolean;
+  /** They have become one with this team, and what part of its cartridges came with them. */
+  joined: { id: string; share: Record<string, number> } | null;
   /** They sit on this vehicle. */
   riding: Vehicle | null;
   /** Friends cross in front of the target: shoot fast, that is what the ammunition is for. */

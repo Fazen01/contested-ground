@@ -270,6 +270,7 @@ highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in 
   touch them. From 230,85 (25 m further) it sees all of it. Perhaps a gun should be put where it sees most of the ways tanks can take
 - [battle] `fromond` (seed 9, `matchFor` with tanks, rain, 6 in the morning, German defence): you broke the attack off after 14 minutes with 54 of 83 men and both Shermans unhurt. At that moment my gun was silent with two men left, the heavy machine gun gone and one squad between you and the
   village. It felt like a present. A side that still has its tanks, while the other has shown nothing against them for minutes, could go on longer
+- [battle] Two teams of two to five men can become one: `move`, `fast` or `sneak` with `targetTeam` = own team on foot (`src/sim/join.ts`, ten men at most, not the command). In a quiet minute, before the next push or when a line is thinned out, that is worth more than three teams of three
 
 ## Notes for whoever continues
 
