@@ -211,7 +211,7 @@
 .about-foe h3 { font: 400 1.4rem/1.1 var(--map); margin-bottom: .2rem; }
 .about-foe p { color: var(--ink-2); }
 .about-foe dl { margin-top: .5rem; border-top: .06rem solid var(--rule); }
-.about-foe dl div { padding: .3rem 0 .18rem; border-bottom: .06rem solid var(--rule); }
+.about-foe dl div { padding: .3rem 0 .18rem; } .about-foe dl div + div { border-top: .06rem solid var(--rule); }
 .about-foe dt { font-weight: 650; color: var(--blue); }
 .about-foe dd { color: var(--ink-2); font-size: .88rem; }
 .about-foe .none { margin-top: .5rem; padding-top: .45rem; border-top: .06rem solid var(--rule); }

@@ -5,6 +5,7 @@ import { KIND_NAME, ago, clock, kindOf, signOf, leaderOf, standing, teamLabel } 
 import { staffArrow } from '../game/expected.ts';
 import type { Expected } from '../game/expected.ts';
 import { moveApart, placeNames } from './naming.ts';
+import { wayAhead } from './way.ts';
 import type { Box, Naming, Spot } from './naming.ts';
 
 /** Pencil colours for marks on top of the ground. Bright enough for grass, soft enough for a long evening. */
@@ -322,7 +323,7 @@ export class Marks {
   }
 
   private order(t: TeamView, chosen: boolean): void {
-    const pts = [t.at, ...t.path].map((p) => this.px(p));
+    const pts = [t.at, ...(t.order === 'fire' || t.order === 'smoke' ? t.path : wayAhead(t.at, t.path))].map((p) => this.px(p));
     const colour = chosen ? INKS.pick : INKS.own;
     const alpha = chosen ? 1 : 0.5;
     if (t.order === 'fire' || t.order === 'smoke') {

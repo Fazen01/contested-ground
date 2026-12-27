@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { moveApart, placeNames } from '../../src/ui/battle/naming.ts';
+import { wayAhead } from '../../src/ui/battle/way.ts';
 import type { Naming, Spot } from '../../src/ui/battle/naming.ts';
 
 const sign = (id: string, x: number, y: number, more: Partial<Naming> = {}): Naming => ({ id, sign: { x, y, w: 33, h: 31 }, wide: 90, short: 50, above: -28, right: 6, must: false, ...more });
@@ -57,5 +58,20 @@ describe('signs of teams that stand together', () => {
   it('stay where they are when there is room, and near their men in a crowd', () => {
     expect(moveApart([box(100, 100), box(200, 100)], 90)).toEqual([{ x: 0, y: 0 }, { x: 0, y: 0 }]);
     for (const d of moveApart(Array.from({ length: 16 }, (_, i) => box(100 + (i % 3), 100)), 60)) expect(Math.hypot(d.x, d.y)).toBeLessThanOrEqual(60.01);
+  });
+});
+
+describe('the way ahead of a team', () => {
+  const line = (...xs: number[]) => xs.map((x) => ({ x, y: 0 }));
+  it('starts where the team is, not at its last man', () => {
+    expect(wayAhead({ x: 22, y: 3 }, line(0, 10, 20, 30, 40))).toEqual(line(30, 40));
+    expect(wayAhead({ x: -5, y: 0 }, line(0, 10, 20))).toEqual(line(0, 10, 20));
+    expect(wayAhead({ x: 90, y: 0 }, line(0, 10, 20))).toEqual(line(20));
+    expect(wayAhead({ x: 5, y: 5 }, line(80))).toEqual(line(80));
+    expect(wayAhead({ x: 5, y: 5 }, [])).toEqual([]);
+  });
+  it('keeps a loop that comes back past the same place', () => {
+    const loop = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 60 }, { x: 0, y: 60 }, { x: 0, y: 2 }];
+    expect(wayAhead({ x: 1, y: 1 }, loop)).toEqual(loop.slice(1));
   });
 });
