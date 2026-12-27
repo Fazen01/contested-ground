@@ -398,6 +398,28 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'Riflemen in the houses, and two T-34 that can turn their guns wherever they like.',
     },
   },
+  komarovka: {
+    title: 'Komarovka', where: 'Ukraine, in the pocket', when: '15 February 1944', hour: 6.92, attacker: 'allied', against: 'su', winter: true,
+    share: 0.44,
+    armour: { size: 280, first: { allied: ['suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suMg', 'suSapper', 'suRifle', 'suSmg', 'suPlatoonHq', 'suMg', 'suRifle', 'suSmg', 'suScout', 'suMortar82'], axis: ['dePlatoonHq', 'deHmg', 'dePak40', 'deHmg', 'deGrenadier', 'deRifle', 'deRifle', 'deRifle'] } },
+    ground: 'Between the road and the village lies a frozen bog, and in it stand reeds, taller than a man. Whoever goes in is gone. But all winter they have cut their thatch here: four lanes, fourteen metres wide, straight out from the village.',
+    attack: {
+      allied: 'Four hundred metres of reeds, then you stand in their gardens. Inside you do not see your own hand, so stay together. At every lane you must decide: one after the other, or all at once. The tank takes the causeway. It may not get far, but they will look at it.',
+      axis: 'Get the village back. In the reeds nobody sees you, and in the lanes everybody does. Cross them together, and quickly.',
+    },
+    defend: {
+      allied: 'Hold the village. You will hear them in the reeds long before you see them. In a lane you have four seconds.',
+      axis: 'Hold the village. The bog talks: the ice cracks, and the reeds rustle without any wind. There are more lanes than machine guns. Think about which one you leave open.',
+    },
+    enemy: {
+      allied: 'Grenadiers from the pocket, few and tired. At the head of a lane lies somebody behind a machine gun and has stared down it since midnight. And somewhere behind them stands an anti-tank gun.',
+      axis: 'A rifle company with many submachine guns, and one tank that can only come over the causeway. You will see neither of them before it is late.',
+    },
+    turned: {
+      allied: 'Grenadiers who want their last warm rooms back. They have watched these reeds for days, and know where the ice is thick.',
+      axis: 'Riflemen who have only just moved in, with a tank between the houses.',
+    },
+  },
   pochapintsy: {
     title: 'Pochapintsy', where: 'Ukraine, the road from Zhurzhintsy', when: '17 February 1944', hour: 6, attacker: 'axis', against: 'su', winter: true,
     gone: {

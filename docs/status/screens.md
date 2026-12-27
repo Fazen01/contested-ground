@@ -86,7 +86,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- From Maps: `komarovka` (Komarovka, 15 February 1944, 06:55, `attacker: 'allied'`, `against: 'su'`, winter; one T-34 for the Red Army, one anti-tank gun for the Germans). The orders for both sides are in `maps/komarovka/NOTES.md`. It is in `WAITING`.
+- From Maps: `komarovka` is in the lists (words, forces, the area map). The staff map draws reeds with upright strokes, the small map in their own colour.
 - **From the player: medals, promotions and a page for every man** (three parts, see also Battle and Enemy). Your part: **showing it**.
   - **A page for each soldier**, reached from the army screen, "The men" in battle and "Meet the men" on the area map: face, home, age, rank, what he is like, his battles as a short diary, wounds, medals with their citation.
   - **After a battle:** who did something worth remembering (`deeds`), who was wounded, who died. In a campaign also a quiet page when medals or promotions arrive, one man at a time, never a shower of rewards.

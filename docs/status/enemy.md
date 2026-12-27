@@ -130,6 +130,7 @@ Then:
 
 ## Wishes from others
 
+- (screens) Komarovka has its own map now and is in the lists. Its `note` in `korsun.ts` still tells of the borrowed one ("Two rows of houses along a ravine"). It lies behind a frozen bog with reeds and four lanes through them.
 - From Maps: `komarovka` is built (15 February 1944, **06:55**, `attacker: 'allied'`), so the campaign need not borrow `novobuda` there. Played with `suBog: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg',
   'suSapper', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suRifle', 'suSmg']` (two howitzer missions, 110 s, and one of smoke, 80 s) against `deBog: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg']` (dig-in 0.3): 4 of 12.
   With ten German teams the attacker hardly ever wins. Two ideas for the officer: whole platoons cross a lane in the reeds at once instead of one team after the other, and smoke belongs into the lane. It is in `WAITING`; take the id out when companies and words are there.
