@@ -92,6 +92,11 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- **From the player: the white border around the men is too strong.** In the normal view (`RIM_VERTEX`, `this.rim` in `men/men.ts`) one sees white squiggles instead of men, because the border is brighter than anything
+  else and nearly as wide as the man himself. Goal: one sees **a soldier** first, and only then that he is easy to find. Ideas: about half as wide and half as clear, a warm pale grey instead of white, only the outer
+  silhouette and no lines inside it, fading in slowly with the height, a little stronger on dark ground and for the chosen team, weaker for the rest. It must not grow thicker when `keepUp` lowers the sharpness or
+  the picture is small (in pictures from the cloud it is several pixels wide and jagged). Try a darker, softer shade under the man together with a slightly lighter uniform instead of a line. Close up there is no
+  border, and the men look very good there. Compare at 1920x1200 with `?go=battle&map=hill192`, camera 160 m wide.
 - **Measured on the laptop, version `50be6d6`, new browser profile, `?go=battle&map=hill192&seed=3&quality=medium&perf`, while the teams are being placed (no fight yet):** the first start is solved: battle screen after 5.8 s
   (it was 44 s). Must-haves ready 5.7 s, all of the ground 5.8 s, first picture 11.3 s. 60 pictures per second at full 1920x1200.
   Graphics card, 160 m wide: 11.6 ms in all: vehicles and later things 3.54, leaves 2.91, houses 1.57, ground 1.43, men 1.23, weather 0.48. Program 3.9 ms. 71 calls, 522,000 triangles.
