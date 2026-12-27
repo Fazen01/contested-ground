@@ -15,7 +15,7 @@ export function settingsPage(inBattle: boolean): HTMLElement {
     h('section', null, h('h3', null, 'While you play'),
       line('Slow down when something important happens', yesNo(settings.slowDown, (v) => { settings.slowDown = v; })),
       line('Pause at the first sight of the enemy', yesNo(settings.pauseOnContact, (v) => { settings.pauseOnContact = v; })),
-      line('A word from the sergeant when something is new', yesNo(settings.advice, (v) => { settings.advice = v; settings.told = []; }), 'Each note comes once. Yes brings them all back'),
+      line('Notes for new players', yesNo(settings.advice, (v) => { settings.advice = v; settings.told = []; }), 'A word from the sergeant or the staff when something is new. Each comes once, and Yes brings them all back'),
       line('Names of teams on the map', yesNo(settings.names, (v) => { settings.names = v; })),
       line('Move the view at the edge of the screen', yesNo(settings.edgeScroll, (v) => { settings.edgeScroll = v; }))),
     h('section', null, h('h3', null, 'Picture'),

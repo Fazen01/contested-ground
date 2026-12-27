@@ -8,6 +8,8 @@ import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts
 import { fits } from '../../src/ui/game/kept.ts';
 import { looks, teamLooks } from '../../src/ui/battle/look.ts';
 import { knownAbout } from '../../src/ui/battle/intel.ts';
+import { STAFF_NOTES, nextNote } from '../../src/ui/area/staff.ts';
+import type { Desk } from '../../src/ui/area/staff.ts';
 import { EnemyDiary } from '../../src/ui/game/enemyplan.ts';
 import { pointsFor, raise, suggestForce, supportFor, templatesAt } from '../../src/ui/game/forces.ts';
 import { lessonPlan } from '../../src/ui/game/lesson.ts';
@@ -134,6 +136,18 @@ describe('what he had in mind', () => {
     expect(d.who).toBe('A bold commander. His aim was to hold the church.');
     expect(d.notes.map((n) => n.text)).toEqual(['Has the ground near the church shelled before he attacks.', 'Moves a machine gun before we can silence it.', 'Something quite new.']);
     expect(d.notes[1]!.again).toEqual([5400]);
+  });
+});
+
+describe('the staff officer on the area map', () => {
+  const desk: Desk = { given: 0, free: 4, attacks: [], guns: 0, hungry: null, worn: null, phase: 'morning' };
+  it('says what is missing, one thing at a time and each only once', () => {
+    expect(nextNote(desk, [])?.id).toBe('area-orders');
+    const attack = { ...desk, given: 1, attacks: [{ name: 'Hill 192', shells: false, helper: 'Company C' }], guns: 2 };
+    expect(nextNote(attack, ['area-orders'])?.say(attack)).toContain('Hill 192');
+    expect(nextNote(attack, ['area-orders', 'area-shells'])?.id).toBe('area-help');
+    expect(nextNote(attack, STAFF_NOTES.map((n) => n.id))).toBeUndefined();
+    expect(STAFF_NOTES.find((n) => n.id === 'area-shells')!.done({ ...attack, attacks: [{ ...attack.attacks[0]!, shells: true }] })).toBe(true);
   });
 });
 

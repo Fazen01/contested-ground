@@ -1,4 +1,6 @@
 import type { Battlegroup, CampaignOrder, CampaignState, Phase, Region, Side, Vec2 } from '../../shared/index.ts';
+import { StaffOfficer } from './staff.ts';
+import type { Desk } from './staff.ts';
 import { clamp, dist } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { campaign, goalsOf } from '../../campaign/index.ts';
@@ -67,7 +69,8 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const right = h('aside.region-page.scroll');
   const news = o.before ? state.diary.slice(o.before.diary.length) : [];
   const slip = news.length ? h('aside.news.paper', null, h('p.head', null, 'Since then'), news.slice(-5).map((d) => h('p', null, d.text)), h('button.link', { type: 'button', onclick: () => { slip?.remove(); audio.ui('page'); } }, 'Put it away')) : null;
-  const el = h('main.screen.paper.campaign-screen', null, left, h('figure.neat', null, canvas, slip), right);
+  const staff = new StaffOfficer();
+  const el = h('main.screen.paper.campaign-screen', null, left, h('figure.neat', null, canvas, slip, staff.el), right);
   const own = () => state.groups.filter((g) => g.side === me);
   const at = (p: Vec2): Vec2 => ({ x: p.x * scale, y: (1000 - p.y) * scale });
   const spots = groupSpots(def, state);
@@ -187,7 +190,21 @@ export function campaignScreen(o: CampaignOptions): Screen {
     if (now && orderKey(now) === orderKey(c)) { orders.delete(key); audio.ui('click'); } else { orders.set(key, c); audio.ui('confirm'); }
     draw();
   }
-  function draw(): void { hideTip(); drawLeft(); drawRight(); }
+  function draw(): void { hideTip(); drawLeft(); drawRight(); staff.look(desk()); }
+  /** The day as the staff officer sees it: what is ordered, and what is missing. */
+  function desk(): Desk {
+    const can = (id: string) => allowed.some((a) => groupOf(a) === id);
+    const free = own().filter((g) => can(g.id));
+    const shells = new Set([...orders.values()].flatMap((c) => (c.type === 'assignSupport' ? [c.region] : [])));
+    const targets = [...new Set([...orders.values()].flatMap((c) => (c.type === 'move' && state.holders[c.to] === foe ? [c.to] : [])))];
+    const poor = (of: (g: Battlegroup) => number, limit: number) => [...free].sort((a, b) => of(a) - of(b)).find((g) => of(g) < limit)?.name ?? null;
+    return {
+      given: free.filter((g) => orders.has(g.id)).length, free: free.length, phase: PHASE[state.phase].toLowerCase(),
+      attacks: targets.map((id) => ({ name: region(id).name, shells: shells.has(id), helper: free.find((g) => !orders.has(g.id) && allowed.some((a) => a.type === 'stance' && a.group === g.id && a.stance === 'support' && a.target === id))?.name ?? null })),
+      guns: state.support[me].filter((a) => a.missions > 0 && !orders.has(`s-${a.id}`) && allowed.some((x) => x.type === 'assignSupport' && x.asset === a.id && targets.includes(x.region))).length,
+      hungry: poor((g) => g.supply, 0.3), worn: poor(strength, 0.45),
+    };
+  }
   const pointed = (e: MouseEvent): { group?: string; region?: string } => {
     const p = { x: e.offsetX, y: e.offsetY };
     const near = [...spots].map(([id, s]) => ({ id, d: dist(at(s), p) })).sort((a, b) => a.d - b.d)[0];
