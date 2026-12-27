@@ -136,7 +136,9 @@ export class VehicleNav {
     const outside = (ax: number, ay: number, bx: number, by: number, reach: number): boolean =>
       Math.max(ax, bx) + reach < x0 || Math.min(ax, bx) - reach > x1 + 1 || Math.max(ay, by) + reach < y0 || Math.min(ay, by) - reach > y1 + 1;
     for (let y = y0; y <= y1; y++) for (let i = y * W + x0; i <= y * W + x1; i++) {
-      cost[i] = SLOW[SURFACES[w.surface[i]!] ?? 'grass'] ?? 1;
+      const ground = SURFACES[w.surface[i]!] ?? 'grass';
+      // A frozen river carries men and carts, but no tank.
+      cost[i] = heavy && ground === 'ice' ? 0 : SLOW[ground] ?? 1;
       room[i] = cost[i] === 0 ? 0 : FAR;
     }
     const ofLine = new Map<number, Gate[]>();

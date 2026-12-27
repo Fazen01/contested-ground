@@ -85,7 +85,17 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     order.target = { x: k.x, y: k.y };
   }
   if (t.vehicle) return manned(t) ? vehicleOrder(b, t, order, !!o.queue) : no('Their vehicle is lost. The crew is on its way back');
-  if (t.tpl.kind === 'mortar' && (o.order === 'fire' || o.order === 'smoke')) return mortarOrder(b, t, order);
+  if (t.tpl.kind === 'mortar' && (o.order === 'fire' || o.order === 'smoke')) {
+    const reply = mortarOrder(b, t, order, true);
+    if (!reply.ok) return reply;
+    if (o.queue && (t.order || t.queue.length)) t.queue.push(order);
+    else if (order.signal) t.queue = [order];
+    else {
+      t.queue = [];
+      mortarOrder(b, t, order);
+    }
+    return reply;
+  }
   const gun = t.men.some((m) => able(m) && m.weapon.kind === 'atGun');
 
   const warnings: string[] = [];
@@ -132,6 +142,16 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
   return { ok: true, warnings };
 }
 
+/** An order whose turn or signal has come. */
+function beginNext(b: State, t: Team, order: ActiveOrder): void {
+  if (t.tpl.kind !== 'mortar' || (order.kind !== 'fire' && order.kind !== 'smoke')) {
+    begin(b, t, order);
+    return;
+  }
+  const reply = mortarOrder(b, t, order);
+  if (!reply.ok) b.shout(t, reply.reason, 2, 15);
+}
+
 export function giveSignal(b: State, side: Side, signal: 1 | 2 | 3): OrderReply {
   let n = 0;
   for (const t of b.teams) {
@@ -142,7 +162,7 @@ export function giveSignal(b: State, side: Side, signal: 1 | 2 | 3): OrderReply 
     if (!t.order || t.phase === 'rest') {
       t.queue.shift();
       if (t.vehicle) vehicleOrder(b, t, first, false);
-      else begin(b, t, first);
+      else beginNext(b, t, first);
       t.delay = Math.min(t.delay, 12);
     }
   }
@@ -489,7 +509,7 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   if (!t.order && t.queue[0] && !t.queue[0].signal) {
-    begin(b, t, t.queue.shift()!);
+    beginNext(b, t, t.queue.shift()!);
     return;
   }
   if (t.shelled.length && leaveBarrage(b, t)) return;
@@ -502,7 +522,7 @@ export function runTeam(b: State, t: Team): void {
   }
   switch (o.kind) {
     case 'fire': keepFiring(b, t, o); break;
-    case 'smoke': throwSmoke(b, t, o); break;
+    case 'smoke': if (t.tpl.kind !== 'mortar') throwSmoke(b, t, o); break;
     default:
       if (t.phase === 'rest') idle(b, t);
       else travel(b, t, o, s);

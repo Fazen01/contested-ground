@@ -73,7 +73,8 @@ function findSpotter(b: State, side: Side, at: Vec2, not: Team | null): Team | n
 
 // ---------------------------------------------------------------- mortars on the map
 
-export function mortarOrder(b: State, t: Team, o: ActiveOrder): OrderReply {
+/** ask: only say if it can be done and what to expect, for orders that wait for a signal or for their turn. */
+export function mortarOrder(b: State, t: Team, o: ActiveOrder, ask = false): OrderReply {
   const at = o.target!;
   const tube = t.men.find((m) => able(m) && m.weapon.kind === 'mortar');
   if (!tube) return no('Nobody can work the mortar any more');
@@ -88,6 +89,7 @@ export function mortarOrder(b: State, t: Team, o: ActiveOrder): OrderReply {
   if (!spotter) warnings.push('Nobody can see where the shells land. They will fall blind');
   const near = b.men.some((m) => m.side === t.side && able(m) && dist(m, at) < 35);
   if (near && o.kind === 'fire') warnings.push('Own men are very close to the target');
+  if (ask) return { ok: true, warnings };
   const list = missionsOf(b);
   for (let i = list.length - 1; i >= 0; i--) if (list[i]!.team === t) list.splice(i, 1);
   const known = (measured.get(t) ?? []).some((p) => dist(p, at) < 45);
@@ -96,7 +98,6 @@ export function mortarOrder(b: State, t: Team, o: ActiveOrder): OrderReply {
   const error = known ? 7 : prepared ? 14 : clamp(d * 0.12, 24, 50);
   const angle = b.rngFire.range(0, Math.PI * 2);
   t.order = o;
-  t.queue = [];
   t.phase = 'rest';
   t.phaseSince = b.tick;
   list.push({

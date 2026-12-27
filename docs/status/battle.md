@@ -37,13 +37,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Wishes from others
 
-- From E, two faults with mortars, both seen while playing and again directly in the rules (`usMortar60`, map `hill122`, seed 11, target 100 and 170 m south of it):
-  1. An order for smoke is accepted, but no shell is ever fired: after 150 seconds 40 of 40 shells are left, no `smoke` event, and the team is back to "Watching". The same order as `fire` works.
-  2. A mortar order ignores `signal` (`mortarOrder` is called in `src/sim/teams.ts` before the signal is looked at), so in a plan with smoke, covering fire and a crossing the smoke starts at once.
-  Smoke from the mortar at the same moment as the crossing is what the signals were made for, so these two would help a lot.
 (also done: sunken lanes with `heights`, the deeper one counts where they cross, every road on all fourteen maps drivable with `node maps/tools/drive.ts <map>`;
 `vehicleLost`; `TeamView.later`; `TeamView.stock`; a queued order that leads nowhere is refused at once; four teams on one lane follow each other: only the team behind
-waits, the first one walks as fast as alone)
+waits, the first one walks as fast as alone; mortars lay smoke, and wait for their signal or their turn like everybody else)
 - From Maps: Korsun needs a Soviet side and snow. Done: weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days (`data/`, `riding.ts`, `tests/sim/soviet.test.ts`). They are kept out of the public
   lists (`SECOND_CAMPAIGN` in `index.ts`) until Screens has sounds and Look has pictures. Open: tracks in snow, cold, frozen rivers that carry men but not tanks.
 

@@ -107,6 +107,21 @@ describe('shells and charges', () => {
     expect(error(false)).toBeGreaterThan(20);
   });
 
+  it('a mortar lays smoke, and waits for its signal or its turn', () => {
+    const { battle, team } = duel(field({ lines: [bocage('h', 260)] }), 3, [['usMortar60', { x: 150, y: 30 }]], [['deRifle', { x: 20, y: 290 }]]);
+    const smoke = (more: object) => battle.order('allied', { type: 'team', teams: ['us1'], order: 'smoke', path: [{ x: 150, y: 170 }], ...more });
+    expect(smoke({ signal: 1 }).ok).toBe(true);
+    run(battle, 40);
+    expect(team('us1').men.reduce((n, m) => n + m.shots, 0)).toBe(0);
+    expect(battle.view('allied').own[0]!.waitsFor).toBe(1);
+    battle.order('allied', { type: 'signal', signal: 1 });
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'fire', path: [{ x: 150, y: 200 }], queue: true });
+    run(battle, 120);
+    expect(battle.events().filter((e) => e.type === 'smoke').length).toBeGreaterThan(3);
+    run(battle, 60);
+    expect(team('us1').men.reduce((n, m) => n + m.shots, 0)).toBeGreaterThan(8);
+  });
+
   it('artillery needs eyes on the target, or an officer who shoots by the map and says how far off it may land', () => {
     const support = [{ id: 'bty', kind: 'howitzerBattery' as const, missions: 1, delaySeconds: 60 }, { id: 'map', kind: 'howitzerBattery' as const, missions: 1, delaySeconds: 60 }];
     const { battle, b } = duel(field({ lines: [bocage('h', 200), bocage('g', 100)] }), 1, [['usPlatoonHq', { x: 150, y: 98 }], ['usRifle', { x: 180, y: 98 }], ['usBar', { x: 120, y: 98 }]], [['deRifle', { x: 150, y: 202 }], ['deRifle', { x: 20, y: 290 }], ['deRifle', { x: 280, y: 290 }]], { support });
