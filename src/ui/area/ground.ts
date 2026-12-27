@@ -49,6 +49,11 @@ const HERE: Record<string, Words> = {
     attack: { allied: 'Take the road back. Whoever comes out of the pocket to the south has to cross it.', axis: 'Get over the road and into the ravine behind it. From there it is one more march to the river.' },
     defend: { allied: 'Hold the road, and nobody gets down to the river.', axis: 'Hold the ravine until the last of them are past.' },
   },
+  'zhurzhintsy on zhurzhintsy': {
+    ground: 'A spur above a hollow, and a place for guns on it. Whoever marches past below marches under them. Behind it three streets meet at a church, so that every side of it is a front.',
+    attack: { allied: 'Take the spur back. Whoever has guns up there decides who passes below.', axis: 'Take the spur. As long as somebody fires down from it, nobody marches past below.' },
+    defend: { allied: 'Hold the spur. Everybody who wants to get out has to pass below it.', axis: 'Hold the spur, so that nobody fires into the columns from here.' },
+  },
   zhurzhintsy: {
     ground: 'Open snow, and then an edge. From below nobody sees what stands behind it. In the north a valley goes around, for men on foot.',
     attack: { allied: 'Throw them off the height. From up there one can drive into the flank of everybody who marches past.', axis: 'Take the height. As long as their tanks wait up there, nobody marches past below.' },

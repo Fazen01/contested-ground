@@ -138,6 +138,8 @@ Then:
 - [battle] **Fog can lift during a battle** (`SideView.mist`, 1 to 0, and `weather` changes when it is nearly gone). The commander notices the new `weather` by himself. Better: when `mist` drops below 1 he has two or three minutes left, so an attacker who is
   close should go now and one who is far should get his men into cover, and a defender can get his machine guns ready for the long field.
 - (screens) Komarovka has its own map now and is in the lists. Its `note` in `korsun.ts` still tells of the borrowed one ("Two rows of houses along a ravine"). It lies behind a frozen bog with reeds and four lanes through them.
+- (screens) Komarovka and Zhurzhintsy have their own maps now and are in the lists. Their `note` in `korsun.ts` still tells of the borrowed ones ("Two rows of houses along a ravine", "High ground with woods behind it"). Komarovka lies behind a
+  frozen bog with reeds and four lanes through them, Zhurzhintsy is a battery on a spur above a hollow, with three streets of the village behind it.
 - From Maps: `zhurzhintsy` is built (17 February 1944, **06:25**, `attacker: 'axis'`), so no place of the campaign has to borrow a map any more. Played with `suBattery: ['suPlatoonHq', 'suZis3', 'suRifle', 'suZis3', 'suMg', 'suRifle', 'suSmg']` (dig-in 0.3, no
   battery) against `dePocket`: 5 of 12. The Germans have two start areas, on both sides of the ring. It is in `WAITING`. A `weather` in `matchFor` would be good: it snowed heavily that night (`weather: 'snow'`).
 - From Maps: `komarovka` is built (15 February 1944, **06:55**, `attacker: 'allied'`), so the campaign need not borrow `novobuda` there. Played with `suBog: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg',

@@ -420,6 +420,32 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'Riflemen who have only just moved in, with a tank between the houses.',
     },
   },
+  zhurzhintsy: {
+    title: 'Zhurzhintsy', where: 'Ukraine, above the hollow', when: '17 February 1944', hour: 6.42, attacker: 'axis', against: 'su', winter: true,
+    gone: {
+      axis: { kinds: ['mortar', 'gun', 'vehicle'], why: 'No guns, no mortars and no vehicles any more. What they have, they carry.' },
+      allied: { kinds: [], why: '' },
+    },
+    share: 0.64,
+    armour: { size: 200, first: { axis: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'deRifle', 'deHmg'], allied: ['suPlatoonHq', 'suZis3', 'suRifle', 'suZis3', 'suMg', 'suRifle', 'suSmg'] } },
+    ground: 'A battery stands on a spur and fires down into the hollow, through which thousands want to pass. Behind it lies the village, three streets around a church. There is no behind here: every side of the battery is a front.',
+    attack: {
+      allied: 'Get the spur back. Whoever has it decides who passes below.',
+      axis: 'Up to the guns. As long as they fire, nobody gets through the hollow. Some of us are in the village already, on the far side, two hundred metres behind them. Soon it will be light. Until then they only know where we were.',
+    },
+    defend: {
+      allied: 'Hold the guns. They come up from below, and out of the village at your back. A small ring holds longer, but it gives away the edge, and with the edge the reason to be here.',
+      axis: 'Hold the spur. As long as you stand here, nobody fires into the hollow.',
+    },
+    enemy: {
+      allied: 'Men from the pocket, many of them and without a single shell. Some are down in the hollow, some in the houses behind you. The ones do not see the others.',
+      axis: 'Two guns, and around them everybody who can hold a rifle: drivers, cooks, the clerk. They have been looking down into the hollow since four.',
+    },
+    turned: {
+      allied: 'Grenadiers in the empty gun pits. They have gone two nights without sleep to get here, and will not go back down.',
+      axis: 'Riflemen who come back for their guns, from below and through the streets at the same time.',
+    },
+  },
   pochapintsy: {
     title: 'Pochapintsy', where: 'Ukraine, the road from Zhurzhintsy', when: '17 February 1944', hour: 6, attacker: 'axis', against: 'su', winter: true,
     gone: {

@@ -99,6 +99,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
   A line in the manual would help: **a single machine gun has to pause, two that cover each other do not.**
 - [battle] **Fog can lift during a battle**: use `view.weather` and `view.mist` (1 to 0, left out when there is none) instead of `plan.setup.weather` where the weather is shown, for example "The fog is lifting" beside the clock while `mist` is between 0 and 1. In
   the briefing of a morning battle in fog one sentence: nobody knows how long it stays. Shouts: "The fog is getting thinner. In a few minutes they can see us, and we them", "It is clearing. Now you can see what is over there", "The fog is gone".
+- From Maps: `komarovka` and `zhurzhintsy` are in the lists (words, forces, the area map). With them every place of the second campaign has its own ground.
 - **From the player: medals, promotions and a page for every man** (three parts, see also Battle and Enemy). Your part: **showing it**.
   - **A page for each soldier**, reached from the army screen, "The men" in battle and "Meet the men" on the area map: face, home, age, rank, what he is like, his battles as a short diary, wounds, medals with their citation.
   - **After a battle:** who did something worth remembering (`deeds`), who was wounded, who died. In a campaign also a quiet page when medals or promotions arrive, one man at a time, never a shower of rewards.
