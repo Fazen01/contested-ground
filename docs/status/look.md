@@ -46,6 +46,12 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Maps: where a sunken lane meets a crossroads one sees dark rungs and a rounded rim (`madeleine`, view normal, the lane from the west). Lines can now have `heights`
+  (depth at each point, straight in between). In `ground/bake.ts` it is enough to give each vertex of the cut strips its own value `cut * 8 + heights[i]`, and to let the
+  grassy side and the lane colour fade out where the depth goes to zero. All sunken lanes already carry these numbers on their last 12 metres.
+- From Battle: vehicles move and fight now, with `VehicleView`, tracks and wrecks in `SideView.scars`, and burning wrecks that give smoke. A quick look:
+  take a `usSherman` into a quick battle and order `move`. A mortar's `shot` event goes steeply up (`toLift` 30), its shell lands 11 to 40 seconds later as an
+  `explosion`. Wounded men who are carried have the same place as the man who carries them (`action` 'help').
 - From E: the 3D team is on the army screen now and it is the best thing there. Two small wishes: `TeamStage.mark(id)` that turns the camera a little towards one man (I would call it
   when his card is clicked), and names could follow the men if there were a `toScreen(id)`. The vehicle crews could stand beside the tank instead of in front of it, so that it is seen whole.
   `showWeapon` could come much closer: with a wide picture (the canvas is about 1090 x 550) a rifle fills only a fifth of the width, because the distance `2.9 x length` fits the height.

@@ -881,14 +881,18 @@ export function composeAll(written: MapPlan): Composed {
     // Both ends rise to the level of the next road, unless the lane leaves the map.
     const total = length(r.line);
     const ramp = 12;
-    const lane = (id: string, from: number, to: number, depth: number): void => {
-      if (to - from > 0.5) lines.push({ id: `${r.id}-${id}`, kind: 'sunkenLane', points: slice(r.line, from, to), width: r.width + 1, height: +depth.toFixed(2), gaps: [] });
+    const lane = (id: string, from: number, to: number, depth: number, deeper?: [number, number]): void => {
+      if (to - from <= 0.5) return;
+      const points = slice(r.line, from, to);
+      const line: LineFeature = { id: `${r.id}-${id}`, kind: 'sunkenLane', points, width: r.width + 1, height: +depth.toFixed(2), gaps: [] };
+      if (deeper) line.heights = points.map((_, i) => +(deeper[0] + ((deeper[1] - deeper[0]) * length(points.slice(0, i + 1))) / (to - from)).toFixed(2));
+      lines.push(line);
     };
     const startIn = within(r.line[0]!, 3) ? ramp : 0;
     const endIn = within(r.line[r.line.length - 1]!, 3) ? ramp : 0;
     for (let k = 0; k < 3; k++) {
-      if (startIn) lane(`in${k}`, (startIn * k) / 3, (startIn * (k + 1)) / 3, (r.sunken * (k + 1)) / 4);
-      if (endIn) lane(`out${k}`, total - (endIn * (k + 1)) / 3, total - (endIn * k) / 3, (r.sunken * (k + 1)) / 4);
+      if (startIn) lane(`in${k}`, (startIn * k) / 3, (startIn * (k + 1)) / 3, (r.sunken * (k + 1)) / 4, [(r.sunken * k) / 3, (r.sunken * (k + 1)) / 3]);
+      if (endIn) lane(`out${k}`, total - (endIn * (k + 1)) / 3, total - (endIn * k) / 3, (r.sunken * (k + 1)) / 4, [(r.sunken * (k + 1)) / 3, (r.sunken * k) / 3]);
     }
     lane('lane', startIn, total - endIn, r.sunken);
   }

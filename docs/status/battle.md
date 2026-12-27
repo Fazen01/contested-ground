@@ -34,6 +34,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Wishes from others
 
+- From Maps: lines can now have `heights` (depth at each point, straight in between), so that sunken lanes rise like a slope at a crossroads instead of a stair of three steps.
+  In `World.dig` only `l.height * slope` changes. All sunken lanes already carry these numbers on their last 12 metres.
 (all done so far: placement, digIn, kind, quick start and views, words for what blocks sight, `map.before`, reserve zones, several start zones, mortar
 fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time limit for the slow tests, `startZones`, `scouted`, driving tests in four files, `vehicleLost`,
 `TeamView.later`)
