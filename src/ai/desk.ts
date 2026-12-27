@@ -152,6 +152,14 @@ export class Desk {
     this.jobs.set(u.id, { key: `${kind}:${Math.round(at.x)}:${Math.round(at.y)}`, kind, to: null, aim: { ...at }, tick: this.tick, tries: 0 });
     this.send(u, { order: kind, path: [{ ...at }], ...(contact ? { targetTeam: contact } : {}) });
   }
+  /** Climb on. They ride until they get another order, or until somebody shoots. */
+  mount(u: Unit, tank: string): void {
+    const key = `mount:${tank}`;
+    const j = this.jobs.get(u.id);
+    if (j?.key === key && this.tick - j.tick < 450) return;
+    this.note(u, key, 'move', null);
+    this.send(u, { order: 'move', targetTeam: tank });
+  }
   /** Lay a charge at a hedge bank or a wall. */
   blow(u: Unit, at: Vec2): void {
     this.note(u, `blow:${Math.round(at.x)}:${Math.round(at.y)}`, 'assault', null);

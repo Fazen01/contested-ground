@@ -33,6 +33,10 @@ Active run: d5m2 since 2026-12-26T22:47Z
   beside or behind the infantry and only use ground that has been searched. Before, half of the reachable ground counted as closed, and orders for closed places were given again and again.
   24 battles with tanks: 18 won instead of 15, 25 men lost instead of 29
 - With several start areas the way begins where most men stand. Before, the main body sometimes took over the way of two teams on the other side and walked right through the enemy
+- The commander keeps count: whoever is not in one hedge is in another. Before, every beaten team was taken off his list again and again, once a second, and after the first success he believed that nobody was
+  left and sent the company over the open. 14 wins of 24 instead of 10 (05:45, rules of af2cdda)
+- The Red Army rides: submachine gunners wait on their T-34 at the back, and when the riflemen are close, or the first shot of the night has fallen, they drive to the last cover, jump off and storm
+  (`src/ai/ride.ts`). Seen on `shanderovka`: two tanks with sixteen men, 300 metres in under two minutes, into the side of the village where nobody was looking
 - A post that wakes up in the night is stormed at once, before it is dressed
 - Tanks and guns in defence wait beside the way the enemy's tanks must take (`src/ai/ambush.ts`), fire a few shots and are gone
 - The reserve goes in when a push succeeds, and nobody opens fire on a quiet enemy without enough guns to win
@@ -65,14 +69,16 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 - The attackers' machine guns still fire little (4 to 19% of the time). 80% of the attackers' losses fall on men on the move, most of them 40 to 100 m from the enemy
 - The pinning group sometimes takes losses for nothing
-- Tanks go with the infantry now, but they do not yet lead over open ground, and Soviet riflemen do not ride on them
+- Tanks go with the infantry now, but they do not yet lead over open ground
 - The campaign has mostly been played by the computer against itself with quick results. One short campaign with real battles ran through without trouble
 - Many battles: about 15 in the short campaign, 48 in the long one. The player can leave the smaller ones to his officers
 
 ## Next, in this order
 
 1. `docs/BALANCE.md` shows every map. Lopsided: `madeleine`, `novobuda`, `tikich` too hard, `cavigny`, `daye`, `ponthebert`, `dollee` too easy for the attacker. Make it again when this is better.
-2. Fog and rain: scouts well ahead, never into the same hedge twice (see the wish from Battle).
+2. The wishes from Battle: the first mortar shell at a time nobody can guess, somebody who goes to look when it stays quiet, fog.
+   Tried in fog and measured without any use (24 battles each): one team far ahead (6 wins instead of 10), reckoning with more unseen enemies near a known one (9), a wide berth around the place of
+   the last losses (8). They were measured with the counting mistake above, so they deserve another try.
 3. The long campaign played with real battles from start to end. Balance for both sides.
 4. Soviet habits, flares at night.
 
@@ -94,6 +100,12 @@ Active run: d5m2 since 2026-12-26T22:47Z
   `suHill: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suSmg', 'suAtr', 'suMg', 'suT34', 'suMortar82', 'suSmg']` (dig-in 0.3, no battery) and `deRelief: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier',
   'deRifle', 'dePzGrenadier', 'dePanther', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle']` with one mission of a `mortarBattery`: 5 to 7. Your tanks stop at the edge and
   your infantry goes around through the valley, just as I hoped. Nobody ever sits in the trench at the edge of the wood (389, 566), although that is the way everybody comes.
+- [battle] Played by hand on `shanderovka` (seed 55, `matchFor`, Soviet attack from the south-east end of the village): the whole company walked 350 metres through the houses and took "the full street" in twenty
+  minutes without meeting a single German. All eleven teams waited in ambush around the crossroads and the western road and never sent anybody to look. One pair of eyes in the southern houses, a listening
+  post that falls back, or a team that looks in the street when it has been quiet for ten minutes would make those twenty minutes tense. From the first shot at the crossroads on it was one of the best battles so far
+- [battle] In every one of the nine battles I played by hand as the attacker (`stlo`, `villiers`, `hautsvents`, `martinville`, `tikich`...) the first enemy mortar shell left the tube at 2:04, and it cost me 10 to 15 men
+  before the attack began. It is fair, but after three battles a player knows it by the clock. Please let the first fire mission come at a time nobody can guess (between one and eight minutes, or when men gather or
+  stand still in sight), and now and then let the mortar keep silent until the attack itself, which would hurt more and surprise more
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first
@@ -126,9 +138,3 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 - The same officer places the teams and leads them: style, hunches and plan come from `head()` in `commander.ts`, which depends only on seed and side.
 - The drill field is only for tests of thinking. Its rules are simpler and harsher than `src/sim`.
 - Speed on a cloud machine: about 2 ms per second of battle for the attacker, 1 ms for the defender, first thought up to 70 ms.
-- [battle] Played by hand on `shanderovka` (seed 55, `matchFor`, Soviet attack from the south-east end of the village): the whole company walked 350 metres through the houses and took "the full street" in twenty
-  minutes without meeting a single German. All eleven teams waited in ambush around the crossroads and the western road and never sent anybody to look. One pair of eyes in the southern houses, a listening
-  post that falls back, or a team that looks in the street when it has been quiet for ten minutes would make those twenty minutes tense. From the first shot at the crossroads on it was one of the best battles so far
-- [battle] In every one of the nine battles I played by hand as the attacker (`stlo`, `villiers`, `hautsvents`, `martinville`, `tikich`...) the first enemy mortar shell left the tube at 2:04, and it cost me 10 to 15 men
-  before the attack began. It is fair, but after three battles a player knows it by the clock. Please let the first fire mission come at a time nobody can guess (between one and eight minutes, or when men gather or
-  stand still in sight), and now and then let the mortar keep silent until the attack itself, which would hurt more and surprise more

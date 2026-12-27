@@ -67,6 +67,9 @@ export class Beliefs {
   /** How many enemy teams we reckon with, seen and unseen. */
   expected: number;
   private readonly defending: boolean;
+  /** How many of them must still be somewhere, because nobody has seen them yet. */
+  private hidden: number;
+  private counted = new Set<string>();
   private last = new Map<string, { men: number; pinned: number; at: Vec2 }>();
   private dangerTick = -1e9;
   private dangerKey = '';
@@ -77,6 +80,7 @@ export class Beliefs {
     this.ground = ground;
     this.defending = defending;
     this.expected = expected;
+    this.hidden = expected;
     this.cols = Math.ceil(t.cols / SQUARE);
     this.rows = Math.ceil(t.rows / SQUARE);
     this.unseen = new Float32Array(this.cols * this.rows);
@@ -157,12 +161,28 @@ export class Beliefs {
     this.mines(view);
     this.feel(units);
     this.look(units, dt);
+    this.missing();
     if (view.tick - this.driftTick >= 10 * TICKS_PER_SECOND) {
       this.driftTick = view.tick;
       this.wander();
     }
     for (const k of this.killing) k.weight *= Math.exp(-dt / 900);
     this.killing = this.killing.filter((k) => k.weight > 0.15);
+  }
+
+  /**
+   * Whoever is not in one hedge is in another. A company does not vanish because somebody has looked at an empty field for five
+   * minutes: what is ruled out here becomes likelier there, and most of all where nobody has looked yet.
+   */
+  private missing(): void {
+    if (this.defending) return;
+    let sum = 0;
+    for (const v of this.unseen) sum += v;
+    // How many there were at the start is a guess as well. Whether the last three exist at all, nobody knows.
+    const most = Math.min(this.hidden * 0.8, (this.hidden - 3) * 1.4);
+    if (sum <= 0.01 || sum >= most) return;
+    const f = most / sum;
+    for (let s = 0; s < this.unseen.length; s++) this.unseen[s] = Math.min(Math.max(1, this.unseen[s]!), this.unseen[s]! * f);
   }
 
   private mines(view: SideView): void {
@@ -223,7 +243,11 @@ export class Beliefs {
         tr = { id: c.id, at: { ...c.at }, loose: c.uncertainty, guess: c.guess, level: c.level, sure: 0.9, seenTick: c.lastSeenTick,
           firstTick: view.tick, strength: 1, pinned: 0, beaten: false, drift: { x: 0, y: 0 }, men: 0 };
         this.tracks.push(tr);
-        this.absorb(c.at, Math.max(25, c.uncertainty));
+        // Each of them only once. A beaten team is reported again every second, and is still only one team less.
+        if (!this.counted.has(c.id)) {
+          this.counted.add(c.id);
+          this.absorb(c.at, Math.max(25, c.uncertainty));
+        }
       }
       if (c.lastSeenTick <= tr.seenTick && tr.firstTick !== view.tick) continue;
       const gone = (c.lastSeenTick - tr.seenTick) / TICKS_PER_SECOND;
@@ -249,11 +273,18 @@ export class Beliefs {
         if (tr.guess === 'unknown') tr.guess = guessOf(kindOf(c.team));
       }
     }
+    // Lost from sight without having been beaten: he is somewhere again.
+    for (const x of this.tracks) {
+      if (x.sure > 0.08 || x.strength <= 0 || x.beaten || x.level === 'sound' || !this.counted.has(x.id)) continue;
+      this.counted.delete(x.id);
+      this.hidden += 1;
+    }
     this.tracks = this.tracks.filter((x) => x.sure > 0.08 && x.strength > 0 && !(x.beaten && x.strength < 0.2));
   }
 
   /** A team that was only a suspicion is now a fact: take it out of the unseen. */
   private absorb(at: Vec2, radius: number): void {
+    this.hidden = Math.max(1, this.hidden - 1);
     let left = 1;
     const order: { s: number; d: number }[] = [];
     for (let s = 0; s < this.unseen.length; s++) {
@@ -383,7 +414,10 @@ export class Beliefs {
 
   /** Shells have fallen there: whoever was there is hurt, gone, or lies at the bottom of his hole. */
   soften(at: Vec2, radius: number): void {
-    for (let s = 0; s < this.unseen.length; s++) if (Math.hypot(this.sx[s]! - at.x, this.sy[s]! - at.y) < radius) this.unseen[s] = this.unseen[s]! * 0.5;
+    for (let s = 0; s < this.unseen.length; s++) if (Math.hypot(this.sx[s]! - at.x, this.sy[s]! - at.y) < radius) {
+      this.hidden -= this.unseen[s]! * 0.5;
+      this.unseen[s] = this.unseen[s]! * 0.5;
+    }
   }
 
   /** The squares that most likely hide someone. */

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { Beliefs } from '../../src/ai/beliefs.ts';
 import { route } from '../../src/ai/paths.ts';
+import { appraise } from '../../src/ai/sites.ts';
 import { Terrain } from '../../src/ai/terrain.ts';
+import type { SideView } from '../../src/shared/index.ts';
 import { mapgen } from '../../src/mapgen/index.ts';
 import { dist } from '../../src/shared/index.ts';
 import { sim } from '../../src/sim/index.ts';
@@ -83,6 +86,25 @@ describe('reading the ground', () => {
     const t = new Terrain(ridgeGround());
     expect(t.sees({ x: 200, y: 70 }, { x: 200, y: 330 })).toBeLessThan(0.05);
     expect(t.sees({ x: 200, y: 235 }, { x: 200, y: 90 })).toBeGreaterThan(0.8);
+  });
+});
+
+describe('what he believes', () => {
+  it('counts a beaten team once, however often it is reported', () => {
+    const map = bocageGround();
+    const t = new Terrain(map);
+    const b = new Beliefs(t, appraise(t), false, 10);
+    const total = () => b.unseen.reduce((a, v) => a + v, 0);
+    const before = total();
+    const at = { x: 250, y: 320 };
+    const body = { id: 'd1', health: 'dead', nerve: 'steady', pinned: 0, at };
+    const contact = { id: 'd', at, uncertainty: 2, level: 'identified', guess: 'infantry', lastSeenTick: 0, team: { id: 'd', name: 'squad', template: 'deRifle', kind: 'rifle', soldiers: [body] } };
+    for (let tick = 0; tick <= 1200; tick += 10) {
+      contact.lastSeenTick = tick;
+      b.update({ side: 'allied', tick, contacts: [contact], own: [], scars: { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] }, smoke: [], places: [], support: [] } as unknown as SideView, []);
+    }
+    expect(total()).toBeGreaterThan(before - 1.5);
+    expect(total()).toBeLessThan(before);
   });
 });
 

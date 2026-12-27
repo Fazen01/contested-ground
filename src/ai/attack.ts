@@ -10,6 +10,7 @@ import type { Course } from './mover.ts';
 import { Mover } from './mover.ts';
 import { trace } from './paths.ts';
 import { Planner, secondCourse } from './planner.ts';
+import { Ride } from './ride.ts';
 import { open, startAreas } from './sites.ts';
 import { Support } from './support.ts';
 import type { Interest } from './support.ts';
@@ -46,6 +47,8 @@ export class Attack {
   private feinted = false;
   private readonly shells = new FirePlan();
   private mop: Flank | null = null;
+  private ride: Ride | null = null;
+  private riders: Mover | null = null;
   private mopped = 0;
   private readonly feints: boolean;
 
@@ -64,6 +67,12 @@ export class Attack {
     this.scouts.teams = roles.scouts;
     this.scouts.sneaking = true;
     this.base = roles.base;
+    this.ride = Ride.plan(m, all);
+    if (this.ride) {
+      const out = [...this.ride.teams, ...this.ride.tanks];
+      for (const g of [this.main, this.pin, this.reserve, this.scouts]) g.teams = g.teams.filter((id) => !out.includes(id));
+      this.base = this.base.filter((id) => !out.includes(id));
+    }
     this.apart(m);
     this.grouped = true;
   }
@@ -120,7 +129,7 @@ export class Attack {
     this.listen(m);
     // Reinforcements join the reserve.
     for (const u of this.grouped ? m.units.values() : []) {
-      const all = this.groups.flatMap((g) => g.teams).concat(this.base);
+      const all = this.groups.flatMap((g) => g.teams).concat(this.base, this.ride?.teams ?? [], this.ride?.tanks ?? []);
       if (all.includes(u.id) || u.men === 0 || isRear(u.kind)) continue;
       if (isInfantry(u.kind) || u.kind === 'platoonHq') this.reserve.teams.push(u.id);
       else this.base.push(u.id);
@@ -138,7 +147,22 @@ export class Attack {
     if (this.stage === 'scout') this.scouting(m);
     if (this.stage === 'advance') this.advance(m);
     if (this.stage === 'hold') this.consolidate(m);
+    this.riding(m);
     this.keepFiring(m);
+  }
+
+  private riding(m: Mind): void {
+    const r = this.ride;
+    const c = this.main.course;
+    if (!r || !c) return;
+    r.think(m, this.main);
+    if (r.phase !== 'done') return;
+    this.ride = null;
+    this.base.push(...r.tanks);
+    // On their feet, and straight on with the main body.
+    this.riders = new Mover('The riders', r.teams);
+    this.sides.push(this.riders);
+    this.followOwn(m, this.riders, c);
   }
 
   private replan(m: Mind, why: string): void {
@@ -205,6 +229,10 @@ export class Attack {
   /** Forward to the last cover before it gets hot, then stay there and shoot. */
   private hold(m: Mind, g: Mover): void {
     if (g.units(m).length === 0 || !g.course) return;
+    if (g === this.riders) {
+      g.haltAt = Infinity;
+      return g.think(m);
+    }
     // Not alone in front: until the main body comes up they stay about level with it. Otherwise they fight the whole line by themselves.
     const c = this.main.course;
     if (c && !this.pressing && this.main.units(m).length > 0 && this.failures === 0) {

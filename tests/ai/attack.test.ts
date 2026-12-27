@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { dist } from '../../src/shared/index.ts';
+import { ai } from '../../src/ai/index.ts';
+import { createRng, dist } from '../../src/shared/index.ts';
+import { quickSetup, sim } from '../../src/sim/index.ts';
 import type { DrillTeam } from './drill.ts';
 import { bocageGround, ground, laneGround, openGround } from './grounds.ts';
 import { play } from './play.ts';
@@ -106,4 +108,38 @@ describe('attack', () => {
     const go = (x: number) => JSON.stringify(play({ map: bocage, seed: 5, teams: [...platoon(250, 45), gunAt(x, 402)] }, { allied: 'steady' }, 3).battle.orders);
     expect(go(100)).toBe(go(380));
   }, LIMIT);
+});
+
+describe('submachine gunners on tanks', () => {
+  it('ride behind the riflemen to the last cover, get off there, and do not ride into the village', () => {
+    // Open ground, so that the tanks get through. The real battle rules, because only they know how to climb on a tank.
+    const map = ground({ id: 'steppe', height: 520, lines: [['hedge', [{ x: 0, y: 260 }, { x: 400, y: 260 }], []], ['hedge', [{ x: 0, y: 380 }, { x: 400, y: 380 }], []]], houses: [[195, 460, 14, 9]],
+      places: [['village', 200, 455]], defender: [0, 400, 400, 520] });
+    const setup = quickSetup(map, 3, 2);
+    const raise = (list: string[], prefix: string) => list.map((x, i) => sim.raiseTeam(x, `${prefix}${i + 1}`, createRng(i + 1)));
+    setup.attacker = 'allied';
+    setup.startHour = 12;
+    setup.weather = 'clear';
+    setup.forces = {
+      allied: { teams: raise(['suPlatoonHq', 'suRifle', 'suRifle', 'suRifle', 'suRifle', 'suSmg', 'suT34'], 'su'), reserves: [], support: [], morale: 0.8, digIn: 0 },
+      axis: { teams: raise(['deRifle', 'deGrenadier', 'deRifle', 'deGrenadier'], 'de'), reserves: [], support: [], morale: 0.8, digIn: 0 },
+    };
+    for (const side of ['allied', 'axis'] as const) setup.forces[side].placement = ai.deploy!(side, setup, setup.forces[side].teams, sim.templates, createRng(9));
+    const b = sim.createBattle(setup);
+    const officer = ai.createCommander('allied', setup, createRng(5));
+    const rode: number[] = [];
+    while (b.tick < 16000 && !b.result()) {
+      if (b.tick % 10 === 0) {
+        const view = b.view('allied');
+        for (const o of officer.think(view)) b.order('allied', o);
+        const tank = view.own.find((x) => x.vehicle)!;
+        if (view.own.some((x) => x.rides === tank.id)) rode.push(dist(tank.vehicle!.at, map.places[0]!.at));
+        else if (rode.length > 0 && rode[rode.length - 1]! < 250) break;
+      }
+      b.step();
+    }
+    expect(rode[0]).toBeGreaterThan(300);
+    expect(rode[rode.length - 1]).toBeLessThan(200);
+    expect(rode[rode.length - 1]).toBeGreaterThan(50);
+  }, 30000);
 });
