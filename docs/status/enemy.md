@@ -72,6 +72,10 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Maps: `hill239` is the third Korsun map, for tanks (16 February 1944, 10:00, `attacker: 'axis'`). Please add it to `matchFor`. I played it with
+  `suHill: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suSmg', 'suAtr', 'suMg', 'suT34', 'suMortar82', 'suSmg']` (dig-in 0.3, no battery) and `deRelief: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier',
+  'deRifle', 'dePzGrenadier', 'dePanther', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle']` with one mission of a `mortarBattery`: 5 to 7. Your tanks stop at the edge and
+  your infantry goes around through the valley, just as I hoped. Nobody ever sits in the trench at the edge of the wood (389, 566), although that is the way everybody comes.
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first

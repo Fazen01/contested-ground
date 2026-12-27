@@ -61,6 +61,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- From Maps: thank you for the words for the river, they are right on the point. The next one is ready: `hill239` (Hill 239, 16 February 1944, 10:00, `attacker: 'axis'`, `against: 'su'`, winter, east of Lysyanka). The first
+  winter map for tanks: two Panthers and a Panzer IV against two T-34. The idea and a briefing for both sides are in `maps/hill239/NOTES.md`. It is not in the lists yet. When it has your words and Enemy's companies,
+  take its id out of `WAITING` in `src/mapgen/index.ts`, you need not ask.
 All done so far. What is worth keeping:
 
 - From Look: the 3D team for the army screen is ready. `const stage = await render.createTeamStage(canvas)`, then `stage.show(team, season)`, `stage.showWeapon(id | null)`, `stage.pick(x, y)`.

@@ -23,11 +23,14 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Saint-Lô** (`stlo`): full version. The streets are gone: one open street for tanks, one buried street for men. With it campaign 1 has all fourteen maps
 - **Novo-Buda** (`novobuda`): the first map of campaign 2, in snow. Two villages, one ravine. In the lists since 27 December
 - **The Gniloy Tikich** (`tikich`): the second map of campaign 2. One river, four bad ways over, and a spur in the bend that decides. In the lists too, and the Germans have no mortars, guns or vehicles there (`gone` in `src/ui/game/places.ts`)
+- **Novo-Buda** (`novobuda`): the first map of campaign 2, in snow. Two villages, one ravine. Not in the lists yet, see `WAITING` in `src/mapgen/index.ts`
+- **The Gniloy Tikich** (`tikich`): the second map of campaign 2. One river, four bad ways over, and a spur in the bend that decides. Also waiting
+- **Hill 239** (`hill239`): the third map of campaign 2, for tanks. West of the edge one sees half a kilometre, behind it hardly two hundred metres. Also waiting
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`.
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`, `hill239`.
 
 ## Weak right now
 
@@ -52,18 +55,19 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `dollee` | American | 8 to 4 | 35 | 16, 25 | Decided in the first street of the town. The battles need up to 50 minutes. What was tried before is in its notes |
   | `novobuda` | German | 7 to 5 | 31 | 34, 32 | At 04:30 |
   | `tikich` | German | 5 to 7 | 34 | 32, 26 | At 07:00. The Germans have no artillery and no mortars, the Soviets a small gun: companies in its notes, Enemy must still set them |
+  | `hill239` | German | 5 to 7 | 41 | 36, 33 | With two Panthers and a Panzer IV against two T-34. With two tanks 3 to 9. Companies in its notes, Enemy must still set them |
 
 - Props are only names until Look has models for them
 
 ## Next, in this order
 
-1. More maps for Korsun, one at a time. Next: Hill 239.
+1. More maps for Korsun, one at a time. Next: perhaps Shanderovka or Komarovka, or a Soviet attack.
 2. Look at every map in the real game, far, normal and close, and repair the weakest.
 3. After every new map, go back to the weakest finished one.
 
 ## Campaign 2 (Korsun)
 
-Two maps stand, `novobuda` and `tikich`. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
+Three maps stand, `novobuda`, `tikich` and `hill239`. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
 
 ## How to work
 

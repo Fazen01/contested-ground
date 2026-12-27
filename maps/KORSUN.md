@@ -1,6 +1,6 @@
 # Material for campaign 2: the Korsun pocket, February 1944
 
-Two maps are built: `novobuda` and `tikich`. They wait in `src/mapgen/index.ts` (`WAITING`) until the Soviet side has pictures and sounds. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
+Three maps are built: `novobuda`, `tikich` and `hill239`. They wait in `src/mapgen/index.ts` (`WAITING`) until the Soviet side has pictures and sounds. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
 texts, because the machine cannot open web pages. **Check each one again before a map is built on it.**
 
 ## Known, and from where
@@ -59,7 +59,7 @@ went. Ravines are best made as `folds` of the ground (depth 4 to 5, width 13): a
 
 - **Novo-Buda**: built. Two villages, one ravine.
 - **Gniloy Tikich**: built. The other bank.
-- **Hill 239: the hill that should have been ours.** One bare height, a wood behind it and a hamlet in a ravine. Whoever stands on the height sees everything and is seen by everything.
+- **Hill 239**: built. Two worlds, and an edge between them.
 - The ravines (balkas) are the hedges of this country: hidden ways that all end somewhere bad.
 
 ## Needed from other areas
