@@ -50,10 +50,10 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `hautsvents` | American | 50 | | 24 | |
   | `hill122` | American | 33 | | 30 | |
   | `cavigny` | American | 67 | | 19 | |
-  | `georges` | American | 33 | | 28 | |
+  | `georges` | American | 67 | 50 | 26 | The church tower can be climbed now |
   | `dezert` | German | 25 | 25 | 26 | The attack failed in reality too. All ways are used, so the map is left as it is |
   | `madeleine` | German | 83 | 33 | 13 | Short |
-  | `daye` | American | 58 | | 31 | |
+  | `daye` | American | 58 | 75 | 31 | Germans listen in the western lane now |
   | `dollee` | American | 58 | | 34 | |
   | `novobuda` | German | 42 | 33 | 35 | At 04:30. Some Soviet teams sleep in the eastern street now |
   | `tikich` | German | 25 | 42 | 29 | At 07:00, no artillery |
@@ -79,11 +79,12 @@ Four maps stand, `novobuda`, `tikich`, `hill239` and `shanderovka`. What is know
 | `node maps/tools/report.ts <map>` | The checker with all numbers and notes |
 | `node maps/tools/preview.ts <map> out.png --plan` | Drawing from above in two seconds, with zones and places |
 | `node maps/tools/preview.ts <map> out.png 150 390 170` | The same, zoomed: middle x, y and width |
-| `node maps/tools/posts.ts <map> 640,350,90` | Where would you put the machine gun? The ten spots that see most of the 90 m around (640, 350) |
+| `node maps/tools/posts.ts <map> 640,350,90` or `"190,350>240,322"` | Where would you put the machine gun? The ten spots that see most of an area or a way. With `--houses`: from which house? |
+| `node maps/tools/claims.ts [<map>]` | What the notes claim about sight, measured again. **Run it after every change to a map, to the map tools or to the rules of sight** |
 | `node maps/tools/drive.ts <map>` | Drives a Panther and a Sherman along every road by the real battle rules and says where one does not fit |
 | `node maps/tools/ways.ts [<map>] [--vehicle panther] [--reach 20]` | Can a tank really follow each way that the plan describes? Compare with what the notes claim |
 | `node maps/tools/real.ts <map> "330,62,1.5" dollee "318,340>318,240"` | What the real battle rules let a post see of men along a line or way, standing, kneeling, lying |
-| `node maps/tools/preview.ts <map> out.png --seen 552,452,6.6` | What can be seen from x, y with the eyes at this height |
+| `node maps/tools/preview.ts <map> out.png --seen "tailleHouse;372,247,1.4"` | What these posts see together, by the real battle rules. A post is x,y,height of the eyes, or the id of a house |
 
 The ways in `approaches` are true by construction: where one meets a closed hedge, the tools open it (not with `closed: true`).
 Every line and field draws its random numbers from its own name or place, so a change in one corner leaves the rest of the map alone.
@@ -103,6 +104,8 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Notes for whoever continues
 
+- **Only believe the real battle rules.** `src/mapgen/sight.ts`, which the checker uses, ignores leaves. It says "seen" where the battle rules say no in 4 of 10 cases. Until 27 December the tools `posts.ts` and `preview.ts --seen`
+  used it, and with them eight maps were praised for posts that saw nothing. All tools look through `maps/tools/eyes.ts` now. In a house damaged above 45% no upper floor is used, and a man in a trench behind a bank sees nothing.
 - **Words must be measured too.** The notes of Saint-Lô, Hill 239 and five other maps said that no tank gets through somewhere, and tanks drove through. Every way in the plan with `vehicles: true` or `false` is tested now
   (`tests/maps/standard.ts`). Do not write such a sentence without the flag.
 - Look for the idea first, then test it with `--seen`. On Hill 192 the first draft failed, because from a rounded top nobody sees over the

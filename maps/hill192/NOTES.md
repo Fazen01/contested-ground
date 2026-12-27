@@ -59,11 +59,11 @@ Find out who is watching you, and blind him before you cross.
 ## Walking through it
 
 **As the attacker.** Two places watch the slope, and each sees a different half. The loft of la Taille sees the fields in the middle and
-in the east. Dodge Woods sees Cloville, the draw and the west slope.
+in the east. The western corner of Dodge Woods, at (372, 247), looks down the wet fold (three quarters of it).
 
 | Way | Good | Bad |
 |---|---|---|
-| The draw to Cloville | Low ground, hardly seen from the farm. A road for tanks. Stone walls as cover | Kraut Corner fires into the side of it. Rubble costs time |
+| The draw to Cloville | Low ground, hardly seen from either of them. A road for tanks. Stone walls as cover | Kraut Corner fires into the side of it. Rubble costs time |
 | The middle | Shortest. Tanks can follow if somebody opens the hedges | The loft sees every field. The four fields support each other |
 | The hollow lane | Nobody sees into it | One machine gun at its head closes it. Hardly a way out |
 | The wet fold (after Cloville) | Not seen from the shoulder | Wet ground, slow for a tank. Dodge Woods looks straight down it |

@@ -1,15 +1,12 @@
 /**
  * What the real battle rules let an eye see of men along a way: standing, kneeling, lying. Usage:
- *   node maps/tools/real.ts <map> "x,y,height of the eyes;x,y,height" <way> [<way>...]
+ *   node maps/tools/real.ts <map> "x,y,height of the eyes;<id of a house>" <way> [<way>...]
  * A way is the id of a hedge, wall or stream, or points written as "318,340>318,240".
  */
-import { sim, quickSetup } from '../../src/sim/index.ts';
-import { mapgen } from '../../src/mapgen/index.ts';
+import { openEyes } from './eyes.ts';
 
-interface World { ground(x: number, y: number): number; houseAt(x: number, y: number): number; clear(x: number, y: number, z: number, tx: number, ty: number, tz: number, from: number, to: number): number }
 const [id = 'hill192', eyes = '', ...ways] = process.argv.slice(2);
-const map = await mapgen.loadMap(id);
-const world = (sim.createBattle(quickSetup(map, 1, 1)) as unknown as { state: { world: World } }).state.world;
+const { map, from, sees } = await openEyes(id);
 
 const inMap = (p: { x: number; y: number }): boolean => p.x >= 0 && p.y >= 0 && p.x < map.width && p.y < map.height;
 for (const way of ways) {
@@ -24,9 +21,9 @@ for (const way of ways) {
     for (let k = 0; k < n; k++) men.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
   }
   const seen = men.filter(inMap);
-  for (const e of eyes.split(';')) {
-    const [x = 0, y = 0, up = 1.4] = e.split(',').map(Number);
-    const share = (height: number): string => `${Math.round((100 * seen.filter((p) => world.clear(x, y, world.ground(x, y) + up, p.x, p.y, world.ground(p.x, p.y) + height, world.houseAt(x, y), -1) > 0.3).length) / seen.length)}%`;
-    console.log(`${way.padEnd(28)} from (${x}, ${y}, ${up})`.padEnd(56), `standing ${share(1.6)}  kneeling ${share(1)}  lying ${share(0.3)}`);
+  for (const post of eyes.split(';')) {
+    const looking = from(post);
+    const share = (height: number): string => `${Math.round((100 * seen.filter((p) => looking.some((e) => sees(e, p, height))).length) / seen.length)}%`;
+    console.log(`${way.padEnd(28)} from ${post}`.padEnd(56), `standing ${share(1.6)}  kneeling ${share(1)}  lying ${share(0.3)}`);
   }
 }

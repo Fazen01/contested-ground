@@ -179,7 +179,7 @@ export const plan: MapPlan = {
       drawback: 'Takes the bridge guards from the side, but one man at a time, and then a wet meadow in view of the gardens' },
   ],
   longViews: [
-    { name: 'The kiln of the tile works over the whole west bank', from: [62, 274], radius: 30, eye: 5.4 },
+    { name: 'The farm over the fields in the west', from: [168, 268], radius: 30, eye: 4.5 },
     { name: 'The tannery along the towpath and over the flood meadow', from: [312, 262], radius: 26, eye: 4.5 },
     { name: 'The bridge house along the road to Airel', from: [299, 156], radius: 24, eye: 4.5 },
     { name: 'The flood meadow is open on purpose', from: [390, 390], radius: 185 },

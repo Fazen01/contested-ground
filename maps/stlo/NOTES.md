@@ -61,7 +61,7 @@ the crossroads: their guns have it measured to the metre.
 
 | From | Of this way | Seen |
 |---|---|---|
-| La Bascule | the old main street | 0%, standing or lying |
+| La Bascule | the old main street, behind its first houses | 6% standing |
 | The end of the tank street (96, 186) | the tank street | 83% standing, 81% kneeling, 17% lying |
 | A first-floor window in the south of the Champ de Mars | the square | 83% |
 | A first-floor window in the west of it | the square | 100% |

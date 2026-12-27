@@ -49,10 +49,17 @@ wants to go after them before it gets dark. Take the crossroads, cross the plain
 | East through the little valley | Hidden half the way | The eastern farm must be taken, and after it the plain begins |
 | By the ditch beside the road | Crawling men are nearly unseen | Two hundred metres on their bellies |
 
-**Measured with the real battle rules**, how much of the ditch each post sees: the southern hedge sees a crouching man everywhere (it looks straight down the
-ditch) and a crawling man on 7% of the way. From the farm window it is 5% and 2%.
+**Measured with the real battle rules**, how much of the ditch each post sees: the southern hedge at (398, 86) and the windows of the fork farm both see a crouching man on three quarters of the way, and a crawling man on 5%
+and 2%.
+
+**The church tower** stands behind the American start. From its belfry one sees the village and most of the eastern plain, but nothing of the western lanes.
 
 **The attacker's hard decision:** smoke on the plain blinds your own tanks as well, and here their long guns are your only advantage.
 
 **The defender** has two mouths, the gates of the deep lanes at (206, 222) and (204, 124). The hard decision: how long to wait? The first American tank that passes
 the mouth is a gift, and if you take it, the others stop where you cannot reach them.
+
+## Played, 27 December
+
+With tanks, by computer, 24 battles: the Americans won 16, the Germans 8, in 31 minutes on average, with 25 American and 28 German men lost. Before the western lane had German listeners of its own (the third start zone of the
+defender), the whole company marched down that lane unopposed, to the back door of the fork, and won 17 or 18 of 24. Now it goes through the fields beside the lane, or through the little valley in the east, or past the village.

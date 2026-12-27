@@ -53,7 +53,7 @@ Whatever you can see up there can see you.
 | Around the west slope and through the wood | Unseen until the last fifty metres | Long and steep. No gun can follow, and a tank only at a crawl between the trees, alone |
 | Hedge by hedge between the roads | Cover to the rim, straight to the quarry | Every hedge was dug in |
 
-**Measured:** from the southern ridge a man sees 50 to 60% of the bare top, from the eastern hedge 75%, from the windmill nearly all of it. The slope north of the
+**Measured:** from the southern ridge a man sees 70% of the bare top, from the eastern hedge two thirds, from the windmill nearly all of it. The slope north of the
 crossroads and the quarry are the places he cannot see.
 
 **The attacker's hard decision:** stop on the top and dig, stay behind the rim, or go on at once and take the southern ridge while the enemy is still shaken?

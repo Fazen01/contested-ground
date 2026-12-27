@@ -223,7 +223,7 @@ export const plan: MapPlan = {
   ],
   longViews: [
     { name: 'The loft of la Taille over the north slope', from: [552, 447], radius: 60, eye: 6.5 },
-    { name: 'Dodge Woods over the west slope', from: [380, 264], radius: 30, eye: 1.6 },
+    { name: 'Dodge Woods over the west slope', from: [372, 247], radius: 30, eye: 1.6 },
     { name: 'The upper west slope over Cloville', from: [290, 215], radius: 95 },
     { name: 'The brook meadow, seen from the whole west slope', from: [20, 356], radius: 34 },
     { name: 'The road from le Soulaire into Cloville and the draw behind it', from: [92, 246], radius: 30 },

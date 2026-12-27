@@ -94,7 +94,7 @@ export const plan: MapPlan = {
   ],
   buildings: [
     { id: 'church', kind: 'church', at: [291, 422.5], size: [22, 9], front: 176, damage: 0.45 },
-    { id: 'churchTower', kind: 'church', at: [275.6, 421.6], size: [6.4, 6.4], front: 176, storeys: 2, damage: 0.3 },
+    { id: 'churchTower', kind: 'church', at: [275.6, 421.6], size: [6.4, 6.4], front: 176, storeys: 3, damage: 0.3 },
     { id: 'school', kind: 'manor', at: [350, 397], size: [20, 8.5], front: 184, damage: 0.35 },
     { id: 'maitrerieHouse', kind: 'farmhouse', at: [484, 398], size: [18, 7.5], front: 186, damage: 0.3 },
     { id: 'maitrerieBarn', kind: 'barn', at: [466, 390], size: [17, 8], front: 92, damage: 0.45 },
@@ -167,7 +167,7 @@ export const plan: MapPlan = {
       drawback: 'Strikes the southern houses from behind, but only the few men who are already there can do it' },
   ],
   longViews: [
-    { name: 'The church tower over the roofs', from: [275.6, 421.6], radius: 24, eye: 9 },
+    { name: 'The church tower over the roofs', from: [275.6, 421.6], radius: 24, eye: 12.5 },
     { name: 'The far bank over the slope below the village', from: [130, 60], radius: 95, eye: 1.6 },
     { name: 'The far bank in the east', from: [390, 30], radius: 75, eye: 1.6 },
     { name: 'The slope faces the far bank', from: [170, 190], radius: 70 },

@@ -47,7 +47,8 @@ crawl. When it is quiet, somebody is kneeling and looking at your legs.
 | The hill lane to the fork | Deep, good for tanks, comes from behind | Passes between the village and the orchards |
 | The river meadows | Dead ground below the terrace | Flat and open, and alone |
 
-**Measured with the real battle rules**, from nine spots in the orchards: a standing man sees 9 m in the middle of all directions, a kneeling or lying man 30 m.
+**Measured with the real battle rules**, from sixty spots in the orchards: a standing man sees another one at 15 m, a kneeling man at 36 m, a lying man at 27 m
+(half of all directions are better, half are worse).
 
 **The attacker's hard decision:** creep and take an hour, or walk in a line and find them by being shot at?
 

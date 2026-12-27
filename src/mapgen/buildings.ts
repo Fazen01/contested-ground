@@ -56,6 +56,8 @@ export function raiseBuilding(plan: BuildingPlan, id: string, rng: Rng): Buildin
       put(0, a, 1.1, 0, 'window');
       put(2, a, 1.1, 0, 'window');
     }
+    // A church of several floors is its tower. Under the roof hang the bells, and there is an opening on every side: the best place to look from in the whole village.
+    if (storeys > 1) for (const edge of [0, 1, 2, 3]) put(edge, (edge % 2 === 0 ? long : deep) / 2, 1.2, storeys - 1, 'window');
   } else if (plan.kind === 'bunker') {
     put(2, long / 2, 0.9, 0, 'door');
     put(0, long / 2, 1.4, 0, 'window');
@@ -84,7 +86,7 @@ export function raiseBuilding(plan: BuildingPlan, id: string, rng: Rng): Buildin
     innerWalls.push({ a: from, b: to, doorAt: +(dist(from, to) * rng.range(0.3, 0.7)).toFixed(2) });
   }
   return {
-    id, kind: plan.kind, outline, storeys, storeyHeight: n.h, walls: plan.walls ?? n.walls,
+    id, kind: plan.kind, outline, storeys, storeyHeight: plan.kind === 'church' && storeys > 1 ? 5.5 : n.h, walls: plan.walls ?? n.walls,
     roof: damage > 0.75 ? 'none' : (plan.roof ?? n.roof), openings, innerWalls, damage,
   };
 }

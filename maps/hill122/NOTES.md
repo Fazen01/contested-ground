@@ -53,7 +53,7 @@ towers of Saint-Lô.
 | Down the road from Emélie | The only quick way for tanks | On every edge a tank shows its belly to a gun behind the next hedge |
 | Edge by edge over the fields | Unseen up to every edge | Beyond it the enemy at fifty metres, four times |
 | The western fork and la Valette | Around the first two edges | Long, and la Valette must be taken |
-| The sunken path in the east | Hidden all the way | Ends behind the enemy, where nobody can help |
+| The sunken path in the east | Hidden, except for the last hundred metres | Ends behind the enemy, where nobody can help |
 
 **Measured with the real battle rules**, walking square to the second and third edge: the man at the hedge behind it sees nothing of an attacker until he
 is on the edge, and from there on sees him all the way, 45 to 65 metres.

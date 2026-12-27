@@ -53,7 +53,7 @@ tank, and full of what is left of those who hid there before. Take Martinville, 
 | The open south | Room to spread out, tanks can use it | The posts on the brow see every man on it |
 | Through the valley and up from below | Comes up under the brow, where its posts cannot see | Leads away from the ridge, the way back up is steep |
 
-**Measured:** from the brow at (466, 195) a man sees 96% of the open shoulder. From the houses at the foot of the slope he sees hardly any of it,
+**Measured:** from the brow at (466, 195) a man sees all of the open shoulder. From the houses at the foot of the slope he sees hardly any of it,
 because the slope bulges. So the brow is the key to the south, and it can only be reached from below or through its own fire.
 
 **The attacker's hard decision:** the crest farm can be hit from all three ways, but only together. Who waits for whom?

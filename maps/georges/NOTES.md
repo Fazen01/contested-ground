@@ -53,14 +53,14 @@ Take the church, open the way to the school, clear the southern houses, and take
 | Over the churchyard wall | Twenty metres and you are there | Road, graves and wall, all under the windows of the church |
 | The main road | The straight way for a tank | Straight, and every garden can hold a rocket |
 | From garden to garden | Close and hidden | Wall by wall it eats men, grenades and time |
-| The wash-house lane | Unseen from the village, comes up behind the southern houses | Its lower end is swept from the far bank |
+| The wash-house lane | Unseen from the village, comes up behind the southern houses | Its lower end is swept from the hedges below the gully, at (235, 207) |
 | Out of the school | Strikes from behind | Only the few men who are already there |
 
-**The attacker's hard decision:** the tower sees every other move, so the church first seems right. But the school may not hold that long.
+**The attacker's hard decision:** the belfry looks over all the roofs and down the main road (61% of it), so the church first seems right. But the school may not hold that long.
 
 **What decides the battle** is the farm above the gully, 300 metres south of the church: whoever holds it closes the only road the Germans have for food and shells. At first the southern houses
-decided. Then the computer took them in twelve minutes and won 19 battles of 20, because the men in the church were lost at once and nothing stood behind them. With the farm it is 8 of 12, in 27 minutes.
+decided. Then the computer took them in twelve minutes and won 19 battles of 20, because the men in the church were lost at once and nothing stood behind them. With the farm, and with a belfry one can climb, it is 14 of 24, in 26 minutes.
 
 **The defender** can keep the church as long as somebody can reach it over the street, and that means holding the southern houses. Good
-places for the machine gun: the tower or the west gable (main road), the tall house at the bend (road and gardens), the far bank (slope and
-lane). The hard decision: sacrifice the church to buy time, or fight through to it?
+places for the machine gun: the tower or the west gable (main road), the tall house at the bend (road and gardens), the hedge at (235, 207) (the
+wash-house lane). The hard decision: sacrifice the church to buy time, or fight through to it?

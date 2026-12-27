@@ -100,7 +100,7 @@ export const plan: MapPlan = {
   ],
   buildings: [
     { id: 'church', kind: 'church', at: [454, 477], size: [23, 9.5], front: 208, damage: 0.25 },
-    { id: 'churchTower', kind: 'church', at: [438.4, 469], size: [6.4, 6.4], front: 208, storeys: 2, damage: 0.15 },
+    { id: 'churchTower', kind: 'church', at: [438.4, 469], size: [6.4, 6.4], front: 208, storeys: 3, damage: 0.15 },
     { id: 'townHall', kind: 'manor', at: [414, 414], size: [15, 9], front: 350, storeys: 3, damage: 0.3 },
     // The farm at the fork.
     { id: 'forkFarm', kind: 'farmhouse', at: [364, 188], size: [18, 7.5], front: 178, damage: 0.3 },
@@ -157,6 +157,8 @@ export const plan: MapPlan = {
     { role: 'attacker', name: 'The northern fields', outline: [[0, 624], [100, 616], [200, 608], [300, 626], [330, 612], [420, 610], [520, 594], [620, 580], [668, 610], [720, 652], [720, 680], [0, 680]] },
     { role: 'defender', name: 'The village and the plain', outline: [[0, 0], [720, 0], [720, 420], [600, 470], [520, 470], [430, 500], [380, 520], [330, 520], [250, 500], [160, 480], [80, 470], [0, 470]] },
     { role: 'defender', name: 'The road from Pont-Hébert', outline: [[372, 0], [432, 0], [432, 24], [372, 24]] },
+    // Somebody has to listen into the deep lane in the west: it is the back door of the fork.
+    { role: 'defender', use: 'start', name: 'The western lane', outline: [[84, 296], [140, 236], [196, 268], [150, 330], [112, 356]] },
   ],
   views: [
     { name: 'far', at: [360, 340], width: 1080 }, { name: 'normal', at: [390, 420], width: 220 }, { name: 'close', at: [400, 436], width: 80 },
@@ -175,7 +177,7 @@ export const plan: MapPlan = {
   longViews: [
     { name: 'The plain is open on purpose', from: [400, 250], radius: 230 },
     { name: 'The southern fields', from: [400, 50], radius: 330 },
-    { name: 'The church tower over the plain', from: [438.4, 469], radius: 30, eye: 9 },
+    { name: 'The church tower over the plain', from: [438.4, 469], radius: 30, eye: 12.5 },
     { name: 'The southern hedge along the highway', from: [398, 86], radius: 60, eye: 1.8 },
     { name: 'The valley in the north-east', from: [640, 480], radius: 140 },
   ],

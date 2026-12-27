@@ -59,9 +59,9 @@ Take the bridge before they understand how few of us are across.
 | Way | Good | Bad |
 |---|---|---|
 | Along the river | Shortest way to the bridge from behind | The tannery fires along it. The river is at your back |
-| Through the fields | Hedges hide you from the tannery | Slow. The tile works sees part of it, and the reserve strikes at your side |
+| Through the fields | Hedges hide you from the tannery most of the way | Slow. The farm in the middle of the fields sees two thirds of it, and the reserve strikes at your side |
 | Straight over the bridge | The only way for tanks | Fifty metres without cover into the house at the end |
-| Over the sunk barge | Takes the bridge guards from the side, hardly seen | One man at a time, then a wet meadow |
+| Over the sunk barge | Takes the bridge guards from the side | One man at a time, in full view of the upper windows of the bridge house, then a wet meadow |
 
 **The attacker's hard decision:** how much of the company goes over the footbridge to the landing? Every team over there makes the push stronger
 and takes away fire from the east bank, where machine guns can hit the tannery and the bridge house across the water.

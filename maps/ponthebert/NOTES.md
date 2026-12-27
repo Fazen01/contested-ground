@@ -53,7 +53,7 @@ other bank and look into every street. Stay on the near side of the houses. Take
 | Way | Good | Bad |
 |---|---|---|
 | The Roman road and the steps | Houses give cover all the way down | The steps are narrow, and everybody comes out at the same corner |
-| The main street | Tanks can come from the west | The far bank sees it turn by turn |
+| The main street | Tanks can come from the west | The hill behind the station, at (596, 87), and the farm on it see two thirds of it |
 | The river road from the north | Flat, quick, not seen from the upper street | Side on to the far bank at a hundred metres |
 | Around the plateau | Hidden behind the edge most of the way | The longest, and far from help |
 

@@ -78,6 +78,10 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Small: the frozen ponds on `shanderovka` look striped like a zebra from above on low quality (screens).
 
 (Done: carts and horses that are not all white in snow, `fallenTree`, dark wet things in water, snow in ditches and on trenches, sleeping men, white smocks, deep snow.)
+- From Maps: church towers can be climbed now. A `church` with more than one storey **is** its tower (`georges`, `daye`: `churchTower`, three storeys of 5.5 m, a belfry window on every side). Please do not call `tower()` in `houses.ts`
+  for it, but give it the steep saddle roof itself, and draw no second tower on a nave that has such a building within 3 m. Today Saint-Jean-de-Daye has two towers, one of them standing on the other. When this is done I will give
+  the other villages real towers too.
+None open right now. (Done: carts and horses that are not all white in snow, `fallenTree`, dark wet things in water, snow in ditches and on trenches, sleeping men, white smocks, deep snow.)
 
 ## Notes for whoever continues
 

@@ -1,21 +1,22 @@
 /**
  * Quick drawing of a map without a browser, for designing. Usage:
- *   node maps/tools/preview.ts <map> <file.png> [x y width] [--plan] [--seen x,y,eye]
- * --plan draws zones, places, ways to attack and field numbers. --seen darkens what cannot be seen from a point.
+ *   node maps/tools/preview.ts <map> <file.png> [x y width] [--plan] [--seen <post>;<post>] [--man 1]
+ * --plan draws zones, places, ways to attack and field numbers. --seen darkens the places where nobody of
+ * --man metres can be seen from these posts by the real battle rules. A post is x,y,height of the eyes, or the id of a house.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { mapgen } from '../../src/mapgen/index.ts';
 import { inside, length, noise2, pointAt } from '../../src/mapgen/geometry.ts';
 import { heightAt } from '../../src/mapgen/ground.ts';
-import { createSight } from '../../src/mapgen/sight.ts';
+import { openEyes } from './eyes.ts';
 import type { Vec2 } from '../../src/shared/index.ts';
 import { png } from './png.ts';
 
 const words = process.argv.slice(2);
 const flags = words.filter((w) => w.startsWith('--'));
 const seenAt = words[words.indexOf('--seen') + 1];
-const plain = words.filter((w, i) => !w.startsWith('--') && words[i - 1] !== '--seen');
+const plain = words.filter((w, i) => !w.startsWith('--') && !['--seen', '--man'].includes(words[i - 1] ?? ''));
 const [id = 'hill192', file = `shots/${id}.png`] = plain;
 const map = await mapgen.loadMap(id);
 const [cx, cy, wide] = plain.length > 4 ? plain.slice(2, 5).map(Number) as [number, number, number] : [map.width / 2, map.height / 2, Math.max(map.width, map.height) + 10];
@@ -102,14 +103,16 @@ for (const t of map.trees) {
 }
 for (const p of map.props) disc(p.at, p.solid?.radius ?? 0.6, 0xd8c8a0, 1);
 if (seenAt) {
-  const [x, y, eye = 1.6] = seenAt.split(',').map(Number) as [number, number, number?];
-  const sight = createSight(map);
-  for (let Y = 0; Y < N; Y += 2) for (let X = 0; X < N; X += 2) {
-    const at = { x: (X - N / 2) / s + cx, y: (N / 2 - Y) / s + cy };
-    if (at.x < 0 || at.y < 0 || at.x >= map.width || at.y >= map.height) continue;
-    if (!sight.clear({ x, y }, eye, at, 1)) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) put(X + a, Y + b, 0x101830, 0.6);
+  const man = words.includes('--man') ? Number(words[words.indexOf('--man') + 1]) : 1;
+  const real = await openEyes(id);
+  const looking = seenAt.split(';').flatMap((post) => real.from(post));
+  // Squares of four pixels: with many windows this takes a while.
+  for (let Y = 0; Y < N; Y += 4) for (let X = 0; X < N; X += 4) {
+    const at = { x: (X + 2 - N / 2) / s + cx, y: (N / 2 - Y - 2) / s + cy };
+    if (at.x < 1 || at.y < 1 || at.x >= map.width - 1 || at.y >= map.height - 1) continue;
+    if (!looking.some((e) => real.sees(e, at, man))) for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) put(X + a, Y + b, 0x101830, 0.6);
   }
-  disc({ x, y }, 3, 0xff2020);
+  for (const e of looking) disc(e, 2, 0xff2020);
 }
 if (flags.includes('--plan')) {
   for (const z of map.zones) stroke([...z.outline, z.outline[0]!], 0.8, z.role === 'attacker' ? 0x3060ff : 0xff4030, 0.8);
