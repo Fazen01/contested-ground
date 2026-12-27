@@ -120,14 +120,15 @@ describe('men who cannot take any more', () => {
 
   it('an officer stops a man who runs past him', () => {
     let stopped = 0;
-    for (let s = 1; s <= 6; s++) {
+    for (let s = 1; s <= 16; s++) {
       const { battle, team } = duel(field(), s, [['usRifle', { x: 150, y: 100 }], ['usPlatoonHq', { x: 150, y: 86 }]], [['deRifle', { x: 150, y: 290 }]]);
       const m = team('us1').men.find((x) => !x.leads)!;
       Object.assign(m, { mood: 'fleeing', moodSince: 0, nerve: 0.02 });
       run(battle, 24);
       if (m.mood !== 'fleeing') stopped++;
     }
-    expect(stopped).toBeGreaterThanOrEqual(3);
+    // About every second one.
+    expect(stopped).toBeGreaterThanOrEqual(5);
   });
 });
 

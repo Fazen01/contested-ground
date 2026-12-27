@@ -68,6 +68,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
   took two minutes, they were worn out before the field began, and an assault came in one man at a time. The leader of an assault waits for those who are still running up
 - Nobody gives himself up to an enemy who is frozen, pinned or cannot see him (`threats` in `nerve.ts`). Whoever sees the enemy run or raise his hands takes heart. A prisoner on his way to the rear is free
   again when only his own people are around him
+- Covering fire keeps half a metre more away from a man who runs: own bullets now cause about one loss in forty assaults through a gate, it was one in ten
 - An officer fires no flare over his own men who creep in the open
 - A charge through snow or a wood goes on until they are there (it used to end after 24 seconds, silently, 40 m short). If it stops short they say so, and "We are in, but there are only 3 of us left"
 - Prisoners (`prisoners.ts`): whoever gives up is waved over instead of being fetched in the fire (half of the guards were shot before), waits behind the line until it is quiet, and walks to the rear alone
@@ -107,6 +108,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `daye`, American attack with two Shermans | won, 31 min, 9 to about 20 | through the village or around the church | yes, all by one mortar | one man left of an outpost, unseen at 80 m, directed that mortar for ten minutes | that man, almost | yes |
 | `fromond`, American attack in fog | broken off, 13 min, about 22 to 9 | along the river or through the orchards | first no, then yes: a mortar hit us as if there were no fog (mended), then an anti-tank gun at 60 m that nobody had seen | an outpost on each side of the way in | us16: took the gun and its crew, and died to the last man, who gave himself up | yes, scouts first and a tank beside them |
 | `tikich`, Soviet defence of the bend | won, 28 min, 19 to 40 | one squad forward at the carts or everybody on the spur | yes: su2 lay beside the house at the carts, not in it | no, it shot across the river for 25 minutes and never came | Timur Bekov, last of nine, frozen in the road | yes |
+| `ponthebert`, American attack on the church | won, 18 min, 18 to about 25 | left of the hedge, out of sight of the gun across the river, or on through its fire | yes: a machine gun 270 m away on the far bank, along my own hedge | that gun, and a mortar that waited until three scouts lay on its mark | the scouts, all three with one shell | yes |
 
 What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
 
@@ -131,6 +133,9 @@ nation in the closing words, places that change hands unseen, one empty weapon t
   `fire.ts` bullets, grenades, smoke, `nerve.ts` pinned and nerve, `men.ts` one man, `teams.ts` orders, `setup.ts` start positions, `ending.ts` results.
 - For the AI: crossing a bocage bank without a gap takes a man about 10 seconds (cost 9 per metre over 1.5 m), a hedge 5, a stone wall 4,
   a fence 2. Deep water cannot be crossed. An order for a contact uses the contact's id in `targetTeam`.
+- Other building blocks, 10 duels each: falling back 90 m from a hedge under fire costs 1.5 men, behind smoke 1.1, with one team covering 0.7. Crossing 80 m of field at the double 2.6 men, with mortar smoke on
+  their hedge 0.7. One mortar on a squad of seven: in the open 4.3 men, behind a bank 1.8, scraped holes 0.9, foxholes 0.5. A squad that walks into an ambush at 40 m is gone, at 80 m it loses 4.5 of 6.
+  One stone house: taken 13 of 16 times after covering fire, 5 without; two houses side by side 9 and 1
 - Measured on 27 December with 16 duels each: one rifle team attacks a grenadier squad behind a hedge over 100 m of field, a second hedge covers the German rear. Straight on it gets there 0 times and loses 4
   of 6 men. After 80 seconds of covering fire from two teams 8 times and 2.8 men (5 and 4.1 against foxholes), with a 60 mm mortar as well 13 times and 0.8 men, as an `advance` with covering fire 5 times and
   3.9 men. Around the side behind a hedge, a minute of fire along the German line, then the assault: 16 times and 0.4 men. When other Germans look into the back field, the way around fails as often as the

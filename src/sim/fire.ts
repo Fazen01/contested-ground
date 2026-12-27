@@ -52,7 +52,8 @@ export function friendOnLine(b: State, side: Man['side'], ax: number, ay: number
     const s = ((f.x - ax) * dx + (f.y - ay) * dy) / d;
     if (s < 1 || s > d + beyond) continue;
     const off = Math.abs((f.x - ax) * dy - (f.y - ay) * dx) / d;
-    if (off > 0.5 + s * grow) continue;
+    // Somebody who runs is not where he was when the shot breaks. Give him another step.
+    if (off > 0.5 + s * grow + (f.way.length ? 0.6 : 0)) continue;
     const at = az + ((z - az) * s) / d;
     if (at < f.z + topOf(b, f) + 0.35 && at > f.z - 0.3) return true;
   }
