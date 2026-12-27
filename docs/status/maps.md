@@ -140,6 +140,7 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Notes for whoever continues
 
+- **A new hedge must part a field in two** (`splits` in `compose.ts`, 27 December). Until then a field was cut up to five times in the same place wherever one could walk around the end of the hedge: at a road, a yard, a wall that stands alone. Thirty such combs are gone, on every map in Normandy.
 - **Before you change companies, look for a gap.** On Lysyanka one line of sight that nobody had planned, a hundred per cent of forty metres of gardens seen from the other bank, decided three battles of four. The way to find it: play the first six minutes, see who has lost men before anybody
   attacked, and measure from where they were seen (`node maps/tools/real.ts <map> "x,y,2.4" "x,y>x,y"`, 2.4 = a tank). `node maps/tools/early.ts [<map>]` does the first step for all
   maps: hits from more than 150 metres in the first six minutes. On 27 December it was 0 to 5 in five battles on every map except Lysyanka (34, and 29 now: the castle hill and the mill, which are meant to be seen).

@@ -393,6 +393,34 @@ export function composeAll(written: MapPlan): Composed {
     const span = Math.sqrt(((xx - yy) / 2) ** 2 + xy * xy);
     return { centre: { x: cx + 0.5, y: cy + 0.5 }, axis, ratio: Math.sqrt((mid + span) / Math.max(1, mid - span)) };
   };
+  const seen = new Int32Array(area.length);
+  let turn = 0;
+  /** Does a hedge from a to b really make two fields out of these cells? */
+  const splits = (cells: number[], id: number, a: Vec2, b: Vec2): boolean => {
+    turn++;
+    const long = dist(a, b);
+    const on = (i: number): boolean => {
+      const [x, y] = [(i % W) + 0.5 - a.x, Math.floor(i / W) + 0.5 - a.y];
+      return Math.abs(x * (b.y - a.y) - y * (b.x - a.x)) / long < 1.1 && x * (b.x - a.x) + y * (b.y - a.y) > -1.5 * long && x * (b.x - a.x) + y * (b.y - a.y) < (long + 1.5) * long;
+    };
+    const first = cells.find((i) => !on(i));
+    if (first === undefined) return false;
+    const queue = [first];
+    seen[first] = turn;
+    let reached = 0;
+    while (queue.length) {
+      const i = queue.pop()!;
+      reached++;
+      const x = i % W;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
+        if (j < 0 || j >= area.length || seen[j] === turn || area[j] !== id || on(j)) continue;
+        seen[j] = turn;
+        queue.push(j);
+      }
+    }
+    const free = cells.reduce((n, i) => n + (on(i) ? 0 : 1), 0);
+    return reached > free * 0.1 && reached < free * 0.9;
+  };
   const described = plan.fields.map((f) => ({ ...f, i: cell(vec(f.at)) }));
 
   const openGround = (plan.open ?? []).map(vecs);
@@ -416,7 +444,10 @@ export function composeAll(written: MapPlan): Composed {
       };
       // Try many cuts and keep the one a farmer would make: short, meeting the old hedges squarely, in two fair halves.
       const long = Math.sqrt(cells.length * m.ratio);
-      let best: { a: Vec2; b: Vec2; cost: number } | null = null;
+      type Cut = { a: Vec2; b: Vec2; cost: number };
+      /** The best few, the cheapest first. */
+      const cuts: Cut[] = [];
+      const enough = (): number => (cuts.length < 6 ? Infinity : cuts[cuts.length - 1]!.cost);
       for (let attempt = 0; attempt < 70; attempt++) {
         const shift = divideRng.range(-0.2, 0.2) * long;
         const angle = m.axis + Math.PI / 2 + divideRng.range(-0.7, 0.7);
@@ -436,7 +467,7 @@ export function composeAll(written: MapPlan): Composed {
         };
         // The cheap part of the cost first: most cuts are out already and their halves need not be counted.
         const shape = len / Math.sqrt(cells.length) + 0.9 * (lean(a, angle + Math.PI) + lean(b2, angle));
-        if (best && shape + wild >= best.cost) continue;
+        if (shape + wild >= enough()) continue;
         let left = 0;
         const nx = -(b2.y - a.y);
         const ny = b2.x - a.x;
@@ -461,10 +492,16 @@ export function composeAll(written: MapPlan): Composed {
           return bad;
         };
         const plain = shape + 0.8 * (0.5 - small / cells.length) + wild;
-        if (best && plain >= best.cost) continue;
+        if (plain >= enough()) continue;
         const cost = plain + wedge(a) + wedge(b2);
-        if (!best || cost < best.cost) best = { a, b: b2, cost };
+        if (cost < enough()) {
+          cuts.push({ a, b: b2, cost });
+          cuts.sort((c, d) => c.cost - d.cost);
+          cuts.length = Math.min(6, cuts.length);
+        }
       }
+      // Where one can walk around the end of the new hedge, past a wall that stands alone, it divides nothing. Without this test the same field was cut again and again in the same place.
+      const best = cuts.find((c) => splits(cells, id, c.a, c.b));
       if (best) {
         const kind = plan.divide.kind ?? 'bocage';
         // Room for wheels where it meets a road or a yard.
@@ -475,6 +512,9 @@ export function composeAll(written: MapPlan): Composed {
         const piece: Piece = { id: id2, kind, points: natural(bent(ends, id2, (p) => within(p) && area[cell(p)] === id), 1.3, Math.round(best.a.x + best.a.y * 3)), ...shaped(id2, kind, plan.divide.hedge ?? {}), gaps: [] };
         pieces.push(piece);
         stamp(piece.points, Math.max(1, piece.width / 2), LINE);
+        // The two metres for the wheels belong to neither field, or they would still be one.
+        stamp([best.a, piece.points[0]!], 1, LINE);
+        stamp([piece.points[piece.points.length - 1]!, best.b], 1, LINE);
         const parts = cells.filter((i) => area[i] === id);
         for (const i of parts) if (area[i] === id) settle(i);
         return;

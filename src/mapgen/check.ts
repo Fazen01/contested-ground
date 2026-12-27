@@ -61,6 +61,18 @@ function shape(map: BattleMap, r: Report): void {
     if (l.points.some(outside) && !['sunkenLane'].includes(l.kind)) r.faults.push(`${l.id} leaves the map`);
   }
   for (const t of map.trees) if (outside(t.at)) r.faults.push(`A tree stands outside the map at ${at(t.at)}`);
+  // Two hedges side by side with ten metres between them: no farmer leaves room for that.
+  const green = map.lines.filter((l) => l.kind === 'bocage' || l.kind === 'hedge');
+  for (const l of green.filter((k) => k.id.startsWith('field-'))) {
+    const total = length(l.points);
+    let [close, all] = [0, 0];
+    for (let d = 6; d < total - 6; d += 2) {
+      all++;
+      const { at: p } = pointAt(l.points, d);
+      if (green.some((o) => o !== l && nearest(o.points, p).d < 12)) close++;
+    }
+    if (all > 3 && close > all * 0.9) r.faults.push(`${l.id} runs right beside another hedge from end to end`);
+  }
   const torn = map.lines.map((l) => ({ ...l, gaps: [...l.gaps, ...(map.before?.gaps ?? []).filter((g) => g.lineId === l.id).map((g) => ({ ...g, kind: 'hole' as const }))] }));
   const boxes = torn.map((l) => bounds(l.points));
   for (const c of map.before?.craters ?? []) {

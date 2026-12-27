@@ -68,6 +68,8 @@ export const plan: MapPlan = {
     { id: 'southEdge', points: [[116, 160], [150, 100], [200, 60], [226, 0]], height: 3.4 },
     { id: 'southTerrace', points: [[200, 60], [262, 66], [318, 62]], height: 3 },
     // Terrace walls below the steps.
+    // Around the station: the yard, and the stationmaster's paddock beside it.
+    { id: 'stationHedge', points: [[399, 63], [420, 51], [439, 41]], height: 2.6 }, { id: 'stationHedge2', points: [[415, 53], [413, 28], [418, 1]], height: 2.6 }, { id: 'eastHedge', points: [[468, 46], [500, 38], [530, 44]], height: 2.8 },
     { id: 'terraceWall1', kind: 'stoneWall', straight: true, points: [[312, 322], [350, 318], [392, 322], [440, 316]], height: 1.6 },
     { id: 'terraceWall2', kind: 'stoneWall', straight: true, points: [[330, 342], [380, 344], [436, 342]], height: 1.4 },
     { id: 'churchWall', kind: 'stoneWall', straight: true, points: [[412, 268], [416, 283], [436, 286], [444, 279]], height: 1.3 },
