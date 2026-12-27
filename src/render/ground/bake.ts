@@ -99,8 +99,8 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
         };
         const [c0, c1] = [inner(p, i, along, 0), inner(q, i + 1, along + length, 0)];
         for (const side of [1, -1]) index.push(c0, c1, inner(q, i + 1, along + length, side), c0, inner(q, i + 1, along + length, side), inner(p, i, along, side));
-        // The gap on the outside of a bend.
-        if (i > 0) {
+        // The gap on the outside of a bend. Not where the last metres of a road that leads nowhere begin, or its disc would show as a round end.
+        if (i > 0 && !deadNear(s, s.points[i - 1]!)) {
           const half = s.halves?.[i] ?? s.half;
           const mid = inner(p, i, along, 0);
           let prev = -1;
@@ -539,10 +539,10 @@ export class GroundBake {
     }));
     meetRoads(roads);
     joinRoads(roads);
-    // Roads that end in the rubble, neither at the edge of the map nor at another road.
+    // Roads that end in the rubble, neither at the edge of the map nor at another road. A hard road does not go on as a field track: it crumbles where the track begins.
     for (const r of roads) r.dead = [r.points[0]!, r.points[r.points.length - 1]!].map((p) => {
       if (p.x < 3 || p.y < 3 || p.x > map.width - 3 || p.y > map.height - 3) return false;
-      return !roads.some((o) => o !== r && o.points.some((a, i) => {
+      return !roads.some((o) => o !== r && !(Math.floor(r.value) === 3 && o.value >= 4) && o.points.some((a, i) => {
         const b = o.points[i + 1] ?? a;
         const [dx, dy] = [b.x - a.x, b.y - a.y];
         const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);

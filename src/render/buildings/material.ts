@@ -496,7 +496,13 @@ void main() {
     if (s == ${STUFF.skin}) lies *= fract(vInfo.x + 0.001) > 0.36 ? 0.0 : 0.8;` : ''}
     n = normalize(mix(n, plain, lies * 0.8));
     c = mix(c, vec3(0.80, 0.84, 0.90), lies);
-  }` : ''}
+  }
+  ${g.rooms ? `// Snow has fallen into a house without a roof: on floors and wall tops, thin and blown about.
+  if (indoor && vState.y > 0.4) {
+    float in1 = uSnow * smoothstep(0.4, 0.62, vState.y) * smoothstep(0.6, 0.85, plain.y) * smoothstep(-0.42, 0.05, gnoise(vW.xz * 0.8 + 5.0) * 0.6 + gnoise(vW.xz * 3.7) * 0.4 + fine * 0.2);
+    n = normalize(mix(n, plain, in1 * 0.8));
+    c = mix(c, vec3(0.80, 0.84, 0.90), in1 * 0.93);
+  }` : ''}` : ''}
   // Rain darkens stone, wood and slate, most where it lands.
   if (!indoor) c *= 1.0 - uWet * mix(0.14, 0.42, smoothstep(-0.1, 0.6, n.y));
   float sun = sunlit(vW, n);
