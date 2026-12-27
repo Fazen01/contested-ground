@@ -70,6 +70,36 @@ describe('fire and movement', () => {
     expect(battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 160, y: 250 }], queue: true }).ok).toBe(false);
   });
 
+  it('an assault after covering fire and mortar shells costs far less than one without', () => {
+    const attack = (s: number, prepared: boolean) => {
+      const map = field({ lines: [bocage('h', 200), bocage('g', 100, 0, 300, [{ from: 148, to: 152, kind: 'gate' }])] });
+      const { battle, b, team } = duel(map, s, [['usRifle', { x: 130, y: 98 }], ['usBar', { x: 170, y: 98 }], ['usRifle', { x: 150, y: 92 }], ['usMortar60', { x: 150, y: 20 }]], [['deGrenadier', { x: 150, y: 202 }]]);
+      if (prepared) {
+        battle.order('allied', { type: 'team', teams: ['us1', 'us2'], order: 'fire', path: [{ x: 150, y: 201 }] });
+        battle.order('allied', { type: 'team', teams: ['us4'], order: 'fire', path: [{ x: 150, y: 203 }] });
+        run(battle, 110);
+      }
+      battle.order('allied', { type: 'team', teams: ['us3'], order: 'assault', path: [{ x: 150, y: 203 }] });
+      const before = lost(b, 'allied');
+      run(battle, 200);
+      return { lost: lost(b, 'allied') - before, there: team('us3').men.some((m) => m.health === 'fit' && m.y > 185) };
+    };
+    const ready = seeds(6).map((s) => attack(s, true));
+    const rash = seeds(6).map((s) => attack(s, false));
+    expect(mean(ready.map((r) => r.lost))).toBeLessThan(mean(rash.map((r) => r.lost)) * 0.6);
+    expect(ready.filter((r) => r.there).length).toBeGreaterThan(rash.filter((r) => r.there).length);
+  });
+
+  it('a man who has gone stiff gives up when they stand over him', () => {
+    const { battle, team } = duel(field(), 2, [['usRifle', { x: 150, y: 150 }]], [['deRifle', { x: 150, y: 153 }], ['deRifle', { x: 40, y: 290 }]]);
+    const alone = team('de1').men[0]!;
+    team('de1').men.forEach((m, i) => { if (i) m.gone = true; });
+    Object.assign(alone, { mood: 'frozen', moodSince: 0, nerve: 0.1, pinned: 0.5, x: 150, y: 153, up: false });
+    team('us1').men.forEach((m, i) => Object.assign(m, { x: 147 + i, y: 149.5, way: [], mag: 0 }));
+    run(battle, 8);
+    expect(alone.mood === 'surrendered' || alone.health !== 'fit').toBe(true);
+  });
+
   it('men behind a hedge live longer than men in the open', () => {
     const losses = (y: number) => mean(seeds(6).map((s) => {
       const { battle, b } = duel(twoHedges(), s, [['usRifle', { x: 150, y }]], [['deGrenadier', { x: 150, y: 202 }]]);

@@ -74,7 +74,7 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
   if ((o.order === 'fire' || o.order === 'smoke' || o.order === 'assault') && target) order.target = target;
   if ((o.order === 'fire' || o.order === 'smoke') && !target) {
     const k = b.known[t.side].find((x) => x.id === o.targetTeam);
-    if (!k) return no('No target was given');
+    if (!k) return no('They are not there any more');
     order.target = { x: k.x, y: k.y };
   }
   if (t.vehicle) return manned(t) ? vehicleOrder(b, t, order, !!o.queue) : no('Their vehicle is lost. The crew is on its way back');
@@ -183,7 +183,7 @@ function refuses(b: State, t: Team, order: ActiveOrder, way: Way, warnings: stri
 }
 
 function wishesFor(b: State, t: Team, kind: OrderKind): WayWishes {
-  const w: Record<string, [number, number]> = { move: [6, 0.35], fast: [2.5, 0], sneak: [14, 0.8], advance: [4.5, 0.4], assault: [4, 0.2], fallBack: [9, 0.4], hold: [6, 0.35], ambush: [8, 0.5] };
+  const w: Record<string, [number, number]> = { move: [6, 0.35], fast: [2.5, 0], sneak: [14, 0.8], advance: [4.5, 0.4], assault: [2.5, 0.1], fallBack: [9, 0.4], hold: [6, 0.35], ambush: [8, 0.5] };
   const [weight, open] = w[kind] ?? [5, 0.3];
   return { danger: { grid: b.danger[t.side], cols: b.dangerCols, weight }, open };
 }
@@ -607,8 +607,10 @@ export function guide(b: State, t: Team): void {
     const narrow = p.left + p.right < 5;
     const ahead = file.slice(0, i).reverse().find((x) => narrow || (x.place - place) % 2 === 0)?.m;
     const waited = b.tick - Math.max(m.lastMoved, t.phaseSince) - i * 40;
-    const behind = file[i + 1]?.m;
-    if ((ahead && ahead.track <= next && waited < 200) || (behind && m.track - behind.track > 3 && waited < 200) || (waited < 30 && crowded(b, m, p.x, p.y))) {
+    // The team stays together, but it does not lie in the open for the sake of one exhausted man.
+    const eager = t.order!.kind === 'fast' || t.order!.kind === 'assault' || t.order!.kind === 'fallBack';
+    const behind = file.slice(i + 1).find((x) => !x.m.hurt && x.m.tired < 0.75)?.m;
+    if ((ahead && ahead.track <= next && waited < (eager ? 80 : 200)) || (behind && m.track - behind.track > (eager ? 5 : 3) && waited < (eager ? 80 : 200)) || (waited < 30 && crowded(b, m, p.x, p.y))) {
       if (!m.way.length && m.pose === 'stand') m.pose = 'crouch';
       return;
     }
@@ -948,9 +950,12 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
       if (m.way.length || m.busy > 0 || m.pinned > 0.6 || b.tick - m.lastMoved < 22 + (m.id % 4) * 5) continue;
       const e = foes.reduce((p, q) => (dist(q, m) < dist(p, m) ? q : p));
       const d = dist(e, m);
-      if (d > 45 || (d < 7 && 'rec' in e && canSee(b, m, e as Man) > 0.3)) continue;
-      const step = Math.max(0, Math.min(d - 3, 9)) / d;
-      const p = b.nav.free({ x: m.x + (e.x - m.x) * step + b.rngMen.range(-1.5, 1.5), y: m.y + (e.y - m.y) * step + b.rngMen.range(-1.5, 1.5) }, 3);
+      const open = 'rec' in e && canSee(b, m, e as Man) > 0.3;
+      if (d > 45 || (d < 12 && open)) continue;
+      // Only the bank is between them: a grenade over it, or over it himself.
+      if (d < 9 && d > 3 && b.rngMen.chance(0.4) && lob(b, t, m, e)) continue;
+      const step = d < 9 ? (d + 0.8) / d : (d < 14 ? d - 4 : 9) / d;
+      const p = b.nav.free({ x: m.x + (e.x - m.x) * step + b.rngMen.range(-2.2, 2.2), y: m.y + (e.y - m.y) * step + b.rngMen.range(-2.2, 2.2) }, 3);
       if (!p) continue;
       leaveSlot(m);
       if (send(b, m, p.x, p.y, e.house >= 0 ? e.floor : 0, 'run', 4000)) m.dash = m.way.length > 0;
@@ -965,6 +970,20 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
   const at = men.length ? t.centre : goal;
   if (!foes.length) b.shout(t, 'We are in', 2);
   settle(b, t, dist(at, goal) < 25 ? goal : at, facingFor(b, t, goal), foes.length ? 'crawl' : 'sneak');
+}
+
+/** A hand grenade over the bank, when none of ours is on the other side. */
+function lob(b: State, t: Team, m: Man, e: Vec2): boolean {
+  const id = t.tpl.nation === 'us' ? 'mk2' : 'stielhandgranate';
+  if ((t.ammo[id] ?? 0) <= 0 || !m.up || b.tick - (t.told['lob'] ?? -999) < 30) return false;
+  for (const f of b.men) if (f !== m && f.side === m.side && fit(f) && !f.inSlot && dist(f, e) < 5) return false;
+  t.told['lob'] = b.tick;
+  t.ammo[id]!--;
+  m.act = 'throw';
+  m.busy = 12;
+  const at = { x: e.x, y: e.y };
+  m.then = () => throwGrenade(b, m, id, at.x, at.y);
+  return true;
 }
 
 /** The nearest enemy we know of around a place. That is where the rush must end, not where the finger was on the map. */

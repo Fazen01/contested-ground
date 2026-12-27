@@ -97,12 +97,14 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
     const px = e.x - ax;
     const py = e.y - ay;
     const s = px * ux + py * uy;
-    if (s < 0.8 || s > stop + 2.5) continue;
+    if (s < 0.3 || s > stop + 2.5) continue;
     const off = Math.abs(px * uy - py * ux);
     if (off > 8) continue;
     const z = az + slope * Math.min(s, stop) - e.z;
-    const top = topOf(b, e);
-    if (off < 0.25 && s < stop && z < top && z > 0 && (!struck || s < stop) && !luckyFold(b, e) && !(e.side === by?.side && s < 4)) {
+    // From the edge of his hole they look down on him. Nothing covers him any more.
+    const upon = s < 4 && by !== null;
+    const top = upon ? Math.max(0.9, topOf(b, e)) : topOf(b, e);
+    if (off < 0.25 && s < stop && z < top && z > (upon ? -0.6 : 0) && (!struck || s < stop) && (upon || !luckyFold(b, e)) && !(e.side === by?.side && s < 4)) {
       struck = e;
       stop = s;
     }

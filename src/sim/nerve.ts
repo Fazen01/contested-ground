@@ -115,6 +115,10 @@ export function feel(b: State, m: Man): void {
   } else if (lead > 0.4 && m.nerve < m.base * 0.7) m.nerve += 0.0015 * lead;
   m.nerve = clamp(m.nerve, 0, 1);
 
+  if (faceToFace(b, m)) {
+    become(b, m, 'surrendered', friends);
+    return;
+  }
   if (b.tick - m.lastMoved > 10) m.tired = Math.max(0, m.tired - 0.0045 * (0.6 + m.rec.traits.fitness));
   setMood(b, m, friends, covered);
 }
@@ -131,7 +135,30 @@ function setMood(b: State, m: Man, friends: number, covered: boolean): void {
     m.nerve = Math.max(m.nerve, 0.2);
     to = 'shaken';
   }
-  if (to === was) return;
+  if (to !== was) become(b, m, to, friends);
+}
+
+/** They stand over him, more of them than of us, and he has his head down or cannot think any more. */
+function faceToFace(b: State, m: Man): boolean {
+  if (m.mood === 'surrendered' || (m.up && m.mood !== 'frozen' && m.pinned < 0.4 && m.nerve > 0.3)) return false;
+  let foes = 0;
+  let friends = 0;
+  let near = Infinity;
+  for (const o of b.men) {
+    if (o === m || o.inside || !able(o) || o.floor !== m.floor) continue;
+    const d = Math.hypot(o.x - m.x, o.y - m.y);
+    if (d > 10) continue;
+    if (o.side === m.side) friends++;
+    else if (o.pinned < 0.8 && b.world.clear(o.x, o.y, o.z + 1.2, m.x, m.y, m.z + 0.7, o.house, m.house) > 0.3) {
+      foes++;
+      near = Math.min(near, d);
+    }
+  }
+  if (near > 6 || foes <= friends) return false;
+  return b.rngMen.chance(m.mood === 'frozen' ? 0.6 : 0.15 + 0.5 * (1 - m.nerve));
+}
+
+function become(b: State, m: Man, to: Nerve, friends: number): void {
   m.mood = to;
   m.moodSince = b.tick;
   if (to === 'surrendered') {
