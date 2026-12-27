@@ -49,7 +49,7 @@ export function unseen(b: State, t: Team): boolean {
   return b.light < NIGHT && b.tick - Math.max(t.lastFire, t.lastFired) > 300 && !t.men.some((m) => fit(m) && m.known >= 1);
 }
 
-/** Up, boots on, to the weapons. That takes a man four to ten seconds. ordered: nobody shot, they were told to get up and are tired for it. */
+/** Up, boots on, to the weapons. That takes a man four to ten seconds, and the crew of a mortar half a minute before it can fire. ordered: nobody shot, they were told to get up and are tired for it. */
 export function rouse(b: State, t: Team, ordered = false): void {
   if (!t.dozes) return;
   t.dozes = false;
@@ -58,7 +58,7 @@ export function rouse(b: State, t: Team, ordered = false): void {
     if (!m.rests) continue;
     m.rests = false;
     if (!fit(m)) continue;
-    m.busy = Math.max(m.busy, b.rngMen.int(35, 100));
+    m.busy = Math.max(m.busy, b.rngMen.int(35, 100) * (t.tpl.kind === 'mortar' || t.tpl.kind === 'gun' ? 4 : 1));
     m.up = false;
     if (ordered) m.tired = Math.max(m.tired, 0.3);
     else {

@@ -76,6 +76,7 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
   }
   // Told to stay where they are, they go on sleeping. For everything else they get up.
   if (t.dozes && !((o.order === 'hold' || o.order === 'ambush') && !path.length)) rouse(b, t, true);
+  t.back = null;
   const order: ActiveOrder = { kind: o.order, path };
   if (o.targetTeam) order.contact = o.targetTeam;
   if (o.facing !== undefined) order.facing = o.facing;
@@ -570,6 +571,7 @@ export function runTeam(b: State, t: Team): void {
   }
   if (t.shelled.length && leaveBarrage(b, t)) return;
   if (joinOthers(b, t)) return;
+  if (t.back && goBack(b, t)) return;
   const o = t.order;
   if (!o) {
     idle(b, t);
@@ -1249,9 +1251,13 @@ function leaveBarrage(b: State, t: Team): boolean {
   // Under a roof a mortar does little. Whoever runs out into the street is hit.
   const here = t.men.filter(able);
   if (here.filter((m) => m.house >= 0 && b.world.houses[m.house]!.damage < 0.6).length * 2 >= here.length) return false;
+  // In a trench or a deep ditch it is safer than anywhere on the way.
+  if (here.filter((m) => m.inSlot && (m.slot!.kind === 'trench' || m.slot!.kind === 'ditch' || m.slot!.kind === 'hole') && m.slot!.h > 0.7).length * 2 > here.length) return false;
   const hurt = t.men.some((m) => !fit(m) && b.tick - m.lastNearMiss < 250);
   if (bursts < (hurt ? 2 : 3) || t.dig > 0.25 || t.order || b.tick - (t.told['barrage'] ?? -9999) < 350 || teamState(t).pinned > 0.85) return false;
   t.told['barrage'] = b.tick;
+  // Once only. If it starts again as soon as they are back, somebody has that place on his map.
+  t.back = b.tick - (t.told['returned'] ?? -9999) > 3000 ? { x: t.centre.x, y: t.centre.y, facing: t.facing, tick: b.tick } : null;
   const home = headingTo(t.centre, homeOf(b, t.side));
   const foe = headingTo(t.centre, homeOf(b, t.side === 'allied' ? 'axis' : 'allied'));
   let best: Vec2 | null = null;
@@ -1273,6 +1279,23 @@ function leaveBarrage(b: State, t: Team): boolean {
   b.shout(t, seen ? 'They have the range! Out of here' : 'They have the range! Somebody must be watching us. Out of here', 2, 60);
   begin(b, t, { kind: 'fast', path: [best], own: true, escape: true });
   t.delay = Math.min(t.delay, 12);
+  return true;
+}
+
+/** It has been quiet there for half a minute: back to where they were told to be. */
+function goBack(b: State, t: Team): boolean {
+  const p = t.back!;
+  if (t.order || t.queue.length || b.withdrawing[t.side]) return false;
+  if (b.tick - p.tick > 3000) {
+    t.back = null;
+    return false;
+  }
+  if (b.tick - p.tick < 400 || b.tick - t.lastFire < 300 || t.shelled.length || b.bursts.some((s) => b.tick - s.tick < 300 && Math.hypot(s.x - p.x, s.y - p.y) < 45)) return false;
+  if (b.known[t.side].some((k) => k.lastSign >= 0 && b.tick - k.lastSeen < 600 && dist(k, p) < 40)) return false;
+  t.back = null;
+  t.told['returned'] = b.tick;
+  b.shout(t, 'It has stopped. Back to our places', 1, 60);
+  begin(b, t, { kind: 'move', path: [{ x: p.x, y: p.y }], facing: p.facing, own: true });
   return true;
 }
 

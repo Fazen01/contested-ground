@@ -196,6 +196,8 @@ export interface Team {
   gunLeft: { x: number; y: number } | null;
   /** When shells fell close by, newest last. */
   shelled: number[];
+  /** The place they had to leave because of shells. They go back there when it is over. */
+  back: { x: number; y: number; facing: number; tick: number } | null;
   /** Contact with the enemy has begun for this team. */
   inFight: boolean;
   /** Asleep except for the sentries, and when something will have woken them. */
@@ -339,6 +341,8 @@ export class State {
   flares: { x: number; y: number; radius: number; until: number }[] = [];
   log: LoggedEvent[] = [];
   nextContact: Record<Side, number> = { allied: 1, axis: 1 };
+  /** Where the last shells came down. */
+  bursts: { x: number; y: number; tick: number }[] = [];
   /** Mines in front of prepared positions. See mines.ts. */
   mines: Minefield[] = [];
   scars: MapScars;

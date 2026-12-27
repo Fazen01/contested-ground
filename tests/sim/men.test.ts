@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { burst } from '../../src/sim/fire.ts';
 import { sim } from '../../src/sim/index.ts';
 import { duel, lost, mean, run } from './duel.ts';
 import { bocage, field, house, line } from './ground.ts';
@@ -283,4 +284,23 @@ it('the last man of a team hides, slips away to others or gives up, and does not
   }
   expect(shots).toBeLessThan(12);
   expect(joined).toBeGreaterThan(1);
+});
+
+it('a team that is shelled out of its hedge comes back when it is over', () => {
+  let left = 0;
+  let back = 0;
+  for (const s of seeds(3)) {
+    const { battle, b, team } = duel(twoHedges(), s, [['usRifle', { x: 150, y: 98 }]], [['deRifle', { x: 280, y: 290 }]]);
+    const shell = (dx: number, dy: number) => burst(b, { tick: b.tick, x: 150 + dx, y: 94 + dy, up: 0.2, radius: 12, fragments: 60, size: 'mortar', smoke: 0, by: null, side: 'axis', weapon: 'grw34', pen: 0 });
+    run(battle, 20);
+    let far = 0;
+    run(battle, 260, (t) => {
+      if (t < 420 && t % 40 === 0) shell(((t / 40) % 5) * 7 - 14, -12);
+      if (t < 900) far = Math.max(far, Math.hypot(team('us1').centre.x - 150, team('us1').centre.y - 98));
+    });
+    if (far > 25) left++;
+    if (Math.hypot(team('us1').centre.x - 150, team('us1').centre.y - 98) < 12) back++;
+  }
+  expect(left).toBe(3);
+  expect(back).toBe(3);
 });

@@ -49,7 +49,7 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
   const t: Team = {
     rec, id: rec.id, side, tpl, men: [], order: null, queue: [], delay: 0, phase: 'rest', phaseSince: 0, track: [], way: null, facing: 0, centre: { x: 0, y: 0 },
     openFireAt: 30, holdFire: false, fireAt: null, ammo: { ...rec.ammo }, start, status: { text: 'Ready', tone: 'calm' }, inCommand: true, lastFired: -9999, lastFire: -9999,
-    fireFrom: null, broken: false, dig: 0, half: 0, halfSince: 0, told: {}, settledAt: 0, vehicle: null, gone: false, tries: 0, boundTo: 0, asked: 0, gunLeft: null, shelled: [], inFight: false, rapid: false, dozes: false, wakeAt: 0, lone: false, riding: null, lastHit: -9999, shifted: -9999,
+    fireFrom: null, broken: false, dig: 0, half: 0, halfSince: 0, told: {}, settledAt: 0, vehicle: null, gone: false, tries: 0, boundTo: 0, asked: 0, gunLeft: null, shelled: [], back: null, inFight: false, rapid: false, dozes: false, wakeAt: 0, lone: false, riding: null, lastHit: -9999, shifted: -9999,
   };
   const morale = b.setup.forces[side].morale;
   rec.soldiers.forEach((s, i) => {

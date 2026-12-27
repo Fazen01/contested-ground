@@ -295,6 +295,10 @@ export function burst(b: State, s: Shell): void {
     if (s.fragments <= 0) return;
   }
   noise(b, x, y, s.size === 'grenade' ? 350 : 600);
+  if (s.size !== 'grenade') {
+    b.bursts.push({ x, y, tick: b.tick });
+    if (b.bursts.length > 60) b.bursts.splice(0, 20);
+  }
   const house = w.houseAt(x, y);
   if (s.opens) {
     const gap = w.breach({ x, y }, 3, s.opens);
