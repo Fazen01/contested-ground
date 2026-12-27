@@ -233,6 +233,10 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
   five minutes, drove about in the fields 90 m from their start for another eight, and fired their first shell at 13:39, when the infantry had already lost 30 men. One of them behind the squads at minute five would have cost me the middle lane
 - [battle] Played by hand: `georges` (seed 21, `matchFor` with armour, I attack with two Shermans against your defence) was the best battle so far, together with `villiers`. You gave the village up one post after the other, and behind the mined gate of the
   lane everything opened up at once: a gun 90 m to the side, a sniper in the farm, two machine guns. 41 minutes, lost. Please keep this
+- [battle] `shanderovka` (seed 6, `matchFor` with armour, German defence): the Soviet company went around the lakes and over the dam and came out of the dark in my back after 26 minutes, while tanks made noise in the south. `hill122` (seed 5): a barrage, six
+  quiet minutes, one squad to hold me at the fork and the company through the hedges in the west. Both beat me. Thank you, that is what the player asked for
+- [battle] `stlo` (seed 9, `matchFor` with armour, German defence): the attack opens fire at 0:02 with everything it has. The player has not even looked around by then. On maps where both sides begin within sight of each other it would be more
+  exciting if nobody of yours shot in the first half minute or so, unless somebody shoots at them
 
 ## Notes for whoever continues
 

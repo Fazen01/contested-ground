@@ -1996,6 +1996,8 @@ function flarePistol(b: State, t: Team): void {
   if ((t.tpl.kind !== 'platoonHq' && t.tpl.kind !== 'companyHq') || t.holdFire || b.withdrawing[t.side]) return;
   const used = t.told['flares used'] ?? 0;
   if (used >= 4 || b.tick - (t.told['flare'] ?? -9999) < 420) return;
+  // Another officer has one in the air already.
+  if (b.teams.some((o) => o !== t && o.side === t.side && b.tick - (o.told['flare'] ?? -9999) < 60)) return;
   const man = t.men.find((m) => able(m) && !m.rests && m.busy === 0 && m.pinned < 0.6 && m.house < 0) ?? t.men.find((m) => able(m) && !m.rests && m.busy === 0 && m.pinned < 0.6);
   if (!man) return;
   for (const k of b.known[t.side]) {

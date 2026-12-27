@@ -400,7 +400,7 @@ export class State {
   /** Mines in front of prepared positions. See mines.ts. */
   mines: Minefield[] = [];
   scars: MapScars;
-  support: Record<Side, { asset: SupportAsset; state: 'ready' | 'coming' | 'used'; missions: number }[]>;
+  support: Record<Side, { asset: SupportAsset; state: 'ready' | 'coming' | 'used'; missions: number; /** Broken off once already because nobody saw the shells. */ checked?: boolean }[]>;
   morale: Record<Side, number> = { allied: 1, axis: 1 };
   strength: Record<Side, number> = { allied: 0, axis: 0 };
   withdrawing: Record<Side, number> = { allied: 0, axis: 0 };
@@ -412,6 +412,8 @@ export class State {
   holders: Record<string, Side | 'none' | 'disputed'> = {};
   /** What each side believes about the places. Nobody is told that the enemy has walked into an empty street at night. */
   believed: Record<Side, Record<string, Side | 'none' | 'disputed'>> = { allied: {}, axis: {} };
+  /** Who had it last, before it was fought over. Whoever keeps his place has not taken it. */
+  lastOwner: Record<Side, Record<string, Side>> = { allied: {}, axis: {} };
   result: BattleResult | null = null;
   moments: (BattleResult['highlights'][number] & { weight: number })[] = [];
   /** Since when the attacker holds the ground that decides, or 0. */

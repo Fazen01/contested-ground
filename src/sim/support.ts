@@ -6,6 +6,7 @@ import { leaveSlot, send, takeCover } from './men.ts';
 import { hearShot } from './see.ts';
 import type { ActiveOrder, Man, State, Team } from './state.ts';
 import { able, commands, eyeOf, fit, leaderOf } from './state.ts';
+import { lower } from './words.ts';
 
 export type SupportOrder = Extract<Order, { type: 'support' }>;
 
@@ -94,7 +95,11 @@ export function mortarOrder(b: State, t: Team, o: ActiveOrder, ask = false): Ord
   if (tube.house >= 0) return no('The mortar cannot fire from inside a house');
   const warnings: string[] = [];
   const spotter = overlooks(b, t, at) ? t : findSpotter(b, t.side, at, t);
-  if (!spotter) warnings.push('Nobody can see where the shells land. They will fall blind');
+  if (!spotter) {
+    // Somebody may see it and be out of reach of everybody who could pass it on. That can be mended.
+    const mute = b.teams.find((x) => x.side === t.side && x !== t && !x.gone && !x.broken && !x.vehicle && overlooks(b, x, at));
+    warnings.push(mute ? `The ${lower(mute.tpl.name)} sees that place, but is too far from an officer to tell us. The shells will fall blind` : 'Nobody can see where the shells land. They will fall blind');
+  }
   const near = b.men.some((m) => m.side === t.side && able(m) && dist(m, at) < 35);
   if (near && o.kind === 'fire') warnings.push('Own men are very close to the target');
   if (ask) return { ok: true, warnings };
@@ -273,7 +278,9 @@ function runBattery(b: State, m: Mission): boolean {
   // He does not see where they land, and own men are close enough to be under them: no observer lets twenty shells go into that.
   if (m.phase !== 'effect' && m.ranged > 0 && !m.seen && !m.byMap && !m.smoke && m.spotter && ownNear(b, m.side, m.at.x, m.at.y, plan.error * 1.2 + 25)) {
     b.shout(m.spotter, 'Check fire! I cannot see where they land, and our own men are too close', 3, 5);
-    a.missions++;
+    // The guns have fired one round. They wait for a better call, but not again and again.
+    if (!a.checked) a.missions++;
+    a.checked = true;
     return done();
   }
   if (m.phase !== 'effect' && m.ranged < plan.ranging) {

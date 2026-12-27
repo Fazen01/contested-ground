@@ -87,7 +87,8 @@ it('a side does not hear of an enemy in an empty place at night, only of what it
     return told;
   };
   expect(taken(1, { x: 20, y: 40 })).toBe(0);
-  expect(taken(12, { x: 150, y: 150 })).toBe(1);
+  // What everybody could see before it began is no news, but from then on he knows it.
+  expect(taken(12, { x: 150, y: 150 })).toBe(0);
 });
 
 it('nobody looks at the clock while an attack is still going in', () => {
@@ -102,4 +103,29 @@ it('nobody looks at the clock while an attack is still going in', () => {
   const quiet = last(false);
   expect(quiet).toBeLessThan(1230);
   expect(last(true)).toBeGreaterThan(quiet + 200);
+});
+
+it('whoever keeps his place against a patrol has not taken it', () => {
+  const { battle, team } = duel(field({}), 3, [['usRifle', { x: 150, y: 60 }]], [['deRifle', { x: 150, y: 262 }]]);
+  let told = 0;
+  const count = (): void => {
+    told += battle.events('axis').filter((e) => e.type === 'placeTaken').length;
+  };
+  run(battle, 15, count);
+  // They come in, are seen, and are gone again a few seconds later. Twice.
+  const well = { way: [], health: 'fit', mood: 'steady', gone: false, solo: null, errand: null };
+  let fought = false;
+  for (let k = 0; k < 2; k++) {
+    run(battle, 10, () => {
+      team('us1').men.forEach((m, i) => Object.assign(m, { x: 146 + i, y: 248, ...well }));
+      for (const m of team('de1').men) Object.assign(m, well);
+      if (battle.view('axis').places[0]!.holder === 'disputed') fought = true;
+      count();
+    });
+    team('us1').men.forEach((m, i) => Object.assign(m, { x: 20 + i, y: 20, way: [] }));
+    run(battle, 10, count);
+  }
+  expect(fought).toBe(true);
+  expect(battle.view('axis').places[0]!.holder).toBe('axis');
+  expect(told).toBe(0);
 });

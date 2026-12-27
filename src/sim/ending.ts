@@ -53,6 +53,8 @@ export function firstHolders(b: State): void {
     b.holders[p.id] = !his ? def : there(def) ? 'disputed' : att;
     b.believed[att][p.id] = his ? att : def;
     b.believed[def][p.id] = def;
+    b.lastOwner[att][p.id] = his ? att : def;
+    b.lastOwner[def][p.id] = def;
   }
 }
 
@@ -73,13 +75,14 @@ function holdPlaces(b: State): void {
     b.holders[p.id] = now;
     for (const s of SIDES) {
       // Standing in a place where somebody hides from them, they think it is theirs.
-      if (now === 'disputed' && near[s] >= 2 && !knownThere(b, s, p)) {
-        b.believed[s][p.id] = s;
-        continue;
-      }
-      if (b.believed[s][p.id] === now || !(now === s || near[s] > 0 || notices(b, s, p))) continue;
-      b.believed[s][p.id] = now;
-      if (now === 'allied' || now === 'axis') b.tell({ type: 'placeTaken', at: { ...p.at }, place: p.id, by: now }, s);
+      const it = now === 'disputed' && near[s] >= 2 && !knownThere(b, s, p) ? s : now;
+      if (b.believed[s][p.id] === it || !(it === s || near[s] > 0 || notices(b, s, p))) continue;
+      b.believed[s][p.id] = it;
+      if (it !== 'allied' && it !== 'axis') continue;
+      // What is so from the beginning is no news, and neither is a place that somebody has kept.
+      const news = b.tick > 100 && b.lastOwner[s][p.id] !== it;
+      b.lastOwner[s][p.id] = it;
+      if (news) b.tell({ type: 'placeTaken', at: { ...p.at }, place: p.id, by: it }, s);
     }
   }
 }
