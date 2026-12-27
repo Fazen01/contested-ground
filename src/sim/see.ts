@@ -61,8 +61,10 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     const dist = Math.max(3, Math.hypot(dx, dy));
     if (dist > far || (dist > b.sightRange && b.lightAt(e.x, e.y) < 0.3)) continue;
     const top = topOf(b, e);
-    const clear = w.clear(x, y, eye, e.x, e.y, e.z + top - Math.min(0.12, top * 0.3), house, e.house);
-    if (clear < 0.02) continue;
+    const free = w.clear(x, y, eye, e.x, e.y, e.z + top - Math.min(0.12, top * 0.3), house, e.house);
+    if (free < 0.02) continue;
+    // Through a few leaves one sees less than half as much as through half of them.
+    const clear = free * Math.min(1, 0.2 + 3 * free);
     const off = Math.abs(turnBetween(heading, Math.atan2(dx, dy)));
     const looking = off < 0.9 ? 1 : off < 1.7 ? 0.45 : 0.12;
     const quiet = b.tick - e.lastMoved > 8;

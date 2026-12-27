@@ -27,7 +27,7 @@ export function tally(b: State): void {
     // Losses hurt, and hurt more when the other side has lost less.
     const own = b.strength[side];
     const foe = b.strength[enemyOf(side)];
-    b.morale[side] = Math.max(0, Math.min(1, 1 - (1 - own) * 1.45 - Math.max(0, foe - own) * 0.25));
+    b.morale[side] = Math.max(0, Math.min(1, 1 - (1 - own) * 1.65 - Math.max(0, foe - own) * 0.25));
   }
 }
 

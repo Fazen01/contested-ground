@@ -28,6 +28,8 @@ export interface Mission {
   left: number;
   ranged: number;
   contact?: string | undefined;
+  /** Whoever gave the order knew that own men are close. */
+  risky?: boolean;
 }
 
 const missions = new WeakMap<State, Mission[]>();
@@ -99,7 +101,7 @@ export function mortarOrder(b: State, t: Team, o: ActiveOrder): OrderReply {
   t.phaseSince = b.tick;
   list.push({
     side: t.side, team: t, asset: null, spotter, at, radius: o.kind === 'smoke' ? 14 : 11, smoke: o.kind === 'smoke', ex: Math.sin(angle) * error, ey: Math.cos(angle) * error,
-    phase: 'ranging', next: b.tick + (t.inCommand ? 40 : 90), left: o.kind === 'smoke' ? 5 : 10, ranged: known ? 2 : 0, contact: o.contact,
+    phase: 'ranging', next: b.tick + (t.inCommand ? 40 : 90), left: o.kind === 'smoke' ? 5 : 10, ranged: known ? 2 : 0, contact: o.contact, risky: near,
   });
   return { ok: true, warnings };
 }
@@ -121,14 +123,28 @@ function runMortar(b: State, m: Mission): boolean {
   if (!sees && (b.tick & 31) === 0) m.spotter = findSpotter(b, t.side, m.at, null);
   if (m.contact && m.phase === 'effect') {
     const k = b.known[t.side].find((x) => x.id === m.contact);
-    if (k && k.unc < 20 && dist(k, m.at) < 60) m.at = { x: k.x, y: k.y };
+    const moved = k ? dist(k, m.at) : 0;
+    if (k && k.unc < 20 && moved > 6 && moved < 60) {
+      // A new aim is never as good as the old one was.
+      const angle = b.rngFire.range(0, Math.PI * 2);
+      m.at = { x: k.x, y: k.y };
+      m.ex += Math.sin(angle) * moved * 0.35;
+      m.ey += Math.cos(angle) * moved * 0.35;
+    }
+  }
+  if (!m.smoke && !m.risky && b.men.some((x) => x.side === t.side && able(x) && !x.inside && dist(x, m.at) < 28)) {
+    b.shout(t, 'Our own men are there. We stop', 2, 20);
+    t.order = null;
+    return false;
   }
   if (m.phase === 'ranging' && m.ranged >= 2) {
     m.phase = 'effect';
-    b.shout(t, m.smoke ? 'Smoke on the way' : 'On target. Firing for effect', 1, 20);
-    const list = measured.get(t) ?? [];
-    list.push({ ...m.at });
-    measured.set(t, list);
+    b.shout(t, m.smoke ? 'Smoke on the way' : sees ? 'On target. Firing for effect' : 'Firing blind. Nobody sees where they land', 1, 20);
+    if (sees) {
+      const list = measured.get(t) ?? [];
+      list.push({ ...m.at });
+      measured.set(t, list);
+    }
   }
   const scatter = Math.max(5, d * 0.022);
   const spread = m.phase === 'effect' ? m.radius : 0;
@@ -194,21 +210,24 @@ export function callSupport(b: State, side: Side, o: SupportOrder): OrderReply {
   const at = { x: clamp(o.at.x, 0, b.world.W), y: clamp(o.at.y, 0, b.world.H) };
   const plan = PLAN[a.asset.kind];
   if (a.asset.kind === 'airStrike' && (b.light < 0.55 || b.setup.weather === 'rain' || b.setup.weather === 'fog' || b.setup.weather === 'snow')) return no('No aircraft in this weather');
-  if (a.asset.kind !== 'flares' && !overlooks(b, spotter, at)) return no('They cannot see that place from where they are. Choose a team with a view of it');
+  const hq = spotter.tpl.kind === 'platoonHq' || spotter.tpl.kind === 'companyHq';
+  // An officer can read the grid off the map. The battery then fires at the place and hopes.
+  const blind = a.asset.kind !== 'flares' && !overlooks(b, spotter, at);
+  if (blind && (!hq || a.asset.kind === 'airStrike')) return no('They cannot see that place from where they are. Choose a team with a view of it, or let an officer shoot by the map');
   const warnings: string[] = [];
+  if (blind) warnings.push('Nobody there can see it. The shells come by the map and may land 80 metres off');
   const safe = a.asset.kind === 'howitzerBattery' ? 110 : a.asset.kind === 'airStrike' ? 130 : a.asset.kind === 'mortarBattery' ? 65 : 0;
   if (b.men.some((m) => m.side === side && able(m) && dist(m, at) < safe)) warnings.push('Own men are close enough to be hit');
-  const hq = spotter.tpl.kind === 'platoonHq' || spotter.tpl.kind === 'companyHq';
   if (!hq) warnings.push('Without an officer it takes longer and the first shells fall wider');
   a.state = 'coming';
   a.missions--;
   const angle = b.rngFire.range(0, Math.PI * 2);
-  const error = plan.error * (hq ? 1 : 1.5) * b.rngFire.range(0.6, 1.2);
+  const error = blind ? b.rngFire.range(15, 80) : plan.error * (hq ? 1 : 1.5) * b.rngFire.range(0.6, 1.2);
   missionsOf(b).push({
-    side, team: null, asset: a, spotter, at, radius: clamp(o.radius || 30, 15, 70), smoke: a.asset.kind === 'smokeBarrage', ex: Math.sin(angle) * error, ey: Math.cos(angle) * error,
-    phase: 'waiting', next: b.tick + Math.round(a.asset.delaySeconds * 10 * (hq ? 1 : 1.5)), left: plan.rounds, ranged: 0,
+    side, team: null, asset: a, spotter, at, radius: clamp((o.radius || 30) * (blind ? 1.3 : 1), 15, 80), smoke: a.asset.kind === 'smokeBarrage', ex: Math.sin(angle) * error, ey: Math.cos(angle) * error,
+    phase: 'waiting', next: b.tick + Math.round(a.asset.delaySeconds * 10 * (hq ? 1 : 1.5)), left: plan.rounds, ranged: blind ? plan.ranging : 0,
   });
-  b.shout(spotter, `${plan.name} called`, 1, 5);
+  b.shout(spotter, blind ? `${plan.name} called, by the map` : `${plan.name} called`, 1, 5);
   return { ok: true, warnings };
 }
 

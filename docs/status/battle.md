@@ -64,4 +64,7 @@ fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time 
   step by step. Defenders with their heads down lose nerve fast when men come over the bank.
 - Whole battles, computer against computer with `assault` forces, 29 battles on ten maps: 22 minutes on average, 30 American and 27 German losses,
   attacker wins 20. Hit by rifles and submachine guns 38%, machine guns 22%, mortars 23%, grenades 8%, guns 7%.
+- Artillery and mortars can be called on a place nobody sees, by a platoon or company command: `ok` with a warning, up to 80 m off, no correction.
+  Good against a mortar that is only heard. Other teams are still refused. A mortar stops by itself when own men come within 28 m of its target.
+- Losses until a side pulls out are now about 30 of 80 and 25 of 50 men (whole battles, seeds 71 and 72).
 - Things to look for in whole battles: men with a way who do not move, two men in one place, orders without progress, single steps over 60 ms.

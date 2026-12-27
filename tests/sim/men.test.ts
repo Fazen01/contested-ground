@@ -90,10 +90,13 @@ describe('shells and charges', () => {
     expect(error(false)).toBeGreaterThan(20);
   });
 
-  it('artillery is refused when the spotter cannot see the target', () => {
-    const support = [{ id: 'bty', kind: 'howitzerBattery' as const, missions: 1, delaySeconds: 60 }];
+  it('artillery needs eyes on the target, or an officer who shoots by the map and says how far off it may land', () => {
+    const support = [{ id: 'bty', kind: 'howitzerBattery' as const, missions: 1, delaySeconds: 60 }, { id: 'map', kind: 'howitzerBattery' as const, missions: 1, delaySeconds: 60 }];
     const { battle, b } = duel(field({ lines: [bocage('h', 200), bocage('g', 100)] }), 1, [['usPlatoonHq', { x: 150, y: 98 }], ['usRifle', { x: 180, y: 98 }], ['usBar', { x: 120, y: 98 }]], [['deRifle', { x: 150, y: 202 }], ['deRifle', { x: 20, y: 290 }], ['deRifle', { x: 280, y: 290 }]], { support });
-    expect(battle.order('allied', { type: 'support', asset: 'bty', at: { x: 150, y: 230 }, spotter: 'us1', radius: 30 }).ok).toBe(false);
+    const unseen = { type: 'support', at: { x: 150, y: 230 }, radius: 30 } as const;
+    expect(battle.order('allied', { ...unseen, asset: 'bty', spotter: 'us2' }).ok).toBe(false);
+    const byMap = battle.order('allied', { ...unseen, asset: 'map', spotter: 'us1' });
+    expect(byMap.ok && byMap.warnings.some((w) => w.includes('by the map'))).toBe(true);
     expect(battle.order('allied', { type: 'support', asset: 'bty', at: { x: 150, y: 190 }, spotter: 'us1', radius: 30 }).ok).toBe(true);
     run(battle, 180);
     expect(battle.events().filter((e) => e.type === 'explosion').length).toBeGreaterThan(12);
