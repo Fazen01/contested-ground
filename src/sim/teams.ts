@@ -570,6 +570,7 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   if (t.shelled.length && leaveBarrage(b, t)) return;
+  if (hadEnough(b, t, s)) return;
   if (joinOthers(b, t)) return;
   if (t.back && goBack(b, t)) return;
   const o = t.order;
@@ -1279,6 +1280,23 @@ function leaveBarrage(b: State, t: Team): boolean {
   b.shout(t, seen ? 'They have the range! Out of here' : 'They have the range! Somebody must be watching us. Out of here', 2, 60);
   begin(b, t, { kind: 'fast', path: [best], own: true, escape: true });
   t.delay = Math.min(t.delay, 12);
+  return true;
+}
+
+/** Half of them are down and the enemy is on top of them. A leader with sense takes the rest out before nobody is left. Only once. */
+function hadEnough(b: State, t: Team, s: { able: number; left: number; nerve: number; pinned: number }): boolean {
+  const n = t.men.length;
+  if (n < 5 || s.left < 2 || s.left * 2 > n || b.tick - t.lastHit > 200 || s.pinned > 0.7 || t.told['enough'] !== undefined || t.order?.kind === 'fallBack' || t.phase === 'assault') return false;
+  // Told to hold, they hold a little longer.
+  if (s.nerve > (t.order?.kind === 'hold' || t.order?.kind === 'ambush' ? 0.42 : 0.55)) return false;
+  let foes = 0;
+  for (const e of b.men) if (e.side !== t.side && !e.inside && fit(e) && visibleNow(b, e) && dist(e, t.centre) < 110) foes++;
+  if (foes < s.left) return false;
+  t.told['enough'] = b.tick;
+  t.queue = [];
+  b.shout(t, `Only ${s.left} of us left. We are getting out of here`, 3);
+  begin(b, t, { kind: 'fallBack', path: [retreatPoint(b, t)], own: true });
+  t.delay = Math.min(t.delay, 10);
   return true;
 }
 

@@ -304,3 +304,22 @@ it('a team that is shelled out of its hedge comes back when it is over', () => {
   expect(left).toBe(3);
   expect(back).toBe(3);
 });
+
+it('when half a squad is down and the enemy is close, the leader takes the rest out of there', () => {
+  let out = 0;
+  for (const s of seeds(6)) {
+    const { battle, b, team } = duel(twoHedges(), s, [['usRifle', { x: 130, y: 98 }], ['usRifle', { x: 170, y: 98 }], ['usBar', { x: 150, y: 98 }]], [['deGrenadier', { x: 150, y: 202 }], ['deGrenadier', { x: 40, y: 290 }], ['deGrenadier', { x: 260, y: 290 }]]);
+    battle.order('allied', { type: 'team', teams: ['us1', 'us2', 'us3'], order: 'fast', path: [{ x: 150, y: 150 }] });
+    run(battle, 15);
+    const men = team('de1').men;
+    for (const m of men.slice(3)) m.health = 'down';
+    for (const m of men.slice(0, 3)) m.nerve = 0.4;
+    let told = false;
+    run(battle, 60, () => {
+      team('de1').lastHit = Math.max(team('de1').lastHit, battle.tick < 160 ? battle.tick : 0);
+      for (const e of battle.events('axis')) if (e.type === 'shout' && /left\. We are getting out/.test(e.text)) told = true;
+    });
+    if (told && b.men.some((m) => m.team.id === 'de1' && m.health !== 'dead')) out++;
+  }
+  expect(out).toBeGreaterThan(2);
+});

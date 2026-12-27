@@ -25,6 +25,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Tanks, anti-tank guns and rockets hold their fire when own men or another tank are in the way, and fire beside them on order (`ownInDanger`).
   Own fire now causes about 3 of 100 losses, it was 11 (one Sherman shot the next one through the back)
 - Reports name the shooter and the direction (`words.ts`): "Pinned down by a machine gun in the house to the north!"
+- A team that is shelled out of its place comes back when it has been quiet for half a minute, and stays if it lies in a trench. When half a squad is down and the enemy is close, its leader takes
+  the rest out by himself, once
 - The last man of a team hides, slips away to the next team or gives up. Only the bravest fight on alone
 - Under fire men in cover come up, shoot and go down again (`duckBetween`)
 - Night watch (`watch.ts`): before a night attack two defenders of a team listen and the others sleep, until a shot, an engine, a sentry or an order wakes them. Men who creep are found at 35 to
