@@ -8,7 +8,11 @@
 .setting > span { justify-self: start; } .setting small { display: block; font-size: .84rem; }
 .setting input[type=range] { width: 18rem; }
 .saves { display: grid; }
-.save { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.5rem; padding: .85rem 0 .7rem; border-top: .06rem solid var(--rule); }
+.save { display: grid; grid-template-columns: 8.5rem 1fr auto; align-items: center; gap: 1.5rem; padding: .7rem 0; border-top: .06rem solid var(--rule); }
+/* A piece torn from the map sheet. */
+.save-picture { position: relative; height: 5.4rem; overflow: hidden; background: var(--paper-2); outline: .07rem solid var(--ink-2); outline-offset: .15rem; }
+.save-picture canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 150%; animation: settle .4s ease-out; }
+@keyframes settle { from { opacity: 0; } }
 .save:first-child { border-top: .09rem solid var(--ink); }
 .save b { display: block; font: 400 1.4rem/1.25 var(--map); }
 .save .act { display: flex; align-items: center; gap: 1.2rem; }

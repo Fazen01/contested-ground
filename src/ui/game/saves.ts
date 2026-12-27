@@ -18,7 +18,9 @@ export function packBattle(b: PendingBattle): PackedBattle {
   return { ...b, map: map.id, setup };
 }
 export interface Save { id: string; name: string; when: number; about: string; data: SaveData }
-export type SaveHead = Omit<Save, 'data'> & { kind: SaveData['kind'] };
+/** What the list of saved games shows. `where` = the battle map, or the campaign with its front line. */
+export type SaveHead = Omit<Save, 'data'> & { kind: SaveData['kind']; where: { map?: string; area?: { def: string; holders: CampaignState['holders']; player: Side } } };
+const whereOf = (d: SaveData): SaveHead['where'] => (d.kind === 'quick' ? { map: d.choice.map } : d.battle && d.queue[0] ? { map: d.queue[0].map } : { area: { def: d.state.def, holders: d.state.holders, player: d.state.player } });
 /** What the game keeps by itself: one battle, and one place for every campaign, so that a battle in between costs nobody his campaign. */
 export const AUTO = 'auto';
 export const autoSlot = (data: SaveData): string => (data.kind === 'campaign' ? campaignSlot(data.state.def) : AUTO);
@@ -50,7 +52,7 @@ export async function writeSave(save: Save): Promise<void> {
 }
 export async function listSaves(): Promise<SaveHead[]> {
   const all = await run('readonly', (s) => s.getAll() as IDBRequest<Save[]>);
-  return all.map(({ data, ...head }) => ({ ...head, kind: data.kind })).sort((a, b) => b.when - a.when);
+  return all.map(({ data, ...head }) => ({ ...head, kind: data.kind, where: whereOf(data) })).sort((a, b) => b.when - a.when);
 }
 
 const MARK = 'contested-ground save 1';
