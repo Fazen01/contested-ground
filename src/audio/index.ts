@@ -1,4 +1,4 @@
-import type { AudioModule, BattleEvent, BattleMap, Nation, Side, SideView, Vec2 } from '../shared/index.ts';
+import type { AudioModule, BattleEvent, BattleMap, Nation, OrderKind, Side, SideView, Vec2 } from '../shared/index.ts';
 import { SURFACES, clamp } from '../shared/index.ts';
 import { SOUNDS, WEAPON_SOUND, variantsOf } from './sounds.ts';
 import type { Channel, SoundDef } from './sounds.ts';
@@ -177,6 +177,19 @@ class Sound implements AudioModule {
     this.emit(`voice-${this.armies[side]}-${line}`, { at, listener, delay, keep: true });
   }
 
+  private side: Side = 'allied';
+  /** In the dark, and nothing has happened for a while: men who are not found yet do not shout. */
+  private hushed(): boolean {
+    const v = this.view;
+    return Boolean(v) && isDark(v!) && this.ctx!.currentTime - this.lastNoise > 40;
+  }
+  /** What the men say to an order. Not every time, and never when they are creeping. */
+  answer(ok: boolean, order: OrderKind | undefined, at: Vec2, listener: Listener): void {
+    if (!this.ctx || this.ctx.state !== 'running' || this.hushed()) return;
+    if (!ok) this.voice(this.side, 'no', at, listener, 4, 0.3);
+    else if (order && /^(move|fast|advance|assault|fallBack|smoke)$/.test(order)) this.voice(this.side, 'yes', at, listener, 8, 0.3);
+  }
+
   play(events: BattleEvent[], listener: Listener): void {
     if (!this.ctx || this.ctx.state !== 'running') return;
     for (const e of events) {
@@ -192,6 +205,7 @@ class Sound implements AudioModule {
           else this.spatial(w.sound, e.from, listener, delay);
         }
         const delay = base;
+        if (w.sound === 'grenade-throw' && !/smoke|nebel|rdg|wp/i.test(e.weapon) && Math.random() < 0.6 && !this.hushed()) this.voice(this.sideOf(e.shooter), 'grenade', e.from, listener, 14);
         const beside = listener.width < 170 && Math.hypot(e.from.x - listener.at.x, e.from.y - listener.at.y) < 55;
         if (beside && /^(kar98k|mosin)$/.test(w.sound) && Math.random() < 0.5) this.emit('bolt', { at: e.from, listener, delay: base + 0.5 + Math.random() * 0.5 });
         if (w.sound === 'm1' && Math.random() < 0.12) this.emit('garand-ping', { at: e.from, listener, delay: delay + 0.12 });
@@ -208,6 +222,12 @@ class Sound implements AudioModule {
         this.lastNoise = this.ctx.currentTime;
         const far = Math.hypot(e.at.x - listener.at.x, e.at.y - listener.at.y);
         if (far < 45 && listener.width < 220 && e.size !== 'grenade') this.stun(far);
+      } else if (e.type === 'contact') {
+        // Whoever stands closest says it.
+        const v = this.view;
+        if (!v || e.side !== v.side || (e.level !== 'seen' && e.level !== 'identified') || this.hushed()) continue;
+        const who = v.own.filter((t) => t.soldiers.some((s) => s.health === 'fit')).sort((a, b) => Math.hypot(a.at.x - e.at.x, a.at.y - e.at.y) - Math.hypot(b.at.x - e.at.x, b.at.y - e.at.y))[0];
+        if (who) this.voice(e.side, 'contact', who.at, listener, 25, 0.4);
       } else if (e.type === 'incoming') {
         // It is heard until the very moment it lands. Time may run faster than the sound does.
         const until = e.ticks / 10 / Math.max(1, listener.pace ?? 1);
@@ -242,6 +262,10 @@ class Sound implements AudioModule {
       else if (e.type === 'withdrawal') this.voice(e.side === 'allied' ? 'axis' : 'allied', 'won', e.at, listener, 30, 1.5);
     }
   }
+  private sideOf(soldier: string): Side {
+    const mine = this.view?.own.some((t) => t.soldiers.some((s) => s.id === soldier)) ?? true;
+    return mine ? this.side : this.side === 'allied' ? 'axis' : 'allied';
+  }
   private stun(far: number): void {
     const t = this.ctx!.currentTime;
     const f = this.shock.frequency;
@@ -257,6 +281,7 @@ class Sound implements AudioModule {
     const now = ctx.currentTime;
     if (this.view?.map !== view.map) this.known.clear();
     this.view = view;
+    this.side = view.side;
     if (paused !== this.paused) {
       this.paused = paused;
       this.out.battle.gain.setTargetAtTime(paused ? this.volume.battle * 0.25 : this.volume.battle, now, 0.12);
@@ -309,7 +334,7 @@ class Sound implements AudioModule {
     for (const [key, w] of want) this.loop(key, w, listener);
     for (const [key, l] of this.loops) if (want.get(key)?.name !== l.name) this.endLoop(key);
     if (!paused && now > this.nextOnce) {
-      const dark = view.hour < 4.6 || view.hour > (cold ? 17.5 : 22);
+      const dark = isDark(view);
       const some = dark ? ['once-owl', 'once-dog'] : cold ? ['once-crow', 'once-crow', 'once-dog'] : ['once-cow', 'once-dog', 'once-bell'];
       if (this.nextOnce && quiet > 0.8) {
         const pick = some[Math.floor(Math.random() * some.length)]!;
@@ -446,6 +471,7 @@ export function nearWater(map: BattleMap, to: Vec2): { at: Vec2; deep: boolean }
   return best && { at: { x: best.x, y: best.y }, deep: best.deep };
 }
 
+const isDark = (v: SideView): boolean => v.hour < 4.6 || v.hour > (isCold(v.map.season, v.weather) ? 17.5 : 22);
 const isCold = (season: string, weather: string): boolean => season === 'winter' || season === 'thaw' || weather === 'snow';
 /** What the air sounds like: birds or crickets, wind, rain, and the front far away. `high` = how close to the ground one listens. */
 function air(m: Mood, quiet: number, high: number): Wanted {

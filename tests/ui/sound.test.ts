@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { audio } from '../../src/audio/index.ts';
-import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
+import { SOUNDS, VOICE_LINES, WEAPON_SOUND } from '../../src/audio/sounds.ts';
 import type { BattleEvent, BattleMap, Contact, SideView } from '../../src/shared/index.ts';
 
 /** Nobody can listen here, so the parts that speak to the browser are replaced, and what would be heard is written down. */
@@ -71,6 +71,22 @@ describe('what is heard', () => {
     expect(heard).toMatchObject([{ name: 'voice-de-hit' }]);
     expect(heard[0]!.at!.y).toBeGreaterThan(140);
   });
+  it('men answer an order, call out what they see and throw, and keep their mouths shut at night until the first shot', () => {
+    const tanks = { ...look(1), own: [{ id: 't', at: { x: 100, y: 100 }, soldiers: [{ id: 's', health: 'fit', action: 'idle' }], status: { text: '' } }] } as unknown as SideView;
+    const seen: BattleEvent = { type: 'contact', tick: 1, at: { x: 100, y: 190 }, side: 'allied', contact: 'a1', level: 'seen' };
+    audio.follow(tanks, listener, false);
+    audio.answer(true, 'move', { x: 100, y: 100 }, listener);
+    inside.ctx.currentTime += 2;
+    audio.play([seen], listener);
+    expect(names()).toEqual(['voice-us-yes', 'voice-us-contact']);
+    heard = [];
+    audio.leave();
+    inside.ctx.currentTime += 100;
+    audio.follow({ ...tanks, hour: 1 }, listener, false);
+    audio.answer(true, 'move', { x: 100, y: 100 }, listener);
+    audio.play([seen], listener);
+    expect(names()).toEqual([]);
+  });
   it('bullets ring on stone', () => {
     audio.follow(look(1), listener, false);
     const seen = new Set<string>();
@@ -82,6 +98,8 @@ describe('what is heard', () => {
   it('every sound on the list is played by somebody, so nobody records one for nothing', () => {
     const text = readFileSync('src/audio/index.ts', 'utf8') + JSON.stringify(WEAPON_SOUND);
     const made = /^(voice|engine|blast|ui|kit|steps)-/;
+    const said = new Set([...readFileSync('src/audio/lines.ts', 'utf8').matchAll(/, '([a-z]+)'\]/g), ...text.matchAll(/voice\([^;]*?'([a-z]+)'/g), ...text.matchAll(/(?:shaken|frozen|fleeing|surrendered): '([a-z]+)'/g)].map((m) => m[1]!));
+    expect(Object.keys(VOICE_LINES).filter((v) => !said.has(v))).toEqual([]);
     expect(SOUNDS.map((d) => d.name).filter((n) => !made.test(n) && ![n, n.replace(/-(near|far)$/, '')].some((x) => text.includes(`'${x}'`) || text.includes(`"${x}"`)))).toEqual([]);
   });
 });

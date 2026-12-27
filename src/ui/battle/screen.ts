@@ -659,6 +659,9 @@ class BattleScreen {
       }
     }
     audio.ui(ok ? 'confirm' : 'refuse');
+    const asked = orders[0];
+    const who = asked?.type === 'team' && this.phase === 'fighting' ? this.run.view().own.find((t) => t.id === asked.teams[0]) : undefined;
+    if (who && asked?.type === 'team') audio.answer(ok > 0, asked.order, who.at, { at: this.camera.centre, width: this.camera.width });
     if (first) this.say(first);
     this.lastPanel = -1;
     return ok > 0;
