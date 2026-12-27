@@ -73,4 +73,5 @@ they still run, or wait for the guns?
 
 ## Played
 
-In the dark at 04:30, a German assault company against a Soviet company of the same size as an American one, by computer. All four ways were used in the first four battles, and the fighting was in the ravine and on its western rim.
+In the dark at 04:30, a German assault company against a Soviet company, by computer, 12 battles: the attacker won 7, the defender 5, in 31 minutes on average, with 32 Soviet and 34 German men lost on average. All four ways were used, and the
+fighting was in the ravine and on its western rim.
