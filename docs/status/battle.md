@@ -53,6 +53,15 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Men who lie well stay where they are when told to hold there. Nobody is put in front of a bank instead of behind it (`settle`, `openGround`): two thirds fewer men at rest without cover
 - Tanks on `advance` stop for a quarter of a minute to shoot, then roll on for as long (before, one with targets never moved again). Crews spare their shells: fewer after the fourth at the same
   place, none into mere guesses below 45%, unless a `fire` order says so. Own shells that fall close are called own shells
+- Without an order nobody shoots any more at a place he cannot see into, through two or three hedges at a mere noise (`inView`). A `fire` order still does it. Machine guns did that all day before and
+  killed men at rest 200 m behind the front; it was the reason why defenders who got no orders at all won every time against the computer
+- Whoever is hit by one of his own says so ("Stop firing! That was one of our own who hit us!"), and the team that fired stops for some seconds. About one man in a battle
+- What a side remembers (`forget`, `foundEmpty` in `see.ts`): a post that falls silent stays on the map, because nobody knows whether they are dead or lying low, unless somebody saw the last man fall. A
+  machine gun, gun or tank stays for ten minutes, others for four. Men who come close and look say "Nobody here any more. They have gone" or "only those who fell", and the mark is gone
+- Marks of seen teams glide instead of jumping from man to man. A man of whom only the helmet passes behind a hedge is hard to recognise. `Battle.sight` counts upstairs windows
+- Known enemies are dangerous only as far as one can see in this light and weather, or under a flare: at night and in fog men cross the open upright instead of crawling for 300 m
+- An officer fires no flare over his own men who creep in the open
+- A charge through snow or a wood goes on until they are there (it used to end after 24 seconds, silently, 40 m short). If it stops short they say so, and "We are in, but there are only 3 of us left"
 - An order warns when it brings a fourth team to the same corner (`gathering`)
 
 ## Weak right now
@@ -61,10 +70,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Next, in this order
 
-1. Night, fog and rain battles: play them and look.
-2. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do.
-3. For Korsun, left out on purpose: tracks in the snow and cold. Neither gives the player a decision (REALISM, section 2). Look draws footprints.
-4. Speed: 0.4 to 0.8 ms for one tick with 130 men, the worst single step 25 to 40 ms. When a wall or bank breaks only the pieces close by are made again
+1. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do. Night (`novobuda`), fog (`hill192`) and rain (`martinville`) have been played once each.
+2. For Korsun, left out on purpose: tracks in the snow and cold. Neither gives the player a decision (REALISM, section 2). Look draws footprints.
+3. Speed: 0.4 to 0.8 ms for one tick with 130 men, the worst single step 25 to 40 ms. When a wall or bank breaks only the pieces close by are made again
    (`World.rebuild`, `Slots.refresh`), and men further along the hedge keep their places.
 
 ## Played by hand on 27 December, with the five questions of `REALISM.md`
@@ -81,6 +89,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `hill122`, American evening attack on the crest | lost, 20 min, 35 to 9 | lane or orchard | yes: three machine guns at the fork that I never pinned, and a refused barrage I did not ask again for | mines at the gate, a wheat field set on fire, guns that waited until I was at 60 m | us16, half of them gone in the burning field | yes, slower |
 | `dezert`, German morning attack with two Panzer IV | won, 30 min, about 20 to 35 | road or orchard | yes, a squad sent alone to a hedge with the enemy behind it | mortars on every halt, nothing after the first houses fell | de8, who said "we are not going back there" | yes |
 | `hill239`, Soviet defence of the hill | lost, 32 min, 41 to 24 | stay behind the crest or go for the tanks | yes: I showed a T-34 to a Panther at 90 m | yes, two Panthers through the wood into my back | the squad in the wood, nine of nine | yes, and never leave the crest |
+| `novobuda`, German attack before dawn, 4:30, snow | broken off, 24 min, 29 lost | over the open or down through the ravine | yes: two squads in the ravine without one machine gun behind them, a flare, three mortars | a patrol met me halfway and gave the alarm, then flares over the ravine | de15, seven men who crept for twenty minutes | yes, with the guns forward first |
+| `cavigny`, American attack over the brook | won, 28 min, 23 to about 25 | orchard on the right or the lane on the left | yes: us3 charged a machine gun, took two prisoners, and lay in front of the next one | mortar on the start line for five minutes, but its men walked about in view of my guns | Albert Fontaine, alone with grenades, last man of his team | yes |
 
 What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
 
@@ -109,8 +119,8 @@ nation in the closing words, places that change hands unseen, one empty weapon t
 - At night two rifle teams take a sleeping squad behind a hedge 6 of 12 times, when it is awake 3 of 12 (`tests/sim/watch.test.ts` has the set-up).
 - An assault gathers under cover first, rushes to where the enemy was last seen near the goal, not to the exact point, and then clears the place
   step by step. Defenders with their heads down lose nerve fast when men come over the bank.
-- Whole battles, computer against computer with `assault` forces (27 December, the last 24 battles, seeds 611 to 613): 24 minutes on average, 12 won by the attacker, 26 of 80 American and 23 of
-  51 German losses, both sides win about as often. Hit by rifles and submachine guns 25 to 50%, machine guns 20 to 40%, mortars 16 to 32%, grenades 5 to 10%.
+- Whole battles, computer against computer with `assault` forces (27 December, the last 24 battles, seeds 611 to 613): 25 minutes on average, 12 won by each side, 29 of 80 American and 22 of
+  51 German losses, 10 to 38 minutes long. Hit by rifles and submachine guns 25 to 50%, machine guns 20 to 40%, mortars 16 to 32%, grenades 5 to 10%.
 - A force that defends and says nothing about `digIn` gets 0.4: scraped holes. Pass 0 for men who were caught on the march.
 - Men in an ambush lie still under stray bullets and are not found beyond about 120 m as long as they hold fire. A defender who opens fire at 200 m
   on a company with tanks is beaten in five minutes, one who waits for 90 m holds for half an hour.

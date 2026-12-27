@@ -152,3 +152,20 @@ it('two stone houses are no worse to defend than a hedge, and the attack on them
   expect(covered.filter((x) => x.taken).length).toBeGreaterThan(bare.filter((x) => x.taken).length);
   expect(mean(covered.map((x) => x.lost))).toBeLessThan(mean(bare.map((x) => x.lost)));
 });
+
+it('without an order nobody shoots through two hedges at a noise, with an order they do', () => {
+  const rounds = (middle: boolean, order: boolean) => mean(seeds(4).map((s) => {
+    const lines = [bocage('h', 200), bocage('g', 100), ...(middle ? [bocage('m', 150)] : [])];
+    const { battle, b, team } = duel(field({ lines }), s, [['usRifle', { x: 150, y: 98 }]], [['deRifle', { x: 150, y: 202 }]]);
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'fire', path: [{ x: 150, y: 99 }] });
+    run(battle, 25);
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'cancel', path: [] });
+    if (order) battle.order('allied', { type: 'team', teams: ['us1'], order: 'fire', path: [{ x: 150, y: 201 }] });
+    const before = b.men.filter((m) => m.side === 'allied').reduce((n, m) => n + m.shots, 0);
+    run(battle, 40);
+    return team('us1').men.reduce((n, m) => n + m.shots, 0) - before;
+  }));
+  const free = rounds(false, false);
+  expect(rounds(true, false)).toBeLessThan(free * 0.4);
+  expect(rounds(true, true)).toBeGreaterThan(20);
+});

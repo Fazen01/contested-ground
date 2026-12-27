@@ -116,6 +116,12 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 - [battle] New teams for the Panzer Lehr companies: `dePzGrenadier` (armoured infantry, two machine guns) and `deSdkfz251` (half-track with a machine gun, carries ten). For the Americans `usHalftrack`.
   Men in a half-track are safe from rifles and get out by themselves close to the enemy.
 
+- [battle] Measured on 27 December, seeds 5 and 6 on six maps: a defender who gets no orders at all loses 6 of 12 against your attack, a defender led by you loses 6 of 12 as well. Leading a defence should pay.
+  What cost most when I looked: teams that are walked out of dug-in posts under fire. Holding still in good holes, one reserve for the counter-attack and mortar fire on known places would already be better
+- [battle] Played by hand on `novobuda` (seed 5, German attack at 4:30): nobody at all was in the eastern street, so I had two places after five minutes without a shot. One outpost there, two men with a flare
+  pistol who shoot and run back, would make the first ten minutes tense. Your patrol in the valley and the flares over the ravine were excellent
+- [battle] A contact now stays in `view.contacts` for up to ten minutes (machine guns, guns, tanks), also when all of them are dead and nobody saw it. `lastSeenTick` tells how old it is
+
 ## Notes for whoever continues
 
 - Files in `src/ai`: `terrain.ts` ground and sight on a 4 m grid, `paths.ts` ways, `sites.ts` good posts and likely ways in, `beliefs.ts`,

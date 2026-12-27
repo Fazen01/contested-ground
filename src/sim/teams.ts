@@ -1169,7 +1169,9 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
   t.fireAt = null;
   for (const m of men) if (m.halted) m.halted = false;
   if (t.tries === 2) {
-    if (men.some((m) => m.way.length && (m.dash || dist(m, goal) < 40)) && waited < 240) return;
+    // Through snow or a wood sixty metres take a minute. A few who are left behind on the way are not waited for.
+    const running = men.filter((m) => m.way.length && m.dash && dist(m, goal) > 12).length;
+    if (men.some((m) => m.way.length && (m.dash || dist(m, goal) < 40)) && waited < (running > men.length * 0.4 ? 800 : 240)) return;
     t.tries = 3;
     t.phaseSince = b.tick;
     return;
@@ -1204,7 +1206,9 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
   t.phase = 'rest';
   t.phaseSince = b.tick;
   const at = men.length ? t.centre : goal;
-  if (!foes.length) b.shout(t, 'We are in', 2);
+  const fallen = t.men.filter((m) => !able(m) && !m.gone && dist(m, goal) < 60).length;
+  if (dist(at, goal) >= 25) b.shout(t, 'We had to stop short of it', 2);
+  else if (!foes.length) b.shout(t, fallen >= men.length ? `We are in, but there ${men.length === 1 ? 'is only one' : `are only ${men.length}`} of us left` : 'We are in', 2);
   settle(b, t, dist(at, goal) < 25 ? goal : at, facingFor(b, t, goal), foes.length ? 'crawl' : 'sneak');
 }
 
@@ -1371,6 +1375,21 @@ function frontOf(b: State, t: Team): Vec2 {
     });
   }
   return best;
+}
+
+/**
+ * Can anybody of the team look at the place where they think he is? Without an order nobody shoots through two hedges at a noise. That would only tell
+ * the enemy where they are, and it is what makes the fields so quiet.
+ */
+function inView(b: State, t: Team, k: Known): boolean {
+  const s = likelySpot(b, k, t.centre);
+  let looked = 0;
+  for (const m of t.men) {
+    if (!able(m) || m.inside) continue;
+    if (b.world.clear(m.x, m.y, m.z + (m.inSlot && m.slot ? b.slots.eye(m.slot) : 1.2), s.x, s.y, s.z, m.house, s.house) > 0.06) return true;
+    if (++looked >= 4) break;
+  }
+  return false;
 }
 
 /** Shell after shell on the same hedge: whoever has no hole and no order to stay gets out of there. */
@@ -1573,7 +1592,7 @@ function mind(b: State, t: Team, pinned: number): void {
     // In the dark or in fog nobody shoots past his own people at something he cannot see, unless it is him they shoot at.
     if (d > b.sightRange * (hit ? 2 : 1.1) + 10) continue;
     const v = (gun ? 1.7 : 1) * (110 / (d + 60)) * (1 - k.unc / 55) * (hit ? 1.6 : 1) * (1 - quiet / 700);
-    if (v > top) {
+    if (v > top && v >= 0.42 && inView(b, t, k)) {
       top = v;
       best = k;
     }
@@ -1665,7 +1684,7 @@ function gunner(b: State, t: Team): void {
   }
 }
 
-/** At night a commander who hears something fires a flare over it. It lights up his own men too, if they are out there. */
+/** At night a commander who hears something fires a flare over it, but never while men of his own would lie in its light out in the open. */
 function flarePistol(b: State, t: Team): void {
   if ((t.tpl.kind !== 'platoonHq' && t.tpl.kind !== 'companyHq') || t.holdFire || b.withdrawing[t.side]) return;
   const used = t.told['flares used'] ?? 0;
@@ -1676,8 +1695,9 @@ function flarePistol(b: State, t: Team): void {
     const d = dist(k, t.centre);
     if (k.unc > 45 || d < 35 || d > 170 || b.tick - Math.abs(k.lastSign) > 80) continue;
     if (b.flares.some((f) => Math.hypot(f.x - k.x, f.y - k.y) < f.radius * 0.7)) continue;
-    // Not over the heads of friends who are creeping forward.
-    if (b.men.some((m) => m.side === t.side && fit(m) && m.team !== t && Math.hypot(m.x - k.x, m.y - k.y) < 45)) continue;
+    const z = b.world.ground(k.x, k.y) + 1.2;
+    const bare = (m: Man): boolean => m.way.length > 0 || (!m.inSlot && m.hole < 0.2 && b.world.clear(k.x, k.y, z, m.x, m.y, m.z + 0.7, -1, -1) > 0.3);
+    if (b.men.some((m) => m.side === t.side && fit(m) && !m.inside && m.house < 0 && Math.hypot(m.x - k.x, m.y - k.y) < 110 && bare(m))) continue;
     if (!b.rngMen.chance(0.12)) return;
     t.told['flare'] = b.tick;
     t.told['flares used'] = used + 1;

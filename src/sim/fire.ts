@@ -171,6 +171,15 @@ export function frighten(b: State, m: Man, amount: number, fx: number, fy: numbe
   }
 }
 
+/** Hit by one of our own: nobody looks for an enemy where it came from, and whoever fired stops for a moment, appalled. */
+function ownHit(b: State, m: Man, by: Man, cause: string): void {
+  const kind = weapons[cause]?.kind;
+  if (kind === 'mortar') return;
+  if (kind === 'grenade') return b.shout(m.team, 'That was our own grenade!', 2, 100, 'hit by own');
+  b.shout(m.team, 'Stop firing! That was one of our own who hit us!', 2, 100, 'hit by own');
+  for (const f of by.team.men) f.nextShot = Math.max(f.nextShot, b.tick + b.rngFire.int(30, 70));
+}
+
 export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, head: boolean, cause = by?.weapon.id ?? 'shell'): void {
   if (m.health === 'dead' || m.gone) return;
   if (m.health !== 'down') {
@@ -189,11 +198,14 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
   m.health = roll < dead ? 'dead' : roll < dead + down || m.hurt ? 'down' : 'wounded';
   m.hurt = true;
   m.pinned = Math.min(1, m.pinned + 0.6);
-  m.fireFrom = { x: fx, y: fy };
+  if (by && by.side === m.side) ownHit(b, m, by, cause);
+  else {
+    m.fireFrom = { x: fx, y: fy };
+    m.team.fireFrom = m.fireFrom;
+  }
   m.lastNearMiss = b.tick;
   m.team.lastFire = b.tick;
   m.team.lastHit = b.tick;
-  m.team.fireFrom = m.fireFrom;
   m.lastCause = cause;
   if (by && by.side !== m.side) {
     if (m.team.holdFire && weapons[cause]?.kind !== 'mortar') m.team.hitBy++;

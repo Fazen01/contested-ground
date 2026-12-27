@@ -153,12 +153,17 @@ export class RealBattle implements Battle {
 
   sight(from: Vec2, eyeHeight: number, to: Vec2): { clear: number; blockedBy?: string } {
     const w = this.state.world;
-    const target = w.ground(to.x, to.y) + 1.1;
     const a = w.houseAt(from.x, from.y);
+    const c = w.houseAt(to.x, to.y);
     const eye = (a >= 0 ? w.houses[a]!.base : w.ground(from.x, from.y)) + eyeHeight;
-    const clear = w.clear(from.x, from.y, eye, to.x, to.y, target, a, w.houseAt(to.x, to.y));
-    const word = clear < 0.5 ? WORDS[w.blockedBy] : undefined;
-    return word ? { clear, blockedBy: word } : { clear };
+    let clear = w.clear(from.x, from.y, eye, to.x, to.y, w.ground(to.x, to.y) + 1.1, a, c);
+    const word = WORDS[w.blockedBy];
+    // Over the hedge one may still see the windows upstairs.
+    if (c >= 0 && c !== a) {
+      const h = w.houses[c]!;
+      for (let f = 1; f < h.src.storeys && clear < 0.5; f++) clear = Math.max(clear, w.clear(from.x, from.y, eye, to.x, to.y, h.base + f * h.src.storeyHeight + 1.1, a, c));
+    }
+    return clear < 0.5 && word ? { clear, blockedBy: word } : { clear };
   }
 
   danger(side: Side, path: Vec2[]): number[] {
