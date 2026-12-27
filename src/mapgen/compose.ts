@@ -170,10 +170,29 @@ export function composeAll(written: MapPlan): Composed {
     };
   };
 
+  const yards = (plan.patches ?? []).filter((k) => k.surface === 'courtyard').map((k) => ({ shape: vecs(k.outline), box: bounds(vecs(k.outline)) }));
   /** Removes the parts where a road runs, and what is outside the map. */
   const cut = (p: Piece, skipRoads: boolean): Piece[] => {
     const total = length(p.points);
+    // Nobody lets a hedge grow across his own yard. One that only runs along the edge stays.
+    const through: [number, number][] = [];
+    if (GREEN.includes(p.kind)) for (const y of yards) {
+      let from = -1;
+      let deep = 0;
+      for (let s = 0; s < total + 0.5; s += 0.5) {
+        const { at } = pointAt(p.points, Math.min(s, total));
+        const within = s <= total && at.x > y.box.x0 && at.x < y.box.x1 && at.y > y.box.y0 && at.y < y.box.y1 && inside(y.shape, at);
+        if (within) {
+          if (from < 0) [from, deep] = [s, 0];
+          deep = Math.max(deep, Math.abs(toEdge(y.shape, at)));
+        } else if (from >= 0) {
+          if (deep > 3) through.push([from - 0.3, s]);
+          from = -1;
+        }
+      }
+    }
     const clear = (s: number): boolean => {
+      if (through.some(([a, b]) => s > a && s < b)) return false;
       const { at } = pointAt(p.points, s);
       if (!within(at) || (p.kind !== 'stream' && wet(at, p.width / 2))) return false;
       if (skipRoads) return true;
@@ -459,7 +478,9 @@ export function composeAll(written: MapPlan): Composed {
     }
     if (cells.length < 120) return;
     const want: FieldPlan | undefined = described.find((f) => area[f.i] === id);
-    fields.push({ id, cells, use: want?.use ?? 'leave', centre: m.centre, axis: want?.rows !== undefined ? ((90 - want.rows) * Math.PI) / 180 : m.axis });
+    // A strip a few steps wide between a fence and a ditch: no plough and no scythe goes in there.
+    const strip = m.ratio > 6 && Math.sqrt(cells.length / m.ratio) < 6;
+    fields.push({ id, cells, use: want?.use ?? (strip ? 'waste' : 'leave'), centre: m.centre, axis: want?.rows !== undefined ? ((90 - want.rows) * Math.PI) / 180 : m.axis });
   };
   for (let i = 0; i < area.length; i++) if (area[i] === FREE) settle(i);
 
@@ -676,6 +697,22 @@ export function composeAll(written: MapPlan): Composed {
       }
     }
   }
+  // No team of horses turns where it is narrower than six metres: strips between a fence and a ditch, and sharp corners, stay rough.
+  const sweep = (d: Float32Array): void => {
+    const step = (i: number, j: number, far: number): void => { if (area[i] === area[j] && d[j]! + far < d[i]!) d[i] = d[j]! + far; };
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; step(i, i - 1, 1); step(i, i - W, 1); step(i, i - W - 1, 1.4); step(i, i - W + 1, 1.4); }
+    for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; step(i, i + 1, 1); step(i, i + W, 1); step(i, i + W + 1, 1.4); step(i, i + W - 1, 1.4); }
+  };
+  const worked = new Set<number>(fields.filter((f) => ['cutHay', 'wheat', 'crops', 'ploughed'].includes(f.use)).map((f) => f.id));
+  const edge = new Float32Array(W * H).fill(1e3);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if ((x > 0 && area[i - 1] !== area[i]) || (x < W - 1 && area[i + 1] !== area[i]) || (y > 0 && area[i - W] !== area[i]) || (y < H - 1 && area[i + W] !== area[i])) edge[i] = 0.5;
+  }
+  sweep(edge);
+  const wide = edge.map((d) => (d > 3 ? 0 : 1e3));
+  sweep(wide);
+  for (let i = 0; i < area.length; i++) if (worked.has(area[i]!) && wide[i]! > 3.6) surface[i] = code.tallGrass;
   // Woods end raggedly: bays and tongues of undergrowth, then rough grass.
   for (const w of woods) {
     fillShape(w.shape, (i, x, y) => {
