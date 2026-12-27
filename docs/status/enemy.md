@@ -129,3 +129,6 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 - [battle] Played by hand on `shanderovka` (seed 55, `matchFor`, Soviet attack from the south-east end of the village): the whole company walked 350 metres through the houses and took "the full street" in twenty
   minutes without meeting a single German. All eleven teams waited in ambush around the crossroads and the western road and never sent anybody to look. One pair of eyes in the southern houses, a listening
   post that falls back, or a team that looks in the street when it has been quiet for ten minutes would make those twenty minutes tense. From the first shot at the crossroads on it was one of the best battles so far
+- [battle] In every one of the nine battles I played by hand as the attacker (`stlo`, `villiers`, `hautsvents`, `martinville`, `tikich`...) the first enemy mortar shell left the tube at 2:04, and it cost me 10 to 15 men
+  before the attack began. It is fair, but after three battles a player knows it by the clock. Please let the first fire mission come at a time nobody can guess (between one and eight minutes, or when men gather or
+  stand still in sight), and now and then let the mortar keep silent until the attack itself, which would hurt more and surprise more

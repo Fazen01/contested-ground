@@ -725,6 +725,14 @@ export function ownInDanger(b: State, side: Team['side'], from: { x: number; y: 
 function mayShell(b: State, v: Vehicle, a: NonNullable<Vehicle['aim']>, gun: WeaponDef): boolean {
   const from = { x: v.x, y: v.y, z: muzzle(v), house: -1 };
   const room = a.vehicle ? 0 : roomFor(gun);
+  // The corner of a house or a bank in between takes the shell. A machine gun may still find a way past it.
+  if (!a.vehicle && v.team.order?.kind !== 'fire') {
+    const d = Math.max(1, dist(v, a));
+    if (d > 20 && b.world.fly(v.x, v.y, from.z, (a.x - v.x) / d, (a.y - v.y) / d, (a.z - from.z) / d, d, -1, 1) < d - 9) {
+      v.aimed -= 10;
+      return false;
+    }
+  }
   if (!ownInDanger(b, v.team.side, from, a, room, v, a.vehicle)) return true;
   v.aimed -= 10;
   v.masked = b.tick;
