@@ -16,10 +16,10 @@ export function aboutFallen(state: CampaignState, f: Fallen): AboutMan | undefin
   const def = campaign.campaigns[state.def]!;
   return f.man && { man: f.man, team: pretendTeam(f.man, nationIn(def, f.side)), season: seasonIn(def), when: whenIn(def.startDate), end: `${HOW_LOST[f.how]} on ${dateOf(def.startDate, f.day)} at ${f.place}` };
 }
-/** A name that leads to the man, or only the name. */
+/** A name that leads to the man, or only the name. That he was wounded says nothing here, so only what he got for something he did stands beside it. */
 export const fallenName = (state: CampaignState, f: Fallen, on: () => HTMLElement): HTMLElement => {
   const about = aboutFallen(state, f);
-  const text = [`${shortRank(f.rank)} ${f.name}`, ribbons(f.man?.medals)];
+  const text = [`${shortRank(f.rank)} ${f.name}`, ribbons(f.man?.medals?.filter((m) => m.id !== 'purpleHeart' && m.id !== 'woundBadge'))];
   return about ? h('button.fallen-name', { type: 'button', onclick: () => openSoldier(on(), about) }, text) : h('span.fallen-name', null, text);
 };
 

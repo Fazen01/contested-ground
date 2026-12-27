@@ -2,7 +2,7 @@ import type { BattleMap, Medal, SoldierRecord, TeamRecord } from '../../shared/i
 import { audio } from '../../audio/index.ts';
 import { sim } from '../../sim/index.ts';
 import { character } from '../game/people.ts';
-import { EXPERIENCE, ROLE_NAME, count, rankWord, shortTeam } from '../game/words.ts';
+import { EXPERIENCE, ROLE_NAME, count, rankWord, shortTeam, times } from '../game/words.ts';
 import { h, hideTip } from './dom.ts';
 import { medal, medalName, medalWhy, ribbon } from './medals.ts';
 import { photograph } from './photo.ts';
@@ -20,7 +20,12 @@ export interface AboutMan {
 }
 const plainWhen = (day: string, place: string): string => [/^\d+$/.test(day) ? `Day ${day}` : day, place].filter(Boolean).join(', ');
 const full = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1).replace(/\.$/, '')}.`;
-export const ribbons = (medals: Medal[] | undefined): HTMLElement | null => (medals?.length ? h('span.ribbons', null, medals.map((m) => h('span', { tip: medalName(m.id) }, ribbon(m.id)))) : null);
+export function ribbons(medals: Medal[] | undefined): HTMLElement | null {
+  if (!medals?.length) return null;
+  // The same one twice is worn as one ribbon.
+  const ids = [...new Set(medals.map((m) => m.id))];
+  return h('span.ribbons', null, ids.map((id) => { const n = medals.filter((m) => m.id === id).length; return h('span', { tip: `${medalName(id)}${n > 1 ? `, ${times(n)}` : ''}` }, ribbon(id, n)); }));
+}
 
 /** His photograph. Until it is there, and where there is none: an outline, as on a form nobody has filled in yet. */
 export function photoOf(o: Pick<AboutMan, 'man' | 'team' | 'season'>): HTMLElement {

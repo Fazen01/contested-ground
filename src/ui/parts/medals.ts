@@ -158,9 +158,11 @@ export function medal(id: MedalId, cls = ''): SVGSVGElement {
   const box = id === 'closeCombatClasp' || id === 'tankDestruction' ? '-28 20 100 50' : d.hangs === 'pinned' ? '-5 18 54 54' : id === 'glory3' ? '-3 0 50 94' : '-1 0 46 90';
   return svg(own(`<defs>${METALS}</defs>${top}${d.body}`), box, `medal ${cls}`);
 }
+/** An oak leaf for every time it was given again. */
+const leaves = (n: number): string => Array.from({ length: Math.min(3, n) }, (_, i) => `<path transform="translate(${(17.5 + (i - (Math.min(3, n) - 1) / 2) * 7).toFixed(1)} 5)" d="M-2.900 .4c.4-1 1.200-.8 1.300-1.500.2-.9 1.300-.8 1.600-.2.3-.6 1.400-.7 1.600.2.1.7.9.5 1.300 1.500-.5.9-1.300.6-1.500 1.200-.3.8-1.200.7-1.400.1-.2.6-1.100.7-1.400-.1-.2-.6-1-.3-1.500-1.200z" fill="#c58b4c" stroke="#4a2e14" stroke-width=".5"/>`).join('');
 /** The short ribbon that is worn every day. What never had one is shown as a small drawing of itself. */
-export function ribbon(id: MedalId): SVGSVGElement {
+export function ribbon(id: MedalId, times = 1): SVGSVGElement {
   const band = DEFS[id].ribbon;
   if (!band) return medal(id, 'as-ribbon');
-  return svg(own(`<defs>${METALS}</defs>${stripes(band, 0, 0, 35, 10)}<path d="M0 0h35v10H0z" fill="url(#silk)"/><path d="M0 0h35v10H0z" fill="none" stroke="rgb(0 0 0 / .4)" stroke-width=".6"/>`), '0 0 35 10', 'ribbon');
+  return svg(own(`<defs>${METALS}</defs>${stripes(band, 0, 0, 35, 10)}<path d="M0 0h35v10H0z" fill="url(#silk)"/>${leaves(times - 1)}<path d="M0 0h35v10H0z" fill="none" stroke="rgb(0 0 0 / .4)" stroke-width=".6"/>`), '0 0 35 10', 'ribbon');
 }

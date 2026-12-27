@@ -35,6 +35,10 @@ For a faster start, `npm run build` makes the finished game in `dist`, and `npm 
 
 ![The area map of the Saint-Lô campaign](docs/pictures/area.jpg)
 
+Every man has a page of his own. What stands on it has happened in the battles you led.
+
+![The page of a soldier, with his photograph, his medals and his days](docs/pictures/man.jpg)
+
 The sounds are simple ones made by the game itself for now. Recordings are loaded by file name, and
 [docs/SOUNDS.md](docs/SOUNDS.md) lists every one that is wanted.
 
