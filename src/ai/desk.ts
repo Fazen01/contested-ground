@@ -66,7 +66,7 @@ export class Desk {
   }
 
   /** Move to a cell along the cheapest way. Returns false if there is none. */
-  go(u: Unit, cell: number, pace: OrderKind, price: (i: number) => number, facing?: number, openFireAt?: number, now = false): boolean {
+  go(u: Unit, cell: number, pace: OrderKind, price: (i: number) => number, facing?: number, openFireAt?: number, now = false, via: Vec2[] = []): boolean {
     if (this.blowing(u)) return true;
     const to = this.t.centre(cell);
     const key = `go:${cell}`;
@@ -79,7 +79,7 @@ export class Desk {
         if (URGENT[pace]! <= URGENT[j.kind]! || (age < 80 && !now)) return true;
       } else if (age < 60 * (1 + j.tries)) return true;
     }
-    let path: Vec2[] = [to];
+    let path: Vec2[] = [...via, to];
     // Drivers find their own way through the gates, they know best how wide their tank is.
     if (u.kind !== 'vehicle') {
       const cells = route(this.t, this.t.index(u.at), cell, this.apart(u, price));

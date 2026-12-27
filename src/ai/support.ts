@@ -5,7 +5,7 @@ import type { Unit } from './forces.ts';
 import { firepower, isRear } from './forces.ts';
 import type { Mind, Threat } from './mind.ts';
 import type { Mover } from './mover.ts';
-import { carefully, driving, pickSpots, seconds, smokePoints, threatsTo } from './mind.ts';
+import { byWay, carefully, drivable, pickSpots, seconds, smokePoints, threatsTo } from './mind.ts';
 import { spread } from './paths.ts';
 
 /** Seconds without shells at the start of a battle. */
@@ -38,7 +38,6 @@ export class Support {
       closed.push({ ...sent.to });
       this.noWay.set(u.id, closed.slice(-8));
     }
-    const drive = driving(m, /dozer/i.test(u.view.vehicle?.type ?? ''));
     // A tank alone near unsearched hedges is a dead tank. It stays where own infantry can watch its sides.
     const friends = tank ? [...m.units.values()].filter((o) => o.men > 0 && !o.broken && (o.kind === 'rifle' || o.kind === 'engineer' || o.kind === 'scout' || o.kind === 'platoonHq')).map((o) => o.at) : [];
     const doubts = tank ? b.suspects(16, 0.12) : [];
@@ -62,12 +61,14 @@ export class Support {
       return Math.min(s, 2.5) + (tank ? 0 : t.cover[i]! * 0.9 + t.hide[i]! * 0.3) - b.killingAt(i) * 0.6 - Math.min(1, b.known[i]!) * (tank ? 0 : alone ? 0.8 : 0.25) - (tank ? exposed(p) : 0);
     };
     const now = worth(t.index(u.at));
-    const price = tank ? drive : carefully(m, 0.7);
-    const reach = spread(t, [t.index(u.at)], price, 260);
+    const price = carefully(m, 0.7);
+    const roll = tank ? drivable(m, u, 500, limit) : null;
+    const reach = roll ?? spread(t, [t.index(u.at)], price, 260);
+    const via = (cell: number): Vec2[] => (roll ? byWay(m, u, roll, cell) : []);
     const taken = [...m.units.values()].filter((o) => o.id !== u.id).map((o) => desk.job(o.id)?.to ?? o.at);
     const best = pickSpots(t, u.at, radius, 1, (i) => {
       const c = reach.cost[i]!;
-      if (c > 260 || !limit(i) || (tank && !Number.isFinite(t.drive[i]!)) || (closed.length > 0 && closed.some((p) => dist(p, t.centre(i)) < 22))) return -Infinity;
+      if (c > 260 || !limit(i) || (closed.length > 0 && closed.some((p) => dist(p, t.centre(i)) < 22))) return -Infinity;
       // Not back to where they came from: the attack goes forward, and the gun with it.
       const back = follow ? Math.max(0, dist(t.centre(i), follow) - Math.max(50, dist(u.at, follow))) : 0;
       return worth(i) - c * 0.0035 - back * 0.012;
@@ -76,14 +77,16 @@ export class Support {
     if (best === undefined || worth(best) - reach.cost[best]! * 0.0035 < now + 0.35) {
       // Nothing to shoot at from anywhere near: come along behind the main body instead of being left behind.
       if (now > 1.6 || !follow || dist(follow, u.at) < 60) return;
-      const cell = pickSpots(t, follow, 45, 1, (i) => (tank ? (t.drive[i]! < 2 && !closed.some((p) => dist(p, t.centre(i)) < 22) ? t.hide[i]! : -Infinity) : t.cover[i]! + t.hide[i]! * 0.3)
+      const beside = (r: number) => pickSpots(t, follow, r, 1, (i, d) => (tank ? (Number.isFinite(reach.cost[i]!) && !closed.some((p) => dist(p, t.centre(i)) < 22) ? t.hide[i]! - d * 0.02 : -Infinity) : t.cover[i]! + t.hide[i]! * 0.3)
         - b.known[i]! - (limit(i) ? 0 : 0.6) - t.gap(i, t.index(u.at)) * 0.002, 13, taken)[0];
-      if (cell !== undefined) desk.go(u, cell, 'move', tank ? drive : carefully(m), headingTo(t.centre(cell), interests[0]?.at ?? m.ground.places[0]!.at));
+      // A tank that finds no gate to them comes as near as it can.
+      const cell = beside(45) ?? (tank ? beside(130) : undefined);
+      if (cell !== undefined && (!tank || dist(t.centre(cell), follow) < dist(u.at, follow) - 15)) desk.go(u, cell, 'move', carefully(m), headingTo(t.centre(cell), interests[0]?.at ?? m.ground.places[0]!.at), undefined, false, via(cell));
       return;
     }
     const aim = views.reduce((a, x) => (x.w * x.v[best]! > a.w * a.v[best]! ? x : a));
     this.moved.set(u.id, seconds(m) + 60);
-    desk.go(u, best, 'move', price, headingTo(t.centre(best), aim.at));
+    desk.go(u, best, 'move', price, headingTo(t.centre(best), aim.at), undefined, false, via(best));
   }
 
   /**
@@ -141,12 +144,12 @@ export class Support {
     const crew = [...m.units.values()].filter((u) => u.kind === 'engineer' && u.men > 1 && !u.broken && u.pinned < 0.3 && !u.moving);
     const stop = way[way.length - 1];
     if (!tank || crew.length === 0 || stop === undefined) return;
-    const reach = spread(m.t, [m.t.index(tank.at)], driving(m), 900);
+    const reach = drivable(m, tank);
     let near = Infinity;
     m.t.around(m.t.centre(stop), 45, (i) => (near = Math.min(near, reach.cost[i]!)));
     if (Number.isFinite(near)) return;
     // The first bank on the way that the tank cannot pass.
-    const wall = way.find((c, k) => k > 0 && !Number.isFinite(m.t.drive[c]!) && m.t.line[c] && m.t.building[c]! < 0 && way.slice(Math.max(0, k - 8), k).some((q) => Number.isFinite(reach.cost[q]!)));
+    const wall = way.find((c, k) => k > 0 && !Number.isFinite(reach.cost[c]!) && m.t.line[c] && m.t.building[c]! < 0 && way.slice(Math.max(0, k - 8), k).some((q) => Number.isFinite(reach.cost[q]!)));
     if (wall === undefined || m.beliefs.known[wall]! > 0.15 || m.beliefs.shelling(m.t.centre(wall)) > 0.2) return;
     const at = m.t.centre(wall);
     const u = crew.sort((a, b) => dist(a.at, at) - dist(b.at, at))[0]!;

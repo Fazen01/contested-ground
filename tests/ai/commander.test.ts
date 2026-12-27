@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { route } from '../../src/ai/paths.ts';
 import { Terrain } from '../../src/ai/terrain.ts';
+import { mapgen } from '../../src/mapgen/index.ts';
 import { dist } from '../../src/shared/index.ts';
+import { sim } from '../../src/sim/index.ts';
+import { VehicleNav } from '../../src/sim/vnav.ts';
+import { World } from '../../src/sim/world.ts';
 import { bocageGround, ground, laneGround, openGround, ridgeGround } from './grounds.ts';
 import type { DrillTeam } from './drill.ts';
 import { line, play } from './play.ts';
@@ -36,6 +40,44 @@ describe('reading the ground', () => {
     const { officers } = play({ map, seed: 2, teams: [...men, { id: 'x', side: 'axis', kind: 'rifle', at: { x: 30, y: 390 } }] }, { allied: 'steady' }, 0.3);
     const way = officers.allied!.attack!.main.course!.way.map((c) => t.centre(c));
     expect(way.filter((p) => Math.abs(p.y - 200) < 10).every((p) => p.x > 280)).toBe(true);
+  });
+  it('knows which gate is wide enough for which tank', () => {
+    // A bank from edge to edge. A gate for carts at x = 100, a gap that is a little too narrow for most at x = 300.
+    const map = ground({ id: 'gates', lines: [['bocage', [{ x: 0, y: 200 }, { x: 400, y: 200 }], [{ from: 98.4, to: 101.6, kind: 'gate' }, { from: 298.7, to: 301.3, kind: 'gate' }]]], places: [['farm', 300, 330]] });
+    const t = new Terrain(map);
+    const [from, to] = [t.index({ x: 300, y: 150 }), t.index({ x: 300, y: 250 })];
+    const seconds = (type: string) => t.wheels(type).reach([from]).cost[to]!;
+    expect(seconds('sherman')).toBeLessThan(60);
+    expect(seconds('panzer4')).toBeGreaterThan(130);
+    expect(Number.isFinite(seconds('panzer4'))).toBe(true);
+    expect(seconds('tiger')).toBe(Infinity);
+    const way = t.wheels('panzer4').reach([from]).way(to).map((c) => t.centre(c));
+    expect(way.some((p) => dist(p, { x: 100, y: 200 }) < 6)).toBe(true);
+    // Engineers open the bank right in front of it.
+    t.refresh({ scars: { craters: [], buildings: [], wrecks: [], trenches: [], tracks: [], gaps: [{ lineId: 'l1', from: 298, to: 302 }] }, smoke: [] });
+    expect(seconds('tiger')).toBeLessThan(60);
+  });
+  it('sees the ground as its drivers do', async () => {
+    const map = await mapgen.loadMap('villiers');
+    const t = new Terrain(map);
+    const start = { x: 0, y: 0 };
+    const zone = map.zones[0]!.outline;
+    for (const p of zone) [start.x, start.y] = [start.x + p.x / zone.length, start.y + p.y / zone.length];
+    const def = sim.vehicles.sherman!;
+    const drivers = new VehicleNav(new World(map));
+    const from = drivers.free(def, start, 40, [], 'large')!;
+    const { cost } = t.wheels('sherman').reach([t.index(from)]);
+    let same = 0;
+    let all = 0;
+    for (let i = 7; i < t.size; i += 397) {
+      const way = drivers.find(def, from, t.centre(i));
+      const there = way !== null && dist(way[way.length - 1]!, t.centre(i)) < 3.5;
+      all++;
+      if (there === Number.isFinite(cost[i]!)) same++;
+    }
+    expect(all).toBeGreaterThan(40);
+    // Not every square metre, but nobody should be sent to places his driver cannot reach.
+    expect(same / all).toBeGreaterThan(0.9);
   });
   it('knows that a ridge hides what is behind it', () => {
     const t = new Terrain(ridgeGround());

@@ -1,6 +1,6 @@
 import type { Rng, TeamKind, Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
-import { traps } from './ambush.ts';
+import { driveable, traps } from './ambush.ts';
 import { isInfantry } from './forces.ts';
 import { addFire } from './fields.ts';
 import { pickSpots } from './mind.ts';
@@ -34,7 +34,7 @@ export interface Post {
  * Defence in depth: a few men in front who warn and fall back, a main line whose fields of fire complete each other,
  * a reserve behind the goal, mortars and staff out of sight.
  */
-export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: TeamKind; at?: Vec2 }[], style: Style, rng: Rng): Post[] {
+export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: TeamKind; at?: Vec2; vehicle?: string }[], style: Style, rng: Rng): Post[] {
   const goal = g.places[0]!.at;
   const zone = new Set(zoneCells(t, 'defender'));
   const taken: Vec2[] = [];
@@ -147,9 +147,12 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
   const trap = heavy > 0 ? traps(t, g, hidden, (i) => (zone.size <= 50 || zone.has(i)) && t.walk[i]! < Infinity) : null;
   let waiting = 0;
   for (const u of armour) {
+    // Where it fits in, and from where it gets out again: not in a field without a gate that is wide enough.
+    const heart = u.kind === 'vehicle' ? driveable(t, g, u.vehicle) : -1;
+    const near = heart < 0 ? null : t.wheels(u.vehicle).reach([heart]).cost;
     if (u.kind !== 'antiTank' && trap && (u.kind === 'gun' || waiting < Math.max(1, Math.round(heavy * 0.6)))) {
       const c = pickSpots(t, goal, 260, 1, (i) => {
-        if (u.kind === 'vehicle' ? !(t.drive[i]! < 2.5) : t.cover[i]! < 0.4) return -Infinity;
+        if (u.kind === 'vehicle' ? near !== null && !Number.isFinite(near[i]!) : t.cover[i]! < 0.4) return -Infinity;
         return trap.worth[i]! > 0.55 ? trap.worth[i]! : -Infinity;
       }, 28, taken)[0];
       if (c !== undefined) {
@@ -160,7 +163,7 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
       }
     }
     if (u.kind === 'vehicle') {
-      const c = pickSpots(t, behind(10), 90, 1, (i, d) => (Number.isFinite(t.drive[i]!) && t.drive[i]! < 1 ? t.hide[i]! - hidden[i]! - d * 0.004 : -Infinity), 15, taken)[0];
+      const c = pickSpots(t, behind(10), 90, 1, (i, d) => ((near ? Number.isFinite(near[i]!) : t.drive[i]! < 1) ? t.hide[i]! - hidden[i]! - d * 0.004 : -Infinity), 15, taken)[0];
       if (c !== undefined) add(u.id, u.kind, 'reserve', c, toEnemy, 400);
       continue;
     }

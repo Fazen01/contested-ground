@@ -145,7 +145,10 @@ export class Attack {
     const here = this.main.where(m) ?? this.reserve.where(m);
     const all = [...m.units.values()].filter((u) => u.men > 0 && !u.broken);
     const foot = all.filter((u) => isInfantry(u.kind));
-    this.planner = new Planner(m, this.goal, here ? [here] : (foot.length > 0 ? foot : all).map((u) => u.at), why, 6,
+    // The way begins where most of them stand, not where two teams wait on the other side of the village.
+    const areas = startAreas(m.t, 'attacker').map((a) => new Set(a)).map((a) => foot.filter((u) => a.has(m.t.index(u.at))));
+    const most = areas.reduce((a, b) => (b.length > a.length ? b : a), foot.length > 0 ? [] : all);
+    this.planner = new Planner(m, this.goal, here ? [here] : (most.length > 0 ? most : foot).map((u) => u.at), why, 6,
       // He lined them up for one plan. Marching across the whole front to start with another one is no plan at all.
       this.stage === 'plan' ? 0.15 : 1);
     m.notes.push(why);

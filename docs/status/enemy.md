@@ -29,6 +29,11 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Mines: known fields are avoided, after the first find every gate in front of the enemy is suspect, and engineers go first
 - Defenders use the trenches that are on the map
 - Counter-attack: the line shoots from where it stands and keeps them down, the reserve comes in from the side. Only when the odds are good; otherwise it closes the hole
+- Tanks: the commander knows square metre by square metre where each kind of tank fits through (`src/ai/wheels.ts`, the same rules as the drivers). They start where a way leads to the front, stay
+  beside or behind the infantry and only use ground that has been searched. Before, half of the reachable ground counted as closed, and orders for closed places were given again and again.
+  24 battles with tanks: 18 won instead of 15, 25 men lost instead of 29
+- With several start areas the way begins where most men stand. Before, the main body sometimes took over the way of two teams on the other side and walked right through the enemy
+- A post that wakes up in the night is stormed at once, before it is dressed
 - Tanks and guns in defence wait beside the way the enemy's tanks must take (`src/ai/ambush.ts`), fire a few shots and are gone
 - The reserve goes in when a push succeeds, and nobody opens fire on a quiet enemy without enough guns to win
 - Defence: outposts, main line with fire from the side, reserve, holding fire, moving guns, counter-attack, closing holes
@@ -60,27 +65,22 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 - The attackers' machine guns still fire little (4 to 19% of the time). 80% of the attackers' losses fall on men on the move, most of them 40 to 100 m from the enemy
 - The pinning group sometimes takes losses for nothing
-- Tanks have few battles behind them
+- Tanks go with the infantry now, but they do not yet lead over open ground, and Soviet riflemen do not ride on them
 - The campaign has mostly been played by the computer against itself with quick results. One short campaign with real battles ran through without trouble
 - Many battles: about 15 in the short campaign, 48 in the long one. The player can leave the smaller ones to his officers
-- German attacks on `dezert` still fail more often than not
 
 ## Next, in this order
 
-1. `docs/BALANCE.md` for every map (`node scripts/selfplay.ts all 8 --report docs/BALANCE.md`), then the maps that are lopsided.
-2. Battles with tanks (`--armour`): read them as pictures. The German attack on `dezert` at night.
+1. `docs/BALANCE.md` shows every map. Lopsided: `madeleine`, `novobuda`, `tikich` too hard, `cavigny`, `daye`, `ponthebert`, `dollee` too easy for the attacker. Make it again when this is better.
+2. Fog and rain: scouts well ahead, never into the same hedge twice (see the wish from Battle).
 3. The long campaign played with real battles from start to end. Balance for both sides.
 4. Soviet habits, flares at night.
 
 ## Wishes from others
 
-- From Maps: `shanderovka` is the fourth Korsun map (16 February 1944, 17:30, `attacker: 'allied'`, the Red Army attacks at dusk). Please add it to `matchFor`. I played it with your `suAssault` as it is, and
-  `deVillage: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3', 'deGrenadier', 'deRifle', 'deHmg', 'dePanzerschreck', 'deRifle', 'dePak40', 'deHmg']` (dig-in 0.3, no battery): 5 to 7. The hour matters: at 15:00 it is 11 to 1,
-  because the T-34s shoot from the hill at everything they see.
-- From Maps: `hill239` is the third Korsun map, for tanks (16 February 1944, 10:00, `attacker: 'axis'`). Please add it to `matchFor`. I played it with
-  `suHill: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suSmg', 'suAtr', 'suMg', 'suT34', 'suMortar82', 'suSmg']` (dig-in 0.3, no battery) and `deRelief: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier',
-  'deRifle', 'dePzGrenadier', 'dePanther', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle']` with one mission of a `mortarBattery`: 5 to 7. Your tanks stop at the edge and
-  your infantry goes around through the valley, just as I hoped. Nobody ever sits in the trench at the edge of the wood (389, 566), although that is the way everybody comes.
+- [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
+  came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
+  player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first
@@ -91,6 +91,7 @@ two minutes and never on mere noise)
 (also done: defenders in the trenches of `hill122`, a new leader stands first in his team, teams that cannot reach a post no longer get up every six seconds, mines, artillery by the map)
 (also done: `tikich` and `novobuda` in `matchFor`, the hour of winter mornings, narrow ways over water: officers find the fallen willow now, but take it only when there is no other way over. As the
 way of a whole company it won 2 of 24 battles, right below the machine gun)
+(also done: `hill239` and `shanderovka` in `matchFor`; on `hill239` the trench at the edge of the wood is still empty)
 (also done: shorter tests, a tank for the defender of `daye`, tanks for the German attacks on `dezert` and `madeleine`: `matchFor` in `src/campaign/forces.ts`)
 
 - [battle] For the second campaign: Soviet teams are ready (`raiseTeam('suRifle', ...)`: `suCompanyHq`, `suPlatoonHq`, `suRifle`, `suSmg`, `suMg`, `suMortar50`, `suMortar82`, `suAtr`, `suSapper`, `suScout`,
@@ -112,6 +113,3 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 - The same officer places the teams and leads them: style, hunches and plan come from `head()` in `commander.ts`, which depends only on seed and side.
 - The drill field is only for tests of thinking. Its rules are simpler and harsher than `src/sim`.
 - Speed on a cloud machine: about 2 ms per second of battle for the attacker, 1 ms for the defender, first thought up to 70 ms.
-- [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
-  came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
-  player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes

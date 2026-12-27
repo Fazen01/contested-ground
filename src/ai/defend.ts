@@ -7,7 +7,7 @@ import { WORTH, isRear } from './forces.ts';
 import type { Post } from './layout.ts';
 import { layOut } from './layout.ts';
 import type { Mind } from './mind.ts';
-import { carefully, driving, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
+import { carefully, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
 import { route } from './paths.ts';
 import { centre } from './sites.ts';
 import { Support } from './support.ts';
@@ -93,7 +93,7 @@ export class Defence {
   }
 
   private walk(m: Mind, u: Unit, cell: number, pace: 'move' | 'fast' | 'fallBack' | 'advance', facing: number, openFireAt?: number): void {
-    m.desk.go(u, cell, pace, u.kind === 'vehicle' ? driving(m) : carefully(m), facing, openFireAt);
+    m.desk.go(u, cell, pace, carefully(m), facing, openFireAt);
   }
   /** Told three times and still not there: then their place is where they are. Asking for ever only makes them get up again and again. */
   private accept(m: Mind, p: Post, u: Unit): void {

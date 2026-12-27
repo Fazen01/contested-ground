@@ -150,7 +150,7 @@ export function pathLength(points: Vec2[]): number {
   return sum;
 }
 
-class Heap {
+export class Heap {
   private ids: number[] = [];
   private keys: number[] = [];
   get size(): number {

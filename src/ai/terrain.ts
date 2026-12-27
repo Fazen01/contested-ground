@@ -1,6 +1,7 @@
 import type { BattleMap, LineFeature, MapScars, SideView, Vec2, Weather } from '../shared/index.ts';
 import { SURFACES, clamp } from '../shared/index.ts';
 import { visibility } from './light.ts';
+import { Wheels } from './wheels.ts';
 
 /**
  * The ground as an officer reads it: what blocks sight, what stops bullets, what is slow to cross.
@@ -42,6 +43,7 @@ export const PLANK = 10;
 const DAY = 480;
 /** Sight maps of undamaged ground, shared by everyone who looks at the same map. */
 const pristine = new WeakMap<BattleMap, Map<number, Uint8Array>>();
+const roads = new WeakMap<BattleMap, Map<string, Wheels>>();
 
 export class Terrain {
   readonly map: BattleMap;
@@ -74,6 +76,8 @@ export class Terrain {
   private smoke: { x: number; y: number; r: number; d: number }[] = [];
   private smokeKey = '';
   private scarKey = '';
+  private scars: MapScars | undefined;
+  private worn = new Map<string, { key: string; wheels: Wheels }>();
   private views = new Map<number, Uint8Array>();
   private dimmed = new Map<number, Uint8Array>();
   /** How far a man can be made out. Fog and darkness make every gun shorter, and open fields crossable. */
@@ -126,6 +130,21 @@ export class Terrain {
   gap(a: number, b: number): number {
     return Math.hypot((a % this.cols) - (b % this.cols), Math.floor(a / this.cols) - Math.floor(b / this.cols)) * CELL;
   }
+  /** Where this kind of vehicle fits through, square metre by square metre. Holes in banks and wrecks change it, a few loose tiles do not. */
+  wheels(type = 'tank'): Wheels {
+    const all = roads.get(this.map) ?? new Map<string, Wheels>();
+    roads.set(this.map, all);
+    const s = this.scars;
+    const key = s && (s.gaps.length > 0 || s.wrecks.length > 0 || s.buildings.some((b) => b.damage > 0.95))
+      ? `${s.gaps.map((g) => `${g.lineId}${g.from.toFixed()}`).join()}/${s.wrecks.map((w) => `${w.at.x.toFixed()},${w.at.y.toFixed()}`).join()}/${s.buildings.filter((b) => b.damage > 0.95).map((b) => b.id).join()}` : '';
+    if (!key) {
+      if (!all.has(type)) all.set(type, new Wheels(this.map, undefined, type));
+      return all.get(type)!;
+    }
+    if (this.worn.get(type)?.key !== key) this.worn.set(type, { key, wheels: new Wheels(this.map, s, type) });
+    return this.worn.get(type)!.wheels;
+  }
+
   /** Calls back for every cell whose centre is within the radius. */
   around(p: Vec2, radius: number, fn: (i: number, d: number) => void): void {
     const c0 = Math.max(0, Math.floor((p.x - radius) / CELL));
@@ -316,6 +335,7 @@ export class Terrain {
 
   private read(scars?: MapScars): void {
     const { map } = this;
+    this.scars = scars;
     const damaged = scars !== undefined && (scars.gaps.length > 0 || scars.buildings.length > 0 || scars.trenches.length > 0 || scars.wrecks.length > 0);
     if (damaged) this.views = new Map();
     else {

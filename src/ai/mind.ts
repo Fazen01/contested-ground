@@ -8,6 +8,7 @@ import type { Appraisal } from './sites.ts';
 import type { Style } from './styles.ts';
 import { CELL, PLANK } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
+import type { Reach } from './wheels.ts';
 
 /** What all parts of the commander share. */
 export interface Mind {
@@ -47,16 +48,19 @@ export function carefully(m: Mind, fear = 1): (i: number) => number {
     return p;
   };
 }
-/** The same for vehicles: roads and open ground, away from hedges where men with rockets hide. */
-export function driving(m: Mind, dozer = false): (i: number) => number {
+/** What a driver can reach within so many seconds, going round what he knows of. safe: ground that the infantry has searched. */
+export function drivable(m: Mind, u: Driver, limit = Infinity, safe: (i: number) => boolean = () => true): Reach {
   const { t, beliefs: b } = m;
-  return (i) => {
-    let w = t.drive[i]!;
-    // The dozer pushes its own way through a bank, slowly.
-    if (dozer && !Number.isFinite(w) && t.line[i] && Number.isFinite(t.walk[i]!)) w = 7;
-    if (!Number.isFinite(w)) return w;
-    return w * (1 + 2 * b.known[i]!) * (1 + 3 * b.killingAt(i)) * (b.mined ? b.mined[i]! : 1);
-  };
+  return t.wheels(u.view?.vehicle?.type).reach([t.index(u.at)], (i) => (safe(i) ? 1 : 6) * (1 + 2 * b.known[i]!) * (1 + 3 * b.killingAt(i)) * (b.mined ? b.mined[i]! : 1), limit);
+}
+interface Driver { at: Vec2; view?: { vehicle?: { type: string } } }
+
+/** A driver takes the shortest way. Where that is not the one the commander has in mind, he gets some points on the way. */
+export function byWay(m: Mind, u: Driver, reach: Reach, cell: number): Vec2[] {
+  const mine = reach.way(cell);
+  const short = m.t.wheels(u.view?.vehicle?.type).reach([m.t.index(u.at)]).way(cell);
+  if (short.every((c) => mine.some((q) => m.t.gap(c, q) < 25))) return [];
+  return mine.filter((_, k) => k > 0 && k % 12 === 0 && k < mine.length - 6).map((c) => m.t.centre(c));
 }
 
 /**

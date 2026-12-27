@@ -1,6 +1,5 @@
 import type { Vec2 } from '../shared/index.ts';
 import { headingTo } from '../shared/index.ts';
-import { spread, trace } from './paths.ts';
 import type { Appraisal } from './sites.ts';
 import { startAreas } from './sites.ts';
 import type { Terrain } from './terrain.ts';
@@ -12,11 +11,11 @@ export function tankWays(t: Terrain, g: Appraisal): number[][] {
   const out: number[][] = [];
   const used = new Set<number>();
   for (let n = 0; n < 2; n++) {
-    const f = spread(t, [goal], (i) => t.drive[i]! * (used.has(i) ? 3 : 1));
+    const f = t.wheels().reach([goal], (i) => (used.has(i) ? 3 : 1));
     for (const area of startAreas(t, 'attacker')) {
       let from = -1;
       for (const i of area) if (Number.isFinite(f.cost[i]!) && (from < 0 || f.cost[i]! < f.cost[from]!)) from = i;
-      const way = from < 0 ? null : trace(f, from)?.reverse();
+      const way = from < 0 ? null : f.way(from).reverse();
       if (!way || way.length < 12) continue;
       out.push(way);
       for (const c of way) used.add(c);
@@ -25,9 +24,9 @@ export function tankWays(t: Terrain, g: Appraisal): number[][] {
   return out;
 }
 /** As close to the goal as their tanks can come. A river without a bridge stops them, but they will shoot from its bank. */
-function driveable(t: Terrain, g: Appraisal): number {
-  const starts = startAreas(t, 'attacker').flat().filter((i) => Number.isFinite(t.drive[i]!));
-  const f = spread(t, starts, (i) => t.drive[i]!);
+export function driveable(t: Terrain, g: Appraisal, type?: string): number {
+  const { price } = t.wheels(type);
+  const f = t.wheels(type).reach(startAreas(t, 'attacker').flat().filter((i) => Number.isFinite(price[i]!)));
   const goal = t.index(g.places[0]!.at);
   let best = -1;
   for (let i = 0; i < t.size; i++) if (Number.isFinite(f.cost[i]!) && (best < 0 || t.gap(i, goal) < t.gap(best, goal))) best = i;

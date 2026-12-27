@@ -1,6 +1,7 @@
 import type { BattleSetup, Commander, Order, Placement, Rng, Side, SideView, TeamRecord, TeamTemplate, Vec2 } from '../shared/index.ts';
 import { clamp, createRng, dist, headingTo } from '../shared/index.ts';
 import { Attack, shareOut } from './attack.ts';
+import { driveable } from './ambush.ts';
 import { Beliefs } from './beliefs.ts';
 import { Defence } from './defend.ts';
 import { Desk } from './desk.ts';
@@ -172,7 +173,10 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   const t = new Terrain(setup.map, setup.scars);
   t.light(setup.startHour, setup.weather);
   const ground = appraise(t);
-  const list = teams.map((x) => ({ id: x.id, kind: templates[x.template]?.kind ?? ('rifle' as const) }));
+  const list = teams.map((x) => {
+    const own = templates[x.template];
+    return { id: x.id, kind: own?.kind ?? ('rifle' as const), ...(own?.vehicle ? { vehicle: own.vehicle } : {}) };
+  });
   const nation = teams.map((x) => templates[x.template]?.nation).find((n) => n) ?? 'us';
   const out: Record<string, Placement> = {};
   if (setup.attacker !== side) {
@@ -231,7 +235,19 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
     taken.push(t.centre(spot));
     out[id] = { at: t.centre(spot), facing: headingTo(t.centre(spot), ground.places[0]!.at) };
   }
-  line(roles.base, best, 10, 80);
+  // Tanks where a way leads out to the front, or they stand in their field until the battle is over.
+  for (const id of roles.base) {
+    const type = list.find((x) => x.id === id)!.vehicle;
+    const heart = type ? driveable(t, ground, type) : -1;
+    if (heart < 0) continue;
+    const { cost } = t.wheels(type).reach([heart]);
+    const p = t.centre(best.way[0]!);
+    const cell = pickSpots(t, p, 1500, 1, (i, d) => (free.has(i) && Number.isFinite(cost[i]!) ? t.hide[i]! * 0.3 - seen(i) - d * 0.008 - cost[i]! * 0.004 : -Infinity), 18, taken)[0];
+    if (cell === undefined) continue;
+    taken.push(t.centre(cell));
+    out[id] = { at: t.centre(cell), facing: ground.axis };
+  }
+  line(roles.base.filter((id) => !out[id]), best, 10, 80);
   line(roles.reserve, best, 45, 60);
   line(roles.rear, best, 70, 90, 40);
   // Men who start cut off from the others are there whether the plan needs them or not. Two teams together can hold something down,
