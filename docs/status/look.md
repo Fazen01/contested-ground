@@ -84,6 +84,14 @@ Active run: k3v9 since 2026-12-26T22:47Z
      Hill 192 normal gives 55 on low and 47 on high, so **the quality levels hardly change the speed**. Goal: a steady 60 in the normal view on medium with full sharpness, and low clearly faster.
   3. **Soldiers are small and hard to spot in the normal view** (`docs/pictures/battle.jpg`). The player must find his men and see what they do at a glance, without the ground getting uglier.
   You cannot measure this in the cloud. Write here when it is done, and it will be measured again on the same laptop.
+- **From the player, right after those three: as realistic as a real aerial photograph, and still fast.** Both count. Speed comes first, then every step towards realism has to fit within 60 pictures
+  per second in the normal view on that laptop. Prefer what is painted once (ground, normal maps, baked shade) over what costs time in every picture. Compare with real aerial photographs from 1944
+  and with drone pictures of Normandy, side by side. Seen on the laptop, least real first:
+  - **Craters** are all round with the same pale rim. Real ones are uneven, with thrown earth in streaks, overlapping, older ones with water or grass.
+  - **Rubble in Saint-Lô** looks like pale foam repeated. It needs beams, wall pieces, roof tiles, dust and different sizes, and streets that are partly cleared, with kerbs, tracks and holes.
+  - **Grass** looks like soft moss close up, and blurred in the normal view. Haystacks look like lumps.
+  - **Roads and paths** are smooth bands of one colour.
+  - **Soldiers on the army screen:** faces from one head, stiff arms, all standing alike. Skin, cloth folds, dirt and wear, straps that hang, and relaxed, different poses.
 - **Army screen: show the gun the team is chosen for** (screens). `?go=army&map=georges&seed=12`, card "BAR": the gunner stands with his BAR on the
   ground, seen edge-on, so the team looks like five riflemen. The way each man stands comes from his `luck` (`moves.ts`, `easy`). Two small rules would
   help: the man whose weapon is not an ordinary rifle holds it across his chest (`easy[1]` or `stand`), turned so that its side is seen, and two men next
