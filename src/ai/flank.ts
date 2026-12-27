@@ -26,12 +26,15 @@ export class Flank {
   at: Vec2;
   private readonly cell: number;
   private since: number;
+  /** Where the post was when this began. */
+  private readonly home: Vec2;
   private readonly men: number;
   private readonly began: number;
 
   private constructor(m: Mind, target: Track, fixers: Unit[], flankers: Unit[], cell: number) {
     this.target = target.id;
     this.at = { ...target.at };
+    this.home = { ...target.at };
     this.fixers = fixers.map((u) => u.id);
     this.flankers = flankers.map((u) => u.id);
     this.cell = cell;
@@ -124,6 +127,11 @@ export class Flank {
     if (post) this.at = { ...post.at };
     const gone = !post || post.beaten || post.sure < 0.25 || post.strength < 0.15;
     if (gone && this.phase !== 'storm') return this.end('won');
+    // He has cleared out: the place is free, and that was the point. Whoever runs after him runs into the next line.
+    if (post && this.stay.size === 0 && dist(post.at, this.home) > 26 + post.loose * 0.5) {
+      m.notes.push('They have cleared out. Nobody runs after them');
+      return this.end('won');
+    }
     const men = go.reduce((a, u) => a + u.men, 0);
     if (go.length === 0 || men < this.men * 0.6 || fix.length === 0 || now - this.began > (this.creeping ? 400 : this.tubes(m) ? 340 : 260)) return this.end('lost');
     if (this.phase === 'ready') {

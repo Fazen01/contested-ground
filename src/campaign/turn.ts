@@ -316,11 +316,11 @@ function dawn(s: CampaignState, b: Board): void {
     leaderFirst(t);
     back.set(g.id, [...(back.get(g.id) ?? []), `${h.soldier.rank} ${h.soldier.name}`]);
   }
-  for (const g of s.groups) {
-    const names = back.get(g.id);
-    if (!names || g.side !== s.player) continue;
-    say(s, names.length === 1 ? `${names[0]} is back with ${g.name}.` : `${names[0]} and ${names.length === 2 ? names[1] : `${names.length - 1} others`} are back with ${g.name}.`);
-  }
+  const mine = s.groups.filter((g) => g.side === s.player);
+  const home = mine.flatMap((g) => (back.get(g.id) ?? []).map((name) => ({ name, group: g.name })));
+  if (home.length === 1) say(s, `${home[0]!.name} is back with ${home[0]!.group}.`);
+  else if (home.length > 1) say(s, `${home.length} men are back from the hospital, among them ${home[0]!.name} of ${home[0]!.group}.`);
+  const fresh: { n: number; group: string }[] = [];
   for (const g of s.groups) {
     for (const t of g.teams) for (const m of t.soldiers) if (m.health === 'lightWound' && rng.chance(0.4)) m.health = 'fit';
     const p = b.pieces.find((x) => x.id === g.id)!;
@@ -332,9 +332,14 @@ function dawn(s: CampaignState, b: Board): void {
     const behind = !!baseOf(b.def, g.region) || neighbours(b.def, g.region).every((n) => s.holders[n.id] === g.side || baseOf(b.def, n.id) === g.side);
     const most = p.supply < 0.35 ? 0 : men.men[g.side][behind ? 0 : 1];
     const n = replace(g, most, rng.fork(g.id), s.day);
-    if (n > 0 && g.side === s.player) say(s, n === 1 ? `One new man joins ${g.name}.` : `${n} new men join ${g.name}.`);
+    if (n > 0 && g.side === s.player) fresh.push({ n, group: g.name });
     g.cohesion = clamp(g.teams.reduce((a, t) => a + t.cohesion, 0) / Math.max(1, g.teams.length), 0, 1);
   }
+  // One line for all of them. Nobody reads a list every morning.
+  const all = fresh.reduce((a, x) => a + x.n, 0);
+  const most = fresh.sort((x, y) => y.n - x.n)[0];
+  if (most && fresh.length === 1) say(s, most.n === 1 ? `One new man joins ${most.group}.` : `${most.n} new men join ${most.group}.`);
+  else if (most) say(s, `${all} new men have come up in the night, ${most.n} of them to ${most.group}.`);
 }
 
 // ---------------------------------------------------------------- what each side knows

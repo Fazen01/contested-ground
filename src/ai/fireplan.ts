@@ -19,6 +19,13 @@ export class FirePlan {
   private lifts = 0;
   private safe = 120;
   private looked = -1e9;
+  /** Fired by the map before anybody has met the enemy. Then nobody waits for the end of it. */
+  private early = false;
+  /** How many missions have been fired that way. */
+  private prepared = 0;
+  /** Places that nobody could direct shells at. */
+  private blind: Vec2[] = [];
+  private from = 0;
   private called: { asset: string; missions: number; at: number } | null = null;
 
   get active(): boolean {
@@ -38,21 +45,26 @@ export class FirePlan {
       // Refused: the battery is still standing there with all its shells.
       const c = this.called;
       if (c && now - c.at > 3 && now - c.at < 12 && m.view.support.some((s) => s.asset.id === c.asset && s.state === 'ready' && s.asset.missions === c.missions)) {
+        this.blind.push(this.at);
         this.at = null;
         this.looked = now + 25;
+        if (this.early) this.prepared--;
+        this.early = false;
         return;
       }
       if (now < this.lifts) return;
-      // They still have their heads down. Now or never.
       m.beliefs.soften(this.at, 50);
       this.at = null;
-      main.forced = true;
+      // They still have their heads down. Now or never.
+      if (!this.early) main.forced = true;
+      this.early = false;
       m.notes.push('The shells lift');
       return;
     }
     const c = main.course;
     if (!c || now < QUIET || now - this.looked < 8 || main.phase === 'flank' || main.phase === 'arrived') return;
     this.looked = now;
+    if (this.prepared < 2 && this.prepare(m, main, now)) return;
     const ready = m.view.support.find((s) => s.state === 'ready' && s.asset.missions > 0 && (s.asset.kind === 'howitzerBattery' || s.asset.kind === 'mortarBattery'));
     if (!ready) return;
     const { way, ahead } = c;
@@ -66,6 +78,7 @@ export class FirePlan {
     const last = way.length - main.at < 85;
     let best: { at: Vec2; spotter: Unit; v: number; takes: number } | null = null;
     for (const x of threats.slice(0, 12)) {
+      if (this.blind.some((q) => dist(q, x.at) < 25)) continue;
       if (own.some((u) => dist(u.at, x.at) < safe - (m.t.cover[m.t.index(u.at)]! > 0.6 ? 8 : -6))) continue;
       const spotter = [...eyes].sort((a, b) => spot(m, b, x.at) - spot(m, a, x.at) || a.id.localeCompare(b.id))[0];
       const sees = spotter ? spot(m, spotter, x.at) : 0;
@@ -93,5 +106,45 @@ export class FirePlan {
     m.beliefs.ownFire.push({ at: { ...best.at }, tick: m.view.tick + 900, radius: 150 });
     m.desk.say({ type: 'support', asset: ready.asset.id, at: { ...best.at }, spotter: best.spotter.id, radius: 38 });
     m.notes.push(`Shells on ${Math.round(best.at.x)}, ${Math.round(best.at.y)} before the attack`);
+  }
+
+  /**
+   * In hedge country the enemy is only met when he is too close for shells. So the first ones fall before that, by the map: on the
+   * place along the way where most of them should be. They hit few men, but these are missing later.
+   */
+  private prepare(m: Mind, main: Mover, now: number): boolean {
+    const assets = m.view.support.filter((s) => s.state === 'ready' && s.asset.missions > 0 && (s.asset.kind === 'howitzerBattery' || s.asset.kind === 'mortarBattery'));
+    this.from ||= m.rng.fork('preparation').range(QUIET + 5, 260);
+    const { way } = main.course!;
+    // The last mission is kept for what the company really meets. But halfway there it is time for it: later their own men are too close.
+    if (now < this.from || (assets.reduce((a, s) => a + s.asset.missions, 0) < 2 && (main.at < way.length * 0.35 || now < this.from + 200)) || assets.length === 0) return false;
+    const gun = assets.find((s) => s.asset.kind === 'howitzerBattery') ?? assets[0]!;
+    const safe = gun.asset.kind === 'howitzerBattery' ? 104 : 75;
+    const own = [...m.units.values()].filter((u) => u.men > 0);
+    const eyes = own.filter((u) => !u.broken && u.pinned < 0.6 && (u.kind === 'platoonHq' || u.kind === 'companyHq'));
+    if (eyes.length === 0) return false;
+    const doubts = [...m.beliefs.suspects(40, 0.06).map((x) => ({ at: x.at, p: x.p })),
+      ...m.beliefs.tracks.filter((x) => !x.beaten && x.guess !== 'tank' && x.loose < 40).map((x) => ({ at: x.at, p: 1.4 * x.sure }))];
+    let best: { at: Vec2; v: number; spotter: Unit; sees: number } | null = null;
+    for (const x of doubts) {
+      // By the map they fall anywhere within eighty metres.
+      if (own.some((u) => dist(u.at, x.at) < safe + 50) || this.blind.some((q) => dist(q, x.at) < 25)) continue;
+      const near = Math.min(...way.slice(main.at).map((c) => dist(m.t.centre(c), x.at)));
+      const spotter = [...eyes].sort((a, b) => spot(m, b, x.at) - spot(m, a, x.at) || a.id.localeCompare(b.id))[0]!;
+      const sees = spot(m, spotter, x.at);
+      const v = doubts.reduce((a, y) => a + y.p * Math.max(0, 1 - dist(y.at, x.at) / 65), 0) * (near < 100 ? 1 : 0.4) * (sees > 0.3 ? 1.4 : 1);
+      if (!best || v > best.v) best = { at: x.at, v, spotter, sees };
+    }
+    if (!best || best.v < 0.8) return false;
+    this.prepared++;
+    this.early = true;
+    this.at = { ...best.at };
+    this.safe = safe + (best.sees > 0.3 ? 0 : 40);
+    this.lifts = now + gun.asset.delaySeconds + (best.sees > 0.3 ? RANGING : 0) + EFFECT;
+    this.called = { asset: gun.asset.id, missions: gun.asset.missions, at: now };
+    m.beliefs.ownFire.push({ at: { ...best.at }, tick: m.view.tick + 900, radius: 170 });
+    m.desk.say({ type: 'support', asset: gun.asset.id, at: { ...best.at }, spotter: best.spotter.id, radius: 38 });
+    m.notes.push(`Preparatory fire on ${Math.round(best.at.x)}, ${Math.round(best.at.y)}`);
+    return true;
   }
 }

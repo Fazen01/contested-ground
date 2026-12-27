@@ -21,6 +21,8 @@ export const COMPANIES = {
   deTank: ['dePlatoonHq', 'deGrenadier', 'deGrenadier', 'dePanzer4', 'deGrenadier', 'deRifle', 'deScout', 'deHmg', 'dePanzerschreck', 'deMortar80'],
   /** Red Army, February 1944: rifles and submachine guns mixed, anti-tank rifles, hardly any trenches in the frozen mud. */
   suDefence: ['suPlatoonHq', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suMg', 'suMg', 'suAtr', 'suMortar50', 'suMortar82'],
+  /** Novo-Buda, at half past four in the morning: the first line was surprised, and there was not much behind it. */
+  suOutpost: ['suPlatoonHq', 'suRifle', 'suMg', 'suSmg', 'suRifle', 'suRifle', 'suMg', 'suAtr', 'suMortar82'],
   /** On the bank of the Gniloy Tikich, 17 February 1944. */
   suRiver: ['suPlatoonHq', 'suRifle', 'suMg', 'suRifle', 'suMg', 'suRifle', 'suGun45', 'suAtr', 'suMortar82', 'suMortar50'],
   /** Out of the pocket: many men, no shells. */
@@ -49,6 +51,7 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   deGuns: [],
   deTank: [],
   suDefence: [],
+  suOutpost: [],
   suRiver: [],
   dePocket: [],
   suHill: [],
@@ -81,7 +84,7 @@ export function assault(attacker: Side, rng: Rng, armour = false): Record<Side, 
 /** Who attacked on this map in reality, and with what. The Germans came with tanks, or not at all. */
 export function matchFor(map: string, rng: Rng, armour = false): { attacker: Side; forces: Record<Side, ForceSetup>; hour?: number } {
   // A night in the snow before the breakout from the Korsun pocket.
-  if (map === 'novobuda') return { attacker: 'axis', forces: { allied: company('suDefence', 'su', rng, 0.8, 0.3), axis: company('deAssault', 'de', rng) }, hour: 4.5 };
+  if (map === 'novobuda') return { attacker: 'axis', forces: { allied: company('suOutpost', 'su', rng, 0.8, 0.3), axis: company('deAssault', 'de', rng) }, hour: 4.5 };
   if (map === 'tikich') return { attacker: 'axis', forces: { allied: company('suRiver', 'su', rng, 0.8, 0.3), axis: company('dePocket', 'de', rng) }, hour: 7 };
   // The Red Army goes for the village at dusk, on the evening of the breakout.
   if (map === 'shanderovka') return { attacker: 'allied', forces: { allied: company('suAssault', 'su', rng), axis: company('deVillage', 'de', rng, 0.8, 0.3) }, hour: 17.5 };

@@ -21,6 +21,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
   when the others lie in the next hedge (`cover` in `support.ts`)
 - Artillery (`src/ai/fireplan.ts`): shells on those who command the way ahead, called so early that they fall while the company still walks up. Waiting for them was tried and cost more
   battles than it won (11 of 24 instead of 15)
+- Preparatory fire: two to four minutes after the start the first mission falls by the map on the place along the way where most of the enemy should be, and a second one when the company is a third of the way.
+  One mission takes about 5 men out of 50. 17 wins of 24 instead of 14, 25 men lost instead of 30 (06:40, rules of a43eda4)
+- Nobody runs after a post that has cleared out. On `novobuda` three squads once chased a patrol right in front of the whole Soviet line
 - Teams of one platoon march one after the other and use different gaps where there are any, so that one shell does not catch two teams
 - When nobody has been seen and there is only a suspicion, one team goes ahead to look while the others watch, instead of a whole company waiting
 - Men who start on another side of the village come up quietly, shoot from their last cover, and go in together with the main body. Before the battle at least two teams stand on each side
@@ -67,6 +70,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Way to the goal with nobody defending, until half the company is there: Martinville 12 minutes, Hill 122 13, Villiers 16, Saint-Jean-de-Daye 28 (a wide way round). Before: 19, 19, 17, 27.
 - Attack with fewer men, 16 battles each on four maps, against 10 teams dug in: 16 teams win 11 (10 without any artillery, so the guns are used badly), 12 teams win 7, 9 teams win 1.
 - At night (18 battles, 23:00) the attacker wins 11, losses 33 against 26 men, 31 minutes.
+- One Korsun campaign with every battle fought by the real rules: 16 battles, the road opens on day 6. The attackers won 5 of 16, because the commanders above attack at even strength. No faults.
 - One short campaign with every battle fought by the real rules: the Americans take both goals on day 7, 13 battles, no faults.
 - 24 battles move the wins by about 20% from one set of seeds to the next. Only compare versions with the same seeds, and change one side at a time.
 
@@ -88,12 +92,6 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- From E, seen while testing (27 December, 06:20): **the American commander leaves his howitzers at home.** Quick battles in which the computer attacks and the player does nothing, seeds 1 and 2 on `georges`, `cavigny`, `hill192`, `martinville`: as the
-  German attacker he spent his mortar battery in 7 of 8 battles, nearly always before the assault. As the American attacker, in the 4 battles that were finished, 2 howitzer missions were unused twice, one was used once (22 heavy bursts), and once only the
-  smoke. The same when he leads both sides (`cavigny` seed 3, `georges` seed 7: 0 calls, 23 and 22 men hit). Perhaps the 90 seconds of delay or the larger radius rule them out near his own men. An American attack without artillery feels wrong for 1944.
-
-- From Maps: `stlo` needs its tanks. Please use `usArmour` against `deGuns` there in `matchFor`, also without `--armour`: Task Force C came with tanks, and the map is about them. With them it is 14 of 24. The place that decides is
-  the middle of rue du Neufbourg now (`neufbourg`), no longer the Champ de Mars, where everybody walked around the ruins.
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes
@@ -107,6 +105,7 @@ two minutes and never on mere noise)
 (also done: defenders in the trenches of `hill122`, a new leader stands first in his team, teams that cannot reach a post no longer get up every six seconds, mines, artillery by the map)
 (also done: `tikich` and `novobuda` in `matchFor`, the hour of winter mornings, narrow ways over water: officers find the fallen willow now, but take it only when there is no other way over. As the
 way of a whole company it won 2 of 24 battles, right below the machine gun)
+(also done: American howitzers. In hedge country the enemy is met at less than a hundred metres, too close for shells, so the first mission is fired by the map now, before the company gets there)
 (also done: the first mortar shell comes at any time between two and eight minutes, earlier when the fight begins, and in three battles of ten not before that; a patrol goes to look when it stays quiet)
 (also done: `hill239` and `shanderovka` in `matchFor`; on `hill239` the trench at the edge of the wood is still empty)
 (also done: shorter tests, a tank for the defender of `daye`, tanks for the German attacks on `dezert` and `madeleine`: `matchFor` in `src/campaign/forces.ts`)
