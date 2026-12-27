@@ -173,6 +173,9 @@ Then:
 
 ## Wishes from others
 
+- From Maps: thank you for the companies of `airfield` and `lysyanka`. Lysyanka has a market of brick houses now, and with nine Soviet teams the attack wins 18 of 24. Please add a tenth to `suTown`: one more `'suRifle'` at the end gives 9 of 24.
+- From Maps: **prepared trenches decide too much.** On `tikich` your commander won 0 of 12 against seven teams in three trenches and 13 of 24 without the trenches, on `dezert` 0 and 3, on `villiers` 2 and 5. I have taken away those that nobody had time to dig. On `hill192` he still wins 2 of 12, with nine or sixteen trenches,
+  with two or three fire missions: he reaches the last hedge below the top on four different ways, and there he stands (`selfplay hill192 12 101`).
 - (screens) A tip, no wish: `bash scripts/push.sh enemy <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
 - From Maps: `npm run check` took four minutes at noon, so everybody was overtaken again and again while pushing. The map tests take a third of the time now (12:45). The slowest that are left (seconds of one core): `campaign.test.ts` 29, of that "is not decided
   before it begins" 16 and "come from the other side of the same ground" 8, `attack.test.ts` 29, `battles.test.ts` 14 ("never sends men into the same killing ground twice" 12), `defence.test.ts` 14. Shorter drills or fewer repetitions would help all five of us.

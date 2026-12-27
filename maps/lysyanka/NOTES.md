@@ -37,7 +37,7 @@ The full texts could not be opened from the machine this was written on. The fac
 ## What is invented
 
 - **The place of both fords**, and the ice jam in the north. That floes jam in the bends of a river in flood is common, that they did it here nobody has written down
-- The steam mill at the bridge, the school, the office at the crossroads, the church beside the main street (the town had churches, where they stood in 1944 we have not found out), every homestead, the potters' ravine, the trenches, the wrecks
+- The steam mill at the bridge, the school, the office at the crossroads, the market, the church beside the main street (the town had churches, where they stood in 1944 we have not found out), every homestead, the potters' ravine, the trenches, the wrecks
 - That the town was defended with so little. The fight for it took the whole day
 
 ## Briefing
@@ -45,7 +45,7 @@ The full texts could not be opened from the machine this was written on. The fac
 *Lysyanka, 13 February 1944, two in the afternoon.* The bridge went up when the first tank was thirty metres away. Since then we have been sitting in the wrong half of the town. The sergeant has been in the water up to his chest and says that it carries a tank, under the hill and in
 the south. The grenadiers want to go over the girders. Both are right. Seventeen kilometres behind that town fifty thousand men are waiting, and in three hours it is dark.
 
-*For the other side:* They cannot come over the bridge any more. They have been walking up and down the bank all morning with poles. Somebody has to look at the water in the south, somebody at the hill, somebody at the mill, and there are nine teams. One
+*For the other side:* They cannot come over the bridge any more. They have been walking up and down the bank all morning with poles. Somebody has to look at the water in the south, somebody at the hill, somebody at the mill, and there are ten teams. One
 T-34, one gun. When the first tank comes out of the river it stands still for a moment, dripping, with its nose in the air. That is the moment.
 
 ## Walking through it
@@ -89,8 +89,9 @@ is under the guns on the other bank.
 
 ## Played
 
-At two in the afternoon, by computer, 24 battles: the attacker won 14, the defender 10, in 35 minutes on average, with 24 Soviet and 22 German men lost. All ways are used: over the girders most often, over the ice in a third of the battles, and the tanks go
-through both fords and wait for the men at the fork above the bridge. Before the mill had a start zone of its own, all Soviet teams stood in the main street, and the river was no obstacle (4 of 12).
+At two in the afternoon, by computer, 24 battles: the attacker won 9, the defender 15, in 34 minutes on average, with 24 Soviet and 22 German men lost. All ways are used: over the girders most often, over the ice in a third of the battles, and the tanks go
+through both fords and wait for the men at the fork above the bridge. Before the mill had a start zone of its own, all Soviet teams stood in the main street, and the river was no obstacle (4 of 12). Around the market stand houses of brick since the evening of 27 December. With nine Soviet teams the attack won 18 of 24 there, with ten 9 of 24. A third outpost at the ice did not help them: spread that thin, they lost
+18 of 24 as well, only faster.
 
 The companies: for the Germans `['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier', 'dePzGrenadier', 'dePioneer', 'dePzGrenadier', 'dePanther', 'dePzGrenadier', 'deHmg', 'deScout', 'deHmg', 'deMortar80', 'dePzGrenadier']` with one air strike (240 seconds).
-For the Red Army `['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suSmg', 'suRifle', 'suZis3', 'suMg', 'suAtr']`, dig-in 0.3, no support. Hour 14, weather `overcast`.
+For the Red Army `['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suSmg', 'suRifle', 'suZis3', 'suMg', 'suAtr', 'suRifle']`, dig-in 0.3, no support. Hour 14, weather `overcast`.

@@ -66,7 +66,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `pochapintsy` | German | 42 | 67 | 33 | At 06:00, half an hour of darkness left. Companies in its notes, Enemy must still set them |
   | `khilki` | Soviet | 67 | 58 | 40 | At 16:15, with tanks. Companies in its notes, Enemy must still set them |
   | `komarovka` | Soviet | 33 | | 44 | At 06:55. The reeds. Companies in its notes, Enemy must still set them |
-  | `lysyanka` | German | 50 | 67 | 35 | At 14:00. Companies in its notes, Enemy must still set them |
+  | `lysyanka` | German | 33 | 42 | 34 | At 14:00, with ten Soviet teams. Enemy has nine so far, then it is 75 |
   | `airfield` | Soviet | 75 | 50 | 41 | At 08:00 in fog |
   | `zhurzhintsy` | German | 42 | | 33 | At 06:25. A battery in all-round defence. Companies in its notes, Enemy must still set them |
 
