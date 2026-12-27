@@ -73,7 +73,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - The new battle screen, the pages of the men and the real bar on the loading page have only been seen on machines without a graphics card. Worth a look on the laptop: is the lower edge comfortable to use, and
   does the bar on the loading page move (`watchCard`)?
 - Photographs on the pages of the men are taken only where the browser prepares graphics programs beside the page (`quietly` in `parts/photo.ts`), so not on machines without a graphics card. For pictures: set `globalThis.takePhotos`
-- Nobody has listened to the sounds with ears, only measured them, and they are temporary on purpose (`docs/SOUNDS.md`)
+- The player makes the final sounds now and listens to them. Whatever comes finds its level by itself (`loud.ts`). The mix as a whole has never been heard by me, only measured: if weapons drown the voices or the wind is too loud, change `level` in `sounds.ts`, not the files
 
 ## Next, in this order
 
