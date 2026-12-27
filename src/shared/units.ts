@@ -53,6 +53,8 @@ export interface SoldierRecord {
   deeds?: Deed[];
   /** What he has been given for it, in the order in which it came. Rare. */
   medals?: Medal[];
+  /** How often he has been wounded, small wounds too. */
+  wounds?: number;
 }
 
 /** Every medal that is drawn (`src/ui/parts/medals.ts`). Another one needs a drawing first. */

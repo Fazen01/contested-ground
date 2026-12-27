@@ -1,7 +1,7 @@
 import type { Vec2 } from './math.ts';
 import type { MapScars } from './map.ts';
 import type { BattleResult, SupportAsset, Weather } from './battle.ts';
-import type { Side, SoldierRecord, TeamRecord } from './units.ts';
+import type { Medal, Side, SoldierRecord, TeamRecord } from './units.ts';
 
 export type Phase = 'morning' | 'afternoon' | 'night';
 
@@ -53,7 +53,29 @@ export interface Battlegroup {
 }
 
 /** A man who will not be there tomorrow. For the roll at the end of the campaign. */
-export interface Fallen { name: string; rank: string; group: string; side: Side; day: number; place: string; how: 'dead' | 'captured' | 'evacuated'; /** The man himself, with his history and medals. Missing in old saved games. */ man?: SoldierRecord }
+export interface Fallen {
+  name: string; rank: string; group: string; side: Side; day: number; place: string; how: 'dead' | 'captured' | 'evacuated';
+  /** The man himself with his whole story. For the dead and the captured of the player's side. */
+  man?: SoldierRecord;
+}
+
+/** A medal or a new rank. It is on its way until `day`, and must not be shown before `given` is set. */
+export interface Honour {
+  soldier: string;
+  /** Name and rank at the time of the deed. */
+  name: string;
+  rank: string;
+  group: string;
+  side: Side;
+  day: number;
+  given?: boolean;
+  /** Either a medal, */
+  medal?: Medal;
+  /** or a new rank, because he leads a team now that has lost its leader. */
+  promoted?: string;
+  /** He did not live to see it. */
+  posthumous?: boolean;
+}
 
 export interface CampaignState {
   def: string;
@@ -81,6 +103,8 @@ export interface CampaignState {
   /** Groups that arrive later: the enemy's are not known to the player. */
   coming?: { group: Battlegroup; day: number }[];
   fallen?: Fallen[];
+  /** Medals for bravery and promotions, those on their way and those that have been given. Medals for wounds are only on the men themselves. */
+  honours?: Honour[];
   /** For campaigns about a way out: phases that the way has been open without a break. */
   open?: number;
   /** Set when it is over. */
