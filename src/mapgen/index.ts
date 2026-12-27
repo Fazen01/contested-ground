@@ -17,6 +17,7 @@ const MAPS: Record<string, () => Promise<{ build(): BattleMap | Promise<BattleMa
   dollee: () => import('../../maps/dollee/map.ts'),
   stlo: () => import('../../maps/stlo/map.ts'),
   novobuda: () => import('../../maps/novobuda/map.ts'),
+  tikich: () => import('../../maps/tikich/map.ts'),
   testfield: () => import('../../maps/testfield/map.ts'),
 };
 
@@ -24,7 +25,7 @@ const MAPS: Record<string, () => Promise<{ build(): BattleMap | Promise<BattleMa
  * Maps of the second campaign. They can be loaded by name (`map=novobuda` in the address), but they are not in the lists yet: there the player would
  * fight for a village in Ukraine with Americans. Empty this when the Soviet side is in the lists too (`SECOND_CAMPAIGN` in src/sim/index.ts).
  */
-const WAITING = new Set(['novobuda']);
+const WAITING = new Set(['novobuda', 'tikich']);
 
 export const mapgen: MapModule = {
   mapIds: () => Object.keys(MAPS).filter((id) => !WAITING.has(id)),

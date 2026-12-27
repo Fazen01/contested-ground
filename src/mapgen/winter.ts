@@ -1,6 +1,6 @@
 import type { Building, LineKind, Surface, Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
-import { layers, length, noise2, pointAt } from './geometry.ts';
+import { layers, length, nearest, noise2, pointAt } from './geometry.ts';
 
 export interface SnowPlan {
   /** 0 = the last patches in the shade, 0.5 = half the fields are bare, 1 = everything white. */
@@ -9,6 +9,8 @@ export interface SnowPlan {
   wind: number;
   /** Ponds carry ice. */
   frozen?: boolean;
+  /** Where many men, horses and wheels went: snow trodden down to the earth, in streaks along the way. `much` 1 = an army, 0.4 = a company. */
+  trampled?: { line: [x: number, y: number][]; width: number; much?: number }[];
 }
 
 /** Lays snow over a finished map: thin where the wind sweeps, deep behind fences, houses and in hollows. Roads and streams stay as they are. */
@@ -48,6 +50,24 @@ export function snowfall(
       for (let s = 0; s <= len; s += 0.6) drift({ x: p.x + ((q.x - p.x) * s) / len, y: p.y + ((q.y - p.y) * s) / len }, reach, 0.6);
     });
   }
+  const trod = new Float32Array(W * H);
+  for (const [n, t] of (snow.trampled ?? []).entries()) {
+    const line = t.line.map(([x, y]) => ({ x, y }));
+    const total = length(line);
+    const [xs, ys] = [line.map((p) => p.x), line.map((p) => p.y)];
+    for (let y = Math.max(0, Math.floor(Math.min(...ys) - t.width)); y < Math.min(H, Math.max(...ys) + t.width); y++) {
+      for (let x = Math.max(0, Math.floor(Math.min(...xs) - t.width)); x < Math.min(W, Math.max(...xs) + t.width); x++) {
+        const near = nearest(line, { x: x + 0.5, y: y + 0.5 });
+        const reach = near.d / (t.width * (0.36 + 0.3 * noise2(near.along / 23, n * 9.1, seed + 321)));
+        if (reach >= 1) continue;
+        // Everybody goes where somebody went before, but not all in one line.
+        const streaks = 0.62 + 1.25 * noise2(near.along / 26, (near.d * Math.sign(x + 0.5 - near.at.x + (y + 0.5 - near.at.y) * 1.7) + n * 40) / 1.35, seed + 322) + 0.45 * noise2(x / 2.1, y / 2.1, seed + 323);
+        const ends = clamp(Math.min(near.along, total - near.along) / 12 + 0.4, 0, 1);
+        const i = y * W + x;
+        trod[i] = Math.max(trod[i]!, (t.much ?? 1) * streaks * ends * (1.05 - reach));
+      }
+    }
+  }
   const open = new Set([code.grass, code.tallGrass, code.stubble, code.orchardFloor, code.crops, code.wheat, code.ploughed]);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
@@ -59,10 +79,11 @@ export function snowfall(
       // Long tongues in the direction of the wind, frayed at the edges.
       const [along, across] = [x * wx + y * wy, x * wy - y * wx];
       const uneven = 0.5 * layers(along / 34, across / 13, seed + 301, 3) + 0.2 * noise2(x / 3.4, y / 3.4, seed + 302) + 0.22 * noise2(x / 1.3, y / 1.3, seed + 303);
-      const much = snow.cover + uneven + bowl + lee[i]!;
+      const much = snow.cover + uneven + bowl + lee[i]! - trod[i]!;
       if (open.has(s)) {
         if (much > 1.22) surface[i] = code.deepSnow;
         else if (much > 0.42) surface[i] = code.snow;
+        else if (trod[i]! > 0.25) surface[i] = much < 0.12 ? code.mud : code.track;
         else if (s === code.grass || s === code.orchardFloor) surface[i] = code.tallGrass;
       } else if (s === code.courtyard) surface[i] = much > 0.8 ? code.snow : much > 0.5 ? code.mud : code.courtyard;
       else if (s === code.garden) surface[i] = much > 1.35 ? code.deepSnow : much > 0.5 ? code.snow : code.garden;

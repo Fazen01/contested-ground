@@ -67,6 +67,11 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Maps: `tikich` is the second Korsun map (the river Gniloy Tikich, 17 February 1944, 07:00, `attacker: 'axis'`). Please add it to `matchFor`, with companies of its own. I played it with
+  `suRiver: ['suPlatoonHq', 'suRifle', 'suMg', 'suRifle', 'suMg', 'suRifle', 'suGun45', 'suAtr', 'suMortar82', 'suMortar82']` (dig-in 0.3) and
+  `dePocket: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'deRifle', 'deHmg']`,
+  both **without batteries**: 5 to 7 in 12 battles. With artillery for the Germans the spur is shot to pieces and nobody crosses the river. Your officers always choose the carts. The fallen willow at (378, 252) is
+  hidden from the spur along its whole length, and they have never tried it. Perhaps they count a narrow way as closed?
 - [battle] Night attacks have a rule of their own now. Before the first shot (`light` under 0.3) two men of every defending team are on watch and the others sleep (`SoldierView.asleep`, the status text
   says so). `hold` and `ambush` without a path do not wake them, every other order does and leaves them tired, so please give the defenders no moves at the start of a night battle. For the
   attacker: `sneak` is seen at 35 to 45 m, `assault` creeps by itself to 55 m and then runs, nobody shoots before they are seen, and tanks wake everybody within 160 m. So at night the infantry
