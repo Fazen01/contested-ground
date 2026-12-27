@@ -164,6 +164,7 @@ void main() {
     ao = 0.72;
   } else if (s == 19 || s == 23) { c = K(92.0, 82.0, 72.0) * (0.8 + 0.4 * fine); gloss = 0.3; }
   else if (s == 21) { float st = gnoise(vec2(p.x * 22.0, p.y * 5.0)) * 0.5 + gnoise(vW.xz * 6.0) * 0.4; c = K(150.0, 129.0, 84.0) * (1.0 + st * 0.5 + big * 0.1); n = normalize(n + vec3(gnoise(vW.xz * 2.4), 0.0, gnoise(vW.zx * 2.4 + 7.0)) * 0.35); }
+  else if (s == 24) c = K(92.0, 92.0, 66.0) * (0.85 + 0.2 * fine + 0.1 * mid);
   else c = K(212.0, 206.0, 190.0) * (0.92 + 0.1 * mid);
 
   float open = vState.z;

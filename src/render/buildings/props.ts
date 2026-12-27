@@ -73,6 +73,9 @@ class Tool {
     this.box(0.22, 0.12, 1.5, 0.22, 0.2, 0.34, STUFF.cloth, 0.4);
     for (const [z, d] of [[0.62, 0.15], [0.45, -0.1], [-0.6, 0.12], [-0.75, -0.12]] as const) this.bar([0.4, 0.32 + d, z], [1.12, 0.42 + d * 2.4, z + d], 0.055, hide);
   }
+  skin(rows: P[][], stuff: number): void {
+    this.shape.sheet(rows.map((row) => row.map((p) => this.at(...p))), stuff, (r, c) => [c, r]);
+  }
   sheet(corners: [P, P, P, P], stuff: number): void {
     this.shape.quad(this.at(...corners[0]), this.at(...corners[1]), this.at(...corners[2]), this.at(...corners[3]), stuff);
   }
@@ -171,6 +174,96 @@ const MAKERS: Record<string, Maker> = {
     t.bar([0, -0.2, 0], [0, 2.4, 0], 0.05, STUFF.rail);
     t.box(0.42, 2.0, 0, 0.9, 0.2, 0.04, STUFF.cloth);
     t.box(-0.1, 1.74, 0.4, 0.04, 0.2, 0.85, STUFF.cloth);
+  },
+  barrel: (t, r) => {
+    t.lathe(0, 0, [[0.27, 0], [0.33, 0.2], [0.35, 0.44], [0.33, 0.68], [0.27, 0.88], [0.25, 0.86], [0.02, 0.86]], STUFF.wood, 14);
+    for (const h of [0.14, 0.32, 0.56, 0.74]) t.lathe(0, 0, [[0.345 - Math.abs(h - 0.44) * 0.13, h], [0.35 - Math.abs(h - 0.44) * 0.13, h + 0.04]], STUFF.iron, 14);
+    if (r(0, 1) > 0.5) t.lathe(0.72, 0.1, [[0.27, 0], [0.33, 0.2], [0.35, 0.44], [0.33, 0.68], [0.27, 0.88], [0.02, 0.86]], STUFF.wood, 14);
+  },
+  logPile: (t, r) => {
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 5 - j; i++) t.bar([-0.95 + i * 0.46 + j * 0.23, 0.22 + j * 0.38, -1.7 + r(-0.2, 0.2)], [-0.95 + i * 0.46 + j * 0.23, 0.22 + j * 0.38, 1.7 + r(-0.2, 0.2)], r(0.18, 0.24), STUFF.wood);
+  },
+  planks: (t, r) => {
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) t.box(-0.48 + i * 0.32 + r(-0.03, 0.03), j * 0.07, r(-0.12, 0.12), 0.27, 0.05, 2.8, STUFF.planks, r(-0.03, 0.03));
+  },
+  pump: (t) => {
+    t.box(0, 0, 0, 0.7, 0.12, 0.7, STUFF.trim);
+    t.lathe(0, 0, [[0.09, 0.1], [0.08, 0.95], [0.11, 1.0], [0.06, 1.16], [0.01, 1.2]], STUFF.iron, 10);
+    t.bar([0, 0.92, 0], [0.04, 0.62, -0.62], 0.022, STUFF.iron);
+    t.bar([0, 0.78, 0], [0, 0.72, 0.3], 0.035, STUFF.iron);
+    t.box(0, 0.12, 0.42, 0.42, 0.28, 0.34, STUFF.trim);
+  },
+  bench: (t) => {
+    t.box(0, 0.42, 0, 1.7, 0.06, 0.34, STUFF.planks);
+    for (const x of [-0.65, 0.65]) t.box(x, 0, 0, 0.1, 0.42, 0.3, STUFF.trim);
+  },
+  millstone: (t) => {
+    t.lathe(0, 0, [[0.86, 0], [0.88, 0.05], [0.88, 0.3], [0.84, 0.34], [0.14, 0.34], [0.12, 0.1], [0.02, 0.1]], STUFF.trim, 22);
+  },
+  henhouse: (t) => {
+    t.box(0, 0.35, 0, 1.6, 0.8, 1.3, STUFF.planks);
+    for (const [x, z] of [[-0.7, -0.55], [0.7, -0.55], [-0.7, 0.55], [0.7, 0.55]] as const) t.bar([x, 0, z], [x, 0.4, z], 0.05, STUFF.wood);
+    t.sheet([[-0.95, 1.1, 0.8], [0.95, 1.1, 0.8], [0.95, 1.62, 0], [-0.95, 1.62, 0]], STUFF.tin);
+    t.sheet([[0.95, 1.1, -0.8], [-0.95, 1.1, -0.8], [-0.95, 1.62, 0], [0.95, 1.62, 0]], STUFF.tin);
+    t.bar([0, 0.36, 0.65], [0, 0.02, 1.4], 0.12, STUFF.planks, 0.15);
+  },
+  deadHorse: (t, r) => {
+    t.heap(0.95, 2.0, 0.66, STUFF.wood, 0.1, r(0, 5));
+    t.bar([0.15, 0.3, 0.85], [0.42, 0.22, 1.5], 0.17, STUFF.wood, 0.8);
+    t.bar([0.42, 0.2, 1.5], [0.72, 0.13, 1.85], 0.11, STUFF.wood, 0.8);
+    for (const [z, d] of [[0.68, 0.12], [0.5, -0.12], [-0.68, 0.1], [-0.85, -0.12]] as const) {
+      t.bar([0.38, 0.26 + d, z], [0.95, 0.24 + d * 1.6, z + d], 0.06, STUFF.wood);
+      t.bar([0.95, 0.24 + d * 1.6, z + d], [1.38, 0.18 + d, z + d * 2.6], 0.042, STUFF.wood);
+    }
+    t.bar([-0.1, 0.2, -0.95], [-0.25, 0.08, -1.5], 0.05, STUFF.dark, 0.5);
+  },
+  /** American assault boat: flat bottom, square stern, 4.9 m long. */
+  boat: (t) => {
+    const rows: P[][] = [];
+    for (let i = 0; i <= 10; i++) {
+      const z = -2.45 + (i / 10) * 4.9;
+      const k = Math.sqrt(Math.max(0, 1 - Math.max(0, (i - 5) / 5.4) ** 2.6));
+      const up = Math.max(0, (i - 7) / 3) ** 2 * 0.3;
+      rows.push([[-0.84 * k, 0.62 + up, z], [-0.72 * k, 0.1 + up, z], [-0.66 * k, 0.1 + up, z], [0.66 * k, 0.1 + up, z], [0.72 * k, 0.1 + up, z], [0.84 * k, 0.62 + up, z]]);
+    }
+    t.skin(rows, STUFF.boat);
+    for (const z of [-1.4, -0.2, 1.0]) t.box(0, 0.34, z, 1.4, 0.05, 0.24, STUFF.planks);
+    for (const s of [-1, 1]) t.bar([s * 0.84, 0.62, -2.45], [s * 0.82, 0.62, 0.6], 0.035, STUFF.rail);
+    t.sheet([[-0.8, 0.1, -2.45], [0.8, 0.1, -2.45], [0.84, 0.62, -2.45], [-0.84, 0.62, -2.45]], STUFF.boat);
+    for (const [x, z, a] of [[-0.3, -0.7, 0.2], [0.25, 0.3, -0.1]] as const) t.bar([x, 0.2, z - 0.8], [x + a, 0.42, z + 0.8], 0.025, STUFF.rail);
+  },
+  /** Floating footbridge of duckboards on kapok floats. */
+  footbridge: (t, r) => {
+    for (let z = -17.5; z <= 17.5; z += 2.9) {
+      t.box(r(-0.05, 0.05), -0.12, z, 2.5, 0.24, 0.78, STUFF.cloth, r(-0.04, 0.04));
+      t.box(0, -0.1, z, 2.2, 0.05, 1.0, STUFF.wire);
+    }
+    for (let z = -17.9; z < 17.9; z += 0.2) t.box(r(-0.015, 0.015), 0.14, z + 0.1, 0.86, 0.04, 0.15, STUFF.planks, r(-0.02, 0.02));
+    for (const s of [-1, 1]) {
+      t.bar([s * 0.34, 0.12, -18], [s * 0.34, 0.12, 18], 0.04, STUFF.wood);
+      for (let z = -17.5; z < 17.6; z += 2.9) t.bar([s * 0.47, 0.12, z], [s * 0.5, 0.95, z], 0.022, STUFF.rail);
+      for (let z = -17.5; z < 14.7; z += 2.9) t.bar([s * 0.5, 0.92, z], [s * 0.5, 0.92, z + 2.9], 0.011, STUFF.wire);
+    }
+  },
+  /** River barge, sunk so that only deck and coamings show. */
+  barge: (t, r) => {
+    const out: [number, number][] = [[-2.3, -16], [2.3, -16], [2.5, -13], [2.5, 12.5], [1.6, 15.6], [0, 16.5], [-1.6, 15.6], [-2.5, 12.5], [-2.5, -13]];
+    out.forEach(([x, z], i) => {
+      const [u, v] = out[(i + 1) % out.length]!;
+      t.sheet([[u, -1.2, v], [x, -1.2, z], [x, 0.42, z], [u, 0.42, v]], STUFF.iron);
+      t.bar([x, 0.45, z], [u, 0.45, v], 0.07, STUFF.iron);
+    });
+    for (let z = -15.8; z < 15.4; z += 0.32) {
+      const w = z > 12.4 ? 2.4 - (z - 12.4) * 0.62 : 2.42;
+      if (z > -9 && z < 8.6) { for (const s of [-1, 1]) t.box(s * 2.1, 0.36, z, 0.7, 0.04, 0.29, STUFF.planks); } else if (r(0, 1) > 0.05) t.box(0, 0.36, z, w * 2, 0.04, 0.29, STUFF.planks);
+    }
+    for (const [x, z, w, d] of [[0, -9.1, 3.6, 0.12], [0, 8.7, 3.6, 0.12], [-1.75, -0.2, 0.12, 17.8], [1.75, -0.2, 0.12, 17.8]] as const) t.box(x, 0.3, z, w, 0.6, d, STUFF.iron);
+    t.box(0, -0.1, -0.2, 3.4, 0.1, 17.6, STUFF.dark);
+    for (const z of [-4.6, 0, 4.4]) t.box(0, 0.72, z, 3.5, 0.12, 0.2, STUFF.wood);
+    t.box(0, 0.4, -12.6, 3, 1.7, 3.2, STUFF.paint);
+    t.box(0, 2.1, -12.6, 3.3, 0.08, 3.5, STUFF.tin);
+    t.lathe(0.8, -13.3, [[0.13, 2.1], [0.13, 3.0], [0.17, 3.05]], STUFF.iron, 10);
+    t.lathe(0, 14.2, [[0.16, 0.4], [0.14, 0.85], [0.2, 0.9]], STUFF.iron, 8);
   },
 };
 
