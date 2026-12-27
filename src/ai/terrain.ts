@@ -75,7 +75,9 @@ export class Terrain {
   readonly rim: Float32Array;
   private smoke: { x: number; y: number; r: number; d: number }[] = [];
   private smokeKey = '';
+  private smokeTick = -1e9;
   private scarKey = '';
+  private ready = false;
   private scars: MapScars | undefined;
   private worn = new Map<string, { key: string; wheels: Wheels }>();
   private views = new Map<number, Uint8Array>();
@@ -171,7 +173,7 @@ export class Terrain {
     this.lit = flares.map((f) => ({ x: f.at.x, y: f.at.y, r: f.radius }));
   }
 
-  refresh(view: Pick<SideView, 'scars' | 'smoke'> & Partial<Pick<SideView, 'hour' | 'weather' | 'flares'>>): void {
+  refresh(view: Pick<SideView, 'scars' | 'smoke'> & Partial<Pick<SideView, 'hour' | 'weather' | 'flares' | 'tick'>>): void {
     if (view.hour !== undefined && view.weather) this.light(view.hour, view.weather, view.flares);
     const s = view.scars;
     const key = `${s.gaps.length}/${s.buildings.map((b) => b.damage.toFixed(1)).join()}/${s.trenches.length}/${s.wrecks.length}`;
@@ -180,8 +182,11 @@ export class Terrain {
       this.scarKey = key;
     }
     const sk = view.smoke.map((c) => `${Math.round(c.at.x / 4)},${Math.round(c.at.y / 4)},${Math.round(c.radius / 2)},${c.density.toFixed(1)}`).join();
-    if (sk !== this.smokeKey) {
+    // Smoke drifts all the time. Looking again every four seconds is enough, except when it comes up or is gone.
+    const count = view.smoke.length;
+    if (sk !== this.smokeKey && (view.tick === undefined || view.tick - this.smokeTick >= 40 || (count === 0) !== (this.smoke.length === 0))) {
       this.smokeKey = sk;
+      this.smokeTick = view.tick ?? 0;
       this.smoke = clouds(view.smoke);
       this.dimmed.clear();
     }
@@ -278,26 +283,30 @@ export class Terrain {
 
   private throughSmoke(clear: Uint8Array, o: Vec2): Uint8Array {
     const out = new Uint8Array(clear);
-    const { cols } = this;
-    for (let i = 0; i < out.length; i++) {
-      if (out[i] === 0) continue;
-      const c = i % cols;
-      const px = (c + 0.5) * CELL - o.x;
-      const py = ((i - c) / cols + 0.5) * CELL - o.y;
-      const len = Math.sqrt(px * px + py * py);
-      if (len < 1) continue;
-      let lost = 0;
-      for (const s of this.smoke) {
-        const sx = s.x - o.x;
-        const sy = s.y - o.y;
-        const along = (sx * px + sy * py) / len;
-        const off = sx * sx + sy * sy - along * along;
-        if (off >= s.r * s.r) continue;
-        const half = Math.sqrt(s.r * s.r - off);
-        const inside = Math.min(len, along + half) - Math.max(0, along - half);
-        if (inside > 0) lost += inside * s.d;
+    const { cols, rows } = this;
+    const all = this.smoke.map((s) => ({ x: s.x - o.x, y: s.y - o.y, rr: s.r * s.r, d: s.d }));
+    for (let r = 0, i = 0; r < rows; r++) {
+      const py = (r + 0.5) * CELL - o.y;
+      for (let c = 0; c < cols; c++, i++) {
+        if (out[i] === 0) continue;
+        const px = (c + 0.5) * CELL - o.x;
+        const far = px * px + py * py;
+        if (far < 1) continue;
+        let lost = 0;
+        for (const s of all) {
+          // Most clouds are nowhere near this line of sight. That is quickly said without a root.
+          const cross = s.x * py - s.y * px;
+          if (cross * cross >= s.rr * far) continue;
+          const dot = s.x * px + s.y * py;
+          if (dot < 0 && s.x * s.x + s.y * s.y >= s.rr) continue;
+          const len = Math.sqrt(far);
+          const along = dot / len;
+          const half = Math.sqrt(s.rr - (cross * cross) / far);
+          const inside = Math.min(len, along + half) - Math.max(0, along - half);
+          if (inside > 0) lost += inside * s.d;
+        }
+        if (lost > 0) out[i] = out[i]! * Math.exp(-lost / 6);
       }
-      if (lost > 0) out[i] = out[i]! * Math.exp(-lost / 6);
     }
     return out;
   }
@@ -337,11 +346,8 @@ export class Terrain {
     const { map } = this;
     this.scars = scars;
     const damaged = scars !== undefined && (scars.gaps.length > 0 || scars.buildings.length > 0 || scars.trenches.length > 0 || scars.wrecks.length > 0);
-    if (damaged) this.views = new Map();
-    else {
-      this.views = pristine.get(map) ?? new Map<number, Uint8Array>();
-      pristine.set(map, this.views);
-    }
+    const seen = this.views;
+    const before = this.ready ? { block: this.block.slice(), veil: this.veil.slice() } : null;
     this.dimmed.clear();
     for (let i = 0; i < this.size; i++) {
       const p = this.centre(i);
@@ -402,6 +408,25 @@ export class Terrain {
       this.block[i] = Math.max(this.block[i]!, 2);
       this.drive[i] = Infinity;
     }
+    this.ready = true;
+    if (!damaged) {
+      this.views = pristine.get(map) ?? new Map<number, Uint8Array>();
+      pristine.set(map, this.views);
+    } else this.views = before ? this.stillTrue(seen, before) : new Map();
+  }
+  /** One roof less changes what is seen past that house, and nothing else. All other views stay as they are. */
+  private stillTrue(views: Map<number, Uint8Array>, before: { block: Float32Array; veil: Float32Array }): Map<number, Uint8Array> {
+    const { cols, size } = this;
+    const other: number[] = [];
+    for (let i = 0; i < size; i++) if (Math.abs(this.block[i]! - before.block[i]!) > 0.4 || Math.abs(this.veil[i]! - before.veil[i]!) > 0.02) other.push(i);
+    if (other.length === 0) return new Map(views);
+    const out = new Map<number, Uint8Array>();
+    if (other.length > 400) return out;
+    for (const [key, v] of views) {
+      const from = Math.floor(key / 64);
+      if (!other.some((i) => this.gap(from, i) < 12 || [i, i - 1, i + 1, i - cols, i + cols].some((q) => q >= 0 && q < size && v[q]! > 0))) out.set(key, v);
+    }
+    return out;
   }
 
   private asLine(i: number, k: (typeof LINE)['bocage'], height: number, width: number): void {

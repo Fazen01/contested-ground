@@ -12,19 +12,27 @@ interface Story extends Played {
   /** Seconds from the first enemy behind the main line to the first counter-attack. */
   lostGround: number;
   struck: number;
+  /** Machine guns of the defender: seconds from their first shot to their last. */
+  fired: Map<string, number>;
 }
 const bocage = bocageGround();
 const told = new Map<number, Story>();
 function story(seed: number): Story {
   const known = told.get(seed);
   if (known) return known;
-  const s = { scoutsAhead: null as boolean | null, lostGround: -1, struck: -1 };
+  const s = { scoutsAhead: null as boolean | null, lostGround: -1, struck: -1, fired: new Map<string, number>() };
+  const first = new Map<string, number>();
   const p = play({ map: bocage, seed, teams: line(bocage, seed) }, { allied: '', axis: '' }, 20, (b, o) => {
     const a = o.allied!.attack;
     if (s.scoutsAhead === null && a?.main.course) {
       const cost = a.main.course.ahead;
       const nearest = (ids: string[]) => Math.min(...b.pieces.filter((q) => ids.includes(q.id) && q.men > 0).map((q) => cost[b.t.index(q.at)]!));
       if (nearest(a.main.teams) < cost[a.main.course.way[Math.min(a.main.course.way.length - 1, 16)]!]!) s.scoutsAhead = nearest(a.scouts.teams) <= nearest(a.main.teams) + 6;
+    }
+    for (const q of b.pieces) {
+      if (q.side !== 'axis' || q.kind !== 'machineGun' || q.fired <= 0) continue;
+      if (!first.has(q.id)) first.set(q.id, q.fired);
+      s.fired.set(q.id, (q.fired - first.get(q.id)!) / 10);
     }
     const d = o.axis!.defence;
     const m = o.axis!.mind;
@@ -62,9 +70,10 @@ describe('whole battles in the hedgerows', () => {
   }, LIMIT);
   it('moves a machine gun that has been firing from the same place', () => {
     often(6, 4, (seed) => {
-      const { battle } = story(seed);
-      const fired = battle.pieces.filter((p) => p.side === 'axis' && p.kind === 'machineGun' && p.fired > 0);
-      return fired.length === 0 || teamOrders(battle, 'axis').some((o) => fired.some((p) => o.teams.includes(p.id)) && (o.order === 'move' || o.order === 'fallBack'));
+      // A gun that has fired two bursts is not known yet. One that has been at it for two minutes is.
+      const { battle, fired } = story(seed);
+      const known = [...fired].filter(([, seconds]) => seconds > 120).map(([id]) => id);
+      return known.length === 0 || teamOrders(battle, 'axis').some((o) => known.some((id) => o.teams.includes(id)) && (o.order === 'move' || o.order === 'fallBack'));
     });
   }, LIMIT);
   it('is beaten only after a fight, and leaves men for tomorrow', () => {

@@ -341,9 +341,12 @@ export class Beliefs {
   }
 
   /** Looking at a hedge for a while without seeing anyone makes it less suspicious, but never quite safe. */
-  private look(units: Unit[], dt: number): void {
-    for (const u of units) {
-      if (u.men === 0 || u.broken) continue;
+  private look(units: Unit[], step: number): void {
+    // One half of the teams reports in this second, the other half in the next.
+    const turn = Math.floor(this.tick / TICKS_PER_SECOND) % 2;
+    const dt = step * 2;
+    for (const [k, u] of units.entries()) {
+      if (k % 2 !== turn || u.men === 0 || u.broken) continue;
       const v = this.t.viewFrom(this.t.index(u.at));
       for (let s = 0; s < this.unseen.length; s++) {
         if (this.unseen[s]! < 0.004) continue;
