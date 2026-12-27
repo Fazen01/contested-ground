@@ -3,7 +3,7 @@
 .margin { display: flex; flex-direction: column; padding: 3.6rem 1.6rem 2rem 3.4rem; min-height: 0; }
 .game-title { font: 400 5.6rem/.94 var(--map); letter-spacing: -.02em; margin-left: -.3rem; }
 .margin header .head { margin-top: 1.1rem; font-style: italic; color: var(--ink-2); }
-.neat { position: relative; margin: 1.7rem 1.7rem 1.7rem 0; padding: .42rem; border: .2rem solid var(--ink); outline: .07rem solid var(--ink); outline-offset: .32rem; display: grid; grid-template-rows: 1fr auto; min-height: 0; min-width: 0; }
+.neat { position: relative; margin: 1.7rem 1.7rem 1.7rem 0; padding: .42rem; border: .2rem solid var(--ink); outline: .07rem solid var(--ink); outline-offset: .32rem; display: grid; grid-template: 1fr auto / minmax(0, 1fr); min-height: 0; min-width: 0; }
 .neat > .sheet { min-height: 0; border: .07rem solid var(--ink); }
 .neat figcaption { display: flex; justify-content: space-between; align-items: center; gap: 2rem; padding: .75rem .7rem .3rem; font-size: .94rem; color: var(--ink-2); }
 .neat figcaption b { font: 400 1.3rem/1 var(--map); color: var(--ink); margin-right: .5rem; }

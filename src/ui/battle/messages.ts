@@ -1,8 +1,8 @@
 import type { BattleEvent, BattleMap, BattleScene, Side, SideView, Vec2 } from '../../shared/index.ts';
-import { dist } from '../../shared/index.ts';
-import { sim } from '../../sim/index.ts';
 import { h } from '../parts/dom.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
+import { blowOf, struckBy } from '../game/causes.ts';
+import type { Blow } from '../game/causes.ts';
 import { clock, nerveLine, other, teamLabel, whyNerve } from '../game/words.ts';
 
 /** What reaches the player: few and important, placed on the map where it happened. */
@@ -19,7 +19,7 @@ export class Messages {
   private last = new Map<string, number>();
   private met = false;
   /** Explosions and hits of the last moments, to say what struck a man. */
-  private blows: { tick: number; at: Vec2; by: string; reach: number }[] = [];
+  private blows: Blow[] = [];
   private map: BattleMap;
   private side: Side;
   private go: (at: Vec2) => void;
@@ -40,10 +40,7 @@ export class Messages {
       this.add(n, view);
       if (n.weight > top) top = n.weight;
     };
-    for (const e of events) {
-      if (e.type === 'explosion') this.blows.push({ tick: e.tick, at: e.at, by: { grenade: 'by a grenade', mortar: 'by a mortar shell', shell: 'by a shell', heavy: 'by a heavy shell', charge: 'by an explosion' }[e.size], reach: { grenade: 14, mortar: 35, shell: 45, heavy: 70, charge: 25 }[e.size] });
-      else if (e.type === 'shot' && e.hit) this.blows.push({ tick: e.tick, at: e.to, by: byShot(e.weapon), reach: 2.5 });
-    }
+    for (const e of events) { const b = blowOf(e); if (b) this.blows.push(b); }
     const latest = events.at(-1)?.tick ?? 0;
     this.blows = this.blows.filter((b) => latest - b.tick < 40);
     // A man who runs is announced by name. Then the general line about the team is not needed.
@@ -87,7 +84,7 @@ export class Messages {
   }
 
   private cause(at: Vec2, tick: number): string {
-    const near = this.blows.filter((b) => Math.abs(tick - b.tick) <= 12 && dist(b.at, at) < b.reach).sort((a, b) => dist(a.at, at) / a.reach - dist(b.at, at) / b.reach)[0];
+    const near = struckBy(this.blows, at, tick);
     return near ? ` ${near.by}` : '';
   }
   private add(n: Note, view: SideView): void {
@@ -189,11 +186,4 @@ export class Messages {
       l.el.style.opacity = String(Math.min(1, l.left));
     }
   }
-}
-
-function byShot(weapon: string): string {
-  const kind = sim.weapons[weapon]?.kind;
-  if (kind === 'lmg' || kind === 'mmg' || kind === 'autoRifle') return 'by a machine gun';
-  if (kind === 'sniper') return 'by a sniper';
-  return kind === 'smg' ? 'at close range' : 'by a bullet';
 }

@@ -6,6 +6,7 @@ import { shortGroup } from '../../src/ui/area/names.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
 import { NATION, pointsFor, raise, suggestForce } from '../../src/ui/game/forces.ts';
 import { lessonPlan } from '../../src/ui/game/lesson.ts';
+import { countCauses } from '../../src/ui/game/causes.ts';
 import { expected, inside } from '../../src/ui/game/expected.ts';
 import { placeText } from '../../src/ui/game/places.ts';
 import { startZones } from '../../src/shared/index.ts';
@@ -105,6 +106,20 @@ describe('sounds', () => {
       expect(sound, id).toBeDefined();
       expect(names.has(sound!) || (names.has(`${sound}-near`) && names.has(`${sound}-far`)), id).toBe(true);
     }
+  });
+});
+
+describe('what hit them', () => {
+  it('counts every man once, by the nearest thing that struck', () => {
+    const at = { x: 10, y: 10 };
+    const fall = (tick: number, soldier: string, side: 'allied' | 'axis', health: 'wounded' | 'dead', x = 10) => ({ tick, type: 'casualty' as const, at: { x, y: 10 }, soldier, team: 't', side, health });
+    const shot = (tick: number, weapon: string, x: number, hit = true) => ({ tick, type: 'shot' as const, at, weapon, from: { x: 90, y: 90 }, to: { x, y: 10 }, fromLift: 1, toLift: 1, hit, shooter: 's' });
+    const causes = countCauses([
+      shot(5, 'mg42', 10), fall(5, 'a', 'allied', 'wounded'), shot(9, 'kar98k', 10), fall(9, 'a', 'allied', 'dead'),
+      { tick: 100, type: 'explosion', at: { x: 30, y: 10 }, size: 'mortar' }, fall(101, 'b', 'allied', 'dead', 25), fall(103, 'c', 'axis', 'wounded', 36), shot(300, 'm1', 10, false), fall(301, 'd', 'axis', 'wounded'),
+    ]);
+    expect(Object.fromEntries(causes.map((c) => [c.group, [c.hit.allied, c.hit.axis]]))).toEqual({ Mortars: [1, 1], 'Machine guns': [1, 0], 'Something else': [0, 1] });
+    expect(causes.at(-1)!.group).toBe('Something else');
   });
 });
 

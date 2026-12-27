@@ -9,6 +9,8 @@
 .count thead th { text-align: right; font-weight: 650; border-bottom: .09rem solid var(--ink); }
 .count .own { color: var(--blue); } .count .foe { color: var(--red); }
 .count td { text-align: right; width: 5rem; font-weight: 600; font-size: 1.12rem; padding: .4rem 0 .26rem; }
+.count .by th[colspan] { font: italic 400 1.1rem/1.2 var(--map); color: var(--ink-2); padding: .9rem 0 .2rem; }
+.count .by td { font-size: 1rem; padding: .22rem 0 .12rem; } .count .by th { padding: .22rem 0 .12rem; }
 .count tbody tr + tr > * { border-top: .06rem solid var(--rule); }
 .held { display: grid; gap: .1rem; }
 .held li { display: flex; justify-content: space-between; padding: .2rem 0 .1rem; }
