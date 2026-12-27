@@ -117,3 +117,9 @@ export function everyFrame(run: (dt: number, now: number) => void): () => void {
   });
   return () => cancelAnimationFrame(id);
 }
+
+/** How far a wheel was turned, the same for a mouse, a touchpad (two fingers pinching come as tiny steps with Ctrl) and Firefox, which counts in lines. */
+export function wheelTurn(e: WheelEvent): number {
+  const steps = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey && Math.abs(e.deltaY) < 50 ? 7 : 1);
+  return Math.max(-240, Math.min(240, steps));
+}

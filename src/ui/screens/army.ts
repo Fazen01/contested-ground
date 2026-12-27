@@ -245,7 +245,7 @@ export function armyScreen(o: ArmyOptions): Screen {
       const n = company.filter((c) => c.team.template === d.id).length;
       const make = () => team ?? raise(d.id);
       const b = h('button.card', { type: 'button', 'data-off': no ? '' : undefined, 'aria-pressed': String(shown?.template === d.id && !has(shown)), onclick: () => look(make()),
-        ondblclick: (e: Event) => { if (shown && !has(shown)) join(shown, undefined, (e.target as HTMLElement).closest('.card')?.getBoundingClientRect() ?? undefined); }, tip: () => [h('b', null, team ? `${d.name} ${shortName(team.soldiers[0]!.name)}` : d.name), h('br'), `${d.strength}. ${d.weakness}.`, no ? [h('br'), h('em', null, no)] : null] },
+        ondblclick: (e: Event) => { if (shown && !has(shown)) join(shown, undefined, (e.target as HTMLElement).closest('.card')?.getBoundingClientRect() ?? undefined); }, tip: () => (shown?.template === d.id && !has(shown) ? null : [h('b', null, team ? `${d.name} ${shortName(team.soldiers[0]!.name)}` : d.name), h('br'), `${d.strength}. ${d.weakness}.`, no ? [h('br'), h('em', null, no)] : null]) },
       h('span.top', null, teamSymbol(d.kind), h('i.num', null, d.cost)), h('span.what', null, emblem(d)), h('b', null, narrow(shortTeam(d.name))), h('small', null, team ? shortName(team.soldiers[0]!.name) : count(d.crew.length, 'man', 'men')), n && !team ? h('em.have', null, `${n}`) : null);
       drag(b, make, false);
       return b;

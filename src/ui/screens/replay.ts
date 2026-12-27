@@ -4,7 +4,7 @@ import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
 import type { Screen } from '../app.ts';
 import { Marks } from '../battle/marks.ts';
-import { everyFrame, h, setText } from '../parts/dom.ts';
+import { everyFrame, h, setText, wheelTurn } from '../parts/dom.ts';
 import { icon } from '../parts/icons.ts';
 import type { BattleRun } from '../game/run.ts';
 import { settings } from '../game/settings.ts';
@@ -46,7 +46,7 @@ export async function replayScreen(run: BattleRun, m: Moment, back: () => void):
     show();
   });
   show();
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); camera.width = clamp(camera.width * Math.exp(clamp(e.deltaY, -240, 240) * 0.0014), 60, 420); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); camera.width = clamp(camera.width * Math.exp(wheelTurn(e) * 0.0014), 60, 420); }, { passive: false });
   canvas.addEventListener('pointermove', (e) => {
     if (!e.buttons) return;
     const per = scene.camera.width / canvas.clientWidth;

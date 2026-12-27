@@ -4,7 +4,7 @@ import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
-import { everyFrame, h, hideTip, setClass, setText, svg } from '../parts/dom.ts';
+import { everyFrame, h, hideTip, setClass, setText, svg, wheelTurn } from '../parts/dom.ts';
 import { keyCap } from '../parts/keys.ts';
 import { icon, orderIcon } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
@@ -855,7 +855,7 @@ class BattleScreen {
       const { map } = this.run.plan.setup;
       const g = this.scene.pick(e.offsetX, e.offsetY)?.at;
       const old = this.camera.width;
-      this.camera.width = clamp(old * Math.exp(clamp(e.deltaY, -240, 240) * 0.0014), 60, Math.max(map.width, map.height) * 1.35);
+      this.camera.width = clamp(old * Math.exp(wheelTurn(e) * 0.0014), 60, Math.max(map.width, map.height) * 1.35);
       // Zoom towards the pointer when going in.
       if (g && this.camera.width < old) {
         const f = 1 - this.camera.width / old;
