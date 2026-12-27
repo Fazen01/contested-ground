@@ -33,7 +33,8 @@ interface Handle { battleScreen: { scene: { draw: (...a: unknown[]) => void }; r
 async function open(name: string): Promise<{ page: Page; see: (what: string) => Promise<void> }> {
   const context = await browser.newContext({ viewport: { width: 1536, height: 960 } });
   const page = await context.newPage();
-  page.setDefaultTimeout(30_000);
+  // Without a graphics card, preparing the programs for one picture of a battle can take most of a minute.
+  page.setDefaultTimeout(90_000);
   page.on('pageerror', (e) => faults.push(`${name}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes(ON_PURPOSE)) faults.push(`${name}: ${m.text().slice(0, 300)}`); });
   await page.goto(`${base}?sounds`);
