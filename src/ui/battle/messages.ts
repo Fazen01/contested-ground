@@ -11,6 +11,12 @@ export interface Note { tick: number; at: Vec2; title: string; text: string; ton
 const SHOWN = 4;
 const SECONDS = { 1: 4, 2: 7, 3: 11 } as const;
 
+/** What a team shouts, without its own name in front: the slip has it already. */
+const spoken = (text: string, name: string): string => {
+  const said = text.replace(/^.+ is hit\. (?=.+ takes over)/, '');
+  const rest = said.startsWith(`${name}: `) ? said.slice(name.length + 2) : said;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+};
 export class Messages {
   readonly layer = h('div.slips');
   readonly log = h('ol.log.scroll');
@@ -58,7 +64,7 @@ export class Messages {
       } else if (e.type === 'shout' && e.side === this.side && team) {
         if (e.text.endsWith(' runs')) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${e.text}${why(e.team)}`, tone: 'loss', weight: 3, key: `nerve-${e.team}-${e.text}` }, 60);
         // That the leader was hit is told by the line about the loss.
-        else if (e.importance > 1) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: e.text.replace(/^.+ is hit\. (?=.+ takes over)/, ''), tone: 'own', weight: e.importance, key: `shout-${e.team}-${e.text}` }, 30);
+        else if (e.importance > 1) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: spoken(e.text, team.name), tone: 'own', weight: e.importance, key: `shout-${e.team}-${e.text}` }, 30);
       } else if (e.type === 'contact' && e.side === this.side) {
         const c = view.contacts.find((x) => x.id === e.contact);
         if (!c || e.level === 'sound') {
