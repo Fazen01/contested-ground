@@ -12,3 +12,7 @@
 .orders dd { color: var(--ink-2); }
 .signs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1rem; }
 .signs li { display: flex; align-items: center; gap: .7rem; } .signs .symbol { width: 2rem; color: var(--blue); }
+.tries { background: var(--paper-2); padding: .6rem .8rem .5rem; }
+.tries li { display: grid; grid-template: auto auto / minmax(0, 1fr) auto; gap: 0 1rem; align-items: center; padding: .42rem 0 .4rem; border-top: .06rem solid var(--rule); } .tries li:first-child { margin-top: .5rem; }
+.tries .strokes { grid-area: 2 / 1; display: flex; gap: .34rem; height: .95rem; } .tries i { width: .26rem; background: var(--rule-2); opacity: .5; } .tries i.on { background: var(--ink); opacity: 1; }
+.tries .num, .tries small { text-align: right; } .tries small { grid-area: 2 / 2; color: var(--ink-2); font-size: .92rem; }
