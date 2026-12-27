@@ -12,17 +12,17 @@ import { LIMIT, gunAt, often, riflesAt, teamOrders } from './situations.ts';
 
 describe('defence', () => {
   it('holds its fire until the enemy is close', () => {
+    // Three squads walk up to the farm without a shot. When they shoot first, or their mortars, it is another matter.
     const map = openGround();
     often(6, 5, (seed) => {
       let first = Infinity;
-      play({ map, seed, teams: line(map, seed) }, { allied: '', axis: '' }, 10, (b) => {
-        if (first < Infinity) return;
-        for (const p of b.pieces) {
-          if (p.side !== 'axis' || p.kind === 'mortar' || b.tick - p.fired > 10 || p.lastHit > 0) continue;
-          first = Math.min(first, ...b.pieces.filter((q) => q.side === 'allied' && q.men > 0).map((q) => dist(q.at, p.at)));
-        }
+      play({ map, seed, teams: line(map, seed, ['rifle', 'rifle', 'rifle']) }, { axis: '' }, 8, (b) => {
+        const walkers = b.pieces.filter((p) => p.side === 'allied');
+        if (b.tick === 0) for (const p of walkers) b.order('allied', { type: 'team', teams: [p.id], order: 'move', path: [{ x: p.at.x, y: 170 }, { ...map.places[0]!.at }] });
+        if (first < Infinity || b.pieces.some((p) => p.side === 'axis' && p.lastHit > 0)) return;
+        for (const p of b.pieces) if (p.side === 'axis' && p.kind !== 'mortar' && b.tick - p.fired <= 10 && p.fired > 0) first = Math.min(first, ...walkers.filter((q) => q.men > 0).map((q) => dist(q.at, p.at)));
       });
-      return first === Infinity || first < 175;
+      return first < 175;
     });
   }, LIMIT);
   it('defends a ridge mostly from behind it', () => {

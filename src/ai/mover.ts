@@ -43,10 +43,14 @@ export class Mover {
   /** One enemy post in the way that is being taken from the side. */
   flank: Flank | Siege | null = null;
   private flanks = 0;
+  /** Not before this second does anybody think of a siege again. */
+  private again = -1e9;
   /** The last post that they have taken: a foothold for the next plan. */
   foot: { at: Vec2; sec: number } | null = null;
   /** Tanks that are on their way to a gate from which they can help. */
   tanks: string[] = [];
+  /** They are only there to keep the enemy busy. */
+  busy = false;
   /** What would help right now. */
   want: 'nothing' | 'fire' | 'smoke' = 'nothing';
   leg: number[] = [];
@@ -358,7 +362,8 @@ export class Mover {
     this.threats = threatsTo(m, this.leg);
     // Staying under shells is a danger of its own.
     const shelled = us.some((u) => m.beliefs.shelling(u.at, 30) > 0.25);
-    const limit = LIMIT * m.style.risk * (1 + 0.7 * m.hurry) * (shelled ? 1.6 : 1);
+    // Whoever only has to keep the enemy busy does not run over dangerous ground for it.
+    const limit = LIMIT * m.style.risk * (1 + 0.7 * m.hurry) * (shelled ? 1.6 : 1) * (this.busy ? 0.4 : 1);
     const patience = m.style.patience * (1 - 0.6 * m.hurry);
     const shaken = us.filter((u) => u.pinned > 0.4 || u.shaken).length;
     if (shaken > us.length / 2 && this.waited(m) < patience) return;
@@ -434,14 +439,14 @@ export class Mover {
       // Once a mine has been found the engineers go first.
       + (u.kind === 'engineer' && m.beliefs.mined ? 0.8 : 0);
     const order = [...us].sort((a, b) => fit(b) - fit(a) || a.id.localeCompare(b.id));
-    // All together only where nobody can be waiting. Where a post might look across the field one half goes and the other watches,
-    // even when nobody has been seen: a quiet hedge has killed more men than a noisy one.
+    // Where a post might look across the field one half goes and the other watches, even when nobody has been seen: a quiet hedge has killed more men than a noisy one.
     const calm = this.risk < 0.4 + 3 * m.hurry && !run && this.lurking(m) < 0.8;
-    // Where the hedge had to be shot at first, one squad crosses and everybody else goes on firing until it is there.
-    // In fog nobody sees the enemy before he fires, and he fires from forty metres. Then one squad feels its way ahead, and the others follow at a distance.
-    this.point = !probe && !m.silent && m.t.sight < 160 && us.length > 2;
+    // Where nobody seems to be, one squad walks in front and the others follow forty metres behind. Four stretches of five begin without any enemy known, and a third of all losses fell there, on
+    // whole platoons that walked over a quiet field side by side. In fog the same, because nobody sees the enemy before he fires. Where the hedge had to be shot at first, one squad crosses and everybody else goes on firing.
+    this.point = !probe && !m.silent && (calm || m.t.sight < 160) && us.length > 2;
     const first = probe || this.point || (this.softened === this.at && us.length < 6) ? 1 : Math.ceil(us.length / 2);
     this.lead = ((calm && !this.point) || us.length === 1 ? order : order.slice(0, first)).map((u) => u.id);
+    this.front = this.lead[0]!;
     this.start = { ...order[0]!.at };
     this.probe = probe;
     if (probe) {
@@ -484,7 +489,8 @@ export class Mover {
     if (pace === 'sneak' && !m.silent && !this.sneaking) pace = 'assault';
     // On quiet ground nobody waits for the last man: the front goes on, the others follow.
     const calm = this.risk < 1.2 && pinned < 0.1 && this.quiet(m);
-    const there = moving.filter((u) => m.desk.there(u, calm ? 20 : 12)).length;
+    // The column does not stop at every hedge: when the others come up behind their point it goes on already.
+    const there = moving.filter((u) => m.desk.there(u, calm && this.point && this.phase === 'trail' ? 42 : calm ? 20 : 12)).length;
     if (moving.length === 0 || lost >= (this.probe ? 2 : Math.max(2, this.menAtStart * 0.22)) || this.trouble > 14) {
       if (there < moving.length * 0.7) {
         // Shells, but nobody who shoots at them directly: lying down there is the worst they can do. Run on, once.
@@ -506,23 +512,24 @@ export class Mover {
       this.count(us);
       return this.enter(m, 'stuck');
     }
-    if (this.point && this.phase === 'trail' && this.ahead(m)) {
-      // The point has run into somebody. The others are still out of his sight: down, and then deal with him.
+    if (this.point && this.ahead(m)) {
+      // The point has run into somebody. The others are still out of his sight: down, all of them, and then deal with him.
       m.notes.push('The scouts found something');
-      for (const u of moving) if (u.moving) m.desk.hold(u, headingTo(u.at, m.t.centre(c.way[this.next]!)), undefined, 'hold', true);
+      for (const u of us) if (u.moving) m.desk.hold(u, headingTo(u.at, m.t.centre(c.way[this.next]!)), undefined, 'hold', true);
       this.count(us);
       return this.enter(m, 'stuck');
     }
     // Where contact is possible but nobody expects it, the others follow at forty metres. They only stay and watch until the front is over when a hedge had to be shot at, or somebody is known to be near.
     const front = moving[0];
     const travel = calm && !this.probe && !m.silent && this.softened !== this.at && !!front && !m.beliefs.tracks.some((x) => !x.beaten && x.sure > 0.35 && x.guess !== 'mortar' && dist(x.at, front.at) < 230);
-    const gap = (this.point || travel) && this.phase === 'lead' && front && dist(front.at, this.start) > (this.point ? 48 : 38);
+    const rest = us.filter((u) => !this.lead.includes(u.id));
+    const behind = m.t.sight < 160 ? 48 : 36;
+    const gap = this.phase === 'lead' && front && rest.length > 0 && (this.point || travel) && (dist(front.at, this.start) > behind || (this.point && rest.every((u) => dist(u.at, front.at) > behind)));
     if (!gap && there < moving.length * (calm ? 0.45 : 0.75) && this.waited(m) < 60 + this.leg.length * CELL * 2.2) {
       this.settle(m, moving, this.next, pace === 'hold' ? 'move' : pace);
       return;
     }
     if (this.phase === 'lead' && us.some((u) => !this.lead.includes(u.id))) {
-      this.front = this.lead[0] ?? '';
       this.lead = us.filter((u) => !this.lead.includes(u.id)).map((u) => u.id);
       this.trouble = 0;
       this.enter(m, 'trail');
@@ -539,7 +546,7 @@ export class Mover {
   /** Has the squad in front met the enemy? */
   private ahead(m: Mind): boolean {
     const u = m.units.get(this.front);
-    return !!u && (u.pinned > 0.4 || u.men < (this.roll.get(u.id) ?? u.men));
+    return !!u && (u.pinned > 0.4 || u.men < (this.roll.get(u.id) ?? u.men)) && m.beliefs.shelling(u.at, 20) < 0.2;
   }
 
   /** Hit in the open. Finish the run if the next cover is near, otherwise get down where the threat cannot see. */
@@ -593,7 +600,7 @@ export class Mover {
    * Only that one. Whoever stops for everybody he sees beside his way fights for half an hour in the first field, and never gets to the village.
    */
   private besiege(m: Mind, own: Unit[]): boolean {
-    if (!this.softens || m.silent || this.shells || this.flanks >= 9 || seconds(m) - this.tried < 15) return false;
+    if (!this.softens || m.silent || this.shells || this.flanks >= 9 || seconds(m) < this.again) return false;
     const now = m.view.tick;
     const near = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.55 && x.level !== 'sound' && x.loose < 15 && x.strength > 0.2 && x.guess !== 'tank' && x.guess !== 'mortar' && x.guess !== 'gun' && this.threats.some((q) => q.track === x && q.weight > 0.05))
       .map((x) => ({ x, d: Math.min(...own.map((u) => dist(u.at, x.at))) })).filter((q) => q.d < 130 || (q.x.hot !== undefined && now - q.x.hot < 900 && q.d < 190))
@@ -610,7 +617,7 @@ export class Mover {
       siege.think(m);
       return true;
     }
-    this.tried = seconds(m) - 9;
+    this.again = seconds(m) + 6;
     return false;
   }
 
@@ -649,6 +656,7 @@ export class Mover {
     }
     // The same thing again half a minute later would end the same way.
     this.tried = seconds(m) + 40;
+    this.again = seconds(m) + 45;
     this.enter(m, this.lost(m) > this.menAtStart * 0.4 ? 'closed' : 'stuck');
   }
 

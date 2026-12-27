@@ -76,6 +76,7 @@ export class Attack {
     this.main.teams = roles.main;
     this.main.softens = true;
     this.pin.teams = roles.pin;
+    this.pin.busy = true;
     this.reserve.teams = roles.reserve;
     this.scouts.teams = roles.scouts;
     this.scouts.sneaking = true;
@@ -260,8 +261,8 @@ export class Attack {
       const far = c.ahead[c.way[Math.min(this.main.next > this.main.at ? this.main.next : this.main.at, c.way.length - 1)]!]!;
       const way = g.course.way;
       let k = g.at;
-      // Those on another side of the village stay hidden until the main body is as close as they are.
-      const least = this.sides.includes(g) ? far - 20 : Math.min(far, 200) - 35;
+      // Those on another side of the village stay hidden until the main body is as close as they are. The pinning group used to go a hundred metres ahead, two squads alone, and lost a quarter of all who fell.
+      const least = this.sides.includes(g) ? far - 20 : far - 5;
       while (k < way.length - 1 && g.course.ahead[way[k]!]! > least) k++;
       if (g.next <= g.at || k >= g.next) g.haltAt = Math.max(g.at, k);
       if (this.stops.has(g)) g.haltAt = Math.min(g.haltAt, this.stops.get(g)!);
@@ -298,6 +299,7 @@ export class Attack {
     if (near && !this.pressing && pin.course && pin.units(m).length > 0 && pin.units(m).every((u) => u.pinned < 0.4)) {
       this.pressing = true;
       this.stops.clear();
+      pin.busy = false;
       pin.haltAt = Infinity;
       if (pin.phase === 'closed' || pin.phase === 'stuck') pin.follow(m, pin.course);
       m.notes.push('The pinning group attacks as well');
@@ -414,6 +416,7 @@ export class Attack {
       this.main.softens = true;
       this.reserve = new Mover('Reserve', spare.map((u) => u.id));
       this.pin = new Mover('Pinning group', all.filter((u) => !next.includes(u) && !spare.includes(u)).map((u) => u.id));
+      this.pin.busy = true;
       this.scouts = new Mover('Scouts', []);
     }
     this.to(m, 'advance');
