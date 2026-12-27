@@ -5,6 +5,8 @@ const RULES: [RegExp, string | null][] = [
   [/^bullets on the armour/i, 'hatches'], [/ is hit\S*( in the hatch)?!$/i, 'hit'], [/^they have (shut the hatches|their heads down)|^we have hit the one/i, null],
   // A tank shoots into the house, and they go out at the back until it looks elsewhere.
   [/through our windows!|in its sights!/i, 'back'], [/^riflemen! /i, 'contact'], [/^careful! that one is ours|^cease fire!/i, 'ownfire'], [/is still standing there\. we stay|^we are not all in position|^our riders are off|^there they are, a long way off|say the word$|^somebody over there, a long way off/i, null], [/^they are running too!/i, 'steady'],
+  // What somebody offers is said to the captain, not shouted over the field. When aircraft come, the engines are louder than any man.
+  [/could get at the tank|of us are left\. we could|^we can reach |could reach |directs the fire now$|join us(\. he leads now)?$|heads down!$|^aircraft!/i, null], [/^we are out of it\./i, 'back'],
   // Two men fetch shells for a mortar or a gun.
   [/ back for more shells$/i, 'ammo'], [/ is back with .+ shells$/i, null], [/ is hit on his way for/i, 'hit'],
   // People who live here tell our men something, across a kitchen table.
