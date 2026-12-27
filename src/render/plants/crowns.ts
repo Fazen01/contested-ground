@@ -37,8 +37,13 @@ export const LOOKS: Record<Plant, Look> = {
     lobes: (g) => [...ring(g, 5, 0.52, [0.34, 0.48], [-0.4, 0]), ...ring(g, 4, 0.42, [0.3, 0.42], [0.2, 0.45]), ...ring(g, 2, 0.16, [0.32, 0.4], [0.6, 0.72])],
   },
   apple: {
-    tiles: [2, 2, 1], dark: [54, 69, 37], light: [107, 118, 72], cards: 297, card: 0.92, trunk: 0.07, limbs: true,
-    lobes: (g) => [...ring(g, 6, 0.6, [0.27, 0.42], [-0.2, 0.15]), ...ring(g, 3, 0.25, [0.28, 0.4], [0.2, 0.5])],
+    // Old, never pruned: crooked limbs, each with its own bundle of leaves, one or two sides thinner than the others.
+    tiles: [2, 2, 1], dark: [52, 66, 35], light: [106, 116, 70], cards: 400, card: 0.76, trunk: 0.07, limbs: true,
+    lobes: (g) => {
+      const thin = g.range(0, 6.28), odd = g.range(0.1, 0.42);
+      const lean = (l: Lobe): Lobe => { const k = 1 - odd * Math.max(0, Math.cos(Math.atan2(l.z, l.x) - thin)); return { x: l.x * k, z: l.z * k, y: l.y, r: l.r * (0.55 + 0.45 * k) }; };
+      return [...ring(g, 9, 0.7, [0.17, 0.33], [-0.3, 0.1]), ...ring(g, 5, 0.4, [0.24, 0.36], [0, 0.4]), ...ring(g, 2, 0.14, [0.2, 0.32], [0.35, 0.6])].map(lean);
+    },
   },
   poplar: {
     tiles: [1, 2], dark: [45, 63, 28], light: [88, 108, 53], cards: 367, card: 0.80, trunk: 0.12,

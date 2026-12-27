@@ -94,7 +94,7 @@ void main() {
   // Light through the leaves.
   if (!wood && uBare < 0.5) l += uSunCol * vec3(0.85, 1.0, 0.35) * sun * clamp(-d + 0.15, 0.0, 1.0) * 0.26 * ao;
   // Light from the sky, brighter towards the sun. Among leaves it is filtered green.
-  l += uSkyCol * (wood ? vec3(1.0) : mix(vec3(0.92, 1.03, 0.76), vec3(1.0), uBare)) * (n.y * 0.4 + 0.6 + dot(n.xz, uSunDir.xz) * uGlow * 1.25) * ao * ao * 0.95 + uBounce * ao * 0.6;
+  l += uSkyCol * (wood ? vec3(1.0) : mix(vec3(0.92, 1.03, 0.76), vec3(1.0), uBare)) * (n.y * 0.4 + 0.6 + dot(n.xz, uSunDir.xz) * uGlow * 1.25) * ao * (0.35 + 0.65 * ao) * 1.02 + uBounce * ao * 0.7;
   if (uFlares > 0.0) l += flareLight(vW, n, sun) * ao;
   o = vec4(develop(c * l, vW), a);
 }`;
@@ -247,7 +247,11 @@ export class Plants {
       const tall = t.kind === 'poplar' ? t.height * 0.45 : t.kind === 'pine' || t.kind === 'birch' ? Math.min(t.height * 0.42, t.crown * 1.7) : Math.min(t.height * 0.42, t.crown * 0.85);
       const at = { x: t.at.x, y: t.at.y };
       if (t.kind === 'stump') add('stump', { ...at, rx: t.crown, rz: t.crown, ry: 0.1, up: Math.max(0.35, t.height) });
-      else add(t.kind, { ...at, rx: t.crown, rz: t.crown * rng.range(0.9, 1.1), ry: tall, up: t.kind === 'bush' ? tall * 0.7 : t.height - tall });
+      else {
+        // No two trees of an orchard are alike, even if they were planted on the same day.
+        const own = t.kind === 'apple' ? rng.range(0.86, 1.14) : 1;
+        add(t.kind, { ...at, rx: t.crown * own, rz: t.crown * own * rng.range(0.88, 1.12), ry: tall, up: t.kind === 'bush' ? tall * 0.7 : t.height - tall }, t.kind === 'apple' ? 5 : 3);
+      }
     }
     for (const line of map.lines) {
       if (line.kind !== 'bocage' && line.kind !== 'hedge') continue;

@@ -14,6 +14,7 @@ class Tool {
   constructor(shape: Shape, p: Prop, map: BattleMap) {
     this.shape = shape;
     const g = groundHeight(map, p.at.x, p.at.y);
+    shape.base = g;
     const s = Math.sin(p.heading);
     const c = Math.cos(p.heading);
     // Heading: 0 = north, clockwise. Shape boxes turn from east, counter-clockwise.
@@ -62,6 +63,31 @@ class Tool {
     }
     this.shape.sheet(rows, stuff, (r, c) => [(c / 9) * w, (r / 9) * d]);
   }
+  /** Soft round thing like a haystack: (radius, height) from the ground to the top, lumpy and a little crooked. */
+  stack(profile: [number, number][], stuff: number, rough: number, seed: number, sides = 44): void {
+    const rows = profile.map(([r, y], l) => Array.from({ length: sides + 1 }, (_, i): P => {
+      const a = ((i % sides) / sides) * Math.PI * 2;
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const lump = (noise01(c * 1.3 + seed, s * 1.3 + y * 0.6, 21) - 0.5) * 1.1 + (noise01(c * 4.2 + seed, s * 4.2 + y * 1.7, 22) - 0.5) * 0.7;
+      const q = r * (1 + lump * rough) + (noise01((i % sides) * 0.9, l * 0.8 + seed, 23) - 0.5) * rough * 0.9 * Math.min(1, r);
+      return this.at(c * q + y * 0.03, y + (noise01(c * 2.1 + 9, s * 2.1 + seed, 24) - 0.5) * rough * 0.9 * Math.min(1, y), s * q);
+    }));
+    let up = 0;
+    const along = profile.map(([r, y], l) => (up += l ? Math.hypot(r - profile[l - 1]![0], y - profile[l - 1]![1]) : 0));
+    this.shape.sheet(rows, stuff, (r, c) => [(c / sides) * 12, along[r]!]);
+  }
+  /** A load with steep sides and a round top. */
+  load(y: number, w: number, d: number, h: number, stuff: number): void {
+    const n = 12;
+    const rows = Array.from({ length: n + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i): P => {
+      const [u, v] = [(i / n) * 2 - 1, (j / n) * 2 - 1];
+      const q = Math.min(1, (u ** 4 + v ** 4) ** 0.25);
+      const lump = noise01(i * 0.7, j * 0.7, 25) - 0.5;
+      const bulge = 1 + 0.12 * Math.sin(q * 3.1) + lump * 0.08;
+      return this.at((u * w * bulge) / 2, y + h * (1 - q ** 5) ** 0.5 * (0.9 + lump * 0.35), (v * d * bulge) / 2);
+    }));
+    this.shape.sheet(rows, stuff, (r, c) => [(c / n) * w, (r / n) * d]);
+  }
   heapAt(x: number, y: number, z: number, w: number, d: number, h: number, stuff: number): void {
     for (const [k, q] of [[1, 0], [0.92, 0.45], [0.62, 0.8]] as const) this.box(x, y + h * q, z, w * k, h * (q === 0 ? 0.5 : 0.28), d * k, stuff);
   }
@@ -96,10 +122,14 @@ const MAKERS: Record<string, Maker> = {
   hayWagon: (t) => {
     t.box(0, 0.95, 0, 1.7, 0.08, 4, STUFF.planks);
     for (const s of [-1, 1]) for (const z of [-1.25, 1.25]) t.wheel(s * 0.98, 0.5, z, 0.5, 0.035, STUFF.wood);
-    t.heapAt(0, 1.0, 0, 2.3, 3.9, 1.35, STUFF.hay);
+    t.load(0.95, 2.4, 4.1, 1.45, STUFF.hay);
     t.bar([0, 0.8, 2], [0, 0.45, 4.2], 0.05, STUFF.wood);
   },
-  haystack: (t) => t.lathe(0, 0, [[1.75, 0], [2.05, 0.7], [1.95, 1.6], [1.35, 2.5], [0.6, 3.2], [0.02, 3.5]], STUFF.hay, 16, 0.12),
+  haystack: (t, r) => {
+    // Stacked around a pole, combed downwards so that the rain runs off, with loose hay trodden into the grass all around.
+t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97, 1.5], [1.8, 2.0], [1.54, 2.46], [1.18, 2.87], [0.76, 3.2], [0.34, 3.43], [0.08, 3.53], [0.0, 3.54]], STUFF.hay, 0.16, r(0, 60));
+    t.bar([0.1, 3.2, 0], [0.2, 4.15, 0.05], 0.045, STUFF.wood);
+  },
   well: (t) => {
     t.lathe(0, 0, [[0.78, 0], [0.76, 0.85], [0.8, 0.9], [0.8, 0.97], [0.5, 0.97], [0.48, 0.2], [0.02, 0.2]], STUFF.trim, 14, 0.04);
     for (const s of [-1, 1]) t.bar([s * 0.72, 0.9, 0], [s * 0.72, 2.1, 0], 0.06, STUFF.wood);

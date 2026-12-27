@@ -36,7 +36,7 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   float rough = smoothstep(-0.12, 0.35, gnoise(p / 7.5 + 12.0) + gSm * 0.25 + f.w * 0.3 - 0.15);
   vec4 t = cells(p * 0.9 + vec2(gSm, gFine) * 0.5, 1.0);
   float tuft = (1.0 - smoothstep(0.0, 0.25 + t.w * 0.45, t.x + gFine * 0.12)) * smoothstep(0.35, 1.0, t.z) * vis(0.9) * rough;
-  float h = tuft * 0.09 + gSm * 0.03;
+  float h = tuft * 0.15 + gSm * 0.04;
   c = mix(c, mix(c * vec3(0.82, 0.88, 0.74), K(122.0, 122.0, 74.0), step(0.55, t.w) * 0.8), tuft * 0.55);
   vec4 d = cells(p / 6.3 + 40.0, 0.9);
   float ring = step(0.6, d.z) * exp(-sq(d.x * 6.3 / (0.45 + d.w * 0.5)));
@@ -45,10 +45,10 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   float s = strands(p, flow(p), 0.035, 0.22);
   float m = gnoise(p * 6.3) * vis(0.16) * 0.6 + gnoise(p * 3.1 + 5.0) * vis(0.32) * 0.6 + gnoise(p * 1.45 + 25.0) * vis(0.7) * 0.4;
   float speck = noise(p * 15.0) - 0.5;
-  c *= 1.0 + s * 0.62 + m * 0.5 + speck * 0.3 * vis(0.08);
+  c *= 1.0 + s * 0.62 + m * 0.66 + speck * 0.3 * vis(0.08);
   // Grazed unevenly: cropped lawns beside rougher, darker growth.
   float graze = gnoise(p / 4.3 + 71.0) * 0.6 + gnoise(p / 1.9 + 13.0) * 0.45 + gFine * 0.2;
-  c *= 1.0 + graze * 0.2;
+  c *= 1.0 + graze * 0.27;
   c = mix(c, c * vec3(1.16, 1.06, 0.92), smoothstep(0.1, 0.6, graze) * 0.6);
   h += max(-graze, 0.0) * 0.05;
   // Narrow ways that cattle have trodden, a line here and there that starts and ends in the grass.
@@ -59,7 +59,7 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   // Bare, trodden spots and yellowed grass.
   float thin = smoothstep(0.42, 0.75, gnoise(p / 1.3 + 33.0) + gMid * 0.7 + m * 0.35);
   c = mix(c, K(132.0, 114.0, 82.0) * (1.0 + s * 0.4), thin * 0.42);
-  h += s * 0.03 + m * 0.055 - thin * 0.03;
+  h += s * 0.035 + m * 0.13 - thin * 0.03;
   // Clover, daisies and buttercups.
   float fl = smoothstep(0.93, 0.98, noise(p * 13.0)) * smoothstep(0.05, 0.4, gnoise(p / 3.8 + 60.0)) * vis(0.09);
   c = mix(c, mix(K(222.0, 218.0, 200.0), K(205.0, 176.0, 62.0), step(0.62, f.w + gBig * 0.5)), fl * 0.75);
@@ -140,16 +140,44 @@ Mat wheat(vec2 p, vec4 f) {
   c = mix(c, K(150.0, 52.0, 36.0), poppy * 0.75);
   return Mat(c, mix(1.06 + thick * 0.12, 0.5, laid) + ear * 0.13 + row * 0.02 + swirl * laid * 0.08 + gSm * 0.06, 0.03);
 }
+/** A hay meadow after the scythe or the mower: pale turf in stripes, and the hay in rows, in small heaps, or already carted away. */
 Mat stubble(vec2 p, vec4 f) {
   vec2 q = rot(f.y * 3.14159) * p;
-  float row = sin(q.y * 6.28318 / 0.2 + gFine) * vis(0.18);
-  float swath = sin(q.y * 6.28318 / 3.2 + gSm);
-  float n = 0.5 + gMid * 0.6 + (f.z - 0.5) * 0.4;
-  vec3 c = mix(K(165.0, 146.0, 98.0), K(192.0, 172.0, 124.0), smoothstep(0.1, 0.9, n));
-  float straw = strands(p, noise(p * 0.7) * 6.0, 0.03, 0.3);
-  c *= 1.0 + row * 0.16 + swath * 0.07 + straw * 0.35;
-  c = mix(c, K(116.0, 116.0, 64.0), smoothstep(0.2, 0.55, gMid + gFine * 0.3) * 0.45);
-  return Mat(c, 0.08 + row * 0.05 + straw * 0.02, 0.03);
+  q.y += gnoise(vec2(q.x / 26.0, q.y / 60.0)) * 1.3 + gnoise(vec2(q.x / 7.0, q.y / 15.0) + 4.0) * 0.22;
+  float n = 0.5 + gMid * 0.75 + gBig * 0.5 + gSm * 0.2 + (f.z - 0.5) * 0.25;
+  vec3 c = mix(K(118.0, 122.0, 68.0), K(162.0, 150.0, 98.0), smoothstep(0.05, 0.95, n));
+  // Damp places are green again after a week.
+  c = mix(c, K(92.0, 106.0, 54.0), smoothstep(0.08, 0.6, gnoise(p / 9.5 + 27.0) * 0.8 + gSm * 0.3 + gFine * 0.12) * 0.62);
+  // Each pass of the mower lays the stalks the other way, so it catches the light differently.
+  float lane = q.y / 1.4, at = floor(lane);
+  float way = mod(at, 2.0) * 2.0 - 1.0;
+  float s = strands(p, flow(p) * 0.4 + f.y * 3.14159, 0.035, 0.25), m = gnoise(p * 6.0) * vis(0.17) * 0.6 + gnoise(p * 2.6 + 5.0) * vis(0.4) * 0.6;
+  float edge = smoothstep(0.42, 0.5, abs(fract(lane) - 0.5)) * vis(0.25);
+  c *= 1.0 + way * 0.055 + (hash1(vec2(at, 5.0)) - 0.5) * 0.10 + s * 0.42 + m * 0.42 + edge * 0.12 * (0.5 + gSm);
+  float h = 0.06 + s * 0.025 + m * 0.05 + edge * 0.025;
+  // Hay: k = how much lies here, up = how high.
+  float k = 0.0, up = 0.0, rag = gFine * 0.55 + gnoise(p * 4.1 + 9.0) * 0.5;
+  if (f.z < 0.42) {
+    float gap = 3.1 + f.w * 1.1, u = q.y / gap + gnoise(vec2(q.x / 5.5, floor(q.y / gap) * 3.7)) * 0.07, row = floor(u);
+    float d = abs(fract(u) - 0.5) * gap, full = smoothstep(-0.34, 0.08, gnoise(vec2(q.x / 6.5, row * 5.3 + 2.0)) + gnoise(vec2(q.x / 2.1, row * 3.1)) * 0.25);
+    float wide = (0.42 + 0.2 * gnoise(vec2(q.x / 1.7, row * 9.1))) * (0.2 + 0.8 * full);
+    k = (1.0 - smoothstep(wide * 0.6, wide * 1.25, d + rag * 0.22)) * smoothstep(-0.1, 0.25, full + rag * 0.3);
+    up = k * (0.16 + 0.14 * full) * (0.8 + rag * 0.5);
+  } else if (f.z < 0.74) {
+    vec2 g = vec2(4.6 + f.w * 1.6, 4.2), id = floor(q / g);
+    vec3 r = hash3(id + 17.0);
+    vec2 o = q - (id + 0.5) * g - (r.xy - 0.5) * vec2(1.3, 0.8);
+    float size = (0.62 + r.z * 0.3) * step(0.13, r.z), d = length(o * vec2(1.0, 0.9 + r.x * 0.25)) + rag * 0.10;
+    float dome = clamp(1.0 - sq(d / max(size, 0.01)), 0.0, 1.0);
+    k = max(smoothstep(0.0, 0.22, dome), (1.0 - smoothstep(size, size + 0.75, d + rag * 0.3)) * 0.38);
+    up = sqrt(dome) * 0.52 * (0.9 + rag * 0.2) + k * 0.03;
+  }
+  // What the rake has left behind.
+  float left = smoothstep(0.30, 0.62, gnoise(vec2(q.x / 2.3, q.y / 0.45)) * 0.7 + gnoise(p / 0.8 + 51.0) * 0.35 + gMid * 0.3) * vis(0.3);
+  k = max(k, left * 0.42);
+  vec3 hay = mix(K(150.0, 140.0, 96.0), K(196.0, 180.0, 130.0), clamp(0.5 + gMid * 0.6 + rag * 0.4 + (f.w - 0.5) * 0.4, 0.0, 1.0));
+  hay *= 1.0 + strands(p, floor(noise(p * 1.1) * 9.0), 0.04, 0.3) * 0.8 + (noise(p * 13.0) - 0.5) * 0.4 * vis(0.1);
+  return Mat(mix(c, hay, k * 0.92), h + up + left * 0.03, 0.03);
 }
 Mat soil(vec2 p, float damp) {
   vec3 c = mix(K(142.0, 124.0, 97.0), K(91.0, 78.0, 61.0), clamp(damp, 0.0, 1.0));

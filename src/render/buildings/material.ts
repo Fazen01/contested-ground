@@ -228,7 +228,18 @@ void main() {
     n = normalize(n + vec3(gnoise(vW.xz * 3.0), 0.0, gnoise(vW.xz * 3.0 + 20.0)) * 0.4);
     ao = mix(0.72, 0.95, flat1);
   } else if (s == 19 || s == 23) { c = K(92.0, 82.0, 72.0) * (0.8 + 0.4 * fine); gloss = 0.3; }
-  else if (s == 21) { float st = gnoise(vec2(p.x * 22.0, p.y * 5.0)) * 0.5 + gnoise(vW.xz * 6.0) * 0.4; c = K(150.0, 129.0, 84.0) * (1.0 + st * 0.5 + big * 0.1); n = normalize(n + vec3(gnoise(vW.xz * 2.4), 0.0, gnoise(vW.zx * 2.4 + 7.0)) * 0.35); }
+  else if (s == 21) {
+    // Combed downwards: tresses, single stalks, bleached on top, brown and damp where the rain does not dry.
+    float lock = gnoise(vec2(p.x * 4.1 + gnoise(p * 1.7) * 0.7, p.y * 0.9)), fine1 = gnoise(vec2(p.x * 11.0 + lock * 1.5, p.y * 2.3)) * vis(0.09), stalk = gnoise(vec2(p.x * 31.0, p.y * 5.0)) * vis(0.035);
+    float mess = gnoise(vW.xz * 5.7 + vW.y) * 0.6 + gnoise(vW.xz * 13.0 - vW.y * 3.0) * vis(0.08) * 0.6;
+    // Loose hay trodden into the grass around it.
+    bool loose = vInfo.w < 0.11 && n.y > 0.9;
+    if (loose && p.y < 1.05 && mess * 0.9 + 0.55 > p.y * 1.35) discard;
+    c = mix(K(118.0, 102.0, 68.0), K(184.0, 168.0, 122.0), clamp(0.1 + n.y * 0.7 + big * 0.3 + lock * 0.3 + mess * 0.35, 0.0, 1.0)) * (1.0 + fine1 * 0.75 + stalk * 0.8 + mess * 0.3);
+    if (loose) c = K(170.0, 156.0, 110.0) * (1.0 + mess * 0.7);
+    n = normalize(n + vec3(lock + fine1 * 1.4, 0.0, -lock - fine1 * 1.4) * 0.36 + vec3(mess, 0.0, gnoise(vW.zx * 5.0 + 7.0)) * 0.4);
+    ao = loose ? 0.9 : mix(0.62, 1.0, smoothstep(0.0, 1.1, vInfo.w));
+  }
   else if (s == 24) c = K(92.0, 92.0, 66.0) * (0.85 + 0.2 * fine + 0.1 * mid);
   else c = K(212.0, 206.0, 190.0) * (0.92 + 0.1 * mid);
 
