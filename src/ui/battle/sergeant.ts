@@ -44,6 +44,7 @@ export const ADVICE: Advice[] = [
   { id: 'ammo', when: (w) => foot(w.view).some((t) => t.ammo < 0.3), say: () => ['They are running low. Teams that lie close together share, and ', k('H'), ' keeps them from wasting it.'] },
   { id: 'command', when: (w) => w.selected.length === 1 && !w.selected[0]!.inCommand && w.view.contacts.length > 0, say: () => ['These have lost touch with their platoon leader. They act slower and steady themselves slower. Bring him closer, but not to the front.'] },
   { id: 'after', when: (w) => w.orders >= 14, say: () => ['Hold ', k('Ctrl'), ' and the next order waits until the first is done: up to the hedge, then watch the lane.'] },
+  { id: 'where', when: (w, l) => l.down && w.orders >= 5, say: () => ['Somebody is hit and you did not see it? ', k('E'), ' takes you to where something has just happened. Once more, and you see what came before.'] },
   { id: 'wait', when: (w) => w.speed === 1 && w.quiet > 70 && w.view.tick > 900, say: () => ['Nothing happens? Press ', k('4'), '. Time runs until something does.'] },
 ];
 const SHOWN_FOR = 26;

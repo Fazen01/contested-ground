@@ -15,7 +15,7 @@ export function blowOf(e: BattleEvent): Blow | null {
   return { tick: e.tick, at: e.to, by, group, reach: 2.5, from: e.from };
 }
 /** Metres from a point to the way of a bullet, also behind its target. */
-function besideLine(from: Vec2, to: Vec2, p: Vec2): number {
+export function besideLine(from: Vec2, to: Vec2, p: Vec2): number {
   const [x, y] = [to.x - from.x, to.y - from.y];
   const len = Math.hypot(x, y) || 1;
   const along = ((p.x - from.x) * x + (p.y - from.y) * y) / len;

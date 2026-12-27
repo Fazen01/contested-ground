@@ -85,6 +85,10 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From E, seen while testing (27 December, 06:20): **the American commander leaves his howitzers at home.** Quick battles in which the computer attacks and the player does nothing, seeds 1 and 2 on `georges`, `cavigny`, `hill192`, `martinville`: as the
+  German attacker he spent his mortar battery in 7 of 8 battles, nearly always before the assault. As the American attacker, in the 4 battles that were finished, 2 howitzer missions were unused twice, one was used once (22 heavy bursts), and once only the
+  smoke. The same when he leads both sides (`cavigny` seed 3, `georges` seed 7: 0 calls, 23 and 22 men hit). Perhaps the 90 seconds of delay or the larger radius rule them out near his own men. An American attack without artillery feels wrong for 1944.
+
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes

@@ -30,7 +30,7 @@ export const EXPERIENCE: Record<Experience, string> = { green: 'Green', trained:
 export const HEALTH: Record<Health, string> = { fit: 'Fit', wounded: 'Wounded', down: 'Badly hurt', dead: 'Dead' };
 export const NERVE: Record<Nerve, string> = { steady: 'Steady', shaken: 'Shaken', frozen: 'Frozen', fleeing: 'Running', surrendered: 'Surrendered' };
 export const RECORD_HEALTH: Record<SoldierRecord['health'], string> = {
-  fit: 'Unhurt', lightWound: 'Lightly wounded', evacuated: 'Wounded, evacuated', dead: 'Killed', captured: 'Captured', missing: 'Missing',
+  fit: 'Unhurt', lightWound: 'Lightly wounded', evacuated: 'Wounded, evacuated', dead: 'Killed', captured: 'Taken prisoner', missing: 'Missing',
 };
 
 export const ORDERS: Record<OrderKind, { name: string; key: string; does: string }> = {

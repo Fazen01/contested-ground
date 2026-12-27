@@ -1008,6 +1008,7 @@ class BattleScreen {
     audio.ui(ok ? 'confirm' : 'refuse');
   }
 
+  private lookedBack = { when: -1e9, i: 0 };
   private key(e: KeyboardEvent): void {
     if (e.target instanceof HTMLInputElement || this.parts.veil) { if (e.code === 'Escape' && this.parts.veil) this.menu(); return; }
     // Ctrl is held for the next order, and the view must still move. The browser would save the page or make a bookmark.
@@ -1029,6 +1030,17 @@ class BattleScreen {
       const i = own.findIndex((t) => this.selected.has(t.id));
       const next = own[(i + (e.shiftKey ? own.length - 1 : 1) + own.length) % own.length];
       if (next) { this.select(next.id); this.goToTeam(next.id); }
+      return;
+    }
+    if (e.code === 'KeyE') {
+      // Where something has just happened. Pressed again at once: what happened before that, at another place.
+      const now = performance.now();
+      const news = this.messages.notes.filter((n) => n.weight >= 2);
+      const more = now - this.lookedBack.when < 2500 ? news[this.lookedBack.i] : undefined;
+      let i = more ? this.lookedBack.i - 1 : news.length - 1;
+      while (more && i > 0 && dist(news[i]!.at, more.at) < 25) i--;
+      if (news[i]) { this.lookAt(news[i]!.at); this.camera.width = Math.min(this.camera.width, 260); this.marks.ping(news[i]!.at); }
+      this.lookedBack = { when: now, i: Math.max(0, i) };
       return;
     }
     if (e.code === 'KeyU') { this.el.classList.toggle('no-panels'); return; }
@@ -1126,5 +1138,5 @@ class BattleScreen {
 const KEYS: [string[], string][] = [
   [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['4'], 'Wait until something happens'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
   [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy. Hold it to see the way first'], [['Rest on an enemy'], 'What we know, and who can hit him'], [['Pull right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
-  [['Tab'], 'Next team'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
+  [['Tab'], 'Next team'], [['E'], 'Where something has happened. Again: before that'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
 ];

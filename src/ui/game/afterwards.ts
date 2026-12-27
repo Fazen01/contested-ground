@@ -1,7 +1,7 @@
 import { dist, headingTo } from '../../shared/index.ts';
 import type { BattleEvent, SideView, Vec2 } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
-import { blowOf, struckBy } from './causes.ts';
+import { besideLine, blowOf, struckBy } from './causes.ts';
 import type { Blow } from './causes.ts';
 import type { BattleRun } from './run.ts';
 import { SUPPORT_NAME, count, kindOf, listed, smokeLeft, teamLabel } from './words.ts';
@@ -35,6 +35,13 @@ export function afterwards(run: BattleRun, most = 4): Remark[] {
   const views = new Map<number, SideView>();
   const at = (tick: number): SideView => { const k = Math.max(0, tick); let v = views.get(k); if (!v) views.set(k, (v = rec.at(k, base))); return v; };
   const out: Remark[] = [];
+  const byTick = new Map<number, (BattleEvent & Shot)[]>();
+  for (const s of shots) if (s.hit) { const list = byTick.get(s.tick); if (list) list.push(s); else byTick.set(s.tick, [s]); }
+  /** The burst that hit a man. It is written down with its last bullet, so another one may have found him beside that line. */
+  const burst = (f: { tick: number; at: Vec2 }): (BattleEvent & Shot) | undefined => {
+    const off = (s: Shot): number => (dist(s.to, f.at) < 3 ? 0 : besideLine(s.from, s.to, f.at));
+    return [...(byTick.get(f.tick) ?? [])].sort((a, b) => off(a) - off(b)).find((s) => off(s) < 7);
+  };
 
   // ---- men who fell on the way, and nobody was shooting at the one who hit them
   let shotAt = 0;
@@ -93,7 +100,7 @@ export function afterwards(run: BattleRun, most = 4): Remark[] {
   if (walking >= 5 && walking >= shotAt * 0.55 && !out.some((x) => x.text.includes('open ground'))) out.push({ tone: 'bad', weight: 3, text: `${walking > 12 ? walking : Big(number(walking))} of the ${walking > 12 ? shotAt : number(shotAt)} men hit by bullets were on their feet and walking. First somebody shoots, then somebody walks.` });
 
   // ---- our own fire
-  const mishap = falls.filter((f) => f.side === me && near(f.tick).some((b) => b.from && b.tick === f.tick && dist(b.at, f.at) < 3 && shots.some((s) => s.tick === b.tick && dist(s.to, b.at) < 0.1 && mine.has(s.shooter))));
+  const mishap = falls.filter((f) => { const s = f.side === me ? burst(f) : undefined; return s && mine.has(s.shooter) && dist(s.to, f.at) < 3; });
   if (mishap.length) out.push({ tone: 'bad', weight: 3 + mishap.length * 2, tick: mishap[0]!.tick, at: mishap[0]!.at, text: `${men(mishap.length)} hit by our own fire. Look who lies behind the target.` });
 
   // ---- what went well: from the side, and let them come
@@ -101,8 +108,8 @@ export function afterwards(run: BattleRun, most = 4): Remark[] {
   const close = new Map<string, { tick: number; at: Vec2; metres: number }[]>();
   for (const f of falls) {
     if (f.side === me) continue;
-    const shot = shots.find((s) => s.tick === f.tick && s.hit && mine.has(s.shooter) && dist(s.to, f.at) < 3);
-    if (!shot) continue;
+    const shot = burst(f);
+    if (!shot || !mine.has(shot.shooter)) continue;
     const team = teamOf.get(shot.shooter)!;
     const man = at(f.tick - 10).contacts.flatMap((c) => c.team?.soldiers ?? []).find((s) => s.id === f.soldier);
     if (man && !MOVING.has(man.action)) { const turn = Math.abs(((headingTo(f.at, shot.from) - man.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (turn > 1.15) push(flank, team, { tick: f.tick, at: f.at }); }
@@ -117,9 +124,9 @@ export function afterwards(run: BattleRun, most = 4): Remark[] {
     if (best.length >= ENOUGH) out.push({ tone: 'good', weight: best.length * 1.3, tick: best[0]!.tick, at: middle(best), text: `${name(team)} caught them in the open at ${Math.round(best.reduce((n, x) => n + x.metres, 0) / best.length / 5) * 5} metres. ${Big(number(best.length))} fell within half a minute.` });
   }
   const work = new Map<string, number>();
-  for (const s of shots) if (s.hit && mine.has(s.shooter) && falls.some((f) => f.side !== me && f.tick === s.tick && dist(f.at, s.to) < 3)) { const t = teamOf.get(s.shooter)!; work.set(t, (work.get(t) ?? 0) + 1); }
+  for (const f of falls) { const s = f.side === me ? undefined : burst(f); if (s && mine.has(s.shooter)) { const t = teamOf.get(s.shooter)!; work.set(t, (work.get(t) ?? 0) + 1); } }
   const [hero, n] = [...work].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
-  if (n >= 5) out.push({ tone: 'good', weight: 2.5 + n / 10, text: `${name(hero)} did most of the work: ${number(n)} of theirs.` });
+  if (n >= 5) out.push({ tone: 'good', weight: 2.5 + n / 10, text: `${name(hero)} did most of the work: ${number(n)} of the ${number(falls.filter((f) => f.side !== me).length)} they lost.` });
   const r = run.battle.result();
   const won = r && (r.winner === me || (r.winner === 'none' && run.plan.setup.attacker !== me));
   if (won && lost <= Math.max(2, mine.size * 0.07)) out.push({ tone: 'good', weight: 6, text: lost === 0 ? 'Nobody was hit. I have never seen that before.' : `${men(lost)} hit, and it is done. That is how it should always be.` });
