@@ -373,7 +373,7 @@ void main() {${START}
   bool hard = int(floor(road.w - 1.0)) == 3 && road.x < road.z + 1.6 || unpack(who.x, spare) == 3 && who.y > 0.5;
   if (hard) wear *= 0.3;
   Mat e = soil(p, 0.12 + gMid * 0.3 + m1.g * 0.35);
-  e.c = mix(e.c, K(161.0, 143.0, 107.0), 0.45) * (1.0 + (noise(p * 19.0) - 0.5) * 0.22 * vis(0.07) + gSm * 0.1);
+  e.c = mix(e.c, K(154.0, 140.0, 104.0), 0.5) * (1.0 + (noise(p * 19.0) - 0.5) * 0.22 * vis(0.07) + gSm * 0.1);
   // Trodden flat, with small stones in it.
   vec4 grit = cells(p / 0.16, 1.0);
   e.h = e.h * 0.18 + step(0.72, grit.z) * (1.0 - smoothstep(0.05, 0.3, grit.x)) * 0.012;

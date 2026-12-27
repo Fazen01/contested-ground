@@ -10,6 +10,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Heights give furrows, ruts, craters and standing corn their own small shadows. Mown meadows (`stubble`) carry hay in rows, in small heaps, or are already cleared, by the field's tone.
   Three grounds follow after the list in `shared`: `TUFTS`, `SHORE` (sedge between meadow and water) and `TOWN` (yards beside ruins), chosen in `fields.ts`. Rivers have lily pads,
   combed weed and wind lanes, and their banks are rounded off in `core/height.ts`. `addMarks()` paints craters, burns, paths and tracks.
+  Footpaths are rows of single `track` squares in the map: `ground/paths.ts` lifts them out of the grid and gives them back as smooth lines.
 - Trees, orchards and hedges (`src/render/plants`): leaf cards, five levels of detail (the finest only for the closest zoom), wind, leaves draw back above men.
 
 - Soldiers: built by `art/men/*.py` (Blender, cloth simulation for the uniforms), four levels of detail, all hand weapons in

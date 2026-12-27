@@ -206,6 +206,8 @@ void main() {
   else if (s == 13) { c = K(30.0, 32.0, 34.0); gloss = 0.8; }
   else if (s == 17) {
     // Earth bank: overgrown with grass, ivy and moss, bare earth and roots where it is steep or worn.
+    // Its foot frays into the ground (p.y = across the bank, 0 to 6) instead of ending in a straight line.
+    if (min(p.y, 6.0 - p.y) < 0.62 + gnoise(vW.xz * 1.7) * 0.42 + gnoise(vW.xz * 5.3 + 9.0) * 0.34 + (fine - 0.5) * 0.12) discard;
     float side = vW.x * 0.8 + vW.z * 0.6, low = vW.y * 1.7;
     vec4 t = cells(vec2(side, low) * 2.3, 1.0);
     float grit = noise(vec2(side, low) * 23.0), blade = noise(vec2(side * 34.0, vW.y * 5.0)) * 0.6 + noise(vec2(side * 75.0 + 9.0, vW.y * 9.0)) * 0.4;

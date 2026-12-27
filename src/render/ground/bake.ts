@@ -5,6 +5,7 @@ import { lineLength } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { NOISE_GLSL } from '../core/noise.ts';
 import { findFields } from './fields.ts';
+import { liftPaths } from './paths.ts';
 import type { Field } from './fields.ts';
 import type { TileContent } from './paint.ts';
 import { Painter } from './paint.ts';
@@ -260,9 +261,9 @@ void main() {
       o0.r = max(0.0, 1.0 - q * q * 1.02) * size * 0.42;
       // Thrown out in a few broad tongues, thick at the rim, then clod by clod.
       float tongue = noise(vec2(a * 2.6 + seed * 40.0, seed * 9.0)) * 0.55 + noise(vec2(a * 6.0 + seed * 70.0, r * 0.7)) * 0.45;
-      float clods = noise(vP * 3.3 + seed * 20.0) * 0.6 + noise(vP * 8.7 + seed * 9.0) * 0.4;
+      float clods = 0.5 + gnoise(vP * 2.7 + seed * 20.0) * 0.5 + gnoise(vP * 6.9 + seed * 9.0) * 0.42;
       float reach = smoothstep(0.92, 1.45 + tongue * 1.35, q + wob * 0.12);
-      o0.g = max(1.0 - reach, 0.0) * smoothstep(reach - 0.30, reach + 0.12, clods * 1.05 + 0.02);
+      o0.g = max(1.0 - reach, 0.0) * smoothstep(reach - 0.38, reach + 0.20, clods * 1.05 + 0.02);
       // Fresh and old holes: some are burnt black, some are half grown over.
       float fresh = fract(seed * 7.7);
       o0.g *= 0.62 + 0.38 * fresh;
@@ -283,9 +284,13 @@ void main() {
       o0.a = (1.0 - smoothstep(0.25, 1.0, q)) * 0.95;
     }
   } else if (vKind == 3) {
-    float lat = abs(vData.x), hw = vData.z;
-    float path = 1.0 - smoothstep(hw * 0.25, hw, lat + wob * hw * 0.55);
-    o0.a = path * vData.w * (0.8 + wob * 0.5);
+    // One line that feet have found: it wanders a little, narrows and widens, and here and there the grass has closed over it.
+    vec2 w = vP + vec2(gnoise(vP * 0.31), gnoise(vP * 0.31 + 40.0)) * 1.6;
+    float sway = gnoise(w * 0.42 + 11.0) * 0.55 + gnoise(w * 1.15 + 3.0) * 0.28;
+    float hw = vData.z * (0.78 + gnoise(w * 0.23 + 70.0) * 0.55), lat = abs(vData.x + sway * vData.z * 0.75);
+    float edge = gnoise(vP * 2.3) * 0.32 + gnoise(vP * 5.7 + 9.0) * 0.26 + gnoise(vP * 13.0) * 0.16;
+    float path = 1.0 - smoothstep(hw * 0.22, hw * 1.05, lat + edge * hw * 0.9);
+    o0.a = path * vData.w * clamp(0.80 + gnoise(w * 0.37 + 90.0) * 0.75, 0.25, 1.0);
     o1.b = path * vData.w * 0.7;
   } else if (vKind == 7) {
     // Left, right, left: each print deeper at the heel. From further away they run together into a trodden line.
@@ -447,7 +452,8 @@ export class GroundBake {
     nearTiles = Math.max(1, nearTiles);
     this.map = map;
     this.env = env;
-    const { cells, fields, label } = findFields(map);
+    const lifted = liftPaths(map);
+    const { cells, fields, label } = findFields({ ...map, surface: lifted.surface });
     this.fields = fields;
     this.cells = cells;
     this.label = label;
@@ -540,7 +546,7 @@ export class GroundBake {
       /** x = 1 / size of the near window in metres, y = 1 / tile size in metres, z = tiles per side, w = 0 when not used. */
       uNear: { value: new THREE.Vector4(1, 1, nearTiles, 0) },
     };
-    this.marks.push(...dailyLife(map));
+    this.marks.push(...dailyLife(map), ...lifted.paths.map((points): Mark => ({ kind: 'path', points, width: 1.45, strength: 0.95 })));
     this.marksDirty = true;
   }
 
@@ -755,7 +761,7 @@ export class GroundBake {
         index.push(a, b, c, a, c, d);
         return;
       }
-      const reach = m.kind !== 'tracks' ? m.width * 0.9 : m.gauge / 2 + m.width;
+      const reach = m.kind === 'path' ? m.width * 1.25 : m.kind !== 'tracks' ? m.width * 0.9 : m.gauge / 2 + m.width;
       const z = m.kind !== 'tracks' ? m.width / 2 : Math.round((m.gauge / 2) * 100) + clamp(m.width / 2, 0.01, 0.49);
       const k = m.kind === 'path' ? 3 : m.kind === 'trod' ? 5 : m.kind === 'steps' ? (m.crawl ? 8 : 7) : 4;
       let along = 0;
