@@ -537,8 +537,7 @@ class BattleScreen {
       return;
     }
     if (!teams.length || (this.tool === null && this.hover && this.hover !== teams[0]!.id)) { this.preview = null; return; }
-    const kind = this.tool === 'support' || this.tool === 'sight' ? null : this.tool;
-    
+    const kind = this.tool === 'sight' ? null : this.tool;
     if (!kind) { this.preview = null; return; }
     this.preview = this.previewFor(kind, teams, g);
   }
@@ -571,11 +570,11 @@ class BattleScreen {
   private observer(at: Vec2): { team: TeamView | undefined; sees: boolean; officer: boolean } {
     const { battle } = this.run;
     const list = this.run.view().own.filter((t) => t.soldiers.some(standing)).map((team) => {
-      // Any man will do, and men in a line see different things.
-      const clear = Math.max(...team.soldiers.filter(standing).map((s) => battle.sight(s.at, 1.6 + s.lift, at).clear));
+      // Any man will do who keeps his head up, and men in a line see different things. The same limits as in the rules (src/sim/support.ts).
+      const clear = Math.max(0, ...team.soldiers.filter((s) => standing(s) && s.pinned <= 0.75).map((s) => battle.sight(s.at, 1.2 + s.lift, at).clear));
       const kind = kindOf(team);
       const officer = kind === 'platoonHq' || kind === 'companyHq';
-      return { team, sees: clear > 0.25, officer, score: (clear > 0.25 ? 100 : 0) + (this.selected.has(team.id) ? 40 : 0) + (officer ? 30 : 0) + clear * 5 - dist(team.at, at) / 100 };
+      return { team, sees: clear > 0.05, officer, score: (clear > 0.05 ? 100 : 0) + (this.selected.has(team.id) ? 40 : 0) + (officer ? 30 : 0) + clear * 5 - dist(team.at, at) / 100 };
     }).sort((a, b) => b.score - a.score);
     return list[0] ?? { team: undefined, sees: false, officer: false };
   }
