@@ -64,3 +64,6 @@ Active run: k3v9 since 2026-12-26T22:47Z
   `python art/men/soldier.py us`, `... de`, `python art/men/weapons.py`. With `picture front|back|side|top|face` it makes a studio picture instead.
 - The software renderer on cloud machines needs about 0.2 seconds for each painted ground tile, so the first picture takes 10 to 20 seconds. A
   smaller window is much faster while trying things out.
+- The ground is painted by many small shaders (`ground/paint.ts`), one per kind of surface or layer, because Chrome on Windows needs very long to
+  prepare large ones. Keep it that way: add a new surface to `surfaces.ts` and its call to `CALLS`, never one shader that knows everything.
+- `npm run check` takes about a minute and others push often, so rebase, check and push from a second worktree while you go on working here.
