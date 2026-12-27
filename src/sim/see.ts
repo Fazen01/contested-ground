@@ -36,7 +36,7 @@ function scanFromVehicle(b: State, v: State['vehicles'][number]): void {
   if (v.state === 'knockedOut' || v.state === 'burning' || v.state === 'abandoned') return;
   // Through slits. The commander with his head out sees far better, but only when nobody shoots at him.
   const open = b.tick - v.team.lastFire > 150;
-  look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, open ? 0.9 : 0.35, 0);
+  look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, open ? 0.65 : 0.22, 0);
 }
 
 function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, attention: number, steady: number): void {
@@ -64,14 +64,16 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     const off = Math.abs(turnBetween(heading, Math.atan2(dx, dy)));
     const looking = off < 0.9 ? 1 : off < 1.7 ? 0.45 : 0.12;
     const quiet = b.tick - e.lastMoved > 8;
-    const move = b.tick - e.lastShot < 12 ? 5 : quiet ? 0.3 : e.gait === 'run' ? 2.6 : e.gait === 'walk' ? 1.5 : 0.6;
+    // In an ambush nobody even scratches his nose.
+    const move = b.tick - e.lastShot < 12 ? 5 : quiet ? (t.holdFire ? 0.17 : 0.3) : e.gait === 'run' ? 2.6 : e.gait === 'walk' ? 1.5 : 0.6;
     // Dark corners: inside a room, under a hedge.
     const shade = e.house >= 0 ? 0.35 : e.inSlot && e.slot!.kind === 'bank' ? 0.5 : 1;
     const known = e.known >= SEEN ? 4 : 1;
     // A muzzle flash needs no daylight.
     const light = b.tick - e.lastShot < 12 ? 1 : 0.25 + 0.75 * b.lightAt(e.x, e.y);
     const gain = 2.4 * bodyArea(e) * (100 / dist) ** 2 * clear * looking * move * shade * attention * light * known * alive.length * (1 + 0.3 * steady);
-    if (gain < 0.004) continue;
+    // A hint this small is lost among a hundred other shadows. Men who lie still in a hedge are not found from far away, however long one looks.
+    if (gain < 0.004 || (known === 1 && gain / alive.length < 0.009)) continue;
     const before = e.known;
     e.known = Math.min(3, e.known + Math.min(1.2, gain) * b.rngSee.range(0.5, 1.5));
     if (e.known >= SEEN) {

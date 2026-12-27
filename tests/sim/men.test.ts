@@ -33,6 +33,7 @@ describe('sensible men', () => {
 
   it('refuses to walk in front of a firing machine gun and says why', () => {
     const { battle } = duel(field({ lines: [bocage('h', 200), bocage('g', 60)] }), 2, [['usRifle', { x: 150, y: 58 }]], [['deGrenadier', { x: 150, y: 202 }], ['deHmg', { x: 170, y: 202 }]]);
+    battle.order('axis', { type: 'team', teams: ['de1', 'de2'], order: 'fire', path: [{ x: 150, y: 59 }] });
     run(battle, 25);
     const r = battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 190 }] });
     expect(r.ok).toBe(false);
