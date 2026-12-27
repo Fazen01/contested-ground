@@ -568,6 +568,22 @@ export class Marks {
     ctx.strokeStyle = chosen ? INKS.pick : near ? '#fff' : INKS.own;
     ctx.lineWidth = chosen ? 2.6 : 1.3;
     ctx.strokeRect(x - w / 2, y - h / 2, w, h);
+    // The sergeant who has taken the platoon over: a pennant on his sign.
+    if (t.acting) {
+      const top = y - h / 2;
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2, top);
+      ctx.lineTo(x - w / 2, top - this.rem * 0.85);
+      ctx.lineTo(x - w / 2 + this.rem * 0.95, top - this.rem * 0.57);
+      ctx.lineTo(x - w / 2, top - this.rem * 0.3);
+      ctx.strokeStyle = 'rgb(13 17 15 / .8)';
+      ctx.lineWidth = 3.4;
+      ctx.stroke();
+      ctx.strokeStyle = ctx.fillStyle = chosen ? INKS.pick : INKS.chalk;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fill();
+    }
     // Men still standing, as small strokes under the tag.
     const n = t.soldiers.length;
     const gap = Math.min(5, w / Math.max(1, n));
@@ -595,7 +611,7 @@ export class Marks {
       ctx.fillRect(x + w / 2 - 1, y - h / 2 - this.rem * 0.22, 2, this.rem * 0.24);
       ctx.fillRect(x + w / 2 - 1, y - h / 2 + this.rem * 0.1, 2, 2);
     }
-    if (chosen || near || (s.names && this.zoom > 6 && !seat)) this.text(teamLabel(t), x, y - h / 2 - this.rem * 0.72, { size: 0.86, colour: chosen ? INKS.pick : INKS.chalk });
+    if (chosen || near || (s.names && this.zoom > 6 && !seat)) this.text(teamLabel(t), x, y - h / 2 - this.rem * (t.acting ? 1.35 : 0.72), { size: 0.86, colour: chosen ? INKS.pick : INKS.chalk });
     if (t.order === 'hold' || t.order === 'ambush') {
       if (chosen) this.badge({ x: x + w / 2 + this.rem * 1.1, y }, t.order, INKS.pick, true);
     }

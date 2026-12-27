@@ -4,7 +4,7 @@ import { campaign, corridorOf, goalsOf } from '../../campaign/index.ts';
 import type { Screen } from '../app.ts';
 import { fetchMaps } from '../game/mapThreads.ts';
 import { PEOPLE, SUPPORT_NAME, count, times } from '../game/words.ts';
-import { h } from '../parts/dom.ts';
+import { choice, h } from '../parts/dom.ts';
 import { drawArea, drawFront, drawMarker, drawNames, drawRegions, drawWayOut, frontLines, groupSpots, loadArea, markerRem, regionGrid } from './areaSheet.ts';
 import { wayOut } from './ground.ts';
 import { dateOf, nationIn, seasonIn, shortGroup } from './names.ts';
@@ -16,6 +16,12 @@ function onCall(list: SupportAsset[]): string {
   for (const a of list) by.set(SUPPORT_NAME[a.kind], (by.get(SUPPORT_NAME[a.kind]) ?? 0) + a.missions);
   return [...by].map(([name, n], i) => `${i ? name.toLowerCase() : name} ${times(n)}`).join(', ');
 }
+type Odds = 0.8 | 1 | 1.25;
+const ODDS: { id: Odds; label: string; note: string }[] = [
+  { id: 0.8, label: 'For us', note: 'They have fewer teams, fewer shells and fewer men to replace the fallen.' },
+  { id: 1, label: 'Even', note: 'Both sides as strong as this campaign wants them.' },
+  { id: 1.25, label: 'Against us', note: 'They have more teams, more shells, and more men to come.' },
+];
 /** Shown while the maps of a saved campaign are built. */
 export function unfoldingScreen(id: string): Screen & { progress: (n: number, of: number) => void } {
   const bar = h('i.share');
@@ -31,7 +37,10 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
   const def = campaign.campaigns[id]!;
   const goals = goalsOf(id);
   const seed = Math.floor(Math.random() * 1e9);
-  const day = { allied: campaign.start(id, 'allied', seed), axis: campaign.start(id, 'axis', seed) };
+  /** How strong the other side is. Our own men are the same with all three. */
+  let odds: Odds = 1;
+  const morning = () => ({ allied: campaign.start(id, 'allied', seed, odds), axis: campaign.start(id, 'axis', seed, odds) });
+  let day = morning();
   let side: Side = 'allied';
   let ready = false;
   let asked = false;
@@ -50,9 +59,11 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
   const canvas = h<HTMLCanvasElement>('canvas.area-map');
   const right = h('aside.region-page.scroll');
   const choices = (['allied', 'axis'] as const).map((s) => h('button.side-choice', { type: 'button', onclick: () => { side = s; audio.ui('page'); draw(); } }, h('b', null, `Lead the ${PEOPLE[nationIn(def, s)].many}`), h('span', null, goals.text[s])));
+  const note = h('p.small.quiet', null, ODDS.find((x) => x.id === odds)!.note);
+  const strength = h('section.the-odds', null, h('span', null, 'The odds'), choice(ODDS, odds, (v) => { odds = v; day = morning(); note.textContent = ODDS.find((x) => x.id === v)!.note; audio.ui('click'); draw(); }), note);
   const left = h('div.margin.orders-page', null,
     h('header', null, h('p.head', null, `${def.days} days, ${def.regions.filter((r) => !r.base).length} places to fight for`), h('h1.map-title', null, def.name)),
-    h('div.middle.scroll', null, def.intro.split('\n').filter(Boolean).map((t) => h('p.lead', null, t)), h('div.side-choices', { role: 'group', 'aria-label': 'Which side to lead' }, choices)),
+    h('div.middle.scroll', null, def.intro.split('\n').filter(Boolean).map((t) => h('p.lead', null, t)), h('div.side-choices', { role: 'group', 'aria-label': 'Which side to lead' }, choices), strength),
     o.old ? h('div.under-way', null, h('p', null, h('b', null, 'You are in the middle of it. '), o.old.about, ' If you begin again, this one is replaced.'), h('button.btn', { type: 'button', onclick: () => { audio.ui('page'); o.old!.goOn(); } }, 'Go on with it')) : null,
     wait, h('div.actions', null, h('button.btn.big', { type: 'button', onclick: () => { audio.ui('page'); o.back(); } }, 'Back'), go));
   const el = h('main.screen.paper.campaign-screen.first-page', null, left, h('figure.neat', null, canvas), right);

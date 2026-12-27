@@ -2,7 +2,7 @@ import type { SideView, SoldierRecord, SoldierView, TeamView } from '../../share
 import { sim } from '../../sim/index.ts';
 import { h, setAttr, setClass, setText, setVar } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
-import { character } from '../game/people.ts';
+import { character, leaderKind } from '../game/people.ts';
 import { keyCap } from '../parts/keys.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
 import { liveArmour, throughArmour } from '../parts/vehicles.ts';
@@ -54,7 +54,7 @@ export class Roster {
           ondblclick: () => this.goTo(t.id),
           onpointerenter: () => this.hover(t.id),
           onpointerleave: () => this.hover(null),
-          tip: () => { const n = this.rows.get(t.id)!.now; return [h('b', null, teamLabel(n)), h('br'), n.status.text, n.ammo < LOW ? [h('br'), 'Hardly any ammunition left'] : null, n.inCommand ? null : [h('br'), 'Out of touch with command']]; },
+          tip: () => { const n = this.rows.get(t.id)!.now; return [h('b', null, teamLabel(n)), h('br'), n.status.text, n.ammo < LOW ? [h('br'), 'Hardly any ammunition left'] : null, n.acting ? [h('br'), 'Has taken the platoon over'] : n.inCommand ? null : [h('br'), 'Out of touch with command']]; },
         }, teamSymbol(signOf(t)), men, h('span.leader', null, leaderOf(t)), signal);
         r = { row, men, signal, ...now };
         this.rows.set(t.id, r);
@@ -66,6 +66,7 @@ export class Roster {
       setClass(r.row, 'on', selected.has(t.id));
       setClass(r.row, 'near', hovered === t.id);
       setClass(r.row, 'low', t.ammo < LOW);
+      setClass(r.row, 'acting', Boolean(t.acting));
       const pips = pipsOf(t);
       if (r.men.dataset['v'] !== pips) {
         r.men.dataset['v'] = pips;
@@ -122,7 +123,9 @@ export class TeamStrip {
     setVar(this.ammo, '--v', String(Math.round(ammo * 50) / 50));
     setClass(this.ammo, 'low', ammo < LOW);
     const broken = one?.vehicle && VEHICLE_STATE[one.vehicle.state].bad ? VEHICLE_STATE[one.vehicle.state].text : '';
-    setText(this.trouble, broken || (one && !one.inCommand ? 'Out of touch' : ''));
+    const leads = Boolean(one?.acting) && !broken;
+    setText(this.trouble, broken || (leads ? 'Leads the platoon' : one && !one.inCommand ? 'Out of touch' : ''));
+    setClass(this.trouble, 'leads', leads);
     setText(this.more.firstElementChild!, opened ? 'Close' : one?.vehicle ? 'The tank' : 'The men');
   }
 }
@@ -146,6 +149,8 @@ export class TeamPage {
   private men = new Map<string, { row: HTMLElement; state: HTMLElement; rounds: HTMLElement; press: HTMLElement }>();
   /** Rounds, shells and grenades by kind, when the rules tell. */
   private stock = h('ul.what-is-left');
+  /** What kind of leader he is, and whether he has the whole platoon now. */
+  private lead = h('p.lead-kind');
   private machine: { turn: (hull: number, turret: number) => void; state: HTMLElement; load: HTMLElement } | null = null;
 
   /** `all` = every own team, to say who rides on a tank. */
@@ -169,7 +174,7 @@ export class TeamPage {
         const def = sim.templates[t.template];
         this.el.replaceChildren(
           ...(t.vehicle ? this.vehicle(t.vehicle.type) : []), this.stock,
-          h('div.men-table', { role: 'table', 'data-crew': t.vehicle ? '' : undefined }, t.soldiers.map((s) => this.man(s, names.get(s.id)))),
+          h('div.men-table', { role: 'table', 'data-crew': t.vehicle ? '' : undefined }, t.soldiers.map((s) => this.man(s, names.get(s.id)))), this.lead,
           ...(def ? [h('footer.small.quiet', null, `${def.strength}. ${def.weakness}.`.replace(/\.\./g, '.'))] : []),
         );
       }
@@ -185,6 +190,12 @@ export class TeamPage {
       const seats = sim.vehicles[t.vehicle.type]?.carries ?? 0;
       setText(this.machine.load, riders.length ? `Carries ${riders.map(teamLabel).join(' and ')}` : seats ? `Room for ${seats} men` : '');
     }
+    const first = t.soldiers.find((s) => (s.role === 'leader' || s.role === 'vehicleCommander') && standing(s));
+    const kind = leaderKind(first && names.get(first.id));
+    const name = first?.name.split(' ').at(-1) ?? '';
+    const says = [t.acting ? `${name} has taken the platoon over. He leads it like an officer, but only as far as his voice carries.` : '', kind ? `${name} is ${kind.word}. He ${kind.says.charAt(0).toLowerCase()}${kind.says.slice(1)}` : ''].filter(Boolean).join(' ');
+    setText(this.lead, says);
+    if (this.lead.hidden === Boolean(says)) this.lead.hidden = !says;
     const stock = t.stock ? stockOf(t.stock) : [];
     const key2 = stock.map((x) => `${x.word}${x.n}`).join();
     if (this.stock.dataset['v'] !== key2) {

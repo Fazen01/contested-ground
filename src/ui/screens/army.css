@@ -19,6 +19,7 @@
 .row .symbol { width: 1.9rem; color: var(--blue); }
 .row b { font-weight: 600; }
 .row i, .card i { font-style: normal; color: var(--ink-2); }
+.row em { margin-left: .5rem; font: italic 400 1.02rem/1 var(--map); color: var(--ink-2); } .row[aria-pressed=true] em { color: var(--paper-3); } .row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row:hover { background: var(--paper-2); }
 .row[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .row[aria-pressed=true] .symbol, .row[aria-pressed=true] i { color: var(--paper); }

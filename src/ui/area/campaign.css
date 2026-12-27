@@ -92,6 +92,7 @@
 .side-choice span { color: var(--ink-2); line-height: 1.38; }
 .side-choice:hover { background: var(--paper-2); box-shadow: inset .22rem 0 0 var(--yellow-d); }
 .side-choice[aria-pressed=true] { background: var(--ink); color: var(--paper); box-shadow: none; } .side-choice[aria-pressed=true] span { color: var(--paper-3); }
+.the-odds { display: grid; gap: .35rem; margin-top: .3rem; } .the-odds > span { font: italic 400 1.1rem/1.2 var(--map); color: var(--ink-2); } .the-odds .choice { display: flex; } .the-odds .choice button { flex: 1 1 auto; padding-inline: .5rem; text-align: center; white-space: nowrap; }
 .who-you-lead article { display: grid; gap: .05rem; padding: .6rem 0 .45rem; border-bottom: .06rem solid var(--rule); }
 .who-you-lead article span { line-height: 1.35; }
 .ground-ready { display: grid; gap: .35rem; transition: opacity .4s; } .ground-ready.done { opacity: 0; }

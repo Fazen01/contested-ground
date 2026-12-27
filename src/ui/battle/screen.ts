@@ -840,7 +840,7 @@ class BattleScreen {
       // Any man will do who keeps his head up, and men in a line see different things. The same limits as in the rules (src/sim/support.ts).
       const { clear } = teamLooks(battle, team.soldiers.filter(standing), at);
       const kind = kindOf(team);
-      const officer = kind === 'platoonHq' || kind === 'companyHq';
+      const officer = kind === 'platoonHq' || kind === 'companyHq' || Boolean(team.acting);
       return { team, sees: clear > 0.05, officer, score: (clear > 0.05 ? 100 : 0) + (this.selected.has(team.id) ? 40 : 0) + (officer ? 30 : 0) + clear * 5 - dist(team.at, at) / 100 };
     }).sort((a, b) => b.score - a.score);
     // Nobody sees it: then a platoon or company command can still give the place by the map.

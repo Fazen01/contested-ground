@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-186 sounds, 446 files with all variants. Start with the 43 sounds marked **1** (137 files): they carry most of a battle.
+189 sounds, 452 files with all variants. Start with the 43 sounds marked **1** (137 files): they carry most of a battle.
 
 ## How to add a sound
 
@@ -213,6 +213,8 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `voice-de-burning` | The house or the field around them burns. "Es brennt! Raus hier!" / "Alles raus!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-steady` | A leader brings a frightened man back. Firm and close, not a parade ground. "Stay with me!" / "Come on, you're all right." | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-steady` | A leader brings a frightened man back. Firm and close, not a parade ground. "Ruhig, Junge!" / "Bleib bei mir!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-lead` | The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed. "Listen to me! I have the platoon!" / "I've got it! On me!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-lead` | The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed. "Alles hört auf mein Kommando!" / "Ich übernehme den Zug!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-won` | The enemy runs. Relief, not triumph. "They're pulling out!" / "We got it." | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-won` | The enemy runs. Relief, not triumph. "Sie gehen zurück!" / "Geschafft." | near | 0.5 to 1.5 |  | 2 |  |
 
@@ -241,6 +243,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `voice-su-mines` | Somebody has found one, or trodden on one. Everybody stands still. "Мины! Стоять!" / "Осторожно, мины!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-su-burning` | The house or the field around them burns. "Горим! Выходи!" / "Огонь! Все наружу!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-su-steady` | A leader brings a frightened man back. Firm and close, not a parade ground. "Держись!" / "Спокойно, я рядом." | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-lead` | The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed. "Слушай мою команду!" / "Взвод, слушай меня!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-su-won` | The enemy runs. Relief, not triumph. "Отходят!" / "Взяли." | near | 0.5 to 1.5 |  | 2 |  |
 
 ## The place itself

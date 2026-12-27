@@ -16,7 +16,7 @@ import { openSoldier, ribbons } from '../parts/soldier.ts';
 import { MAX_TEAMS, templatesAt } from '../game/forces.ts';
 import { goneAt } from '../game/places.ts';
 import { EXPERIENCE, ROLE_NAME, count, rankWord, shortName, shortRank, shortTeam, signOf, tellApart } from '../game/words.ts';
-import { character } from '../game/people.ts';
+import { character, leaderKind } from '../game/people.ts';
 import { paintZones } from './quick.ts';
 import './army.css';
 
@@ -219,10 +219,12 @@ export function armyScreen(o: ArmyOptions): Screen {
     center, side, pool);
 
   // ---------------------------------------------------------------- drawing
+  /** Bold or careful: a word behind his name, because that is what one chooses by. */
+  const kindOfLeader = (t: TeamRecord) => { const k = leaderKind(t.soldiers.find((s) => s.role === 'leader' || s.role === 'vehicleCommander')); return k && h('em', { tip: `${k.word === 'bold' ? 'Bold' : 'Careful'}. ${k.says}` }, k.word); };
   const row = (c: ArmyChoice) => {
     const d = def(c.team);
     const r = h('button.row', { type: 'button', 'data-team': c.team.id, 'aria-pressed': String(shown?.id === c.team.id), onclick: () => look(c.team), ondblclick: () => leave(c.team.id) },
-      teamSymbol(signOf(c.team)), h('span', null, h('b', null, shortTeam(d.name)), ' ', shortName(c.team.soldiers[0]!.name)), h('i.num', null, d.cost));
+      teamSymbol(signOf(c.team)), h('span', null, h('b', null, shortTeam(d.name)), ' ', shortName(c.team.soldiers[0]!.name), kindOfLeader(c.team)), h('i.num', null, d.cost));
     drag(r, () => c.team, true);
     return r;
   };

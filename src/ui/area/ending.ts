@@ -36,7 +36,7 @@ export function endingScreen(state: CampaignState, leave: () => void): Screen {
   const [d1, m1] = date(1).split(' ');
   const [d2, m2] = date(story.length).split(' ');
   const margin = h('div.margin.end-margin', null,
-    h('p.head', null, def.name), h('p.quiet', null, m1 === m2 ? `${d1} to ${d2} ${m2}` : `${date(1)} to ${date(story.length)}`), h('h1.map-title', null, end.title), h('p.lead', null, end.text),
+    h('p.head', null, def.name), h('p.quiet', null, m1 === m2 ? `${d1} to ${d2} ${m2}` : `${date(1)} to ${date(story.length)}`), h('h1.map-title', null, end.title), h('p.lead', null, end.text), state.odds ? h('p.quiet', null, state.odds > 1 ? 'The odds were against us from the first day.' : 'The odds were for us from the first day.') : null,
     h('dl.end-facts', null, fact('Battles won', `${won} of ${fights.length}`), fact('Still with us', count(here, 'man', 'men')), fact('Carried back wounded', fallen.filter((f) => f.how === 'evacuated').length), captured ? fact('Captured', captured) : null, fact('Dead', dead.length),
       fact('Enemy losses in our battles', `about ${Math.round(fights.reduce((n, f) => n + f.theirs, 0) / 5) * 5}`)),
     today, h('div.actions', null, h('button.btn.big.main', { type: 'button', onclick: () => { audio.ui('page'); leave(); } }, 'Main menu')));

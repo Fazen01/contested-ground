@@ -1,5 +1,6 @@
 /** Which of the recorded shouts (VOICE_LINES in sounds.ts) fits what the rules let a team say. The first rule that fits wins. null = said quietly, or by nobody. */
 const RULES: [RegExp, string | null][] = [
+  [/^nobody is left of the command/i, 'lead'],
   [/^halt!/i, 'halt'], [/^alarm!/i, 'alarm'], [/our own (fire|shells|grenade|who|men are)/i, 'ownfire'], [/they have found us/i, 'cover'], [/burning/i, 'burning'], [/^mines/i, 'mines'],
   // Things a leader says to the man beside him, or that are plain to see.
   [/the fog |^it is clearing|holding fire|saving|mission done|smoke is down|smoke on the way|asleep|on watch|not a sound|laying|first light|it is (now )?(dark|getting)|it is getting|joins us|fired at a|walk from here|found more|stays behind|stay on foot|flare up/i, null],
