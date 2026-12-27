@@ -21,6 +21,9 @@ interface Measured {
   region: Int32Array;
   sizes: number[];
   gates: Gate[];
+  /** The same for the steps of two metres that a way is searched on: the most room within the step, because gates rarely lie exactly on the grid, and the slowness in its middle. */
+  wide: Float32Array;
+  slow: Float32Array;
 }
 
 /** An opening that is wide enough. Vehicles drive straight through the middle. */
@@ -105,7 +108,7 @@ export class VehicleNav {
     const clean = this.w.version === this.w.cleanVersion;
     const { W, H } = this.w;
     const first = this.w.shared.get(`vehicle ${def.id}`) as Measured | undefined;
-    const old = clean ? first : this.known.get(def.id) ?? (first ? { ...first, cost: first.cost.slice(), room: first.room.slice() } : undefined);
+    const old = clean ? first : this.known.get(def.id) ?? (first ? { ...first, cost: first.cost.slice(), room: first.room.slice(), wide: first.wide.slice(), slow: first.slow.slice() } : undefined);
     if (old && old.version === this.w.version) return old;
     if (old) {
       // Something was broken since. Only the ground around it is measured again.
@@ -119,7 +122,7 @@ export class VehicleNav {
       this.known.set(def.id, old);
       return old;
     }
-    const m: Measured = { version: this.w.version, room: new Float32Array(W * H), cost: new Float32Array(W * H), region: new Int32Array(0), sizes: [], gates: this.gatesFor(def) };
+    const m: Measured = { version: this.w.version, room: new Float32Array(W * H), cost: new Float32Array(W * H), region: new Int32Array(0), sizes: [], gates: this.gatesFor(def), wide: new Float32Array(this.cols * this.rows), slow: new Float32Array(this.cols * this.rows) };
     this.fill(def, m, { x0: 0, y0: 0, x1: W - 1, y1: H - 1 });
     if (clean) this.w.shared.set(`vehicle ${def.id}`, m);
     else this.known.set(def.id, m);
@@ -207,6 +210,14 @@ export class VehicleNav {
         const deep = SURFACES[w.surface[i]!] === 'deepWater';
         if (step > climb || deep) post(x + 0.5, y + 0.5, 0.5, 0);
         else if (step > climb * 0.5 && x >= x0 && x <= x1 && y >= y0 && y <= y1) cost[i] = Math.max(cost[i]!, 2.5);
+      }
+    }
+    const { cols, rows } = this;
+    for (let cy = Math.max(0, Math.floor(y0 / STEP) - 1); cy <= Math.min(rows - 1, Math.floor(y1 / STEP) + 1); cy++) {
+      for (let cx = Math.max(0, Math.floor(x0 / STEP) - 1); cx <= Math.min(cols - 1, Math.floor(x1 / STEP) + 1); cx++) {
+        const i = cy * STEP * W + cx * STEP;
+        m.wide[cy * cols + cx] = Math.max(room[i]!, room[i + 1]!, room[i + W]!, room[i + W + 1]!);
+        m.slow[cy * cols + cx] = cost[i + W + 1]! || 3;
       }
     }
   }
@@ -334,6 +345,7 @@ export class VehicleNav {
     const end = this.free(def, goal, 45, others, here || 'any');
     if (!end) return null;
     const { cols, rows } = this;
+    const { wide, slow } = m;
     const cell = (p: Vec2) => clamp(Math.floor(p.y / STEP), 0, rows - 1) * cols + clamp(Math.floor(p.x / STEP), 0, cols - 1);
     const s = cell(start);
     const g = cell(end);
@@ -357,6 +369,7 @@ export class VehicleNav {
       const x = i % cols;
       const y = (i / cols) | 0;
       const base = this.cost[i]!;
+      const mine = wide[i]!;
       const outside = m.room[w.index((x + 0.5) * STEP, (y + 0.5) * STEP)]! < need;
       for (const [dx, dy] of NEAR) {
         const nx = x + dx;
@@ -364,13 +377,13 @@ export class VehicleNav {
         if (nx < 1 || ny < 1 || nx >= cols - 1 || ny >= rows - 1) continue;
         const j = ny * cols + nx;
         if (this.done[j] === round) continue;
+        const room = wide[j]!;
+        // From a tight spot it may work its way out, but never into a tighter one.
+        if (room < need && !(outside && room >= mine - 0.01)) continue;
         const px = (nx + 0.5) * STEP;
         const py = (ny + 0.5) * STEP;
-        const room = this.roomHere(m, px, py);
-        // From a tight spot it may work its way out, but never into a tighter one.
-        if (room < need && !(outside && room >= this.roomHere(m, (x + 0.5) * STEP, (y + 0.5) * STEP) - 0.01)) continue;
-        if (others.some((b) => Math.hypot(b.x - px, b.y - py) < b.r)) continue;
-        let c = m.cost[w.index(px, py)]! || 3;
+        if (others.length && others.some((b) => (b.x - px) ** 2 + (b.y - py) ** 2 < b.r * b.r)) continue;
+        let c = slow[j]!;
         if (room < need + 1.2) c *= 1.35;
         if (danger) c *= 1 + danger.weight * danger.grid[((py / 8) | 0) * danger.cols + ((px / 8) | 0)]!;
         const total = Math.fround(base + c * STEP * (dx && dy ? 1.4142 : 1));
@@ -430,11 +443,5 @@ export class VehicleNav {
       out = [...out.slice(0, lo + 1), a, b, ...out.slice(hi)];
     }
     return { cells: out, keep };
-  }
-
-  /** The most room within the two metre square, because gates rarely lie exactly on the grid. */
-  private roomHere(m: Measured, x: number, y: number): number {
-    const w = this.w;
-    return Math.max(m.room[w.index(x - 0.5, y - 0.5)]!, m.room[w.index(x + 0.5, y - 0.5)]!, m.room[w.index(x - 0.5, y + 0.5)]!, m.room[w.index(x + 0.5, y + 0.5)]!);
   }
 }

@@ -32,8 +32,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 1. Night, fog and rain battles: play them and look.
 2. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do.
-3. For Korsun: tracks in snow, cold, frozen rivers.
-4. Speed: about 0.45 ms for one tick with 130 men now, the worst single step about 30 ms.
+3. For Korsun: tracks in snow, cold. (Frozen rivers: men and half-tracks cross the ice, tanks do not.)
+4. Speed: about 0.45 ms for one tick with 130 men now, the worst single step about 40 ms (ways for vehicles are searched four times faster since 27 December).
 
 ## Wishes from others
 
