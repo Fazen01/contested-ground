@@ -335,12 +335,18 @@ const CASES: [Name[], string][] = [
     c = mix(K(62.0, 70.0, 48.0), K(128.0, 142.0, 146.0), smoothstep(-0.3, 0.4, gnoise(vW.xz * 1.3 + 9.0) + n.x));
     gloss = 0.9;`],
   [['dung'], `
-    // Straw and dung, forked up over the winter: dark and wet, steaming, with bright straw from yesterday.
-    float st = gnoise(vec2(vW.x * 17.0 + mid * 5.0, vW.z * 5.0)) * 0.5 + gnoise(vec2(vW.x * 5.0, vW.z * 19.0 + mid * 5.0)) * 0.5;
-    c = mix(K(92.0, 79.0, 58.0), K(124.0, 107.0, 76.0), clamp(0.5 + mid * 0.6 + st * 0.5, 0.0, 1.0));
-    c = mix(c, K(158.0, 142.0, 98.0) * (1.0 + st * 0.4), smoothstep(0.12, 0.42, gnoise(vW.xz * 1.7 + 4.0) + st * 0.5) * 0.75);
-    c = mix(c, K(82.0, 94.0, 48.0) * (0.8 + st * 0.6), smoothstep(0.3, 0.5, gnoise(vW.xz * 1.1 + 31.0) + fine * 0.1) * 0.7);
-    n = normalize(n + vec3(st + mid * 0.6, 0.0, gnoise(vW.zx * 4.0) - st) * 0.5);`],
+    // Straw and dung, forked up over the winter: dark and wet, with bright straw from yesterday. It thins out over the ground at its foot, p.y counts from the top.
+    float foot = 2.6 - p.y - 0.12 - (gnoise(vW.xz * 2.1) * 0.5 + gnoise(vW.xz * 6.3) * 0.34 + gnoise(vW.xz * 19.0) * 0.16) * 0.8;
+    if (foot < 0.0) discard;
+    Look b = straw_(vW.xz * 1.15, px * 1.15), b2 = straw_(vW.zx * 0.8 + 3.0, px * 0.8);
+    float fork = gnoise(vW.xz * 2.7 + 11.0) * 0.7 + gnoise(vW.xz * 6.1) * 0.4, fresh = smoothstep(0.08, 0.34, gnoise(vW.xz * 0.9 + 4.0 + age * 30.0) * 0.8 + fork * 0.3 + b.h * 4.0 - 0.05);
+    vec3 wet = mix(K(58.0, 47.0, 34.0), K(92.0, 75.0, 50.0), clamp(0.45 + fork * 0.7 + mid * 0.3, 0.0, 1.0)) * mix(vec3(1.0), b2.c, 0.75);
+    c = mix(wet, K(152.0, 132.0, 86.0) * mix(vec3(1.0), b.c, 0.95), fresh * 0.8 + 0.12);
+    // Around the foot more straw than dung, trodden flat.
+    c = mix(c, K(128.0, 110.0, 74.0) * mix(vec3(1.0), b.c, 1.0), (1.0 - smoothstep(0.0, 0.5, foot)) * 0.6);
+    c *= 1.0 - 0.35 * smoothstep(0.0, 0.5, -fork) * vis(0.3);
+    n = normalize(n + vec3(b.n.x, 0.0, -b.n.y) * 0.7 + vec3(gnoise(vW.xz * 3.3), 0.0, gnoise(vW.zx * 3.3 + 9.0)) * 0.7);
+    gloss = 0.25 * (1.0 - fresh);`],
   [['hide'], `
     // Hides: Norman cows are white with brown and brindled patches, some red-brown, some black and white. Horses bay or grey.
     int kind = int(fract(vInfo.x + 0.001) * 10.0);

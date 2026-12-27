@@ -147,10 +147,12 @@ export class Shape {
     // Which way is out is decided once for the whole sheet: the belly of a haystack looks down a little and still belongs to its outside.
     let under = 0;
     const normals: P[] = [];
+    // A sheet that closes into a ring has no seam: the last column lies on the first.
+    const ring = cols > 3 && rows.every((row) => Math.hypot(row[0]![0] - row[cols - 1]![0], row[0]![1] - row[cols - 1]![1], row[0]![2] - row[cols - 1]![2]) < 1e-4);
     rows.forEach((row, r) => {
       row.forEach((p, c) => {
-        const l = row[Math.max(0, c - 1)]!;
-        const q = row[Math.min(cols - 1, c + 1)]!;
+        const l = row[c > 0 ? c - 1 : ring ? cols - 2 : 0]!;
+        const q = row[c < cols - 1 ? c + 1 : ring ? 1 : cols - 1]!;
         const u = rows[Math.max(0, r - 1)]![c]!;
         const d = rows[Math.min(rows.length - 1, r + 1)]![c]!;
         let n = cross([q[0] - l[0], q[1] - l[1], q[2] - l[2]], [d[0] - u[0], d[1] - u[1], d[2] - u[2]]);
@@ -160,6 +162,14 @@ export class Shape {
         normals.push(n);
       });
     });
+    // Where a whole row runs together in one point, it looks the way the row beside it does on average.
+    if (ring) for (const r of [0, rows.length - 1]) {
+      if (normals.slice(r * cols, (r + 1) * cols).some((n) => Math.hypot(...n) > 0.5)) continue;
+      const beside = normals.slice((r ? r - 1 : 1) * cols, (r ? r : 2) * cols - 1);
+      const sum = [0, 1, 2].map((k) => beside.reduce((a, n) => a + n[k]!, 0)) as P;
+      const k = Math.hypot(...sum) || 1;
+      for (let c = 0; c < cols; c++) normals[r * cols + c] = [sum[0] / k, sum[1] / k, sum[2] / k];
+    }
     const out = under > 0 ? -1 : 1;
     rows.forEach((row, r) => row.forEach((p, c) => { const n = normals[r * cols + c]!; this.point(p, [n[0] * out, n[1] * out, n[2] * out], stuff, ...uv(r, c)); }));
     for (let r = 0; r + 1 < rows.length; r++) {
