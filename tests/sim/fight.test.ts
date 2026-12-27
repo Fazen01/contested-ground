@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { duel, lost, mean, run } from './duel.ts';
-import { bocage, field, line } from './ground.ts';
+import { bocage, field, house, line } from './ground.ts';
 
 /** Behaviour that a player expects, measured over many small fights. */
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -133,4 +133,22 @@ it('smoke in the middle of the field comes with a warning when own men fire thro
   expect(r.ok && r.warnings.some((x) => /our own men who fire/.test(x))).toBe(true);
   const side = battle.order('allied', { type: 'team', teams: ['us1'], order: 'smoke', path: [{ x: 120, y: 120 }] });
   expect(side.ok && side.warnings.length === 0).toBe(true);
+});
+
+it('two stone houses are no worse to defend than a hedge, and the attack on them needs covering fire', () => {
+  const attack = (cover: boolean) => seeds(8).map((s) => {
+    const map = field({ lines: [bocage('g', 100)], buildings: [house('b', 137, 198), house('c', 153, 198)] });
+    const { battle, b, team } = duel(map, s, [['usRifle', { x: 150, y: 98 }], ['usRifle', { x: 130, y: 98 }], ['usBar', { x: 165, y: 98 }]], [['deGrenadier', { x: 150, y: 202 }]]);
+    if (cover) battle.order('allied', { type: 'team', teams: ['us2', 'us3'], order: 'fire', path: [{ x: 150, y: 200 }] });
+    run(battle, cover ? 80 : 2);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'assault', path: [{ x: 150, y: 202 }] });
+    run(battle, 260);
+    const left = team('de1').men.filter((m) => (m.health === 'fit' || m.health === 'wounded') && m.mood !== 'surrendered' && !m.gone && m.y > 180).length;
+    return { taken: left === 0, lost: lost(b, 'allied') };
+  });
+  const bare = attack(false);
+  const covered = attack(true);
+  expect(bare.filter((x) => x.taken).length).toBeLessThanOrEqual(3);
+  expect(covered.filter((x) => x.taken).length).toBeGreaterThan(bare.filter((x) => x.taken).length);
+  expect(mean(covered.map((x) => x.lost))).toBeLessThan(mean(bare.map((x) => x.lost)));
 });

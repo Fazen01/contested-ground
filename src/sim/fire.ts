@@ -136,7 +136,9 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
       }
       continue;
     }
-    frighten(b, n.m, 0.24 * fright * (1 - n.miss / 8) ** 2.6, ax, ay);
+    // It strikes the wall outside: loud, but a wall is a wall.
+    const wall = n.m.house >= 0 && n.m.house !== house && stop < n.s - 0.15 ? 0.45 : 1;
+    frighten(b, n.m, 0.24 * fright * wall * (1 - n.miss / 8) ** 2.6, ax, ay);
   }
   if (struck) wound(b, struck, by, ax, ay, bodyArea(struck) < 0.2, w?.id);
   return { x: ax + ux * stop, y: ay + uy * stop, z: az + slope * stop, hit: struck !== null };
@@ -145,6 +147,8 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
 /** Lying flat, a dip in the ground sometimes saves a man. */
 function luckyFold(b: State, e: Man): boolean {
   // Behind cover only the helmet and the shoulders show, and much of that is earth thrown up in front.
+  // At a window he stands to one side, back in the dark of the room: an eye and a rifle.
+  if (e.house >= 0 && e.up) return b.rngFire.chance(/timber|clay/.test(b.world.houses[e.house]!.src.walls) ? 0.58 : 0.7);
   if (e.inSlot || e.house >= 0) return b.rngFire.chance(e.up ? 0.42 + 0.25 * e.team.dig : 0.25 + 0.7 * e.team.dig);
   if (e.pose !== 'prone') return false;
   return b.rngFire.chance(b.world.fold(e.x, e.y) * (e.up ? 0.7 : 1) + (e.hole > 0 && !e.up ? 0.4 : 0));

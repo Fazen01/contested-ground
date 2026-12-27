@@ -38,6 +38,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Winter: white smocks hide men on snow and show them on mud, snow makes the night brighter, ice carries men and half-tracks, no tanks
 - Close assault: gather, rush, clear. Men who are stood over give up. Dawn and dusk during a battle
 
+- Houses protect: a man at a window shows an eye and a rifle, bullets on the wall outside frighten less. Before, one stone house was easier to take than a hedge. Now a grenadier squad in one house is
+  driven out 16 of 24 times after 80 seconds of covering fire and 11 of 24 without, in two houses side by side 14 and 1 of 24
 - A leader goes over to a man who is frozen and gets him going again, and an officer stops men who run past him (`rally` in `care.ts`). So a platoon command close to a shaken team is worth something you can see
 - Alone at the enemy (`daring.ts`): when a team is held up by a gun, a man with strong nerves (trait 0.62 and up) sometimes goes for it alone, by a way they cannot see, with grenades, or with a
   Panzerfaust for a tank. The others cover him. Nobody orders it. About one try in two battles for each side, a third of them work, a third end badly. At most two a side in a battle
