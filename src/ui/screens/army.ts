@@ -14,6 +14,7 @@ import { armourPlan, hasVehiclePlate, throughArmour, vehiclePlate } from '../par
 import { SheetView } from '../parts/sheet.ts';
 import { MAX_TEAMS, templatesOf } from '../game/forces.ts';
 import { EXPERIENCE, ROLE_NAME, count, shortName, shortRank, shortTeam } from '../game/words.ts';
+import { character } from '../game/people.ts';
 import { paintZones } from './quick.ts';
 import './army.css';
 
@@ -276,14 +277,9 @@ export function armyScreen(o: ArmyOptions): Screen {
   }
   /** What is known about one man, written as in a notebook. */
   function record(t: TeamRecord, s: SoldierRecord): HTMLElement {
-    const trait = (v: number, low: string, mid: string, high: string) => (v < 0.4 ? low : v > 0.66 ? high : mid);
-    const lines = [
-      trait(s.traits.nerve, 'Easily shaken.', 'Keeps his head most of the time.', 'Does not scare easily.'), trait(s.traits.aim, 'A poor shot.', 'Shoots well enough.', 'An excellent shot.'),
-      trait(s.traits.fitness, 'Tires quickly.', 'Fit.', 'Can run all day.'), s.role === 'leader' || s.role === 'vehicleCommander' ? trait(s.traits.leadership, 'Not yet used to giving orders.', 'His men follow him.', 'His men would follow him anywhere.') : trait(s.traits.initiative, 'Waits to be told.', '', 'Acts without being told.'),
-    ].filter(Boolean).join(' ');
     return h('section.record.paper', null,
       h('div', null, h('h3.head', null, s.name), h('p.quiet', null, `${s.rank}, ${s.age} years, from ${s.home}`)),
-      h('p.hand', null, lines),
+      h('p.hand', null, character(s)),
       h('dl', null, h('dt', null, 'Role'), h('dd', null, ROLE_NAME[s.role]), h('dt', null, 'Experience'), h('dd', null, `${EXPERIENCE[s.experience]}, ${s.battles ? count(s.battles, 'battle') : 'first battle'}`),
         h('dt', null, 'The team'), h('dd', null, t.fatigue > 0.6 ? 'Worn out' : t.fatigue > 0.3 ? 'Tired' : 'Rested', t.cohesion > 0.65 ? ', knows each other well' : t.cohesion > 0.4 ? ', knows each other' : ', new to each other')),
       s.history.length ? h('ul.scroll', null, s.history.slice(-4).map((e) => h('li', null, h('b', null, `${/^\d+$/.test(e.day) ? `Day ${e.day}` : e.day}${e.place ? `, ${e.place}` : ''}. `), e.text))) : null);

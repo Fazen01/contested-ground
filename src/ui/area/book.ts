@@ -6,6 +6,8 @@ import { h } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { EXPERIENCE, ROLE_NAME, count, shortName, shortRank, shortTeam } from '../game/words.ts';
 import { sortTeams } from '../game/forces.ts';
+import { character } from '../game/people.ts';
+import { plate, plateLength } from '../parts/plates.ts';
 import { dateOf } from './names.ts';
 
 /** Who has done most, from the lines in his book. Being hurt does not count as a deed, but having been there does. */
@@ -28,7 +30,9 @@ export function companyBook(state: CampaignState, g: Battlegroup, close: () => v
   const about = (m: SoldierRecord): HTMLElement => h('section.one-man', null,
     h('h2.map-title', null, m.name), h('p.quiet', null, `${m.rank}, ${ROLE_NAME[m.role].toLowerCase()}. ${m.age} years, from ${m.home}.`),
     h('p', null, `${EXPERIENCE[m.experience]}, ${m.battles ? count(m.battles, 'battle') : 'no battle yet'}${m.health === 'lightWound' ? '. Lightly wounded, but still here' : ''}.`),
-    m.history.length ? h('ol', null, m.history.map((e) => h('li', null, h('b', null, when(e.day, e.place)), h('span.hand', null, e.text)))) : h('p.hand', null, 'Nothing written yet.'));
+    h('p.hand.about', null, character(m)),
+    sim.weapons[m.weapon] ? h('figure', { style: `--len:${plateLength(m.weapon)}` }, plate(m.weapon), h('figcaption', null, sim.weapons[m.weapon]!.name)) : null,
+    m.history.length ? h('ol', null, m.history.map((e) => h('li', null, h('b', null, when(e.day, e.place)), h('span.hand', null, e.text)))) : null);
   const draw = () => {
     page.replaceChildren(
       h('div.book-list.scroll', null, teams.map((t) => {

@@ -40,7 +40,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
       row('Captured', r.losses[me].captured, r.losses[foe].captured), r.losses[me].vehicles + r.losses[foe].vehicles ? row('Vehicles', r.losses[me].vehicles, r.losses[foe].vehicles) : null));
   const held = r.places.filter((p) => !('settled' in run) || p.holder !== 'none').map((p) => ({ name: setup.map.places.find((x) => x.id === p.id)?.name ?? p.id, by: p.holder }));
   const margin = h('div.margin.outcome', null,
-    h('p.head', { style: 'font-style:italic' }, `${title}, ${clock(setup.startHour)} to ${clock(setup.startHour + r.durationTicks / 36000)}`),
+    h('p.head', { style: 'font-style:italic' }, 'settled' in run ? `${title}, ${clock(setup.startHour)}` : `${title}, ${clock(setup.startHour)} to ${clock(setup.startHour + r.durationTicks / 36000)}`),
     h('h1.map-title', null, verdict(r.winner, me, setup.attacker)),
     h('p.lead', null, r.summary), h('p.quiet', null, `${HOW[r.how]}. ${lost === 0 ? 'Everyone came back.' : `${count(lost, 'man', 'men')} of ${men.length} did not come back to the line.`}`),
     table,
@@ -54,7 +54,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
   const today = (m: SoldierRecord) => m.history.slice(before.flatMap((t) => t.soldiers).find((x) => x.id === m.id)?.history.length ?? 0);
   const deeds = own.flatMap((t) => t.soldiers.flatMap((m) => today(m).map((e) => ({ m, t, text: e.text })))).filter((d) => !HURT.test(d.text));
   const fate = (m: SoldierRecord) => ({ fit: 'ok', lightWound: 'light', evacuated: 'hurt', dead: 'dead', captured: 'gone', missing: 'gone' })[m.health];
-  const how = (m: SoldierRecord) => { const line = today(m).findLast((e) => HURT.test(e.text))?.text; return line ? line.charAt(0).toLowerCase() + line.slice(1).replace(/\.$/, '') : RECORD_HEALTH[m.health].toLowerCase(); };
+  const how = (m: SoldierRecord) => { const line = today(m).findLast((e) => HURT.test(e.text))?.text; return line ? line.charAt(0).toLowerCase() + line.slice(1).replace(/\.$/, '').replace(' with the company', '').replace('wounded and carried', 'carried') : RECORD_HEALTH[m.health].toLowerCase(); };
   const team = (t: TeamRecord) => {
     const def = sim.templates[t.template];
     const up = t.soldiers.filter((m) => fate(m) === 'ok' || fate(m) === 'light').length;
@@ -62,8 +62,14 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
       h('ul', null, t.soldiers.map((m) => h('li', { 'data-fate': fate(m), tip: () => [h('b', null, m.name), h('br'), `${m.rank}, ${ROLE_NAME[m.role].toLowerCase()}, ${m.age}, from ${m.home}. ${EXPERIENCE[m.experience]}.`, h('br'), RECORD_HEALTH[m.health], '.', today(m).map((e) => [h('br'), e.text])] },
         h('span', null, m.name), h('em', null, m.health === 'fit' ? '' : how(m))))));
   };
+  /** The same deed of many men is one line, the names first. */
+  const remembered = (all: { m: SoldierRecord; text: string }[]): { who: string; text: string }[] => {
+    const by = new Map<string, string[]>();
+    for (const d of all) by.set(d.text, [...(by.get(d.text) ?? []), `${shortRank(d.m.rank)} ${d.m.name}`]);
+    return [...by].flatMap(([text, who]) => { const t = text.replace(/\.$/, ''); return who.length > 2 ? [{ who: who.join(', '), text: t === 'Took over the team' ? 'Took over their teams' : t }] : who.map((w) => ({ who: w, text: t })); });
+  };
   const people = h('div.people.scroll', null,
-    deeds.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), deeds.slice(0, 8).map((d) => h('p', null, h('b', null, `${shortRank(d.m.rank)} ${d.m.name}. `), `${d.text.replace(/\.$/, '')}.`))) : null,
+    deeds.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), remembered(deeds).slice(0, 8).map((d) => h('p', null, h('b', null, `${d.who}. `), `${d.text}.`))) : null,
     h('h2.head', null, 'The men'), own.map(team));
 
   if ('settled' in run) {

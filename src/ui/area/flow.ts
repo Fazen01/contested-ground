@@ -158,7 +158,8 @@ export class CampaignFlow {
         this.state = campaign.finish(this.state, b, { ...result, teams: { ...result.teams, [me]: [...result.teams[me], ...away] } });
         this.queue = this.queue.filter((x) => x !== b);
         const changed = this.def.regions.filter((r) => this.state.holders[r.id] !== held[r.id]).map((r) => (this.state.holders[r.id] === me ? `${r.name} is ours.` : this.state.holders[r.id] === 'none' ? `Nobody holds ${r.name}.` : `${r.name} is theirs.`));
-        const news = this.state.diary.slice(said).map((d) => d.text);
+        // The story of the battle itself stands above already.
+        const news = this.state.diary.slice(said).map((d) => d.text).filter((t) => !t.includes(result.summary));
         return { lines: [...changed, ...news].slice(0, 5), label: this.queue.length ? 'The next battle' : 'Back to the map', next: () => this.go() };
       },
     };
