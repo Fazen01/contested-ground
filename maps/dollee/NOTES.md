@@ -80,5 +80,5 @@ who stands there cannot get back up. Hard decision: when do you leave the wall?
 2. The attackers started in thick hedges right on the brow. They shot the defenders out of the cemetery without a single loss. Now the last hedges stand sixty metres further back, and hay stands on the brow.
 3. What decides the battle was moved five times, twelve battles each. The cemetery: 12 to 0 for the attacker, because on open ground the side with more guns and mortars wins, and the brow sees everybody
    behind the wall. The mill: 0 to 12, it lies too deep and the time runs out. The highway bridge: 11 to 1, the mortars see straight down into the stream. Now it is the first street of the town, at the edge
-   of the terrace, where the defenders have a roof over their heads and still look over the whole valley: 8 to 4, in 33 minutes, and all four ways are used.
+   of the terrace, where the defenders have a roof over their heads and still look over the whole valley: 8 to 4, in 35 minutes, and all four ways are used.
 4. Thick hedges in the east came down almost to the bridge. The last hundred and thirty metres are open there now, as everywhere else.

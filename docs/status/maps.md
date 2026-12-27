@@ -47,7 +47,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `dezert` | German | 4 to 8 | 24 | 34, 25 | With tanks (`--armour`). Without them 1 to 7 |
   | `madeleine` | German | 4 to 8 | 14 | 33, 19 | With tanks |
   | `daye` | American | 7 to 5 | 29 | | With tanks, and one Panzer IV in place of the gun, which Enemy must still set. With the gun 10 to 2, with two tanks 1 to 11 |
-  | `dollee` | American | 8 to 4 | 33 | 18, 26 | Decided in the first street of the town. The battles need up to 50 minutes. What was tried before is in its notes |
+  | `dollee` | American | 8 to 4 | 35 | 16, 25 | Decided in the first street of the town. The battles need up to 50 minutes. What was tried before is in its notes |
 
 - Props are only names until Look has models for them
 
