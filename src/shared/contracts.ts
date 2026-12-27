@@ -20,8 +20,8 @@ export interface Battle {
   danger(side: Side, path: Vec2[]): number[];
   /** The way a team would really take through gates and gaps, shown before the order is given. Changes nothing. null = no way there. */
   route?(team: string, order: OrderKind, path: Vec2[]): { points: Vec2[]; seconds: number } | null;
-  /** Where the men of a team would lie if they were sent there, what is in front of each, and how much of him it covers against fire from the front, 0 to 1. For the preview of an order. Changes nothing. */
-  posts?(team: string, order: OrderKind, at: Vec2): Post[];
+  /** Where the men of a team would lie if they were sent there, what is in front of each, and how much of him it covers against fire from the front, 0 to 1. For the preview of an order. Changes nothing. With `facing` before the first step: where they would stand if they were placed there, looking that way. */
+  posts?(team: string, order: OrderKind, at: Vec2, facing?: number): Post[];
   result(): BattleResult | null;
   /** The minutes after the battle: call it instead of `step` once there is a result, as long as somebody still looks. Nobody shoots, the wounded are helped, both sides are seen. The result does not change. */
   after?(): void;
