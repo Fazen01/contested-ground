@@ -270,17 +270,18 @@ void main() {
       float slump = 0.75 + 0.35 * gnoise(round1 * 1.7 + seed * 53.0);
       o0.r = max(0.0, 1.0 - pow(min(bowl, 1.0), 2.6 * slump + 0.4)) * size * 0.46 * (0.62 + 0.38 * fresh);
       // Thrown out in tongues and single streaks, thick at the rim, then clod by clod.
-      float streak = noise(vec2(turn * 5.5 + seed * 40.0, bowl * 0.35 + seed * 9.0)) * 0.55 + noise(vec2(turn * 13.0 + seed * 70.0, bowl * 0.6)) * 0.45;
-      float clods = 0.5 + gnoise(vP * 2.7 + seed * 20.0) * 0.5 + gnoise(vP * 6.9 + seed * 9.0) * 0.45 + gnoise(vP * 15.0) * 0.2;
-      float far = 1.18 + (0.25 + 1.75 * ahead * ahead) * pow(streak, 1.6) * 1.7 + ragged * 0.4;
-      float cover = 1.0 - smoothstep(0.96, far, bowl);
-      o0.g = cover * smoothstep(-0.30, 0.25, clods * 0.9 + cover * 1.1 - 0.62);
+      float streak = clamp(0.42 + gnoise(round1 * 1.7 + seed * 23.0) * 0.6 + gnoise(round1 * 4.7 + seed * 41.0 + bowl * 0.3) * 0.36 + gnoise(round1 * 11.0 + seed * 7.0 + bowl * 0.8) * 0.2, 0.0, 1.2);
+      float clods = 0.5 + gnoise(vP * 2.7 + seed * 20.0) * 0.36 + gnoise(vP * 6.9 + seed * 9.0) * 0.46 + gnoise(vP * 15.0) * 0.4;
+      float far = 1.5 + (0.35 + 1.5 * ahead * ahead) * streak * 1.25 + ragged * 0.4;
+      float cover = 1.0 - smoothstep(0.92, far, bowl);
+      // Closed at the rim, then fewer and fewer clods.
+      o0.g = smoothstep(0.46, 0.78, cover * 1.15 + (clods - 0.5) * 0.85);
       o0.g *= 0.42 + 0.58 * smoothstep(0.08, 0.5, fresh);
       // Only the newest are still black from the powder, more on one side.
       o0.b = ((1.0 - smoothstep(0.2, 1.05, bowl)) * 0.55 + (1.0 - smoothstep(0.9, 1.3 + streak * 1.7, bowl)) * 0.35 * smoothstep(0.3, 0.7, clods)) * smoothstep(0.55, 0.95, fresh);
       o1.r = exp(-pow((bowl - 1.13) / 0.2, 2.0)) * size * 0.15 * (0.25 + 1.2 * ahead * (0.4 + streak)) * (0.35 + 0.65 * fresh);
       // The blast has laid down whatever stood around it.
-      o1.b = (1.0 - smoothstep(1.2, 2.5, bowl + gnoise(vP * 1.9) * 0.45 + (streak - 0.5) * 0.4)) * 0.95;
+      o1.b = (1.0 - smoothstep(1.1, 2.2, bowl + gnoise(vP * 1.9) * 0.4 + gnoise(vP * 0.8) * 0.3)) * 0.95;
     } else if (vKind == 1) {
       o0.b = 1.0 - smoothstep(0.35, 0.7 + ray * 0.45, q);
       o0.g = (1.0 - smoothstep(0.3, 0.8, q)) * 0.5;

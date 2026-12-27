@@ -90,6 +90,8 @@ Mat meadow(vec2 p, vec4 f) {
   float patchy = gnoise(p / 8.7 + 41.0) + gSm * 0.3;
   float weed = step(0.97 - smoothstep(-0.1, 0.5, patchy) * 0.4, t.z) * (1.0 - smoothstep(0.05, 0.14 + t.w * 0.34, t.x + gFine * 0.1 + gSm * 0.05));
   c = mix(c, mix(K(76.0, 90.0, 46.0), K(112.0, 112.0, 62.0), fract(t.z * 23.0)) * b.c, weed * 0.62);
+  // July: the seed heads have ripened, the green below them is no longer fresh.
+  c = mix(dot(c, vec3(0.3, 0.6, 0.1)) * vec3(1.16, 1.0, 0.66), c, 0.62);
   return Mat(c, 0.34 + k.x * 0.14 + b.h * 0.5 + gSm * 0.1 + weed * 0.15, 0.04);
 }
 /** Tufts of long grass, close together or not, with the short meadow showing between them. */
@@ -115,6 +117,8 @@ Mat verge(vec2 p, vec4 f) {
   float plate = step(0.5, t.z) * (1.0 - smoothstep(0.16, 0.3 + t.w * 0.08, t.x)) * smoothstep(0.16, 0.34, gnoise(p / 3.1 + 44.0) + gSm * 0.2) * vis(0.12);
   m.c = mix(m.c, K(214.0, 212.0, 190.0) * (0.86 + noise(p * 24.0) * 0.28), plate * 0.8);
   m.h += plate * 0.12;
+  // Seen from the air rank growth is dull and dark beside a meadow, not brighter.
+  m.c = mix(dot(m.c, vec3(0.3, 0.6, 0.1)) * vec3(1.02, 1.02, 0.78), m.c, 0.72) * 0.92;
   return m;
 }
 Mat wheat(vec2 p, vec4 f) {
@@ -302,7 +306,7 @@ Mat shore(vec2 p, vec4 f) {
   Mat e = soil(p, 0.95), g = verge(p, f);
   e.c = mix(e.c * vec3(0.86, 0.9, 0.86), K(74.0, 72.0, 52.0), 0.45) * (1.0 + gSm * 0.3 + gFine * 0.15);
   e.g = 0.4; e.h *= 0.5;
-  g.c *= vec3(0.84, 0.98, 0.80);
+  g.c = mix(dot(g.c, vec3(0.3, 0.6, 0.1)) * vec3(1.10, 1.02, 0.72), g.c * vec3(0.84, 0.94, 0.80), 0.42) * 0.9;
   float k = smoothstep(-0.16, 0.12, gnoise(p / 2.1 + 71.0) * 0.7 + gnoise(p / 0.7 + 5.0) * 0.4 + 0.12);
   return Mat(mix(e.c, g.c, k), mix(e.h, g.h * 0.85, k), mix(e.g, g.g, k));
 }
@@ -503,7 +507,7 @@ Mat sand(vec2 p) {
 Mat reeds(vec2 p, vec4 f) {
   Look b = meadow_(p * 0.55, uTexel * 0.55), t = meadow_(p * 1.1 + 9.0, uTexel * 1.1);
   float bed = gnoise(p / 5.5 + 71.0) * 0.7 + gnoise(p / 1.9 + 14.0) * 0.5 + gSm * 0.2;
-  vec3 c = mix(K(150.0, 134.0, 104.0), K(196.0, 178.0, 142.0), clamp(0.5 + bed * 0.7 + gMid * 0.4, 0.0, 1.0));
+  vec3 c = mix(K(160.0, 146.0, 116.0), K(206.0, 190.0, 156.0), clamp(0.5 + bed * 0.7 + gMid * 0.4, 0.0, 1.0));
   c *= mix(vec3(1.0), vec3(dot(b.c, vec3(0.3, 0.6, 0.1))), 1.1) * mix(1.0, dot(t.c, vec3(0.3, 0.6, 0.1)), 0.5);
   // The plumes: brown and grey tufts, lighter where the sun shines through them.
   float plume = smoothstep(0.62, 0.86, noise(p * 6.3 + gSm)) * vis(0.12);
@@ -525,6 +529,8 @@ Mat marsh(vec2 p, vec4 f) {
   m = Mat(mix(m.c, e.c * vec3(0.74, 0.80, 0.66), ring * 0.8), mix(m.h, e.h, ring), 0.06);
   float peat = smoothstep(0.08, 0.15, low);
   m.c = mix(m.c, K(66.0, 58.0, 40.0), peat * 0.8); m.h *= 1.0 - peat * 0.8;
+  // Sour ground: brownish and grey green, never lush.
+  m.c = mix(vec3(dot(m.c, vec3(0.3, 0.6, 0.1))) * vec3(1.12, 1.0, 0.74), m.c, 0.55) * 0.92;
   w.h = 0.0;
   return Mat(mix(m.c, w.c, k), mix(m.h, 0.0, k), mix(0.1, 1.0, k));
 }

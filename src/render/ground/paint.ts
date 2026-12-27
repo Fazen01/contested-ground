@@ -453,7 +453,7 @@ void main() {${START}
   if (uWinter <= 0.0 && turf) {
     float weeds = smoothstep(0.48, 0.62, place + gSm * 0.12 + gFine * 0.1) * smoothstep(0.9, 0.2, deep);
     Mat g = grass(p, middle, 0.12);
-    lay(g, weeds * 0.62 * step(0.02, m0.r + m0.g));
+    lay(g, weeds * (under == 20 || under == 6 ? 0.22 : 0.62) * step(0.02, m0.r + m0.g));
     float pool = smoothstep(0.42, 0.50, m0.r + gFine * 0.03) * smoothstep(0.42, 0.36, place);
     if (pool > 0.0) lay(Mat(mix(K(78.0, 72.0, 52.0), K(96.0, 92.0, 70.0), 0.5 + gSm), 0.0, 1.0), pool * 0.96);
   }

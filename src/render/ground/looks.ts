@@ -12,9 +12,13 @@ export type Looks = Record<LookName, { colour: THREE.Texture; form: THREE.Textur
 
 let known: Promise<Looks> | null = null;
 export function loadLooks(): Promise<Looks> {
-  const loader = new THREE.TextureLoader();
   const load = async (file: string, space: string) => {
-    const t = await loader.loadAsync(`${import.meta.env.BASE_URL}textures/${file}.webp`);
+    // Unpacked beside the program, not in its way.
+    const answer = await fetch(`${import.meta.env.BASE_URL}textures/${file}.webp`);
+    if (!answer.ok) throw new Error(`Could not load the picture ${file}: ${answer.status}`);
+    const t = new THREE.Texture(await createImageBitmap(await answer.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+    t.flipY = false;
+    t.needsUpdate = true;
     t.colorSpace = space;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.minFilter = THREE.LinearMipmapLinearFilter;

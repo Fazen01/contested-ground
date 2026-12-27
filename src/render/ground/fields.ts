@@ -1,6 +1,6 @@
 import type { BattleMap } from '../../shared/index.ts';
 import { SURFACES } from '../../shared/index.ts';
-import { hash01 } from '../core/noise.ts';
+import { hash01, noise01 } from '../core/noise.ts';
 import { fallenTrunk, walk } from '../core/height.ts';
 
 /** Painted as tufts in the meadow around them: small patches of long grass that cattle leave standing. Follows after the last of SURFACES. */
@@ -111,11 +111,29 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     }
     return false;
   };
+  // A bog has no border: sedge first, then tufts, further here than there.
+  const bog = SURFACES.indexOf('marsh');
+  const dry = new Set<number>([SURFACES.indexOf('grass'), long, SURFACES.indexOf('orchardFloor')]);
+  const fringe = (i: number): number | null => {
+    const wet = surface[i] === bog;
+    if (!wet && !dry.has(surface[i]!)) return null;
+    const x = i % w;
+    const y = (i - x) / w;
+    const r = Math.round(1 + 5 * noise01(x / 5.3, y / 5.3, 41));
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (x + dx < 0 || y + dy < 0 || x + dx >= w || y + dy >= h || dx * dx + dy * dy > r * r) continue;
+      const s = surface[(y + dy) * w + x + dx]!;
+      if (wet ? dry.has(s) : s === bog) return wet ? SHORE : TUFTS;
+    }
+    return null;
+  };
+  const wetMap = surface.includes(bog);
   for (let i = 0; i < w * h; i++) {
     const own = fields[label[i]!];
+    const edge = wetMap ? fringe(i) : null;
     const host = own && surface[i] === long ? around.get(own.id) : undefined;
     const f = host === undefined ? own : fields[host];
-    cells[i * 4] = host !== undefined || surface[i] === long && !sheet[i] ? TUFTS : surface[i] === mud && shore(i) ? SHORE : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : Math.min(surface[i]!, TUFTS - 1);
+    cells[i * 4] = edge !== null ? edge : host !== undefined || surface[i] === long && !sheet[i] ? TUFTS : surface[i] === mud && shore(i) ? SHORE : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : Math.min(surface[i]!, TUFTS - 1);
     cells[i * 4 + 1] = Math.round((((f?.angle ?? 0) / Math.PI + 2) % 1) * 255);
     cells[i * 4 + 2] = Math.round((f?.tone ?? 0.5) * 255);
     cells[i * 4 + 3] = Math.round((f?.extra ?? 0.5) * 255);

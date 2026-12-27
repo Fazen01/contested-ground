@@ -52,7 +52,7 @@ export class Buildings {
     // A few large pieces instead of one, so that what is off the screen can be skipped.
     const groups = new Map<string, Group>();
     map.buildings.forEach((building, index) => {
-      const key = `${Math.floor(building.outline[0]!.x / 120)}:${Math.floor(building.outline[0]!.y / 120)}`;
+      const key = `${Math.floor(building.outline[0]!.x / 64)}:${Math.floor(building.outline[0]!.y / 64)}`;
       const g = groups.get(key) ?? { members: [], meshes: [], bits: [] };
       groups.set(key, g);
       g.members.push({ index, building });

@@ -9,13 +9,27 @@ export const STUFF = {
 export type Stuff = (typeof STUFF)[keyof typeof STUFF];
 type P = [number, number, number];
 
+/** A list of numbers that grows without being copied for every point: a town has a million of them. */
+class Row<T extends Float32Array | Uint32Array | Int8Array> {
+  data: T;
+  n = 0;
+  constructor(data: T) { this.data = data; }
+  room(more: number): void {
+    if (this.n + more <= this.data.length) return;
+    const next = new (this.data.constructor as new (n: number) => T)(Math.max(this.data.length * 2, this.n + more));
+    next.set(this.data);
+    this.data = next;
+  }
+  get used(): T { return this.data.slice(0, this.n) as T; }
+}
 /** Collects flat pieces into one geometry. Positions are Three.js axes. */
 export class Shape {
-  private pos: number[] = [];
-  private nor: number[] = [];
-  private info: number[] = [];
-  private spot: number[] = [];
-  private index: number[] = [];
+  private pos = new Row(new Float32Array(1536));
+  /** Four small numbers for each point, the last one unused. */
+  private nor = new Row(new Int8Array(2048));
+  private info = new Row(new Float32Array(2048));
+  private spot = new Row(new Float32Array(1024));
+  private index = new Row(new Uint32Array(2048));
   /** Building number (0 = none), ground height below it, and its own random number. */
   owner = 0;
   base = 0;
@@ -25,11 +39,32 @@ export class Shape {
   inside = 0;
 
   point(p: P, n: P, stuff: number, u: number, v: number): number {
-    this.pos.push(...p);
-    this.nor.push(...n);
-    this.info.push(stuff + this.hue, this.owner, this.inside, p[1] - this.base);
-    this.spot.push(u, v);
-    return this.pos.length / 3 - 1;
+    const { pos, nor, info, spot } = this;
+    pos.room(3);
+    nor.room(4);
+    info.room(4);
+    spot.room(2);
+    pos.data[pos.n++] = p[0];
+    pos.data[pos.n++] = p[1];
+    pos.data[pos.n++] = p[2];
+    nor.data[nor.n++] = Math.round(n[0] * 127);
+    nor.data[nor.n++] = Math.round(n[1] * 127);
+    nor.data[nor.n++] = Math.round(n[2] * 127);
+    nor.n++;
+    info.data[info.n++] = stuff + this.hue;
+    info.data[info.n++] = this.owner;
+    info.data[info.n++] = this.inside;
+    info.data[info.n++] = p[1] - this.base;
+    spot.data[spot.n++] = u;
+    spot.data[spot.n++] = v;
+    return pos.n / 3 - 1;
+  }
+  private face(a: number, b: number, c: number): void {
+    const { index } = this;
+    index.room(3);
+    index.data[index.n++] = a;
+    index.data[index.n++] = b;
+    index.data[index.n++] = c;
   }
   /** Four corners, counter-clockwise seen from outside. uv: metres on the surface for each corner. */
   quad(a: P, b: P, c: P, d: P, stuff: number, uv?: [number, number][]): void {
@@ -39,12 +74,13 @@ export class Shape {
     const h = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
     const t = uv ?? [[0, 0], [w, 0], [w, h], [0, h]];
     const i = [a, b, c, d].map((p, k) => this.point(p, n, stuff, t[k]![0], t[k]![1])) as [number, number, number, number];
-    this.index.push(i[0], i[1], i[2], i[0], i[2], i[3]);
+    this.face(i[0], i[1], i[2]);
+    this.face(i[0], i[2], i[3]);
   }
   tri(a: P, b: P, c: P, stuff: number, uv: [number, number][]): void {
     const n = normal(a, b, c);
     const i = [a, b, c].map((p, k) => this.point(p, n, stuff, uv[k]![0], uv[k]![1]));
-    this.index.push(i[0]!, i[1]!, i[2]!);
+    this.face(i[0]!, i[1]!, i[2]!);
   }
   /** Upright box: middle of its foot, half sizes, turned around the vertical axis (radians, from east, counter-clockwise). */
   box(x: number, y0: number, z: number, hw: number, h: number, hd: number, turn: number, stuff: number, lean = 0): void {
@@ -88,7 +124,7 @@ export class Shape {
   /** A grid of points that share their normals, for soft shapes such as banks and heaps. */
   sheet(rows: P[][], stuff: number, uv: (r: number, c: number) => [number, number], skip?: (r: number, c: number) => boolean): void {
     const cols = rows[0]!.length;
-    const first = this.pos.length / 3;
+    const first = this.pos.n / 3;
     let under = 0;
     rows.forEach((row, r) => {
       row.forEach((p, c) => {
@@ -108,8 +144,8 @@ export class Shape {
         if (skip?.(r, c)) continue;
         const a = first + r * cols + c;
         // The faces must look the same way as their normals, or the light falls on them from below.
-        if (under > 0) this.index.push(a, a + cols + 1, a + 1, a, a + cols, a + cols + 1);
-        else this.index.push(a, a + 1, a + cols + 1, a, a + cols + 1, a + cols);
+        if (under > 0) { this.face(a, a + cols + 1, a + 1); this.face(a, a + cols, a + cols + 1); }
+        else { this.face(a, a + 1, a + cols + 1); this.face(a, a + cols + 1, a + cols); }
       }
     }
   }
@@ -131,7 +167,7 @@ export class Shape {
   /** Skin over rings of points (last point = first), for bodies and other closed soft shapes. Normals look away from the middle of each ring. */
   skin(rings: P[][], stuff: number, uv: (r: number, c: number) => [number, number]): void {
     const n = rings[0]!.length - 1;
-    const first = this.pos.length / 3;
+    const first = this.pos.n / 3;
     rings.forEach((ring, r) => {
       const mid = [0, 1, 2].map((k) => ring.slice(0, n).reduce((a, p) => a + p[k]!, 0) / n) as P;
       const [before, after] = [rings[Math.max(0, r - 1)]!, rings[Math.min(rings.length - 1, r + 1)]!];
@@ -147,51 +183,79 @@ export class Shape {
     for (let r = 0; r + 1 < rings.length; r++) for (let c = 0; c < n; c++) {
       const [o, a, b] = [rings[r]![c]!, rings[r]![c + 1]!, rings[r + 1]![c]!];
       const face = cross([a[0] - o[0], a[1] - o[1], a[2] - o[2]], [b[0] - o[0], b[1] - o[1], b[2] - o[2]]);
-      const i = (first + r * (n + 1) + c) * 3;
-      sum += face[0] * this.nor[i]! + face[1] * this.nor[i + 1]! + face[2] * this.nor[i + 2]!;
+      const i = (first + r * (n + 1) + c) * 4;
+      sum += face[0] * this.nor.data[i]! + face[1] * this.nor.data[i + 1]! + face[2] * this.nor.data[i + 2]!;
     }
     const out = sum > 0;
     for (let r = 0; r + 1 < rings.length; r++) for (let c = 0; c < n; c++) {
       const i = first + r * (n + 1) + c;
-      if (out) this.index.push(i, i + 1, i + n + 2, i, i + n + 2, i + n + 1);
-      else this.index.push(i, i + n + 2, i + 1, i, i + n + 1, i + n + 2);
+      if (out) { this.face(i, i + 1, i + n + 2); this.face(i, i + n + 2, i + n + 1); }
+      else { this.face(i, i + n + 2, i + 1); this.face(i, i + n + 1, i + n + 2); }
     }
   }
   /** The whole, for shadows, and the same points again with only the faces that a group of materials draws. */
   geometry(groupOf: (stuff: number) => number, groups: number): { whole: THREE.BufferGeometry; parts: (THREE.BufferGeometry | null)[] } {
     this.highestFirst();
     const whole = this.build();
-    const lists: number[][] = Array.from({ length: groups }, () => []);
-    for (let i = 0; i < this.index.length; i += 3) lists[groupOf(Math.floor(this.info[this.index[i]! * 4]! + 0.5))]!.push(this.index[i]!, this.index[i + 1]!, this.index[i + 2]!);
+    const { data, n } = this.index;
+    const group = new Uint8Array(n / 3);
+    const many = new Array<number>(groups).fill(0);
+    for (let t = 0; t < group.length; t++) many[(group[t] = groupOf(Math.floor(this.info.data[data[t * 3]! * 4]! + 0.5)))]! += 3;
+    const lists = many.map((m) => new Uint32Array(m));
+    const at = new Array<number>(groups).fill(0);
+    for (let t = 0; t < group.length; t++) {
+      const list = lists[group[t]!]!;
+      for (let k = 0; k < 3; k++) list[at[group[t]!]!++] = data[t * 3 + k]!;
+    }
     return { whole, parts: lists.map((list) => {
       if (!list.length) return null;
       const g = new THREE.BufferGeometry();
       for (const [k, a] of Object.entries(whole.attributes)) g.setAttribute(k, a);
-      g.setIndex(list);
+      g.setIndex(new THREE.BufferAttribute(list, 1));
       g.boundingSphere = whole.boundingSphere;
       return g;
     }) };
   }
   /** We look from above, so roofs drawn first hide floors and furniture before the card has worked on them. */
   private highestFirst(): void {
-    const n = this.index.length / 3;
+    const n = this.index.n / 3;
+    const [old, pos] = [this.index.data, this.pos.data];
     const top = new Float32Array(n);
-    for (let t = 0; t < n; t++) top[t] = Math.max(this.pos[this.index[t * 3]! * 3 + 1]!, this.pos[this.index[t * 3 + 1]! * 3 + 1]!, this.pos[this.index[t * 3 + 2]! * 3 + 1]!);
-    const order = Array.from({ length: n }, (_, t) => t).sort((a, b) => top[b]! - top[a]!);
-    this.index = order.flatMap((t) => [this.index[t * 3]!, this.index[t * 3 + 1]!, this.index[t * 3 + 2]!]);
+    let [low, high] = [Infinity, -Infinity];
+    for (let t = 0; t < n; t++) {
+      const h = Math.max(pos[old[t * 3]! * 3 + 1]!, pos[old[t * 3 + 1]! * 3 + 1]!, pos[old[t * 3 + 2]! * 3 + 1]!);
+      top[t] = h;
+      low = Math.min(low, h);
+      high = Math.max(high, h);
+    }
+    // Sorted into a thousand steps of height: exact enough, and much faster than comparing them all.
+    const steps = 1024;
+    const step = (t: number) => Math.min(steps - 1, Math.floor(((high - top[t]!) / Math.max(high - low, 1e-6)) * steps));
+    const start = new Uint32Array(steps + 1);
+    for (let t = 0; t < n; t++) start[step(t) + 1]!++;
+    for (let i = 0; i < steps; i++) start[i + 1]! += start[i]!;
+    const next = new Uint32Array(n * 3);
+    for (let t = 0; t < n; t++) {
+      const to = start[step(t)]!++ * 3;
+      next[to] = old[t * 3]!;
+      next[to + 1] = old[t * 3 + 1]!;
+      next[to + 2] = old[t * 3 + 2]!;
+    }
+    this.index.data = next;
+    this.index.n = n * 3;
   }
   private build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('aInfo', new THREE.Float32BufferAttribute(this.info, 4));
-    g.setAttribute('aSpot', new THREE.Float32BufferAttribute(this.spot, 2));
-    g.setIndex(this.index);
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos.used, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.nor.used, 4, true));
+    g.setAttribute('aInfo', new THREE.BufferAttribute(this.info.used, 4));
+    g.setAttribute('aSpot', new THREE.BufferAttribute(this.spot.used, 2));
+    g.setIndex(new THREE.BufferAttribute(this.index.used, 1));
     g.computeBoundingSphere();
     return g;
   }
   get empty(): boolean {
-    return this.index.length === 0;
+    return this.index.n === 0;
   }
 }
 const cross = (a: P, b: P): P => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
