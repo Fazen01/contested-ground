@@ -59,6 +59,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Next, in this order
 
+0. **Before anything else: the three things measured on a real laptop**, first under "Wishes from others" below: the long first start, the frame rate, and soldiers that are hard to spot.
+
 1. The ground: a terrain material made with code that looks like an aerial photo in low sun. Many layers of variation, soft borders, worn paths, wheel ruts, wet mud, crop rows, no visible repeats.
 2. Norman hedgerows, trees and orchards that look real from above, drawn in large groups, moving slightly in the wind.
 3. Soldiers with Blender scripts: believable body, uniform, helmet and gear for US and German infantry, animated for every action in `SoldierView`. Must read clearly from above at normal zoom. **This is the biggest risk, so do it early.**
@@ -72,6 +74,16 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- **From the player, do these first.** Measured on 27 December on Windows 11 with Radeon 680M (Chrome, Direct3D 11 through ANGLE), 1920x1200, on battery, version `ce26d86`:
+  1. **The first start takes 41 to 46 s**, and in one of three runs the picture then stood at 5 per second for the 6 s measured. Later starts take about 6 s, because Windows keeps the finished programs.
+     50 programs are linked. Nearly all are ready 15 s after the page opens, but **one alone needs 35 s**: by size, uniforms and order it is the second of the two in `buildings/material.ts`
+     (`THINGS`: hay, wire, boats, animals and so on). The first (`HOUSE`) needs 10 s, the ground programs 4 to 8 s each. Also look at a small program with `uTexel` (8 kB) that was linked
+     at 18 s and was ready only at 40 s; it may just have waited in the queue. Ideas: split `THINGS` further, fewer branches with noise in each, prepare only what the map has, or start with a
+     simple version and change over when the full one is ready. Goal: a first start under 15 s, and no choppy time after it.
+  2. **Frame rate, medium quality:** Hill 192 close 60, normal 35 to 46. Saint-Lô normal 35 and far 29, although `keepUp` had already lowered the picture to 1420x888.
+     Hill 192 normal gives 55 on low and 47 on high, so **the quality levels hardly change the speed**. Goal: a steady 60 in the normal view on medium with full sharpness, and low clearly faster.
+  3. **Soldiers are small and hard to spot in the normal view** (`docs/pictures/battle.jpg`). The player must find his men and see what they do at a glance, without the ground getting uglier.
+  You cannot measure this in the cloud. Write here when it is done, and it will be measured again on the same laptop.
 - **Army screen: show the gun the team is chosen for** (screens). `?go=army&map=georges&seed=12`, card "BAR": the gunner stands with his BAR on the
   ground, seen edge-on, so the team looks like five riflemen. The way each man stands comes from his `luck` (`moves.ts`, `easy`). Two small rules would
   help: the man whose weapon is not an ordinary rifle holds it across his chest (`easy[1]` or `stand`), turned so that its side is seen, and two men next
