@@ -434,7 +434,7 @@ it('told to hold in the middle of a field, they go to the bank close by, but not
     for (const s of seeds(4)) {
       const { battle, b, team } = duel(field({ lines: [bocage('h', bankAt), bocage('far', 260)] }), s, [['usRifle', { x: 150, y: 120 }]], [['deRifle', { x: 150, y: 263 }]]);
       b.known.allied.push({ id: 'a9', side: 'allied', team: team('de1'), x: 150, y: 262, unc: 6, ex: 0, ey: 0, level: 'suspected', guess: 'infantry', lastSeen: 0, lastSign: 0, lastFire: -9999, bursts: 0,
-        field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected' });
+        field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected', empty: null });
       battle.order('allied', { type: 'team', teams: ['us1'], order: 'hold', path: [], facing: 0 });
       run(battle, 60);
       covered += team('us1').men.filter((m) => m.inSlot).length;

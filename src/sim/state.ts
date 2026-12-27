@@ -293,6 +293,8 @@ export interface Known {
   guess: Contact['guess'];
   lastSeen: number;
   lastSign: number;
+  /** Since when somebody has looked right into the place and seen nobody. */
+  empty: number | null;
   /** Last time it fired, as far as this side noticed. */
   lastFire: number;
   bursts: number;

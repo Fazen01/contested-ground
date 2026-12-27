@@ -191,7 +191,7 @@ export function note(b: State, side: Side, t: Team, x: number, y: number, unc: n
     const r = Math.sqrt(b.rngSee.next()) * 0.9;
     k = {
       id: `${side === 'allied' ? 'a' : 'x'}${b.nextContact[side]++}`, side, team: t, x, y, unc: 999, ex: Math.sin(angle) * r, ey: Math.cos(angle) * r, level: 'sound',
-      guess: 'unknown', lastSeen: -9999, lastSign: b.tick, lastFire: -9999, bursts: 0, field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: null,
+      guess: 'unknown', lastSeen: -9999, lastSign: b.tick, lastFire: -9999, bursts: 0, field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: null, empty: null,
     };
     list.push(k);
   }
@@ -423,6 +423,7 @@ export function forget(b: State): void {
       if ((k.team.gone || !k.team.men.some((m) => fit(m))) && k.lastSeen > k.lastSign - 60) return old < 200;
       const inSight = k.team.vehicle ? k.team.vehicle.known >= SEEN && b.tick - k.team.vehicle.knownAt < 30 : k.team.men.some((m) => fit(m) && visibleNow(b, m));
       if (inSight) {
+        k.empty = null;
         const c = seenMiddle(b, k.team);
         if (c) {
           k.unc = Math.min(k.unc, 3);
@@ -447,7 +448,7 @@ export function forget(b: State): void {
   }
 }
 
-/** Men of this side stand where the enemy was, or look right into the place from close by, and there is nobody. */
+/** Men of this side stand where the enemy was, or look right into the place from close by, and for some seconds there is nobody. One glance over the bank is not enough: he may lie flat behind it. */
 function foundEmpty(b: State, side: Side, k: Known): boolean {
   const reach = b.lightAt(k.x, k.y) > 0.4 ? 24 : 11;
   const house = b.world.houseAt(k.x, k.y);
@@ -456,12 +457,15 @@ function foundEmpty(b: State, side: Side, k: Known): boolean {
     if (m.side !== side || !fit(m) || m.inside || m.rests || m.pinned > 0.5) continue;
     const d = Math.hypot(m.x - k.x, m.y - k.y);
     if (d > reach || (house >= 0 && m.house !== house) || (d > 4 && b.world.clear(m.x, m.y, m.z + 1.5, k.x, k.y, z, m.house, house) < 0.25)) continue;
+    k.empty ??= b.tick;
+    if (b.tick - k.empty < 80 || (m.team.phase === 'assault' && m.team.tries >= 2)) return false;
     if (k.level !== 'sound') {
       const left = b.men.filter((e) => e.side !== side && !e.gone && (e.health === 'dead' || e.health === 'down') && Math.hypot(e.x - k.x, e.y - k.y) < 15).length;
       b.shout(m.team, left ? 'They have left. Only those who fell are still here' : 'They have gone from here. The place is empty', 1, 60, 'found empty');
     }
     return true;
   }
+  k.empty = null;
   return false;
 }
 

@@ -33,7 +33,7 @@ it('men who come to the place and find nobody say so, and the mark is gone', () 
   battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 204 }] });
   b.known.allied.length = 0;
   b.known.allied.push({ id: 'a9', side: 'allied', team: t, x: 150, y: 204, unc: 6, ex: 0, ey: 0, level: 'suspected', guess: 'infantry', lastSeen: 0, lastSign: 0, lastFire: -9999, bursts: 1,
-    field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected' });
+    field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected', empty: null });
   run(battle, 60, () => { for (const e of battle.events('allied')) if (e.type === 'shout') said.push(e.text); });
   expect(b.known.allied.some((k) => k.id === 'a9')).toBe(false);
   expect(said.some((x) => /^They have (gone|left)/.test(x))).toBe(true);
@@ -43,7 +43,7 @@ it('a machine gun across the valley is no danger in the dark, unless a flare han
   const danger = (hour: number, flare: boolean): number => {
     const { battle, b, team } = duel(field({}), 3, [['usRifle', { x: 150, y: 30 }]], [['deHmg', { x: 150, y: 270 }]], { startHour: hour });
     b.known.allied.push({ id: 'a9', side: 'allied', team: team('de1'), x: 150, y: 270, unc: 4, ex: 0, ey: 0, level: 'suspected', guess: 'machineGun', lastSeen: 0, lastSign: 0, lastFire: 0, bursts: 1,
-      field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected' });
+      field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected', empty: null });
     if (flare) b.flares.push({ x: 150, y: 90, radius: 85, until: 900 });
     run(battle, 6);
     return battle.danger('allied', [{ x: 150, y: 90 }, { x: 150, y: 94 }])[0]!;
@@ -71,7 +71,7 @@ it('a beaten team runs to where others still hold, not past a place where the en
   const mark = (x: number, y: number): void => {
     b.known.allied.length = 0;
     b.known.allied.push({ id: 'a9', side: 'allied', team: team('de2'), x, y, unc: 6, ex: 0, ey: 0, level: 'suspected', guess: 'infantry', lastSeen: 0, lastSign: 0, lastFire: -9999, bursts: 0,
-      field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected' });
+      field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected', empty: null });
   };
   mark(110, 80);
   const right = retreatPoint(b, team('us1'));
