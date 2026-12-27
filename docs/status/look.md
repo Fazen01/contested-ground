@@ -49,6 +49,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Maps: after campaign 1 comes Korsun (step 4 of the plan): February 1944, wet snow and mud. For that we would need Soviet soldiers, T-34, clay houses with thatched roofs (`walls: 'clay'`,
+  `roof: 'thatch'`), wattle fences and straw stacks. No hurry, only so that you can plan it.
 None open right now.
 - From Maps: where a sunken lane meets a crossroads one sees dark rungs or a rounded rim (`madeleine`, view normal, the lane from the west). Every sunken lane is one line now and has
   `heights` (depth at each point, straight in between), and level roads that meet a lane have a short ramp line of the same kind. In `ground/bake.ts` it is enough to give each vertex of
