@@ -37,7 +37,7 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   // Tussocks that the cows leave: in patches, of very different size.
   float rough = smoothstep(-0.12, 0.35, gnoise(p / 7.5 + 12.0) + gSm * 0.25 + f.w * 0.3 - 0.15);
   vec4 t = cells(p * 0.9 + vec2(gSm, gFine) * 0.5, 1.0);
-  float tuft = (1.0 - smoothstep(0.0, 0.25 + t.w * 0.45, t.x + gFine * 0.12)) * smoothstep(0.35, 1.0, t.z) * vis(0.9) * rough;
+  float tuft = (1.0 - smoothstep(0.0, 0.25 + t.w * 0.45, t.x + gFine * 0.12)) * smoothstep(0.35, 1.0, t.z) * smoothstep(0.0, 0.12, t.y - t.x) * vis(0.9) * rough;
   float h = tuft * 0.15 + gSm * 0.04;
   c = mix(c, mix(c * vec3(0.82, 0.88, 0.74), K(122.0, 122.0, 74.0), step(0.55, t.w) * 0.8), tuft * 0.55);
   vec4 d = cells(p / 6.3 + 40.0, 0.9);
@@ -99,7 +99,7 @@ Mat tufty(vec2 p, vec4 f) {
   Mat g = grass(p, f, 0.03), m = meadow(p, f);
   // Single tussocks that stand close or apart, never a sheet with holes in it.
   vec4 t = cells(p / 0.85 + vec2(gnoise(p / 0.7), gnoise(p / 0.7 + 31.0)) * 0.4, 1.0);
-  float tuft = (1.0 - smoothstep(0.12, 0.42 + t.w * 0.3, t.x)) * step(0.28, t.z);
+  float tuft = (1.0 - smoothstep(0.12, 0.42 + t.w * 0.3, t.x)) * step(0.28, t.z) * smoothstep(0.0, 0.12, t.y - t.x);
   float k = clamp(tuft + smoothstep(0.05, 0.5, gnoise(p / 1.9 + 77.0) + gSm * 0.3) * 0.5, 0.0, 1.0) * smoothstep(-0.75, 0.1, gnoise(p / 1.2 + 33.0) + gFine * 0.3);
   // Same grass as around it, only longer: a little paler at the tips.
   vec3 c = mix(g.c, m.c * vec3(0.86, 0.95, 0.80), 0.68) * (0.92 + 0.26 * t.w);

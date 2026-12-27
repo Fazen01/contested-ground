@@ -26,7 +26,9 @@ float soft(float d) { return clamp(max((d - uFocus.y) / d, (uFocus.x - d) / uFoc
 void main() {
   vec2 q = gl_FragCoord.xy / uSize;
   float d = away(q), r = soft(d);
-  vec3 c = textureLod(uPicture, q, 0.0).rgb;
+  // Four places in the pixel, because the picture has more points than the screen.
+  vec2 half1 = 0.27 / uSize;
+  vec3 c = (textureLod(uPicture, q + half1, 0.0).rgb + textureLod(uPicture, q - half1, 0.0).rgb + textureLod(uPicture, q + vec2(half1.x, -half1.y), 0.0).rgb + textureLod(uPicture, q + vec2(-half1.x, half1.y), 0.0).rgb) * 0.25;
   if (r > 0.6) {
     float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.28318;
     vec3 sum = c * c; float w = 1.0;
@@ -47,9 +49,15 @@ void main() {
     mesh.frustumCulled = false;
     this.scene.add(mesh);
   }
+  /** Points of the picture that is drawn first: half as large again as the screen, because straps, buttons and the rims of helmets are thinner than a pixel. */
+  size(renderer: THREE.WebGLRenderer): THREE.Vector2 {
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+    return size.x * size.y < 1.9e6 ? size.multiplyScalar(1.5).round() : size;
+  }
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, sharp: [number, number], blur: number): void {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    if (size.x !== this.target.width || size.y !== this.target.height) this.target.setSize(size.x, size.y);
+    const { x: w, y: h } = this.size(renderer);
+    if (w !== this.target.width || h !== this.target.height) this.target.setSize(w, h);
     this.uniforms.uSize.value.copy(size);
     this.uniforms.uClip.value.set(camera.near, camera.far);
     this.uniforms.uFocus.value.set(sharp[0], sharp[1], blur);

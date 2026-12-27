@@ -39,9 +39,12 @@ uniform float uSlot;
 #else
 in vec4 aBone; in vec4 aWeight;
 #endif
-out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite; flat out float vLuck;
+out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite; flat out float vLuck; flat out float vBrim; flat out vec3 vHair;
 void main() {
   vLuck = fract(aMan.z * 43.7 + aFoot.w * 17.3 + 3.0);
+  // Something on his head that shades the face, and the colour of his eyebrows.
+  vBrim = float(((int(aMan.y + 0.5) >> 1) | (int(aMan.y + 0.5) >> 9) | (int(aMan.y + 0.5) >> 10)) & 1);
+  vHair = uPalette[1] * mix(vec3(0.35), vec3(2.0, 2.35, 2.9), smoothstep(-0.6, 1.0, aMan.z));
   int row = int(aMan.x + 0.5);
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
 #ifdef RIGID
@@ -82,7 +85,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 export const MAN_FRAGMENT = /* glsl */ `
-in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat; flat in float vWhite; flat in float vLuck;
+in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat; flat in float vWhite; flat in float vLuck; flat in float vBrim; flat in vec3 vHair;
 uniform float uBoost, uDetail, uQuilt;
 layout(location = 0) out vec4 o;
 void main() {
@@ -124,21 +127,103 @@ void main() {
       c *= 0.84 + 0.24 * smoothstep(0.0, 0.5, 1.0 - seam);
       c *= 1.0 - 0.34 * smoothstep(0.86, 0.97, seam);
     }
+    float px = max(length(fwidth(vRest)), 1e-5), near = clamp(0.0042 / px - 0.5, 0.0, 1.0) * (vWhite > 0.5 ? 0.8 : 1.0);
+    if (near > 0.0 && (vMat == 3 || vMat == 4 || vMat == 5)) {
+      // Creases: across the sleeves, slanting over chest and back, bunched at the knees. Sharp ridges with soft valleys between them.
+      vec2 arm1 = vec2(abs(vRest.x) - 0.17, vRest.y - 1.41), dir1 = vec2(0.7926, -0.6097);
+      float t = dot(arm1, dir1), sleeve1 = vMat == 3 ? smoothstep(0.10, 0.20, t) * step(0.19, abs(vRest.x)) : 0.0;
+      vec2 body = vec2(vRest.x * 5.5 + vRest.z * 7.0, vRest.y * 15.0 + abs(vRest.x) * 16.0 + vRest.z * 5.0);
+      vec2 cuff = vec2(vRest.z * 11.0 + dot(arm1, vec2(dir1.y, -dir1.x)) * 9.0, t * 30.0 + vRest.z * 6.0);
+      vec2 leg = vec2(vRest.x * 8.0 + 3.0, vRest.y * 14.0 - vRest.z * 11.0 + abs(vRest.x) * 5.0);
+      vec2 w0 = (vMat == 3 ? mix(body, cuff, step(0.5, sleeve1)) : leg) + vLuck * 23.0;
+      w0 += vec2(gnoise(w0 * 0.55), gnoise(w0 * 0.55 + 30.0)) * 0.9;
+      float f1 = 1.0 - min(abs(gnoise(w0)) * 2.4, 1.0), f2 = 1.0 - min(abs(gnoise(w0 * 2.1 + 9.0)) * 2.4, 1.0);
+      float where = clamp(0.35 + gnoise(w0 * 0.23 + 60.0) * 1.3 + (vMat == 4 ? exp(-pow((vRest.y - 0.50) / 0.10, 2.0)) * 0.5 : exp(-pow((vRest.y - 1.02) / 0.07, 2.0)) * 0.5) + sleeve1 * 0.25, 0.08, 1.0);
+      float fold = (f1 * f1 * 0.65 + f2 * f2 * 0.35) * where, bump = fold * 0.0046 * near;
+      vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx);
+      float det = dot(dx, r1);
+      vec3 lean = sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2), bent = abs(det) * n - lean;
+      if (dot(bent, bent) > 0.0) n = normalize(bent);
+      c *= mix(1.0, 0.76 + 0.40 * fold, near * 0.9);
+      // Sun and washing have bleached shoulders and ridges, sweat has darkened the armpits and the back.
+      c = mix(c, c * vec3(1.16, 1.15, 1.12), fold * 0.4 * near + smoothstep(0.4, 0.9, n.y) * 0.22);
+      float wetback = smoothstep(0.35, 1.0, exp(-dot(arm1, arm1) * 90.0) * 0.6 + smoothstep(0.02, 0.09, vRest.z) * 0.35 + (noise(vRest.xy * 9.0 + vLuck * 17.0) - 0.5) * 0.5);
+      if (vMat == 3) c *= 1.0 - 0.26 * wetback;
+      // Mud from lying down: elbows, belly, knees. Rubbed in and dried, without an edge, or it would look like camouflage.
+      float low1 = exp(-pow((vRest.y - 0.50) / 0.10, 2.0)) * smoothstep(0.05, -0.03, vRest.z) + exp(-pow((t - 0.29) / 0.06, 2.0)) * step(0.19, abs(vRest.x)) + 0.35 * exp(-pow((vRest.y - 1.08) / 0.12, 2.0)) * smoothstep(0.0, -0.08, vRest.z) + smoothstep(0.42, 0.1, vRest.y) * 0.8;
+      float grain1 = noise(vRest.xy * 190.0 + vRest.z * 170.0) * 0.55 + noise(vRest.xy * 74.0 + vRest.z * 61.0) * 0.45;
+      float mudd = clamp(low1, 0.0, 1.0) * smoothstep(0.15, 0.95, grain1 + fold * 0.35) + 0.10 * smoothstep(0.5, 0.9, grain1);
+      c = mix(c, vec3(0.175, 0.138, 0.095), mudd * 0.55 * near);
+      c *= mix(1.0, 0.86, near);
+    }
+    if (near > 0.0 && (vMat == 7 || vMat == 12)) {
+      // Webbing and canvas: a coarse weave with dirty edges.
+      float weave = sin(vRest.y * 2600.0) * sin((vRest.x + vRest.z) * 2600.0) * clamp(0.0011 / px - 0.4, 0.0, 1.0);
+      c *= (1.0 + weave * 0.12) * mix(1.0, 0.72 + 0.44 * noise(vRest.xy * 37.0 + vRest.z * 31.0 + vLuck * 11.0), near);
+    }
     c = mix(c, vec3(0.20, 0.145, 0.09), smoothstep(0.62, 0.0, vRest.y) * smoothstep(0.25, 0.8, blot) * 0.62);
 #endif
   }
 #ifndef RIGID
-  if (uDetail > 0.0 && vMat == 0) {
-    // Days without a razor or soap. Measured on the resting head: eyes at 1.64 m, chin at 1.54 m, the face looks along -z.
+  float matt = 1.0;
+  if (vMat == 8 && uDetail > 0.0 && vWhite < 0.1) {
+    // Paint with cork or sand in it, so that nothing shines: rubbed, scratched and dusty after a month.
+    // From above a pixel is larger than the grain, so there only the mean of it is left.
+    float seen = clamp(0.0022 / max(length(fwidth(vRest)), 1e-5) - 0.4, 0.0, 1.0);
+    float g1 = mix(0.5, noise(vRest.xz * 900.0 + vRest.y * 700.0), seen), g2 = mix(0.5, noise(vRest.zy * 260.0 + vRest.x * 210.0), seen);
+    n = normalize(n + (vec3(g1, g2, mix(0.5, noise(vRest.xy * 880.0 + vRest.z * 300.0), seen)) - 0.5) * 0.34 * uDetail);
+    c *= 0.84 + 0.30 * g1 * uDetail;
+    float worn = smoothstep(0.66, 0.78, noise(vRest.xz * 41.0 + vRest.y * 57.0 + vLuck * 30.0) * 0.62 + g2 * 0.38);
+    c = mix(c, c * 1.45 + 0.012, worn * 0.55);
+    float line = smoothstep(0.86, 0.91, noise(vec2(vRest.x * 30.0 + vRest.y * 22.0, vRest.z * 520.0 + vRest.x * 240.0 + vLuck * 90.0)));
+    c = mix(c, vec3(0.13, 0.12, 0.105), line * 0.32 * seen);
+    c = mix(c, vec3(0.20, 0.165, 0.115), smoothstep(0.35, 0.85, noise(vRest.xz * 11.0 + vLuck * 40.0)) * 0.3 * smoothstep(-0.1, 0.8, n.y));
+    matt = 0.34;
+  }
+  // Measured on the resting head: eyes 0.0294 m to each side at a height of 1.6396 m, the chin at 1.54 m, the face looks along -z.
+  bool face = uDetail > 0.0 && vRest.y > 1.48 && vRest.z < 0.02 && (vMat == 0 || vMat == 2 && vRest.y < 1.66);
+  float under = 1.0;
+  vec2 eye = vec2(abs(vRest.x) - 0.0294, vRest.y - 1.6396);
+  if (face && vMat == 2) {
+    float r = length(eye), a = atan(eye.y, eye.x);
+    vec3 iris = vLuck < 0.4 ? vec3(0.095, 0.052, 0.028) : vLuck < 0.72 ? vec3(0.105, 0.155, 0.185) : vec3(0.105, 0.110, 0.055);
+    iris *= 0.45 + 0.5 * noise(vec2(a * 7.0, r * 300.0)) * smoothstep(0.0024, 0.005, r);
+    c = mix(vec3(0.33, 0.295, 0.265), vec3(0.17, 0.115, 0.095), smoothstep(0.0066, 0.0130, r));
+    c = mix(c, iris, smoothstep(0.0064, 0.0056, r));
+    c *= mix(1.0, 0.35, smoothstep(0.0046, 0.0058, r) * smoothstep(0.0072, 0.0060, r));
+    c = mix(c, vec3(0.006), smoothstep(0.0027, 0.0021, r));
+    // The upper lid throws its shade on the ball.
+    c *= mix(1.0, 0.34, smoothstep(-0.0005, 0.0062, eye.y));
+    ao = 0.8;
+  }
+  if (face && vMat == 0) {
     vec3 q = vRest;
     float side = abs(q.x), front = -q.z, seed = vLuck * 50.0;
+    // Pores, freckles, blood below the skin of cheeks, nose and ears.
+    float pore = noise(q.xy * 1100.0 + q.z * 800.0) * 0.6 + noise(q.xy * 430.0 + q.z * 370.0) * 0.4;
+    c *= 0.93 + 0.14 * pore;
+    c = mix(c, c * vec3(1.08, 0.84, 0.78), smoothstep(0.35, 0.8, noise(q.xy * 31.0 + q.z * 23.0 + seed)) * 0.45);
+    // Lashes along the lid, the fold above it, eyebrows with single hairs.
+    float lid = length(eye / vec2(0.0158, 0.0080));
+    c *= 1.0 - 0.62 * (1.0 - smoothstep(0.0, 0.30, abs(lid - 1.02))) * smoothstep(-0.2, 0.55, eye.y / 0.0080);
+    c *= 1.0 - 0.30 * (1.0 - smoothstep(0.0, 0.30, abs(lid - 1.75))) * smoothstep(0.1, 0.8, eye.y / 0.0080);
+    float arch = 0.0165 + 0.0046 * (1.0 - pow((eye.x - 0.004) / 0.021, 2.0)), strand = noise(vec2(side * 1500.0 + eye.y * 900.0, eye.y * 420.0));
+    float brow = smoothstep(0.0044, 0.0014, abs(eye.y - arch) + strand * 0.0014) * smoothstep(0.0215, 0.012, abs(eye.x - 0.003));
+    c = mix(c, vHair * 0.55, brow * (0.55 + 0.35 * strand) * uDetail);
+    // Days without a razor or soap.
     float beard = smoothstep(1.604 + smoothstep(0.035, 0.072, side) * 0.05, 1.588 + smoothstep(0.035, 0.072, side) * 0.04, q.y) * smoothstep(1.492, 1.522, q.y) * smoothstep(0.0, 0.035, front);
     beard *= 1.0 - (1.0 - smoothstep(0.7, 1.1, length(vec2(side / 0.024, (q.y - 1.572) / 0.0085)))) * smoothstep(0.09, 0.11, front);
     float hair = 0.72 + 0.56 * noise(q.xy * 900.0 + q.z * 700.0);
-    c = mix(c, c * vec3(0.50, 0.50, 0.53), beard * hair * mix(0.18, 0.85, vLuck * vLuck) * uDetail);
-    if (vLuck > 0.9) c = mix(c, vec3(0.045, 0.032, 0.022) * hair, smoothstep(0.034, 0.026, side) * smoothstep(1.5835, 1.5865, q.y) * smoothstep(1.601, 1.596, q.y) * smoothstep(0.10, 0.115, front) * 0.85);
+    c = mix(c, c * vec3(0.50, 0.50, 0.53), beard * hair * mix(0.38, 0.95, fract(vLuck * 3.7)) * uDetail);
+    if (vLuck > 0.9) c = mix(c, vHair * 0.5 * hair, smoothstep(0.034, 0.026, side) * smoothstep(1.5835, 1.5865, q.y) * smoothstep(1.601, 1.596, q.y) * smoothstep(0.10, 0.115, front) * 0.85);
     float dirt = noise(q.xy * 34.0 + q.z * 29.0 + seed) * 0.65 + noise(q.xy * 110.0 + q.z * 90.0 + seed) * 0.35;
     c = mix(c, vec3(0.135, 0.095, 0.065), smoothstep(0.52, 0.86, dirt + (fract(vLuck * 7.0) - 0.5) * 0.2) * 0.42 * uDetail);
+  }
+  if (face) {
+    // Below the rim of the helmet hardly any sky and no sun reaches the forehead.
+    float rim = vBrim * smoothstep(1.622, 1.668, vRest.y);
+    ao *= 1.0 - 0.55 * rim;
+    under = 1.0 - 0.8 * vBrim * smoothstep(1.648, 1.668, vRest.y);
   }
 #endif
   // Whitewash on helmets, put on with a rag and half rubbed off again.
@@ -148,9 +233,17 @@ void main() {
   // Men in the shade of a hedge must still be found.
   vec3 help = c * uSkyCol * (uBoost - 1.0) * 1.6;
   float sun = sunlit(vW, n);
+#ifndef RIGID
+  sun *= under;
+  // Weeks in the open: sunburnt, some paler.
+  if (vKind.x > 0.5) c *= mix(vec3(0.74, 0.66, 0.60), vec3(0.62, 0.52, 0.45), fract(vLuck * 5.3));
+#endif
   vec3 l = lit(c, n, sun, 0.35 + 0.65 * ao, vW);
   vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
   float gloss = max(vKind.y, uWet * 0.6);
+#ifndef RIGID
+  gloss *= matt;
+#endif
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 26.0) * 0.16;
   l += uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16;
   if (uDetail > 0.0 && (vMat == 9 || vMat == 8 || vMat == 10)) {
@@ -163,7 +256,14 @@ void main() {
   }
   l += help;
   // Skin lets some light through.
-  l += c * uSunCol * vec3(0.5, 0.18, 0.08) * vKind.x * sun * clamp(0.35 - abs(dot(n, uSunDir)), 0.0, 1.0);
+  l += c * uSunCol * vec3(0.26, 0.085, 0.045) * vKind.x * sun * clamp(0.35 - abs(dot(n, uSunDir)), 0.0, 1.0);
+#ifndef RIGID
+  if (face) {
+    // A film of sweat on the skin, and the sky in the wet eye.
+    l += (uSunCol * sun * pow(max(dot(n, h), 0.0), 16.0) * 0.022 + uSkyCol * pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.05) * (vMat == 0 ? 1.0 : 0.0);
+    if (vMat == 2) l += (uSkyCol * 0.9 + uSunCol * sun * 0.5) * smoothstep(0.00135, 0.0006, length(vec2(vRest.x - sign(vRest.x) * 0.0294 + 0.0017, vRest.y - 1.6416)));
+  }
+#endif
   o = vec4(develop(l, vW), 1.0);
 }`;
 

@@ -42,6 +42,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Close by: Zimmerit on German tanks (not on skirts, material `PLATE`), cast steel, chipped edges, caked mud. Wheels turn and
   track links run (part numbers from 3 on in the model, `axles` and `step` in its description), each side by its own way when the tank turns. Tank crews wear caps or ribbed helmets.
 - The army screen is photographed with a long lens (`core/lens.ts`): men and tank are sharp, the hedge behind them melts away. Its cost is one extra pass over a small canvas.
+- Close to the camera the uniforms have creases, bleached ridges, dust and sweat, helmets are matt and scratched, eyes have an iris and a wet glint (all in `MAN_FRAGMENT` in `men.ts`, faded in by
+  the size of a pixel, so from above it costs nothing that one could see).
 - Army screen (`stage.ts`): `render.createTeamStage(canvas)`. Drag to walk around, wheel to come closer, `showWeapon`, `pick`, `mark`, `toScreen`.
   Crews stand beside their tank.
 
@@ -52,7 +54,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   (`programOf` in `buildings/material.ts`), and snow is left out in summer (`#if WINTER`). When adding to a shader, keep it below about 5,000 operations, avoid writing to an
   array at a place that is only known while drawing, and read pictures inside loops with `textureLod`
 - When pictures take longer than 1/45 s for a while, `keepUp` in `scene.ts` lowers the sharpness by itself. It measures real time
-- Faces differ in width, length, tone, stubble and dirt, but all come from one head. No full beards
+- Faces differ in width, length, tone, eyes, stubble and dirt, but all come from one head. No full beards. The upper lids of the model are wide open, so some men look startled
 - Speed has only been counted, never measured on real graphics. At 1280x800 each pixel is shaded about twice in all (leaves 0.5, ground 0.8, houses, mist and the rest 0.6). At 1920x1200, medium: Hill 192 in the normal view about 44 draws and 1 million triangles,
   the whole of Saint-Lô 96 draws and 1.3 million (with `still` in the address the numbers are in `canvas.dataset.cost`). On the software renderer a steady
   picture (Processor time of the drawing code itself: about 4 ms per picture here, 14 teams on Hill 192.) splits into leaves 59 %, ground 25 %, houses 9 %, dawn mist 7 %. Painting a new piece of ground costs as much as two whole pictures, so it is rationed

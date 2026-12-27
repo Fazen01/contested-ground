@@ -172,7 +172,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     last = now;
     time += dt;
     if (canvas.width !== Math.round(width * renderer.getPixelRatio()) || canvas.height !== Math.round(height * renderer.getPixelRatio())) renderer.setSize(width, height, false);
-    w.env.uScreen.value.set(renderer.domElement.width, renderer.domElement.height);
+    w.env.uScreen.value.copy(lens.size(renderer));
     w.env.uTime.value = time;
     const k = 1 - Math.exp(-dt * 7);
     for (const q of ['turn', 'rise', 'far', 'height', 'x', 'y'] as const) look[q] += (goal[q] - look[q]) * k;
