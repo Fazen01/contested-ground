@@ -25,6 +25,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Tanks, anti-tank guns and rockets hold their fire when own men or another tank are in the way, and fire beside them on order (`ownInDanger`).
   Own fire now causes about 3 of 100 losses, it was 11 (one Sherman shot the next one through the back)
 - Reports name the shooter and the direction (`words.ts`): "Pinned down by a machine gun in the house to the north!"
+- Shelled teams run back or slantwise back, never across to the enemy, and only from shells within 30 m. A sergeant warns once when 19 men or more lie within 22 m (`packed`)
 - A team that is shelled out of its place comes back when it has been quiet for half a minute, and stays if it lies in a trench. When half a squad is down and the enemy is close, its leader takes
   the rest out by himself, once
 - Uphill men go slower and get tired. Random orders cannot break a battle (`tests/sim/random.test.ts`)

@@ -1274,6 +1274,28 @@ function screen(b: State, t: Team): void {
 
 // ---------------------------------------------------------------- without being told
 
+/** Where the enemy's ground begins, seen from here. Both sides know the start line. */
+function frontOf(b: State, t: Team): Vec2 {
+  const c = t.centre;
+  let best = homeOf(b, t.side === 'allied' ? 'axis' : 'allied');
+  let top = Infinity;
+  for (const z of b.map.zones) {
+    if ((z.role === 'attacker') === (b.setup.attacker === t.side)) continue;
+    z.outline.forEach((p, i) => {
+      const q = z.outline[(i + 1) % z.outline.length]!;
+      const l = (q.x - p.x) ** 2 + (q.y - p.y) ** 2 || 1;
+      const f = clamp(((c.x - p.x) * (q.x - p.x) + (c.y - p.y) * (q.y - p.y)) / l, 0, 1);
+      const e = { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f };
+      const d = dist(e, c);
+      if (d < top && d > 15) {
+        top = d;
+        best = e;
+      }
+    });
+  }
+  return best;
+}
+
 /** Shell after shell on the same hedge: whoever has no hole and no order to stay gets out of there. */
 function leaveBarrage(b: State, t: Team): boolean {
   t.shelled = t.shelled.filter((x) => b.tick - x < 250);
@@ -1290,16 +1312,18 @@ function leaveBarrage(b: State, t: Team): boolean {
   // Once only. If it starts again as soon as they are back, somebody has that place on his map.
   t.back = b.tick - (t.told['returned'] ?? -9999) > 3000 ? { x: t.centre.x, y: t.centre.y, facing: t.facing, tick: b.tick } : null;
   const home = headingTo(t.centre, homeOf(b, t.side));
-  const foe = headingTo(t.centre, homeOf(b, t.side === 'allied' ? 'axis' : 'allied'));
+  const foe = headingTo(t.centre, frontOf(b, t));
   let best: Vec2 | null = null;
   let top = -Infinity;
-  for (let k = 0; k < 12; k++) {
-    const a = home + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 7;
+  // The nearest enemy they know of: whatever happens, not closer to him.
+  const near = b.known[t.side].filter((q) => q.lastSign >= 0 && b.tick - q.lastSign < 3000 && dist(q, t.centre) < 250);
+  for (let k = 0; k < 7; k++) {
+    const a = home + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 8;
     const p = b.nav.free({ x: clamp(t.centre.x + Math.sin(a) * 45, 3, b.world.W - 3), y: clamp(t.centre.y + Math.cos(a) * 45, 3, b.world.H - 3) }, 6);
     if (!p) continue;
     const v = -dangerAt(b, t.side, p.x, p.y) * 2 + (b.world.lee[b.world.index(p.x, p.y)] ? 0.8 : 0) - k * 0.06 -
-      // Sideways or back, never towards the enemy.
-      Math.max(0, 0.2 - Math.cos(a - home)) - Math.max(0, Math.cos(a - foe) - 0.1) * 2.2 - (b.teams.some((o) => o !== t && o.side === t.side && !o.gone && dist(o.centre, p) < 18) ? 0.8 : 0);
+      // Back or slantwise back, never towards the enemy.
+      Math.max(0, 0.2 - Math.cos(a - home)) - Math.max(0, Math.cos(a - foe) + 0.1) * 2.2 - (near.some((q) => dist(q, p) < dist(q, t.centre) - 12) ? 0.7 : 0) - (b.teams.some((o) => o !== t && o.side === t.side && !o.gone && dist(o.centre, p) < 18) ? 0.8 : 0);
     if (v > top) {
       top = v;
       best = p;
@@ -1341,9 +1365,11 @@ function goBack(b: State, t: Team): boolean {
   if (b.tick - p.tick < 400 || b.tick - t.lastFire < 300 || t.shelled.length || b.bursts.some((s) => b.tick - s.tick < 300 && Math.hypot(s.x - p.x, s.y - p.y) < 45)) return false;
   if (b.known[t.side].some((k) => k.lastSign >= 0 && b.tick - k.lastSeen < 600 && dist(k, p) < 40)) return false;
   t.back = null;
+  const at = b.nav.free(p, 8);
+  if (!at) return false;
   t.told['returned'] = b.tick;
   b.shout(t, 'It has stopped. Back to our places', 1, 60);
-  begin(b, t, { kind: 'move', path: [{ x: p.x, y: p.y }], facing: p.facing, own: true });
+  begin(b, t, { kind: 'move', path: [at], facing: p.facing, own: true });
   return true;
 }
 
@@ -1375,7 +1401,7 @@ function changePlace(b: State, t: Team): void {
 function packed(b: State, t: Team): void {
   if (b.tick < 600 || b.tick - t.phaseSince < 80 || b.warned.has('crowd ' + t.side) || t.riding) return;
   let near = 0;
-  for (const m of b.men) if (m.side === t.side && !m.inside && !m.gone && m.house < 0 && Math.abs(m.x - t.centre.x) < 22 && Math.abs(m.y - t.centre.y) < 22 && fit(m)) near++;
+  for (const m of b.men) if (m.side === t.side && !m.inside && !m.gone && m.house < 0 && Math.hypot(m.x - t.centre.x, m.y - t.centre.y) < 22 && fit(m)) near++;
   if (near < 19) return;
   b.warned.add('crowd ' + t.side);
   b.shout(t, 'There are too many of us in one place. A single mortar could hit us all', 2);
