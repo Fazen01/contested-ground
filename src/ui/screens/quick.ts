@@ -6,11 +6,13 @@ import { mapgen } from '../../mapgen/index.ts';
 import { audio } from '../../audio/index.ts';
 import type { Screen } from '../app.ts';
 import { choice, h } from '../parts/dom.ts';
+import type { Child } from '../parts/dom.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { SIZES } from '../game/forces.ts';
 import { armourAt, nationOn, placeText } from '../game/places.ts';
 import type { QuickChoice } from '../game/quick.ts';
-import { PEOPLE, WEATHER } from '../game/words.ts';
+import { foughtAt } from '../game/record.ts';
+import { PEOPLE, WEATHER, count, times } from '../game/words.ts';
 import { scaleBar } from './menu.ts';
 import './sheets.css';
 
@@ -78,30 +80,53 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
     c.attack = text.attacker === c.player;
     c.hour = text.hour;
     audio.ui('page');
-    if (!skies(id).includes(c.weather)) { c.weather = 'overcast'; weatherNote.textContent = WEATHER.overcast.note; }
-    sides.replaceChildren(sideChoice());
-    sky.replaceChildren(skyChoice());
-    const armour = armourAt(id)?.size;
-    if (armour) { c.points = armour; size.replaceChildren(sizeChoice()); }
-    task.replaceChildren(taskChoice());
-    hour.replaceChildren(hourChoice());
+    if (!skies(id).includes(c.weather)) c.weather = 'overcast';
+    c.points = armourAt(id)?.size ?? c.points;
     if (moved) places.replaceChildren(...list());
-    for (const b of places.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset['map'] === id));
+    refresh();
+  };
+  /** Every choice as it is now. */
+  const refresh = () => {
+    where.replaceChildren(...(fronts.length > 1 ? [frontChoice()] : []));
+    sides.replaceChildren(sideChoice());
+    task.replaceChildren(taskChoice());
+    size.replaceChildren(sizeChoice());
+    hour.replaceChildren(hourChoice());
+    sky.replaceChildren(skyChoice());
+    weatherNote.textContent = WEATHER[c.weather].note;
+    for (const b of places.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset['map'] === c.map));
     void show();
   };
+  const frontChoice = () => choice(fronts, front(c.map), (f) => take(last.get(f) ?? ids.find((id) => front(id) === f)!));
+  const where = h('div');
+  /** Another place, another hour, and perhaps the other side. */
+  const surprise = () => {
+    const any = <T>(from: readonly T[]): T => from[Math.floor(Math.random() * from.length)]!;
+    take(any(ids.filter((id) => id !== c.map && id !== 'testfield')));
+    c.player = any(['allied', 'axis'] as const);
+    c.attack = any([true, false]);
+    if (Math.random() < 0.6) c.hour = any(hours()).id;
+    // Fine weather is the rule.
+    c.weather = Math.random() < 0.5 ? 'clear' : any(skies(c.map));
+    refresh();
+  };
+  const tasks = (id: string) => (['allied', 'axis'] as const).flatMap((s) => [true, false].map((attack) => ({ who: `${PEOPLE[nationOn(id, s)].many}, ${attack ? 'attacking' : 'defending'}`, f: foughtAt(id, s, attack) }))).filter((x) => x.f);
+  /** A pencil tick where something has been won, a star when all four tasks have. */
+  const won = (id: string) => { const n = tasks(id).filter((x) => x.f!.won).length; return n ? h(n > 3 ? 'i.ticks.star' : 'i.ticks', { 'aria-label': `${n} of 4 won` }) : null; };
+  const story = (id: string): Child[] => tasks(id).flatMap(({ who, f }) => [h('br'), h('b', null, `${who}: `), f!.won ? `won ${times(f!.won)}, ${count(f!.fewest ?? 0, 'man', 'men')} lost at best.${f!.lost ? ` Failed ${times(f!.lost)}.` : ''}` : `failed ${times(f!.lost)}.`]);
   // Two places do not fill a page yet, so there is room for a word about the war around them.
   const list = () => [...ids.filter((id) => front(id) === front(c.map)).map((id) => {
     const text = placeText(id);
-    return h('button', { type: 'button', 'data-map': id, 'aria-pressed': String(id === c.map), tip: () => [h('b', null, `${text.where}, ${text.when}`), h('br'), text.ground], onclick: () => take(id) }, text.title);
+    return h('button', { type: 'button', 'data-map': id, 'data-tip': 'beside', 'aria-pressed': String(id === c.map), tip: () => [h('b', null, `${text.where}, ${text.when}`), h('br'), text.ground, ...story(id)], onclick: () => take(id) }, h('span', null, text.title), won(id));
   }), front(c.map) === 'su' ? h('p.hand', null, 'Two German corps are shut in near Korsun. The snow is deep, the days are short, and the only way out is to the south-west.') : null].filter((x) => x !== null);
   const places = h('div.places-list', null, list());
   const redraw = () => { void show(); audio.ui('click'); };
   const field = (label: string, ...body: (HTMLElement | null)[]) => h('div.field', null, h('span', null, label), body);
   const el = h('main.screen.paper.sheet-screen', null,
     h('div.margin.form', null,
-      h('h1.map-title', null, 'Quick battle'),
+      h('header', null, h('h1.map-title', null, 'Quick battle'), h('button.link', { type: 'button', tip: 'Another place, another hour, and perhaps the other side.', onclick: surprise }, 'Surprise me')),
       h('div.fields', null,
-        field('Where', fronts.length > 1 ? choice(fronts, front(c.map), (f) => take(last.get(f) ?? ids.find((id) => front(id) === f)!)) : null, places),
+        field('Where', where, places),
         h('div.pair', null, field('You lead', sides), field('Your task', task)),
         field('Forces', size),
         field('The odds', choice([{ id: 0.8, label: 'For us' }, { id: 1, label: 'Even' }, { id: 1.25, label: 'Against us' }], c.odds, (v) => { c.odds = v; audio.ui('click'); })),
@@ -110,7 +135,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
         field('Enemy commander', choice(STYLES, c.style, (v) => { c.style = v; styleNote.textContent = STYLES.find((s) => s.id === v)!.note; audio.ui('click'); }), styleNote)),
       h('div.actions', null, h('button.btn.big', { type: 'button', onclick: o.back }, 'Back'), h('button.btn.big.main', { type: 'button', onclick: o.next }, 'Choose your men'))),
     figure);
-  void show();
+  refresh();
   return { el, dispose: () => sheet?.dispose() };
 }
 

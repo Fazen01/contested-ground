@@ -34,8 +34,13 @@
 .form .choice { display: flex; }
 .form .choice button { flex: 1; text-align: center; padding-left: .3rem; padding-right: .3rem; white-space: nowrap; }
 .form .note { font-size: .92rem; color: var(--ink-2); margin-top: .35rem; min-height: 1.3em; }
-.form .places-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; align-content: start; min-height: 17.6rem; margin-top: .5rem; }
-.form .places-list button { padding: .38rem .5rem .22rem; border-bottom: .07rem solid var(--rule); font: 400 1.2rem/1.25 var(--map); text-align: left; white-space: nowrap; }
+.form .places-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 .7rem; align-content: start; min-height: 17.6rem; margin-top: .5rem; }
+.form .places-list button { display: flex; justify-content: space-between; align-items: center; gap: .3rem; padding: .38rem .3rem .22rem .5rem; border-bottom: .07rem solid var(--rule); font: 400 1.16rem/1.29 var(--map); text-align: left; white-space: nowrap; }
+/* A tick in blue pencil where something has been won, and a star when nothing is left to win. */
+.form .ticks { flex: none; width: .95rem; height: 1rem; background: var(--blue); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 20'%3E%3Cpath d='M3 11q3 2 4 6 3-9 10-14' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+.form .ticks.star { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.9 6.3 6.8.8-5 4.6 1.3 6.8-6-3.4-6 3.4 1.3-6.8-5-4.6 6.8-.8z'/%3E%3C/svg%3E"); }
+.form .places-list button[aria-pressed=true] .ticks { background: var(--yellow); }
+.form > header { display: flex; justify-content: space-between; align-items: baseline; }
 .form .places-list button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .form .places-list .hand { grid-column: 1 / -1; margin: 1.3rem .5rem 0; color: var(--ink-2); }
 .form .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }

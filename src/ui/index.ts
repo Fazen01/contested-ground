@@ -11,6 +11,7 @@ import { introScreen } from './area/intro.ts';
 import { CampaignFlow } from './area/flow.ts';
 import type { Host } from './area/flow.ts';
 import { keepForce, keptForce } from './game/kept.ts';
+import { noteBattle } from './game/record.ts';
 import { pointsFor, raise, suggestForce } from './game/forces.ts';
 import { armyScreen, arrange } from './screens/army.ts';
 import type { ArmyChoice } from './screens/army.ts';
@@ -172,6 +173,7 @@ class App {
     const plan = await quickPlan(c, teams);
     if (platoons) plan.platoons = platoons;
     plan.keep = (battle) => ({ kind: 'quick', choice: c, teams: start, platoons, battle });
+    plan.ended = (result) => noteBattle(c, result);
     plan.again = () => this.quickPlan({ ...c, seed: c.seed + 1 }, structuredClone(start), platoons);
     return plan;
   }
@@ -204,6 +206,7 @@ class App {
   private result(run: BattleRun | Report, plan: BattlePlan): void {
     // A finished quick battle has nothing to continue. A campaign keeps itself.
     if (!plan.finish) void removeSave(AUTO).catch(() => undefined);
+    if (!('settled' in run) && !run.auto) plan.ended?.(run.battle.result()!);
     const change = plan.finish?.('settled' in run ? run.settled : run.battle.result()!) ?? null;
     const report = () => this.show(resultScreen(run, change, {
       menu: () => void this.menu(), again: () => void (plan.again?.() ?? Promise.resolve({ ...plan, setup: { ...plan.setup, seed: plan.setup.seed + 1 } })).then((p) => this.battle(p)),

@@ -74,7 +74,10 @@ export function tip(el: Element, content: string | (() => Child)): void {
       if (y < 8) y = a.bottom + gap;
       if (y + b.height > innerHeight - 8) y = Math.max(8, innerHeight - b.height - 8);
       let x = a.left + a.width / 2 - b.width / 2;
-      if (a.height > innerHeight * 0.4) { x = a.right + gap; y = a.top; }
+      // Beside large things, and beside lists: there it would cover what one wants to choose next.
+      const list = el instanceof HTMLElement && el.dataset['tip'] === 'beside' ? el.parentElement!.getBoundingClientRect() : null;
+      if (list) { x = list.right + gap * 2; y = Math.max(8, Math.min(a.top - gap, innerHeight - b.height - 8)); }
+      else if (a.height > innerHeight * 0.4) { x = a.right + gap; y = a.top; }
       tipBox.style.left = `${Math.max(8, Math.min(x, innerWidth - b.width - 8))}px`;
       tipBox.style.top = `${y}px`;
     }, 380);

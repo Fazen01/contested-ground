@@ -10,6 +10,7 @@ import { looks, teamLooks } from '../../src/ui/battle/look.ts';
 import { knownAbout } from '../../src/ui/battle/intel.ts';
 import { STAFF_NOTES, nextNote } from '../../src/ui/area/staff.ts';
 import type { Desk } from '../../src/ui/area/staff.ts';
+import { isWon } from '../../src/ui/game/record.ts';
 import { EnemyDiary } from '../../src/ui/game/enemyplan.ts';
 import { pointsFor, raise, suggestForce, supportFor, templatesAt } from '../../src/ui/game/forces.ts';
 import { lessonPlan } from '../../src/ui/game/lesson.ts';
@@ -158,6 +159,15 @@ describe('who was where', () => {
     expect(has('novobuda', 'deTiger') && has('hill192', 'deFallschirm') && has('novobuda', 'suT34')).toBe(true);
     expect(has('tikich', 'deMortar80') || has('tikich', 'deStug3')).toBe(false);
     expect(supportFor('tikich', 'axis', true, 200)).toEqual([]);
+  });
+});
+
+describe('battles won at a place', () => {
+  it('whoever defends has won when nobody has', () => {
+    expect(isWon({ player: 'allied', attack: false }, { winner: 'none' })).toBe(true);
+    expect(isWon({ player: 'allied', attack: true }, { winner: 'none' })).toBe(false);
+    expect(isWon({ player: 'axis', attack: true }, { winner: 'axis' })).toBe(true);
+    expect(isWon({ player: 'axis', attack: false }, { winner: 'allied' })).toBe(false);
   });
 });
 
