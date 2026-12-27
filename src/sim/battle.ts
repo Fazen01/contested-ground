@@ -1,5 +1,5 @@
 import type {
-  Battle, BattleEvent, BattleResult, BattleSetup, Contact, Order, OrderKind, OrderReply, Side, SideView, SoldierView, TeamView, Vec2,
+  Post, Battle, BattleEvent, BattleResult, BattleSetup, Contact, Order, OrderKind, OrderReply, Side, SideView, SoldierView, TeamView, Vec2,
 } from '../shared/index.ts';
 import { TICKS_PER_SECOND, clamp } from '../shared/index.ts';
 import { burn, fireView } from './burning.ts';
@@ -16,6 +16,7 @@ import { afterwards } from './aftermath.ts';
 import { watchFlanks } from './warn.ts';
 import { askLocals, hearths } from './locals.ts';
 import { hearWhispers } from './whisper.ts';
+import { posts } from './places.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
 import { SIDES, State, able, drives, enemyOf, fit, manned, passTime } from './state.ts';
@@ -210,6 +211,12 @@ export class RealBattle implements Battle {
     const b = this.state;
     const t = b.teams.find((x) => x.id === team);
     return t ? preview(b, t, order, path.map((p) => ({ x: clamp(p.x, 1, b.world.W - 1), y: clamp(p.y, 1, b.world.H - 1) }))) : null;
+  }
+
+  posts(team: string, order: OrderKind, at: Vec2): Post[] {
+    const b = this.state;
+    const t = b.teams.find((x) => x.id === team);
+    return t ? posts(b, t, order, { x: clamp(at.x, 1, b.world.W - 1), y: clamp(at.y, 1, b.world.H - 1) }) : [];
   }
 
   result(): BattleResult | null {

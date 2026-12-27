@@ -14,6 +14,7 @@ import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
 import { hunts, offerHunt } from './hunt.ts';
 import { join, joining, offerJoin } from './join.ts';
+import { choices, grassFor, slotFor, take } from './places.ts';
 import { askLeave, regroup, toldToStay, whoIsBack } from './plea.ts';
 import { board, boarding, getOff, ride } from './riding.ts';
 import { deadly, likelySpot, traps, visibleNow } from './see.ts';
@@ -496,8 +497,6 @@ export function stopHere(b: State, t: Team): void {
 
 // ---------------------------------------------------------------- finding places
 
-const WANTS: Record<string, number> = { gunner: 2.4, marksman: 2.4, leader: 0.9, assistant: 1, rifleman: 1, engineer: 0.8, loader: 0.2, ammoBearer: 0, medic: 0, radioman: 0.1 };
-
 /** Told to hold in the middle of a field: is there a bank or a wall within twenty-five metres where most of them would find a place? */
 function betterClose(b: State, t: Team, facing: number): Vec2 | null {
   const fx = Math.sin(facing);
@@ -525,147 +524,37 @@ function betterClose(b: State, t: Team, facing: number): Vec2 | null {
 
 /** Gives every man a place around a point, looking towards the danger. The machine gun chooses first. */
 export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, only?: Man[], reach = 11 + t.men.length * 1.2): void {
-  const fx = Math.sin(facing);
-  const fy = Math.cos(facing);
   const men = (only ?? t.men).filter((m) => able(m));
   if (!men.length) return;
-  men.sort((p, q) => (WANTS[q.weapon.kind === 'lmg' || q.weapon.kind === 'mmg' || q.weapon.kind === 'autoRifle' ? 'gunner' : q.rec.role] ?? 0.5) -
-    (WANTS[p.weapon.kind === 'lmg' || p.weapon.kind === 'mmg' || p.weapon.kind === 'autoRifle' ? 'gunner' : p.rec.role] ?? 0.5) || p.id - q.id);
-  const others = b.teams.filter((o) => o !== t && o.side === t.side && !o.gone);
-  const all = b.slots.near(at, reach).filter((s) => !s.owner || men.some((m) => m.rec.id === s.owner));
-  const scored = all.map((s) => ({ s, quick: b.slots.score(s, at, fx, fy, 0) })).filter((x) => x.quick > -5).sort((p, q) => q.quick - p.quick).slice(0, 60);
-  // Holding a house means holding all of it: the other windows are better than the grass outside.
-  const inside = b.world.houseAt(at.x, at.y);
-  if (inside >= 0) for (const s of all) if (s.house === inside && !scored.some((x) => x.s === s)) scored.push({ s, quick: 0 });
-  const given: Vec2[] = [];
-  const taken = new Set<Slot>();
-  for (const o of t.men) if (!men.includes(o) && fit(o)) given.push(o.slot ?? o);
-  let gun: Vec2 | null = null;
-  let ground: OpenSpot[] | null = null;
-  const isGunner = (m: Man): boolean => m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle' || m.weapon.kind === 'sniper';
-  // Riflemen who lie well for this direction already stay there. Only the gun looks for something better.
-  const stay = new Set(men.filter((m) => m.inSlot && m.slot && !isGunner(m) && scored.some((x) => x.s === m.slot && x.quick > 0.45)));
-  for (const m of stay) {
-    taken.add(m.slot!);
-    given.push(m.slot!);
+  const c = choices(b, t, at, facing, men, reach);
+  for (const m of c.stay) m.track = -1;
+  for (const m of men) {
+    if (c.stay.has(m)) continue;
+    const s = slotFor(b, t, m, c, m);
     m.track = -1;
-  }
-  men.forEach((m) => {
-    if (stay.has(m)) return;
-    const isGun = isGunner(m);
-    const feeds = m.rec.role === 'loader' || m.rec.role === 'ammoBearer';
-    const want = isGun ? 2.4 : t.tpl.kind === 'mortar' ? 0 : WANTS[m.rec.role] ?? 0.6;
-    let best: Slot | null = null;
-    let top = 0.55;
-    for (const { s } of scored) {
-      if (taken.has(s)) continue;
-      let v = b.slots.score(s, feeds && gun ? gun : at, fx, fy, want);
-      if (v < 0.9 && inside >= 0 && s.house === inside) v = 1.1 + (s.nx * fx + s.ny * fy) * 0.4;
-      if (feeds && gun) v -= Math.max(0, dist(gun, s) - 3) / 4;
-      for (const g of given) {
-        const d = dist(g, s);
-        // One shell or one burst must not catch two men.
-        if (d < 6) v -= (6 - d) * (feeds ? 0.13 : 0.36);
-      }
-      if (b.fallen.length) v -= 0.45 * deadly(b, t.side, s.x, s.y, 2.5);
-      // Other teams close by are a reason to look elsewhere, but not to get up from a good place.
-      const mine = s === m.slot && m.inSlot;
-      if (!mine) for (const o of others) v -= Math.max(0, 17 - dist(o.centre, s)) / 12;
-      if (s.house >= 0 && m.weapon.kind === 'mortar') v = -9;
-      // The nearer one is taken by the nearer man, and whoever lies well already stays where he is.
-      v -= Math.hypot(s.x - m.x, s.y - m.y) / 45;
-      if (s.owner) v += mine ? 0.55 : -0.4;
-      if (v > top) {
-        top = v;
-        best = s;
-      }
+    if (s && claim(b, m, s, gait)) {
+      take(m, c, s);
+      continue;
     }
-    if (best && claim(b, m, best, gait)) {
-      taken.add(best);
-      given.push(best);
-      if (isGun) gun = best;
-      m.track = -1;
-      return;
-    }
-    // Nothing to hide behind that way: a loose line in the grass, close to a bank if there is one, never in full view on the wrong side of it.
     leaveSlot(m);
-    ground ??= openGround(b, at, fx, fy, inside);
-    const back = feeds || m.rec.role === 'radioman' || m.rec.role === 'medic' ? 4 : 0;
     let done = false;
     for (let tryIt = 0; tryIt < 3 && !done; tryIt++) {
-      let spot: OpenSpot | null = null;
-      let most = -Infinity;
-      for (const p of ground) {
-        if (p.used) continue;
-        let v = p.v - Math.abs(p.along + back) / 18 - Math.hypot(p.x - m.x, p.y - m.y) / 60;
-        if (v < most) continue;
-        for (const g of given) {
-          const d = Math.hypot(g.x - p.x, g.y - p.y);
-          if (d < 4) v = -9;
-          else if (d < 6) v -= (6 - d) * 0.15;
-        }
-        if (v > most) {
-          most = v;
-          spot = p;
-        }
-      }
-      if (!spot || most < -5) break;
-      spot.used = true;
-      done = send(b, m, spot.x, spot.y, 0, gait);
-      if (done) given.push(spot);
+      const p = grassFor(b, m, c, m);
+      if (!p) break;
+      done = send(b, m, p.x, p.y, 0, gait);
+      if (done) c.given.push(p);
     }
     if (!done) drop(b, m);
     m.track = -1;
-  });
+  }
   t.settledAt = b.tick;
   t.facing = facing;
 }
 
-interface OpenSpot { x: number; y: number; along: number; v: number; used: boolean }
 
-/** Places without a proper slot, looking one way: how good is each of them for a man who lies or kneels there? */
-function openGround(b: State, at: Vec2, fx: number, fy: number, inside: number): OpenSpot[] {
-  const w = b.world;
-  const out: OpenSpot[] = [];
-  const eye = w.ground(at.x, at.y) + 0.8;
-  for (let i = -4; i <= 4; i++) {
-    for (let k = -6; k <= 6; k++) {
-      // Nobody kneels in rows and columns.
-      const h = Math.imul((i + 9) * 73856093 ^ (k + 11) * 19349663 ^ (Math.round(at.x) * 83492791) ^ Math.round(at.y) * 2654435, 0x9e3779b1) >>> 0;
-      const along = i * 3 + ((h & 255) / 255 - 0.5) * 2.6;
-      const off = k * 3 + (((h >>> 9) & 255) / 255 - 0.5) * 2.2;
-      const x = at.x + fy * off + fx * along;
-      const y = at.y - fx * off + fy * along;
-      if (x < 1 || y < 1 || x > w.W - 1 || y > w.H - 1) continue;
-      const c = w.index(x, y);
-      if (w.walk[c]! <= 0 || w.walk[c]! > 2 || w.houseAt(x, y) >= 0) continue;
-      const z = w.ground(x, y);
-      let v = -Math.abs(off) / 26;
-      if (w.lee[c]) v += 0.55;
-      // Out of view from the front while lying, but able to see over it when up.
-      const px = clamp(x + fx * 40, 1, w.W - 1);
-      const py = clamp(y + fy * 40, 1, w.H - 1);
-      const far = w.ground(px, py) + 1.2;
-      if (w.clear(x, y, z + 1.05, px, py, far) > 0.15) v += 0.45;
-      if (w.clear(px, py, far, x, y, z + 0.2) < 0.3) v += 0.3;
-      if (inside < 0 && w.clear(at.x, at.y, eye, x, y, z + 0.8) < 0.05) v -= 2;
-      // The bank belongs between them and the enemy. Whoever lies in front of it has nothing, and the way back is a climb in full view.
-      const climb = (bx: number, by: number): boolean => {
-        const cost = b.nav.straight(x, y, clamp(bx, 1, w.W - 1), clamp(by, 1, w.H - 1));
-        // The wall of a house is no bank: behind it a man sees nothing.
-        return cost < Infinity && cost > Math.hypot(bx - x, by - y) * 2.6 + 4;
-      };
-      if (climb(x + fx * 5, y + fy * 5)) v += 0.4;
-      else if (climb(x - fx * 5, y - fy * 5)) v -= 0.8;
-      out.push({ x, y, along, v, used: false });
-    }
-  }
-  return out;
-}
-
-/** Where they should look when nobody told them: known enemies first, then the way they came, then the other side. */
-export function facingFor(b: State, t: Team, at: Vec2): number {
-  if (t.order?.facing !== undefined) return t.order.facing;
+/** Where they should look when nobody told them: known enemies first, then the way they came, then the other side. going: only asked, for an order that has not been given; null = no matter where from. */
+export function facingFor(b: State, t: Team, at: Vec2, going?: number | null): number {
+  if (going === undefined && t.order?.facing !== undefined) return t.order.facing;
   let x = 0;
   let y = 0;
   for (const k of b.known[t.side]) {
@@ -678,6 +567,7 @@ export function facingFor(b: State, t: Team, at: Vec2): number {
   if (Math.hypot(x, y) > 0.2) return Math.atan2(x, y);
   // Nobody known yet: towards the enemy's side of the field, leaning the way they were going.
   const foe = headingTo(at, homeOf(b, t.side === 'allied' ? 'axis' : 'allied'));
+  if (going !== undefined) return going === null ? foe : Math.atan2(Math.sin(foe) + Math.sin(going) * 0.6, Math.cos(foe) + Math.cos(going) * 0.6);
   const last = t.track[t.track.length - 1];
   if (!last || !t.order || t.order.kind === 'fallBack') return foe;
   return Math.atan2(Math.sin(foe) + last.dx * 0.6, Math.cos(foe) + last.dy * 0.6);

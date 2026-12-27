@@ -36,6 +36,8 @@ export class Slots {
   private version = -1;
   private readonly w: World;
 
+  private asked = new WeakMap<Slot, number>();
+
   /** Houses on fire: nobody looks for a place in there. */
   burning = new Set<number>();
 
@@ -53,6 +55,7 @@ export class Slots {
     if (this.version === w.version) return;
     const areas = this.version < 0 ? null : w.changes.filter((c) => c.version > this.version).map((c) => c.area);
     this.version = w.version;
+    this.asked = new WeakMap();
     const close = (x0: number, y0: number, x1: number, y1: number, more = 0): boolean => !areas || areas.some((a) => x1 >= a.x0 - more && x0 <= a.x1 + 1 + more && y1 >= a.y0 - more && y0 <= a.y1 + 1 + more);
     const dug = (s: Slot): boolean => s.kind === 'hole' && s.house < 0;
     const owned: Slot[] = [];
@@ -248,7 +251,7 @@ export class Slots {
   }
 
   /** How good it is for a man who wants to fight in direction f, near a point. Higher is better, below 0 is worse than lying in the grass. */
-  score(s: Slot, at: Vec2, fx: number, fy: number, wantView: number): number {
+  score(s: Slot, at: Vec2, fx: number, fy: number, wantView: number, look = false): number {
     const round = s.nx === 0 && s.ny === 0;
     const facing = round ? 0.8 : s.nx * fx + s.ny * fy;
     if (facing < 0.3) return -9;
@@ -256,8 +259,13 @@ export class Slots {
     let v = WORTH[s.kind] + facing * 1.2 - d / 7;
     if (s.h > 1.5) v -= 1.2;
     if (wantView > 0) {
-      if (s.view < 0) s.view = round ? this.viewTowards(s, fx, fy) : this.viewTowards(s, s.nx, s.ny);
-      v += (s.view - 0.25) * 2.2 * wantView;
+      let view = s.view;
+      if (view < 0 && look) {
+        // Somebody only asks. What he is told is remembered for the next question, not for the battle.
+        view = this.asked.get(s) ?? -1;
+        if (view < 0) this.asked.set(s, (view = round ? this.viewTowards(s, fx, fy) : this.viewTowards(s, s.nx, s.ny)));
+      } else if (view < 0) s.view = view = round ? this.viewTowards(s, fx, fy) : this.viewTowards(s, s.nx, s.ny);
+      v += (view - 0.25) * 2.2 * wantView;
     }
     return v;
   }

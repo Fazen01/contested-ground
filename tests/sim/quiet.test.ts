@@ -29,7 +29,7 @@ describe('the small things between two fights', () => {
 
   it('are about what really happened: a friend who lies there is kept awake', () => {
     let name = '';
-    const texts = [1, 2, 3].flatMap((s) => listen(s, ({ b, team }) => {
+    const texts = [1, 2, 3, 4, 5].flatMap((s) => listen(s, ({ b, team }) => {
       const m = team('us1').men[3]!;
       name = m.rec.name;
       m.health = 'down';

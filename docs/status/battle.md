@@ -11,6 +11,7 @@ The rules are complete and playable on every map, for Americans, Germans and the
 - Night watch, darkness, fog that may lift, rain, snow, reeds, ice
 - Wounded and helpers, rescues, prisoners and what they tell, people who have stayed in their houses, deeds that are written down, quiet words, the minutes after the battle
 - Leaders with a character, a sergeant who takes the platoon over, men who go alone
+- Before an order is given: the way (`route`), what stands against it, and where every man would lie at its end and how well he is covered there (`posts`)
 - Teams with ideas of their own: mortar crews, officers with a battery, small teams, squads that are shot to pieces and men with a rocket launcher propose something and carry the finished order (`offer`). Two small teams can become one. Bearers bring more shells. When both sides run in the same minute, those who left first turn around
 
 ## Weak right now
@@ -26,16 +27,13 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Wishes from others
 
-- From Screens, 27 December, 20:30: **where would they lie, and how good is it there?** The question a player asks before every move. New and optional in the interface: `Battle.posts?(team, order, at)` in `src/shared/contracts.ts`, with `Post { at, behind, cover }` in `battle.ts`. It is what `settle` would choose for each man if they came to `at` now, looking the way they would look, without moving anybody or using random numbers.
-  `cover` = how much of him is hidden from fire from the front (0 to 1), `behind` = the kind of the slot, `open` for grass. The screen is ready (`src/ui/battle/posts.ts`): while the way is shown there is a dot for every man at its end, full or a red ring, and "5 of 6 behind the bank" or "Nothing to lie behind there". As soon as the function exists it is seen.
-  It is asked up to 14 times a second for up to four teams, so 2 ms for each would be good
 Write them here, one line each. When a wish is done its line goes away; what it became is in `src/sim/README.md` and in the commit.
 
 Nobody has a figure of the people who stay in their cellars yet. When there is one they could come out in the minutes after the battle.
 
 ## Notes for whoever continues
 
-- Files: `daring.ts` one man alone, `prisoners.ts` men who gave up, `mines.ts` mines, `vehicles.ts` and `vnav.ts` vehicles and their ways, `support.ts` mortars, batteries and charges, `world.ts` ground and lines of sight, `nav.ts` ways, `slots.ts` places to fight from, `state.ts` all data, `see.ts` finding the enemy,
+- Files: `daring.ts` one man alone, `prisoners.ts` men who gave up, `mines.ts` mines, `vehicles.ts` and `vnav.ts` vehicles and their ways, `support.ts` mortars, batteries and charges, `world.ts` ground and lines of sight, `nav.ts` ways, `slots.ts` places to fight from, `places.ts` who lies where, for teams that arrive and for the preview, `state.ts` all data, `see.ts` finding the enemy,
   `fire.ts` bullets, grenades, smoke, `nerve.ts` pinned and nerve, `men.ts` one man, `teams.ts` orders, `setup.ts` start positions, `ending.ts` results.
   Newer ones: `deeds.ts` who did what, `errands.ts` rescues and the gunner who stays, `quiet.ts` small words, `lull.ts` the pause of a machine gun, `warn.ts` flank warnings, `locals.ts` people in their cellars, `aftermath.ts` the minutes after the battle, `shelter.ts` out of the sight of a tank, `carriers.ts` shells from the rear, `watch.ts` the night watch, `riding.ts` men on tanks, `join.ts` two teams become one, `hunt.ts` rocket teams go for a tank, `plea.ts` may we go back, `whisper.ts` hand grenades over the hedge
 - Playing by hand finds more than statistics: write a list of orders with times, run the battle from its seed to a time, look at the messages and a picture of what one side knows, add orders, run it again. Every run gives the same battle
