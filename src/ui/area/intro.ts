@@ -83,10 +83,10 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
     drawFront(ctx, frontLines(def, grid, s.holders).map((l) => l.map(at)), side, 1);
     const ends = corridorOf(id);
     if (ends) drawWayOut(ctx, def, wayOut(def, s.holders, ends), (x) => s.holders[x] === side, at, rem);
-    drawNames(ctx, def, ends ? [] : goals.regions, at, rem);
+    const taken = drawNames(ctx, def, ends ? [] : goals.regions, at, rem);
     for (const [g, p] of groupSpots(def, s)) {
       const group = s.groups.find((x) => x.id === g)!;
-      drawMarker(ctx, at(p), { mine: group.side === side, name: shortGroup(group.name), rem: markerRem(rem, size), alpha: group.side === side ? 1 : 0.6 });
+      drawMarker(ctx, at(p), { mine: group.side === side, name: shortGroup(group.name), rem: markerRem(rem, size), alpha: group.side === side ? 1 : 0.6, taken });
     }
   }
   function draw(): void {

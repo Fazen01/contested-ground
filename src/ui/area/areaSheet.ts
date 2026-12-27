@@ -169,6 +169,7 @@ function relief(ctx: CanvasRenderingContext2D, area: AreaData, size: number): vo
   ctx.putImageData(image, 0, 0);
 }
 
+interface Box { x: number; y: number; w: number; h: number }
 function towns(ctx: CanvasRenderingContext2D, def: CampaignDef, area: AreaData, u: number, rem: number): void {
   const rng = createRng(9);
   const X = (x: number) => x * u;
@@ -186,7 +187,9 @@ function towns(ctx: CanvasRenderingContext2D, def: CampaignDef, area: AreaData, 
     }
   }
   // Names, the important ones first, none on top of another.
-  const used: { x: number; y: number; w: number; h: number }[] = def.regions.map((r) => ({ x: X(r.centre.x) - rem * 3, y: Y(r.centre.y) - rem * 1.6, w: rem * 6, h: rem * 1.5 }));
+  // A town that is only supply in this campaign keeps the name every map gives it.
+  const big = area.towns.filter((t) => t[3] === 3).map((t) => t[2]);
+  const used: Box[] = def.regions.filter((r) => !(r.base && big.some((n) => r.name.startsWith(n)))).map((r) => ({ x: X(r.centre.x) - rem * 3, y: Y(r.centre.y) - rem * 1.6, w: rem * 6, h: rem * 1.5 }));
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   // The regions get their own, larger names.
@@ -359,8 +362,9 @@ export function nameWidth(ctx: CanvasRenderingContext2D, r: Region, rem: number)
   ctx.font = nameFont(r, rem);
   return ctx.measureText(r.name).width;
 }
-/** Region names, larger than the printed ones, in ink. The goals are underlined twice with the yellow pencil: this is what it is about. */
-export function drawNames(ctx: CanvasRenderingContext2D, def: CampaignDef, goals: string[], at: (p: Vec2) => Vec2, rem: number): void {
+/** Region names, larger than the printed ones, in ink. Tells where they stand. The goals are underlined twice with the yellow pencil: this is what it is about. */
+export function drawNames(ctx: CanvasRenderingContext2D, def: CampaignDef, goals: string[], at: (p: Vec2) => Vec2, rem: number): Box[] {
+  const taken: Box[] = [];
   const right = at({ x: 1000, y: 0 }).x;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -375,15 +379,17 @@ export function drawNames(ctx: CanvasRenderingContext2D, def: CampaignDef, goals
     ctx.strokeText(r.name, x, p.y);
     ctx.fillStyle = '#20261f';
     ctx.fillText(r.name, x, p.y);
+    taken.push({ x: x - half, y: p.y - rem * 0.7, w: half * 2, h: rem * 1.4 });
     if (!goals.includes(r.id)) continue;
     const w = half - 4;
     for (const [d, a] of [[0.82, 0.95], [1.02, 0.6]] as const) { ctx.beginPath(); ctx.moveTo(x - w, p.y + rem * d); ctx.quadraticCurveTo(x, p.y + rem * (d - 0.1), x + w, p.y + rem * (d + 0.03)); ctx.strokeStyle = `rgb(222 172 40 / ${a})`; ctx.lineWidth = 3.4; ctx.stroke(); }
   }
+  return taken;
 }
-/** A battlegroup: a blue box for our own, a red diamond for the enemy, with the short name on the side away from its neighbours. */
 /** Signs grow with the letters, but two beside each other must fit on the map. `size` = its width. */
 export const markerRem = (rem: number, size: number): number => Math.min(rem, size / 64);
-export function drawMarker(ctx: CanvasRenderingContext2D, p: Vec2, o: { mine: boolean; chosen?: boolean; name: string; rem: number; alpha?: number; bars?: boolean }): void {
+/** A battlegroup: a blue box for our own, a red diamond for the enemy, with the short name on the side away from its neighbours. `taken` = where names of places stand. */
+export function drawMarker(ctx: CanvasRenderingContext2D, p: Vec2, o: { mine: boolean; chosen?: boolean; name: string; rem: number; alpha?: number; bars?: boolean; taken?: Box[] }): void {
   const { mine, chosen, rem } = o;
   const w = rem * 2.3;
   const hgt = rem * 1.5;
@@ -416,9 +422,13 @@ export function drawMarker(ctx: CanvasRenderingContext2D, p: Vec2, o: { mine: bo
   ctx.lineWidth = rem * 0.26;
   // The region's name stands above our markers and below theirs, so the short name goes to the other side.
   const label = mine ? p.y + hgt / 2 + (o.bars ? 15 : 4) + rem * 0.72 : p.y - hgt * 0.78 - 5;
-  ctx.strokeText(o.name, p.x, label);
+  // Unless a neighbour's name is there already: then it goes beside the sign.
+  const half = ctx.measureText(o.name).width / 2;
+  const spots = [[p.x, label], [p.x + w * 0.62 + half + 4, p.y + rem * 0.28], [p.x - w * 0.62 - half - 4, p.y + rem * 0.28]] as const;
+  const [x, y] = spots.find(([a, b]) => !o.taken?.some((t) => a + half > t.x && a - half < t.x + t.w && b > t.y && b - rem * 0.7 < t.y + t.h)) ?? spots[0];
+  ctx.strokeText(o.name, x, y);
   ctx.fillStyle = mine ? '#1d4a86' : '#8f2a1c';
-  ctx.fillText(o.name, p.x, label);
+  ctx.fillText(o.name, x, y);
   ctx.globalAlpha = 1;
 }
 /** Where the markers of a phase stand: several in one region beside each other, the enemy below our own, and only enemies we know of. */

@@ -49,7 +49,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
     sheet = v;
     v.marks = (ctx) => paintZones(ctx, v, m, c);
     const text = placeText(id, m.name);
-    figure.replaceChildren(v.el, h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), scaleBar(() => v.scale), h('span', null, c.attack ? 'You start inside the blue line.' : 'You hold inside the blue line.')));
+    figure.replaceChildren(v.el, h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), scaleBar(() => v.scale), h('span', null, c.attack ? 'You start inside the blue line.' : 'You hold inside the blue line.'), text.ground ? h('p.lie', null, text.ground) : null));
   };
   const taskChoice = () => choice([{ id: 'a', label: 'Attack' }, { id: 'd', label: 'Defend' }], c.attack ? 'a' : 'd', (v) => { c.attack = v === 'a'; redraw(); });
   // A place keeps the hour it really happened at. The nearest part of the day is marked.
@@ -125,7 +125,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
   const el = h('main.screen.paper.sheet-screen', null,
     h('div.margin.form', null,
       h('header.quick-head', null, h('h1.map-title', null, 'Quick battle'), h('button.link', { type: 'button', tip: 'Another place, another hour, and perhaps the other side.', onclick: surprise }, 'Surprise me')),
-      h('div.fields', null,
+      h('div.fields.scroll', null,
         field('Where', where, places),
         h('div.pair', null, field('You lead', sides), field('Your task', task)),
         field('Forces', size),

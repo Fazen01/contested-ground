@@ -291,7 +291,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
     const way = mine && campaign.supplyLine?.(state, mine.id);
     if (way && way.length > 1) pencil(ctx, way.map((id) => at(region(id).centre)), BLUE, 4, 0.55);
     if (corridor) drawWayOut(ctx, def, corridor, (id) => state.holders[id] === me, at, rem);
-    drawNames(ctx, def, corridor ? [] : goals.regions, at, rem);
+    const taken = drawNames(ctx, def, corridor ? [] : goals.regions, at, rem);
     // Shells wait beside the place they are meant for.
     for (const r of def.regions) {
       const shells = [...orders.values()].filter((c) => c.type === 'assignSupport' && c.region === r.id).length;
@@ -304,15 +304,15 @@ export function campaignScreen(o: CampaignOptions): Screen {
     const g = state.groups.find((x) => x.id === chosen);
     if (g) for (const a of allowed) if (a.type === 'move' && a.group === g.id && !(orders.get(g.id) === a)) arrow(ctx, at(spots.get(g.id)!), at(region(a.to).centre), hover === a.to ? '#c98f00' : BLUE, hover === a.to ? 5 : 3, hover === a.to ? 0.9 : 0.5, [9, 9]);
     for (const [id, c] of orders) if (c.type === 'move' && spots.has(id)) arrow(ctx, at(spots.get(id)!), at(region(c.to).centre), BLUE, 8, 1);
-    for (const x of state.groups) if (spots.has(x.id)) marker(ctx, x);
+    for (const x of state.groups) if (spots.has(x.id)) marker(ctx, x, taken);
   };
-  const marker = (ctx: CanvasRenderingContext2D, g: Battlegroup) => {
+  const marker = (ctx: CanvasRenderingContext2D, g: Battlegroup, taken: ReturnType<typeof drawNames>) => {
     const p = at(standing(g.id));
     const mine = g.side === me;
     const size = markerRem(rem, canvas.clientWidth);
     const w = size * 2.3;
     const hgt = size * 1.5;
-    drawMarker(ctx, p, { mine, chosen: g.id === chosen, name: shortGroup(g.name), rem: size, alpha: mine ? 1 : clamp(known(g.id)?.confidence ?? 0.3, 0.35, 1), bars: mine });
+    drawMarker(ctx, p, { mine, chosen: g.id === chosen, name: shortGroup(g.name), rem: size, alpha: mine ? 1 : clamp(known(g.id)?.confidence ?? 0.3, 0.35, 1), bars: mine, taken });
     if (mine) {
       // Supply and strength as two short lines under the marker.
       [g.supply, strength(g)].forEach((v, i) => { const y = p.y + hgt / 2 + 5 + i * 5; ctx.fillStyle = 'rgb(233 232 218 / .9)'; ctx.fillRect(p.x - w / 2, y, w, 3.4); ctx.fillStyle = v < 0.35 ? RED : BLUE; ctx.fillRect(p.x - w / 2, y, w * clamp(v, 0, 1), 3.4); });
