@@ -54,7 +54,7 @@
 .log [data-tone=enemy] b, .log [data-tone=loss] b { color: var(--red-l); } .log [data-tone=own] b { color: var(--blue-l); }
 
 /* The lower edge */
-.dock { position: absolute; left: 17.3rem; right: 0; bottom: 0; display: grid; gap: .3rem; justify-items: start; pointer-events: none; }
+.dock { position: absolute; left: 17.3rem; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; justify-items: start; pointer-events: none; }
 .dock > *, .command-row > *, .roster > * { pointer-events: auto; }
 .dock .command-row, .dock .roster { pointer-events: none; }
 /* As wide as the names ask for. When the row is full, they get shorter. */
@@ -256,7 +256,7 @@
   .speeds button { width: 1.6rem; } .board .icon-btn { width: 1.7rem; } .mood { font-size: .84rem; gap: .4rem; } .pace .clock, .mood { padding-left: .55rem; } .pace .time { font-size: 1.15rem; }
   .order { width: 3.4rem; } .order span { font-size: .78rem; } .order kbd { font-size: .66rem; }
   .bullets { font-size: 0; gap: 0; } .team-page { max-width: 100%; }
-  .roster { flex-wrap: wrap-reverse; } .team { max-width: 4.6rem; }
+  .roster { flex-wrap: wrap-reverse; } .tiles > div { flex-wrap: wrap; } .team { max-width: 4.6rem; }
 }
 
 /* Little height: the explanations give way to the briefing. */
