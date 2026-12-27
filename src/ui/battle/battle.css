@@ -206,3 +206,7 @@
   .order { width: 3.35rem; } .order span { font-size: .74rem; }
   .strip .name .quiet, .pace .left-time { display: none; }
 }
+
+/* While you aim at the ground, the page of the team steps aside. */
+.team-page { transition: opacity .12s; }
+.battle[data-tool]:not([data-tool='']) .team-page { opacity: 0; pointer-events: none; }

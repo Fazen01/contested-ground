@@ -1,4 +1,6 @@
 import type { BattleEvent, BattleMap, BattleScene, Side, SideView, Vec2 } from '../../shared/index.ts';
+import { dist } from '../../shared/index.ts';
+import { sim } from '../../sim/index.ts';
 import { h } from '../parts/dom.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
 import { clock, other, teamLabel } from '../game/words.ts';
@@ -13,9 +15,11 @@ export class Messages {
   readonly layer = h('div.slips');
   readonly log = h('ol.log.scroll');
   readonly notes: Note[] = [];
-  private live: { note: Note; el: HTMLElement; left: number; spot: number; first: boolean }[] = [];
+  private live: { note: Note; el: HTMLElement; left: number; spot: number; first: boolean; names?: string[] }[] = [];
   private last = new Map<string, number>();
   private met = false;
+  /** Explosions and hits of the last moments, to say what struck a man. */
+  private blows: { tick: number; at: Vec2; by: string; reach: number }[] = [];
   private losses = new Map<string, { note: Note; n: number }>();
   private map: BattleMap;
   private side: Side;
@@ -38,11 +42,17 @@ export class Messages {
       if (n.weight > top) top = n.weight;
     };
     for (const e of events) {
+      if (e.type === 'explosion') this.blows.push({ tick: e.tick, at: e.at, by: { grenade: 'by a grenade', mortar: 'by a mortar shell', shell: 'by a shell', heavy: 'by a heavy shell', charge: 'by an explosion' }[e.size], reach: { grenade: 14, mortar: 35, shell: 45, heavy: 70, charge: 25 }[e.size] });
+      else if (e.type === 'shot' && e.hit) this.blows.push({ tick: e.tick, at: e.to, by: byShot(e.weapon), reach: 2.5 });
+    }
+    const latest = events.at(-1)?.tick ?? 0;
+    this.blows = this.blows.filter((b) => latest - b.tick < 40);
+    for (const e of events) {
       const team = 'team' in e ? view.own.find((t) => t.id === e.team) : undefined;
       if (e.type === 'casualty' && e.side === this.side && team) {
         const man = team.soldiers.find((s) => s.id === e.soldier);
         const word = e.health === 'dead' ? 'killed' : e.health === 'down' ? 'badly hurt' : 'wounded';
-        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${man?.name ?? 'A man'} ${word}`, tone: 'loss', weight: e.health === 'wounded' ? 2 : 3, key: `loss-${e.soldier}` }, 1e9);
+        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${man?.name ?? 'A man'} ${word}${this.cause(e.at, e.tick)}`, tone: 'loss', weight: e.health === 'wounded' ? 2 : 3, key: `loss-${e.soldier}` }, 1e9);
       } else if (e.type === 'nerve' && e.side === this.side && team && e.to !== 'steady') {
         const word = { shaken: 'is shaken', frozen: 'has frozen', fleeing: 'is running', surrendered: 'has given up' }[e.to];
         say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${word[0]!.toUpperCase()}${word.slice(1)}: ${e.because}`, tone: 'loss', weight: e.to === 'shaken' ? 1 : 3, key: `nerve-${e.team}-${e.to}` }, 60);
@@ -72,8 +82,22 @@ export class Messages {
     return top;
   }
 
+  private cause(at: Vec2, tick: number): string {
+    const near = this.blows.filter((b) => Math.abs(tick - b.tick) <= 12 && dist(b.at, at) < b.reach).sort((a, b) => dist(a.at, at) / a.reach - dist(b.at, at) / b.reach)[0];
+    return near ? ` ${near.by}` : '';
+  }
   private add(n: Note, view: SideView): void {
     this.notes.push(n);
+    // Several teams shouting the same are one slip with their names on it.
+    const chorus = n.key.startsWith('shout-') ? this.live.find((l) => l.note.key.startsWith('shout-') && l.note.text === n.text && n.tick - l.note.tick < 200 && l.note.title !== n.title) : undefined;
+    if (chorus) {
+      chorus.names ??= [chorus.note.title];
+      if (!chorus.names.includes(n.title)) chorus.names.push(n.title);
+      chorus.left = SECONDS[n.weight];
+      chorus.el.querySelector('b')!.textContent = chorus.names.length > 3 ? `${chorus.names.length} teams` : chorus.names.join(', ');
+      this.write(n, view);
+      return;
+    }
     // Several losses in one team become one slip.
     const same = n.tone === 'loss' ? this.losses.get(n.title) : undefined;
     const running = same && this.live.find((l) => l.note === same.note);
@@ -93,6 +117,9 @@ export class Messages {
         this.drop(weakest.el);
       }
     }
+    this.write(n, view);
+  }
+  private write(n: Note, view: SideView): void {
     this.log.prepend(h('li', { 'data-tone': n.tone }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at) }, h('b', null, n.title), ' ', n.text)));
     while (this.log.children.length > 60) this.log.lastElementChild!.remove();
   }
@@ -141,4 +168,11 @@ export class Messages {
       l.el.style.opacity = String(Math.min(1, l.left));
     }
   }
+}
+
+function byShot(weapon: string): string {
+  const kind = sim.weapons[weapon]?.kind;
+  if (kind === 'lmg' || kind === 'mmg' || kind === 'autoRifle') return 'by a machine gun';
+  if (kind === 'sniper') return 'by a sniper';
+  return kind === 'smg' ? 'at close range' : 'by a bullet';
 }

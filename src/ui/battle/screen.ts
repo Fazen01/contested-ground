@@ -14,7 +14,7 @@ import { settings } from '../game/settings.ts';
 import { manualPage } from '../screens/manual.ts';
 import { paperPage } from '../screens/saves.ts';
 import { settingsPage } from '../screens/settings.ts';
-import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, verdict } from '../game/words.ts';
+import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict } from '../game/words.ts';
 import { Guide } from './guide.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
@@ -169,11 +169,14 @@ class BattleScreen {
     this.el.dataset['phase'] = 'placing';
     const { plan, player } = this.run;
     const zone = this.zone();
-    if (zone.length) {
-      const xs = zone.flatMap((z) => z.outline.map((p) => p.x));
-      const ys = zone.flatMap((z) => z.outline.map((p) => p.y));
-      this.camera.centre = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
-      this.camera.width = clamp((Math.max(...xs) - Math.min(...xs)) * 1.5, 120, plan.setup.map.width * 1.3);
+    const own = this.run.view().own;
+    if (own.length) {
+      // All teams in the free part of the picture: the list covers the left side, the briefing the right.
+      const xs = own.map((t) => t.at.x);
+      const ys = own.map((t) => t.at.y);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      this.camera.width = clamp(Math.max((x1 - x0 + 40) / 0.56, (y1 - y0 + 40) * 2.4), 240, plan.setup.map.width * 1.3);
+      this.camera.centre = { x: (x0 + x1) / 2 + this.camera.width * 0.035, y: (y0 + y1) / 2 };
     }
     this.scene.overlay.zones = zone.map((z) => ({ outline: z.outline, tone: 'own' }));
     const attack = plan.setup.attacker === player;
@@ -353,7 +356,7 @@ class BattleScreen {
   private hintText(): string {
     if (this.phase === 'over') return '';
     if (this.tool === 'sight') return 'What can be seen from here. Move the mouse. Esc when done.';
-    if (this.tool === 'support') return 'Click where the shells should fall. Esc to change your mind.';
+    if (this.tool === 'support') return 'Click where the shells should fall. Somebody must see the place.';
     if (!this.selected.size) return this.phase === 'placing' ? '' : '';
     const wait = this.signal ? `, on signal ${this.signal}` : '';
     if (this.tool === 'fire') return `Click an enemy or a place to shoot at${wait}.`;
@@ -477,7 +480,7 @@ class BattleScreen {
     const g = this.ground;
     if (!g || this.phase === 'over') return;
     if (kind === 'support') {
-      const spotter = this.teams()[0] ?? this.run.view().own.filter((t) => t.soldiers.some(standing)).sort((a, b) => dist(a.at, g.at) - dist(b.at, g.at))[0];
+      const spotter = this.observer(g.at).team;
       if (spotter && this.supportAsset && this.send([{ type: 'support', asset: this.supportAsset, at: g.at, spotter: spotter.id, radius: 25 }])) this.setTool(null);
       return;
     }
@@ -528,9 +531,14 @@ class BattleScreen {
     }
     if (this.sight) this.sight = null;
     if (this.scene.overlay.sight) this.scene.overlay.sight = undefined;
+    if (this.tool === 'support') {
+      const o = this.observer(g.at);
+      this.preview = { kind: 'fire', lines: [], note: '', spot: { at: g.at, radius: 25 }, observer: o.team && { from: o.team.at, sees: o.sees, note: o.sees ? `${teamLabel(o.team)} directs the fire${o.officer ? '' : ', but he is no officer. It takes longer'}` : 'Nobody can see this place' } };
+      return;
+    }
     if (!teams.length || (this.tool === null && this.hover && this.hover !== teams[0]!.id)) { this.preview = null; return; }
     const kind = this.tool === 'support' || this.tool === 'sight' ? null : this.tool;
-    if (this.tool === 'support') { this.preview = { kind: 'fire', lines: [], note: '', spot: { at: g.at, radius: 25 } }; return; }
+    
     if (!kind) { this.preview = null; return; }
     this.preview = this.previewFor(kind, teams, g);
   }
@@ -559,6 +567,18 @@ class BattleScreen {
     for (const l of lines) far = Math.max(far, [l.from, ...l.points].reduce((s, p, i, a) => (i ? s + dist(a[i - 1]!, p) : 0), 0));
     return { kind, lines, note: blocked ? 'No way there' : `${Math.round(far)} m, about ${seconds(time || far / (PACE[kind] ?? 1.2))}` };
   }
+  /** Who should direct artillery there: a chosen team that sees it, then an officer, then whoever sees it best and is closest. */
+  private observer(at: Vec2): { team: TeamView | undefined; sees: boolean; officer: boolean } {
+    const { battle } = this.run;
+    const list = this.run.view().own.filter((t) => t.soldiers.some(standing)).map((team) => {
+      // Any man will do, and men in a line see different things.
+      const clear = Math.max(...team.soldiers.filter(standing).map((s) => battle.sight(s.at, 1.6 + s.lift, at).clear));
+      const kind = kindOf(team);
+      const officer = kind === 'platoonHq' || kind === 'companyHq';
+      return { team, sees: clear > 0.25, officer, score: (clear > 0.25 ? 100 : 0) + (this.selected.has(team.id) ? 40 : 0) + (officer ? 30 : 0) + clear * 5 - dist(team.at, at) / 100 };
+    }).sort((a, b) => b.score - a.score);
+    return list[0] ?? { team: undefined, sees: false, officer: false };
+  }
   private sightLine(from: Vec2, to: Vec2): SightLine {
     const { battle } = this.run;
     const end = battle.sight(from, 1.6, to);
@@ -582,7 +602,7 @@ class BattleScreen {
   }
   private goToTeam(id: string): void {
     const t = this.run.view().own.find((x) => x.id === id);
-    if (t) { this.lookAt(t.at); this.camera.width = Math.min(this.camera.width, 130); }
+    if (t) { this.lookAt(t.at); this.camera.width = Math.min(this.camera.width, 190); }
   }
   private moveCamera(dt: number): void {
     const { camera: c } = this;
@@ -600,7 +620,7 @@ class BattleScreen {
     const tall = (c.width * this.canvas.clientHeight) / this.canvas.clientWidth;
     const inside = (v: number, view: number, size: number, before: number, after: number) => (view * (1 - before - after) > size
       ? size / 2 - (view * (before - after)) / 2 : clamp(v, view * (0.5 - before), size - view * (0.5 - after)));
-    c.centre.x = inside(c.centre.x, c.width, map.width, 0.18, this.phase === 'placing' ? 0.25 : 0.04);
+    c.centre.x = inside(c.centre.x, c.width, map.width, 0.18, this.phase === 'placing' ? 0.27 : 0.04);
     c.centre.y = inside(c.centre.y, tall, map.height, 0.17, 0.06);
     const s = this.scene.camera;
     const f = 1 - Math.exp(-dt * 13);

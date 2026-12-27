@@ -15,6 +15,8 @@ export interface Preview {
   arc?: { at: Vec2; facing: number; radius: number }[];
   rings?: { at: Vec2; good: number; max: number };
   spot?: { at: Vec2; radius: number };
+  /** Who directs the shells to that spot. */
+  observer?: { from: Vec2; sees: boolean; note: string } | undefined;
 }
 /** `clear` = how much of the way can be seen, 0 to 1. */
 export interface SightLine { from: Vec2; to: Vec2; clear: number; note: string }
@@ -307,7 +309,15 @@ export class Marks {
       const end = this.px(p.lines[0]!.points.at(-1)!);
       this.text(p.note, end.x, end.y - this.rem * 1.5, { size: 0.9, colour: INKS.pick });
     }
-    if (p.spot) this.ring(p.spot.at, p.spot.radius, INKS.pick, 2.4, [9, 6]);
+    if (p.spot) {
+      const sees = p.observer?.sees ?? true;
+      this.ring(p.spot.at, p.spot.radius, sees ? INKS.pick : INKS.enemy, 2.4, [9, 6]);
+      if (p.observer) {
+        const c = this.px(p.spot.at);
+        if (sees) this.line([this.px(p.observer.from, 1), c], INKS.chalk, 1.3, [2, 7], 0.8);
+        this.text(p.observer.note, c.x, c.y + p.spot.radius * this.zoom + this.rem * 1.1, { size: 0.9, colour: sees ? INKS.pick : INKS.enemy });
+      }
+    }
   }
 
   private sight(s: SightLine): void {

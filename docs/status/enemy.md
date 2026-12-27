@@ -62,6 +62,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
   A commander who can show a tank on purpose and hold the others back would make this battle.
 - From Maps: `hill122` is made for defending behind a crest. The posts are the hedges about 50 m behind each edge (trench lines show them). A defender who
   puts his men on the edges themselves has misread the ground.
+- From E, after playing Cavigny by hand as the Americans (quick battle, seed 21): the German mortar begins to shell the American start area about 25 seconds after the start, before anybody
+  has seen anybody. Four men are down before the player can give a sensible first order. Please let shells fall on the start area only when somebody has really seen or heard men there, and not in
+  the first two minutes.
 
 ## Notes for whoever continues
 
