@@ -143,6 +143,8 @@ export interface TeamView {
   later?: { order: OrderKind; path: Vec2[]; facing?: number; signal?: 1 | 2 | 3 }[];
   /** The own vehicle, by team id, that they ride on. Climbing on is a `move` order with `targetTeam` set to that vehicle's team. */
   rides?: string;
+  /** They have become one with this own team, by team id, until the battle is over: a `move`, `fast` or `sneak` order with `targetTeam` set to an own team on foot. Only their wounded are still listed here. */
+  joined?: string;
   /** Set while the team waits for this signal. */
   waitsFor?: 1 | 2 | 3;
   /** 0 = nothing, 0.3 = scrape, 0.6 = foxholes, 1 = trench with cover overhead. */
