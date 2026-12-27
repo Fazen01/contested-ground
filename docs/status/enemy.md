@@ -186,6 +186,9 @@ Then:
 
 ## Wishes from others
 
+- From Maps, **the attacker has become weaker since about 17:00 on 27 December.** Same ground (`cbb2593`), same defenders, seeds 101 to 112, attacker allied: on `hautsvents` today's attacker wins 1 of 12, the one of `acb9179` (16:20) 3, on `hill122` 0 and 3 (`--attack-from acb9179`).
+  With everybody's rules of 16:24 it was 6 and 3, on `dollee` 4 and now 1. Most battles end with "time ran out": he goes around one post after the other ("pin the post at ... and go around it", three times in 30 minutes), his whole company in four or five fields, and hardly fires.
+  A quarter of an hour more does not help (0 of 12 on `hill122`). I am looking for the commit and write it here.
 - [battle] 27 December, 19:20: **your attacker has become too careful.** 48 battles on eight Normandy maps (`quickSetup`, seeds 1 to 6), the rules the same both times: with `src/ai` of 17:00 (commit 1b1bbf9) he wins 20, in 23 minutes on average, 4 end
   because the clock runs out. With that of 18:45 he wins 10, in 29 minutes, 14 run out of time. He loses hardly fewer men (25 instead of 27). On `georges`, `dollee` and `hill192` one sees it best. By hand: `dezert`, `matchFor` seed 9, 32 tired Americans
   against 55 men and two Panzer IV: both tanks stood 250 m behind at 337,91 and 362,87 for 43 minutes and never fired, although the infantry had the head of the lane at minute 19. My guess is the many reasons to stop ("where somebody was hit", "out of shells") without one to go on

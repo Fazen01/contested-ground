@@ -62,8 +62,8 @@ export const plan: MapPlan = {
     { id: 'kolkhozYard', points: [[52, 325], [28, 330], [26, 390], [56, 390]], surface: 'mud', width: 4.4, traffic: 0.5 },
   ],
   lines: [
-    { id: 'brook', kind: 'stream', points: [[268, 640], [272, 622], [279, 578], [281, 552], [276, 481], [271, 405], [269, 362]], curved: true, width: 1.8, height: 0.8 },
-    { id: 'brook2', kind: 'stream', points: [[263, 338], [262, 300], [264, 274]], curved: true, width: 1.8, height: 0.8 },
+    { id: 'brook', kind: 'stream', points: [[268, 640], [272, 622], [268, 606], [278, 592], [276, 572], [284, 556], [277, 536], [283, 518], [274, 500], [280, 480], [270, 462], [277, 444], [269, 426], [275, 408], [266, 390], [272, 374], [269, 362]], curved: true, width: 1.8, height: 0.8 },
+    { id: 'brook2', kind: 'stream', points: [[263, 338], [258, 326], [266, 312], [259, 298], [267, 286], [264, 274]], curved: true, width: 1.8, height: 0.8 },
     { id: 'brook3', kind: 'stream', points: [[270, 166], [287, 150], [301, 134], [322, 105], [338, 75], [345, 62], [381, 16], [396, 0]], curved: true, width: 2, height: 0.9 },
     // Trenches of those who hold the village: behind the last gardens in the east, and on the western rim.
     { id: 'eastTrench1', kind: 'trench', straight: true, points: [[562, 226], [558, 246], [564, 264]], width: 1, height: 1.2 },
