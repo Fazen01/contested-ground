@@ -30,7 +30,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 - **Variants** should be the same thing recorded again, not a different weapon or voice character. Small differences are what makes it real.
 - **Voices** are ordinary frightened men, 18 to 30 years old, not actors in a film. Shouted in open air. German lines by German speakers.
 
-"Near" is heard from about 10 to 80 metres. "Far" is heard from 250 metres and more. The game mixes them between.
+"Near" is heard from about 10 to 80 metres. "Far" is heard from 250 metres and more. The game mixes them between. **The near ones are worth more:** as long as a weapon or an explosion has a near sound and no far one, the game makes the far one from it (duller, smeared out by hedges and houses).
 
 ## Small arms
 

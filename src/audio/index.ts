@@ -9,6 +9,7 @@ import { weigh } from './loud.ts';
 
 export { SOUNDS, VOICE_LINES, belongs, inShort } from './sounds.ts';
 export { weigh } from './loud.ts';
+export { fromNear } from './far.ts';
 export type { SoundDef } from './sounds.ts';
 export { SCENE_LIST } from './scenes.ts';
 export { cutOff, examine, lengthOf, split, tidy } from './check.ts';
@@ -116,15 +117,25 @@ class Sound implements AudioModule {
   private scales: Worker | null = null;
   private onScales = new Map<string, AudioBuffer[]>();
   private balance(name: string, takes: AudioBuffer[]): void {
-    const what = { name, parts: takes.map((t) => t.getChannelData(0).slice()), rate: takes[0]!.sampleRate };
+    const what = { name, parts: takes.map((t) => t.getChannelData(0).slice()), rate: takes[0]!.sampleRate, far: this.farOf(name) };
     const note = (list: AudioBuffer[], trims: number[]) => list.forEach((t, i) => this.trims.set(t, trims[i] ?? 1));
     if (typeof Worker === 'undefined') { note(takes, weigh(what)); return; }
     if (!this.scales) {
       this.scales = new Worker(new URL('./loudWorker.ts', import.meta.url), { type: 'module' });
-      this.scales.onmessage = (e: MessageEvent<{ name: string; trims: number[] }>) => { note(this.onScales.get(e.data.name) ?? [], e.data.trims); this.onScales.delete(e.data.name); };
+      this.scales.onmessage = (e: MessageEvent<{ name: string; trims: number[]; made?: Float32Array[]; rate: number }>) => {
+        const { name: of, trims, made, rate } = e.data;
+        if (made) { const far = made.map((m) => asBuffer(this.ctx!, [m], rate)); this.buffers.set(of, far); note(far, trims); return; }
+        note(this.onScales.get(of) ?? [], trims);
+        this.onScales.delete(of);
+      };
     }
     this.onScales.set(name, takes);
     this.scales.postMessage(what, what.parts.map((p) => p.buffer));
+  }
+  /** The far sound that is made from this near one, because it has no recording of its own. */
+  private farOf(name: string): string | undefined {
+    const far = name.endsWith('-near') ? name.replace(/near$/, 'far') : '';
+    return DEFS.has(far) && !filesFor(far).length && !this.borrowed.has(far) ? far : undefined;
   }
   /** How much louder or quieter than the file the game plays it, in decibels. null = not weighed, because it is a temporary sound. */
   trim(name: string, i: number): number | null {
@@ -534,6 +545,8 @@ class Sound implements AudioModule {
     if (!d) return;
     this.loading.delete(name);
     this.buffers.delete(name);
+    const far = this.farOf(name);
+    if (far) this.buffers.delete(far);
     if (takes?.length) this.borrowed.set(name, takes);
     else this.borrowed.delete(name);
     if (this.ctx && !takes?.length) this.fetch(d);

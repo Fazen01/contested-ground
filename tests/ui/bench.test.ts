@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { examine, lengthOf, split, tidy } from '../../src/audio/check.ts';
 import type { Take } from '../../src/audio/check.ts';
+import { fromNear } from '../../src/audio/far.ts';
 import { weigh } from '../../src/audio/loud.ts';
 import { credit } from '../../src/audio/credits.ts';
 import { ruleFor } from '../../src/audio/lines.ts';
@@ -126,5 +127,17 @@ describe('the balance of finished sounds', () => {
     const click = new Float32Array(MADE / 2).map((_, i) => 0.9 * Math.sin(i * 1.1) * Math.exp(-i / (MADE * 0.002)));
     expect(said({ parts: [click], rate: MADE }, 'kar98k-near')).toMatch(/click and not as a shot/);
     for (const s of some) expect(said({ parts: [made(s.name)], rate: MADE }, s.name), s.name).not.toMatch(/click and not|too thin/i);
+  });
+});
+
+describe('a far shot made from a near one', () => {
+  it('is duller and longer than the shot itself, and starts at once', () => {
+    const x = synth(sound('m1-near').temp, false, 0);
+    const y = fromNear(x, MADE);
+    const steps = (p: Float32Array) => { let [a, b] = [0, 0]; for (let i = 1; i < p.length; i++) { a += Math.abs(p[i]! - p[i - 1]!); b += Math.abs(p[i]!); } return a / b; };
+    expect(steps(y)).toBeLessThan(steps(x) * 0.6);
+    expect(y.length).toBeGreaterThan(x.length);
+    expect(Math.max(...y)).toBeLessThanOrEqual(0.9);
+    expect(y.findIndex((v) => Math.abs(v) > 0.05) / MADE).toBeLessThan(0.005);
   });
 });

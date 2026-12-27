@@ -1,4 +1,4 @@
-import { SCENE_LIST, SOUNDS, audio, belongs, cutOff, examine, filesFor, inShort, lengthOf, pack, split, temporary, tidy, weigh } from '../../audio/index.ts';
+import { SCENE_LIST, SOUNDS, audio, belongs, cutOff, examine, filesFor, fromNear, inShort, lengthOf, pack, split, temporary, tidy, weigh } from '../../audio/index.ts';
 import type { Remark, SoundDef, Take } from '../../audio/index.ts';
 import type { Screen } from '../app.ts';
 import { h, setText } from '../parts/dom.ts';
@@ -142,7 +142,7 @@ export function soundsScreen(): Screen {
           import.meta.env.DEV ? h('button.link', { type: 'button', tip: 'Moves it to sounds-aside/. Nothing is deleted.', onclick: () => void aside(f).then(() => refresh(s.name)) }, 'Put aside') : null,
           k?.remarks.length ? h('div.sound-says', null, remarks(k.remarks.map((r) => ({ ...r, mended: false }))), k.remarks.some((r) => r.mended) ? h('button.btn', { type: 'button', onclick: () => { add(s, { raw: k.take, done: tidy(k.take, s), plain: false, remarks: k.remarks, from: f, instead: f }); } }, 'Tidy it up') : null) : null);
       }),
-      !files.length && !mine.length ? temporary(s).slice(0, 1).map((t) => h('div.sound-file', null, play(t), wave(t, 'temporary'), h('span.small', null, 'Temporary', h('i', null, 'made with code')))) : null,
+      !files.length && !mine.length ? (() => { const near = fromItsNear(s); const t = near ?? temporary(s)[0]!; return h('div.sound-file', null, play(t), wave(t, 'temporary'), h('span.small', null, 'Temporary', h('i', null, near ? 'made from the near one' : 'made with code'))); })() : null,
       h('div.sound-drop', null, h('p', null, h('b', null, 'Drop recordings here'), ' or on a line of the list. Files with the right name find their line by themselves, and several shots in one recording become several files.'),
         h('div', null, h('button.btn', { type: 'button', onclick: () => pick.click() }, 'Choose files'), recordButton()), origin),
       far ? h('div.sound-far', null, h('span', null, 'As the game plays it'), ([['beside you', 5], ['80 m', 80], ['200 m', 200], ['400 m', 400]] as const).map(([label, m]) => h('button.btn', { type: 'button', onclick: () => audio.test(s.name, m) }, label))) : null).childNodes);
@@ -167,6 +167,13 @@ export function soundsScreen(): Screen {
     const left = (fresh.get(s.name) ?? []).filter((x) => x !== f);
     if (left.length) fresh.set(s.name, left); else fresh.delete(s.name);
     lend(s);
+  };
+  /** A far sound without a recording is made from the near one, when that has been recorded. */
+  const fromItsNear = (s: SoundDef): Take | null => {
+    if (!s.name.endsWith('-far')) return null;
+    const name = s.name.replace(/far$/, 'near');
+    const t = fresh.get(name)?.[0]?.done ?? filesFor(name).map((f) => known.get(f)?.take).find(Boolean);
+    return t ? { parts: [fromNear(t.parts[0]!, t.rate)], rate: t.rate } : null;
   };
   const refresh = (name: string) => { drawRow(name); if (chosen.name === name) drawPanel(); };
   const take = async (file: File | Blob, name: string, s: SoundDef): Promise<number> => {
@@ -245,6 +252,7 @@ export function soundsScreen(): Screen {
     const t = await fetch(`./sounds/${file}`).then((r) => r.arrayBuffer()).then(decode).catch(() => null);
     known.set(file, t ? { take: t, remarks: examine(t, s), played: played(t, s) } : { take: { parts: [new Float32Array(48)], rate: RATE }, remarks: [{ text: 'The browser cannot read this file', mended: false }] });
     refresh(s.name);
+    if (chosen.name === s.name.replace(/near$/, 'far')) drawPanel();
   };
 
   /** Where the recordings come from. The same for many in a row, so it is asked once and remembered. */
