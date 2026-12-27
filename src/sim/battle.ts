@@ -4,6 +4,7 @@ import type {
 import { TICKS_PER_SECOND, clamp } from '../shared/index.ts';
 import { burn, fireView } from './burning.ts';
 import { care } from './care.ts';
+import { quietWords } from './quiet.ts';
 import { checkEnd, tally } from './ending.ts';
 import { drift, land, smokeSources } from './fire.ts';
 import { dangerAt, homeOf, moveMan, think } from './men.ts';
@@ -74,6 +75,7 @@ export class RealBattle implements Battle {
     if (b.charges.length) runCharges(b);
     if (b.world.flush()) b.groundChanged();
     if (n % 10 === 7) care(b);
+    if (n % 100 === 83) quietWords(b);
     if (n % 10 === 9) {
       for (const m of b.men) if (m.health === 'down' && m.bleedOut > 0 && m.bleedOut < n) m.health = 'dead';
       checkEnd(b);

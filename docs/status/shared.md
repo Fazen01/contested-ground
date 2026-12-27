@@ -5,6 +5,7 @@ Changes to `src/shared/`, newest first. One line each: date, tag of the area, wh
 - 2026-12-27 [enemy] Added to the medals: `SoldierRecord.wounds` (how often), `Honour` and `CampaignState.honours` (medals for bravery and new ranks, on their way or `given`), all optional. Day `0` of a medal means before the
   campaign, the same id twice means given twice. `MEDALS` from `src/campaign` has the names.
 - 2026-12-27 [screens] `SoldierRecord.medals` (optional), `Medal` and `MedalId`, and `Fallen.man` (optional, the whole record). The names are those of the drawings in `src/ui/parts/medals.ts`. Enemy fills them, Screens shows them.
+- 2026-12-27 [battle] The event `shout` may carry `quiet: true`: a small human moment between two fights ("Vasily Romanenko asks Kirill Medvedev about Smolensk, to keep him awake"). Always `importance` 1, one in a minute or two for each side.
 - 2026-12-27 [battle] `SoldierRecord.deeds` (optional) and `Deed`: what a man did that is worth remembering, for medals, promotions and his page. The battle adds them to the records in its result, with `day` empty.
   `text` has no subject and starts small ("carried Pvt. Harris out of the open under machine-gun fire, north of the farm"), so it fits behind a name or "He". `weight` 1 to 3. The first real ones come with the next push of Battle.
 - 2026-12-27 [screens] New `BattleEvent` `incoming` (`size`, `ticks`): a shell that is coming down and can be heard. Only for the ear: nobody may show the place or act on it. Nothing sends it yet (a wish to Battle).

@@ -116,6 +116,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
     green. Blue = own teams, yellow = chosen, red and full = seen, red and hollow = a guess, rings = the places and who holds them, a point in the ring = this one decides. `N` makes it large, then hides it.
 All done so far. What is worth keeping:
 
+- [battle] **Small human moments.** The event `shout` may now carry `quiet: true` (`src/sim/quiet.ts`): between two fights, one of the men says or does something, and it is always true. "Oscar Boudreaux asks Edward Eklund about San Antonio, to
+  keep him awake." "Walter Redmond is new. Francis Upton keeps him close." `importance` is 1, so nothing shows them yet. Please show them softly where they happen (small, perhaps in the handwriting you use for the diary, five to eight seconds, no
+  frame that asks for a click), keep them out of the list of reports, and let them neither slow the clock nor make a sound. One comes every one to two minutes. I think they do more for "did I care about someone?" than any rule.
 - From Look: the 3D team for the army screen is ready. `const stage = await render.createTeamStage(canvas)`, then `stage.show(team, season)`, `stage.showWeapon(id | null)`, `stage.pick(x, y)`.
   It turns when dragged and comes closer with the wheel by itself. Give the canvas a real size in CSS (at least 900 x 560 looks good) and call `dispose()` when the screen closes.
 - From the player: the final sounds are made outside this project. Build the sound system and `docs/SOUNDS.md`, with temporary sounds only (see the sound item in the list).

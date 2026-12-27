@@ -27,10 +27,12 @@ export function raiseTeam(template: string, id: string, rng: Rng): TeamRecord {
     const roll = rng.next() + (leads ? 0.35 : helps ? 0.12 : 0) + (picked ? 0.25 : 0);
     const experience: Experience = roll < 0.22 ? 'green' : roll < 0.75 ? 'trained' : roll < 1.08 ? 'experienced' : roll < 1.45 ? 'veteran' : 'elite';
     const level = experienceLevel(experience);
+    // By 1944 Germany and the Soviet Union took fathers of families as well.
+    const elder = t.nation !== 'us' && !picked && (number * 5 + i * 7) % 11 === 0;
     const officer = leads && (t.kind === 'companyHq' || t.kind === 'platoonHq');
     return {
       id: `${id}-${i}`, name,
-      age: officer ? rng.int(22, 31) : rng.int(18, 24 + level * 3),
+      age: officer ? rng.int(22, 31) : Math.max(leads ? 21 : 18, rng.int(18, 24 + level * 3)) + (elder && !leads ? 13 : 0),
       home: rng.pick(homes[t.nation]),
       rank: leads ? (t.kind === 'companyHq' ? r.company : t.kind === 'platoonHq' ? r.platoon : r.squad) : seat.role === 'assistant' ? r.assistant : level > 1 ? r.old : r.man,
       role: seat.role, weapon: seat.weapon, ...(seat.sidearm ? { sidearm: seat.sidearm } : {}), experience,

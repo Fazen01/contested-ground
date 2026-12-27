@@ -14,6 +14,7 @@ import { DANGER_CELL, Nav } from './nav.ts';
 import type { Slot } from './slots.ts';
 import { Slots } from './slots.ts';
 import { VehicleNav } from './vnav.ts';
+import { firstWords } from './quiet.ts';
 import { noticed } from './see.ts';
 import { matterOf, otherWords } from './words.ts';
 import { World } from './world.ts';
@@ -354,6 +355,7 @@ export class State {
   readonly rngSee: Rng;
   readonly rngFire: Rng;
   readonly rngMen: Rng;
+  readonly rngTalk: Rng;
   teams: Team[] = [];
   men: Man[] = [];
   vehicles: Vehicle[] = [];
@@ -375,6 +377,9 @@ export class State {
   bursts: { x: number; y: number; tick: number }[] = [];
   /** What prisoners are about to tell, and when somebody last talked. See prisoners.ts. */
   readonly talks: Statement[] = [];
+  /** What was said between the fights, and when somebody may say something again (quiet.ts). */
+  readonly told = new Set<string>();
+  readonly nextWords = firstWords();
   readonly talked: Partial<Record<Side, number>> = {};
   /** Mines in front of prepared positions. See mines.ts. */
   mines: Minefield[] = [];
@@ -429,6 +434,7 @@ export class State {
     this.rngSee = this.rng.fork('see');
     this.rngFire = this.rng.fork('fire');
     this.rngMen = this.rng.fork('men');
+    this.rngTalk = this.rng.fork('talk');
     this.dangerCols = Math.ceil(this.world.W / DANGER_CELL);
     this.dangerRows = Math.ceil(this.world.H / DANGER_CELL);
     this.danger = { allied: new Float32Array(this.dangerCols * this.dangerRows), axis: new Float32Array(this.dangerCols * this.dangerRows) };

@@ -95,6 +95,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Snipers: one shot, then still. He waits for a good one, looks for leaders and machine gunners, and his friend with the submachine gun only shoots when somebody is upon them. The crack tells the direction and little more, and the
   muzzle flash of a single shot is mostly missed. The men say "Sniper! Howard Bianchi is hit. Nobody saw where it came from" and lie flat. They also call any lone rifle a sniper that they cannot see, as soldiers did. Against a
   squad that walks towards him over 200 m he gets two or three men, a leader in every second duel, and is seen after two minutes instead of one (`tests/sim/sniper.test.ts`)
+- **Quiet words** (`quiet.ts`): when a team has not been shot at for a while, one of the men says or does something small, about something true: two from the same town, a new man whom the sergeant keeps close, shaking hands, the letters of a dead
+  friend, a wounded man who is kept awake with questions about his home. One in a minute or two for each side, never the same twice in a battle, no man twice. The event is `shout` with `quiet: true`, Screens has the wish to show it softly
+- Germans and Soviets have a few men over thirty, sergeants are 21 at least
 - Doors and corners under fire (`traps` in `see.ts`, `balk` in `teams.ts`): when two men were shot at the same spot within a minute and the gun is still at work, the next ones stop and say so, and an order that leads through it is refused
   until there is smoke or a minute has passed. Men with strong nerves go when they are told a second time. An assault is not stopped by it. Before, a squad ran through one door in front of a machine gun until four lay in it
 - Men who are running at the enemy hear no new order until they are there
