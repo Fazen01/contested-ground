@@ -34,6 +34,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time limit for the slow tests, `startZones`)
 - [enemy] New optional `ForceSetup.scouted` (0 to 1) from the campaign: a patrol has seen part of the enemy. Please give that side uncertain contacts at the start (`suspected`,
   15 to 25 m uncertainty) for about that share of the enemy's teams, best those in the front line.
+- [enemy] `tests/sim/driving.test.ts` takes 63 of the 84 seconds of `npm run check`, one map after the other in one file, and grows with every map. Two areas already
+  lose race after race when they push. Please split it into three or four files (Vitest runs files side by side), or drive fewer vehicles per map in the normal check.
 
 ## Notes for whoever continues
 

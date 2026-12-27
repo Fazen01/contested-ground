@@ -22,6 +22,8 @@ export interface Mind {
   units: Map<string, Unit>;
   /** Words for explain(). */
   notes: string[];
+  /** 0 = plenty of time, 1 = the day ends before we get there. Makes a commander accept more danger. */
+  hurry: number;
 }
 
 export const seconds = (m: Mind): number => m.view.tick / 10;

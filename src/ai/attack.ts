@@ -3,7 +3,7 @@ import { dist, headingTo } from '../shared/index.ts';
 import type { Unit } from './forces.ts';
 import { WORTH, isInfantry, isRear } from './forces.ts';
 import type { Mind } from './mind.ts';
-import { carefully, pickSpots, seconds, threatsTo } from './mind.ts';
+import { carefully, minutes, pickSpots, seconds, threatsTo } from './mind.ts';
 import type { Course } from './mover.ts';
 import { Mover } from './mover.ts';
 import { trace } from './paths.ts';
@@ -11,6 +11,7 @@ import { Planner, secondCourse } from './planner.ts';
 import { open } from './sites.ts';
 import { Support } from './support.ts';
 import type { Interest } from './support.ts';
+import { CELL } from './terrain.ts';
 
 /** Attack: look first, pin in front, go around with the main body, keep a reserve, stop what fails. */
 export class Attack {
@@ -32,6 +33,7 @@ export class Attack {
   private lastPlan = 0;
   private held = 0;
   private grouped = false;
+  private pressing = false;
 
   constructor(m: Mind) {
     this.goal = m.ground.places[0]!;
@@ -140,9 +142,31 @@ export class Attack {
     g.think(m);
   }
 
+  /** Is there enough of the day left for the way that remains, and for the fight at its end? */
+  private clock(m: Mind): void {
+    const c = this.main.course;
+    if (!c) return;
+    const here = c.way[Math.min(this.main.at, c.way.length - 1)]!;
+    let way = 0;
+    for (let k = this.main.at; k < c.way.length; k++) way += (CELL * Math.min(6, m.t.walk[c.way[k]!]!)) / 60;
+    const need = way * 1.9 + (m.ground.toGoal.cost[here]! > 40 ? 5 : 2);
+    const left = m.setup.minutes - minutes(m);
+    m.hurry = Math.max(0, Math.min(1, (need - left) / 7 + 0.15));
+  }
+
   private advance(m: Mind): void {
     const { main, reserve, pin, scouts } = this;
     const now = seconds(m);
+    this.clock(m);
+    // Close to the goal everybody presses at the same time, so that the defenders cannot turn all their guns one way.
+    const near = main.course !== null && main.at > main.course.way.length * 0.6 && main.course.way.length - main.at < 45;
+    if (near && !this.pressing && pin.course && pin.units(m).length > 0 && pin.units(m).every((u) => u.pinned < 0.4)) {
+      this.pressing = true;
+      pin.haltAt = Infinity;
+      if (pin.phase === 'closed' || pin.phase === 'stuck') pin.follow(m, pin.course);
+      m.notes.push('The pinning group attacks as well');
+    }
+    if (!near) this.pressing = false;
     this.hold(m, pin);
     if (scouts.units(m).length > 0 && scouts.course) {
       // Scouts stay ahead of the main body, never far behind it and never alone at the goal.
@@ -150,7 +174,7 @@ export class Attack {
       if (scouts.phase !== 'closed' && scouts.phase !== 'stuck') scouts.think(m);
     }
     if (reserve.course && reserve.units(m).length > 0) {
-      reserve.haltAt = Math.max(0, main.at - 18);
+      reserve.haltAt = near ? main.at : Math.max(0, main.at - 14);
       if (reserve.phase === 'closed') reserve.follow(m, reserve.course);
       reserve.think(m);
     }

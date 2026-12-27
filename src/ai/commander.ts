@@ -50,7 +50,7 @@ export class Officer implements Commander {
     const ground = appraise(t);
     const expected = view.own.length * (this.attacking ? 0.7 : 1.3);
     return { t, ground, beliefs: new Beliefs(t, ground, !this.attacking, expected, head(this.setup, this.side, 'hunches')), desk: new Desk(t), style: this.style, rng: head(this.setup, this.side, 'plan'),
-      setup: this.setup, view, units: new Map(), notes: [] };
+      setup: this.setup, view, units: new Map(), notes: [], hurry: 0 };
   }
 
   think(view: SideView): Order[] {
@@ -162,7 +162,7 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   const officer = pickStyle(head(setup, side, 'style'), style);
   const beliefs = new Beliefs(t, ground, false, teams.length * 0.7, head(setup, side, 'hunches'));
   beliefs.assess(true);
-  const m: Mind = { t, ground, beliefs, desk: new Desk(t), style: officer, rng: head(setup, side, 'plan'), setup, view: null as unknown as SideView, units: new Map(), notes: [] };
+  const m: Mind = { t, ground, beliefs, desk: new Desk(t), style: officer, rng: head(setup, side, 'plan'), setup, view: null as unknown as SideView, units: new Map(), notes: [], hurry: 0 };
   const zone = zoneCells(t, 'attacker');
   const planner = new Planner(m, ground.places[0]!, zone.filter((_, k) => k % 7 === 0).map((c) => t.centre(c)), '', 5);
   let courses: Course[] | null = null;

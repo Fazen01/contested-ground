@@ -149,23 +149,24 @@ export class Mover {
     this.leg = c.way.slice(this.at, this.next + 1);
     this.risk = legRisk(m, this.leg);
     this.threats = threatsTo(m, this.leg);
-    const limit = LIMIT * m.style.risk;
+    const limit = LIMIT * m.style.risk * (1 + 0.7 * m.hurry);
+    const patience = m.style.patience * (1 - 0.6 * m.hurry);
     const shaken = us.filter((u) => u.pinned > 0.4 || u.shaken).length;
-    if (shaken > us.length / 2 && this.waited(m) < m.style.patience) return;
+    if (shaken > us.length / 2 && this.waited(m) < patience) return;
     if (this.risk <= limit) return this.go(m, us, c, false);
     // Too dangerous at a walk. Running behind smoke or covering fire may do.
     const dash = legRisk(m, this.leg, 2.4);
     const helped = this.waited(m) > 12 || this.leg.length * CELL < 25 || dash < limit * 0.6;
     if (dash <= limit * (this.forced ? 2.2 : 1) && helped) return this.go(m, us, c, true);
     this.want = dash > limit * 1.6 ? 'smoke' : 'fire';
-    if (this.waited(m) > m.style.patience * 2) this.enter(m, 'closed');
+    if (this.waited(m) > patience * 2) this.enter(m, 'closed');
   }
 
   private go(m: Mind, us: Unit[], c: Course, run: boolean): void {
     // The platoon leader follows, he does not go first.
     const fit = (u: Unit) => u.strength - u.pinned - (u.kind === 'platoonHq' ? 1 : 0);
     const order = [...us].sort((a, b) => fit(b) - fit(a) || a.id.localeCompare(b.id));
-    const calm = this.risk < 1.5 && !run;
+    const calm = this.risk < 1.5 + 3 * m.hurry && !run;
     this.lead = (calm || us.length === 1 ? order : order.slice(0, Math.ceil(us.length / 2))).map((u) => u.id);
     this.menAtStart = us.reduce((a, u) => a + u.men, 0);
     this.trouble = 0;
