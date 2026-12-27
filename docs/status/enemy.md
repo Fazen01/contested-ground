@@ -23,6 +23,9 @@ Active run: e7k4 since 2026-12-27T11:20Z
 - Out of the shells at once (`evade`), and the way of everybody else leads around the ground that is being beaten (`beaten` in `beliefs.ts`)
 - Aircraft (`bombs` in `support.ts`): called on a tank, a gun or several posts close together that somebody has in sight, never closer than 140 metres to own men. Before, no commander ever used them
 - While men with rockets creep up to a tank, somebody else shoots at it, so that the crew shuts its hatches (`knock` in `support.ts`)
+- Two small teams that lie close to each other become one in a quiet minute, on both sides (`src/ai/remnants.ts`)
+- When teams have waited for twenty seconds because one gun looks at their way, the mortar puts smoke on its hedge (`unlock` in `attack.ts`)
+- As long as all his tanks are whole and nobody has shown a gun, he goes on a little longer before he breaks an attack off (`beaten`)
 - In an open field a company starts 24 metres apart instead of 13, and tanks start on firm ground, not in the mud (`deploy`)
 - At night the attacker sends one silent column and holds everybody else back until the first shot. At the last quiet place everybody comes together, and they go in at once.
   Defenders let their men sleep
@@ -139,6 +142,10 @@ What the run of 27 December (e7k4) found out, so that nobody has to do it again:
   of it: everybody lined up at once, by any way, and half of all men lost fell on these runs. Against several posts that help each other a siege is a duel that the side behind the bank wins (27 of 100 instead of 34), so only a lone post is besieged
 - Half a company against five teams on made-up hedge ground (`net`), 96 battles each: before 38 of 100 won, 15.7 men lost against 9.9. Now 34 won, 11.2 against 8.0. The difference in wins is chance, the one in losses is not.
   36 battles on the real maps, against the same battles before: 7 men better in the balance of losses (more than twice the error), wins the same within chance. Battles last 36 instead of 31 minutes
+- **What takes a post, measured with the rules themselves** (duels of 24 to 32 battles, a post behind a hedge, a hundred metres of field, evening of 27 December). It takes ten seconds to ask, so ask before building anything clever:
+  two squads together, straight in, after 40 seconds of fire from three teams and a mortar: 24 of 24 taken, half a man lost, also against foxholes. Without the mortar 23 of 24 and two men. One squad alone 16 to 18 of 24. Only one team that shoots: 8 of 24 and five men.
+  A second post fifty metres beside it that nobody shoots at: 3 to 15 of 24, with a team or two for it 22 of 24 and two to three men. Aiming fifteen metres beside him costs three men instead of half a one. Smoke on the post itself makes it worse, because the
+  others no longer see what they shoot at. From 160 metres nobody goes in. So the siege is being rewritten: two squads after three quarters of a minute instead of eight minutes of patience
 - He plans to go around a post about seven times in a battle and rejects nearly all of these plans. An assault from the side comes about once in five battles
 - One order to a 60 mm mortar costs 12 of its 40 shells. It used to be empty after 15 minutes, half of it fired at mere suspicions
 - `npm run selfplay -- net 100 1`: small battles on made-up hedge ground, ten times as fast as those on the maps. A hundred of them still move by 5 wins from chance alone
@@ -268,9 +275,6 @@ highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in 
   New rules since then: tanks whose riders jump off under fire stop and stay with them, squads that nobody has found hold their fire beyond 280 m, and an assault gun with a facing turns to its target (it never did when the target was more than ten degrees off)
 - [battle] `dollee` (seed 3, `matchFor` with tanks, German defence): the anti-tank gun is put at 217,64, where it sees neither the mill nor the slope north of the brook, only the road to the bridge. Your two Shermans stood on that slope at 280 to 450 m for ten minutes and nothing could
   touch them. From 230,85 (25 m further) it sees all of it. Perhaps a gun should be put where it sees most of the ways tanks can take
-- [battle] `fromond` (seed 9, `matchFor` with tanks, rain, 6 in the morning, German defence): you broke the attack off after 14 minutes with 54 of 83 men and both Shermans unhurt. At that moment my gun was silent with two men left, the heavy machine gun gone and one squad between you and the
-  village. It felt like a present. A side that still has its tanks, while the other has shown nothing against them for minutes, could go on longer
-- [battle] Two teams of two to five men can become one: `move`, `fast` or `sneak` with `targetTeam` = own team on foot (`src/sim/join.ts`, ten men at most, not the command). In a quiet minute, before the next push or when a line is thinned out, that is worth more than three teams of three
 
 ## Notes for whoever continues
 

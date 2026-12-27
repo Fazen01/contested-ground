@@ -43,6 +43,8 @@ export class Attack {
   private stageSince = 0;
   private readonly support = new Support();
   private readonly escort = new Escort();
+  /** Posts that have been blinded with smoke, and when. */
+  private blinded = new Map<string, number>();
   private known = new Set<string>();
   private lastFire = 0;
   private lastPlan = 0;
@@ -343,6 +345,16 @@ export class Attack {
     }
   }
 
+  /** Teams lie in cover because one gun looks at their way. Smoke on that hedge, and they are across before he sees anything again. */
+  private unlock(m: Mind): void {
+    let best: { id: string; at: Vec2; n: number } | null = null;
+    for (const [id, n] of m.desk.barred(20)) {
+      const x = m.beliefs.tracks.find((q) => q.id === id);
+      if (x && (!best || n > best.n) && seconds(m) - (this.blinded.get(id) ?? -1e9) > 110) best = { id, at: x.at, n };
+    }
+    if (best && this.support.blind(m, best.at)) this.blinded.set(best.id, seconds(m));
+  }
+
   /** The main body has a post in front of it, and everybody near it takes part. Whoever does belongs to the main body from now on. */
   private converge(m: Mind): void {
     const f = this.main.flank;
@@ -516,6 +528,7 @@ export class Attack {
     // Two minutes of mortar on one post do more than an hour of rifles. The post that is about to be stormed comes first.
     const focus = [main, this.pin, ...this.sides].map((g) => g.flank).find((f) => f && f.wantsShells && !(f instanceof Siege && f.wantsSmoke));
     for (const g of this.groups) if (g.flank instanceof Siege && g.flank.wantsSmoke) this.support.blind(m, g.flank.at);
+    this.unlock(m);
     const mark = main.phase === 'look' && main.softening >= 0 ? main.marks[0] : undefined;
     this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track), undefined, focus ? { at: focus.at, id: focus.target } : mark ? { at: mark.at, ...(mark.id ? { id: mark.id } : {}) } : undefined);
     // The last mission belongs to the fire plan, until the day is nearly over.

@@ -328,6 +328,11 @@ export class Beliefs {
   /** Own men are hit or pinned: remember the place, and suspect every hiding place that looks at it. */
   private feel(units: Unit[]): void {
     for (const u of units) {
+      // They have gone over to another team, all alive.
+      if (u.view.joined) {
+        this.last.delete(u.id);
+        continue;
+      }
       const was = this.last.get(u.id);
       this.last.set(u.id, { men: u.men, pinned: u.pinned, at: { ...u.at } });
       if (!was) continue;

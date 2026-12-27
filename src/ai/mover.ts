@@ -106,9 +106,10 @@ export class Mover {
   }
   /** Men lost since then. */
   private lost(m: Mind): number {
+    // All of them together: when two small teams become one, nobody is lost.
     let n = 0;
-    for (const [id, men] of this.roll) n += Math.max(0, men - (m.units.get(id)?.men ?? 0));
-    return n;
+    for (const [id, men] of this.roll) n += men - (m.units.get(id)?.men ?? 0);
+    return Math.max(0, n);
   }
 
   units(m: Mind): Unit[] {

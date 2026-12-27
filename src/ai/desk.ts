@@ -19,12 +19,12 @@ export class Desk {
   private ways = new Map<string, { cells: number[]; from: Vec2; tick: number }>();
   private queue = new Map<string, number>();
   private readonly units = new Map<string, Unit>();
-  /** May this team go this way now? Asked before anybody gets up for a march. */
-  gate: ((u: Unit, cells: number[]) => boolean) | null = null;
+  /** May this team go this way now? Asked before anybody gets up for a march. The answer is who bars the way, or null. */
+  gate: ((u: Unit, cells: number[]) => string | null) | null = null;
   /** Teams for whom that does not count: they go around a post or storm it, while others keep it down. */
   readonly bold = new Set<string>();
   /** Who has been told to wait, and since when. */
-  private held = new Map<string, { since: number; cell: number; again: number }>();
+  private held = new Map<string, { since: number; cell: number; again: number; by: string }>();
   /** Teams on their way out of shellfire, and until when nobody calls them back. */
   private out = new Map<string, number>();
   private deaf = new Map<string, { n: number; until: number }>();
@@ -102,8 +102,9 @@ export class Desk {
       if (!now && this.gate && pace !== 'assault' && pace !== 'fallBack' && pace !== 'sneak' && !this.bold.has(u.id)) {
         // Two minutes and a half, then somebody has to decide: a company cannot lie there for ever because of one gun.
         const since = wait?.since ?? this.tick;
-        if (this.tick - since < 1500 && !this.gate(u, cells)) {
-          this.held.set(u.id, { since, cell, again: this.tick + 50 });
+        const by = this.tick - since < 1500 ? this.gate(u, cells) : null;
+        if (by !== null) {
+          this.held.set(u.id, { since, cell, again: this.tick + 50, by });
           return true;
         }
         this.held.delete(u.id);
@@ -146,6 +147,15 @@ export class Desk {
     return false;
   }
 
+  /** For whom have teams been waiting for so many seconds, and how many of them? */
+  barred(least: number): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const [id, w] of this.held) {
+      const u = this.units.get(id);
+      if (u && !u.moving && this.tick < w.again + 30 && this.tick - w.since > least * 10) out.set(w.by, (out.get(w.by) ?? 0) + 1);
+    }
+    return out;
+  }
   /** What is left of the way that somebody is walking. */
   rest(u: Unit): number[] {
     const cells = this.ways.get(u.id)?.cells ?? [];
@@ -165,6 +175,13 @@ export class Desk {
   leave(u: Unit, cell: number, price: (i: number) => number, facing: number): void {
     this.go(u, cell, 'fast', price, facing, undefined, true);
     this.out.set(u.id, this.tick + 500);
+  }
+  /** Over to another small team, to become one with it. Nobody gives them anything else to do before they are there. */
+  join(u: Unit, host: Unit): void {
+    this.queue.delete(u.id);
+    this.note(u, `join:${host.id}`, 'move', { ...host.at });
+    this.send(u, { order: 'move', targetTeam: host.id });
+    for (const x of [u, host]) this.out.set(x.id, this.tick + 700);
   }
   away(u: Unit): boolean {
     return (this.out.get(u.id) ?? -1) > this.tick;

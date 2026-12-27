@@ -11,6 +11,7 @@ import { layOut } from './layout.ts';
 import type { Mind } from './mind.ts';
 import { carefully, legRisk, minutes, pickSpots } from './mind.ts';
 import { route } from './paths.ts';
+import { Remnants } from './remnants.ts';
 import type { Course } from './mover.ts';
 import { Planner, secondCourse } from './planner.ts';
 import { appraise, centre, startAreas, zoneCells } from './sites.ts';
@@ -30,6 +31,7 @@ export class Officer implements Commander {
   style: Style;
   mind: Mind | null = null;
   attack: Attack | null = null;
+  private readonly remnants = new Remnants();
   defence: Defence | null = null;
   /** He has decided to leave. */
   leaving = false;
@@ -87,6 +89,7 @@ export class Officer implements Commander {
       this.halt(m);
       this.evade(m);
     }
+    this.remnants.think(m, this.attack?.closing ?? []);
     this.keep(m);
     return m.desk.orders;
   }
@@ -113,23 +116,23 @@ export class Officer implements Commander {
    * Nobody gets up in front of a gun that is known and has its head up. First it is kept down or blinded, then somebody goes, and the others when he is there.
    * What the Battle session never does when it plays by hand, and what this officer did all the time: more than one squad in the open before the gun is silent.
    */
-  private traffic(m: Mind): (u: Unit, cells: number[]) => boolean {
+  private traffic(m: Mind): (u: Unit, cells: number[]) => string | null {
     const { t, beliefs: b } = m;
     const guns = b.tracks.filter((x) => !x.beaten && x.sure > 0.5 && x.pinned < 0.4 && x.strength > 0.25 && x.loose < 16 && x.level !== 'sound' && x.guess !== 'mortar'
       && !m.view.smoke.some((c) => c.density > 0.3 && dist(c.at, x.at) < c.radius + 6)).map((x) => ({ x, v: t.viewOf(x.at, TALL) }));
     const hot = this.fresh(m);
     return (u, cells) => {
-      if ((guns.length === 0 && !hot) || u.kind === 'vehicle') return true;
+      if ((guns.length === 0 && !hot) || u.kind === 'vehicle') return null;
       const here = t.index(u.at);
-      if (hot && b.killingAt(here) < 0.1 && cells.filter((c) => b.killingAt(c) > 0.12).length >= 3) return false;
+      if (hot && b.killingAt(here) < 0.1 && cells.filter((c) => b.killingAt(c) > 0.12).length >= 3) return 'ground';
       for (const { x, v } of guns) {
         // Whoever lies in the open in front of him has to get away from there.
-        if (v[here]! > 60 && t.cover[here]! < 0.4) return true;
+        if (v[here]! > 60 && t.cover[here]! < 0.4) return null;
         let open = 0;
         for (let k = 1; k < cells.length; k++) if (v[cells[k]!]! > 60 && dist(t.centre(cells[k]!), x.at) < 230) open += CELL;
-        if (open > 14) return false;
+        if (open > 14) return x.id;
       }
-      return true;
+      return null;
     };
   }
 
@@ -237,7 +240,10 @@ export class Officer implements Commander {
     const close = a?.stage === 'hold' || (a?.main.course && a.main.at > a.main.course.way.length * 0.85);
     const late = !close && minutes(m) > this.setup.minutes * 0.8;
     const mood = m.view.enemyMood;
-    if (s < this.style.giveUp - (close ? 0.1 : 0) - (mood === 'breaking' ? 0.12 : mood === 'wavering' ? 0.03 : 0) + (late ? 0.05 : 0)) return true;
+    // As long as all his tanks are whole and nobody over there has shown anything against them, he has the better cards.
+    const tanks = [...m.units.values()].filter((u) => u.kind === 'vehicle' && !/half|sdkfz/i.test(u.view.vehicle?.type ?? ''));
+    const armour = tanks.length > 0 && tanks.every((u) => u.men > 0 && !u.broken) && !m.beliefs.tracks.some((x) => !x.beaten && x.sure > 0.4 && (x.guess === 'tank' || x.guess === 'gun'));
+    if (s < this.style.giveUp - (close ? 0.1 : 0) - (armour ? 0.08 : 0) - (mood === 'breaking' ? 0.12 : mood === 'wavering' ? 0.03 : 0) + (late ? 0.05 : 0)) return true;
     return a?.stage === 'done' && (s < 0.8 || minutes(m) > this.setup.minutes * 0.8);
   }
 
