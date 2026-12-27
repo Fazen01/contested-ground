@@ -16,7 +16,7 @@ from mathutils import Vector  # noqa: E402
 
 SKIN, HAIR, EYE, JACKET, TROUSERS, LEGGINGS, BOOTS, WEB, HELMET, STEEL, WOOD, LEATHER, PACK, CANTEEN, BADGE, WHITE = range(16)
 # Optional parts, switched on and off for each man in the game.
-ALWAYS, P_HELMET, P_PACK, P_MEDIC, P_RADIO, P_LEADER, P_BELT, P_BANDAGE = range(8)
+ALWAYS, P_HELMET, P_PACK, P_MEDIC, P_RADIO, P_LEADER, P_BELT, P_BANDAGE, P_SLING = range(9)
 CACHE = os.environ.get('CLOTH_CACHE', '/tmp/clothcache')
 
 nation = sys.argv[1]
@@ -763,6 +763,11 @@ if US:
 else:
     put(box((0.33, 0.17, 0.36), PACK, 0.01).move((0, 0.225, 1.26)).tint(0.8, 0.86, 0.8), P_RADIO, 'spine_03')
     put(tube([(0.12, 0.22, 1.44), (0.12, 0.22, 1.7), (0.13, 0.24, 2.05)], [0.007, 0.004, 0.002], 5, STEEL), P_RADIO, 'spine_03')
+# Sling of a rifle that hangs on the right shoulder. The hand holds it in front.
+sx = float(np.sign(J['lowerarm_r'][0][0]))
+q, u = cling([(sx * (0.172 - 0.018 * t), -0.13, 1.13 + 0.28 * t) for t in np.linspace(0, 1, 9)] + [(sx * 0.152, y, 1.50) for y in (-0.08, -0.04, 0.0, 0.04, 0.08)] + [(sx * (0.152 + 0.02 * t), 0.15, 1.42 - 0.22 * t) for t in np.linspace(0, 1, 7)], out=0.008)
+q[1:-1] = (q[:-2] + q[1:-1] + q[2:]) / 3
+strip(q, 0.030, 0.0035, WEB if US else LEATHER, u, part=P_SLING).tint(0.8, 0.82, 0.74)
 # Belt of machine gun ammunition over the shoulder.
 pts = [(-0.10 + 0.20 * t, -0.14, 1.44 - 0.40 * t) for t in np.linspace(0, 1, 12)] + [(0.13 - 0.02 * k, 0.05 + 0.04 * k, 1.05 + 0.04 * k) for k in range(1, 3)] + \
       [(0.09 - 0.19 * t, 0.15, 1.12 + 0.33 * t) for t in np.linspace(0, 1, 12)] + [(-0.105, 0.05, 1.5), (-0.105, 0.0, 1.5), (-0.105, -0.05, 1.5)]

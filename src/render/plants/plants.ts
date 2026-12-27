@@ -171,14 +171,26 @@ class Openings {
   private data: Uint8Array;
   private goal: Float32Array;
   private now: Float32Array;
+  /** 1 where a tree or bush throws its shade straight down. */
+  private leafy: Uint8Array;
   private readonly w = 320;
   private readonly h = 320;
   constructor() {
-    this.data = new Uint8Array(this.w * this.h);
+    this.data = new Uint8Array(this.w * this.h * 2);
+    this.leafy = new Uint8Array(this.w * this.h);
     this.goal = new Float32Array(this.w * this.h);
     this.now = new Float32Array(this.w * this.h);
-    this.texture = new THREE.DataTexture(this.data, this.w, this.h, THREE.RedFormat);
+    this.texture = new THREE.DataTexture(this.data, this.w, this.h, THREE.RGFormat);
     this.texture.minFilter = this.texture.magFilter = THREE.LinearFilter;
+  }
+  grow(x: number, y: number, r: number, map: BattleMap): void {
+    const cx = map.width / this.w;
+    const cy = map.height / this.h;
+    for (let j = Math.max(0, Math.floor((y - r) / cy)); j <= Math.min(this.h - 1, (y + r) / cy); j++) {
+      for (let i = Math.max(0, Math.floor((x - r) / cx)); i <= Math.min(this.w - 1, (x + r) / cx); i++) {
+        if (Math.hypot((i + 0.5) * cx - x, (j + 0.5) * cy - y) < r + 0.8) this.leafy[(this.h - 1 - j) * this.w + i] = 1;
+      }
+    }
   }
   update(spots: Vec2[], map: BattleMap, dt: number): void {
     const cx = map.width / this.w;
@@ -199,7 +211,8 @@ class Openings {
     const k = dt > 0 ? Math.min(1, dt * 3) : 1;
     for (let i = 0; i < this.now.length; i++) {
       this.now[i]! += (this.goal[i]! - this.now[i]!) * k;
-      this.data[i] = this.now[i]! * 255;
+      this.data[i * 2] = this.now[i]! * 255;
+      this.data[i * 2 + 1] = this.leafy[i]! * this.now[i]! * 255;
     }
     this.texture.needsUpdate = true;
   }
@@ -258,7 +271,11 @@ export class Plants {
       }
     }
     this.scatter(map, add, winter);
-    const uniforms = { uLeaves: { value: leaves }, uOpen: { value: this.openings.texture }, uOpenBox: { value: this.openings.box } };
+    // The light needs to know the openings too: sun falls in where the leaves draw back.
+    env.uOpen.value = this.openings.texture;
+    env.uOpenBox.value = this.openings.box;
+    for (const [key, items] of lists) if (!/^(weed|bramble|stump)/.test(key)) for (const i of items) this.openings.grow(i.x, i.y, Math.max(i.rx, i.rz), map);
+    const uniforms = { uLeaves: { value: leaves } };
     const materials = new Map<Plant, [THREE.Material, THREE.Material]>();
     for (const [key, items] of lists) {
       const [plant, variant] = key.split(':') as [Plant, string];

@@ -166,9 +166,21 @@ void main() {
     vec3 grass = mix(K(74.0, 88.0, 44.0), K(120.0, 122.0, 66.0), blade * blade) * (0.55 + 0.75 * blade);
     vec3 leaf = mix(K(48.0, 66.0, 34.0), K(82.0, 100.0, 50.0), ivy.z) * (1.15 - ivy.x * 0.9);
     c = mix(earth, mix(grass, leaf, smoothstep(0.05, 0.3, gnoise(vec2(side, low) * 0.7 + 8.0))), green);
-    n = normalize(n + (vec3(blade, grit, ivy.w) - 0.5) * 0.7);
+    n = normalize(n + (vec3(blade, grit, ivy.w) - 0.5) * 0.7 * (1.0 - smoothstep(0.45, 0.8, n.y)));
+    // The top, where the hedge grows: leaf litter, tufts of grass, old stools cut back every ten years.
+    float flat1 = smoothstep(0.45, 0.8, n.y);
+    if (flat1 > 0.0) {
+      vec4 lit1 = cells(vW.xz * 6.3, 1.0), tuft = cells(vW.xz * 1.9 + mid * 0.4, 1.0), stool = cells(vW.xz * 0.95 + 7.0, 0.8);
+      float straw = noise(vec2(vW.x * 31.0 + mid * 6.0, vW.z * 9.0)) * 0.5 + noise(vec2(vW.x * 8.0, vW.z * 29.0 + mid * 6.0)) * 0.5;
+      vec3 litter = mix(K(112.0, 97.0, 72.0), K(82.0, 76.0, 54.0), lit1.z) * (1.18 - lit1.x * 0.7) * (0.8 + 0.4 * grit);
+      vec3 tufts = mix(K(82.0, 94.0, 48.0), K(126.0, 126.0, 72.0), tuft.w) * (0.6 + 0.8 * straw);
+      vec3 upper = mix(litter, tufts, smoothstep(0.55, 0.25, tuft.x + (straw - 0.5) * 0.3) * step(0.25, tuft.z));
+      upper = mix(upper, K(64.0, 54.0, 44.0) * (0.7 + 0.6 * straw), (1.0 - smoothstep(0.10, 0.17, stool.x + grit * 0.05)) * step(0.45, stool.z));
+      c = mix(c, upper, flat1);
+      n = normalize(n + vec3(lit1.z - 0.5, 0.0, lit1.w - 0.5) * 0.5 * flat1);
+    }
     n = normalize(n + vec3(gnoise(vW.xz * 3.0), 0.0, gnoise(vW.xz * 3.0 + 20.0)) * 0.4);
-    ao = 0.72;
+    ao = mix(0.72, 0.95, flat1);
   } else if (s == 19 || s == 23) { c = K(92.0, 82.0, 72.0) * (0.8 + 0.4 * fine); gloss = 0.3; }
   else if (s == 21) { float st = gnoise(vec2(p.x * 22.0, p.y * 5.0)) * 0.5 + gnoise(vW.xz * 6.0) * 0.4; c = K(150.0, 129.0, 84.0) * (1.0 + st * 0.5 + big * 0.1); n = normalize(n + vec3(gnoise(vW.xz * 2.4), 0.0, gnoise(vW.zx * 2.4 + 7.0)) * 0.35); }
   else if (s == 24) c = K(92.0, 92.0, 66.0) * (0.85 + 0.2 * fine + 0.1 * mid);

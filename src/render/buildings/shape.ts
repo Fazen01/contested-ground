@@ -77,6 +77,7 @@ export class Shape {
   sheet(rows: P[][], stuff: number, uv: (r: number, c: number) => [number, number]): void {
     const cols = rows[0]!.length;
     const first = this.pos.length / 3;
+    let under = 0;
     rows.forEach((row, r) => {
       row.forEach((p, c) => {
         const l = row[Math.max(0, c - 1)]!;
@@ -86,14 +87,16 @@ export class Shape {
         let n = cross([q[0] - l[0], q[1] - l[1], q[2] - l[2]], [d[0] - u[0], d[1] - u[1], d[2] - u[2]]);
         const k = Math.hypot(...n) || 1;
         n = [n[0] / k, n[1] / k, n[2] / k];
-        if (n[1] < 0) n = [-n[0], -n[1], -n[2]];
+        if (n[1] < 0) { n = [-n[0], -n[1], -n[2]]; under++; } else under--;
         this.point(p, n, stuff, ...uv(r, c));
       });
     });
     for (let r = 0; r + 1 < rows.length; r++) {
       for (let c = 0; c + 1 < cols; c++) {
         const a = first + r * cols + c;
-        this.index.push(a, a + 1, a + cols + 1, a, a + cols + 1, a + cols);
+        // The faces must look the same way as their normals, or the light falls on them from below.
+        if (under > 0) this.index.push(a, a + cols + 1, a + 1, a, a + cols, a + cols + 1);
+        else this.index.push(a, a + 1, a + cols + 1, a, a + cols + 1, a + cols);
       }
     }
   }

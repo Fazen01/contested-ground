@@ -21,7 +21,7 @@ const COLOURS: Record<Nation, V3[]> = {
   us: [[196, 148, 118], [78, 58, 40], [255, 255, 255], [124, 113, 80], [88, 77, 52], [116, 107, 76], [84, 53, 33], [122, 115, 76], [74, 76, 49], [50, 51, 50], [96, 62, 38], [84, 58, 36], [122, 116, 78], [104, 102, 76], [120, 36, 30], [228, 226, 218]],
   de: [[196, 148, 118], [96, 74, 48], [255, 255, 255], [91, 95, 82], [82, 84, 79], [102, 102, 84], [42, 37, 33], [104, 104, 78], [74, 79, 70], [42, 43, 46], [80, 54, 36], [44, 36, 30], [112, 110, 84], [80, 60, 42], [66, 76, 65], [228, 226, 218]],
 };
-const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6, bandage: 7 } as const;
+const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6, bandage: 7, sling: 8 } as const;
 const ROWS = 512;
 
 export const MAN_VERTEX = /* glsl */ `
@@ -303,6 +303,7 @@ export class Men {
         else if (!inside && !carried && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
         if ((s.role === 'loader' || s.role === 'ammoBearer' || s.role === 'gunner') && /mg42|m19/.test(s.weapon)) flags |= 1 << PART.belt;
         if (s.health === 'wounded' || carried) flags |= 1 << PART.bandage;
+        if (mind.person.slung) flags |= 1 << PART.sling;
         const tone = ((luck * 7) % 1) * 2 - 1;
         const tone2 = ((luck * 31) % 1) * 2 - 1;
         const hidden = s.lift > 0.5 || hatch ? -9 : this.cover(x, y, s) * scale;

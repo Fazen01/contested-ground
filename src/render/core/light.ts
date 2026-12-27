@@ -25,6 +25,8 @@ export function createEnv() {
     uShadeAP: { value: new THREE.Vector4(1 / 4096, 0.0006, 1, 0.1) }, uShadeBP: { value: new THREE.Vector4(1 / 2048, 0.0006, 1, 0.05) },
     uFlarePos: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uFlareCol: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
     uFlares: { value: 0 },
+    /** Where leaves draw back above men. x = how far, y = the same, but only below trees and bushes. */
+    uOpen: { value: null as THREE.Texture | null }, uOpenBox: { value: new THREE.Vector4() },
     /** Reading help: 1 in the middle of the map. x0, y0, x1, y1 of the playable ground in Three.js x and z. */
     uBounds: { value: new THREE.Vector4(-1e6, -1e6, 1e6, 1e6) },
     uSightTex: { value: null as THREE.Texture | null }, uSightBox: { value: new THREE.Vector4() }, uSightOn: { value: 0 },
@@ -104,7 +106,8 @@ uniform mat4 uShadeAM, uShadeBM;
 uniform vec4 uShadeAP, uShadeBP, uBounds, uSightBox;
 uniform vec4 uFlarePos[3];
 uniform vec3 uFlareCol[3];
-uniform sampler2D uSightTex;
+uniform sampler2D uSightTex, uOpen;
+uniform vec4 uOpenBox;
 ${NOISE_GLSL}
 float shadeMap(sampler2DShadow map, mat4 m, vec4 par, vec3 wp, vec3 n, float spread) {
   vec4 q4 = m * vec4(wp + n * par.w * 1.4, 1.0);
@@ -123,6 +126,8 @@ float shadeMap(sampler2DShadow map, mat4 m, vec4 par, vec3 wp, vec3 n, float spr
 /** 1 = in the sun. */
 float sunlit(vec3 wp, vec3 n) {
   float s = shadeMap(uShadeA, uShadeAM, uShadeAP, wp, n, 1.3);
+  // Where leaves draw back above men, some light falls in.
+  s = max(s, texture(uOpen, (wp.xz - uOpenBox.xy) * uOpenBox.zw).g * 0.55);
   if (s > 0.01) s = min(s, shadeMap(uShadeB, uShadeBM, uShadeBP, wp, n, 1.1));
   return s;
 }
