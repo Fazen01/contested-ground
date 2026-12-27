@@ -1,4 +1,4 @@
-import type { BattleScene, Contact, Order, OrderKind, Quality, SideView, TeamKind, TeamOrder, TeamView, Vec2 } from '../../shared/index.ts';
+import type { BattleScene, Contact, Order, OrderKind, Quality, SideView, SoldierRecord, TeamKind, TeamOrder, TeamView, Vec2 } from '../../shared/index.ts';
 import { TICKS_PER_SECOND, clamp, dist, headingTo, startZones } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
@@ -127,7 +127,7 @@ class BattleScreen {
   private sight: SightLine | null = null;
   private stop: () => void;
   private off: (() => void)[] = [];
-  private names = new Map<string, { rank: string }>();
+  private names = new Map<string, SoldierRecord>();
   private sheet: SheetView;
   private lastPanel = -1;
   /** Not in the lesson, which has its own notes, and not when the computer plays. */
@@ -154,7 +154,7 @@ class BattleScreen {
     this.bar = new OrderBar(ORDER_ROW, (k) => this.choose(k));
     const { teams, reserves } = forces[run.player];
     tellApart([...teams, ...reserves.flatMap((r) => r.teams)]);
-    for (const t of [...teams, ...reserves.flatMap((r) => r.teams)]) for (const s of t.soldiers) this.names.set(s.id, { rank: s.rank });
+    for (const t of [...teams, ...reserves.flatMap((r) => r.teams)]) for (const s of t.soldiers) this.names.set(s.id, s);
     const start = map.views.find((v) => v.name === (o.view ?? 'normal')) ?? map.views[0];
     this.camera = { centre: start ? { ...start.at } : { x: map.width / 2, y: map.height / 2 }, width: start?.width ?? 160, tilt: 15 };
     this.sheet = new SheetView(map, { scars: run.plan.setup.scars ?? map.before, names: false });
@@ -503,7 +503,7 @@ class BattleScreen {
       parts.support.hidden = !view.support.length;
       parts.support.replaceChildren(h('p.platoon-name', null, 'On call'), ...view.support.map((s) => h(`button.team.asset${s.asset.id === this.supportAsset ? '.on' : ''}`, {
         type: 'button', disabled: s.state === 'used', 'data-tone': s.state === 'coming' ? 'busy' : s.state === 'used' ? 'lost' : 'calm', onclick: () => this.chooseSupport(s.asset.id),
-        tip: () => [h('b', null, SUPPORT_NAME[s.asset.kind]), h('br'), `First shell after about ${seconds(s.asset.delaySeconds)}. Somebody must see the target.`],
+        tip: () => [h('b', null, SUPPORT_NAME[s.asset.kind]), h('br'), `First shell after about ${seconds(s.asset.delaySeconds)}. Somebody should see the target. By the map alone they fall wide.`],
       }, h('span.mark', null, icon(s.asset.kind === 'flares' ? 'flare' : s.asset.kind === 'smokeBarrage' ? 'cloud' : 'shells')), h('span.who', null, h('span', null, h('b', null, SUPPORT_NAME[s.asset.kind])), h('span.what', null, s.state === 'coming' ? 'On the way' : s.state === 'used' ? 'Used up' : 'Ready')),
       h('span.left', null, s.asset.missions || ''))));
     }

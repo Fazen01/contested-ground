@@ -1,10 +1,12 @@
-import type { SideView, SoldierView, TeamView } from '../../shared/index.ts';
+import type { SideView, SoldierRecord, SoldierView, TeamView } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h, setAttr, setClass, setText, setVar } from '../parts/dom.ts';
+import type { Child } from '../parts/dom.ts';
+import { character } from '../game/people.ts';
 import { keyCap } from '../parts/keys.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
 import { liveArmour, throughArmour } from '../parts/vehicles.ts';
-import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortRank, shortStatus, shortTeam, standing, stockOf, teamLabel, VEHICLE_STATE, weaponName } from '../game/words.ts';
+import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, rankWord, shortRank, shortStatus, shortTeam, standing, stockOf, teamLabel, VEHICLE_STATE, weaponName } from '../game/words.ts';
 
 /** The company down the left side: one line per team, always in the same order, so that a glance is enough. */
 export class Roster {
@@ -82,6 +84,13 @@ export class Roster {
   }
 }
 
+/** Who a man is, in a few lines. The same words as in the company's book. */
+function aboutMan(m: SoldierRecord): Child {
+  const last = m.history.slice(-3);
+  return h('div.about-man', null, h('b', null, m.name), h('span', null, `${rankWord(m.rank)}, ${m.age} years, from ${m.home}. ${m.battles ? count(m.battles, 'battle') : 'His first battle'}.`), h('p.hand', null, character(m)),
+    last.length ? h('ul', null, last.map((e) => h('li', null, `${/^\d+$/.test(e.day) ? `Day ${e.day}` : e.day}${e.place ? `, ${e.place}` : ''}. ${e.text}.`))) : null);
+}
+
 /** The notebook page of the chosen team: every man, what he carries and how he is. */
 export class TeamPage {
   readonly el = h('section.team-page.paper', { hidden: true });
@@ -95,7 +104,7 @@ export class TeamPage {
   private machine: { turn: (hull: number, turret: number) => void; state: HTMLElement; load: HTMLElement } | null = null;
 
   /** `all` = every own team, to say who rides on a tank. */
-  update(teams: TeamView[], names: Map<string, { rank: string }>, all: TeamView[] = teams): void {
+  update(teams: TeamView[], names: Map<string, SoldierRecord>, all: TeamView[] = teams): void {
     const key = teams.map((t) => t.id).join();
     if (!teams.length) {
       if (!this.el.hidden) this.el.hidden = true;
@@ -118,7 +127,7 @@ export class TeamPage {
           h('header', null, teamSymbol(kindOf(t)), h('h2.head', { 'data-long': teamLabel(t).length > 18 ? '' : undefined }, teamLabel(t)), h('span.stock', { tip: 'Ammunition left, of what they started with.' }, 'Ammunition', this.ammo)),
           h('div.now-line', null, this.status, this.command),
           ...(t.vehicle ? this.vehicle(t.vehicle.type) : []), this.stock,
-          h('div.men-table', { role: 'table', 'data-crew': t.vehicle ? '' : undefined }, t.soldiers.map((s) => this.man(s, names.get(s.id)?.rank))),
+          h('div.men-table', { role: 'table', 'data-crew': t.vehicle ? '' : undefined }, t.soldiers.map((s) => this.man(s, names.get(s.id)))),
           ...(def ? [h('footer.small.quiet', null, `${def.strength}. ${def.weakness}.`.replace(/\.\./g, '.'))] : []),
         );
       }
@@ -169,12 +178,12 @@ export class TeamPage {
     return [h('div.machine', { tip: 'North is up. The thicker the line, the more steel a shell must go through.' }, plan.el,
       h('div', null, state, h('dl', null, h('dt', null, 'Front'), mm(v.armour.hullFront), h('dt', null, 'Side'), mm(v.armour.hullSide), h('dt', null, 'Rear'), mm(v.armour.hullRear), ...(v.turret ? [h('dt', null, 'Turret'), mm(v.armour.turretFront)] : [])), load))];
   }
-  private man(s: SoldierView, rank: string | undefined): HTMLElement {
+  private man(s: SoldierView, who?: SoldierRecord): HTMLElement {
     const state = h('span.now');
     const rounds = h('span.rounds', { title: 'Rounds in the weapon' });
     const press = h('span.press', { title: 'Upper bar: how pinned he is. Lower bar: how tired he is.' });
-    const row = h('div.man', { role: 'row' },
-      h('span.name', null, h('b', null, s.name), h('small', null, [rank && shortRank(rank), ROLE_NAME[s.role]].filter(Boolean).join(', '))),
+    const row = h('div.man', { role: 'row', 'data-tip': 'beside', tip: who && (() => aboutMan(who)) },
+      h('span.name', null, h('b', null, s.name), h('small', null, [who && shortRank(who.rank), ROLE_NAME[s.role]].filter(Boolean).join(', '))),
       h('span.gun', null, weaponName(s.weapon)), rounds, press, state);
     this.men.set(s.id, { row, state, rounds, press });
     return row;
