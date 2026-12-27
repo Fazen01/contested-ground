@@ -12,14 +12,14 @@ import { canSee, claim, dangerAt, drop, GUN_PUSH, gunPace, homeOf, leaveSlot, re
 import { lull, seize } from './lull.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
-import { join, joining } from './join.ts';
+import { join, joining, offerJoin } from './join.ts';
 import { board, boarding, getOff, ride } from './riding.ts';
 import { deadly, likelySpot, traps, visibleNow } from './see.ts';
 import { duck, ducking } from './shelter.ts';
 import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
 import { able, commands, daringOf, fit, leaderOf, manned, teamCentre } from './state.ts';
-import { blowGap, mortarOrder, offerFire } from './support.ts';
+import { blowGap, mortarOrder, offerFire, offerGuns } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 import { nightWatch, rouse, unseen } from './watch.ts';
 import { big, compass, gunName, lower, pinnedBy, whoFires } from './words.ts';
@@ -784,6 +784,8 @@ export function runTeam(b: State, t: Team): void {
   dare(b, t);
   fetchShells(b, t);
   if (t.tpl.kind === 'mortar') offerFire(b, t);
+  else if (t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq') offerGuns(b, t);
+  else offerJoin(b, t);
   watchThem(b, t);
   dig(b, t);
   if (b.light < 0.35) flarePistol(b, t);
@@ -2066,7 +2068,7 @@ function dig(b: State, t: Team): void {
   const still = t.phase === 'rest' && t.men.every((m) => !able(m) || !m.way.length);
   if (!still || (t.order && t.order.kind !== 'hold' && t.order.kind !== 'ambush' && t.order.kind !== 'fire')) return;
   if (t.dig < 0.6 && b.tick - t.lastFire > 100 && b.tick - t.phaseSince > 200) {
-    t.dig = Math.min(0.6, t.dig + (t.dig < 0.3 ? 0.0017 : 0.0006) * (t.tpl.kind === 'engineer' ? 1.6 : 1));
+    t.dig = Math.min(0.6, t.dig + (t.dig < 0.3 ? 0.0017 : 0.0006) * (t.men.some((m) => m.trade === 'engineer' && able(m)) ? 1.6 : 1));
     for (const m of t.men) if (able(m)) m.tired = Math.min(0.6, m.tired + 0.002);
   }
   if (t.dig > 0.25) for (const m of t.men) if (able(m) && !m.inSlot && m.house < 0 && !m.way.length) m.hole = 0.25 + t.dig * 0.9;

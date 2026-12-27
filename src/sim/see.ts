@@ -69,7 +69,7 @@ function scan(b: State, m: Man): void {
   if (m.rests) return;
   // A man who hugs the ground sees nothing. A telescope on a rifle that lies still finds what nobody else does. A man who shoots sees little beside his target.
   const attention = (m.up ? 1 : 0.08) * (1 - 0.85 * m.pinned) * (m.busy > 0 ? 0.4 : 1) * (0.7 + 0.15 * m.level + 0.3 * m.rec.traits.initiative) *
-    (m.team.tpl.kind === 'scout' || m.team.tpl.kind === 'sniper' ? 1.5 : 1) * (m.weapon.kind === 'sniper' && m.inSlot ? 2.4 : 1) * (b.tick - m.lastMoved < 5 ? (m.gait === 'run' ? 0.25 : 0.65) : 1);
+    (m.trade === 'scout' || m.trade === 'sniper' ? 1.5 : 1) * (m.weapon.kind === 'sniper' && m.inSlot ? 2.4 : 1) * (b.tick - m.lastMoved < 5 ? (m.gait === 'run' ? 0.25 : 0.65) : 1);
   if (attention < 0.05) return;
   look(b, m.side, m.x, m.y, m.z + eyeOf(b, m), m.house, m.heading, attention, m.inSlot ? 1 : 0, m);
 }

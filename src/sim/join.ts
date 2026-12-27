@@ -31,6 +31,22 @@ export function join(b: State, t: Team, id: string, kind: ActiveOrder['kind']): 
   return { ok: true, warnings: ['They will be one team until the battle is over'] };
 }
 
+/** Once a second. Two or three who are left over think of it themselves, in the first quiet minutes, when others lie close by. They say so once. */
+export function offerJoin(b: State, t: Team): void {
+  if (t.vehicle || t.phase !== 'rest' || (t.order && t.order.kind !== 'hold') || t.broken || t.told['join'] !== undefined || t.tpl.crew.length < 4 || t.tpl.kind === 'companyHq' || t.tpl.kind === 'platoonHq') return;
+  if (b.tick < 600 || b.withdrawing[t.side] || b.tick - t.lastFire < 600 || b.tick - t.lastFired < 300) return;
+  const n = t.men.filter(able).length;
+  if (n < 2 || n > 3 || n > t.tpl.crew.length * 0.6 || t.men.some((m) => m.weapon.kind === 'mortar' || m.weapon.kind === 'atGun' || m.weapon.kind === 'mmg')) return;
+  let best: Team | null = null;
+  for (const o of b.teams) {
+    if (o === t || o.side !== t.side || o.gone || o.vehicle || o.broken || o.phase !== 'rest' || !['rifle', 'machineGun', 'engineer'].includes(o.tpl.kind)) continue;
+    const there = o.men.filter(able).length;
+    if (there < 2 || there > 6 || dist(o.centre, t.centre) > 60 || (best && dist(o.centre, t.centre) > dist(best.centre, t.centre))) continue;
+    best = o;
+  }
+  if (best) b.shout(t, `Only ${n === 2 ? 'two' : 'three'} of us are left. We could join the ${lower(best.tpl.name)} beside us`, 1, 9999, 'join', { type: 'team', teams: [t.id], order: 'move', path: [{ ...best.centre }], targetTeam: best.id });
+}
+
 /** Once a second while they are on their way. True: this decides what the team does. */
 export function joining(b: State, t: Team, o: ActiveOrder): boolean {
   const host = b.teams.find((x) => x.id === o.join);

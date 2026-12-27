@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { SupportAsset } from '../../src/shared/index.ts';
+import { note } from '../../src/sim/see.ts';
 import { duel, lost, run } from './duel.ts';
 import { field } from './ground.ts';
 
@@ -57,7 +58,7 @@ it('a mortar crew with nothing to do says when it could hit what the others see,
     battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 5 });
     let n = 0;
     run(battle, 200, () => {
-      for (const e of battle.events('allied')) if (e.type === 'shout' && e.text.includes('Say the word')) n++;
+      for (const e of battle.events('allied')) if (e.type === 'shout' && !!e.offer) n++;
     });
     expect(team('us1').men.some((m) => m.shots > 0)).toBe(false);
     return n;
@@ -97,4 +98,27 @@ it('aircraft are heard by both sides eleven seconds before their bombs, and nobo
     expect(words.some((w) => w.startsWith('Aircraft!'))).toBe(true);
   }
   expect(far).toBeLessThan(75);
+});
+
+it('what a crew or an officer proposes can be ordered as it is', () => {
+  for (const [support, words] of [[guns(), /^The artillery could reach/], [[], /^We can reach the (machine gun|infantry)/]] as const) {
+    const { battle, b, team } = duel(field({}), 3, [['usMortar60', { x: 150, y: 20 }], ['usPlatoonHq', { x: 140, y: 110 }]], [['deHmg', { x: 150, y: 262 }], ['deRifle', { x: 165, y: 262 }]], { support: [...support] });
+    battle.order('allied', { type: 'team', teams: ['us2'], order: 'ambush', path: [], openFireAt: 5 });
+    battle.order('axis', { type: 'team', teams: ['de1', 'de2'], order: 'ambush', path: [], openFireAt: 5 });
+    const said: string[] = [];
+    let shells = 0;
+    run(battle, 230, (tick) => {
+      // Somebody watches them all the time.
+      if (tick > 1100 && tick % 20 === 0) for (const id of ['de1', 'de2']) Object.assign(note(b, 'allied', team(id), team(id).centre.x, team(id).centre.y, 4, 'seen', true)!, { guess: id === 'de1' ? 'machineGun' : 'infantry' });
+      for (const e of battle.events('allied')) {
+        if (e.type === 'explosion' && e.size !== 'grenade' && e.at.y > 180) shells++;
+        if (e.type !== 'shout' || !(e.offer || e.text.endsWith('Say the word'))) continue;
+        said.push(e.text);
+        expect(battle.order('allied', e.offer ?? { type: 'support', asset: 'guns', at: { x: 157, y: 262 }, spotter: 'us2', radius: 30 }).ok, e.text).toBe(true);
+      }
+      expect(battle.events('axis').some((e) => e.type === 'shout' && e.offer)).toBe(false);
+    });
+    expect(said.some((x) => words.test(x)), said.join('; ')).toBe(true);
+    expect(shells).toBeGreaterThan(5);
+  }
 });

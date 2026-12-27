@@ -1,4 +1,4 @@
-import type { Order, OrderReply, Side, SupportAsset, Vec2 } from '../shared/index.ts';
+import type { Order, OrderReply, Side, SupportAsset, Vec2, WeaponDef } from '../shared/index.ts';
 import { clamp, dist, headingTo } from '../shared/index.ts';
 import { shells as KINDS, weapons } from './data/weapons.ts';
 import { whereabouts } from './deeds.ts';
@@ -86,6 +86,9 @@ function findSpotter(b: State, side: Side, at: Vec2, not: Team | null): Team | n
 
 // ---------------------------------------------------------------- mortars on the map
 
+/** How near to their own men a crew drops its shells without having been told that it is wanted all the same. */
+const closest = (w: WeaponDef, seen: boolean): number => (seen ? 20 + w.blast!.radius : 36 + w.blast!.radius);
+
 /** ask: only say if it can be done and what to expect, for orders that wait for a signal or for their turn. */
 export function mortarOrder(b: State, t: Team, o: ActiveOrder, ask = false): OrderReply {
   const at = o.target!;
@@ -104,7 +107,7 @@ export function mortarOrder(b: State, t: Team, o: ActiveOrder, ask = false): Ord
     const mute = b.teams.find((x) => x.side === t.side && x !== t && !x.gone && !x.broken && !x.vehicle && overlooks(b, x, at));
     warnings.push(mute ? `The ${lower(mute.tpl.name)} sees that place, but is too far from an officer to tell us. The shells will fall blind` : 'Nobody can see where the shells land. They will fall blind');
   }
-  const near = b.men.some((m) => m.side === t.side && able(m) && dist(m, at) < 35);
+  const near = b.men.some((m) => m.side === t.side && able(m) && dist(m, at) < closest(w, !!spotter) + 5);
   if (near && o.kind === 'fire') warnings.push('Own men are very close to the target');
   if (ask) return { ok: true, warnings };
   const list = missionsOf(b);
@@ -144,7 +147,29 @@ export function offerFire(b: State, t: Team): void {
       best = k;
     }
   }
-  if (best) b.shout(t, `We can reach ${WHAT[best.guess]} ${whereabouts(b, best)}. Say the word`, 1, 300, 'offer');
+  if (best) b.shout(t, `We can reach ${WHAT[best.guess]} ${whereabouts(b, best)}`, 1, 300, 'offer', { type: 'team', teams: [t.id], order: 'fire', path: [{ x: best.x, y: best.y }], targetTeam: best.id });
+}
+
+/** Once a second for a command. The battery behind the hill is forgotten even more easily. The officer proposes it when somebody sees a target that is worth it and no own men are near. */
+export function offerGuns(b: State, t: Team): void {
+  if (!commands(b, t) || t.broken || t.dozes || !leaderOf(t) || b.tick < 1200 || b.withdrawing[t.side] || b.tick % 50 >= 10) return;
+  const a = b.support[t.side].find((s) => s.state === 'ready' && s.missions > 0 && (s.asset.kind === 'howitzerBattery' || s.asset.kind === 'mortarBattery'));
+  if (!a || b.support[t.side].some((s) => s.state === 'coming') || b.teams.some((o) => o.side === t.side && b.tick - (o.told['guns'] ?? -9999) < 3600)) return;
+  const safe = a.asset.kind === 'howitzerBattery' ? 125 : 80;
+  let best: { k: Known; spotter: Team } | null = null;
+  let top = 1.4;
+  for (const k of b.known[t.side]) {
+    if (!WHAT[k.guess] || k.unc > 14 || k.lastSign < 0 || b.tick - Math.max(k.lastSeen, k.lastFire) > 150) continue;
+    const v = (k.guess === 'infantry' ? 0.6 : 1.5) + b.known[t.side].filter((o) => o !== k && o.unc < 20 && dist(o, k) < 40).length * 0.5;
+    if (v <= top || b.men.some((m) => m.side === t.side && fit(m) && dist(m, k) < safe)) continue;
+    const spotter = overlooks(b, t, k) ? t : findSpotter(b, t.side, k, t);
+    if (!spotter || !leaderOf(spotter)) continue;
+    top = v;
+    best = { k, spotter };
+  }
+  if (!best) return;
+  const { k, spotter } = best;
+  b.shout(t, `The ${lower(PLAN[a.asset.kind].name)} could reach ${WHAT[k.guess]} ${whereabouts(b, k)}.${spotter === t ? '' : ` The ${lower(spotter.tpl.name)} sees it.`} Say the word`, 2, 360, 'guns');
 }
 
 function runMortar(b: State, m: Mission): boolean {
@@ -174,7 +199,8 @@ function runMortar(b: State, m: Mission): boolean {
     }
   }
   // The player was warned and wanted it all the same. Even so nobody drops shells on the heads of his own people.
-  const least = m.risky ? 15 : 28;
+  // Who does not see where they land keeps further away from them.
+  const least = m.risky ? 18 : closest(w, !!sees);
   if (!m.smoke && b.men.some((x) => x.side === t.side && able(x) && !x.inside && dist(x, m.at) < least)) {
     b.shout(t, 'Our own men are there. We stop', 2, 20);
     t.order = null;
@@ -414,7 +440,8 @@ export function blowGap(b: State, t: Team, goal: Vec2): boolean {
   // With the enemy right there it is an assault, not a demolition.
   if (b.known[t.side].some((k) => dist(k, goal) < 14 && k.level !== 'sound')) return false;
   let best: Man | null = null;
-  for (const m of t.men) if (able(m) && m.busy === 0 && m.pinned < 0.5 && !m.leads && (!best || dist(m, goal) < dist(best, goal))) best = m;
+  const reach = (m: Man): number => dist(m, goal) + (m.trade === 'engineer' ? 0 : 20);
+  for (const m of t.men) if (able(m) && m.busy === 0 && m.pinned < 0.5 && !m.leads && (!best || reach(m) < reach(best))) best = m;
   best ??= t.men.find((m) => able(m)) ?? null;
   if (!best) return false;
   const man = best;

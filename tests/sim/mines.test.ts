@@ -50,4 +50,16 @@ describe('mines', () => {
     }
     expect(safe).toBeGreaterThanOrEqual(3);
   });
+
+  it('engineers who have joined the riflemen have not forgotten it', () => {
+    const { battle, b, team } = start(0, 'usEngineer', 2, [{ x: 15, y: 288 }, { x: 285, y: 288 }]);
+    b.mines.push({ side: 'axis', x: 198, y: 140, r: 2.7, left: 6, found: false });
+    for (const m of team('us2').men.splice(4)) b.men.splice(b.men.indexOf(m), 1);
+    expect(battle.order('allied', { type: 'team', teams: ['us1'], order: 'fast', targetTeam: 'us2' }).ok).toBe(true);
+    run(battle, 60);
+    expect(team('us2').men.length).toBe(9);
+    battle.order('allied', { type: 'team', teams: ['us2'], order: 'sneak', path: [{ x: 198, y: 129 }] });
+    run(battle, 330);
+    expect(b.mines.length).toBe(0);
+  });
 });

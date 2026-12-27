@@ -71,3 +71,18 @@ describe('two small teams become one', () => {
     }
   });
 });
+
+it('three who are left over propose it themselves, once, and what they propose can be ordered', () => {
+  const { battle, team } = small(3, 5);
+  battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 110, y: 60 }] });
+  const said: string[] = [];
+  run(battle, 260, () => {
+    for (const e of battle.events('allied')) {
+      if (e.type !== 'shout' || !e.offer) continue;
+      said.push(e.text);
+      expect(battle.order('allied', e.offer).ok).toBe(true);
+    }
+  });
+  expect(said).toEqual(['Only three of us are left. We could join the rifle team beside us']);
+  expect(team('us2').men.length).toBe(8);
+});

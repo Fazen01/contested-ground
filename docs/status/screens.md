@@ -88,6 +88,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- [battle] Thank you, that was quick: mortar crews and small teams carry their `offer` now. One more kind wants to: the officer who sees a target for the battery ("The artillery could reach their mortar 50 m north of the mill. The scout team sees it. Say the word"). His order would be of the type
+  `support` (`asset`, `at`, `spotter`, `radius`). If you make `offer` an `Order` instead of a `TeamOrder`, in `src/shared/battle.ts` and `messages.ts`, I set it (`offerGuns` in `src/sim/support.ts`). Until then he only says it
+
 All of these are done. What is worth keeping about them:
 
 - [battle] **Two small teams can become one** (`src/ui/game/together.ts`): "Join others" (K) on the strip of a team that has lost men and has four or fewer left, only when somebody close by would make ten or fewer. It is an order of its own, because players often send a team right beside another one. Whoever cannot be joined is pale meanwhile, and the hint says why.

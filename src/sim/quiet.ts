@@ -120,8 +120,8 @@ function himself(b: State, t: Team, men: Man[]): Line[] {
     if (w === 'rocket') say(1, 'rocket', `${n} works out how close a tank has to be. He does not tell the others the number`);
     if (m.rec.role === 'medic') say(1.6, 'medic', `${n} puts his scissors where he can find them in the dark`, `${n} counts his bandages`);
     if (m.rec.role === 'radioman') say(1.3, 'radio', `${n} listens into the set and shakes his head. Only crackling`);
-    if (t.tpl.kind === 'engineer' && !m.leads) say(1, 'charges', `${n} sits a little apart with the explosives. The others prefer it like that`);
-    if (t.tpl.kind === 'scout') say(0.9, 'scouts', `${n} has taken off everything that rattles`, `${n} has rubbed earth on his face and on the backs of his hands`);
+    if (m.trade === 'engineer' && !m.leads) say(1, 'charges', `${n} sits a little apart with the explosives. The others prefer it like that`);
+    if (m.trade === 'scout') say(0.9, 'scouts', `${n} has taken off everything that rattles`, `${n} has rubbed earth on his face and on the backs of his hands`);
     if (m.leads) say(0.9, 'leader', `${n} looks at his watch, and then at the sky`, `${n} points, and each man knows which gate is his`, `${n} goes along the line once more and pulls a strap tight here and there`);
     if (m.rec.battles >= 5) say(1.1, 'old hand', `${n} has been in this ${m.rec.battles} times. He lies where he always lies, a little to one side of the others`, `${n} has chosen a second place for himself, further back, and says so to the others`);
     if ((m.rec.medals?.length ?? 0) > 0) say(1.6, 'medal', `${n} carries his medal in his pocket, wrapped in a handkerchief`);

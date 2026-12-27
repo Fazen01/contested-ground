@@ -166,7 +166,7 @@ export function reveal(b: State, f: Minefield, finder?: Team): void {
   f.found = true;
   b.world.mined.push({ x: f.x, y: f.y, r: f.r });
   measureAgain(b, f);
-  if (finder) b.shout(finder, finder.tpl.kind === 'engineer' ? 'Mines here! We can take them out when it is quiet' : 'Mines! Nobody moves. Engineers can clear them', 3, 10);
+  if (finder) b.shout(finder, finder.men.some((m) => able(m) && m.trade === 'engineer') ? 'Mines here! We can take them out when it is quiet' : 'Mines! Nobody moves. Engineers can clear them', 3, 10);
   // Everybody on his way through here looks for another one.
   for (const t of b.teams) {
     if (t.side === f.side || t.gone || t.vehicle || !t.order || (t.phase !== 'moving' && t.phase !== 'rush') || !t.track.some((p) => Math.hypot(p.x - f.x, p.y - f.y) < f.r + 3)) continue;
@@ -196,8 +196,7 @@ function search(b: State, f: Minefield): void {
     if (m.side === f.side || !able(m) || m.inside || m.pinned > 0.4) continue;
     const d = Math.hypot(m.x - f.x, m.y - f.y);
     if (d > 11) continue;
-    const kind = m.team.tpl.kind;
-    const eye = kind === 'engineer' ? 0.24 : kind === 'scout' ? 0.07 : d < 5 ? 0.015 : 0;
+    const eye = m.trade === 'engineer' ? 0.24 : m.trade === 'scout' ? 0.07 : d < 5 ? 0.015 : 0;
     if (!eye || !b.rngSee.chance(eye * (m.gait === 'run' && b.tick - m.lastMoved < 5 ? 0.25 : 1) * (b.lightAt(m.x, m.y) < 0.4 ? 0.5 : 1))) continue;
     reveal(b, f, m.team);
     return;
@@ -207,10 +206,10 @@ function search(b: State, f: Minefield): void {
 /** Engineers who rest close by lift them, one after the other, as long as nobody shoots. */
 function clear(b: State, f: Minefield): void {
   for (const t of b.teams) {
-    if (t.side === f.side || t.gone || t.tpl.kind !== 'engineer' || t.phase !== 'rest' || (t.order && t.order.kind !== 'hold') || b.tick - t.lastFire < 150 || dist(t.centre, f) > 24) continue;
+    if (t.side === f.side || t.gone || !t.men.some((m) => able(m) && m.trade === 'engineer') || t.phase !== 'rest' || (t.order && t.order.kind !== 'hold') || b.tick - t.lastFire < 150 || dist(t.centre, f) > 24) continue;
     t.told['mines'] = b.tick;
     for (const m of t.men) {
-      if (!able(m) || m.way.length || m.busy > 0 || m.helps || m.guards) continue;
+      if (!able(m) || m.trade !== 'engineer' || m.way.length || m.busy > 0 || m.helps || m.guards) continue;
       const d = Math.hypot(m.x - f.x, m.y - f.y);
       if (d > f.r + 1.2) {
         if (t.men.filter((x) => fit(x) && Math.hypot(x.x - f.x, x.y - f.y) < f.r + 1.3).length >= 2) return;

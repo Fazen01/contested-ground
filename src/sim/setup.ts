@@ -61,7 +61,7 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
     const level = experienceLevel(s.experience);
     const base = clamp(0.34 + 0.42 * s.traits.nerve + 0.045 * level + (morale - 0.7) * 0.4 + (rec.cohesion - 0.6) * 0.15, 0.2, 0.98);
     const m: Man = {
-      rec: s, id: b.men.length, team: t, side, level, leads: i === 0, x: 0, y: 0, house: -1, floor: 0, z: 0, heading: 0, pose: 'crouch', up: true, duckUntil: 0, slot: null,
+      rec: s, id: b.men.length, team: t, side, level, trade: tpl.kind, leads: i === 0, x: 0, y: 0, house: -1, floor: 0, z: 0, heading: 0, pose: 'crouch', up: true, duckUntil: 0, slot: null,
       inSlot: false, hole: 0, health: 'fit', hurt: s.health === 'lightWound', bleedOut: 0, pinned: 0, led: 0.4, nerve: base, base, mood: 'steady', moodSince: 0, tired: clamp(rec.fatigue * 0.7, 0, 0.8),
       weapon, mag: 0, ready: weapon.setupSeconds === 0, act: 'idle', busy: 0, then: null, way: [], gait: 'walk', track: -1, dash: false, target: null, spot: null, aimed: 0, sees: 0, nextShot: b.rngMen.int(0, 30),
       lastShot: -9999, aimX: 0, aimY: 0, hot: 0, lastMoved: -9999, lastNearMiss: -9999, fireFrom: null, known: 0, knownAt: -9999, kills: 0, shots: 0, helped: 0, brave: 0, halted: false, fetch: null, taken: false,

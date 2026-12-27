@@ -1,8 +1,8 @@
 import type { Minefield } from './mines.ts';
 import type { Statement } from './prisoners.ts';
 import type {
-  BattleEvent, BattleMap, BattleResult, BattleSetup, Contact, Health, MapScars, Nerve, OrderKind, Posture, Rng, Side, SoldierRecord, SupportAsset,
-  TeamRecord, TeamTemplate, Vec2, VehicleDef, WeaponDef,
+  BattleEvent, BattleMap, BattleResult, BattleSetup, Contact, Health, MapScars, Nerve, OrderKind, Posture, Rng, Side, SoldierRecord, SupportAsset, TeamKind,
+  TeamRecord, TeamOrder, TeamTemplate, Vec2, VehicleDef, WeaponDef,
 } from '../shared/index.ts';
 import { createRng } from '../shared/index.ts';
 import type { Blaze } from './burning.ts';
@@ -38,6 +38,8 @@ export interface Man {
   team: Team;
   side: Side;
   level: number;
+  /** What he has learned: the kind of team he came with. An engineer who joins the riflemen still knows a mine when he sees one. */
+  trade: TeamKind;
   /** In charge of the team right now. */
   leads: boolean;
   x: number;
@@ -552,7 +554,7 @@ export class State {
   private readonly turns = new Map<string, { n: number; tick: number }>();
 
   /** about: the same matter in other words also counts as said. */
-  shout(t: Team, text: string, importance: 1 | 2 | 3, everySeconds = 25, about = text): void {
+  shout(t: Team, text: string, importance: 1 | 2 | 3, everySeconds = 25, about = text, offer?: TeamOrder): void {
     const last = t.told[about];
     if (last !== undefined && this.tick - last < everySeconds * 10) return;
     t.told[about] = this.tick;
@@ -572,7 +574,7 @@ export class State {
       this.turns.set(who, turn);
       words = otherWords(text, matter, turn.n);
     }
-    this.tell({ type: 'shout', at: { ...t.centre }, team: t.id, side: t.side, text: words, importance }, t.side);
+    this.tell({ type: 'shout', at: { ...t.centre }, team: t.id, side: t.side, text: words, importance, ...(offer ? { offer } : {}) }, t.side);
   }
 }
 
