@@ -1,7 +1,38 @@
 import * as THREE from 'three';
 import type { BattleMap, Weather } from '../../shared/index.ts';
 import { clamp } from '../../shared/index.ts';
-import { NOISE_GLSL } from './noise.ts';
+import { NOISE_GLSL, hash01 } from './noise.ts';
+
+/** Metres after which the pattern of cloud shadows repeats. Larger than any map. */
+const SKY = 1680;
+/** Soft patches of cloud shadow, worked out once instead of for every pixel. */
+function cloudPicture(): THREE.DataTexture {
+  const n = 128;
+  const data = new Uint8Array(n * n);
+  const wave = (x: number, y: number, cells: number, seed: number): number => {
+    const [u, v] = [(x / n) * cells, (y / n) * cells];
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const [f, g] = [u - i, v - j];
+    const lean = (di: number, dj: number): number => {
+      const a = hash01((i + di) % cells, (j + dj) % cells, seed) * Math.PI * 2;
+      return Math.cos(a) * (f - di) + Math.sin(a) * (g - dj);
+    };
+    const s = f * f * f * (f * (f * 6 - 15) + 10);
+    const t = g * g * g * (g * (g * 6 - 15) + 10);
+    return (lean(0, 0) * (1 - s) + lean(1, 0) * s) * (1 - t) + (lean(0, 1) * (1 - s) + lean(1, 1) * s) * t;
+  };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const v = 0.62 * wave(x, y, 8, 1) + 0.32 * wave(x, y, 17, 2) + 0.16 * wave(x, y, 34, 3);
+    const t = clamp((v + 0.04) / 0.42, 0, 1);
+    data[y * n + x] = t * t * (3 - 2 * t) * 255;
+  }
+  const picture = new THREE.DataTexture(data, n, n, THREE.RedFormat);
+  picture.wrapS = picture.wrapT = THREE.RepeatWrapping;
+  picture.minFilter = picture.magFilter = THREE.LinearFilter;
+  picture.unpackAlignment = 1;
+  picture.needsUpdate = true;
+  return picture;
+}
 
 /** One set of light values, shared by every material in the scene. */
 export function createEnv() {
@@ -16,7 +47,7 @@ export function createEnv() {
     uGlow: { value: 0.5 },
     uSunCol: v3(), uSkyCol: v3(), uBounce: v3(), uHazeCol: v3(),
     uHaze: { value: 0 }, uExposure: { value: 1 }, uSat: { value: 1 }, uContrast: { value: 1 },
-    uWet: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uClouds: { value: 0 },
+    uWet: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uClouds: { value: 0 }, uCloudPic: { value: cloudPicture() as THREE.Texture },
     uWind: { value: new THREE.Vector2(1.6, 0.7) },
     uScreen: { value: new THREE.Vector2(1920, 1200) },
     uShadeA: { value: null as THREE.Texture | null }, uShadeB: { value: null as THREE.Texture | null },
@@ -106,7 +137,7 @@ uniform mat4 uShadeAM, uShadeBM;
 uniform vec4 uShadeAP, uShadeBP, uBounds, uSightBox;
 uniform vec4 uFlarePos[3];
 uniform vec3 uFlareCol[3];
-uniform sampler2D uSightTex, uOpen;
+uniform sampler2D uSightTex, uOpen, uCloudPic;
 uniform vec4 uOpenBox;
 ${NOISE_GLSL}
 float shadeMap(sampler2DShadow map, mat4 m, vec4 par, vec3 wp, vec3 n, float spread) {
@@ -123,18 +154,18 @@ float shadeMap(sampler2DShadow map, mat4 m, vec4 par, vec3 wp, vec3 n, float spr
   s += texture(map, vec3(q.xy + r, q.z)) + texture(map, vec3(q.xy - r, q.z));
   return s * 0.2;
 }
+/** 1 = in the sun, as far as things that never move are concerned. Enough for leaves: nobody sees the shadow of a man on them. */
+float sunlitStill(vec3 wp, vec3 n) { return max(shadeMap(uShadeA, uShadeAM, uShadeAP, wp, n, 1.3), texture(uOpen, (wp.xz - uOpenBox.xy) * uOpenBox.zw).g * 0.55); }
 /** 1 = in the sun. */
 float sunlit(vec3 wp, vec3 n) {
-  float s = shadeMap(uShadeA, uShadeAM, uShadeAP, wp, n, 1.3);
   // Where leaves draw back above men, some light falls in.
-  s = max(s, texture(uOpen, (wp.xz - uOpenBox.xy) * uOpenBox.zw).g * 0.55);
+  float s = sunlitStill(wp, n);
   if (s > 0.01) s = min(s, shadeMap(uShadeB, uShadeBM, uShadeBP, wp, n, 1.1));
   return s;
 }
 float cloudShade(vec3 wp) {
   if (uClouds <= 0.0) return 1.0;
-  vec2 p = wp.xz / 210.0 + uWind * uTime * 0.0022;
-  return 1.0 - uClouds * smoothstep(0.08, 0.5, fbm(p, 3) + 0.12);
+  return 1.0 - uClouds * texture(uCloudPic, wp.xz / ${SKY}.0 + uWind * uTime * 0.00028).r;
 }
 /** sh = shadow of the first flare. */
 vec3 flareLight(vec3 wp, vec3 n, float sh) {

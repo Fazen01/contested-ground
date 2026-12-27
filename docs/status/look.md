@@ -31,9 +31,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 - Faces differ only in width, length and tone. No beards
 - Tank tracks do not turn, wheels do not roll
-- Speed has only been counted, never measured on real graphics. At 1920x1200, medium: Hill 192 normal view 44 draws and
-  1 090 000 triangles before the crowns got four levels, whole Saint-Lô 96 draws and 1 300 000 triangles
-  (with `still` in the address the numbers are in `canvas.dataset.cost`)
+- Speed has only been counted, never measured on real graphics. At 1920x1200, medium: Hill 192 in the normal view about 44 draws and 1 million triangles,
+  the whole of Saint-Lô 96 draws and 1.3 million (with `still` in the address the numbers are in `canvas.dataset.cost`). On the software renderer a steady
+  picture splits into leaves 59 %, ground 25 %, houses 9 %, dawn mist 7 %. Painting a new piece of ground costs as much as two whole pictures, so it is rationed
 
 ## Next, in this order
 

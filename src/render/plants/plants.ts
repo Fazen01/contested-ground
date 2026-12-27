@@ -86,7 +86,7 @@ void main() {
   }
   c *= 1.0 - uWet * 0.2;
   if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (wood ? 0.5 : 0.55));
-  float sun = sunlit(vW, normalize(vN));
+  float sun = sunlitStill(vW, normalize(vN));
   float d = dot(n, uSunDir);
   vec3 l = uSunCol * cloudShade(vW) * sun * (clamp(d * 0.8 + 0.2, 0.0, 1.0) * (0.3 + 0.7 * ao));
   // Light through the leaves.

@@ -93,6 +93,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     const scene = new THREE.Scene();
     const shadows = new Shadows(env, 'medium');
     const ground = createGround(map, env, 2, 5);
+    ground.bake.slant();
     scene.add(ground.mesh);
     const dark = depthMaterial('void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }');
     for (const g of ground.geometries) shadows.still.add(new THREE.Mesh(g, dark));

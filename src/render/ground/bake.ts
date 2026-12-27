@@ -315,7 +315,6 @@ class Sheet {
       minFilter: mipmaps ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false,
       wrapS: mipmaps ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping, wrapT: mipmaps ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping,
     });
-    for (const t of this.target.textures) t.anisotropy = mipmaps ? 4 : 2;
     for (let k = 0; k < tiles * tiles; k++) this.slots.push({ i: 1e6, j: 1e6, state: 'empty', since: 0 });
   }
 }
@@ -449,6 +448,11 @@ export class GroundBake {
     };
     this.marks.push(...dailyLife(map));
     this.marksDirty = true;
+  }
+
+  /** For pictures at eye level, where the ground is seen at a slant. From the air it only costs time. */
+  slant(): void {
+    for (const t of this.whole.target.textures) t.anisotropy = 4;
   }
 
   /** What there is to paint in this box, so that nothing else is drawn. */

@@ -18,9 +18,9 @@ const float TILE_SIZE = ${TILE}.0;
 uniform sampler2D uWholeCol, uWholeNrm, uNearCol, uNearNrm, uNearState;
 uniform vec4 uWhole, uNear;
 void readGround(vec2 p, out vec4 col, out vec4 nrm) {
-  vec2 uv = (p - uWhole.xy) * uWhole.z;
-  col = texture(uWholeCol, uv);
-  nrm = texture(uWholeNrm, uv);
+  vec2 px = dFdx(p), py = dFdy(p);
+  col = nrm = vec4(0.0);
+  float fine = 0.0;
   if (uNear.w > 0.5) {
     ivec2 tile = ivec2(floor(p * uNear.y));
     int n = int(uNear.z);
@@ -28,12 +28,18 @@ void readGround(vec2 p, out vec4 col, out vec4 nrm) {
     vec4 s = texelFetch(uNearState, slot, 0);
     ivec2 held = ivec2(s.xy * 255.0 + 0.5);
     if (s.z > 0.0 && held == ((tile % 256) + 256) % 256) {
-      vec2 dx = dFdx(p) * uNear.x, dy = dFdy(p) * uNear.x;
       // Never read across the border of a tile: its neighbour on the sheet may be a different place, or not painted yet.
       vec2 q = (vec2(slot) + clamp(p * uNear.y - vec2(tile), 0.5 / TILE_SIZE, 1.0 - 0.5 / TILE_SIZE)) / uNear.z;
-      col = mix(col, textureGrad(uNearCol, q, dx, dy), s.z);
-      nrm = mix(nrm, textureGrad(uNearNrm, q, dx, dy), s.z);
+      col = textureLod(uNearCol, q, 0.0);
+      nrm = textureLod(uNearNrm, q, 0.0);
+      fine = s.z;
     }
+  }
+  // The picture of the whole map only where the fine one is missing or still fading in.
+  if (fine < 1.0) {
+    vec2 uv = (p - uWhole.xy) * uWhole.z;
+    col = mix(textureGrad(uWholeCol, uv, px * uWhole.z, py * uWhole.z), col, fine);
+    nrm = mix(textureGrad(uWholeNrm, uv, px * uWhole.z, py * uWhole.z), nrm, fine);
   }
   col.rgb *= col.rgb;
 }
@@ -105,6 +111,8 @@ export function createGround(map: BattleMap, env: Env, wholeTiles: number, nearT
     g.computeBoundingSphere();
     geometries.push(g);
     const mesh = new THREE.Mesh(g, material);
+    // After houses, plants and men: what they hide need not be worked out.
+    mesh.renderOrder = 1;
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
   };
