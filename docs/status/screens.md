@@ -69,6 +69,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Next, in this order
 
+0. **Before anything else: the battle screen covers too much ground, and the small map must look better.** The player's own words, see first under "Wishes from others".
+
 1. (first version done) Style, battle controls, battle information, placement, result, army screen, menu, quick battle. Keep improving them by playing.
 2. (done) Army screen with the 3D team, weapons and armour on paper. Result: watch a highlight in 3D.
 3. (done) Settings, saves with export to file.
@@ -79,6 +81,17 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- **From the player, do these first.** Seen in `docs/pictures/battle.jpg`:
+  1. **The panels cover too much of the ground: about 35 % of the picture** with a team selected (team list 13 %, team card 9 %, the rest top bar, orders, reports and map). The ground is the
+     best part of the game. Goal: **under 18 % with a team selected, under 12 % without**, and it should feel better designed, not only smaller. Never by making text smaller than today.
+     Ideas: one short line per team (sign, name, men), and what it does only when something is wrong or the mouse is there; the list can fold to a narrow strip of signs. The team card is a low strip
+     beside the orders with what matters now (men, state, ammunition, in touch or not), and the list of soldiers opens on a click or a key and closes again. Reports fade away when read.
+     Orders keep their place, so that the hand learns them. Try two or three really different layouts, take pictures, and choose as a demanding designer would.
+  2. **The small map must look better.** Today it is pale, crowded with thin green and brown lines, has empty paper above and below, and our teams are tiny squares that are hard to find.
+     It should be beautiful and readable in one second: filled to its edges, calm ground (fewer and softer lines, roads, water, woods and houses clearly different), and on top of that strongly own teams,
+     known enemies, guessed enemies, the places to take and who holds them, and a clear frame for what the screen shows. Compare a drawn staff map with a small aerial photograph of the real
+     ground, and keep the one that is best. It can be enlarged and hidden with a key.
+  Keep the most important reading at a glance: who is in trouble. When it is done, save new pictures in `docs/pictures/` and write here, so that the player can look at them.
 - From Maps: one more for the second front, `pochapintsy` (Pochapintsy, 17 February 1944, 06:00, `attacker: 'axis'`, `against: 'su'`, winter; no guns, mortars or vehicles for the Germans, as at the river). The idea and briefings for both
   sides are in `maps/pochapintsy/NOTES.md`. It is in `WAITING`. Take the id out when words and companies are there. If you have room for it: a clock that says how long it is still dark would tell this battle in one glance.
 All done so far. What is worth keeping:
