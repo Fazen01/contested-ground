@@ -144,11 +144,11 @@ function runMortar(b: State, m: Mission): boolean {
   tube.lastShot = b.tick;
   t.lastFired = b.tick;
   b.lastShotTick = b.tick;
+  hearShot(b, tube, t, tube.x, tube.y, tube.z + 1, 'mortar', -1);
   const u = { x: (m.at.x - tube.x) / d, y: (m.at.y - tube.y) / d };
   tube.heading = Math.atan2(u.x, u.y);
   tube.act = 'fire';
-  b.tell({ type: 'shot', at: { x: tube.x, y: tube.y }, weapon: w.id, from: { x: tube.x, y: tube.y }, to: { x: tube.x + u.x * 8, y: tube.y + u.y * 8 }, fromLift: 1, toLift: 30, hit: false, shooter: tube.rec.id });
-  hearShot(b, tube, t, tube.x, tube.y, tube.z + 1, 'mortar', -1);
+  b.tell({ type: 'shot', at: { x: tube.x, y: tube.y }, weapon: w.id, from: { x: tube.x, y: tube.y }, to: { x: tube.x + u.x * 8, y: tube.y + u.y * 8 }, fromLift: 1, toLift: 30, hit: false, shooter: tube.rec.id }, undefined, tube);
   if (m.phase === 'ranging') {
     // Wait for the splash, then correct.
     m.next = b.tick + flight + 45;

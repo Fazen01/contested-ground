@@ -76,11 +76,11 @@ export function shoot(b: State, m: Man, x: number, y: number, z: number, rounds:
   m.lastShot = b.tick;
   m.team.lastFired = b.tick;
   b.lastShotTick = b.tick;
+  hearShot(b, m, m.team, m.x, m.y, eye, w.kind, m.house);
   b.tell({
     type: 'shot', at: { x: m.x, y: m.y }, weapon: w.id, from: { x: m.x, y: m.y }, to: { x: last.x, y: last.y }, fromLift: eye - b.world.ground(m.x, m.y),
     toLift: Math.max(0, last.z - b.world.ground(last.x, last.y)), hit: anyHit, shooter: m.rec.id,
-  });
-  hearShot(b, m, m.team, m.x, m.y, eye, w.kind, m.house);
+  }, undefined, m);
 }
 
 interface End { x: number; y: number; z: number; hit: boolean }
@@ -185,7 +185,7 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
     fall(b, m);
     b.fallen.push({ tick: b.tick, x: m.x, y: m.y, side: m.side, cause, name: m.rec.name, team: m.team.tpl.name });
   }
-  b.tell({ type: 'casualty', at: { x: m.x, y: m.y }, soldier: m.rec.id, team: m.team.id, side: m.side, health: m.health });
+  b.tell({ type: 'casualty', at: { x: m.x, y: m.y }, soldier: m.rec.id, team: m.team.id, side: m.side, health: m.health }, undefined, m);
   shockFriends(b, m);
 }
 

@@ -127,3 +127,22 @@ describe('walking together', () => {
     expect(b.teams[0]!.centre.y).toBeGreaterThan(150);
   });
 });
+
+it('events tell a side no more than its men could notice', () => {
+  const { battle, b } = duel(field({ lines: [bocage('h', 200), bocage('g', 100)] }), 6, [['usRifle', { x: 150, y: 98 }]], [['deGrenadier', { x: 150, y: 202 }]]);
+  let far = 0;
+  let shots = 0;
+  run(battle, 60, () => {
+    for (const e of battle.events('allied')) {
+      const ids = JSON.stringify(e);
+      for (const m of b.men) if (m.side === 'axis') expect(ids).not.toContain(`"${m.rec.id}"`);
+      if (e.type === 'shot' && !e.shooter) {
+        shots++;
+        if (Math.min(...b.men.filter((m) => m.side === 'axis').map((m) => Math.hypot(m.x - e.from.x, m.y - e.from.y))) > 0.1) far++;
+      }
+    }
+  });
+  expect(shots).toBeGreaterThan(3);
+  expect(far / shots).toBeGreaterThan(0.8);
+  expect(battle.events().some((e) => e.type === 'shot' && e.shooter.startsWith('de1'))).toBe(true);
+});

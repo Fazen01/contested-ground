@@ -584,8 +584,8 @@ function shootAll(b: State, v: Vehicle): void {
     }
     t.lastFired = b.tick;
     b.lastShotTick = b.tick;
-    b.tell({ type: 'shot', at: { x: v.x, y: v.y }, weapon: w.id, from: { x: v.x, y: v.y }, to: { x: last.x, y: last.y }, fromLift: z - v.z, toLift: Math.max(0, last.z - b.world.ground(last.x, last.y)), hit, shooter: by.rec.id });
     hearShot(b, by, t, v.x, v.y, z, w.kind, -1);
+    b.tell({ type: 'shot', at: { x: v.x, y: v.y }, weapon: w.id, from: { x: v.x, y: v.y }, to: { x: last.x, y: last.y }, fromLift: z - v.z, toLift: Math.max(0, last.z - b.world.ground(last.x, last.y)), hit, shooter: by.rec.id }, undefined, by);
   });
 }
 
@@ -619,9 +619,9 @@ export function fireShell(b: State, by: Man, from: { x: number; y: number; z: nu
   }
   const x = from.x + ux * stop;
   const y = from.y + uy * stop;
-  b.tell({ type: 'shot', at: { x: from.x, y: from.y }, weapon: w.id, from: { x: from.x, y: from.y }, to: { x, y }, fromLift: from.z - world.ground(from.x, from.y), toLift: Math.max(0, z - world.ground(x, y)), hit: !!v, shooter: by.rec.id });
   hearShot(b, by, by.team, from.x, from.y, from.z, w.kind, from.house);
   by.known = Math.min(3, by.known + (own ? 0 : 0.8));
+  b.tell({ type: 'shot', at: { x: from.x, y: from.y }, weapon: w.id, from: { x: from.x, y: from.y }, to: { x, y }, fromLift: from.z - world.ground(from.x, from.y), toLift: Math.max(0, z - world.ground(x, y)), hit: !!v, shooter: by.rec.id }, undefined, by);
   if (v) strikeVehicle(b, v.v, by, w, h, stop, v.high);
   const blast = w.blast;
   if (goesOff && blast) {
@@ -745,7 +745,7 @@ export function strikeVehicle(b: State, v: Vehicle, by: Man | null, w: WeaponDef
     breakIn(b, v, by, pen - need, w.kind === 'mmg' || w.kind === 'lmg' ? 0.12 : hollow ? 0.8 : 1);
     return;
   }
-  b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'bounce' });
+  b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'bounce' }, undefined, v.team.men[0]!);
   const heavy = w.kind === 'tankGun' || w.kind === 'atGun' || hollow;
   if (!heavy) return;
   if (low && b.rngFire.chance(0.3)) stopTrack(b, v);
@@ -757,7 +757,7 @@ function stopTrack(b: State, v: Vehicle): void {
   v.state = 'immobilised';
   v.way = [];
   v.speed = 0;
-  b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: v.team.id, result: 'track' });
+  b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: v.team.id, result: 'track' }, undefined, v.team.men[0]!);
   b.shout(v.team, `${v.def.name}: track broken`, 3, 5);
 }
 
@@ -771,13 +771,13 @@ function breakIn(b: State, v: Vehicle, by: Man | null, over: number, force: numb
   const roll = rng.next();
   const fire = (v.def.id.startsWith('sherman') ? 0.42 : v.def.id === 'panther' ? 0.36 : 0.3) * force;
   if (roll < fire) {
-    b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'burn' });
+    b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'burn' }, undefined, v.team.men[0]!);
     lose(b, v, 'burning', by);
   } else if (roll < fire + 0.42 * force) {
-    b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'penetrate' });
+    b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'penetrate' }, undefined, v.team.men[0]!);
     lose(b, v, 'knockedOut', by);
   } else {
-    b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'penetrate' });
+    b.tell({ type: 'vehicleHit', at: { x: v.x, y: v.y }, vehicle: t.id, result: 'penetrate' }, undefined, v.team.men[0]!);
     for (const m of crew(v)) shake(b, m, 0.2 * force, 'penetrated');
     if (rng.chance(0.35 * force)) v.state = 'gunDisabled';
     else if (rng.chance(0.4 * force)) stopTrack(b, v);

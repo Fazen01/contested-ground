@@ -1,4 +1,4 @@
-import type { Contact, Side, Vec2 } from '../shared/index.ts';
+import type { BattleEvent, Contact, Side, Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { loudness } from './data/weapons.ts';
 import { DANGER_CELL } from './nav.ts';
@@ -196,6 +196,26 @@ export function hearShot(b: State, m: Man | null, t: Team, x: number, y: number,
     else if (k.guess === 'unknown') k.guess = 'infantry';
   }
   if (m && flash) m.known = Math.min(3, m.known + 0.12);
+}
+
+/** What the enemy of this man notices of an event: nothing, a noise from somewhere, or all of it. */
+export function noticed(b: State, e: BattleEvent, side: Side, who: Man): BattleEvent | null {
+  const t = who.team;
+  const k = b.known[side].find((c) => c.team === t && c.lastSign >= 0);
+  const v = who.inside ? t.vehicle : null;
+  const seen = v ? v.known >= SEEN && b.tick - v.knownAt < 60 : who.known >= SEEN && b.tick - who.knownAt < 60;
+  const name = k ? `${k.id}-${t.men.indexOf(who)}` : '';
+  switch (e.type) {
+    case 'shot':
+      if (!k) return null;
+      if (seen) return { ...e, shooter: name };
+      // Heard, not seen: it seems to come from where they believe somebody is.
+      return { ...e, at: { x: k.x, y: k.y }, from: { x: k.x, y: k.y }, fromLift: 1, shooter: '' };
+    case 'casualty': return seen && k ? { ...e, soldier: name, team: k.id } : null;
+    case 'nerve': return seen && k ? { ...e, team: k.id } : null;
+    case 'vehicleHit': return seen && k ? { ...e, vehicle: k.id } : null;
+    default: return e;
+  }
 }
 
 /** Engines are heard long before they are seen. */

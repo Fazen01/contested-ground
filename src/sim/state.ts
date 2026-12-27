@@ -8,6 +8,7 @@ import { DANGER_CELL, Nav } from './nav.ts';
 import type { Slot } from './slots.ts';
 import { Slots } from './slots.ts';
 import { VehicleNav } from './vnav.ts';
+import { noticed } from './see.ts';
 import { World } from './world.ts';
 
 /** Everything that changes during a battle. The other files in this folder are functions that work on it. */
@@ -266,10 +267,11 @@ export interface Charge {
 }
 
 export interface LoggedEvent {
+  /** What really happened. */
   e: BattleEvent;
-  /** Who can notice it. */
-  allied: boolean;
-  axis: boolean;
+  /** What each side noticed of it, or null. */
+  allied: BattleEvent | null;
+  axis: BattleEvent | null;
 }
 
 export const SIDES: readonly Side[] = ['allied', 'axis'];
@@ -364,9 +366,11 @@ export class State {
     for (const p of setup.map.places) this.holders[p.id] = setup.attacker === 'allied' ? 'axis' : 'allied';
   }
 
-  /** Remember an event. Without a side it can be noticed by both. */
-  tell(e: BattleEventInput, only?: Side): void {
-    this.log.push({ e: { ...e, tick: this.tick } as BattleEvent, allied: !only || only === 'allied', axis: !only || only === 'axis' });
+  /** Remember an event. only: just this side hears of it. who: the man it is about, so that his enemy learns no more than he could see. */
+  tell(input: BattleEventInput, only?: Side, who?: Man): void {
+    const e = { ...input, tick: this.tick } as BattleEvent;
+    const seen = (side: Side): BattleEvent | null => (only && only !== side ? null : who && who.side !== side ? noticed(this, e, side, who) : e);
+    this.log.push({ e, allied: seen('allied'), axis: seen('axis') });
   }
 
   /** Something worth showing again afterwards. weight decides which ones stay when there are too many. */

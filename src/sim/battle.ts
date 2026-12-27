@@ -130,7 +130,10 @@ export class RealBattle implements Battle {
     const from = this.read[key] ?? 0;
     this.read[key] = log.length;
     const out: BattleEvent[] = [];
-    for (let i = from; i < log.length; i++) if (!side || log[i]![side]) out.push(log[i]!.e);
+    for (let i = from; i < log.length; i++) {
+      const e = side ? log[i]![side] : log[i]!.e;
+      if (e) out.push(e);
+    }
     return out;
   }
 

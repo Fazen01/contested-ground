@@ -144,7 +144,7 @@ function setMood(b: State, m: Man, friends: number, covered: boolean): void {
     if (b.tick - last > 200) {
       m.team.told[`nerve ${to}`] = b.tick;
       const why = m.pinned > 0.6 ? 'heavy fire' : friends === 0 ? 'alone' : m.team.men.filter((x) => !fit(x)).length > m.team.men.length / 2 ? 'too many friends lost' : 'too much';
-      b.tell({ type: 'nerve', at: { x: m.x, y: m.y }, team: m.team.id, side: m.side, to, because: why }, to === 'surrendered' ? undefined : m.side);
+      b.tell({ type: 'nerve', at: { x: m.x, y: m.y }, team: m.team.id, side: m.side, to, because: why }, to === 'surrendered' ? undefined : m.side, m);
     }
   }
   if (to === 'fleeing' || to === 'frozen') {

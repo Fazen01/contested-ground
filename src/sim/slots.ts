@@ -125,12 +125,12 @@ export class Slots {
         add(p.at.x - Math.sin(a) * r, p.at.y - Math.cos(a) * r, Math.sin(a), Math.cos(a), p.solid.height, 'thing');
       }
     }
-    for (const s of owned) {
-      const same = out.find((o) => !o.owner && o.floor === s.floor && Math.abs(o.x - s.x) < 0.3 && Math.abs(o.y - s.y) < 0.3);
-      if (same) same.owner = s.owner;
-    }
     this.all = [...out, ...this.holes];
     this.sort();
+    for (const s of owned) {
+      const same = this.near(s, 0.4).find((o) => !o.owner && o.floor === s.floor && o.house === s.house);
+      if (same) same.owner = s.owner;
+    }
   }
 
   addHole(x: number, y: number, depth: number, owner = ''): Slot {
