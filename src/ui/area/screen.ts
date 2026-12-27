@@ -9,7 +9,7 @@ import type { Screen } from '../app.ts';
 import { everyFrame, h, hideTip } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
-import { WEATHER, count, listed, other, shortTeam } from '../game/words.ts';
+import { WEATHER, count, listed, other, plainRanks, shortTeam } from '../game/words.ts';
 import { cannotKeep } from '../game/saves.ts';
 import { BLUE, RED, drawArea, drawFront, drawMarker, drawNames, drawRegions, drawWayOut, frontLines, groupSpots, loadArea, markerRem, nameWidth, pencil, regionAt, regionGrid } from './areaSheet.ts';
 import { companyBook } from './book.ts';
@@ -75,7 +75,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const left = h('div.margin.orders-page');
   const right = h('aside.region-page.scroll');
   const news = o.before ? state.diary.slice(o.before.diary.length) : [];
-  const slip = news.length ? h('aside.news.paper', null, h('p.head', null, 'Since then'), news.slice(-5).map((d) => h('p', null, d.text)), h('button.link', { type: 'button', onclick: () => { slip?.remove(); audio.ui('page'); } }, 'Put it away')) : null;
+  const slip = news.length ? h('aside.news.paper', null, h('p.head', null, 'Since then'), news.slice(-5).map((d) => h('p', null, plainRanks(d.text))), h('button.link', { type: 'button', onclick: () => { slip?.remove(); audio.ui('page'); } }, 'Put it away')) : null;
   const staff = new StaffOfficer();
   const el = h('main.screen.paper.campaign-screen', null, left, h('figure.neat', null, canvas, slip, staff.el), right);
   const own = () => state.groups.filter((g) => g.side === me);
@@ -129,7 +129,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
           h('b', null, supportWord(a.id)), h('span.what', { 'data-set': c ? '' : undefined }, battery === a.id ? 'Choose a region' : c?.type === 'assignSupport' ? region(c.region).name : 'No target'));
       })) : null,
       coming.length ? h('section.coming', null, h('h2.head', null, 'On their way'), [...new Set(coming.map((c) => c.day))].sort((a, b) => a - b).map((day) => h('p', null, h('time', null, dateOf(def.startDate, day)), listed(coming.filter((c) => c.day === day).map((c) => c.group.name))))) : null,
-      h('section.diary', null, h('h2.head', null, 'Diary'), [...state.diary].reverse().slice(0, 14).map((d) => h('p', null, h('time', null, `${dateOf(def.startDate, d.day)}, ${PHASE[d.phase].toLowerCase()}`), d.text)), state.diary.length ? null : h('p', null, def.intro))].filter((x) => x !== null)),
+      h('section.diary', null, h('h2.head', null, 'Diary'), [...state.diary].reverse().slice(0, 14).map((d) => h('p', null, h('time', null, `${dateOf(def.startDate, d.day)}, ${PHASE[d.phase].toLowerCase()}`), plainRanks(d.text))), state.diary.length ? null : h('p', null, def.intro))].filter((x) => x !== null)),
       h('div.actions', null, h('button.btn.big', { type: 'button', onclick: menu }, 'Menu'), h('button.btn.big.main', { type: 'button', tip: free.length ? `${count(free.length, 'battlegroup')} without a new order will do what they do now.` : 'All have their orders.', onclick: () => { audio.ui('page'); o.advance([...orders.values()]); } }, `End the ${phase}`))].filter((x) => x !== null));
   }
   const strength = (g: Battlegroup): number => { const men = g.teams.flatMap((t) => t.soldiers); return men.length ? men.filter((m) => m.health === 'fit' || m.health === 'lightWound').length / men.length : 0; };

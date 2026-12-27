@@ -36,6 +36,11 @@ Active run: s5m2 since 2026-12-26T22:48Z
   and words for every region that fit either side at any hour. Villages that borrow a battle map get true names there (`groundOf`). The sheet in the menu is that of the last quick battle
 - Voices: `src/audio/lines.ts` says which shout fits which text of the rules. `npm run sounds` lists the texts nobody has thought about
 - After a battle the sergeant says what cost men and what saved them (`src/ui/game/afterwards.ts`), worked out from the recording. A click shows the moment on the map
+- The result page: the frame is as high as the map asks for, and what the enemy had in mind stands under it. Each line shows its moment on the map. A test fails when `src/ai` pushes a note
+  that `src/ui/game/enemyplan.ts` has no sentence for
+- Saved games: the browser is asked to keep them for good, and when it keeps nothing the menu and the area map say so (`cannotKeep` in `saves.ts`)
+- Columns that go on fade out at the end (`.scroll` in `base.css`). A picture that is no longer shown must be given back with `letGo(canvas)` (`parts/dom.ts`), or it stays on the graphics card
+- README.md with three pictures (`docs/pictures`), taken from the real game at 1920x1200
 - Going to another page stops time and sound. When the graphics card loses the picture it is built again. A browser without WebGL 2 gets plain words
 - Resting on a man in the team's page tells who he is (age, home, character, what he has done). `E` takes you to where something has happened
 - What men see is asked through `src/ui/battle/look.ts`: `Battle.sight` measures from the point itself, and a man behind a hedge bank looks over it. Never call `battle.sight` directly for people

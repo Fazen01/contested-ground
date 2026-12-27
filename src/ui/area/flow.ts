@@ -9,7 +9,7 @@ import { BattleRun } from '../game/run.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { packBattle } from '../game/saves.ts';
 import type { SaveData, SavedBattle } from '../game/saves.ts';
-import { KIND_NAME, PEOPLE, SUPPORT_NAME, WEATHER, clock, count, other, shortRank, times } from '../game/words.ts';
+import { KIND_NAME, PEOPLE, SUPPORT_NAME, WEATHER, clock, count, other, plainRanks, shortRank, times } from '../game/words.ts';
 import { h } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
@@ -185,7 +185,7 @@ export class CampaignFlow {
         this.queue = this.queue.filter((x) => x !== b);
         const changed = this.def.regions.filter((r) => this.state.holders[r.id] !== held[r.id]).map((r) => (this.state.holders[r.id] === me ? `${r.name} is ours.` : this.state.holders[r.id] === 'none' ? `Nobody holds ${r.name}.` : `${r.name} is theirs.`));
         // The story of the battle itself stands above already.
-        const news = this.state.diary.slice(said).map((d) => d.text).filter((t) => !t.includes(result.summary));
+        const news = this.state.diary.slice(said).map((d) => plainRanks(d.text)).filter((t) => !t.includes(result.summary));
         return { lines: [...changed, ...news].slice(0, 5), label: this.queue.length ? 'The next battle' : 'Back to the map', next: () => this.go() };
       },
     };
