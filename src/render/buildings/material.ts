@@ -88,7 +88,7 @@ const CASES: [Name[], string][] = [
   [['rubble'], `
     // The heap: real pieces from a picture. It ends in single stones, not in a line (p.x = height of the heap).
     Look b = rubble_(vW.xz, px);
-    if (p.x + b.h * 0.9 < 0.05 + mid * 0.05) discard;
+    if (p.x + b.h * 0.9 < 0.07 + mid * 0.07 + gnoise(vW.xz * 4.3) * 0.07 + (noise(vW.xz * 11.0) - 0.5) * 0.08) discard;
     float dust = smoothstep(-0.2, 0.7, mid * 0.5 + big * 0.5 + gnoise(vW.xz * 0.6 + 9.0) * 0.5);
     c = mix(b.c * rubble_mean, K(156.0, 144.0, 122.0) * (0.9 + 0.2 * fine), 0.06 + 0.26 * dust) * (1.0 + big * 0.16);
     n = normalize(n + vec3(b.n.x, 0.0, -b.n.y) * 1.15);
@@ -211,8 +211,8 @@ const CASES: [Name[], string][] = [
     vec4 t = cells(q, 1.0), u = cells(q * 2.4 + 7.0, 1.0);
     float big1 = smoothstep(0.35, 0.5, t.z + mid * 0.2), gap = mix(u.y - u.x, (t.y - t.x) * 1.3, big1), r = mix(u.z, t.w, big1);
     float joint = smoothstep(0.02, 0.24, gap);
-    vec3 stone = mix(K(150.0, 139.0, 117.0), K(106.0, 98.0, 86.0), r) * (0.9 + 0.2 * noise(p * 23.0));
-    vec3 clay2 = K(122.0, 109.0, 87.0) * (0.86 + 0.28 * noise(p * 17.0));
+    vec3 stone = mix(K(148.0, 137.0, 115.0), K(121.0, 112.0, 97.0), r) * (0.9 + 0.2 * noise(p * 23.0));
+    vec3 clay2 = K(126.0, 114.0, 93.0) * (0.86 + 0.28 * noise(p * 17.0));
     c = mix(clay2, stone, mix(0.5, joint, vis(0.16)));
     // Most of it lies under crumbs and dust.
     float dusty = smoothstep(-0.2, 0.32, gnoise(p * 1.3 + age * 20.0) * 0.8 + gnoise(p * 4.7) * 0.45);

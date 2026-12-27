@@ -60,7 +60,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
   cells carries the share of rubble within 12 m (`fallen()` in `fields.ts`). In winter `trodden()` takes the place of every yard: black earth with prints, ruts and dirty old snow, no stones.
   The hard road knows left from right (`paved()`, signed `y`), wheel lanes are clean and dust lies between them. A spot of ground keeps three surfaces out of up to five, and snow is never dropped (white slivers with hard edges before).
 - Edges of yards and rubble (`wornEdges()` in `ground/fields.ts`): up to five metres of worn turf (`WORN`) or grass with stones (`STREWN`), further here than there, stopped by walls and hedges. Summer and autumn only.
-- Inside ruins (`buildings/material.ts`): wall tops are dusty rubble (`core`), paper fades, tears off and shows plaster, then stone (`plaster`), floors carry dirt and chips above damage 0.35 (after the cases, `g.rooms`).
+- Inside ruins (`buildings/material.ts`): wall tops are dusty rubble (`core`), paper fades, tears off and shows plaster, then stone (`plaster`), floors carry dirt and chips above damage 0.35 (after the cases, `g.rooms`), and snow in winter.
+  The heap inside lies on the level floor (`under()` in `ruins.ts`), outside on the slope. Up to damage 0.85 the middle of the rooms stays clear (`clear` in `pile()`).
   Patterns with two flat colours and soft blobs looked like camouflage here: always break the edge with a fine noise and give it a thin shadow.
 - Damage to plants: `Plants.hurt(scars)` takes away what stood in a gap of a hedge or in a big crater (from 2.2 m), thins what stands beside a smaller one (from 0.7 m), and throws boughs about. `buildings/torn.ts` adds broken stems, roots, branches and felled trees.
   Both work out only what is new, because during a barrage this happens often. The hedge opens only where the rules have a gap (`scars.gaps`), so that nobody sees an opening that is none.
@@ -89,7 +90,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   array at a place that is only known while drawing, and read pictures inside loops with `textureLod`
 - When pictures take longer than 1/45 s for a while, `keepUp` in `scene.ts` lowers the sharpness by itself. It measures real time
 - The tanks were set against published measurements, never against photographs from above: `commons.wikimedia.org` and `upload.wikimedia.org` are blocked in the cloud environment. Only the player can allow them (Network access, Allowed domains)
-- Counted at 1920x1200, medium, 160 m wide, 27 December 15:20 UTC: Hill 192 95 draws and 373,000 triangles, Saint-Lô 124 draws and 602,000. All 74 shaders together 29,400 operations, the largest 1,410. A heavy fight with smoke has not been measured on real graphics yet
+- Counted at 1920x1200, medium, 160 m wide, 27 December 15:20 UTC: Hill 192 95 draws and 373,000 triangles, Saint-Lô 124 draws and 602,000. At 17:15 all shaders of Saint-Lô together 30,400 operations, the largest (ground of the town) 1,731. A heavy fight with smoke has not been measured on real graphics yet
 
 ## Next, in this order
 

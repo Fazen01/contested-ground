@@ -133,7 +133,15 @@ export function buildHeap(site: Site): void {
     const line = Math.exp(-(((o + 0.35) / 0.9) ** 2));
     const inner = o < 0 ? 0.35 + 0.65 * smooth(0.35, 0.9, d) : 1;
     const h = 0.07 + (noise01(x * 0.42 + seed, y * 0.42, 5) ** 1.5 * 1.0 * inner + noise01(x * 1.6, y * 1.6, 6) * 0.22 + line * (0.18 + broad * 0.8)) * tall;
-    return h * k ** 0.7 - (1 - Math.min(1, k * 6)) * 0.4;
+    // In a house that still stands, rooms are mostly clear: what came down lies along the walls and under the holes.
+    const clear = o < 0 && !site.burnt ? (1 - smooth(0.4, 0.85, d)) * smooth(0.1, 1.4, -o) * (0.08 + 0.5 * noise01(x * 0.6 + seed, y * 0.6, 9)) : 0;
+    return h * k ** 0.7 - (1 - Math.min(1, k * 6)) * 0.4 - clear;
+  };
+  // Inside it lies on the level floor, outside on the ground as it slopes. The step between the two is hidden in the wall.
+  const floor = at(b.outline[0]!.x, 0, b.outline[0]!.y)[1];
+  const under = (x: number, y: number): number => {
+    const ground = groundHeight(map, x, y);
+    return ground + (floor - ground) * smooth(0, 0.6, -out(x, y));
   };
   const heap: P[][] = [];
   const high: number[][] = [];
@@ -144,14 +152,14 @@ export function buildHeap(site: Site): void {
       const [x, y] = [x0 + ((x1 - x0) * i) / cols, y0 + ((y1 - y0) * j) / rows];
       const h = pile(x, y);
       hs.push(h);
-      row.push([x, groundHeight(map, x, y) + h, -y]);
+      row.push([x, under(x, y) + h, -y]);
     }
     heap.push(row);
     high.push(hs);
   }
   // Without the parts that lie below the ground all around: nobody sees them, but the card would work on them.
   shape.sheet(heap, STUFF.rubble, (r, q) => [high[r]![q]!, 0], (r, q) => Math.max(high[r]![q]!, high[r]![q + 1]!, high[r + 1]![q]!, high[r + 1]![q + 1]!) < -0.05);
-  const surface = (x: number, y: number) => groundHeight(map, x, y) + Math.max(0, pile(x, y));
+  const surface = (x: number, y: number) => under(x, y) + Math.max(0, pile(x, y));
   const area = rects.reduce((n, r) => n + (r.x1 - r.x0) * (r.y1 - r.y0), 0);
   const spot = (reach: number): { x: number; y: number; h: number } | null => {
     const r = rects[Math.floor(own.next() * rects.length)]!;
@@ -161,7 +169,7 @@ export function buildHeap(site: Site): void {
     const y = lx * s + ly * c;
     const h = pile(x, y);
     const o = out(x, y);
-    return (h > 0.03 || o < reach * 0.7) && own.next() < 0.3 + 0.7 * Math.exp(-(((o - 0.3) / 1.3) ** 2)) ? { x, y, h: groundHeight(map, x, y) + Math.max(0, h) } : null;
+    return (h > 0.03 || o < reach * 0.7) && own.next() < 0.3 + 0.7 * Math.exp(-(((o - 0.3) / 1.3) ** 2)) ? { x, y, h: under(x, y) + Math.max(0, h) } : null;
   };
   // Stones, from fist to field stone, each half sunk into what lies below it.
   const stony = b.walls === 'stone' || b.walls === 'brick' || b.walls === 'concrete';
