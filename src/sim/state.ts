@@ -428,10 +428,17 @@ export class State {
     return l;
   }
 
+  private readonly said = new Map<string, { tick: number; x: number; y: number }>();
+
   shout(t: Team, text: string, importance: 1 | 2 | 3, everySeconds = 25): void {
     const last = t.told[text];
     if (last !== undefined && this.tick - last < everySeconds * 10) return;
     t.told[text] = this.tick;
+    // When five teams run from the same shells, one of them says so.
+    const key = `${t.side} ${text}`;
+    const heard = this.said.get(key);
+    if (heard && this.tick - heard.tick < 120 && Math.hypot(heard.x - t.centre.x, heard.y - t.centre.y) < 120) return;
+    this.said.set(key, { tick: this.tick, x: t.centre.x, y: t.centre.y });
     this.tell({ type: 'shout', at: { ...t.centre }, team: t.id, side: t.side, text, importance }, t.side);
   }
 }

@@ -40,6 +40,9 @@ export function vehicleOrder(b: State, t: Team, o: ActiveOrder, queue: boolean):
     if (!way) return no(`There is no way through for ${v.def.name}. It needs a wider gap`);
     const end = way[way.length - 1]!;
     if (dist(end, o.path[o.path.length - 1]!) > 9 && o.kind !== 'assault') warnings.push('It cannot get all the way there. It stops as close as it can');
+    let length = 0;
+    for (let i = 0; i + 1 < way.length; i++) length += dist(way[i]!, way[i + 1]!);
+    if (o.kind !== 'fallBack' && length > dist(v, end) * 2.5 + 60) warnings.push(`It has to go a long way round, about ${Math.round(length / 50) * 50} metres. Engineers or a dozer could open a shorter one`);
     if (o.kind !== 'fallBack' && t.vehicle!.def.kind !== 'halftrack' && !b.teams.some((x) => x.side === t.side && !x.vehicle && !x.gone && dist(x.centre, end) < 70)) warnings.push('No infantry near there to protect it');
   }
   if (o.kind === 'fire' && !mainGun(v) && v.def.guns.length === 0) return no('It has no gun');
