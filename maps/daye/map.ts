@@ -55,6 +55,7 @@ export const plan: MapPlan = {
     { id: 'lastHedge', points: [[70, 392], [130, 372], [220, 366], [310, 372], [386, 368]], height: 2.8 },
     { id: 'lastHedgeEast', points: [[400, 372], [470, 376], [560, 398]], height: 2.8 },
     // The plain: fences and ditches.
+    { id: 'southGarden', kind: 'hedge', points: [[411, 92], [437, 92], [438, 54], [411, 52]], height: 1.5 },
     { id: 'plainFence1', kind: 'fence', points: [[220, 366], [232, 290], [226, 196]] },
     { id: 'plainFence2', kind: 'fence', points: [[400, 258], [480, 262], [586, 268]] },
     { id: 'plainFence3', kind: 'fence', points: [[490, 374], [486, 262], [476, 154]] },
@@ -90,6 +91,7 @@ export const plan: MapPlan = {
     { at: [478, 420], use: 'orchard' }, { at: [330, 390], use: 'orchard' }, { at: [160, 400], use: 'orchard' },
   ],
   patches: [
+    { outline: [[404, 54], [436, 54], [436, 90], [404, 90]], surface: 'grass', soft: 2.5, overCrops: true }, { outline: [[422, 60], [433, 60], [433, 82], [422, 82]], surface: 'garden', soft: 0.8 },
     { outline: [[378, 440], [392, 424], [408, 428], [424, 434], [422, 446], [404, 452], [386, 456]], surface: 'pavedRoad', soft: 0.6 },
     { outline: [[346, 162], [382, 156], [380, 194], [346, 192]], surface: 'courtyard', soft: 1.5 },
     { outline: [[618, 186], [664, 186], [660, 222], [618, 220]], surface: 'courtyard', soft: 1.5 },
@@ -131,14 +133,14 @@ export const plan: MapPlan = {
     { line: [[401, 356], [402.5, 262]], kind: 'elm', every: 17 }, { line: [[405, 214], [406, 152]], kind: 'elm', every: 19 }, { line: [[336, 590], [306, 658]], kind: 'elm', every: 12 },
   ],
   trees: [
-    { at: [300, 300], kind: 'oak', crown: 5, height: 13 }, { at: [530, 250], kind: 'elm', crown: 4.6, height: 14 }, { at: [180, 300], kind: 'oak', crown: 4.6, height: 12 }, { at: [560, 60], kind: 'oak', crown: 5, height: 13 }, { at: [660, 40], kind: 'elm' }, { at: [230, 50], kind: 'oak' },
+    { at: [300, 300], kind: 'oak', crown: 5, height: 13 }, { at: [530, 250], kind: 'elm', crown: 4.6, height: 14 }, { at: [180, 300], kind: 'oak', crown: 4.6, height: 12 }, { at: [560, 60], kind: 'oak', crown: 5, height: 13 }, { at: [660, 40], kind: 'elm' }, { at: [230, 50], kind: 'oak' }, { at: [522, 326], kind: 'oak', crown: 4.6, height: 12 }, { at: [486, 38], kind: 'elm', crown: 4.4, height: 13 }, { at: [610, 72], kind: 'oak', crown: 4.8, height: 12 },
     { at: [360, 178], kind: 'elm', crown: 4.2, height: 13 }, { at: [468, 492], kind: 'pine', crown: 2.6, height: 10 }, { at: [444, 490], kind: 'pine', crown: 2.4, height: 9 },
   ],
   props: [
     ...[[434, 482], [436.4, 482.8], [438.8, 483.6], [462, 492], [464.4, 493], [470, 468]].map(([x, y]): [string, number, number, number] => ['grave', x!, y!, 0]),
     ['calvary', 272, 170, 90], ['signpost', 388, 446, 30], ['signpost', 392, 132, 200], ['pump', 398, 446], ['bench', 418, 440, 200], ['well', 372, 174], ['cart', 376, 164, 60], ['dungHeap', 350, 160], ['well', 632, 200], ['cart', 646, 192, 100], ['dungHeap', 624, 212],
     ['haystack', 290, 330], ['haystack', 330, 316], ['haystack', 270, 300], ['haystack', 350, 340], ['haystack', 430, 220], ['haystack', 452, 196], ['haystack', 440, 170], ['haystack', 260, 112], ['haystack', 230, 118], ['haystack', 300, 108], ['hayWagon', 306, 336, 40],
-    ['haystack', 180, 24], ['haystack', 192, 34], ['haystack', 276, 30], ['haystack', 286, 24], ['haystack', 460, 36], ['haystack', 470, 26], ['haystack', 520, 40], ['haystack', 640, 60], ['haystack', 690, 36], ['deadCow', 540, 320, 30], ['deadCow', 550, 310, 160], ['deadCow', 200, 310, 80], ['deadCow', 340, 250, 120], ['roller', 500, 240, 30], ['haystack', 500, 186], ['haystack', 520, 170], ['haystack', 480, 178],
+    ['haystack', 180, 24], ['haystack', 192, 34], ['haystack', 276, 30], ['haystack', 286, 24], ['deadCow', 352, 44, 30], ['deadCow', 340, 108, 160], ['deadCow', 200, 310, 80], ['deadCow', 340, 250, 120], ['roller', 472, 214, 30], ['dungHeap', 500, 171], ['dungHeap', 524, 175], ['haystack', 474, 178],
     ['washingLine', 300, 412, 90], ['crate', 420, 630, 20], ['crate', 422, 632, 60], ['grave', 350, 600, 0], ['grave', 352.4, 600, 0], ['sandbags', 385, 368, 0],
   ],
   shelled: [

@@ -60,6 +60,7 @@ export const plan: MapPlan = {
     { id: 'eastHedge', points: [[496, 270], [500, 200], [504, 134]], height: 3.4 },
     { id: 'eastHedge2', points: [[500, 272], [506, 340], [500, 424]], height: 3.4 },
     // Walls of the hamlet.
+    { id: 'highwayFence', kind: 'fence', points: [[192, 44], [191, 76], [222, 80], [257, 78], [256, 46]], height: 1.2 },
     { id: 'yardWall1', kind: 'stoneWall', straight: true, points: [[284, 304], [286, 332]], height: 1.6 },
     { id: 'yardWall2', kind: 'stoneWall', straight: true, points: [[324, 303], [326, 340]], height: 1.6 },
     { id: 'yardWall3', kind: 'stoneWall', straight: true, points: [[292, 290], [330, 292], [334, 262], [308, 256]], height: 1.5 },
@@ -80,6 +81,8 @@ export const plan: MapPlan = {
     { outline: [[150, 530], [206, 540], [268, 528], [272, 548], [230, 558], [170, 548]], spacing: 5, kinds: ['oak', 'willow', 'birch'], bushes: 2 },
   ],
   patches: [
+    // The farm at the highway: a yard between house and barn, and grass around it.
+    { outline: [[192, 40], [254, 42], [256, 78], [192, 78]], surface: 'grass', soft: 3, overCrops: true }, { outline: [[210, 57], [239, 56], [238, 72], [214, 74]], surface: 'courtyard', soft: 1.5 },
     { outline: [[288, 306], [322, 306], [322, 334], [290, 332]], surface: 'courtyard', soft: 1.5 },
     { outline: [[298, 262], [330, 266], [326, 288], [296, 286]], surface: 'courtyard', soft: 1.5 },
     { outline: [[258, 296], [270, 298], [280, 308], [270, 318], [258, 312]], surface: 'courtyard', soft: 1.5 },
