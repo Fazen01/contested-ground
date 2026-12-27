@@ -53,7 +53,8 @@ export function readUnit(t: TeamView, full: number): Unit {
     men: dead ? 0 : able.length,
     strength: dead ? 0 : able.length / Math.max(1, full),
     pinned: able.reduce((a, s) => a + s.pinned, 0) / n,
-    broken: able.length === 0 || frozen / n > 0.6,
+    // The player reads on the same line that they have had enough. Nobody gives them the same order every three seconds, four hundred times in a battle.
+    broken: able.length === 0 || frozen / n > 0.6 || (t.status?.tone === 'trouble' && /^(Broken|Running away)/.test(t.status.text)),
     shaken: able.filter((s) => s.nerve !== 'steady').length / n > 0.5,
     ammo: t.ammo, moving: t.path.length > 0,
     tired: able.reduce((a, s) => a + s.tired, 0) / n,

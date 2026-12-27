@@ -1,7 +1,7 @@
 import type { Place, Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
 import type { Mind } from './mind.ts';
-import { carefully, legRisk } from './mind.ts';
+import { carefully, legRisk, seconds } from './mind.ts';
 import type { Course } from './mover.ts';
 import { spread, trace } from './paths.ts';
 import { centre, open } from './sites.ts';
@@ -71,8 +71,12 @@ export class Planner {
     return this.found.length >= this.count ? this.rank(m) : null;
   }
   private rank(m: Mind): Course[] {
+    // What is left of the day, and the quickest way there is. A company once set out on a walk of 1600 metres around the whole map when it met somebody on its way, with half an hour to go.
+    const left = m.view ? m.setup.minutes * 60 - seconds(m) : m.setup.minutes * 60;
+    const quickest = Math.min(...this.found.map((c) => c.time));
     for (const c of this.found) {
       c.score = -c.risk / (9 * m.style.risk) - (c.time / 420) * (1 + 1.5 * m.hurry) - c.enemies * 0.35 + m.rng.range(-1, 1) * m.style.whim * 4 * this.mood;
+      c.score -= Math.max(0, c.time * 1.9 - left) / 90 + Math.max(0, c.time / quickest - 1.7) * 2.5;
       const mid = m.t.centre(c.way[c.way.length >> 1]!);
       const line = headingTo(this.middle, this.goal.at);
       const off = (mid.x - this.middle.x) * Math.cos(line) - (mid.y - this.middle.y) * Math.sin(line);
