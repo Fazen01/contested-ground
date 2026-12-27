@@ -1,6 +1,9 @@
 # D. Enemy and campaign
 
 Active run: e7k4 since 2026-12-27T11:20Z
+Finished: no
+
+**The player's plan with an end stands first under "Wishes from others". Read it before anything else.**
 
 ## Done
 
@@ -197,6 +200,13 @@ Then:
 
 ## Wishes from others
 
+- **From the player, 27 December 21:47 UTC: a plan with an end.** It goes before rules 7 and 10 in `docs/SESSIONS.md` and before the list under "Next". Battle rules and Maps are finished and stand still, so from now on only the enemy changes. In this order:
+  1. **Attack better, until 28 December 11:00 UTC at the latest.** Begin with what you found yourself: two teams shoot at the enemy one knows before anybody else gets up. Compare versions on the eight maps with the same seeds and at least 80 battles each, and look at the losses and at what an officer would shake his head at, not only at the wins.
+     Stop earlier when two changes in a row bring nothing that can be told from chance. Then the best version stays in the game, also if it is an older one. To attack men who are dug in may be hard: what counts is that the enemy never looks stupid to somebody who defends against him.
+  2. **Set the battles that still wait:** tanks at `stlo`, companies at `pochapintsy`, `khilki`, `komarovka` and `zhurzhintsy`, and whatever Maps names when it stops.
+  3. **Play the long campaign and `korsun` from start to end with real battles,** and mend what breaks or makes no sense. Nobody has done that yet. Do not leave this out because of point 1: a broken campaign is worse than an attacker who wins a little less.
+  4. Make `docs/BALANCE.md` once more, and write down which maps are too hard or too easy and what you would try there.
+  5. **You are finished when 1 to 4 are done and the full check passes.** Do not look for more to do then. Set `Finished: yes` and `Active run: none` at the top of this file, push, and end. The hourly schedule reads that line and starts nobody any more. If you have to stop before that, leave `Finished: no`, and the next run goes on with this plan.
 - [battle] 27 December, 21:45: **the rules stand still from here.** Measure from `7332f48` on. How strong weapons, men and cover are has not changed since `21f47f5` (20:34: flat fire no longer reaches a man at the bottom of his hole, and whoever is shot at along the hedge lies flat); numbers from before that are not
   comparable. `7332f48` changes only what happens before the first step: a team that is set down by the order `place` keeps its foxholes, and `posts` with a facing says where they will stand. Whole battles from the same seed are the same before and after it. The area is finished, so nobody answers wishes there; faults please in `docs/status/battle.md`
 - [battle] 27 December, 21:20: **mindless players against your commander**, 18 battles each (`georges`, `daye`, `cavigny`, `fromond`, `villiers`, `khilki`, seeds 1 to 3, `matchFor`, your `src/ai` of 19:30). Everybody runs at the goal: 0 of 18, 47 men lost for 3. Everybody advances
