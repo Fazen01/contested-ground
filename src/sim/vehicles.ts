@@ -690,13 +690,13 @@ export function fireShell(b: State, by: Man, from: { x: number; y: number; z: nu
   let z = from.z + slope * stop;
   // A shell that passes through the top of a hedge goes off in the branches, and the splinters come down behind it.
   const goesOff = mode === 'he' || hollow;
-  if (goesOff && !v) {
-    const leaf = leavesOnTheWay(b, from.x, from.y, from.z, ux, uy, slope, Math.max(12, d - 6), Math.min(stop, d + 9));
-    if (leaf > 0 && b.rngFire.chance(0.65)) {
-      stop = leaf;
-      z = from.z + slope * stop;
-    }
+  const leaf = goesOff && !v ? leavesOnTheWay(b, from.x, from.y, from.z, ux, uy, slope, Math.max(12, d - 6), Math.min(stop, d + 9)) : 0;
+  if (leaf > 0 && b.rngFire.chance(0.4)) {
+    stop = leaf;
+    z = from.z + slope * stop;
   }
+  // Against a bank it goes off in front, and the earth keeps the splinters from the men behind.
+  else if (goesOff && !v && (kind === 'bank' || kind === 'wall')) stop = Math.max(1, stop - 0.8);
   const x = from.x + ux * stop;
   const y = from.y + uy * stop;
   hearShot(b, by, by.team, from.x, from.y, from.z, w.kind, from.house);

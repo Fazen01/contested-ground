@@ -64,6 +64,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
   stops. Three American teams at 100 m pin a grenadier squad (average 0.3) and wear it down in 6 to 8 minutes. One team attacks that squad over 100 m of field:
   straight on without help it gets there 1 of 16 times and loses 7 men; after 80 seconds of covering fire from two teams 7 of 16 and 4 men; after four
   minutes 8 of 16 and 3 men; with a 60 mm mortar on the hedge as well 14 of 16 and 2 men (9 of 16 against foxholes); around through a lane 16 of 16 and 1.5 men.
+  With a Sherman in the gate firing first and then driving with them (12 duels): 9 of 12 and 1.3 men, 8 of 12 and 1.8 men when a Panzerschreck team waits
+  in the hedge (3 of 12 tanks lost). A Sherman that drives alone over the field at the Panzerschreck is lost 10 of 12 times.
   Teams with an order to fire shoot faster while friends cross, move their fire along the hedge past them and stop shooting where friends already are.
 - An assault gathers under cover first, rushes to where the enemy was last seen near the goal, not to the exact point, and then clears the place
   step by step. Defenders with their heads down lose nerve fast when men come over the bank.

@@ -299,9 +299,11 @@ export function burst(b: State, s: Shell): void {
     }
     const low = m.hole > 0 || m.team.dig > 0 ? 1 - 0.88 * Math.max(m.team.dig, m.hole > 0 ? 0.6 : 0) * (m.up ? 0.6 : 1) : 1;
     const flat = m.pose === 'prone' && !m.inSlot ? 1 - 0.5 * w.fold(m.x, m.y) : 1;
-    const body = m.inSlot && m.up ? 0.3 : m.inSlot ? 0.17 : m.pose === 'stand' ? 0.7 : m.pose === 'crouch' ? 0.45 : 0.24;
+    // Curled up at the foot of a bank he offers little, unless it goes off right beside him.
+    const body = m.inSlot && m.up ? 0.28 : m.inSlot ? (d < 1.5 ? 0.17 : 0.09) : m.pose === 'stand' ? 0.7 : m.pose === 'crouch' ? 0.45 : 0.24;
     if (d < s.radius && s.fragments > 0) {
-      const expected = ((s.fragments * 3.3 * body * open * low * flat) / (4 * Math.PI * real * real)) * (1 - d / s.radius);
+      // A fast shell throws most of its splinters forward and to the sides, past whoever lies below it.
+      const expected = ((s.fragments * (s.size === 'shell' ? 2.2 : 3.3) * body * open * low * flat) / (4 * Math.PI * real * real)) * (1 - d / s.radius);
       if (b.rngFire.chance(1 - Math.exp(-expected))) {
         wound(b, m, s.by, x, y, real < 2.5, s.weapon || s.size);
         continue;
