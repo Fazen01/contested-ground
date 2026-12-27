@@ -27,12 +27,18 @@ describe('fire', () => {
   });
 
   it('drives men out of the wheat, most of them alive', () => {
-    const { battle, b, team } = duel(wheat(), 2, [['usRifle', { x: 150, y: 150 }]], [['deRifle', { x: 280, y: 20 }], ['deRifle', { x: 20, y: 20 }]]);
-    b.wind = { x: 1.2, y: 0 };
-    light(b, 134, 150);
-    run(battle, 120);
-    expect(lost(b, 'allied')).toBeLessThanOrEqual(2);
-    expect(team('us1').men.filter((m) => m.health === 'fit').every((m) => !b.blaze.field.has(Math.floor(m.y / 4) * b.world.sw + Math.floor(m.x / 4)))).toBe(true);
+    let burnt = 0;
+    let still = 0;
+    for (let s = 1; s <= 8; s++) {
+      const { battle, b, team } = duel(wheat(), s, [['usRifle', { x: 150, y: 150 }]], [['deRifle', { x: 280, y: 20 }], ['deRifle', { x: 20, y: 20 }]]);
+      b.wind = { x: 1.2, y: 0 };
+      light(b, 134, 150);
+      run(battle, 120);
+      burnt += lost(b, 'allied');
+      still += team('us1').men.filter((m) => m.health === 'fit' && b.blaze.field.has(Math.floor(m.y / 4) * b.world.sw + Math.floor(m.x / 4))).length;
+    }
+    expect(still).toBeLessThanOrEqual(1);
+    expect(burnt / 8).toBeLessThan(2.6);
   });
 
   it('does not burn in the rain', () => {

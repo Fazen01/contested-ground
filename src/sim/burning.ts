@@ -167,6 +167,12 @@ function scorch(b: State, i: number): void {
   b.burnt.add(i);
 }
 
+/** Is it burning within about ten metres? */
+export function burnsNear(b: State, x: number, y: number): boolean {
+  for (let dy = -8; dy <= 8; dy += 4) for (let dx = -8; dx <= 8; dx += 4) if (b.world.inside(x + dx, y + dy) && b.blaze.field.has(cellOf(b, x + dx, y + dy))) return true;
+  return false;
+}
+
 export function fireView(b: State): NonNullable<SideView['fires']> {
   const out: NonNullable<SideView['fires']> = [];
   for (const i of b.blaze.field.keys()) out.push({ at: middle(b, i), radius: 2.4, kind: 'field' });

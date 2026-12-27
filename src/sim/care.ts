@@ -1,5 +1,7 @@
 import { weapons } from './data/weapons.ts';
 import { dangerAt, homeOf, leaveSlot, send, takeCover } from './men.ts';
+import { roused } from './deeds.ts';
+import { goOut } from './errands.ts';
 import { prisoners, questions } from './prisoners.ts';
 import type { Man, State, Team } from './state.ts';
 import { able, enemyOf, fit, manned } from './state.ts';
@@ -13,6 +15,7 @@ const quiet = (b: State, t: Team): boolean => b.tick - t.lastFire > 120;
 /** Once a second. */
 export function care(b: State): void {
   wounded(b);
+  goOut(b);
   rally(b);
   if (b.tick % 20 === 7) prisoners(b);
   if (b.tick % 10 === 7) questions(b);
@@ -23,13 +26,14 @@ export function care(b: State): void {
 
 function wounded(b: State): void {
   for (const m of b.men) {
+    if (m.errand) continue;
     if (m.helps) assist(b, m);
     if (m.carries && (!able(m) || m.mood === 'shaken' && m.pinned > 0.6)) putDown(m);
     if (m.carries && !m.way.length && m.busy === 0 && m.team.phase === 'rest') putDown(m);
   }
   for (const w of b.men) {
     if (w.health !== 'down' || w.gone || w.carriedBy || w.bleedOut === 0 || (w.id + Math.floor(b.tick / 10)) % 4 !== 0) continue;
-    if (b.men.some((h) => h.helps === w)) continue;
+    if (b.men.some((h) => h.helps === w || h.errand?.who === w)) continue;
     let best: Man | null = null;
     let top = 0;
     for (const h of b.men) {
@@ -101,6 +105,7 @@ function rally(b: State): void {
         Object.assign(w, { mood: 'shaken', moodSince: b.tick, nerve: Math.max(w.nerve, 0.3), way: [], pinned: Math.min(w.pinned, 0.2) });
         b.shout(w.team, `${h.rec.name} stops ${w.rec.name}, who was running away`, 1, 30);
         note(h, 'stopped a man who ran');
+        roused(b, h, `stopped ${w.rec.name}, who was running away`);
         break;
       }
       if (d > (t === w.team ? 28 : 45) || t.phase === 'rush' || t.phase === 'assault' || t.holdFire || t.order?.kind === 'fallBack' || t.order?.kind === 'fast') continue;
@@ -135,6 +140,7 @@ function comfort(b: State, m: Man, w: Man): void {
       Object.assign(w, { mood: 'shaken', moodSince: b.tick, nerve: Math.max(w.nerve, 0.24 + 0.2 * m.rec.traits.leadership), pinned: Math.min(w.pinned, 0.2), duckUntil: 0 });
       b.shout(m.team, `${m.rec.name} gets ${w.rec.name} going again`, 1, 20);
       note(m, 'got a man going who could not move any more');
+      roused(b, m, `went over to ${w.rec.name}, who could not move any more, and got him going again`);
     }
     if (!takeCover(b, m, 14, null, 0.3)) m.pose = 'prone';
   };

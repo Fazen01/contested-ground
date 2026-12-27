@@ -1,6 +1,7 @@
 import type { BattleResult, Side, TeamRecord } from '../shared/index.ts';
 import { TICKS_PER_SECOND } from '../shared/index.ts';
 import { weapons } from './data/weapons.ts';
+import { writeDeeds } from './deeds.ts';
 import type { State } from './state.ts';
 import { SIDES, enemyOf, fit } from './state.ts';
 import { learn, moments, remember } from './story.ts';
@@ -162,6 +163,7 @@ function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summa
         l.wounded++;
       }
       if (s.health !== 'fit') hurt++;
+      writeDeeds(b, m, s, { winner });
       remember(b, m, s);
       learn(b, m, s);
     }

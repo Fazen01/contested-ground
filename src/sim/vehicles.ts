@@ -1,6 +1,7 @@
 import type { OrderReply, Vec2, WeaponDef } from '../shared/index.ts';
 import { clamp, dist, headingTo } from '../shared/index.ts';
 import { sparks } from './burning.ts';
+import { deed, whereabouts } from './deeds.ts';
 import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { bullet, burst, friendOnLine, frighten, gauss, openWall, wound } from './fire.ts';
@@ -973,6 +974,10 @@ function lose(b: State, v: Vehicle, state: 'burning' | 'knockedOut', by: Man | n
   if (by) {
     by.kills += 1;
     by.notes.push(`knocked out a ${v.def.name}`);
+    const d = dist(by, v);
+    if (!by.inside && !by.solo && by.weapon.kind !== 'atGun' && v.def.guns.length > 0 && d < 90) {
+      deed(b, by, 'tank', d < 40 ? 2 : 1, `knocked out a ${v.def.name} on foot from ${Math.max(5, Math.round(d / 5) * 5)} m, ${whereabouts(b, v)}`);
+    }
   }
   if (state === 'burning') for (const m of crew(v)) if (b.rngFire.chance(0.3)) wound(b, m, by, v.x, v.y, false);
   bail(b, v, state);

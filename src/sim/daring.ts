@@ -1,5 +1,6 @@
 import type { Vec2 } from '../shared/index.ts';
 import { kits } from './data/kit.ts';
+import { deed, whereabouts } from './deeds.ts';
 import { throwGrenade } from './fire.ts';
 import { antiTank, leaveSlot } from './men.ts';
 import type { Slot } from './slots.ts';
@@ -270,6 +271,8 @@ function verdict(b: State, m: Man, k: Known): void {
   const what = v ? `the ${v.def.name}` : k.guess === 'machineGun' ? 'the machine gun' : k.guess === 'gun' || k.guess === 'mortar' ? `the ${k.guess}` : 'them';
   if (done) {
     m.brave += 3;
+    const machineGun = k.guess === 'machineGun';
+    deed(b, m, v ? 'tank' : 'alone', v || machineGun ? 3 : 2, `went at ${v ? `a ${v.def.name}` : machineGun ? 'a machine gun' : 'an enemy position'} ${whereabouts(b, k)} alone and put it out${v ? '' : ' with hand grenades'}`);
     m.notes.push(v ? `knocked out a ${v.def.name} alone, on foot` : 'put out an enemy position alone, with grenades');
     for (const f of b.men) if (f.side === m.side && fit(f) && dist(f, m) < 90) f.nerve = Math.min(1, f.nerve + 0.08);
     b.shout(t, `${m.rec.name} has got ${what}!`, 3);
@@ -298,5 +301,6 @@ export function failed(b: State, m: Man): void {
   const s = m.solo!;
   m.solo = null;
   if (fit(m) || s.phase === 'back') return;
+  deed(b, m, s.tank ? 'tank' : 'alone', 2, `went at ${s.tank ? 'a tank' : 'an enemy position'} ${whereabouts(b, s)} alone when his team lay stuck, and was hit on the way`, true);
   b.highlight(5.5, m, m.rec.name, `${m.rec.name} of the ${lower(m.team.tpl.name)} goes at ${s.tank ? 'a tank' : 'an enemy position'} alone and does not get there`);
 }

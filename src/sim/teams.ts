@@ -5,6 +5,8 @@ import { weapons } from './data/weapons.ts';
 import { throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
 import { dare } from './daring.ts';
+import { roused, tookIt, watchThem, whereabouts } from './deeds.ts';
+import { stayBehind } from './errands.ts';
 import { canSee, claim, dangerAt, drop, GUN_PUSH, gunPace, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
@@ -705,6 +707,7 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   dare(b, t);
+  watchThem(b, t);
   dig(b, t);
   if (b.light < 0.35) flarePistol(b, t);
   mind(b, t, s.pinned);
@@ -778,6 +781,7 @@ function start(b: State, t: Team): void {
   if (o.kind === 'fallBack') {
     if (b.tick - t.lastFire < 300) screen(b, t);
     takeWounded(b, t);
+    stayBehind(b, t, t.track[t.track.length - 1] ?? t.centre);
   }
   const contact = b.tick - t.lastFire < 400 || b.known[t.side].some((k) => b.tick - k.lastFire < 600 && dist(k, t.centre) < 300);
   // Falling back: behind the hedge nobody sees them, so they simply run. Only over open ground one half covers the other.
@@ -942,6 +946,11 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
       const waited = b.tick - t.phaseSince;
       const quiet = b.tick - t.lastFire;
       const eager = o.kind === 'fast' || o.kind === 'assault' || o.kind === 'fallBack' ? 0.45 : 0.28;
+      if (waited > 50 && s.pinned < 0.6 && o.kind !== 'sneak' && !o.escape && drivenOn(b, t)) {
+        for (const m of men) m.pinned *= 0.6;
+        resume(b, t, men);
+        return;
+      }
       if ((s.pinned < 0.12 && quiet > 50) || (s.pinned < eager && waited > 70)) {
         // Nobody gets up in front of a gun that is still firing, unless he was told to rush.
         const watched = o.kind === 'move' && quiet < 250 && stillWatched(b, t, men);
@@ -971,6 +980,31 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
     }
     default: return;
   }
+}
+
+/**
+ * An officer lies down beside a team that is stuck, and gets up first. That is how attacks went on, and why so many officers fell. Not every one does it, not every time, and not when the
+ * fire holds him down as well.
+ */
+function drivenOn(b: State, t: Team): boolean {
+  if (b.tick - (t.told['driven on'] ?? -9999) < 450) return false;
+  for (const q of b.teams) {
+    if (q === t || q.side !== t.side || q.gone || (q.tpl.kind !== 'platoonHq' && q.tpl.kind !== 'companyHq')) continue;
+    const l = q.men.find((m) => m.leads);
+    if (!l || !able(l) || l.inside || l.pinned > 0.55 || l.mood !== 'steady' || dist(l, t.centre) > 32) continue;
+    if (!b.rngMen.chance(0.15 + 0.35 * l.rec.traits.leadership)) continue;
+    t.told['driven on'] = b.tick;
+    // He is up for a moment, and everybody can see who gives the orders here.
+    l.up = true;
+    l.known = Math.min(3, l.known + 0.35);
+    if (!l.inSlot) l.pose = 'crouch';
+    l.brave++;
+    if (!l.notes.includes('got men going who were stuck')) l.notes.push('got men going who were stuck');
+    roused(b, l, `got the ${lower(t.tpl.name)} going again when it lay stuck`);
+    b.shout(q, `${l.rec.name} gets the ${lower(t.tpl.name)} moving again`, 2, 20, `driven ${t.id}`);
+    return true;
+  }
+  return false;
 }
 
 /** Seen on the way in through the dark. Close enough it is all or nothing: up and in before the others have their boots on. */
@@ -1076,6 +1110,7 @@ function bound(b: State, t: Team, o: ActiveOrder, men: Man[], s: { pinned: numbe
     screen(b, t);
   }
   if (s.pinned > 0.6 || (waiting.length && waiting.every((m) => m.pinned > 0.6))) {
+    if (b.tick - t.halfSince > 80 && s.pinned < 0.85 && o.kind !== 'fallBack' && drivenOn(b, t)) for (const m of men) m.pinned *= 0.6;
     if (b.tick - t.halfSince > 250) b.shout(t, `Pinned down by ${whoFires(b, t)}! Need smoke or covering fire`, 3, 60, 'pinned');
     return;
   }
@@ -1236,7 +1271,15 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
         lead.brave += 1;
         lead.notes.push('led an assault');
       }
+      t.told['charge foes'] = b.men.filter((e) => e.side !== t.side && fit(e) && !e.captured && dist(e, goal) < 20).length;
+      t.told['charge men'] = men.length;
       rushIn(b, t, goal, men);
+      return;
+    }
+    if (late && close.length >= men.length * 0.6 && s.pinned < 0.85 && drivenOn(b, t)) {
+      // One more try, with him beside them.
+      for (const m of men) m.pinned *= 0.5;
+      t.phaseSince = b.tick - 280;
       return;
     }
     if (late) {
@@ -1288,7 +1331,10 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
   const at = men.length ? t.centre : goal;
   const fallen = t.men.filter((m) => !able(m) && !m.gone && dist(m, goal) < 60).length;
   if (dist(at, goal) >= 25) b.shout(t, 'We had to stop short of it', 2);
-  else if (!foes.length) b.shout(t, fallen >= men.length ? `We are in, but there ${men.length === 1 ? 'is only one' : `are only ${men.length}`} of us left` : 'We are in', 2);
+  else if (!foes.length) {
+    b.shout(t, fallen >= men.length ? `We are in, but there ${men.length === 1 ? 'is only one' : `are only ${men.length}`} of us left` : 'We are in', 2);
+    tookIt(b, t, goal, t.told['charge foes'] ?? 0, Math.max(0, (t.told['charge men'] ?? 0) - men.length), men.length);
+  }
   settle(b, t, dist(at, goal) < 25 ? goal : at, facingFor(b, t, goal), foes.length ? 'crawl' : 'sneak');
 }
 
@@ -1349,6 +1395,22 @@ function betterView(b: State, m: Man, p: { x: number; y: number; z: number }, re
     best = s;
   }
   return best !== null && claim(b, m, best, b.tick - m.team.lastFire < 60 ? 'crawl' : 'run');
+}
+
+/** Somebody stopped to look after a friend, or lay under fire, and when he looks up the others are gone. He goes after them. */
+function catchUp(b: State, t: Team): void {
+  if (b.tick - (t.told['catch up'] ?? -9999) < 40 || b.tick - t.phaseSince < 60) return;
+  t.told['catch up'] = b.tick;
+  const men = t.men.filter(able);
+  if (men.length < 3) return;
+  const middle = (n: number[]): number => n.sort((p, q) => p - q)[Math.floor(n.length / 2)]!;
+  const at = { x: middle(men.map((m) => m.x)), y: middle(men.map((m) => m.y)) };
+  for (const m of men) {
+    if (m.way.length || m.busy > 0 || m.helps || m.guards || m.carries || m.fetch || m.pinned > 0.45 || dist(m, at) < 34) continue;
+    m.halted = false;
+    settle(b, t, at, t.facing, dangerAt(b, t.side, m.x, m.y) > 0.2 ? 'run' : 'walk', [m]);
+    return;
+  }
 }
 
 /** The team shoots, but this man has only earth in front of him. The machine gun goes first, never more than two at a time. */
@@ -1596,6 +1658,7 @@ function idle(b: State, t: Team): void {
     t.phase = 'rest';
     t.phaseSince = b.tick;
   }
+  catchUp(b, t);
   // Back at the gun they had to leave: somebody takes it again.
   if (t.gunLeft && dist(t.gunLeft, t.centre) < 14) {
     const m = t.men.find((x) => able(x) && x.busy === 0 && !x.helps && !x.guards && x.pinned < 0.5);
@@ -1751,6 +1814,7 @@ function gunner(b: State, t: Team): void {
       f.mag = 0;
       m.ready = gun.setupSeconds === 0;
       m.brave += 1;
+      m.book.gun = { tick: b.tick, from: f.rec.name, name: gun.name.replace(/ (on (bi|tri)pod|M1918A2)$/, ''), where: whereabouts(b, m), shots: m.shots, close: 0 };
       if (gun.kind === 'lmg' || gun.kind === 'mmg' || gun.kind === 'autoRifle') m.notes.push('took over the gun when the gunner fell');
     };
     // The gun has the best place, so he takes that too.

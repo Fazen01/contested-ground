@@ -7,6 +7,8 @@ import type {
 import { createRng } from '../shared/index.ts';
 import type { Blaze } from './burning.ts';
 import type { Solo } from './daring.ts';
+import type { Book } from './deeds.ts';
+import type { Errand } from './errands.ts';
 import type { Way } from './nav.ts';
 import { DANGER_CELL, Nav } from './nav.ts';
 import type { Slot } from './slots.ts';
@@ -56,6 +58,8 @@ export interface Man {
   /** Tick at which an untreated man dies, or 0. */
   bleedOut: number;
   pinned: number;
+  /** 0 to 1: how much a leader close by helps him, as of the last second. */
+  led: number;
   nerve: number;
   base: number;
   mood: Nerve;
@@ -127,6 +131,10 @@ export interface Man {
   rides: Vehicle | null;
   /** Gone at the enemy all by himself. */
   solo: Solo | null;
+  /** Out for a wounded friend, or staying behind at the gun (errands.ts). */
+  errand: Errand | null;
+  /** What he did that may be worth remembering (deeds.ts). */
+  book: Book;
   gone: boolean;
 }
 
@@ -482,6 +490,8 @@ export class State {
 
   /** Men who went at the enemy alone. */
   readonly solos: { side: Side; team: string; tick: number }[] = [];
+  /** How often somebody went out for a wounded man. */
+  readonly rescues: Record<Side, number> = { allied: 0, axis: 0 };
 
   /** Warnings that a side hears once in a battle. */
   readonly warned = new Set<string>();
@@ -521,7 +531,7 @@ export const fit = (m: Man): boolean => (m.health === 'fit' || m.health === 'wou
 /** Still sits in a vehicle that somebody can use. */
 export const manned = (t: Team): boolean => t.vehicle !== null && t.men.some((m) => m.inside && fit(m));
 /** Can carry out orders. */
-export const able = (m: Man): boolean => fit(m) && (m.mood === 'steady' || m.mood === 'shaken') && !m.inside && !m.solo;
+export const able = (m: Man): boolean => fit(m) && (m.mood === 'steady' || m.mood === 'shaken') && !m.inside && !m.solo && !m.errand;
 
 export function daylight(hour: number, weather: BattleSetup['weather'], season: BattleMap['season'] = 'summer'): number {
   const h = ((hour % 24) + 24) % 24;

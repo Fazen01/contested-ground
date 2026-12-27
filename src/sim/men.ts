@@ -3,6 +3,7 @@ import { clamp } from '../shared/index.ts';
 import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { alone, failed } from './daring.ts';
+import { cutShort, errand } from './errands.ts';
 import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
 import { clearOfMuzzle, fireShell, ownInDanger } from './vehicles.ts';
 import { unseen } from './watch.ts';
@@ -289,6 +290,7 @@ export function drop(b: State, m: Man): void {
 /** Two or three times a second. */
 export function think(b: State, m: Man): void {
   if (m.solo && (!fit(m) || m.mood === 'frozen' || m.mood === 'fleeing')) failed(b, m);
+  if (m.errand && (!fit(m) || m.mood === 'frozen' || m.mood === 'fleeing' || m.mood === 'surrendered')) cutShort(b, m);
   if (m.mood === 'surrendered' && !m.gone && m.health !== 'dead' && m.health !== 'down') {
     m.act = m.way.length ? m.gait === 'run' ? 'run' : 'walk' : 'idle';
     m.pose = m.sent || (m.guard && (m.way.length > 0 || b.tick - m.guard.team.lastFire > 150)) ? 'stand' : 'crouch';
@@ -310,6 +312,7 @@ export function think(b: State, m: Man): void {
     alone(b, m);
     return;
   }
+  if (m.errand && !errand(b, m)) return;
   // Watching a prisoner takes a man out of the fight.
   if (m.guards && !m.way.length) {
     m.act = 'aim';
@@ -761,7 +764,8 @@ function chooseTarget(b: State, m: Man): Man | null {
   for (const e of b.men) {
     if (e.side !== other || !fit(e) || e.inside || !visibleNow(b, e)) continue;
     const d = Math.hypot(e.x - m.x, e.y - m.y);
-    if (d > limit) continue;
+    // He is fetching a wounded man. They let him.
+    if (d > limit || (e.errand?.spared && m.target !== e)) continue;
     const p = hitChance(b, m, e, Math.max(3, d));
     if (p * w.roundsPerBurst < (ammoLow ? 0.05 : 0.012) && b.tick - t.lastFire > 100 && t.order?.kind !== 'fire') continue;
     let v = p * (1 + 40 / (d + 20));
@@ -879,6 +883,8 @@ export function homeOf(b: State, side: Man['side']): Vec2 {
 }
 
 function findHome(b: State, side: Man['side']): Vec2 {
+  const given = b.map.zones.find((z) => z.home && z.role === (b.setup.attacker === side ? 'attacker' : 'defender'))?.home;
+  if (given) return { ...given };
   const W = b.world.W;
   const H = b.world.H;
   const mid = { x: W / 2, y: H / 2 };

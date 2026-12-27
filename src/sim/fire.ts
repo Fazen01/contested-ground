@@ -216,6 +216,7 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
     by.lastHitTick = b.tick;
   }
   if (m.health === 'wounded') {
+    m.book.hit = { tick: b.tick, shots: m.shots, under: 0 };
     shake(b, m, 0.14, 'wounded');
     m.up = false;
     m.duckUntil = b.tick + 60;

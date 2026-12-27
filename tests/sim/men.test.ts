@@ -340,7 +340,7 @@ it('told to hold where they are, men keep the good places they have, and nobody 
     run(battle, 40);
     for (const m of team('us1').men) {
       expect(m.y, `seed ${s}`).toBeLessThan(150);
-      if (before.get(m.id)) expect(m.slot).toBe(before.get(m.id));
+      if (before.get(m.id) && m.health === 'fit') expect(m.slot).toBe(before.get(m.id));
     }
   }
 });

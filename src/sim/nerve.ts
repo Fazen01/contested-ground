@@ -1,6 +1,7 @@
 import type { Nerve } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { kits } from './data/kit.ts';
+import { whereabouts } from './deeds.ts';
 import type { Man, State, Team } from './state.ts';
 import { able, enemyOf, fit, leaderOf } from './state.ts';
 import { lower } from './words.ts';
@@ -14,14 +15,15 @@ import { lower } from './words.ts';
 export function shake(b: State, m: Man, amount: number, _why: string): void {
   if (!fit(m)) return;
   // A man with something in front of his eyes that he wants to do does not look left or right.
-  const steel = (1.25 - 0.1 * m.level - 0.3 * m.rec.traits.nerve) * (m.solo ? 0.35 : 1);
+  const steel = (1.25 - 0.1 * m.level - 0.3 * m.rec.traits.nerve) * (m.solo || m.errand ? 0.35 : 1);
   const lead = leaderNear(b, m);
   m.nerve = Math.max(0, m.nerve - amount * steel * (1 - 0.35 * lead));
 }
 
-/** 0 to 1: how much a leader close by helps him. */
+/** 0 to 1: how much a leader close by helps him. His own sergeant, and the officer who lies down beside them all the more. */
 export function leaderNear(b: State, m: Man): number {
-  let best = 0;
+  let own = 0;
+  let officer = 0;
   for (const t of b.teams) {
     if (t.side !== m.side || t.gone) continue;
     const command = t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq';
@@ -30,9 +32,12 @@ export function leaderNear(b: State, m: Man): number {
     if (!l || l === m || !able(l)) continue;
     const d = Math.hypot(l.x - m.x, l.y - m.y);
     const reach = command ? 45 : 22;
-    if (d < reach) best = Math.max(best, (1 - d / reach) * (0.4 + 0.6 * l.rec.traits.leadership) + 0.15);
+    if (d >= reach) continue;
+    const v = (1 - d / reach) * (0.4 + 0.6 * l.rec.traits.leadership) + 0.15;
+    if (command) officer = Math.max(officer, v);
+    else own = Math.max(own, v);
   }
-  return Math.min(1, best);
+  return Math.min(1, Math.max(own, officer) + 0.5 * Math.min(own, officer));
 }
 
 /** A friend is hit. Those who see it lose heart, most of all when it is their leader. */
@@ -56,6 +61,7 @@ export function shockFriends(b: State, hit: Man): void {
     if (next && next !== hit) {
       hit.leads = false;
       next.leads = true;
+      next.book.led = { tick: b.tick, from: hit.rec.name, where: whereabouts(b, hit), under: 0, took: false };
       b.shout(t, `${hit.rec.name} is hit. ${next.rec.name} takes over`, 2, 5);
     }
   }
@@ -70,8 +76,8 @@ export function shockFriends(b: State, hit: Man): void {
 export function calmDown(b: State): void {
   for (const m of b.men) {
     if (m.pinned <= 0) continue;
-    // Half gone in about 4 seconds for an old hand and 7 for a new man.
-    const half = 88 - 8 * m.level - 18 * m.rec.traits.nerve;
+    // Half gone in about 4 seconds for an old hand and 8 for a new man. A leader beside him is worth two seconds: up, look, shoot!
+    const half = 96 - 8 * m.level - 18 * m.rec.traits.nerve - 24 * m.led;
     m.pinned *= Math.pow(0.5, 1 / half);
     if (b.tick - m.lastNearMiss > 40) m.pinned -= 0.003;
     if (m.pinned < 0.01) m.pinned = 0;
@@ -83,6 +89,7 @@ export function feel(b: State, m: Man): void {
   if (!fit(m) || m.inside) return;
   const t = m.team;
   const lead = leaderNear(b, m);
+  m.led = lead;
   let friends = 0;
   for (const f of t.men) if (f !== m && fit(f) && Math.hypot(f.x - m.x, f.y - m.y) < 22) friends++;
   if (!friends) for (const f of b.men) if (f.side === m.side && f !== m && fit(f) && Math.abs(f.x - m.x) < 20 && Math.abs(f.y - m.y) < 20) friends++;
@@ -90,7 +97,7 @@ export function feel(b: State, m: Man): void {
   const covered = (m.inSlot && m.slot!.h > 0.5) || m.hole > 0;
 
   if (m.pinned > 0.65) m.nerve -= 0.006 * (1.2 - m.rec.traits.nerve);
-  if (friends === 0 && underFire && !m.solo) m.nerve -= 0.004;
+  if (friends === 0 && underFire && !m.solo && !m.errand) m.nerve -= 0.004;
   // Fire from the side or from behind is the worst there is. A stray bullet through the back window is not that.
   if (underFire && m.fireFrom && m.inSlot && m.slot && (m.slot.nx || m.slot.ny)) {
     const d = Math.hypot(m.fireFrom.x - m.x, m.fireFrom.y - m.y) || 1;
@@ -260,7 +267,7 @@ export function teamState(t: Team): { able: number; left: number; nerve: number;
     left++;
     nerve += m.nerve;
     pinned += m.pinned;
-    if ((m.mood === 'steady' || m.mood === 'shaken') && !m.solo) n++;
+    if ((m.mood === 'steady' || m.mood === 'shaken') && !m.solo && !m.errand) n++;
   }
   return { able: n, left, nerve: left ? nerve / left : 0, pinned: left ? pinned / left : 0 };
 }

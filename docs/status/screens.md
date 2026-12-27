@@ -87,6 +87,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
   - **After a battle:** who did something worth remembering (`deeds`), who was wounded, who died. In a campaign also a quiet page when medals or promotions arrive, one man at a time, never a shower of rewards.
   - **A page for the fallen** of the campaign: names, day, place, and a click to the man himself. Calm and respectful, no score.
   - Draw the medals and ribbons yourself, small but recognisable, German ones without the swastika. List what they are based on in `docs/CREDITS.md`.
+  - [battle] **Deeds are there** (`Deed` in `src/shared/units.ts`): they come with the result, `day` empty. `text` has no subject and starts small: show it behind the name, or as "He " + text + ".". Three or four in a battle, both
+    sides together. New shouts without a voice so far, all of them worth one: "X is going out to get Y!", "X has brought Y in", "X stays at the gun until the others are away!", "X is coming after them now",
+    "X gets the rifle team moving again", "X is the only one left, and he will not give way".
   - In a single battle outside a campaign only the page after the battle is needed. The new fields are optional, so show nothing where they are missing.
 - From Maps: one more for the second front, `khilki` (Khilki, 15 February 1944, 16:15, `attacker: 'allied'`, `against: 'su'`, winter; two T-34 for the Red Army, two assault guns for the Germans). The orders for both sides are in
   `maps/khilki/NOTES.md`. It is in `WAITING` as well.

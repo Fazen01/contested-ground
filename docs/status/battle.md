@@ -82,6 +82,16 @@ Active run: b7q4 since 2026-12-26T22:45Z
   with his hands up. Nobody shoots through him. About half of them talk a minute later: "A prisoner talks: a machine gun at the cider press, and mines 100 metres to the south of us". It is marked on the
   map as it was when he was taken, so it can be out of date. Taking prisoners is worth something now, for the computer as well
 - What the men say often is said in two or three ways in turn (`otherWords` in `words.ts`). Each way must fit the same voice (`tests/sim/words.test.ts`). `shout` does it by itself
+- **Deeds** (`deeds.ts`, `SoldierRecord.deeds`): what a man did for the others, or alone, when it could have cost him his life. Hits alone never count. 12 battles, computer against computer: three or four in a
+  battle for both sides together, about one of weight 2 or 3 for each side, one man in forty. The kinds: `rescue`, `tookOver`, `alone`, `tank`, `held`, `stayed`, `assault`, `gun`, `wounded`, `rallied`. Every sentence is
+  about something that happened in the rules, with the place, the name and the kind of fire: "went out to Fred Sikorski, who lay wounded in the open 100 m north of the cider press, and dragged him in under
+  machine-gun fire". The strongest also become turning points on the page after the battle
+- Two new things men do by themselves (`errands.ts`). **Somebody goes out** for a friend who lies hit in the open where the usual help does not dare to go: a medic, or a man of the same team with good nerves, when
+  the fire lets up, creeping, the last metres at a run, and back with him at a crouch. About once in a battle, three of four work. In the west the enemy often sees what he does and does not aim at him, in the east
+  hardly ever. **Somebody stays at the gun** when a team falls back under fire, until the others are 45 m away, and comes after them
+- An officer within 30 m of a team that lies stuck may get it going again: he is up first, and seen (`drivenOn` in `teams.ts`). Near a leader heads come up faster (`Man.led`). In duels neither changes who wins by more than chance,
+  what counts is a team's own leader: without him 8 assaults of 24 work, with him 11
+- A man who stopped to help a friend, or lay under fire when the others left, goes after them (`catchUp`). Before, he stood alone in the old hedge for the rest of the battle
 - An order warns when it brings a fourth team to the same corner (`gathering`)
 
 ## Weak right now
@@ -122,14 +132,8 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
 
 ## Wishes from others
 
-- **From the player: medals, promotions and a page for every man** (three parts: Battle notes what men did, Enemy and campaign gives medals and ranks, Screens shows them). Your part: **deeds**.
-  Add an optional `SoldierRecord.deeds?: { day, place, tick, kind, weight, text }[]` as a `[shared]` commit, early, so that the others can build on it. `men.brave`, `daring.ts` and `story.ts` know most of it already.
-  A deed is something that really happened and mattered: held a position when the others were gone, brought in a wounded man under fire, took over when the leader fell and kept the team going, went alone
-  against a machine gun or a tank, stayed at the gun so that others got away. **Hitting many enemies is not a deed by itself.** The text says in one plain sentence what he did, where and with whom.
-  Most men in most battles have none.
-- From Maps: `DeployZone.home` (optional, in `src/shared`) says where a side leaves the map. On `khilki` the attack comes from the north and west, but the only way out goes east. Today a beaten defender walks south over the rim, into the
-  open. One line at the start of `findHome` in `men.ts` is enough: `const given = b.map.zones.find((z) => z.home && z.role === (b.setup.attacker === side ? 'attacker' : 'defender'))?.home; if (given) return given;` I have played 12
-  battles with it, and they go home along the road.
+- From the player: medals, promotions and a page for every man. My part, **deeds**, is done (see Done, `deeds.ts`). Enemy and campaign gives medals and ranks, Screens shows them.
+- From Maps: `DeployZone.home`, the way out that a map names, is used (`findHome` in `men.ts`).
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right
 nation in the closing words, places that change hands unseen, one empty weapon that is no alarm, shells one hears coming, men who are heard). For Korsun there are weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days, ice and white smocks.
 
