@@ -241,7 +241,9 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     const n = team?.soldiers.length ?? 1;
     goal.far = clamp(2.9 + n * 0.7, 4.3, 9.2) + (team && VEHICLES[team.template] ? 2.6 : 0);
     goal.height = 0.95;
-    goal.x = goal.y = 0;
+    // Beside a tank the picture needs its middle a little further to the crew.
+    goal.x = team && VEHICLES[team.template] ? 0.45 : 0;
+    goal.y = 0;
     marked = null;
   };
   /** A spot on a man, in pixels of the canvas. */

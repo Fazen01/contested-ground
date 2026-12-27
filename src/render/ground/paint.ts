@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { BattleMap } from '../../shared/index.ts';
-import { NOISE_GLSL } from '../core/noise.ts';
+import { NOISE_GLSL, folded, lattice } from '../core/noise.ts';
 import { SURFACES_GLSL } from './surfaces.ts';
 
 /**
@@ -433,7 +433,7 @@ export class Painter {
     this.target = target(2, THREE.HalfFloatType);
     this.winter = map.season === 'winter' ? 1 : map.season === 'thaw' ? 0.4 : 0;
     this.uniforms = {
-      ...uniforms, uNoise: { value: this.common.textures[0] }, uWho: { value: this.common.textures[1] }, uWho2: { value: this.common.textures[2] },
+      ...uniforms, uLattice: { value: lattice() }, uNoise: { value: this.common.textures[0] }, uWho: { value: this.common.textures[1] }, uWho2: { value: this.common.textures[2] },
       uSum0: { value: this.sum.textures[0] }, uSum1: { value: this.sum.textures[1] }, uWinter: { value: this.winter },
     };
   }
@@ -442,7 +442,7 @@ export class Painter {
     const known = this.steps.get(name);
     if (known) return known;
     const material = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: this.uniforms, fragmentShader: fragment(), defines: { WINTER: this.winter > 0 ? 1 : 0 },
+      glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: this.uniforms, fragmentShader: folded(fragment()), defines: { WINTER: this.winter > 0 ? 1 : 0 },
       vertexShader: 'precision highp float; uniform vec4 uTile; out vec2 vP; void main() { vP = uTile.xy + uv * uTile.zw; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       ...(mode === 'plain' ? {} : {
         transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: mode === 'add' ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor,

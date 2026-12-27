@@ -1,34 +1,51 @@
-/** Noise for shaders. Whole-number hashing, so every graphics card gives the same picture. */
+import * as THREE from 'three';
+
+/**
+ * Chance numbers for shaders come from a small picture (256 x 256) instead of being worked out. A hash needs whole-number multiplications, which
+ * Radeon chips do at a quarter of their speed, and which make Windows take very long to prepare a shader. One texel holds the numbers of the
+ * four corners of a cell, two bytes for each, so one look is enough for any kind of noise. It repeats after 256 cells.
+ */
+const SIDE = 256;
+let table: THREE.DataTexture | null = null;
+export function lattice(): THREE.DataTexture {
+  if (table) return table;
+  const own = new Uint16Array(SIDE * SIDE);
+  for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) own[y * SIDE + x] = Math.floor(hash01(x, y, 77) * 65536);
+  const data = new Uint16Array(SIDE * SIDE * 4);
+  for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) {
+    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([dx, dy], k) => { data[(y * SIDE + x) * 4 + k] = own[((y + dy!) % SIDE) * SIDE + ((x + dx!) % SIDE)]!; });
+  }
+  table = new THREE.DataTexture(data, SIDE, SIDE, THREE.RGBAIntegerFormat, THREE.UnsignedShortType);
+  table.internalFormat = 'RGBA16UI';
+  table.minFilter = table.magFilter = THREE.NearestFilter;
+  table.needsUpdate = true;
+  return table;
+}
+
+/** Noise for shaders. Every material that uses it needs uLattice: { value: lattice() }. */
 export const NOISE_GLSL = /* glsl */ `
-uint hashU(uvec2 p) {
-  p = p * uvec2(1597334673u, 3812015801u);
-  uint n = (p.x ^ p.y) * 1597334673u;
-  n ^= n >> 15; n *= 2246822519u; n ^= n >> 13;
-  return n;
-}
-float hash1(vec2 cell) { return float(hashU(uvec2(ivec2(cell) + 32768))) * (1.0 / 4294967295.0); }
-vec2 hash2(vec2 cell) {
-  uint n = hashU(uvec2(ivec2(cell) + 32768));
-  return vec2(float(n & 65535u), float(n >> 16)) * (1.0 / 65535.0);
-}
-vec3 hash3(vec2 cell) {
-  uint n = hashU(uvec2(ivec2(cell) + 32768));
-  uint m = n * 3266489917u; m ^= m >> 16;
-  return vec3(float(n & 65535u), float(n >> 16), float(m & 65535u)) * (1.0 / 65535.0);
-}
+uniform highp usampler2D uLattice;
+uvec4 corners(vec2 cell) { return texelFetch(uLattice, ivec2(cell) & ${SIDE - 1}, 0); }
+float hash1(vec2 cell) { return float(corners(cell).r) * (1.0 / 65535.0); }
+vec2 hash2(vec2 cell) { uint n = corners(cell).r; return vec2(float(n & 255u), float(n >> 8)) * (1.0 / 255.0); }
+vec3 hash3(vec2 cell) { uvec4 n = corners(cell); return vec3(float(n.r & 255u), float(n.r >> 8), float(n.a & 255u)) * (1.0 / 255.0); }
 /** Smooth noise, 0 to 1. */
 float noise(vec2 p) {
   vec2 i = floor(p), f = p - i;
   f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return mix(mix(hash1(i), hash1(i + vec2(1, 0)), f.x), mix(hash1(i + vec2(0, 1)), hash1(i + vec2(1, 1)), f.x), f.y);
+  vec4 v = vec4(corners(i));
+  vec2 m = mix(v.xz, v.yw, f.x);
+  return mix(m.x, m.y, f.y) * (1.0 / 65535.0);
 }
 /** Gradient noise, about -1 to 1. No blocky look, for shapes that must feel natural. */
 float gnoise(vec2 p) {
   vec2 i = floor(p), f = p - i;
   vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  vec2 a = hash2(i) * 2.0 - 1.0, b = hash2(i + vec2(1, 0)) * 2.0 - 1.0;
-  vec2 c = hash2(i + vec2(0, 1)) * 2.0 - 1.0, d = hash2(i + vec2(1, 1)) * 2.0 - 1.0;
-  return 1.15 * mix(mix(dot(a, f), dot(b, f - vec2(1, 0)), u.x), mix(dot(c, f - vec2(0, 1)), dot(d, f - vec2(1, 1)), u.x), u.y);
+  uvec4 n = corners(i);
+  vec4 gx = vec4(n & 255u) * (1.0 / 127.5) - 1.0, gy = vec4(n >> 8) * (1.0 / 127.5) - 1.0;
+  vec4 d = gx * vec4(f.x, f.x - 1.0, f.x, f.x - 1.0) + gy * vec4(f.y, f.y, f.y - 1.0, f.y - 1.0);
+  vec2 m = mix(d.xz, d.yw, u.x);
+  return 1.15 * mix(m.x, m.y, u.y);
 }
 const mat2 TURN = mat2(0.8, 0.6, -0.6, 0.8);
 float fbm(vec2 p, int octaves) {
@@ -72,3 +89,7 @@ export function noise01(x: number, y: number, seed = 0): number {
   const d = hash01(ix + 1, iy + 1, seed);
   return a + (b - a) * fx + (c - a + (a - b - c + d) * fx) * fy;
 }
+
+/** Works out colours written as K(r, g, b) here, once, instead of leaving a power function to the shader compiler hundreds of times. */
+export const folded = (glsl: string): string =>
+  glsl.replace(/\bK\((\d+\.\d*), (\d+\.\d*), (\d+\.\d*)\)/g, (_, ...c: string[]) => `vec3(${c.slice(0, 3).map((v) => ((Number(v) / 255) ** 2.2).toFixed(5)).join(', ')})`);

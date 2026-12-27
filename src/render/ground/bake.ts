@@ -3,7 +3,7 @@ import type { BattleMap, LineFeature, Vec2 } from '../../shared/index.ts';
 import { SURFACES, clamp } from '../../shared/index.ts';
 import { lineLength } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
-import { NOISE_GLSL } from '../core/noise.ts';
+import { NOISE_GLSL, lattice } from '../core/noise.ts';
 import { findFields } from './fields.ts';
 import { liftPaths } from './paths.ts';
 import type { Field } from './fields.ts';
@@ -316,6 +316,11 @@ void main() {
   }
 }`;
 
+function sunSteps(): string {
+  const out: string[] = [];
+  for (let t = 2; t <= RIM - 1; t += Math.max(1, t * 0.22)) out.push(`  t = ${t.toFixed(3)}; ray = h + 0.012 + t * uTexel * rise; dark = max(dark, (H(px + ivec2(s * t)) - ray) / (0.02 + t * uTexel * 0.09));`);
+  return out.join('\n');
+}
 /** Turns heights into slopes, hollows and the small shadows of furrows, ruts, tussocks and standing corn. */
 const RELIEF_FRAGMENT = /* glsl */ `
 precision highp float;
@@ -366,13 +371,9 @@ void main() {
   vec2 s = vec2(uSunDir.x, -uSunDir.z);
   float rise = (uSunDir.y / max(length(s), 1e-3)) + dot(macro, normalize(s)) * -1.0;
   s = normalize(s);
-  float dark = 0.0, t = 1.0;
-  for (int i = 0; i < 20; i++) {
-    t += max(1.0, t * 0.22);
-    if (t > ${RIM - 1}.0) break;
-    float ray = h + 0.012 + t * uTexel * rise;
-    dark = max(dark, (H(px + ivec2(s * t)) - ray) / (0.02 + t * uTexel * 0.09));
-  }
+  float dark = 0.0, t, ray;
+  // Written out step by step: a loop that can be left early is what Windows needs longest to prepare.
+${sunSteps()}
   float shade = 1.0 - smoothstep(0.0, 1.0, dark) * 0.94;
   oCol = col;
   oNrm = vec4(vec2(-g) * inv * 0.5 + 0.5, shade, ao);
@@ -507,7 +508,7 @@ export class GroundBake {
 
     this.marksTarget = floats(2, false);
     this.markMaterial = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, uniforms: { uTile: this.tile, uTexel: this.texel }, vertexShader: `precision highp float;${MARK_VERTEX}`,
+      glslVersion: THREE.GLSL3, uniforms: { uTile: this.tile, uTexel: this.texel, uLattice: { value: lattice() } }, vertexShader: `precision highp float;${MARK_VERTEX}`,
       fragmentShader: MARK_FRAGMENT, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true,
       blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     });

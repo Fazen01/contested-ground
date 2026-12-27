@@ -52,6 +52,8 @@ void main() {
   mat3 r = turnY(aAt.w) * tilt;
   vW = r * p + aAt.xyz; vN = r * n; vP = still; vM = normal;
   int mat = int(aPart.y + 0.5);
+  // No paste against magnetic mines on wheels.
+  if (part >= 3 && mat == 8) mat = 13;
   vC = uPalette[mat] * aPaint.rgb * aPaint.rgb * 4.0;
   bool paint = mat == 8 || mat == 13;
   vKind = vec4(paint ? 1.0 : 0.0, mat == 9 || mat == 6 ? 1.0 : paint ? 0.45 : 0.0, aPaint.a, float(mat));
@@ -144,9 +146,9 @@ void main() {
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 30.0) * 0.2 + uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.22;
   if (uDetail > 0.5 && burnt < 0.5) {
     // Bare metal and glass mirror the sky, the grass and the low sun.
-    float metal = mat == 9 ? 1.0 : mat == 6 ? 0.45 : mat == 1 ? 1.2 : bare * 0.7;
+    float metal = mat == 9 ? 0.7 : mat == 6 ? 0.45 : mat == 1 ? 1.2 : bare * 0.7;
     vec3 r = reflect(-v, n);
-    vec3 world = mix(vec3(0.05, 0.06, 0.025), uSkyCol * 1.25 + uHazeCol * 0.35, smoothstep(-0.12, 0.3, r.y)) * (0.35 + 0.65 * ao);
+    vec3 world = mix(vec3(0.05, 0.06, 0.025), vec3(dot(uSkyCol, vec3(0.3, 0.6, 0.1))) * vec3(1.2, 1.25, 1.3) + uHazeCol * 0.35, smoothstep(-0.12, 0.3, r.y)) * (0.35 + 0.65 * ao);
     world += uSunCol * sun * pow(max(dot(r, uSunDir), 0.0), 24.0) * (mat == 9 ? 1.2 : 0.35);
     l += world * metal * (0.05 + 0.3 * pow(1.0 - max(dot(n, v), 0.0), 4.0));
   }

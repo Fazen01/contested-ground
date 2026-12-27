@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BattleMap, Weather } from '../../shared/index.ts';
 import { clamp } from '../../shared/index.ts';
-import { NOISE_GLSL, hash01 } from './noise.ts';
+import { NOISE_GLSL, hash01, lattice } from './noise.ts';
 
 /** Metres after which the pattern of cloud shadows repeats. Larger than any map. */
 const SKY = 1680;
@@ -48,6 +48,7 @@ export function createEnv() {
     uSunCol: v3(), uSkyCol: v3(), uBounce: v3(), uHazeCol: v3(),
     uHaze: { value: 0 }, uExposure: { value: 1 }, uSat: { value: 1 }, uContrast: { value: 1 },
     uWet: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uClouds: { value: 0 }, uCloudPic: { value: cloudPicture() as THREE.Texture },
+    uLattice: { value: lattice() },
     uWind: { value: new THREE.Vector2(1.6, 0.7) },
     uScreen: { value: new THREE.Vector2(1920, 1200) },
     uShadeA: { value: null as THREE.Texture | null }, uShadeB: { value: null as THREE.Texture | null },
@@ -141,6 +142,7 @@ uniform vec3 uFlareCol[3];
 uniform sampler2D uSightTex, uOpen, uCloudPic;
 uniform vec4 uOpenBox;
 ${NOISE_GLSL}
+/** Pictures are read with an explicit level everywhere: otherwise Windows works out both sides of every branch around them. */
 float shadeMap(sampler2DShadow map, mat4 m, vec4 par, vec3 wp, vec3 n, float spread) {
   vec4 q4 = m * vec4(wp + n * par.w * 1.4, 1.0);
   vec3 q = q4.xyz / q4.w;
@@ -149,14 +151,14 @@ float shadeMap(sampler2DShadow map, mat4 m, vec4 par, vec3 wp, vec3 n, float spr
   q.z -= par.y;
   float a = 6.2831 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec2 r = vec2(cos(a), sin(a)) * par.x * spread;
-  float s = texture(map, q);
-  s += texture(map, vec3(q.xy + r, q.z)) + texture(map, vec3(q.xy - r, q.z));
+  float s = textureLod(map, q, 0.0);
+  s += textureLod(map, vec3(q.xy + r, q.z), 0.0) + textureLod(map, vec3(q.xy - r, q.z), 0.0);
   r = vec2(-r.y, r.x) * 0.72;
-  s += texture(map, vec3(q.xy + r, q.z)) + texture(map, vec3(q.xy - r, q.z));
+  s += textureLod(map, vec3(q.xy + r, q.z), 0.0) + textureLod(map, vec3(q.xy - r, q.z), 0.0);
   return s * 0.2;
 }
 /** 1 = in the sun, as far as things that never move are concerned. Enough for leaves: nobody sees the shadow of a man on them. */
-float sunlitStill(vec3 wp, vec3 n) { return max(shadeMap(uShadeA, uShadeAM, uShadeAP, wp, n, 1.3), texture(uOpen, (wp.xz - uOpenBox.xy) * uOpenBox.zw).g * 0.55); }
+float sunlitStill(vec3 wp, vec3 n) { return max(shadeMap(uShadeA, uShadeAM, uShadeAP, wp, n, 1.3), textureLod(uOpen, (wp.xz - uOpenBox.xy) * uOpenBox.zw, 0.0).g * 0.55); }
 /** 1 = in the sun. */
 float sunlit(vec3 wp, vec3 n) {
   // Where leaves draw back above men, some light falls in.
@@ -166,7 +168,7 @@ float sunlit(vec3 wp, vec3 n) {
 }
 float cloudShade(vec3 wp) {
   if (uClouds <= 0.0) return 1.0;
-  return 1.0 - uClouds * texture(uCloudPic, wp.xz / ${SKY}.0 + uWind * uTime * 0.00028).r;
+  return 1.0 - uClouds * textureLod(uCloudPic, wp.xz / ${SKY}.0 + uWind * uTime * 0.00028, 0.0).r;
 }
 /** sh = shadow of the first flare. */
 vec3 flareLight(vec3 wp, vec3 n, float sh) {
@@ -192,11 +194,11 @@ vec3 develop(vec3 c, vec3 wp) {
   float away = length(cameraPosition - wp);
   float veil = uHaze * (1.0 - exp(-away / 420.0)) * 1.15;
   // Fog drifts in banks: here one sees nothing, there it opens for a while.
-  if (uHaze > 0.23) veil *= 0.68 + 1.0 * texture(uCloudPic, wp.xz / 310.0 + uWind * uTime * 0.0011).r;
+  if (uHaze > 0.23) veil *= 0.68 + 1.0 * textureLod(uCloudPic, wp.xz / 310.0 + uWind * uTime * 0.0011, 0.0).r;
   c = mix(c, uHazeCol, clamp(veil, 0.0, 0.92));
   if (uSightOn > 0.0) {
     vec2 q = (wp.xz - uSightBox.xy) / uSightBox.zw;
-    float clear = (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) ? 0.0 : texture(uSightTex, q).r;
+    float clear = (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) ? 0.0 : textureLod(uSightTex, q, 0.0).r;
     float g = dot(c, vec3(0.25, 0.6, 0.15));
     c = mix(mix(vec3(g) * vec3(0.86, 0.96, 1.1), c, 0.35) * 0.42, c * 1.06, mix(1.0, clear, uSightOn));
   }

@@ -7,7 +7,7 @@ import { buildHouse, cutAbove } from './houses.ts';
 import { buildLines } from './lines.ts';
 import type { Mines } from './mines.ts';
 import { buildMines } from './mines.ts';
-import { buildingMaterials, programOf } from './material.ts';
+import { PROGRAMS, buildingMaterials, programOf } from './material.ts';
 import { buildProps } from './props.ts';
 import { Shape } from './shape.ts';
 
@@ -94,7 +94,7 @@ export class Buildings {
   }
 
   private show(shape: Shape): THREE.Mesh[] {
-    const { whole, parts } = shape.geometry(programOf, 2);
+    const { whole, parts } = shape.geometry(programOf, PROGRAMS);
     const pieces: [THREE.BufferGeometry | null, THREE.ShaderMaterial, THREE.Scene][] = [...parts.map((g, i): [THREE.BufferGeometry | null, THREE.ShaderMaterial, THREE.Scene] => [g, this.materials.seen[i]!, this.scenes[0]]), [whole, this.materials.dark, this.scenes[1]]];
     return pieces.flatMap(([g, m, scene]) => {
       if (!g) return [];

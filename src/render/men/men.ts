@@ -39,11 +39,12 @@ uniform float uSlot;
 #else
 in vec4 aBone; in vec4 aWeight;
 #endif
-out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite; flat out float vLuck; flat out float vBrim; flat out vec3 vHair;
+out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite; flat out float vLuck; flat out float vBrim; flat out float vCold; flat out vec3 vHair;
 void main() {
   vLuck = fract(aMan.z * 43.7 + aFoot.w * 17.3 + 3.0);
   // Something on his head that shades the face, and the colour of his eyebrows.
   vBrim = float(((int(aMan.y + 0.5) >> 1) | (int(aMan.y + 0.5) >> 9) | (int(aMan.y + 0.5) >> 10)) & 1);
+  vCold = float((int(aMan.y + 0.5) >> 14) & 1);
   vHair = uPalette[1] * mix(vec3(0.35), vec3(2.0, 2.35, 2.9), smoothstep(-0.6, 1.0, aMan.z));
   int row = int(aMan.x + 0.5);
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
@@ -85,7 +86,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 export const MAN_FRAGMENT = /* glsl */ `
-in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat; flat in float vWhite; flat in float vLuck; flat in float vBrim; flat in vec3 vHair;
+in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat; flat in float vWhite; flat in float vLuck; flat in float vBrim; flat in float vCold; flat in vec3 vHair;
 uniform float uBoost, uDetail, uQuilt;
 layout(location = 0) out vec4 o;
 void main() {
@@ -227,7 +228,14 @@ void main() {
   }
 #endif
   // Whitewash on helmets, put on with a rag and half rubbed off again.
-  if (vMat == 8 && vWhite > 0.1) c = mix(c, vec3(0.50, 0.51, 0.51), smoothstep(0.32, 0.5, noise(vRest.xz * 26.0 + vRest.y * 17.0) * 0.6 + noise(vRest.zy * 61.0) * 0.4) * 0.92);
+  if (vMat == 8 && vWhite > 0.1) {
+    // Strokes of a rag around the dome, thin on top where hands and branches rub, chips down to the paint.
+    float round1 = atan(vRest.x, vRest.z + 0.02), stroke = noise(vec2(round1 * 5.0 + vLuck * 40.0, vRest.y * 210.0)) * 0.6 + noise(vec2(round1 * 17.0, vRest.y * 520.0 + vLuck * 20.0)) * 0.4;
+    float rub = noise(vRest.xz * 24.0 + vRest.y * 19.0 + vLuck * 50.0) * 0.55 + noise(vRest.zy * 83.0 + vRest.x * 71.0) * 0.3 + noise(vRest.xz * 260.0 + vRest.y * 220.0) * 0.15;
+    float lime = smoothstep(0.30, 0.52, rub + (stroke - 0.5) * 0.35 + 0.05);
+    c = mix(c, vec3(0.46, 0.465, 0.455) * (0.78 + 0.30 * stroke), lime * 0.93);
+    c = mix(c, vec3(0.20, 0.17, 0.13), smoothstep(0.55, 0.9, noise(vRest.xz * 15.0 + vLuck * 30.0)) * 0.22);
+  }
   if (vKind.x < 0.5) c *= 1.0 - uWet * 0.22;
   c *= uBoost;
   // Men in the shade of a hedge must still be found.
@@ -236,7 +244,7 @@ void main() {
 #ifndef RIGID
   sun *= under;
   // Weeks in the open: sunburnt, some paler.
-  if (vKind.x > 0.5) c *= mix(vec3(0.74, 0.66, 0.60), vec3(0.62, 0.52, 0.45), fract(vLuck * 5.3));
+  if (vKind.x > 0.5) c *= mix(vec3(0.74, 0.66, 0.60), vec3(0.62, 0.52, 0.45), fract(vLuck * 5.3)) * mix(vec3(1.0), vec3(1.42, 1.50, 1.58), vCold); // Winter: pale, and the film is exposed for snow.
 #endif
   vec3 l = lit(c, n, sun, 0.35 + 0.65 * ao, vW);
   vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
