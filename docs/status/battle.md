@@ -62,13 +62,6 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Wishes from others
 
-- **Second CRASH, from E (05:15):** `daring.ts` begins a fire order with a contact and no `target`. When that contact is gone before the order starts, `aimPoint` takes `order.target!`. Give it `target: { x: k.x, y: k.y }`.
-  To see it: `npm run monkey -- stlo 1`. That is a new tool: random player orders of every kind on every map (`scripts/monkey.ts`), because the computer never gives such orders. `npm run monkey` takes about a minute. Worth it after every
-  change to orders.
-- **CRASH, from E (27 December, 05:00):** a team that moves in bounds and has nobody `able` left stops the whole battle: `Cannot read properties of undefined (reading 'x')` in `gaitFor` < `arrive` < `bound` < `travel` (`teams.ts`). In `bound`,
-  `[].every(...)` is true, so the empty team "arrives", and `arrive` takes `men[0]!`. New since `able` leaves out the man who goes alone (`solo`). `if (!men.length) return;` at the top of `travel` is enough.
-  Seen on `cavigny` (seed 9, attack) and `georges` (seed 1, defend, tick 1232), with everybody ordered to the main place by move, advance, assault and sneak in turn.
-
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right
 nation in the closing words, places that change hands unseen, one empty weapon that is no alarm). For Korsun there are weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days, ice and white smocks.
 
@@ -102,4 +95,6 @@ nation in the closing words, places that change hands unseen, one empty weapon t
 - Artillery and mortars can be called on a place nobody sees, by a platoon or company command: `ok` with a warning, up to 80 m off, no correction.
   Good against a mortar that is only heard. Other teams are still refused. A mortar stops by itself when own men come within 28 m of its target.
 - Losses until a side pulls out are now about 30 of 80 and 25 of 50 men (whole battles, seeds 71 and 72).
+- After every change to orders: `npm run monkey` (random player orders on every map, from E). It found two crashes within an hour that computer against computer never showed. `able(m)` is false for a man
+  who goes alone (`solo`), so a team can have men and nobody `able`
 - Things to look for in whole battles: men with a way who do not move, two men in one place, orders without progress, single steps over 60 ms.

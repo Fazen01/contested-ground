@@ -245,7 +245,7 @@ export function teamState(t: Team): { able: number; left: number; nerve: number;
     left++;
     nerve += m.nerve;
     pinned += m.pinned;
-    if (m.mood === 'steady' || m.mood === 'shaken') n++;
+    if ((m.mood === 'steady' || m.mood === 'shaken') && !m.solo) n++;
   }
   return { able: n, left, nerve: left ? nerve / left : 0, pinned: left ? pinned / left : 0 };
 }

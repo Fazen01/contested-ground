@@ -68,7 +68,7 @@ export function dare(b: State, t: Team): void {
     m.brave += 2;
     b.shout(t, tank ? `${m.rec.name} goes after the tank alone!` : `${m.rec.name} goes forward alone with his grenades!`, 3);
     // The others see what he is up to and keep their heads down over there.
-    if (!tank && (!t.order || o === 'hold') && !t.queue.length) begin(b, t, { kind: 'fire', path: [], contact: k.id, own: true });
+    if (!tank && (!t.order || o === 'hold') && !t.queue.length) begin(b, t, { kind: 'fire', path: [], target: { x: k.x, y: k.y }, contact: k.id, own: true });
     return;
   }
 }

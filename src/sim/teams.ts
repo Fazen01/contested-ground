@@ -562,6 +562,12 @@ export function runTeam(b: State, t: Team): void {
   t.lone = s.left === 1 && t.men.length >= 4 && !t.vehicle;
   if (b.tick - t.lastFire < 40) t.inFight = true;
   else if (b.tick - Math.max(t.lastFire, t.lastFired) > 900) t.inFight = false;
+  const out = s.able === 0 ? t.men.find((m) => m.solo) : undefined;
+  if (out) {
+    // Nobody else is left. They are not broken, he is just not there to take orders.
+    say(t, `${out.rec.name} is out there alone`, 'busy');
+    return;
+  }
   if (s.able === 0 || (t.broken && s.nerve < 0.28)) {
     t.broken = true;
     t.order = null;
@@ -790,6 +796,7 @@ function crowded(b: State, m: Man, x: number, y: number): boolean {
 
 function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: number; pinned: number }): void {
   const men = t.men.filter(able);
+  if (!men.length) return;
   const end = t.track.length - 1;
   if (o.kind === 'assault' && t.holdFire && !unseen(b, t) && discovered(b, t, o, men)) return;
   switch (t.phase) {
@@ -1028,7 +1035,7 @@ function arrive(b: State, t: Team, o: ActiveOrder): void {
   t.phaseSince = b.tick;
   const men = t.men.filter(able);
   const facing = facingFor(b, t, last);
-  settle(b, t, last, facing, gaitFor(b, t, men[0]!, o));
+  if (men.length) settle(b, t, last, facing, gaitFor(b, t, men[0]!, o));
   t.holdFire = o.kind === 'ambush';
 }
 

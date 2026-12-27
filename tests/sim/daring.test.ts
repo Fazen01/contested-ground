@@ -59,4 +59,23 @@ describe('alone at the enemy', () => {
     }
     expect(burnt).toBeGreaterThanOrEqual(1);
   });
+
+  it('is the only one left while he is out there, and the battle goes on', () => {
+    let left = 0;
+    for (let s = 1; s <= 6; s++) {
+      const { battle, b, team } = duel(ground(), s, [['usRifle', { x: 150, y: 150 }]], [['deGrenadier', { x: 150, y: 202 }]]);
+      const t = team('us1');
+      for (const m of t.men) m.rec.traits.nerve = 0.95;
+      run(battle, 300, () => {
+        const out = b.men.find((m) => m.solo && m.team === t);
+        if (!out || left >= s) return;
+        left = s;
+        for (const m of t.men) if (m !== out) m.health = 'dead';
+        battle.order('allied', { type: 'team', teams: ['us1'], order: s % 2 ? 'advance' : 'assault', path: [{ x: 150, y: 198 }] });
+        // The one he goes for is gone from the map before anybody has pulled a trigger.
+        if (s % 3 === 0) b.known.allied = [];
+      });
+    }
+    expect(left).toBeGreaterThan(0);
+  });
 });
