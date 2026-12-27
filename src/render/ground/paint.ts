@@ -149,12 +149,11 @@ void main() {${START}
   if (kind < 1 || e > 2.8) discard;
   ${FIELD}
   float wide = kind == 1 ? 1.7 : kind == 2 ? 1.1 : 0.6;
-  float verge = 1.0 - smoothstep(0.1, wide, e + gSm * 0.5 + gFine * 0.3);
+  float reach = 1.0 - smoothstep(0.1, wide, e + gSm * 0.5 + gFine * 0.3);
   // Nettles and long grass at the foot, leaf litter below the bushes.
-  Mat r = meadow(p, middle);
-  r.c = mix(r.c * vec3(0.86, 0.95, 0.78), K(70.0, 84.0, 41.0), 0.45 + gSm * 0.4);
+  Mat r = verge(p, middle);
   float patch0 = kind <= 2 ? 1.0 : smoothstep(-0.25, 0.2, gMid + gSm * 0.5);
-  lay(r, verge * patch0 * (kind <= 2 ? 0.92 : 0.75) * ${(1 - winter * 0.8).toFixed(3)});
+  lay(r, reach * patch0 * (kind <= 2 ? 0.92 : 0.75) * ${(1 - winter * 0.8).toFixed(3)});
   if (kind <= 2) {
     Mat s = forest(p, middle);
     s.c *= vec3(0.86, 0.82, 0.74);

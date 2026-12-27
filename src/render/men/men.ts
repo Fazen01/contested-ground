@@ -21,7 +21,7 @@ const COLOURS: Record<Nation, V3[]> = {
   us: [[196, 148, 118], [78, 58, 40], [255, 255, 255], [124, 113, 80], [88, 77, 52], [116, 107, 76], [84, 53, 33], [122, 115, 76], [74, 76, 49], [66, 68, 72], [116, 76, 45], [84, 58, 36], [122, 116, 78], [104, 102, 76], [120, 36, 30], [228, 226, 218]],
   de: [[196, 148, 118], [96, 74, 48], [255, 255, 255], [91, 95, 82], [82, 84, 79], [102, 102, 84], [42, 37, 33], [104, 104, 78], [74, 79, 70], [68, 69, 71], [78, 55, 38], [44, 36, 30], [112, 110, 84], [80, 60, 42], [66, 76, 65], [228, 226, 218]],
 };
-const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6 } as const;
+const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6, bandage: 7 } as const;
 const ROWS = 512;
 
 export const MAN_VERTEX = /* glsl */ `
@@ -244,6 +244,16 @@ export class Men {
     for (const c of all) c.count = 0;
     let row = 0;
     const team = (t: TeamView, own: boolean) => {
+      // Who carries whom: a helper on the move with a fallen man at the same spot.
+      const loads = new Map<string, SoldierView>();
+      const bearers = new Set<string>();
+      for (const a of t.soldiers) {
+        if (a.health !== 'down') continue;
+        const by = t.soldiers.find((b) => b.id !== a.id && b.action === 'help' && Math.hypot(b.at.x - a.at.x, b.at.y - a.at.y) < 0.45);
+        if (!by || (this.minds.get(by.id)?.person.speed ?? 0) < 0.15) continue;
+        loads.set(a.id, by);
+        bearers.add(by.id);
+      }
       const nation: Nation = t.template.startsWith('de') || (t.side === 'axis' && !t.template.startsWith('us')) ? 'de' : 'us';
       for (const s of t.soldiers) {
         const inside = t.vehicle && Math.hypot(s.at.x - t.vehicle.at.x, s.at.y - t.vehicle.at.y) < 2.5 && (t.vehicle.state !== 'abandoned' || s.health === 'dead');
@@ -255,23 +265,25 @@ export class Men {
         const y = hatch ? -hatch.at[2] : mind.y0 + (mind.y1 - mind.y0) * blend;
         const h = hatch ? hatch.at[1] - 1.3 : this.banks.at(x, y) + s.lift;
         if (!hatch) this.seen.push({ id: s.id, team: t.id, own, x, y, h });
-        this.advance(mind, hatch ? { ...s, posture: 'stand', action: 'idle', heading: hatch.heading, weapon: '', inBuilding: 'hatch' } : s, dt);
+        this.advance(mind, hatch ? { ...s, posture: 'stand', action: 'idle', heading: hatch.heading, weapon: '', inBuilding: 'hatch' } : loads.has(s.id) ? { ...s, heading: loads.get(s.id)!.heading } : s, dt, loads.has(s.id) ? 'load' : bearers.has(s.id) ? 'bearer' : null);
         if (x < box.x0 - 3 || x > box.x1 + 3 || y < box.y0 - 3 || y > box.y1 + 3 || row >= ROWS) continue;
         mind.seen = this.frame;
         this.place(mind, mind.person.view, nation, x, y, h, hatch ? 1 : scale, row);
         const luck = mind.person.luck;
-        let flags = 1 << PART.helmet;
+        const carried = loads.has(s.id);
+        let flags = carried ? 0 : 1 << PART.helmet;
         if (s.role === 'radioman') flags |= 1 << PART.radio;
         else if (s.role === 'medic') flags |= 1 << PART.medic;
         else if (s.role === 'leader') flags |= 1 << PART.leader;
-        else if (!inside && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
+        else if (!inside && !carried && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
         if ((s.role === 'loader' || s.role === 'ammoBearer' || s.role === 'gunner') && /mg42|m19/.test(s.weapon)) flags |= 1 << PART.belt;
+        if (s.health === 'wounded' || carried) flags |= 1 << PART.bandage;
         const tone = ((luck * 7) % 1) * 2 - 1;
         const tone2 = ((luck * 31) % 1) * 2 - 1;
         const hidden = s.lift > 0.5 || hatch ? -9 : this.cover(x, y, s) * scale;
         this.bodies[nation][level]!.add(row, flags, tone, hidden, x, h, -y, tone2);
         this.shades[nation][Math.min(level, 1)]!.add(row, flags, tone, -9, x, h, -y, tone2);
-        if (!hatch) this.arms.get(s.weapon)?.[Math.min(level, 2)]?.add(row, flags, 0, hidden, x, h, -y, tone2);
+        if (!hatch && !carried) this.arms.get(s.weapon)?.[Math.min(level, 2)]?.add(row, flags, 0, hidden, x, h, -y, tone2);
         row++;
       }
     };
@@ -289,7 +301,7 @@ export class Men {
       for (let i = 0; i < s.id.length; i++) n = Math.imul(n ^ s.id.charCodeAt(i), 16777619);
       m = {
         from: new Float32Array(KEYS.length), last: new Float32Array(KEYS.length), key: '', mix: 1, span: 0.4, x0: s.at.x, y0: s.at.y, x1: s.at.x, y1: s.at.y, tick, heading: s.heading,
-        person: { view: s, luck: hash01(n, 17), time: 0, walked: 0, speed: 0, since: 9, sinceShot: 9, hold: null, atGun: false }, muzzle: null, seen: 0, shotAt: -99, trail: [],
+        person: { view: s, luck: hash01(n, 17), time: 0, walked: 0, speed: 0, since: 9, sinceShot: 9, hold: null, atGun: false, carry: null }, muzzle: null, seen: 0, shotAt: -99, trail: [],
       };
       this.minds.set(s.id, m);
     }
@@ -333,9 +345,10 @@ export class Men {
   }
 
   /** Lets time pass for one man: turning, walking, and gliding from one way of standing to the next. */
-  private advance(m: Mind, s: SoldierView, dt: number): void {
+  private advance(m: Mind, s: SoldierView, dt: number, carry: Person['carry']): void {
     const p = m.person;
     p.view = s;
+    p.carry = carry;
     p.time += dt;
     p.since += dt;
     p.walked += p.speed * dt;
@@ -344,11 +357,11 @@ export class Men {
     const moving = s.action === 'walk' || s.action === 'run' || s.action === 'crawl';
     p.atGun = p.hold?.ground !== undefined && !moving && s.health !== 'down' && s.health !== 'dead' && (s.posture === 'prone' || p.hold.ground > 0.3 || p.hold.ground === 0);
     const act = s.action === 'fire' ? 'aim' : s.action === 'fall' ? 'hide' : s.action;
-    const key = s.health === 'down' || s.health === 'dead' ? 'fallen' : `${s.posture}${act}${s.nerve === 'surrendered' ? 's' : s.nerve === 'frozen' ? 'f' : ''}${p.atGun ? 'g' : ''}`;
+    const key = carry ? carry : s.health === 'down' || s.health === 'dead' ? 'fallen' : `${s.posture}${act}${s.nerve === 'surrendered' ? 's' : s.nerve === 'frozen' ? 'f' : ''}${p.atGun ? 'g' : ''}`;
     if (key !== m.key) {
       m.from.set(m.last);
       const quick = m.key === '' || Math.abs(dt) > 0.4;
-      m.span = key === 'fallen' ? 0.6 : m.key.slice(0, 4) !== key.slice(0, 4) ? 0.6 : 0.32;
+      m.span = key === 'fallen' || carry ? 0.6 : m.key.slice(0, 4) !== key.slice(0, 4) ? 0.6 : 0.32;
       m.mix = quick ? 1 : 0;
       m.key = key;
       p.since = 0;
@@ -373,8 +386,8 @@ export class Men {
     const inside = s.lift > 0.3 || s.inBuilding !== undefined;
     const ahead = inside ? 0 : (g(sin * 0.7, cos * 0.7) - g(-sin * 0.7, -cos * 0.7)) / 1.4;
     const right = inside ? 0 : (g(cos * 0.5, -sin * 0.5) - g(-cos * 0.5, sin * 0.5)) / 1.0;
-    const lying = clamp(1 - (p[K.py]! - 0.2) / 0.2, 0, 1);
-    const upright = 1 - lying;
+    const lying = m.person.carry === 'load' ? 0 : clamp(1 - (p[K.py]! - 0.2) / 0.2, 0, 1);
+    const upright = m.person.carry === 'load' ? 0 : 1 - lying;
     p[K.lfy]! += clamp(-p[K.lfz]! * ahead + p[K.lfx]! * right, -0.3, 0.3) * upright;
     p[K.rfy]! += clamp(-p[K.rfz]! * ahead + p[K.rfx]! * right, -0.3, 0.3) * upright;
     const solver = this.solvers[nation];

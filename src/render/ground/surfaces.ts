@@ -11,12 +11,19 @@ float vis(float size) { return clamp(size / uTexel * 0.42 - 0.6, 0.0, 1.0); }
 vec3 K(float r, float g, float b) { return pow(vec3(r, g, b) / 255.0, vec3(2.2)); }
 float sq(float x) { return x * x; }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-/** Hair-like texture: grass and straw lying in direction a. */
+float combed(vec2 p, float k, float wide, float along) {
+  vec2 q = rot(k * 0.31416) * p + k * 7.3;
+  return gnoise(vec2(q.x / along, q.y / wide)) * 0.65 + gnoise(vec2(q.x / along * 1.7 + 9.0, q.y / wide * 1.9)) * 0.5;
+}
+/**
+ * Hair-like texture: grass and straw lying in direction a. Turning the pattern itself by an angle that changes from
+ * place to place would bend it into rings, so it fades between a few straight combings instead.
+ */
 float strands(vec2 p, float a, float wide, float along) {
   float v = vis(wide * 2.2);
   if (v <= 0.0) return 0.0;
-  vec2 q = rot(a) * p;
-  return v * (gnoise(vec2(q.x / along, q.y / wide)) * 0.65 + gnoise(vec2(q.x / along * 1.7 + 9.0, q.y / wide * 1.9)) * 0.5);
+  float k = a / 0.31416, w = smoothstep(0.2, 0.8, fract(k));
+  return v * (combed(p, floor(k), wide, along) * (1.0 - w) + combed(p, floor(k) + 1.0, wide, along) * w) / sqrt(w * w + (1.0 - w) * (1.0 - w));
 }
 float flow(vec2 p) { return gnoise(p / 5.5 + 3.7) * 2.4 + gnoise(p / 1.7) * 0.9; }
 
@@ -53,17 +60,43 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   c = mix(c, mix(K(222.0, 218.0, 200.0), K(205.0, 176.0, 62.0), step(0.62, f.w + gBig * 0.5)), fl * 0.75);
   return Mat(c, h, 0.05);
 }
+/** Plants that stand in clumps: x = height of the clump from 0 to 1, y and z = chance numbers of the clump. */
+vec3 clumps(vec2 p, float size) {
+  vec4 t = cells(p / size + vec2(gnoise(p / size * 1.3), gnoise(p / size * 1.3 + 31.0)) * 0.35, 1.0);
+  return vec3((1.0 - smoothstep(0.1, 0.85, t.x)) * (0.55 + t.z * 0.45) * vis(size), t.z, t.w);
+}
 Mat meadow(vec2 p, vec4 f) {
   float n = 0.5 + gMid * 0.75 + gSm * 0.28 + (f.z - 0.5) * 0.45;
   vec3 c = mix(K(96.0, 104.0, 54.0), K(138.0, 130.0, 78.0), smoothstep(0.15, 0.95, n));
   c = mix(c, K(158.0, 141.0, 98.0), smoothstep(0.75, 1.25, n + gFine * 0.2) * 0.8);
   float a = flow(p) + f.y * 3.14159;
   float s = strands(p, a, 0.05, 0.42), m = gnoise(p * 2.2) * vis(0.45);
+  vec3 k = clumps(p, 0.46);
+  float seed = (noise(p * 15.0) - 0.5) * vis(0.08) + (noise(p * 7.0 + 3.0) - 0.5) * vis(0.15);
+  c *= 1.0 + (k.y - 0.5) * 0.42 * k.x;
+  c = mix(c, c * vec3(1.18, 1.1, 0.98), step(0.7, k.z) * k.x);
+  c *= 1.0 + s * 0.5 + m * 0.2 + seed * 0.5;
+  // Docks and thistles, darker than the grass.
   vec4 t = cells(p * 0.62 + 5.0, 1.0);
   float weed = step(0.78, t.z) * (1.0 - smoothstep(0.12, 0.4, t.x + gFine * 0.08));
-  c *= 1.0 + s * 0.55 + m * 0.3;
-  c = mix(c, K(76.0, 90.0, 46.0), weed * 0.7);
-  return Mat(c, 0.42 + s * 0.07 + m * 0.12 + gSm * 0.1 + weed * 0.15, 0.04);
+  c = mix(c, K(76.0, 90.0, 46.0) * (1.0 + seed * 0.5), weed * 0.7);
+  return Mat(c, 0.34 + k.x * 0.16 + s * 0.07 + m * 0.08 + seed * 0.07 + gSm * 0.1 + weed * 0.15, 0.04);
+}
+/** What grows where nobody mows: nettles, long grass, cow parsley. */
+Mat verge(vec2 p, vec4 f) {
+  Mat m = meadow(p, f);
+  vec3 k = clumps(p + 9.0, 0.62);
+  float leaf = (noise(p * 11.0) - 0.5) * vis(0.1) + (noise(p * 5.5 + 7.0) - 0.5) * vis(0.2);
+  float nettle = k.x * smoothstep(0.35, 0.6, k.z + gSm * 0.5 + gMid * 0.4);
+  m.c *= vec3(0.86, 0.95, 0.78);
+  m.c = mix(m.c, mix(K(58.0, 76.0, 36.0), K(84.0, 98.0, 50.0), k.y) * (1.0 + leaf * 0.9), clamp(nettle * 1.25, 0.0, 0.9));
+  m.h += nettle * (0.24 + leaf * 0.25);
+  // The white plates of cow parsley and elder.
+  vec4 t = cells(p * 3.1 + 21.0, 1.0);
+  float plate = step(0.5, t.z) * (1.0 - smoothstep(0.16, 0.3 + t.w * 0.08, t.x)) * smoothstep(0.16, 0.34, gnoise(p / 3.1 + 44.0) + gSm * 0.2) * vis(0.12);
+  m.c = mix(m.c, K(214.0, 212.0, 190.0) * (0.86 + noise(p * 24.0) * 0.28), plate * 0.8);
+  m.h += plate * 0.12;
+  return m;
 }
 Mat wheat(vec2 p, vec4 f) {
   float a = f.y * 3.14159;

@@ -16,7 +16,7 @@ from mathutils import Vector  # noqa: E402
 
 SKIN, HAIR, EYE, JACKET, TROUSERS, LEGGINGS, BOOTS, WEB, HELMET, STEEL, WOOD, LEATHER, PACK, CANTEEN, BADGE, WHITE = range(16)
 # Optional parts, switched on and off for each man in the game.
-ALWAYS, P_HELMET, P_PACK, P_MEDIC, P_RADIO, P_LEADER, P_BELT, P_HAIR = range(8)
+ALWAYS, P_HELMET, P_PACK, P_MEDIC, P_RADIO, P_LEADER, P_BELT, P_BANDAGE = range(8)
 CACHE = os.environ.get('CLOTH_CACHE', '/tmp/clothcache')
 
 nation = sys.argv[1]
@@ -692,6 +692,54 @@ for s in 'lr':
             if np.dot(normals(cr)[0], out) < 0:
                 cr.flip()
             put(cr, P_MEDIC, like=jacket)
+# Field dressings: round the head below the helmet, and on the right arm.
+def dressing(points, wide, bone):
+    pts = np.array(points)
+    c = pts.mean(0)
+    v, f = [], []
+    n = len(pts)
+    axis = np.cross(pts[1] - c, pts[0] - c)
+    axis /= np.linalg.norm(axis)
+    for l, (h, r) in enumerate(((-0.5, 0.96), (-0.3, 1.02), (0.3, 1.03), (0.5, 0.97))):
+        for q in pts:
+            v.append(c + (q - c) * r + axis * h * wide)
+    for l in range(3):
+        for i in range(n):
+            j = (i + 1) % n
+            f.append((l * n + i, l * n + j, (l + 1) * n + j, (l + 1) * n + i))
+    m = Mesh(v, f, WHITE)
+    if ((m.v - c) * normals(m)).sum() < 0:
+        m.flip()
+    front = np.arctan2(m.v[:, 0] - c[0], -(m.v[:, 1] - c[1]))
+    stain = np.exp(-((front - 0.7) / 0.35) ** 2)
+    m.paint = np.ones((len(v), 3)) * (0.86 + 0.08 * np.sin(np.arange(len(v)) * 2.1))[:, None]
+    m.paint = m.paint * (1 - stain[:, None]) + np.array([0.30, 0.035, 0.03]) * stain[:, None]
+    return put(m, P_BANDAGE, bone)
+
+
+head_tree = tree(head)
+ring = []
+for i in range(26):
+    a = 2 * math.pi * i / 26
+    d = np.array([math.sin(a), -math.cos(a), 0])
+    z = ey[2] + 0.030 - 0.012 * math.cos(a)
+    o = np.array([0, ey[1] + 0.088, z])
+    hit = head_tree.ray_cast(Vector(o + d * 0.2), Vector(-d), 0.2)
+    ring.append((np.array(hit[0]) if hit[0] is not None else o + d * 0.09) + d * 0.006)
+dressing(ring, 0.040, 'head')
+a, b = J['lowerarm_r'][0], J['hand_r'][0]
+d = (b - a) / np.linalg.norm(b - a)
+sd = np.cross(d, (0, 1, 0))
+sd /= np.linalg.norm(sd)
+u2 = np.cross(sd, d)
+ring = []
+for i in range(18):
+    q = 2 * math.pi * i / 18
+    e = sd * math.cos(q) + u2 * math.sin(q)
+    o = a + (b - a) * 0.42
+    hit = shell.ray_cast(Vector(o + e * 0.12), Vector(-e), 0.12)
+    ring.append(o + e * ((np.linalg.norm(np.array(hit[0]) - o) if hit[0] is not None else 0.05) + 0.006))
+dressing(ring, 0.085, 'lowerarm_r')
 for s in (-1, 1):
     k = box((0.20, 0.11, 0.24), PACK, 0.03)
     k.turn('z', 90).move((s * 0.215, 0.02, 0.93))
@@ -823,5 +871,5 @@ solid = Mesh(solid.v, solid.f)
 level(0, thin(groups[ALWAYS], 0.40), [(k, thin(groups[k], 0.75)) for k in extra])
 level(1, skin_over(groups[ALWAYS], 0.010, 2300, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 260, P_PACK: 190}.get(k, 150) / max(1, len(groups[k].f) * 2)))) for k in extra])
 level(2, skin_over(groups[ALWAYS], 0.016, 760, 0.002, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 90, P_PACK: 50}.get(k, 36) / max(1, len(groups[k].f) * 2)))) for k in extra])
-level(3, skin_over(groups[ALWAYS], 0.026, 240, 0.006, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 36, P_PACK: 20}.get(k, 12) / max(1, len(groups[k].f) * 2)))) for k in extra if k in (P_HELMET, P_PACK, P_RADIO, P_MEDIC)])
+level(3, skin_over(groups[ALWAYS], 0.026, 240, 0.006, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 36, P_PACK: 20}.get(k, 12) / max(1, len(groups[k].f) * 2)))) for k in extra if k in (P_HELMET, P_PACK, P_RADIO, P_MEDIC, P_BANDAGE)])
 out.write(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'models', f'men-{nation}.bin'))

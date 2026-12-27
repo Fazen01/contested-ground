@@ -41,6 +41,13 @@ const surrender = pose({ lw: 0, rw: 0, wx: 0.5, wy: 0.05, wz: -0.5, wyaw: 60, wp
 const gunnerProne = pose({ wy: 0.3, ws: 0, sp: 26, hp: 2, lhx: -0.1 }, aimProne);
 const gunnerSit = pose({ py: 0.24, pz: 0.36, ppitch: 6, sp: -26, hp: -2, lfx: -0.34, lfy: 0.08, lfz: -0.28, rfx: 0.36, rfy: 0.08, rfz: -0.26, rfp: 0, lfyaw: -24, rfyaw: 24, lkx: -0.7, lky: 1, lkz: -0.3, rkx: 0.7, rky: 1, rkz: -0.3, ws: 0 }, crouch);
 
+/** Across the shoulders of a friend, head to the right, arms and legs hanging. */
+const load = pose({
+  px: -0.30, py: 1.42, pz: 0.10, pyaw: 90, ppitch: -84, proll: 0, sp: -20, hp: -70, hy: 80, lfx: -0.60, lfy: 0.86, lfz: -0.20, lfp: -80, rfx: -0.52, rfy: 0.90, rfz: 0.36, rfp: -80, lkx: -1, lky: 0.6, lkz: 0, rkx: -1, rky: 0.6, rkz: 0,
+  lw: 0, rw: 0, wx: 0, wy: -9, wz: 0, lhx: 0.40, lhy: 0.86, lhz: -0.24, rhx: 0.44, rhy: 0.90, rhz: 0.34, lex: 0.3, ley: -1, lez: -0.3, rex: 0.3, rey: -1, rez: 0.3,
+});
+const bearer = pose({ py: 0.86, sp: -22, hp: 4, lw: 0, rw: 0, wx: 0.24, wy: 0.86, wz: 0.24, wyaw: 0, wpitch: 80, lhx: -0.42, lhy: 1.18, lhz: -0.22, rhx: 0.34, rhy: 1.22, rhz: -0.26, lex: -1, ley: -0.6, lez: 0, rex: 1, rey: -0.6, rez: 0 });
+
 const fallen: Pose[] = [
   // On the back, one knee bent.
   pose({ py: 0.12, pz: 0.05, ppitch: 86, proll: 4, sp: 2, hp: 74, hy: 24, hr: 0, lfx: -0.24, lfy: 0.07, lfz: -0.84, lfp: 58, lfyaw: -30, rfx: 0.24, rfy: 0.07, rfz: -0.52, rfp: 6, rfyaw: 24, lkx: -0.5, lky: 1, lkz: 0, rkx: 0.7, rky: 1, rkz: 0,
@@ -68,6 +75,8 @@ export interface Person {
   since: number;
   sinceShot: number;
   hold: Hold | null;
+  /** A wounded man on somebody's shoulders, or the one who carries him. */
+  carry: 'load' | 'bearer' | null;
   /** The weapon stands on legs and the man is at it. */
   atGun: boolean;
 }
@@ -115,6 +124,20 @@ export function moment(m: Person): Pose {
   const low = s.posture === 'prone';
   const mid = s.posture === 'crouch';
   const breath = Math.sin(t * (1.6 + s.tired * 2.4)) * (0.6 + s.tired);
+  if (m.carry === 'load') {
+    p.set(load);
+    const swing = Math.sin((m.walked / 0.6) * Math.PI * 2) * 0.025;
+    p[K.py]! += Math.abs(swing);
+    p[K.lhx]! += swing;
+    p[K.rhx]! += swing;
+    p[K.lfx]! += swing;
+    return p;
+  }
+  if (m.carry === 'bearer') {
+    p.set(bearer);
+    step(p, m.walked, 1.2, 0.6, 0.1, 0.13, 0.016, 0.02);
+    return p;
+  }
   if (s.health === 'down' || s.health === 'dead') {
     p.set(fallen[Math.floor(m.luck * fallen.length)]!);
     p[K.wyaw]! += (m.luck * 97) % 40;

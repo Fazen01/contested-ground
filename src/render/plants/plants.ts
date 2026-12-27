@@ -90,7 +90,8 @@ void main() {
   vec3 l = uSunCol * cloudShade(vW) * sun * (clamp(d * 0.8 + 0.2, 0.0, 1.0) * (0.3 + 0.7 * ao));
   // Light through the leaves.
   if (!wood) l += uSunCol * vec3(0.85, 1.0, 0.35) * sun * clamp(-d + 0.15, 0.0, 1.0) * 0.26 * ao;
-  l += uSkyCol * (n.y * 0.4 + 0.6) * ao * ao * 0.95 + uBounce * ao * 0.6;
+  // Light from the sky, brighter towards the sun. Among leaves it is filtered green.
+  l += uSkyCol * (wood ? vec3(1.0) : vec3(0.92, 1.03, 0.76)) * (n.y * 0.4 + 0.6 + dot(n.xz, uSunDir.xz) * uGlow * 1.25) * ao * ao * 0.95 + uBounce * ao * 0.6;
   if (uFlares > 0.0) l += flareLight(vW, n, sun) * ao;
   o = vec4(develop(c * l, vW), a);
 }`;

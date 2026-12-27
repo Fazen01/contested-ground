@@ -12,6 +12,8 @@ export function createEnv() {
     uPaintSun: { value: new THREE.Vector3(0.6, 0.5, -0.6).normalize() },
     /** 0 to 1: how much of the light comes from a flare. It then throws the shadows. */
     uLamp: { value: 0 },
+    /** How much brighter the sky is towards the sun. It gives shape to what lies in shade. */
+    uGlow: { value: 0.5 },
     uSunCol: v3(), uSkyCol: v3(), uBounce: v3(), uHazeCol: v3(),
     uHaze: { value: 0 }, uExposure: { value: 1 }, uSat: { value: 1 }, uContrast: { value: 1 },
     uWet: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uClouds: { value: 0 },
@@ -76,6 +78,7 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   env.uHazeCol.value.lerp(new THREE.Vector3(0.56, 0.60, 0.62).multiplyScalar(day > 0.02 ? sky * (weather === 'rain' ? 0.5 : 0.72) : 0.05), cover);
   env.uHaze.value = { clear: 0.085, overcast: 0.11, rain: 0.13, fog: 0.3, snow: 0.22 }[weather] * mix(0.8, 1.25, golden);
   env.uNight.value = 1 - day;
+  env.uGlow.value = 0.62 * (1 - cover * 0.75);
   // Like a photographer: the open ground always gets about the same exposure, whatever the hour.
   const lum = (v: THREE.Vector3) => v.x * 0.26 + v.y * 0.68 + v.z * 0.06;
   const falls = lum(env.uSunCol.value) * Math.sin(elev) + lum(env.uSkyCol.value);
@@ -94,7 +97,7 @@ export const LIGHT_GLSL = /* glsl */ `
 precision highp float;
 precision highp sampler2DShadow;
 uniform vec3 uSunDir, uSunCol, uSkyCol, uBounce, uHazeCol;
-uniform float uHaze, uExposure, uSat, uContrast, uWet, uNight, uTime, uClouds, uFlares, uSightOn, uLamp;
+uniform float uHaze, uExposure, uSat, uContrast, uWet, uNight, uTime, uClouds, uFlares, uSightOn, uLamp, uGlow;
 uniform vec2 uWind, uScreen;
 uniform sampler2DShadow uShadeA, uShadeB;
 uniform mat4 uShadeAM, uShadeBM;
@@ -142,7 +145,7 @@ vec3 flareLight(vec3 wp, vec3 n, float sh) {
 vec3 lit(vec3 albedo, vec3 n, float sh, float ao, vec3 wp) {
   float d = max(dot(n, uSunDir), 0.0);
   vec3 l = uSunCol * d * sh * cloudShade(wp);
-  l += uSkyCol * (n.y * 0.42 + 0.58) * ao;
+  l += uSkyCol * (n.y * 0.42 + 0.58 + dot(n.xz, uSunDir.xz) * uGlow * vec3(1.12, 1.0, 0.82)) * ao;
   l += uBounce * (0.65 - n.y * 0.35) * ao;
   if (uFlares > 0.0) l += flareLight(wp, n, sh) * ao;
   return albedo * l;
