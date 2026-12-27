@@ -45,6 +45,17 @@ const GROUPS: { name: string; kinds: TeamTemplate['kind'][] }[] = [
   { name: 'Machine guns and mortars', kinds: ['machineGun', 'mortar'] }, { name: 'Against tanks and walls', kinds: ['antiTank', 'gun', 'engineer'] }, { name: 'Vehicles', kinds: ['vehicle'] },
 ];
 const def = (t: { template: string }): TeamTemplate => sim.templates[t.template]!;
+/** Places where a long word may be parted on a narrow card. */
+const narrow = (name: string): string => name.replace('Panzerschreck', 'Panzer\u00ADschreck').replace('Paratroop', 'Para\u00ADtroop');
+/** What a kind of team is for, as one small drawing: its tank, its heavy weapon, or what most of its men carry. */
+function emblem(d: TeamTemplate): SVGSVGElement {
+  if (d.vehicle) return vehiclePlate(d.vehicle, 0);
+  if (d.kind === 'engineer') { const bag = plate('satchel'); bag.style.height = '80%'; return bag; }
+  const all = d.crew.map((c) => c.weapon);
+  const heavy = all.find((id) => !['rifle', 'semiRifle', 'smg', 'pistol'].includes(sim.weapons[id]?.kind ?? 'rifle'));
+  const most = [...new Set(all)].sort((a, b) => all.filter((x) => x === b).length - all.filter((x) => x === a).length)[0]!;
+  return plate(d.kind === 'companyHq' || d.kind === 'platoonHq' ? all[0]! : heavy ?? most);
+}
 const LEVEL = { green: 1, trained: 2, experienced: 3, veteran: 4, elite: 5 } as const;
 
 /** Splits a list of teams over the platoons the way a company would: riflemen evenly, heavy things in support. */
@@ -235,14 +246,14 @@ export function armyScreen(o: ArmyOptions): Screen {
       const make = () => team ?? raise(d.id);
       const b = h('button.card', { type: 'button', 'data-off': no ? '' : undefined, 'aria-pressed': String(shown?.template === d.id && !has(shown)), onclick: () => look(make()),
         ondblclick: (e: Event) => { if (shown && !has(shown)) join(shown, undefined, (e.target as HTMLElement).closest('.card')?.getBoundingClientRect() ?? undefined); }, tip: () => [h('b', null, team ? `${d.name} ${shortName(team.soldiers[0]!.name)}` : d.name), h('br'), `${d.strength}. ${d.weakness}.`, no ? [h('br'), h('em', null, no)] : null] },
-      h('span.top', null, teamSymbol(d.kind), h('i.num', null, d.cost)), h('b', null, shortTeam(d.name)), h('small', null, team ? shortName(team.soldiers[0]!.name) : count(d.crew.length, 'man', 'men')), n && !team ? h('em.have', null, `${n}`) : null);
+      h('span.top', null, teamSymbol(d.kind), h('i.num', null, d.cost)), h('span.what', null, emblem(d)), h('b', null, narrow(shortTeam(d.name))), h('small', null, team ? shortName(team.soldiers[0]!.name) : count(d.crew.length, 'man', 'men')), n && !team ? h('em.have', null, `${n}`) : null);
       drag(b, make, false);
       return b;
     };
     const types = templatesAt(o.map.id, o.side);
     pool.replaceChildren(...GROUPS.map((g) => {
       const cards = o.pool === 'free' ? types.filter((t) => g.kinds.includes(t.kind)).map((t) => card(t)) : waiting().filter((t) => g.kinds.includes(def(t).kind)).map((t) => card(def(t), t));
-      return cards.length ? h('section', null, h('h3', null, g.name), h('div', null, cards)) : h('section', { hidden: true });
+      return cards.length ? h('section', { style: `--n:${cards.length}` }, h('h3', null, g.name), h('div', null, cards)) : h('section', { hidden: true });
     }));
     const why = o.pool === 'free' && goneAt(o.map.id, o.side)?.why;
     if (why) pool.append(h('p.hand.stayed', null, why));

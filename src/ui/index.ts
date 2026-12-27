@@ -160,7 +160,7 @@ class App {
   private choice(): ReturnType<typeof lastChoice> {
     const c = lastChoice();
     const q = this.query;
-    if (q.get('map')) c.map = q.get('map')!;
+    if (q.get('map') && q.get('map') !== c.map) { c.map = q.get('map')!; c.hour = placeText(c.map).hour; }
     if (q.get('seed')) c.seed = Number(q.get('seed'));
     if (q.get('side') === 'german') c.player = 'axis';
     if (q.has('defend')) c.attack = false;
