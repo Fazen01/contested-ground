@@ -31,8 +31,9 @@ Nine points, described in [PLAYTEST.md](PLAYTEST.md). This comes first. The play
 
 ## 3. The enemy
 
-Where he stands and what is weak is written in [status/enemy.md](status/enemy.md), first under "Wishes from others" and "Weak right now".
+Stopped by the player in the middle of the plan. Where to go on is written in [status/enemy.md](status/enemy.md) under "Begin here", and the half tried work lies in `tests/ai/wip`. It is not in the game.
 
+- **An improvement is written but not proven:** nobody gets up in the view of a known enemy before enough others can shoot at him. It needs its tests and at least 80 battles before it may go into the game.
 - **To attack men who are dug in is his weakest side.** When last measured he won 48 of 100 (40 battles on eight maps, so give or take 15). He walks too much and shoots too little at an enemy he already knows.
 - A defender who never gives an order holds as often as he does as a defender. His reserve and his counter-attacks bring little so far.
 - He does not take posts that never move apart one after the other from the side.
