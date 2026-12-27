@@ -312,19 +312,34 @@ const CUTS: Record<number, string> = {
     float scum = step(0.8, noise(p * 9.0)) * smoothstep(0.35, 0.05, under) * vis(0.12);
     col = mix(col, K(138.0, 140.0, 92.0), scum * 0.6);
     lay(Mat(col, -deep * 0.7, 1.0 - weed * 0.2 - scum * 0.15), 1.0 - smoothstep(0.64, 0.71, q));`,
-  4: `Mat e = soil(p, 0.1 + gMid * 0.2);
-    e.c *= 1.08;
-    float spoil = (1.0 - smoothstep(hw + 0.5, hw + 1.35, d + gSm * 0.4 + gFine * 0.2)) * smoothstep(hw - 0.05, hw + 0.1, d);
+  4: `// Dug in a hurry by tired men: no edge is straight, the walls have crumbled, the spoil lies in heaps on both sides and the grass has begun to take it back.
+    float rag = gnoise(p / 1.5 + 19.0) * 0.15 + gnoise(p / 0.5 + 7.0) * 0.075 + gFine * 0.04;
+    float q1 = d + rag;
+    Mat e = soil(p, 0.1 + gMid * 0.2);
+    e.c = mix(e.c * 1.1, K(168.0, 148.0, 112.0) * (1.0 + gFine * 0.1), 0.35);
+    // How much earth lies here, and how far out.
+    float much = 0.35 + 0.65 * smoothstep(-0.35, 0.3, gnoise(p / 2.6 + 41.0) + gSm * 0.25);
+    float far1 = hw + 0.45 + much * 0.75;
+    float cover = 1.0 - smoothstep(far1 - 0.35, far1 + 0.35, d + gSm * 0.3 + gFine * 0.3 + gnoise(p / 0.9 + 77.0) * 0.35);
     Mat heap = e;
+    float over = smoothstep(0.02, 0.35, gnoise(p / 1.1 + 23.0) + gFine * 0.3 + (d - hw - 0.75) * 0.5);
+    Mat weeds = verge(p, middle);
+    heap = blend(heap, Mat(weeds.c * vec3(0.9, 0.97, 0.84), weeds.h * 0.5, weeds.g), over * 0.75);
 #if WINTER
-    heap = blend(e, snow(p, 0.2), uWinter * smoothstep(-0.05, 0.4, gSm * 0.6 + gFine * 0.3 + (d - hw - 0.7) * 0.6) * 0.85);
+    heap = blend(heap, snow(p, 0.2), uWinter * smoothstep(-0.05, 0.4, gSm * 0.6 + gFine * 0.3 + (d - hw - 0.7) * 0.6) * 0.85);
 #endif
-    lay(heap, 1.0 - smoothstep(hw + 0.6, hw + 1.5, d + gSm * 0.45 + gFine * 0.25));
-    aH.x += spoil * 0.34;
-    float in1 = 1.0 - smoothstep(hw - 0.08, hw + 0.06, d + gFine * 0.04);
-    e.c *= 0.56; e.g = 0.18;
-    lay(e, in1);
-    aH.x -= deep * in1;`,
+    lay(heap, cover);
+    float lump = 0.75 + 0.45 * gnoise(p / 0.7 + 60.0) + gFine * 0.25;
+    aH.x += cover * smoothstep(hw - 0.05, hw + 0.28, q1) * (1.0 - smoothstep(hw + 0.35, far1 + 0.3, d)) * (0.16 + much * 0.24) * lump;
+    // Leaning walls, a trodden floor with a paler middle, and fallen clods at the foot. Painted less deep than it is, or one would see only a black line.
+    float in1 = 1.0 - smoothstep(hw - 0.26, hw + 0.07, q1);
+    float floor1 = 1.0 - smoothstep(hw - 0.34, hw - 0.16, q1 + gFine * 0.05);
+    vec4 clod1 = cells(p / 0.19, 1.0);
+    e.c = mix(e.c * 0.74, K(150.0, 131.0, 101.0) * (1.0 + gSm * 0.12 + (noise(p * 13.0) - 0.5) * 0.2), floor1 * 0.55);
+    e.h = e.h * 0.4 + step(0.7, clod1.z) * (1.0 - smoothstep(0.1, 0.45, clod1.x)) * 0.05 * (1.0 - floor1 * 0.5);
+    e.g = 0.1;
+    lay(e, smoothstep(0.0, 0.35, in1));
+    aH.x -= deep * 0.46 * in1 + rag * 0.1;`,
   5: `Mat bal = stones(p, 0.11, K(138.0, 130.0, 118.0), K(112.0, 104.0, 94.0), K(92.0, 82.0, 70.0));
     float bed = 1.0 - smoothstep(1.55, 2.1, d + gFine * 0.2);
     bal.h += 0.3;
