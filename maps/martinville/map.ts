@@ -105,6 +105,7 @@ export const plan: MapPlan = {
     { outline: [[624, 18], [660, 24], [664, 60], [634, 54]], surface: 'courtyard', soft: 2 },
     { outline: [[20, 576], [54, 562], [58, 586], [28, 600]], surface: 'courtyard', soft: 2 },
   ],
+  harm: { wrecked: 0.22, hit: 0.15 },
   buildings: [
     // Martinville: a handful of farms at the bend of the road.
     { id: 'martinFarm', kind: 'farmhouse', at: [590, 459], size: [17, 7], front: 190, damage: 0.45 },

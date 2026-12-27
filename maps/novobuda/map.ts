@@ -110,6 +110,7 @@ export const plan: MapPlan = {
     { outline: [[4, 292], [50, 292], [54, 430], [4, 434]], surface: 'courtyard', soft: 3 }, { outline: [[84, 200], [116, 200], [118, 240], [82, 240]], surface: 'courtyard', soft: 2 },
     { outline: [[480, 330], [506, 326], [500, 352], [476, 402], [462, 400]], surface: 'courtyard', soft: 2 },
   ],
+  harm: { wrecked: 0.07, hit: 0.09 },
   buildings: [
     // The collective farm: two long cowsheds. The tanks stand between them.
     { id: 'cowshed1', kind: 'barn', at: [14, 326], size: [46, 8.5], front: 90, walls: 'clay', roof: 'thatch', damage: 0.1 },

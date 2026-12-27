@@ -68,11 +68,11 @@ straight ahead. Do not ask where the best place is. Ask which hole you can leave
 | The gun stands | Down the nose | Along the valley | Over the southern rim | Behind the nose |
 |---|---|---|---|---|
 | on the common between the two streets (470, 440) | 71% | 2% | 58% | 0% |
-| in the middle of the valley street (380, 300) | 6% | 100% | 8% | 0% |
-| on the pasture beside the church (560, 610) | 21% | 0% | 48% | 85% |
-| over the brook, where the gully ends (410, 280) | 10% | 88% | 77% | 0% |
-| over the bridge, on the open slope (460, 250) | 60% | 13% | 90% | 0% |
-| far out on the slope in the south-east (700, 210) | 56% | 35% | 60% | 71% |
+| in the middle of the valley street (380, 300) | 21% | 85% | 10% | 0% |
+| on the pasture beside the church (560, 610) | 21% | 0% | 48% | 81% |
+| over the brook, where the gully ends (410, 280) | 4% | 73% | 77% | 0% |
+| over the bridge, on the open slope (460, 250) | 60% | 13% | 83% | 0% |
+| far out on the slope in the south-east (700, 210) | 52% | 35% | 60% | 71% |
 
 **In the village every gun has one way, at best one and a half.** The places that cover two or three ways all lie on the wrong side of the brook, with one small bridge behind them and the rim above them. From there a gun sees much, helps
 nobody, and does not come back. Every place between the church and the slope was tried, ten metres apart.

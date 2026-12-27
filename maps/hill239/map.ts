@@ -95,6 +95,7 @@ export const plan: MapPlan = {
     { outline: [[690, 92], [728, 78], [764, 100], [764, 168], [716, 158], [694, 128]], spacing: 6.8, kinds: ['oak', 'birch', 'birch', 'elm'], bushes: 2 },
     { outline: [[-4, 250], [30, 256], [48, 290], [30, 318], [-4, 322]], spacing: 7.4, kinds: ['willow', 'willow', 'birch'], bushes: 2.6 },
   ],
+  harm: { wrecked: 0.24, hit: 0.12 },
   buildings: [
     { id: 'lastHouse', kind: 'house', at: [312, 338], size: [12, 6.2], front: 320, storeys: 1, walls: 'clay', roof: 'thatch', damage: 0.6 },
     { id: 'lastBarn', kind: 'barn', at: [318, 322], size: [13, 6.5], front: 40, walls: 'clay', roof: 'thatch', damage: 0.7 },

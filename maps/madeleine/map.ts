@@ -89,6 +89,7 @@ export const plan: MapPlan = {
     { outline: [[28, 116], [58, 114], [60, 142], [30, 144]], surface: 'courtyard', soft: 2 },
     { outline: [[476, 206], [494, 206], [492, 236], [474, 234]], surface: 'courtyard', soft: 2 },
   ],
+  harm: { wrecked: 0.08, hit: 0.13 },
   buildings: [
     // La Madeleine: a few farmhouses at the crossroads. The largest one is the aid station.
     { id: 'aidStation', kind: 'farmhouse', at: [306, 340], size: [19, 7.5], front: 182, damage: 0.3 },

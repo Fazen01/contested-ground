@@ -118,6 +118,7 @@ export const plan: MapPlan = {
     { outline: [[170, 700], [200, 698], [204, 730], [172, 730]], surface: 'courtyard', soft: 3 },
     { outline: [[676, 650], [706, 648], [706, 668], [680, 668]], surface: 'courtyard', soft: 3 },
   ],
+  harm: { wrecked: 0.25, hit: 0.15 },
   buildings: [
     { id: 'cloville1', kind: 'farmhouse', at: [124, 419], size: [17, 7], front: 178, damage: 0.4 },
     { id: 'cloville2', kind: 'house', at: [143, 391.5], size: [10, 6.5], front: 176, damage: 0.85 },

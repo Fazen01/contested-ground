@@ -50,6 +50,11 @@ export interface MapPlan {
     overCrops?: boolean;
   }[];
   buildings: BuildingPlan[];
+  /**
+   * How badly the place was hit: the share of houses that are burnt out or a heap, and the share that a shell has gone through. The others are nearly whole. Which house gets what is worked
+   * out in fate.ts. Without it every house keeps the damage it was built with.
+   */
+  harm?: { wrecked: number; hit: number };
   /** Extra openings in the nearest hedge or wall. */
   gaps?: { at: P; width?: number; kind?: 'gate' | 'hole' | 'ford' }[];
   /** Prepared positions: a trench this long behind the nearest hedge or wall, on the side where the point is. */
@@ -224,6 +229,7 @@ export interface BuildingPlan {
   walls?: Building['walls'];
   roof?: Building['roof'];
   damage?: number;
+  burnt?: boolean;
 }
 
 /** What blocks movement and gives cover among the small things. Radius and height in metres. */

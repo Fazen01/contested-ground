@@ -47,7 +47,7 @@ with a tank, forget it. There is light for half an hour. After that every cart l
 
 | Way | Good | Bad |
 |---|---|---|
-| Along the full street | Cover from cart to cart, and nobody outside the street sees into it | Everybody who waits there has the same cover. No tank can drive in it, only slowly through the gardens beside it, from fence to fence |
+| Along the full street | Cover from cart to cart, and hardly anybody outside the street sees into it | Everybody who waits there has the same cover. No tank can drive in it, only slowly through the gardens beside it, from fence to fence |
 | Down the hill | Short, and open for tanks | Two hundred and fifty metres of bare slope, and the whole west of the village watches it |
 | Past the ponds | To the backs of the houses | On the ice there is no hole to lie down in. It does not carry a tank |
 | Over the farm and the dam | Firm for tanks all the way | A kilometre long, along the sheds of the farm, and at the end one dam |
@@ -56,14 +56,14 @@ with a tank, forget it. There is light for half an hour. After that every cart l
 
 | From | Hill, upper half | Hill, lower half | Street, start | Full street | Path at the first pond | Ice | Meadow behind the houses | Eastern street | Past the farm | Dam road |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Trench south of the crossroads (120, 457) | 100% | 100% | 0% | 0% | 0% | 0% | 3% | 0% | 41% | 100% |
-| Trench at the western houses (68, 441) | 36% | 100% | 0% | 0% | 0% | 0% | 3% | 10% | 36% | 77% |
-| Upper window of the shop (128, 509) | 100% | 100% | 0% | 4% | 5% | 6% | 82% | 24% | 30% | 0% |
-| Foot of the hill (142, 299) | 100% | 100% | 8% | 19% | 0% | 11% | 10% | 14% | 34% | 71% |
-| Trench in the full street (296, 219) | 0% | 0% | 75% | 28% | 5% | 6% | 3% | 2% | 0% | 0% |
-| Trench of the farm (496, 405) | 92% | 50% | 4% | 8% | 100% | 100% | 31% | 4% | 50% | 66% |
-| Trench at the dam (322, 618) | 0% | 0% | 0% | 2% | 51% | 100% | 59% | 0% | 0% | 0% |
-| Church (196, 518) | 3% | 17% | 0% | 0% | 0% | 0% | 28% | 20% | 18% | 100% |
+| Trench south of the crossroads (120, 457) | 100% | 100% | 8% | 5% | 0% | 3% | 13% | 21% | 36% | 100% |
+| Trench at the western houses (68, 441) | 38% | 100% | 0% | 5% | 0% | 0% | 5% | 23% | 52% | 75% |
+| Upper window of the shop (128, 509) | 100% | 100% | 0% | 0% | 0% | 0% | 83% | 17% | 64% | 86% |
+| Foot of the hill (142, 299) | 100% | 100% | 28% | 24% | 5% | 23% | 30% | 21% | 32% | 58% |
+| Trench in the full street (296, 219) | 46% | 22% | 68% | 29% | 0% | 3% | 15% | 2% | 0% | 0% |
+| Trench of the farm (496, 405) | 92% | 73% | 4% | 15% | 100% | 94% | 35% | 10% | 50% | 50% |
+| Trench at the dam (322, 618) | 0% | 0% | 0% | 2% | 47% | 100% | 30% | 0% | 0% | 3% |
+| Church (196, 518) | 0% | 35% | 0% | 7% | 3% | 0% | 30% | 17% | 39% | 100% |
 
 **The attacker's hard decision:** the light. At once and down the hill, together with the tanks, while they can still see where they shoot? Or wait until it is dark, and then without them through the street?
 

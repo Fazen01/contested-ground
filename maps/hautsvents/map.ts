@@ -94,6 +94,7 @@ export const plan: MapPlan = {
     { outline: [[16, 208], [70, 208], [70, 214], [16, 214]], surface: 'shallowWater', soft: 1 },
     { outline: [[576, 506], [596, 508], [594, 540], [574, 538]], surface: 'courtyard', soft: 2 },
   ],
+  harm: { wrecked: 0.18, hit: 0.16 },
   buildings: [
     // The old windmill that gave the place its name. Only the tower still stands.
     { id: 'windmill', kind: 'ruin', at: [486, 246], size: [6.5, 6.5], front: 140, storeys: 3, walls: 'stone', damage: 0.35 },

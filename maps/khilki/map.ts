@@ -107,6 +107,7 @@ export const plan: MapPlan = {
   patches: [
     { outline: [[476, 330], [486, 334], [512, 344], [486, 350], [472, 350]], surface: 'mud', soft: 4 }, { outline: [[300, 746], [326, 740], [398, 772], [384, 800], [290, 800]], surface: 'courtyard', soft: 5 }, { outline: [[478, 562], [540, 556], [532, 596], [480, 596]], surface: 'courtyard', soft: 4 },
   ],
+  harm: { wrecked: 0.15, hit: 0.12 },
   buildings: [
     // The old wooden church. For years it has been the grain store of the collective farm. The bell tower stands in front of it, without bells.
     { id: 'church', kind: 'barn', at: [507, 575], size: [18, 8], front: 180, walls: 'timber', roof: 'tin', damage: 0.3 }, { id: 'bellTower', kind: 'church', at: [492, 575], size: [6, 6], front: 180, storeys: 3, walls: 'timber', roof: 'tin', damage: 0.2 },

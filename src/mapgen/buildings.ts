@@ -125,6 +125,6 @@ export function raiseBuilding(plan: BuildingPlan, id: string, rng: Rng): Buildin
   }
   return {
     id, kind: plan.kind, outline, storeys, storeyHeight: plan.kind === 'church' && storeys > 1 ? 5.5 : n.h, walls: plan.walls ?? n.walls,
-    roof: damage > 0.75 ? 'none' : (plan.roof ?? n.roof), openings, innerWalls, damage,
+    roof: damage > 0.75 ? 'none' : (plan.roof ?? n.roof), openings, innerWalls, damage, ...(plan.burnt ? { burnt: true } : {}),
   };
 }

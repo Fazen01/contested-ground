@@ -60,13 +60,13 @@ slope: we can shoot as far as we like, and nobody comes near us. But from here y
 
 | From | Slope in the west | Hollow road | Washout beside it | Shoulder to the top | Dell | Dell to the top | High road, first half | High road, second half | Meadow | Dip in the meadow | Climb |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| The top (598, 392) | 0% | 0% | 0% | 96% | 0% | 42% | 31% | 100% | 0% | 0% | 36% |
+| The top (598, 392) | 0% | 0% | 0% | 100% | 0% | 42% | 33% | 100% | 0% | 0% | 38% |
 | Trench on the shoulder (496, 424) | 100% | 5% | 0% | 100% | 0% | 15% | 0% | 0% | 0% | 0% | 0% |
-| Corner of the wood (420, 470) | 0% | 0% | 0% | 93% | 0% | 12% | 0% | 0% | 0% | 0% | 0% |
-| Edge of the wood (389, 566) | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 56% | 9% | 0% |
-| The grove (686, 112) | 0% | 0% | 0% | 0% | 0% | 62% | 0% | 46% | 0% | 0% | 0% |
-| T-34 behind the crest (650, 350) | 0% | 0% | 0% | 0% | 0% | 31% | 6% | 100% | 0% | 0% | 0% |
-| T-34 on the eastern bank (700, 250) | 0% | 0% | 0% | 0% | 0% | 62% | 2% | 100% | 0% | 0% | 0% |
+| Corner of the wood (420, 470) | 0% | 0% | 0% | 96% | 0% | 12% | 0% | 0% | 0% | 0% | 0% |
+| Edge of the wood (389, 566) | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 57% | 11% | 0% |
+| The grove (686, 112) | 0% | 0% | 0% | 0% | 0% | 62% | 0% | 48% | 0% | 0% | 0% |
+| T-34 behind the crest (650, 350) | 0% | 0% | 0% | 0% | 0% | 31% | 10% | 100% | 0% | 0% | 0% |
+| T-34 on the eastern bank (700, 250) | 0% | 0% | 0% | 0% | 0% | 58% | 4% | 100% | 0% | 0% | 0% |
 
 And from the other side, how much of these places a Panther sees:
 

@@ -95,6 +95,7 @@ export const plan: MapPlan = {
     { outline: [[628, 634], [648, 632], [656, 660], [640, 664]], surface: 'courtyard', soft: 2 },
     { outline: [[294, 652], [312, 654], [312, 680], [296, 682]], surface: 'shallowWater', soft: 1.5 },
   ],
+  harm: { wrecked: 0.1, hit: 0.15 },
   buildings: [
     { id: 'crestFarm', kind: 'farmhouse', at: [358, 332], size: [17, 7], front: 236, damage: 0.45 },
     { id: 'crestBarn', kind: 'barn', at: [338, 346], size: [18, 8], front: 128, damage: 0.55 },

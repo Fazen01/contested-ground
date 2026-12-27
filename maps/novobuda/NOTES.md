@@ -57,9 +57,9 @@ other side. We go in with the bayonet, house by house, and we are through the fi
 
 | From | The dam road | The open slope | The gully in the middle | The gully north of the road |
 |---|---|---|---|---|
-| The western street (182, 330) | 100% | 36% | 6% | 0% |
-| The trench on the rim, south (208, 266) | 44% | 100% | 9% | 4% |
-| The trench on the rim, north (218, 376) | 33% | 14% | 0% | 0% |
+| The western street (182, 330) | 100% | 38% | 9% | 0% |
+| The trench on the rim, south (208, 266) | 44% | 100% | 12% | 4% |
+| The trench on the rim, north (218, 376) | 22% | 0% | 0% | 0% |
 
 So the slope is not simply deadly. Rain has cut five gullies into it, winding and with side arms. Whoever finds one of them comes down unseen. Whoever misses it goes down before the eyes of the southern trench. But the snow lies deep in them,
 and that costs time. No tank gets up the western slope: the bank there is too steep. Tanks have the dam, the way around the head, and the road in the south.

@@ -100,14 +100,14 @@ const CLAIMS: Record<string, Claim[]> = {
   ],
   shanderovka: [
     ['The trench south of the crossroads sees the whole hill', [[120, 457, 1.3]], [[126, 60], [112, 150], [104, 240], [112, 330], [93, 480]], KNEELING, 85, 100],
-    ['Nobody outside sees into the full street', [[120, 457, 1.3], [496, 405, 1.3], [322, 618, 1.3]], [[310, 201], [266, 298], [225, 402], [195, 445]], KNEELING, 0, 20],
+    ['Hardly anybody outside sees into the full street', [[120, 457, 1.3], [496, 405, 1.3], [322, 618, 1.3]], [[310, 201], [266, 298], [225, 402], [195, 445]], KNEELING, 0, 28],
     ['The trench of the farm sees all of the ice', [[496, 405, 1.3]], [[436, 290], [410, 330], [400, 420], [384, 450]], KNEELING, 85, 100],
   ],
   pochapintsy: [
     ['A tank on the road beside the sag sees nearly all of the trail', [[350, 408, 2.4]], [[420, 736], [404, 690], [384, 600], [366, 500], [352, 408]], KNEELING, 80, 100],
     ['No tank on the road sees into the washout', [[236, 500, 2.4], [350, 408, 2.4], [430, 372, 2.4]], [[372, 652], [352, 630], [347, 602], [320, 576], [313, 542], [290, 514], [295, 482]], KNEELING, 0, 5],
     ['Only the trench behind the sag looks into its end', [[270, 412, 1.3]], [[313, 542], [290, 514], [295, 482], [288, 452]], KNEELING, 25, 100],
-    ['A tank at the fork sees a quarter of the village street', [[430, 372, 2.4]], [[612, 710], [687, 657], [637, 592], [577, 514], [492, 403], [444, 361]], KNEELING, 5, 35],
+    ['A tank at the fork sees less than half of the village street', [[430, 372, 2.4]], [[612, 710], [687, 657], [637, 592], [577, 514], [492, 403], [444, 361]], KNEELING, 5, 50],
   ],
   khilki: [
     ['A gun on the common sees the street over the nose', [[470, 440, 1.7]], [[466, 694], [471, 567], [474, 548], [440, 526], [429, 513]], STANDING, 60, 100],

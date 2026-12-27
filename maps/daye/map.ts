@@ -98,6 +98,7 @@ export const plan: MapPlan = {
     // The washing pond of the village.
     { outline: [[320, 416], [334, 414], [336, 424], [322, 426]], surface: 'shallowWater', soft: 0.8 },
   ],
+  harm: { wrecked: 0.1, hit: 0.12 },
   buildings: [
     { id: 'church', kind: 'church', at: [454, 477], size: [23, 9.5], front: 208, damage: 0.25 },
     { id: 'churchTower', kind: 'church', at: [438.4, 469], size: [6.4, 6.4], front: 208, storeys: 3, damage: 0.15 },

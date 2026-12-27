@@ -107,6 +107,7 @@ export const plan: MapPlan = {
     { outline: [[270, 392], [274, 392], [272, 446], [264, 446]], surface: 'mud', soft: 2 },
     { outline: [[297, 384], [306, 384], [302, 440], [296, 440]], surface: 'mud', soft: 2 },
   ],
+  harm: { wrecked: 0.25, hit: 0.16 },
   buildings: [
     // The house that looks along the bridge.
     { id: 'bridgeHouse', kind: 'house', at: [299, 149], size: [11, 8], front: 0, storeys: 3, damage: 0.35 },

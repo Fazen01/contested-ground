@@ -4,6 +4,7 @@ import { boxesOf, raiseBuilding } from './buildings.ts';
 import { crossings } from './crossings.ts';
 import { dist, bounds, closed, curve, inside, layers, length, nearest, noise2, offset, pointAt, resample, slice, toEdge, vec, vecs } from './geometry.ts';
 import { buildGround, carveRiver, heightAt, level, raiseDeck } from './ground.ts';
+import { dealDamage } from './fate.ts';
 import { buildHomesteads } from './homesteads.ts';
 import { laneWidth, sunkenLines } from './lanes.ts';
 import { signsOfLife } from './life.ts';
@@ -60,7 +61,8 @@ export function composeAll(written: MapPlan): Composed {
   const { width: W, height: H, seed } = written;
   const root = createRng(seed);
   const streets = buildStreets(written, root.fork('streets'));
-  const plan = buildHomesteads(written.homesteads ? streets : growFarms(streets, root.fork('farms'), written.buildings.length), root.fork('homesteads'));
+  const grown = buildHomesteads(written.homesteads ? streets : growFarms(streets, root.fork('farms'), written.buildings.length), root.fork('homesteads'));
+  const plan = dealDamage(grown, root.fork('damage'), written.buildings.length);
   const ground = buildGround(plan.ground, W, H, seed);
   const within = (p: Vec2, m = 0): boolean => p.x >= m && p.y >= m && p.x <= W - m && p.y <= H - m;
   const cell = (p: Vec2): number => clamp(Math.floor(p.y), 0, H - 1) * W + clamp(Math.floor(p.x), 0, W - 1);

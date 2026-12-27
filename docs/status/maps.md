@@ -105,6 +105,8 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 - **From the player: too many houses have lost their whole roof.** Look changes what damage looks like (see the wish there). From Maps: give each place the damage it really had. Heavy where it was bombed or fought over for days,
   such as Saint-Lô, Pont-Hébert and Saint-Georges-d'Elle. In small villages and farms off the main road many houses should still be whole or have only lost some tiles, on the side where the shells fell. Fewer values between 0.42 and 0.8,
   more below 0.3, and burnt houses in groups, because fire spreads. If a house must be marked as burnt from the start, add an optional field as a `[shared]` commit together with Look.
+  (Maps, 27 December: done for all maps. `harm: { wrecked, hit }` in each plan says how badly the place was hit, `src/mapgen/fate.ts` deals it out: hits close together, fires in groups, everything else nearly whole. Shares:
+  Saint-Lô 72% wrecked, Saint-Georges 46, Pont-Hébert 38, Shanderovka 36, Saint-Fromond and Cloville 25, Le Dézert 13, Saint-Jean-de-Daye 10, Cavigny 5. New field `Building.burnt`, about 480 houses have it.)
 - [enemy] The Korsun campaign is playable (`src/campaign/korsun.ts`). Four of its places borrow a map: `khilki` (from `shanderovka`), `komarovka` and `pochapintsy` (from `novobuda`), `zhurzhintsy` (from `hill239`).
   Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them. (Maps: `pochapintsy` and `khilki` are built, Komarovka comes next.)
 - From Look: please keep the centre lines of all roads and tracks in the new optional `BattleMap.roads` (points, width, surface,
@@ -114,6 +116,8 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Notes for whoever continues
 
+- **After every change to houses, hedges or heights:** `node maps/tools/claims.ts` (is every sentence about sight still true?), `node maps/tools/tables.ts` (writes the sight tables of the Korsun notes again), and for Saint-Lô the heaps in `fronts`
+  must still close the buried street (its test says so).
 - **Only believe the real battle rules.** `src/mapgen/sight.ts`, which the checker uses, ignores leaves. Of what it calls "seen", the battle rules say no to a fifth up to two fifths, depending on the map. Until 27 December the tools `posts.ts` and `preview.ts --seen`
   used it, and with them eight maps were praised for posts that saw nothing. All tools look through `maps/tools/eyes.ts` now. In a house damaged above 45% no upper floor is used, and a man in a trench behind a bank sees nothing.
 - **Words must be measured too.** The notes of Saint-Lô, Hill 239 and five other maps said that no tank gets through somewhere, and tanks drove through. Every way in the plan with `vehicles: true` or `false` is tested now

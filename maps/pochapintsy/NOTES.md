@@ -59,13 +59,13 @@ have been standing there since midnight with their engines off. They do not see 
 
 | From | The trail, to the road | The washout | Its end behind the road | Between road and ravine | The village street | The way around the west |
 |---|---|---|---|---|---|---|
-| Tank on the road, west of the sag (236, 500) | 16% | 0% | 5% | 66% | 6% | 96% |
-| Tank on the road, east of the sag (350, 408) | 93% | 0% | 0% | 76% | 15% | 75% |
-| Tank at the fork (430, 372) | 15% | 0% | 0% | 66% | 23% | 35% |
-| Tank on the road to Zhurzhintsy (130, 560) | 34% | 0% | 0% | 52% | 6% | 99% |
-| Trench behind the sag (270, 412) | 40% | 27% | 0% | 24% | 4% | 78% |
+| Tank on the road, west of the sag (236, 500) | 21% | 0% | 0% | 60% | 8% | 96% |
+| Tank on the road, east of the sag (350, 408) | 96% | 0% | 0% | 70% | 31% | 76% |
+| Tank at the fork (430, 372) | 18% | 0% | 0% | 60% | 42% | 33% |
+| Tank on the road to Zhurzhintsy (130, 560) | 37% | 0% | 0% | 50% | 2% | 97% |
+| Trench behind the sag (270, 412) | 43% | 33% | 0% | 20% | 4% | 78% |
 | Trench above the ravine (384, 254) | 0% | 0% | 24% | 0% | 0% | 0% |
-| Trench by the gardens (492, 262) | 0% | 0% | 3% | 14% | 0% | 0% |
+| Trench by the gardens (492, 262) | 0% | 0% | 5% | 20% | 0% | 0% |
 
 In the dark all these numbers shrink to a circle: a man who walks upright is found at about fifty metres, one who creeps at thirty to forty.
 

@@ -99,6 +99,7 @@ export const plan: MapPlan = {
     { outline: [[-4, -4], [120, -4], [104, 24], [50, 34], [-4, 40]], spacing: 7, kinds: ['oak', 'birch', 'elm'], bushes: 2 },
     { outline: [[548, 96], [566, 110], [560, 160], [530, 206], [508, 222], [500, 208], [528, 160]], spacing: 8, kinds: ['birch', 'elm', 'willow'], bushes: 2.6 },
   ],
+  harm: { wrecked: 0.07, hit: 0.09 },
   buildings: [
     { id: 'roadHouse', kind: 'house', at: [404, 392], size: [14, 7.5], front: 215, storeys: 1, walls: 'brick', roof: 'tin', damage: 0.3 },
     { id: 'roadStable', kind: 'barn', at: [424, 404], size: [17, 7.5], front: 125, walls: 'brick', roof: 'thatch', damage: 0.5 },

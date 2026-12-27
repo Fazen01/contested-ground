@@ -116,6 +116,7 @@ export const plan: MapPlan = {
     { outline: [[200, 40], [220, 40], [222, 74], [206, 80]], surface: 'pavedRoad', soft: 0.8 },
     { outline: [[30, 20], [90, 40], [150, 60], [150, 20], [60, 0]], surface: 'rubble', soft: 8 },
   ],
+  harm: { wrecked: 0.26, hit: 0.16 },
   buildings: [
     // The cat's mill.
     { id: 'mill', kind: 'factory', at: [96, 208], size: [22, 10], front: 164, storeys: 3, walls: 'stone', roof: 'slate', damage: 0.45 },

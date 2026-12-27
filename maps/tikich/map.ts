@@ -124,6 +124,7 @@ export const plan: MapPlan = {
     { outline: [[186, 396], [212, 380], [220, 398], [200, 424], [184, 420]], surface: 'marsh', soft: 5 }, { outline: [[336, 168], [370, 144], [382, 156], [344, 182]], surface: 'marsh', soft: 5 },
     { outline: [[240, 582], [270, 586], [268, 606], [242, 604]], surface: 'courtyard', soft: 2 },
   ],
+  harm: { wrecked: 0.12, hit: 0.12 },
   buildings: [
     { id: 'watermill', kind: 'factory', at: [244, 560], size: [15, 9], front: 250, storeys: 2, walls: 'brick', roof: 'tin', damage: 0.4 },
     { id: 'millStore', kind: 'barn', at: [266, 562], size: [13, 7], front: 180, walls: 'timber', roof: 'thatch', damage: 0.3 },

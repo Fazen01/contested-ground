@@ -98,6 +98,7 @@ export const plan: MapPlan = {
     { outline: [[150, 440], [180, 430], [200, 432], [196, 444], [160, 452]], surface: 'marsh', soft: 4 },
     { outline: [[640, 458], [676, 448], [688, 466], [650, 480]], surface: 'marsh', soft: 5 },
   ],
+  harm: { wrecked: 0.05, hit: 0.1 },
   buildings: [
     { id: 'church', kind: 'church', at: [76, 278], size: [24, 9], front: 182, damage: 0.2 },
     { id: 'townHall', kind: 'manor', alone: true, at: [118, 236], size: [13, 8], front: 270, storeys: 2, damage: 0.2 },
