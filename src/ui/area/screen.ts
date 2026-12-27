@@ -353,7 +353,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
     const mine = state.groups.find((x) => x.id === chosen);
     const way = mine && campaign.supplyLine?.(state, mine.id);
     if (way && way.length > 1) pencil(ctx, way.map((id) => at(region(id).centre)), BLUE, 4, 0.55);
-    if (corridor) drawWayOut(ctx, def, corridor, (id) => state.holders[id] === me, at, rem);
+    if (corridor) drawWayOut(ctx, def, corridor, (id) => state.holders[id] === me, at, rem, state.groups.filter((g) => g.side === me || known(g.id)).map((g) => at(standing(g.id))));
     const taken = drawNames(ctx, def, corridor ? [] : goals.regions, at, rem);
     // Shells wait beside the place they are meant for.
     for (const r of def.regions) {

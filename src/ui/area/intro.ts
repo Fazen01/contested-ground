@@ -93,7 +93,7 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
     drawRegions(ctx, def, s.holders, side, at);
     drawFront(ctx, frontLines(def, grid, s.holders).map((l) => l.map(at)), side, 1);
     const ends = corridorOf(id);
-    if (ends) drawWayOut(ctx, def, wayOut(def, s.holders, ends), (x) => s.holders[x] === side, at, rem);
+    if (ends) drawWayOut(ctx, def, wayOut(def, s.holders, ends), (x) => s.holders[x] === side, at, rem, [...groupSpots(def, s).values()].map(at));
     const taken = drawNames(ctx, def, ends ? [] : goals.regions, at, rem);
     for (const [g, p] of groupSpots(def, s)) {
       const group = s.groups.find((x) => x.id === g)!;

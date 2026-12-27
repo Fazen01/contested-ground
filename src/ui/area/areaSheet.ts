@@ -300,7 +300,7 @@ export function pencil(ctx: CanvasRenderingContext2D, pts: Vec2[], colour: strin
   ctx.globalAlpha = 1;
 }
 /** The way out of a pocket: one broad yellow line from place to place, dashed where a place is missing, and barred there in the colour of whoever holds it. */
-export function drawWayOut(ctx: CanvasRenderingContext2D, def: CampaignDef, way: WayOut, held: (id: string) => boolean, at: (p: Vec2) => Vec2, rem: number): void {
+export function drawWayOut(ctx: CanvasRenderingContext2D, def: CampaignDef, way: WayOut, held: (id: string) => boolean, at: (p: Vec2) => Vec2, rem: number, signs: Vec2[] = []): void {
   const spots = way.places.map((id) => ({ id, p: at(def.regions.find((r) => r.id === id)!.centre), cut: way.cut.includes(id) }));
   ctx.lineCap = 'round';
   for (let i = 1; i < spots.length; i++) {
@@ -332,8 +332,11 @@ export function drawWayOut(ctx: CanvasRenderingContext2D, def: CampaignDef, way:
     const p = at({ x: end.centre.x, y: Math.max(end.centre.y, 82) });
     const half = ctx.measureText(end.name).width / 2 + 8;
     const x = clamp(p.x, half, right - half);
-    ctx.strokeText(end.name, x, p.y - rem * 1.1);
-    ctx.fillText(end.name, x, p.y - rem * 1.1);
+    // Somebody may stand next door, with his bars and his name below the sign. Then the name goes further down, or further up.
+    const free = (dy: number) => signs.every((s) => Math.abs(s.x - x) > half + rem * 1.1 || p.y + dy + rem * 0.5 < s.y - rem * 0.8 || p.y + dy - rem * 0.5 > s.y + rem * 2.5);
+    const y = p.y + ([-1.1, 0.2, 1.4, -2.3].map((k) => k * rem).find((dy) => p.y + dy < right - rem && free(dy)) ?? -1.1 * rem);
+    ctx.strokeText(end.name, x, y);
+    ctx.fillText(end.name, x, y);
   }
   spots.forEach((s, i) => {
     if (!s.cut) return;
