@@ -14,11 +14,17 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Area map of the campaign (`src/ui/area/`): real ground around Saint-Lô from `public/area/saint-lo.json`, front line, battlegroups, orders as pencil arrows, supply, diary. `flow.ts` leads from orders to
   battles, the army screen with the real teams, the result and back. Both campaigns can be played: `?go=campaign&id=firstfive` or `saintlo`, `&side=german`
 - Key moments of a battle can be watched again on the ground with both sides visible (`src/ui/screens/replay.ts`, from `game/recorder.ts`)
+- Army screen shows the 3D team from Look (`TeamStage`), with a switch to drawings of the weapons or the armour
+- Result screen tells what the enemy commander had in mind (`src/ui/game/enemyplan.ts`, only after the battle)
+- Field manual in the menu and in the pause menu (`src/ui/screens/manual.ts`)
 - Tests for my logic in `tests/ui`: saving and going on, the recording, forces, front line, a sound for every weapon
 - Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
 
 ## Weak right now
 
+- Nobody has played a whole battle by hand from start to end on a real computer. All tests here run without a graphics card, and nobody has listened to the sounds with ears, only measured them
+- Sounds are temporary on purpose (`docs/SOUNDS.md`)
+- The army screen has no sound or movement of its own
 
 ## Next, in this order
 
