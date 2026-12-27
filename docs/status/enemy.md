@@ -130,6 +130,10 @@ What the run of 27 December (e7k4) found out, so that nobody has to do it again:
 - `npm run selfplay -- net 100 1`: small battles on made-up hedge ground, ten times as fast as those on the maps. A hundred of them still move by 5 wins from chance alone
 - **Count what an officer would shake his head at, not only wins.** Teams that lie under shells, walk to and fro, cross in front of a known gun, do nothing for minutes. That shows faults that a hundred battles cannot prove. Found this way:
   a company under two small mortars that waited four minutes for its turn and lost twenty men, and a last assault whose aim jumped by four metres every few seconds, so that the men ran to and fro in front of the enemy
+- **The quickest honest test: half a company against one single squad** on a made-up net of hedges (`tests/ai/grounds.ts`, `hedgeNet`). An experienced officer takes it for two or three men. The version on main needs 3.9 and always wins, 48 battles take a minute. The rebuild
+  of this afternoon (new eyes, map of doubt, a dozen new habits) needed 5 to 6 and lost one battle in ten, although every single habit looked sensible. So nothing of it goes to main before it is at least as good there. Sixty battles on the real maps had only shown "perhaps a little worse"
+- Even an attacker who is told where everybody is wins no more battles (9 of 40, in the measuring script only). So it is not knowledge that is missing, but what he does with it
+- A won attack costs 18 men, a lost one 39 of 60. He gives up far too late
 - Tried and thrown away: men who throw themselves down when they walk into fire (42 of 100 instead of 42 to 51), nobody hurried on in the open (38), 110 or 0 seconds of fire before crossing instead of 60 (no difference), a squad over the willow at `tikich` by day
   (it is seen 60 metres before the trunk every time)
 
