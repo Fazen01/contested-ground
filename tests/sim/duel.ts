@@ -34,4 +34,21 @@ export function run(battle: RealBattle, seconds: number, each?: (tick: number) =
     each?.(battle.tick);
   }
 }
+
+/** Runs until it is decided, and at most so many seconds. */
+export function until(battle: RealBattle, seconds: number, decided: () => boolean): void {
+  for (let i = 0; i < seconds * 10 && !battle.result(); i++) {
+    battle.step();
+    if (i % 10 === 0 && decided()) return;
+  }
+}
+
+/** Their order is carried out or given up, or nobody is left who could. */
+export const done = (t: Team): boolean => t.gone || (!t.order && !t.queue.length) || !t.men.some((m) => !m.gone && (m.health === 'fit' || m.health === 'wounded'));
+
 export const mean = (n: number[]): number => n.reduce((a, x) => a + x, 0) / Math.max(1, n.length);
+
+/** For what is asked thousands of times in a loop: `expect` takes longer than the battle itself. */
+export function sure(ok: boolean, what: () => string): void {
+  if (!ok) throw new Error(what());
+}

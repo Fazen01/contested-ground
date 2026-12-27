@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duel, lost, mean, run } from './duel.ts';
+import { done, duel, lost, mean, run, until } from './duel.ts';
 import { bocage, field, house, line } from './ground.ts';
 
 /** Behaviour that a player expects, measured over many small fights. */
@@ -36,12 +36,12 @@ describe('fire and movement', () => {
   it('going around through a covered lane beats going straight across', () => {
     const attack = (s: number, flank: boolean) => {
       const map = field({ lines: [bocage('h', 200), bocage('g', 100), line('v', 'bocage', [{ x: 240, y: 100 }, { x: 240, y: 200 }], 3, 3)] });
-      const { battle, b } = duel(map, s, [['usRifle', { x: 130, y: 98 }], ['usBar', { x: 150, y: 98 }], ['usRifle', flank ? { x: 246, y: 95 } : { x: 170, y: 98 }]], [['deGrenadier', { x: 150, y: 202 }]]);
+      const { battle, b, team } = duel(map, s, [['usRifle', { x: 130, y: 98 }], ['usBar', { x: 150, y: 98 }], ['usRifle', flank ? { x: 246, y: 95 } : { x: 170, y: 98 }]], [['deGrenadier', { x: 150, y: 202 }]]);
       if (flank) {
         battle.order('allied', { type: 'team', teams: ['us3'], order: 'move', path: [{ x: 246, y: 195 }] });
         battle.order('allied', { type: 'team', teams: ['us3'], order: 'assault', path: [{ x: 160, y: 204 }], queue: true });
       } else battle.order('allied', { type: 'team', teams: ['us3'], order: 'assault', path: [{ x: 150, y: 203 }] });
-      run(battle, 200);
+      until(battle, 200, () => done(team('us3')));
       return lost(b, 'allied');
     };
     const around = mean(seeds(6).map((s) => attack(s, true)));
@@ -81,7 +81,7 @@ describe('fire and movement', () => {
       }
       battle.order('allied', { type: 'team', teams: ['us3'], order: 'assault', path: [{ x: 150, y: 203 }] });
       const before = lost(b, 'allied');
-      run(battle, 200);
+      until(battle, 200, () => done(team('us3')));
       return { lost: lost(b, 'allied') - before, there: team('us3').men.some((m) => m.health === 'fit' && m.y > 185) };
     };
     // Over 40 seeds: 1.2 men lost and 33 times there, against 4.6 men and 19 times.

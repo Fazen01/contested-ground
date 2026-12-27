@@ -485,6 +485,8 @@ export function drift(b: State): void {
   const list = smokeSources(b);
   if (!w.smokeAny && !list.length) return;
   const { smoke, sw, sh } = w;
+  let { c0, r0, c1, r1 } = w.smokeCells();
+  if (c1 < c0) [c0, r0, c1, r1] = [sw, sh, -1, -1];
   for (let i = list.length - 1; i >= 0; i--) {
     const s = list[i]!;
     if (s.until < b.tick) {
@@ -493,6 +495,10 @@ export function drift(b: State): void {
     }
     const c = clamp(Math.floor(s.x / SMOKE), 1, sw - 2);
     const r = clamp(Math.floor(s.y / SMOKE), 1, sh - 2);
+    c0 = Math.min(c0, c - 1);
+    r0 = Math.min(r0, r - 1);
+    c1 = Math.max(c1, c + 1);
+    r1 = Math.max(r1, r + 1);
     smoke[r * sw + c]! += 0.17 * s.strength;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) smoke[(r + dy) * sw + c + dx]! += 0.07 * s.strength;
   }
@@ -503,8 +509,8 @@ export function drift(b: State): void {
   const next = new Float32Array(smoke.length);
   let any = false;
   Object.assign(w.smokeBox, { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
-  for (let r = 0; r < sh; r++) {
-    for (let c = 0; c < sw; c++) {
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
       const v = smoke[r * sw + c]!;
       if (v < 0.004) continue;
       any = true;
@@ -521,6 +527,7 @@ export function drift(b: State): void {
     }
   }
   smoke.set(next);
+  w.smokeStamp++;
   w.smokeAny = any || list.length > 0;
 }
 

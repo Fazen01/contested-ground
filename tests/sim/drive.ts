@@ -4,6 +4,7 @@ import { createRng } from '../../src/shared/index.ts';
 import type { Vec2 } from '../../src/shared/index.ts';
 import { runVehicles } from '../../src/sim/vehicles.ts';
 import { duel } from './duel.ts';
+import { loadMap } from './maps.ts';
 
 /**
  * Vehicles on every map, each to a place drawn by lot. Split over several files, because Vitest runs files side by side.
@@ -14,7 +15,7 @@ export function drive(part: number, of: number): void {
   const kinds = all ? ['usSherman', 'usStuart', 'dePanther', 'deStug3'] : ['usSherman', 'dePanther'];
   describe('driving', () => {
     it.each(mapgen.mapIds().filter((_, i) => i % of === part))('no vehicle gets stuck on %s', async (id) => {
-      const map = await mapgen.loadMap(id);
+      const map = await loadMap(id);
       const rng = createRng(11);
       const spot = (): Vec2 => ({ x: rng.range(10, map.width - 10), y: rng.range(10, map.height - 10) });
       const { battle, b } = duel({ ...map, places: [], zones: [] }, 1, kinds.map((t) => [t, spot()]), []);

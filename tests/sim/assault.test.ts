@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { note } from '../../src/sim/see.ts';
 import type { Team } from '../../src/sim/state.ts';
-import { duel, run } from './duel.ts';
+import { done, duel, run, until } from './duel.ts';
 import { bocage, field, line } from './ground.ts';
 
 const seeds = [1, 2, 3, 4, 5, 6];
@@ -23,7 +23,7 @@ describe('one squad attacks a squad behind a hedge, a hundred metres of field be
       run(battle, 60);
     }
     go('assault', [{ x: 152, y: 204 }]);
-    run(battle, 200);
+    until(battle, 200, () => done(team('us1')));
     const left = up(team('de1')).filter((m) => Math.abs(m.y - 202) < 25).length;
     return { taken: left === 0 && up(team('us1')).filter((m) => m.y > 193).length >= 2, lost: 6 - up(team('us1')).length };
   };

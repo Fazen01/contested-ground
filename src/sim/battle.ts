@@ -393,13 +393,20 @@ function moodOf(b: State, enemy: Side): SideView['enemyMood'] {
   return p > 0.55 ? 'breaking' : p > 0.3 ? 'wavering' : 'firm';
 }
 
+const drawn = new WeakMap<State, { stamp: number; out: SideView['smoke'] }>();
+
 function smokeView(b: State): SideView['smoke'] {
   const w = b.world;
   if (!w.smokeAny && !smokeSources(b).length) return [];
+  // It changes twice a second, and somebody asks for it with every picture.
+  const old = drawn.get(b);
+  if (old?.stamp === w.smokeStamp) return old.out;
   const out: SideView['smoke'] = [];
-  for (let r = 0; r < w.sh; r++) for (let c = 0; c < w.sw; c++) {
+  const { c0, r0, c1, r1 } = w.smokeCells();
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
     const v = w.smoke[r * w.sw + c]!;
     if (v > 0.03) out.push({ at: { x: (c + 0.5) * 4, y: (r + 0.5) * 4 }, radius: 4.5, density: clamp(v * 2.2, 0, 1) });
   }
+  drawn.set(b, { stamp: w.smokeStamp, out });
   return out;
 }

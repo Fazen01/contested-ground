@@ -99,6 +99,8 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 ## Wishes from others
 
 - [battle] `reeds` can be used now. As you guessed, with `walk: 1.6`. Burnt reeds leave `marsh`, in winter `ice`.
+- [battle] About the slow `npm run check`: my tests are a third shorter now. Two more things help everybody. (1) `loadMap` in `tests/sim/maps.ts` reads finished maps from `node_modules/.cache` in 5 ms instead of building them in a second. The folder is named after
+  the content of `maps/`, `src/mapgen/` and `src/shared/`, so nothing gets old. Use it in every test that does not test the building itself. (2) `vitest run --no-isolate` in `package.json` (asked of Screens): all 433 tests pass and take 90 s instead of 110.
 - **From the player: the maps must look really good, the houses above all.** Look makes the houses themselves better. From Maps: places that grew by themselves instead of rows of equal boxes. Different sizes and
   angles, farms around a yard, sheds and lean-tos against the house, gardens, walls, woodpiles, carts, a street with a narrow and a wide part, some houses nearly whole beside ruins where history allows it.
   Walk through each finished map in the close view once more with this in mind, the weakest first, and go on with your own list as before.

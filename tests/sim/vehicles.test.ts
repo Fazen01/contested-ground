@@ -4,7 +4,7 @@ import { vehicles } from '../../src/sim/data/vehicles.ts';
 import { weapons } from '../../src/sim/data/weapons.ts';
 import { sim } from '../../src/sim/index.ts';
 import { strikeVehicle } from '../../src/sim/vehicles.ts';
-import { duel, lost, run } from './duel.ts';
+import { done, duel, lost, run, until } from './duel.ts';
 import { bocage, field, line } from './ground.ts';
 
 describe('driving', () => {
@@ -94,12 +94,12 @@ describe('tanks and infantry', () => {
   it('a tank helps infantry to take a hedge that they could not take alone', () => {
     const attack = (s: number, tank: boolean) => {
       const map = field({ lines: [bocage('h', 200), bocage('g', 100, 0, 300, [{ from: 146, to: 152, kind: 'gate' }])] });
-      const { battle, b } = duel(map, s, [['usRifle', { x: 130, y: 97 }], ['usBar', { x: 170, y: 97 }], ...(tank ? [['usSherman', { x: 149, y: 85 }] as [string, Vec2]] : [['usRifle', { x: 149, y: 90 }] as [string, Vec2]])], [['deGrenadier', { x: 150, y: 202 }]]);
+      const { battle, b, team } = duel(map, s, [['usRifle', { x: 130, y: 97 }], ['usBar', { x: 170, y: 97 }], ...(tank ? [['usSherman', { x: 149, y: 85 }] as [string, Vec2]] : [['usRifle', { x: 149, y: 90 }] as [string, Vec2]])], [['deGrenadier', { x: 150, y: 202 }]]);
       if (tank) battle.order('allied', { type: 'team', teams: ['us3'], order: 'advance', path: [{ x: 149, y: 130 }] });
       battle.order('allied', { type: 'team', teams: ['us1'], order: 'fire', path: [{ x: 150, y: 201 }] });
       run(battle, 90);
       battle.order('allied', { type: 'team', teams: ['us1', 'us2'], order: 'assault', path: [{ x: 150, y: 202 }] });
-      run(battle, 150);
+      until(battle, 150, () => done(team('us1')) && done(team('us2')));
       return { ours: lost(b, 'allied'), theirs: lost(b, 'axis') };
     };
     let with0 = 0;

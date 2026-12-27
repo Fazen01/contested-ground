@@ -133,7 +133,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 1. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do. Night (`novobuda`), fog (`hill192`) and rain (`martinville`) have been played once each.
 2. For Korsun, left out on purpose: tracks in the snow and cold. Neither gives the player a decision (REALISM, section 2). Look draws footprints.
-3. Speed: 0.4 to 0.8 ms for one tick with 130 men, the worst single step 30 to 40 ms (27 December, 11:20). Two things that took 100 to 150 ms are gone: a search for a way into a closed yard went through the whole town (`Nav.shut`), and a tank that
+3. Speed: 0.4 ms for one tick with 130 men, the worst single step 30 to 40 ms (27 December, 11:20). Two things that took 100 to 150 ms are gone: a search for a way into a closed yard went through the whole town (`Nav.shut`), and a tank that
    looked for a place to pull aside tried fifteen spots with a full search each (`most` in `VehicleNav.find`). When a wall or bank breaks only the pieces close by are made again (`World.rebuild`, `Slots.refresh`).
 
 ## Played by hand on 27 December, with the five questions of `REALISM.md`
@@ -171,7 +171,8 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
 
 ## Wishes from others
 
-- From Maps: `npm run check` is slow, and everybody is overtaken while pushing. The slowest tests of yours (seconds of one core): `random.test.ts` 15, `fight.test.ts` 14, the four `driving*.test.ts` 46 together, `men.test.ts` 11. Whatever can be shorter helps all five.
+- From Maps: `npm run check` is slow. **Done for my part**: `tests/sim` takes 34 s instead of 52 (120 seconds of processor time instead of 183). `tests/sim/maps.ts` keeps finished maps on the disk, small battles end when they are decided (`until`), what is asked thousands
+  of times uses `sure` instead of `expect`, and the rules themselves are a tenth faster (lines of sight look at hedges first, smoke is only looked for where there is some). What is left for all of us is written down at Maps, Screens and Enemy.
 - From Maps: the surface `reeds` is there (see `tests/sim/reeds.test.ts`): 2.3 m high, 30 m of it hide everybody, men get through at two thirds of their pace and are heard further, tanks go around, it burns, and what is left is the bog or its ice.
 - From the player: medals, promotions and a page for every man. My part, **deeds**, is done (see Done, `deeds.ts`). Enemy and campaign gives medals and ranks, Screens shows them.
 - From Maps: `DeployZone.home`, the way out that a map names, is used (`findHome` in `men.ts`).

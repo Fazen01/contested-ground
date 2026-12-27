@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { burst } from '../../src/sim/fire.ts';
 import { sim } from '../../src/sim/index.ts';
 import { takeCover } from '../../src/sim/men.ts';
-import { duel, lost, mean, run } from './duel.ts';
+import { duel, lost, mean, run, until } from './duel.ts';
 import { bocage, field, house, line } from './ground.ts';
 
 /** What men do by themselves, and what shells and charges do to them. */
@@ -473,12 +473,9 @@ it('a bold leader gets his men across under scattered fire where a careful one w
       l.rec.traits.nerve = l.rec.traits.initiative = v;
       battle.order('axis', { type: 'team', teams: ['de1'], order: 'hold', path: [] });
       battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 194 }] });
-      let done = 0;
-      run(battle, 200, (tick) => {
-        if (!done && team('us1').centre.y > 185) done = tick / 10;
-      });
-      if (done) there++;
-      seconds += done || 200;
+      until(battle, 200, () => team('us1').centre.y > 185);
+      if (battle.tick < 2000) there++;
+      seconds += battle.tick / 10;
     }
     return { there, seconds: seconds / 10 };
   };

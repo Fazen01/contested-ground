@@ -122,6 +122,8 @@ export class World {
   readonly sh: number;
   smokeAny = false;
   /** The part of the ground, in metres, that has any smoke. Lines outside it need not ask. */
+  /** Grows whenever the smoke changes. */
+  smokeStamp = 0;
   readonly smokeBox = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   /** Grows when walls or hedges change, so that others know their paths are old. */
   version = 0;
@@ -654,8 +656,16 @@ export class World {
   }
   puff(i: number, amount: number): void {
     this.smoke[i]! += amount;
+    this.smokeStamp++;
     this.smokeAny = true;
     this.smokeReaches(i % this.sw, (i / this.sw) | 0);
+  }
+
+  /** The cells that can hold smoke. */
+  smokeCells(): { c0: number; r0: number; c1: number; r1: number } {
+    const o = this.smokeBox;
+    if (o.x0 > o.x1) return { c0: 0, r0: 0, c1: -1, r1: -1 };
+    return { c0: Math.max(0, o.x0 / SMOKE_CELL), r0: Math.max(0, o.y0 / SMOKE_CELL), c1: Math.min(this.sw - 1, o.x1 / SMOKE_CELL), r1: Math.min(this.sh - 1, o.y1 / SMOKE_CELL) };
   }
 
   smokeReaches(c: number, r: number): void {
@@ -767,44 +777,7 @@ export class World {
     if (d < 0.6) return 1;
     let left = 1;
     const { g, W, H, surface, top, dense } = this;
-    // Ground, crops and smoke, with small steps near both ends.
-    for (let s = 0.9; s < d - 0.5;) {
-      const t = s / d;
-      const x = ax + dx * t;
-      const y = ay + dy * t;
-      const near = s < d - s ? s : d - s;
-      const step = near < 2 ? 1 : near < 8 ? near * 0.5 : 4;
-      if (x >= 0 && y >= 0 && x < W && y < H) {
-        const i = (y | 0) * W + (x | 0);
-        const over = az + dz * t - g[i]!;
-        if (over < -0.02 && this.bld[i]! < 0) {
-          this.blockedBy = 'ground';
-          return 0;
-        }
-        if (over < 2.4) {
-          const c = surface[i]!;
-          if (over < top[c]! && near > 1.2) {
-            left *= Math.exp(-dense[c]! * step);
-            if (left < 0.02) {
-              this.blockedBy = 'crops';
-              return 0;
-            }
-          }
-        }
-        if (this.smokeAny && over < SMOKE_TOP) {
-          const m = this.smoke[((y / SMOKE_CELL) | 0) * this.sw + ((x / SMOKE_CELL) | 0)]!;
-          if (m > 0.001) {
-            left *= Math.exp(-m * step);
-            if (left < 0.02) {
-              this.blockedBy = 'smoke';
-              return 0;
-            }
-          }
-        }
-      }
-      s += step;
-    }
-    // Hedges, walls, houses and trees, square by square.
+    // Hedges, walls, houses and trees, square by square. They come first: most looks end at a hedge.
     const mark = ++this.ray;
     const { bw, bh, bStart, bItems, seen, segs } = this;
     const trees = segs.length;
@@ -905,6 +878,43 @@ export class World {
         ty += ddy;
         cy += sy;
       }
+    }
+    // Ground, crops and smoke, with small steps near both ends.
+    for (let s = 0.9; s < d - 0.5;) {
+      const t = s / d;
+      const x = ax + dx * t;
+      const y = ay + dy * t;
+      const near = s < d - s ? s : d - s;
+      const step = near < 2 ? 1 : near < 8 ? near * 0.5 : 4;
+      if (x >= 0 && y >= 0 && x < W && y < H) {
+        const i = (y | 0) * W + (x | 0);
+        const over = az + dz * t - g[i]!;
+        if (over < -0.02 && this.bld[i]! < 0) {
+          this.blockedBy = 'ground';
+          return 0;
+        }
+        if (over < 2.4) {
+          const c = surface[i]!;
+          if (over < top[c]! && near > 1.2) {
+            left *= Math.exp(-dense[c]! * step);
+            if (left < 0.02) {
+              this.blockedBy = 'crops';
+              return 0;
+            }
+          }
+        }
+        if (this.smokeAny && over < SMOKE_TOP) {
+          const m = this.smoke[((y / SMOKE_CELL) | 0) * this.sw + ((x / SMOKE_CELL) | 0)]!;
+          if (m > 0.001) {
+            left *= Math.exp(-m * step);
+            if (left < 0.02) {
+              this.blockedBy = 'smoke';
+              return 0;
+            }
+          }
+        }
+      }
+      s += step;
     }
     return left;
   }

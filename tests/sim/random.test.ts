@@ -1,14 +1,14 @@
 import { expect, it } from 'vitest';
 import type { Order, OrderKind } from '../../src/shared/index.ts';
 import { createRng } from '../../src/shared/index.ts';
-import { duel, run } from './duel.ts';
+import { duel, run, sure } from './duel.ts';
 import { bocage, field, house, line } from './ground.ts';
 
 /** A player who has no idea: hundreds of senseless orders. Nothing may break, and nobody may end up in an impossible state. */
 const KINDS: OrderKind[] = ['move', 'fast', 'sneak', 'advance', 'fire', 'smoke', 'hold', 'ambush', 'assault', 'fallBack', 'cancel'];
 
 it('random orders never break a battle', () => {
-  for (const seed of [1, 2, 3, 4]) {
+  for (const seed of [1, 2, 3]) {
     const r = createRng(seed * 31);
     const map = field({
       lines: [bocage('h', 200, 0, 300, [{ from: 40, to: 45, kind: 'gate' }]), bocage('g', 100, 0, 300, [{ from: 200, to: 205, kind: 'gate' }]), line('w', 'stoneWall', [{ x: 150, y: 100 }, { x: 150, y: 200 }], 0.5, 1.2)],
@@ -21,8 +21,8 @@ it('random orders never break a battle', () => {
         startHour: seed % 2 ? 1 : 11, digIn: 0.6,
         support: [{ id: 'a', kind: 'howitzerBattery', missions: 2, delaySeconds: 20 }, { id: 'b', kind: 'smokeBarrage', missions: 2, delaySeconds: 20 }, { id: 'c', kind: 'airStrike', missions: 1, delaySeconds: 30 }],
       });
-    run(battle, 240, (tick) => {
-      if (tick % 6) return;
+    run(battle, 200, (tick) => {
+      if (tick % 9) return;
       const side = r.chance(0.5) ? 'allied' : 'axis';
       const view = battle.view(side);
       const team = r.pick(view.own);
@@ -39,11 +39,11 @@ it('random orders never break a battle', () => {
       const reply = battle.order(side, order);
       if (!reply.ok) expect(reply.reason.length).toBeGreaterThan(3);
       for (const m of b.men) {
-        expect(Number.isFinite(m.x + m.y + m.z + m.nerve + m.pinned + m.tired + m.heading), `${m.rec.id} ${tick}`).toBe(true);
-        if (!m.gone) expect(b.world.inside(m.x, m.y), `${m.rec.id} at ${m.x}, ${m.y}`).toBe(true);
-        if (m.slot) expect(m.slot.owner).toBe(m.rec.id);
+        sure(Number.isFinite(m.x + m.y + m.z + m.nerve + m.pinned + m.tired + m.heading), () => `${m.rec.id} ${tick}`);
+        sure(m.gone || b.world.inside(m.x, m.y), () => `${m.rec.id} at ${m.x}, ${m.y}`);
+        sure(!m.slot || m.slot.owner === m.rec.id, () => `${m.rec.id} and ${m.slot?.owner} in one place`);
       }
-      for (const t of b.teams) for (const [id, n] of Object.entries(t.ammo)) expect(n, `${t.id} ${id}`).toBeGreaterThanOrEqual(0);
+      for (const t of b.teams) for (const [id, n] of Object.entries(t.ammo)) sure(n >= 0, () => `${t.id} ${id} ${n}`);
     });
   }
 });

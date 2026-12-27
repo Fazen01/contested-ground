@@ -1,3 +1,3 @@
 import { drive } from './drive.ts';
 
-drive(1, 4);
+drive(1, 2);
