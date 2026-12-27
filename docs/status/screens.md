@@ -88,6 +88,11 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- A second round of final sounds, 27 December: `kar98k-near` made again with a body (95% of its energy within 51 to 85 ms), and `voice-us-contact` with "I see them!" and "Over there!" (the player heard "Contant fron" in the first one, so it is taken out and will be made again as "Contact!"; the generator stumbles over longer sentences: two to four words are the safest for all voices still to come). The player listens to every voice.
+- From Maps: and for a 24th: `lysyanka` (Lysyanka, 13 February 1944, two in the afternoon, a German attack). Briefing for both sides in `maps/lysyanka/NOTES.md`. It waits for companies and words only.
+- From Maps: words for a 23rd map, please: `airfield` (the airfield of Korsun, 13 February 1944, eight in the morning, in fog). Its briefing for both sides is in `maps/airfield/NOTES.md`. It waits until Look has the wrecked aircraft.
+- **From the player, 27 December: blood, realistic and without gore, and a setting to turn it off** (Look draws it, see the wish there). Please add `blood: boolean` to `Settings`, on from the start, with a line "Blood" on the settings page (for example "Dark stains where men were hit. Bandages are always shown") and hand it to the renderer like the quality.
+  It should work at once, also in the middle of a battle. If `SoldierView.bleeding` comes (asked of Battle), the card of the team can say in plain words who is bleeding badly and needs help. On the walk over the field after the battle the stains lie there, but nothing points at them: that walk is quiet, as it is now.
 All of these are done. What is worth keeping about them:
 
 - **From the player: the first final sounds** (`mg42-near`, `blast-mortar-near`, `crack`, `amb-day`). Their levels take care of themselves now, these and all that follow: `src/audio/loud.ts` weighs every file when it is loaded (in a thread of its own, with the filters of ITU-R BS.1770, the

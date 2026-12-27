@@ -31,6 +31,8 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 - **The airfield of Korsun** (`airfield`): the 23rd map. The runway is the only firm ground and the fog lies on it, nobody knows for how long. Waiting for companies (in its notes) and for the models of the wrecked aircraft
 
+- **Lysyanka** (`lysyanka`): the 24th map. A bridge for the men, a ford for the tanks, four hundred metres apart. Waiting for companies and words. With it the number in PLAN.md is reached
+
 ## Map ids
 
 `hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki`, `komarovka`, `zhurzhintsy`.
@@ -64,6 +66,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `pochapintsy` | German | 42 | 67 | 33 | At 06:00, half an hour of darkness left. Companies in its notes, Enemy must still set them |
   | `khilki` | Soviet | 67 | 58 | 40 | At 16:15, with tanks. Companies in its notes, Enemy must still set them |
   | `komarovka` | Soviet | 33 | | 44 | At 06:55. The reeds. Companies in its notes, Enemy must still set them |
+  | `lysyanka` | German | 50 | 67 | 35 | At 14:00. Companies in its notes, Enemy must still set them |
   | `airfield` | Soviet | 75 | 50 | 41 | At 08:00 in fog. Companies in its notes, Enemy must still set them |
   | `zhurzhintsy` | German | 42 | | 33 | At 06:25. A battery in all-round defence. Companies in its notes, Enemy must still set them |
 
@@ -108,6 +111,8 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
   Only the 14 maps in Normandy have them: Hill 192 69 (13 big), Pont-Hébert 41 (9), Saint-Lô 39 (7), Villiers 35 (6), Martinville 32 (7), La Madeleine 31 (3), Le Dézert 29 (6), Saint-Georges 29 (3), Hill 122 28 (4). The loop over `shells` in `compose.ts` keeps craters away from water and houses, but not from lines.
   Wanted: a big crater on a line either moves off it, or the line is really open there: a stretch in `before.gaps` about as wide as the hole, so that rules, bank and leaves all agree. Only a few real gaps for each map, where the shelling was worst, because every gap is a new way in and a new line of sight:
   run `claims.ts` and `tables.ts` afterwards. Small craters keep their middle off the line and may lie right beside it. A check in `check.ts` keeps it that way.
+  (Maps, 27 December: done, `src/mapgen/shells.ts`. No crater lies under a hedge, wall or fence that still stands. Twenty-two big ones have really torn a hedge open, one to four on each map, where the shelling was worst, never where two banks meet. All claims about sight
+  are still true, and `check.ts` calls it a fault from now on.)
 - (screens) A tip, no wish: `bash scripts/push.sh maps <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
 - [battle] `reeds` can be used now. As you guessed, with `walk: 1.6`. Burnt reeds leave `marsh`, in winter `ice`.
 - [battle] About the slow `npm run check`: my tests are a third shorter now. Two more things help everybody. (1) `loadMap` in `tests/sim/maps.ts` reads finished maps from `node_modules/.cache` in 5 ms instead of building them in a second. The folder is named after

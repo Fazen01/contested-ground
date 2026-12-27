@@ -180,6 +180,7 @@ export const plan: MapPlan = {
   zones: [
     { role: 'attacker', name: 'The village in the meadows', home: [1, 400], outline: [[0, 60], [240, 0], [330, 0], [340, 110], [330, 170], [316, 300], [304, 420], [312, 540], [304, 620], [270, 779], [0, 779]] },
     { role: 'defender', name: 'The town on the high bank', home: [759, 510], outline: [[452, 110], [600, 60], [759, 60], [759, 640], [620, 700], [560, 779], [470, 779], [452, 700], [446, 600], [456, 500], [452, 400], [446, 300], [440, 200]] },
+    { role: 'defender', use: 'start', name: 'The steam mill', outline: [[442, 170], [474, 160], [520, 196], [516, 250], [470, 260], [444, 230]] },
   ],
   views: [
     { name: 'far', at: [380, 390], width: 1220 }, { name: 'normal', at: [470, 520], width: 230 }, { name: 'close', at: [414, 154], width: 85 },

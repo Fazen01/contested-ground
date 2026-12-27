@@ -1,9 +1,10 @@
 import type { BattleMap, LineFeature, Vec2 } from '../shared/index.ts';
 import { SURFACES, startZones } from '../shared/index.ts';
 import type { Composed } from './compose.ts';
-import { dist, inside, length, nearest, pointAt, toEdge, vec, vecs } from './geometry.ts';
+import { bounds, dist, inside, length, nearest, pointAt, toEdge, vec, vecs } from './geometry.ts';
 import { crossings } from './crossings.ts';
 import type { MapPlan } from './plan.ts';
+import { under } from './shells.ts';
 import { createSight } from './sight.ts';
 import type { Sight } from './sight.ts';
 
@@ -60,6 +61,12 @@ function shape(map: BattleMap, r: Report): void {
     if (l.points.some(outside) && !['sunkenLane'].includes(l.kind)) r.faults.push(`${l.id} leaves the map`);
   }
   for (const t of map.trees) if (outside(t.at)) r.faults.push(`A tree stands outside the map at ${at(t.at)}`);
+  const torn = map.lines.map((l) => ({ ...l, gaps: [...l.gaps, ...(map.before?.gaps ?? []).filter((g) => g.lineId === l.id).map((g) => ({ ...g, kind: 'hole' as const }))] }));
+  const boxes = torn.map((l) => bounds(l.points));
+  for (const c of map.before?.craters ?? []) {
+    const hedge = under(c, torn, boxes);
+    if (hedge) r.faults.push(`${hedge.line.id} still stands over a crater at ${at(c.at)}`);
+  }
   for (const [i, b] of map.buildings.entries()) {
     if (b.outline.some(outside)) r.faults.push(`${b.id} is partly outside the map`);
     for (const o of map.buildings.slice(i + 1)) {

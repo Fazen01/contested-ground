@@ -11,6 +11,7 @@ import { signsOfLife } from './life.ts';
 import type { FieldPlan, FieldUse, MapPlan } from './plan.ts';
 import { SOLID } from './plan.ts';
 import { buildStreets, growFarms } from './village.ts';
+import { besideHedges } from './shells.ts';
 import { snowfall } from './winter.ts';
 
 const code = Object.fromEntries(SURFACES.map((s, i) => [s, i])) as Record<Surface, number>;
@@ -1012,7 +1013,8 @@ export function composeAll(written: MapPlan): Composed {
     width: W, height: H, fields, owner, buildings, lines: pieces, roads, ways: plan.approaches.map((a) => vecs(a.path)), trees, props, battered,
     open: (p) => within(p) && ![LINE, ROAD, WATER, DITCH].includes(area[cell(p)]!),
   }, root.fork('life')));
-  const craters: MapScars['craters'] = [...(plan.before?.craters ?? [])];
+  const fallen: MapScars['craters'] = [...(plan.before?.craters ?? [])];
+  const clear = (c: MapScars['craters'][number]): boolean => within(c.at, 3) && !wet(c.at, c.radius) && buildings.every((b) => toEdge(b.outline, c.at) > c.radius);
   for (const s of shells) {
     const shellRng = root.fork(`shells ${s.at.join(' ')}`);
     for (let k = 0; k < s.craters; k++) {
@@ -1021,9 +1023,11 @@ export function composeAll(written: MapPlan): Composed {
       const at = { x: +(s.c.x + Math.cos(a) * r).toFixed(1), y: +(s.c.y + Math.sin(a) * r).toFixed(1) };
       // Mostly mortar and light shells, now and then a heavy one.
       const radius = +(shellRng.chance(0.12) ? shellRng.range(2.2, 3.6) : shellRng.range(0.7, 1.7)).toFixed(2);
-      if (within(at, 3) && !wet(at, radius) && buildings.every((b) => toEdge(b.outline, at) > radius)) craters.push({ at, radius });
+      if (clear({ at, radius })) fallen.push({ at, radius });
     }
   }
+  const settled = besideHedges(fallen, pieces, battered, clear);
+  const { craters } = settled;
   if (plan.snow) {
     const running = new Set<number>();
     // Moving water does not freeze in this weather, and nobody lets the snow lie on a road.
@@ -1049,7 +1053,7 @@ export function composeAll(written: MapPlan): Composed {
   };
   if (craters.length || plan.before) {
     map.before = {
-      craters, buildings: [], gaps: plan.before?.gaps ?? [], wrecks: plan.before?.wrecks ?? [], trenches: plan.before?.trenches ?? [], tracks: plan.before?.tracks ?? [],
+      craters, buildings: [], gaps: [...(plan.before?.gaps ?? []), ...settled.gaps], wrecks: plan.before?.wrecks ?? [], trenches: plan.before?.trenches ?? [], tracks: plan.before?.tracks ?? [],
     };
   }
   return { map, fields, roads, fieldAt: area };

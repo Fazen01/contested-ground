@@ -71,6 +71,16 @@ const TABLES: Record<string, Table[]> = {
       ['The washout', [[378, 156], [372, 178], [352, 196], [350, 222], [330, 240], [322, 264], [334, 286]]], ['The ravine', [[628, 204], [612, 268], [594, 324], [572, 372], [544, 420], [508, 462], [486, 478]]], ['Behind the eastern street', [[486, 478], [440, 470], [400, 438]]],
       ['The street from the north-east', [[448, 648], [380, 594], [316, 541]]], ['The common in the west', [[140, 338], [170, 390], [230, 440]]]],
   }],
+  lysyanka: [{
+    head: 'From', man: 1.6,
+    posts: [['The steam mill, second floor', 465.5, 215, 8.9], ['The trench at the bridge', 468, 188, 1.3], ['The trench on the edge', 473, 328, 1.3], ['The bank on the castle hill', 503, 516, 1.3], ['The trench in the north', 470, 712, 1.3], ['The trench in the south', 566, 149, 1.3], ['The school, upstairs', 590.5, 434, 4.6]],
+    ways: [['The broken bridge', [[366, 135], [397, 149], [429, 158], [459, 168]]], ['The way to the castle ford', [[331, 581], [366, 557], [386, 541], [408, 530], [435, 531]]], ['The washing lane', [[435, 531], [456, 532], [471, 536], [484, 549], [498, 555], [543, 553]]], ['The cattle ford', [[372, 54], [410, 46], [446, 55], [464, 77], [488, 94]]],
+      ['The southern lane', [[520, 116], [548, 132], [564, 130], [625, 129], [667, 137], [713, 148]]], ["The potters' ravine", [[440, 472], [466, 450], [490, 452], [512, 440], [536, 446]]], ['The ice jam', [[340, 704], [384, 712], [410, 717], [436, 716], [462, 700]]], ['The main street, first half', [[574, 245], [600, 268], [624, 290], [659, 332]]], ['The main street, second half', [[664, 356], [656, 400], [642, 460]]]],
+  }, {
+    head: 'A Panther stands', man: 1.3,
+    posts: [['on the highway before the bridge', 340, 126, 2.4], ['in the meadow', 350, 320, 2.4], ['on the lane to the castle ford', 336, 578, 2.4], ['at the last house in the west', 306, 440, 2.4]],
+    ways: [['Around the mill', [[448, 180], [470, 188], [486, 214], [480, 240]]], ['The edge of the high bank', [[474, 262], [470, 300], [472, 340], [474, 390], [478, 430]]], ['The castle hill', [[504, 486], [502, 516], [508, 540]]], ['The slope below it', [[440, 500], [460, 510], [480, 516]]], ['The edge in the north', [[474, 640], [470, 690], [472, 740]]]],
+  }],
   airfield: [{
     head: 'From', man: 1,
     posts: [['The trench in the runway', 220, 300, 1.3], ['The control hut, upstairs', 232, 352, 4.3], ['The northern trench', 272, 382, 1.3], ['The southern trench', 274, 228, 1.3], ['The trench at the end of the drain', 206, 444, 1.3], ['The flak pit', 362, 336, 1.3]],

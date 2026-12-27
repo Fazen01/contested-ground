@@ -124,6 +124,14 @@ const CLAIMS: Record<string, Claim[]> = {
     ['Nobody sees into the ravine', [[388, 290, 1.3], [474, 354, 1.3], [364, 404, 1.3]], [[628, 204], [612, 268], [594, 324], [572, 372], [544, 420], [508, 462]], STANDING, 0, 10],
     ['The trench at the church sees the street from the north-east', [[344, 558, 1.3]], [[448, 648], [380, 594], [316, 541]], STANDING, 85, 100],
   ],
+  lysyanka: [
+    ['The mill sees all of the broken bridge', ['steamMill'], [[366, 135], [397, 149], [429, 158], [459, 168]], STANDING, 80, 100],
+    ['and the ford in the south', ['steamMill'], [[372, 54], [410, 46], [446, 55], [464, 77], [488, 94]], STANDING, 60, 100],
+    ['It sees hardly anything of the ford under the castle hill', ['steamMill'], [[331, 581], [366, 557], [408, 530], [435, 531]], STANDING, 0, 12],
+    ['The bank on the castle hill looks along the washing lane', [[503, 516, 1.3]], [[435, 531], [456, 532], [471, 536], [484, 549], [498, 555], [543, 553]], STANDING, 75, 100],
+    ["and not into the potters' ravine", [[503, 516, 1.3]], [[440, 472], [466, 450], [490, 452], [512, 440], [536, 446]], STANDING, 0, 10],
+    ['A Panther on the highway covers the mill and most of the edge', [[340, 126, 2.4]], [[448, 180], [470, 188], [486, 214], [474, 262], [470, 300], [472, 340]], KNEELING, 50, 100],
+  ],
   airfield: [
     ['Only the upper floor of the control hut sees all of the runway', [[232, 352, 4.3]], [[640, 210], [540, 234], [440, 258], [340, 282], [250, 304]], KNEELING, 90, 100],
     ['From the trenches a kneeling man on the far half is hidden', [[220, 300, 1.3], [272, 382, 1.3], [274, 228, 1.3]], [[640, 210], [540, 234], [440, 258]], KNEELING, 0, 40],
