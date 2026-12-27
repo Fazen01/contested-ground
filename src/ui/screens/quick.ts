@@ -133,7 +133,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
         field('Hour', hour),
         field('Weather', sky, weatherNote),
         field('Enemy commander', choice(STYLES, c.style, (v) => { c.style = v; styleNote.textContent = STYLES.find((s) => s.id === v)!.note; audio.ui('click'); }), styleNote)),
-      h('div.actions', null, h('button.btn.big', { type: 'button', onclick: o.back }, 'Back'), h('button.btn.big.main', { type: 'button', onclick: o.next }, 'Choose your men'))),
+      h('div.actions', null, h('button.btn.big', { type: 'button', 'data-back': '', tip: 'Esc', onclick: o.back }, 'Back'), h('button.btn.big.main', { type: 'button', onclick: o.next }, 'Choose your men'))),
     figure);
   refresh();
   return { el, dispose: () => sheet?.dispose() };

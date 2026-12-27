@@ -65,7 +65,7 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
     h('header', null, h('p.head', null, `${def.days} days, ${def.regions.filter((r) => !r.base).length} places to fight for`), h('h1.map-title', null, def.name)),
     h('div.middle.scroll', null, def.intro.split('\n').filter(Boolean).map((t) => h('p.lead', null, t)), h('div.side-choices', { role: 'group', 'aria-label': 'Which side to lead' }, choices), strength),
     o.old ? h('div.under-way', null, h('p', null, h('b', null, 'You are in the middle of it. '), o.old.about, ' If you begin again, this one is replaced.'), h('button.btn', { type: 'button', onclick: () => { audio.ui('page'); o.old!.goOn(); } }, 'Go on with it')) : null,
-    wait, h('div.actions', null, h('button.btn.big', { type: 'button', onclick: () => { audio.ui('page'); o.back(); } }, 'Back'), go));
+    wait, h('div.actions', null, h('button.btn.big', { type: 'button', 'data-back': '', tip: 'Esc', onclick: () => { audio.ui('page'); o.back(); } }, 'Back'), go));
   const el = h('main.screen.paper.campaign-screen.first-page', null, left, h('figure.neat', null, canvas), right);
 
   const grid = regionGrid(def);

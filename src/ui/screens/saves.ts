@@ -39,5 +39,5 @@ export function savesPage(load: (save: Save) => void): HTMLElement {
 
 /** A single sheet of paper on the table, for settings, saved games and credits. */
 export function paperPage(title: string, body: HTMLElement, back: () => void): HTMLElement {
-  return h('main.screen.table.page-screen.scroll', null, h('article.page.paper', null, h('header', null, h('h1.map-title', null, title), h('button.btn', { type: 'button', onclick: () => { audio.ui('page'); back(); } }, 'Back')), body));
+  return h('main.screen.table.page-screen.scroll', null, h('article.page.paper', null, h('header', null, h('h1.map-title', null, title), h('button.btn', { type: 'button', 'data-back': '', tip: 'Esc', onclick: () => { audio.ui('page'); back(); } }, 'Back')), body));
 }

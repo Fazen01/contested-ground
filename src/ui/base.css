@@ -23,7 +23,7 @@
   --scale: 1;
 }
 /* Everything is sized in rem, so the whole interface keeps its proportions like a printed sheet. 17px at 1920x1200. */
-html { font-size: calc(clamp(12.5px, min(.885vw, 1.417vh), 26px) * var(--scale)); }
+html { overscroll-behavior: none; font-size: calc(clamp(12.5px, min(.885vw, 1.417vh), 26px) * var(--scale)); }
 html, body, #app { margin: 0; height: 100%; overflow: hidden; background: var(--night); }
 body { color: var(--chalk); font: 400 1rem/1.4 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
 *, *::before, *::after { box-sizing: border-box; }

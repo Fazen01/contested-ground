@@ -21,7 +21,7 @@ export function menuScreen(map: BattleMap, items: MenuItem[], small: MenuItem[],
   sheet.marks = (ctx, v) => pencilPlan(ctx, v, map, Math.min(1, (performance.now() - born - 500) / 2600));
   // The plan is drawn while you look, then the sheet is still.
   const stop = everyFrame(() => { if (performance.now() - born < 3400) sheet.draw(); });
-  const el = h('main.screen.paper.sheet-screen', null,
+  const el = h('main.screen.paper.sheet-screen', { 'data-home': '' },
     h('div.margin', null,
       h('header', null, h('h1.game-title', null, 'Contested', h('br'), 'Ground'), h('p.head', null, 'Normandy and Ukraine, 1944')),
       h('nav.big-menu', null, items.map((i) => h('button', { type: 'button', disabled: i.off, onclick: () => { audio.ui('page'); i.go(); } }, h('b', null, i.label), h('span', null, i.note)))),

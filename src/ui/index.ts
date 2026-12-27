@@ -25,6 +25,7 @@ import { BattleRun } from './game/run.ts';
 import { AUTO, autoSlot, campaignSlot, cannotKeep, isAuto, listSaves, newId, readSave, removeSave, writeSave } from './game/saves.ts';
 import type { Save, SavedBattle } from './game/saves.ts';
 import { applySettings, saveSettings, settings } from './game/settings.ts';
+import { stepsBack } from './parts/back.ts';
 import { h, hideTip } from './parts/dom.ts';
 import { installTextures } from './parts/textures.ts';
 import { loadingScreen } from './screens/loading.ts';
@@ -75,6 +76,7 @@ class App {
     for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => void audio.start(), { capture: true });
     // Pinching on a page would make the whole page larger. The size of the letters is in the settings, and Ctrl with + and - still works.
     window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+    stepsBack(() => Boolean(this.root.querySelector('[data-home]')));
     void learnKeys();
     await Promise.all(['400 16px Overpass', '700 16px Overpass', "400 16px 'Old Standard'", "italic 400 16px 'Old Standard'", '400 16px Hand'].map((f) => document.fonts.load(f))).catch(() => undefined);
     const q = this.query;

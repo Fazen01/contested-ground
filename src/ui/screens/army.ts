@@ -213,7 +213,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   const say = (text: string) => { word.textContent = text; word.hidden = false; clearTimeout(wordTimer); wordTimer = window.setTimeout(() => { word.hidden = true; }, 3500); };
 
   const el = h('main.screen.table.army', null,
-    h('header.army-head', null, h('button.icon-btn', { type: 'button', 'aria-label': 'Back', tip: 'Back', onclick: () => { audio.ui('page'); o.back(company); } }, icon('back')), h('h1.map-title', null, 'Your men'), h('p.quiet', null, `for ${o.title}`), word, h('div.budget', null, h('span', null, spare, ` of ${o.budget} ${o.money} left`), money), go),
+    h('header.army-head', null, h('button.icon-btn', { type: 'button', 'aria-label': 'Back', 'data-back': '', tip: 'Back. Esc', onclick: () => { audio.ui('page'); o.back(company); } }, icon('back')), h('h1.map-title', null, 'Your men'), h('p.quiet', null, `for ${o.title}`), word, h('div.budget', null, h('span', null, spare, ` of ${o.budget} ${o.money} left`), money), go),
     h('section.company.paper', null, h('header', null, h('h2.head', null, 'The company'), h('span.quiet.teams')),
       o.sets ? h('div.sets', { role: 'group', 'aria-label': 'Begin with' }, o.sets.map((s) => h('button.link', { type: 'button', onclick: () => { company = s.make(); tellApart(company.map((c) => c.team)); shown = company[0]?.team ?? null; man = 0; gun = null; audio.ui('page'); draw(); } }, s.label))) : null, list, gaps),
     center, side, pool);
@@ -414,7 +414,7 @@ function weaponPage(w: WeaponDef, rounds: number, close: { on: boolean; press: (
     rounds ? [h('dt', null, 'The team has'), h('dd', null, amount(w, rounds))] : null,
   ];
   const best = Math.max(0, ...w.penetration.map((p) => p.mm));
-  return h('div.weapon-page', null, h('h2.head', null, w.name), h('div.drawing', null, plate(w.id)), close ? h('button.link.closer', { type: 'button', onclick: close.press }, close.on ? 'Back to the men' : 'Take it in your hand') : null,
+  return h('div.weapon-page', null, h('h2.head', null, w.name), h('div.drawing', null, plate(w.id)), close ? h('button.link.closer', { type: 'button', 'data-back': close.on ? '' : undefined, onclick: close.press }, close.on ? 'Back to the men' : 'Take it in your hand') : null,
     h('h3', null, 'Reach'), reach, h('p.legend', null, h('span.k1', null, 'good'), h('span.k2', null, 'possible'), h('span.k3', null, 'wasted')),
     h('dl', null, what),
     best ? h('div.armour', null, h('h3', null, 'Goes through armour'), w.penetration.slice(0, 4).map((p) => h('p', null, h('span', null, `${p.at} m`), h('i', { style: `width:${Math.min(100, p.mm / 1.9)}%` }), h('b.num', null, `${p.mm} mm`))),

@@ -110,11 +110,13 @@ const parts: Record<string, () => Promise<void>> = {
   async menu() {
     const { page, see } = await open('menu');
     await see('main menu');
-    for (const name of ['Field manual', 'Saved games', 'Settings', 'Credits']) {
+    // Out of a page again: with its button, with Esc, and with the back button of the browser, which must not leave the game.
+    const outs = [() => page.click('.page > header .btn'), () => page.keyboard.press('Escape'), () => page.evaluate(() => { history.back(); }), () => page.keyboard.press('Escape')];
+    for (const [i, name] of ['Field manual', 'Saved games', 'Settings', 'Credits'].entries()) {
       await page.click(`text=${name}`);
       await page.waitForSelector('.page-screen');
       await see(name);
-      await page.click('.page > header .btn');
+      await outs[i]!();
       await page.waitForSelector('.big-menu');
     }
     // The bench of whoever makes the sounds: one sound, then a small fight.
@@ -150,7 +152,7 @@ const parts: Record<string, () => Promise<void>> = {
     await page.click('.company-list button >> nth=1');
     await page.click('text=Leave them behind');
     const chosen = await names();
-    await page.click('.army-head .icon-btn');
+    await page.evaluate(() => { history.back(); });
     await page.click('text=Choose your men');
     await page.waitForSelector('.army');
     if ((await names()) !== chosen) throw new Error('A look back at the place has cost the player his company');

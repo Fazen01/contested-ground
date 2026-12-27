@@ -91,12 +91,12 @@
 .weapon-page .plate { width: 100%; height: 100%; }
 .weapon-page dl { display: grid; grid-template-columns: 1fr auto; gap: .12rem .6rem; border-top: .06rem solid var(--rule); padding-top: .45rem; }
 .weapon-page dt { color: var(--ink-2); } .weapon-page dd { font-weight: 600; }
-.reach { position: relative; height: 2.1rem; margin: .1rem 1.1rem 0 .2rem; background: linear-gradient(var(--rule), var(--rule)) 0 .3rem / 100% .06rem no-repeat; }
+.reach { position: relative; height: 2.1rem; margin: .1rem 0 0; background: linear-gradient(var(--rule), var(--rule)) 0 .3rem / 100% .06rem no-repeat; }
 .reach i { position: absolute; top: 0; height: .7rem; }
 .reach .possible { left: var(--good); width: calc(var(--max) - var(--good)); background: repeating-linear-gradient(115deg, var(--ink-2) 0 .1rem, transparent 0 .32rem); }
 .reach .good { left: var(--min); width: calc(var(--good) - var(--min)); background: var(--ink); }
 .reach span { position: absolute; top: .85rem; transform: translateX(-50%); font-size: .88rem; color: var(--ink-2); white-space: nowrap; }
-.reach span:nth-of-type(1) { transform: none; }
+.reach span:nth-of-type(1) { transform: none; } .reach span:last-of-type { transform: translateX(-100%); }
 .legend { display: flex; gap: 1.1rem; font-size: .88rem; color: var(--ink-2); }
 .legend span::before { content: ''; display: inline-block; width: 1.1rem; height: .5rem; margin-right: .4rem; background: var(--ink); }
 .legend .k2::before { background: repeating-linear-gradient(115deg, var(--ink-2) 0 .1rem, transparent 0 .32rem); } .legend .k3::before { background: linear-gradient(var(--rule), var(--rule)) 0 50% / 100% .08rem no-repeat; }
