@@ -7,7 +7,7 @@ import { buildHouse, cutAbove } from './houses.ts';
 import { buildLines } from './lines.ts';
 import type { Mines } from './mines.ts';
 import { buildMines } from './mines.ts';
-import { buildingMaterials } from './material.ts';
+import { buildingMaterials, programOf } from './material.ts';
 import { buildProps } from './props.ts';
 import { Shape } from './shape.ts';
 
@@ -25,13 +25,12 @@ export class Buildings {
   private close = true;
   private chance: Rng;
   private holes = new Map<string, number>();
-  private lines: THREE.BufferGeometry | null = null;
   private lineMeshes: THREE.Mesh[] = [];
   private lineKey = '';
   private map: BattleMap;
   private shadows: Shadows;
   private scenes: [THREE.Scene, THREE.Scene];
-  private materials: { seen: THREE.ShaderMaterial; dark: THREE.ShaderMaterial };
+  private materials: ReturnType<typeof buildingMaterials>;
 
   constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows) {
     this.map = map;
@@ -56,7 +55,7 @@ export class Buildings {
     for (const g of this.groups) this.raise(g);
     const props = new Shape();
     buildProps(props, map);
-    if (!props.empty) this.show(props.geometry());
+    if (!props.empty) this.show(props);
     this.write();
   }
 
@@ -73,8 +72,8 @@ export class Buildings {
       const top = buildHouse(shape, this.map, b, r, bits);
       this.houses[index] ??= { id: b.id, storeyHeight: b.storeyHeight, storeys: b.storeys, top, cut: top, goal: top, damage: b.damage, burnt: 0, hot: 0, luck: r.next(), outline: b.outline };
     }
-    g.meshes = shape.empty ? [] : this.show(shape.geometry());
-    g.bits = bits.empty ? [] : this.show(bits.geometry());
+    g.meshes = shape.empty ? [] : this.show(shape);
+    g.bits = bits.empty ? [] : this.show(bits);
     for (const m of g.bits) m.visible = this.close;
   }
 
@@ -94,12 +93,15 @@ export class Buildings {
     }
   }
 
-  private show(g: THREE.BufferGeometry): THREE.Mesh[] {
-    return [this.materials.seen, this.materials.dark].map((m, i) => {
+  private show(shape: Shape): THREE.Mesh[] {
+    const { whole, parts } = shape.geometry(programOf, 2);
+    const pieces: [THREE.BufferGeometry | null, THREE.ShaderMaterial, THREE.Scene][] = [...parts.map((g, i): [THREE.BufferGeometry | null, THREE.ShaderMaterial, THREE.Scene] => [g, this.materials.seen[i]!, this.scenes[0]]), [whole, this.materials.dark, this.scenes[1]]];
+    return pieces.flatMap(([g, m, scene]) => {
+      if (!g) return [];
       const mesh = new THREE.Mesh(g, m);
       mesh.matrixAutoUpdate = false;
-      this.scenes[i]!.add(mesh);
-      return mesh;
+      scene.add(mesh);
+      return [mesh];
     });
   }
 
@@ -130,7 +132,7 @@ export class Buildings {
       m.geometry.dispose();
     }
     const shape = buildMines(this.map, list);
-    this.mineMeshes = shape.empty ? [] : this.show(shape.geometry());
+    this.mineMeshes = shape.empty ? [] : this.show(shape);
     this.shadows.dirty = true;
   }
 
@@ -147,14 +149,12 @@ export class Buildings {
     const key = scars.gaps.length.toString();
     if (key !== this.lineKey) {
       this.lineKey = key;
-      for (const m of this.lineMeshes) m.removeFromParent();
-      this.lines?.dispose();
-      const shape = buildLines(this.map, scars.gaps);
-      this.lineMeshes = [];
-      if (!shape.empty) {
-        this.lines = shape.geometry();
-        this.lineMeshes = this.show(this.lines);
+      for (const m of this.lineMeshes) {
+        m.removeFromParent();
+        m.geometry.dispose();
       }
+      const shape = buildLines(this.map, scars.gaps);
+      this.lineMeshes = shape.empty ? [] : this.show(shape);
       this.shadows.dirty = true;
     }
     let moved = false;

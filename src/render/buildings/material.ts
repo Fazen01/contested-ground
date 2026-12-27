@@ -3,6 +3,7 @@ import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 import { NOISE_GLSL } from '../core/noise.ts';
 import { depthMaterial } from '../core/shadows.ts';
+import { STUFF } from './shape.ts';
 
 /** What is left of a wall or roof. Shared by the picture and the shadow. State: x = cut height, y = damage, z = opened, w = chance. */
 const LEFT_GLSL = /* glsl */ `
@@ -87,6 +88,7 @@ void main() {
   vec2 p = vSpot;
   vec3 c;
   float big = gnoise(vW.xz * 0.35 + age * 20.0), mid = gnoise(vW.xz * 1.4 + vW.y), fine = noise(vW.xz * 17.0 + vW.y * 13.0);
+  //@ split
   if (s == 0 || s == 12 || s == 16 || s == 14) {
     // Rough field stone in lime mortar.
     vec2 q = s == 0 ? p * vec2(2.3, 3.4) : s == 12 ? p * 1.8 : s == 14 ? vW.xz * 2.7 + vW.y : p * vec2(1.6, 2.6);
@@ -199,7 +201,9 @@ void main() {
   } else if (s == 26) {
     float grain = noise(vec2(p.x * 9.0, p.y * 70.0)) - 0.5;
     c = mix(K(118.0, 98.0, 74.0), K(52.0, 45.0, 39.0), smoothstep(0.35, 0.75, noise(floor(vW.xz * 0.6) + age * 9.0))) * (1.0 + grain * 0.6);
-  } else if (s == 13) { c = K(30.0, 32.0, 34.0); gloss = 0.8; }
+  }
+  //@ split
+  else if (s == 13) { c = K(30.0, 32.0, 34.0); gloss = 0.8; }
   else if (s == 17) {
     // Earth bank: overgrown with grass, ivy and moss, bare earth and roots where it is steep or worn.
     float side = vW.x * 0.8 + vW.z * 0.6, low = vW.y * 1.7;
@@ -275,6 +279,7 @@ void main() {
   }
   else if (s == 24) c = K(92.0, 92.0, 66.0) * (0.85 + 0.2 * fine + 0.1 * mid);
   else c = K(212.0, 206.0, 190.0) * (0.92 + 0.1 * mid);
+  //@ split
 
   float open = vState.z;
   bool indoor = vInfo.z > 0.5 && vInfo.z < 1.5 || s == 27;
@@ -324,10 +329,18 @@ void main() {
   o = vec4(develop(l, vW), 1.0);
 }`;
 
-export function buildingMaterials(env: Env, state: THREE.Texture, snow: number): { seen: THREE.ShaderMaterial; dark: THREE.ShaderMaterial } {
+/**
+ * Which of the two programs draws a stuff: 0 = what houses are made of, 1 = everything else. One program with all of them would be twice as
+ * large as any other, and Windows would need so long to prepare it that everybody waits for it.
+ */
+export const programOf = (stuff: number): 0 | 1 => (stuff === STUFF.dark || stuff === STUFF.bank || stuff === STUFF.wire || stuff >= STUFF.hay && stuff <= STUFF.boat || stuff >= STUFF.hide ? 1 : 0);
+const [START, HOUSE, THINGS, END] = FRAGMENT.split('//@ split\n') as [string, string, string, string];
+
+export function buildingMaterials(env: Env, state: THREE.Texture, snow: number): { seen: [THREE.ShaderMaterial, THREE.ShaderMaterial]; dark: THREE.ShaderMaterial } {
   const uniforms = { uState: { value: state }, uSnow: { value: snow } };
+  const seen = (middle: string) => litMaterial(env, { vertex: VERTEX, fragment: START + middle + END, uniforms, side: THREE.DoubleSide });
   return {
-    seen: litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms, side: THREE.DoubleSide }),
+    seen: [seen(`${HOUSE} else c = vec3(0.4);\n`), seen(`if (s < 0) c = vec3(0.4);\n${THINGS}`)],
     // The shadow stays that of the whole house when the roof is opened for the player.
     dark: depthMaterial(VERTEX, uniforms, `${NOISE_GLSL}\n${LEFT_GLSL}\nin vec3 vW; in vec4 vInfo; in vec2 vSpot; flat in vec4 vState;
       void main() { float e; vec4 st = vState; st.x = 1000.0; if (gone(vInfo, vSpot, vW, st, e)) discard; }`),

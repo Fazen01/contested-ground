@@ -147,7 +147,21 @@ export class Shape {
       else this.index.push(i, i + n + 2, i + 1, i, i + n + 1, i + n + 2);
     }
   }
-  geometry(): THREE.BufferGeometry {
+  /** The whole, for shadows, and the same points again with only the faces that a group of materials draws. */
+  geometry(groupOf: (stuff: number) => number, groups: number): { whole: THREE.BufferGeometry; parts: (THREE.BufferGeometry | null)[] } {
+    const whole = this.build();
+    const lists: number[][] = Array.from({ length: groups }, () => []);
+    for (let i = 0; i < this.index.length; i += 3) lists[groupOf(Math.floor(this.info[this.index[i]! * 4]! + 0.5))]!.push(this.index[i]!, this.index[i + 1]!, this.index[i + 2]!);
+    return { whole, parts: lists.map((list) => {
+      if (!list.length) return null;
+      const g = new THREE.BufferGeometry();
+      for (const [k, a] of Object.entries(whole.attributes)) g.setAttribute(k, a);
+      g.setIndex(list);
+      g.boundingSphere = whole.boundingSphere;
+      return g;
+    }) };
+  }
+  private build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));

@@ -266,7 +266,9 @@ const CUTS: Record<number, string> = {
     Mat r = meadow(p, middle); r.c *= vec3(0.78, 0.88, 0.66); r.h *= 0.6;
     r = blend(r, mud(p, middle), 1.0 - smoothstep(0.1, 0.4, q));
     // Blown full of snow, only the bottom stays open here and there.
-    if (uWinter > 0.0) r = blend(r, snow(p, 0.45), clamp(uWinter * 1.25, 0.0, 1.0) * smoothstep(0.05, 0.42, q + gSm * 0.35 + gFine * 0.16 + gMid * 0.4));
+#if WINTER
+    r = blend(r, snow(p, 0.45), clamp(uWinter * 1.25, 0.0, 1.0) * smoothstep(0.05, 0.42, q + gSm * 0.35 + gFine * 0.16 + gMid * 0.4));
+#endif
     lay(r, 1.0 - smoothstep(0.7, 1.35, q));
     aH.x -= deep * v;`,
   2: `const float floorAt = 0.62;
@@ -284,7 +286,9 @@ const CUTS: Record<number, string> = {
     float v = 1.0 - smoothstep(0.6, 1.0, q);
     Mat r = mud(p, middle); r.g = min(r.g, 0.4);
     r = blend(r, verge(p, middle), smoothstep(0.66, 0.92, q + gSm * 0.25));
-    if (uWinter > 0.0) r = blend(r, snow(p, 0.4), uWinter * smoothstep(0.72, 0.98, q + gSm * 0.3 + gFine * 0.1));
+#if WINTER
+    r = blend(r, snow(p, 0.4), uWinter * smoothstep(0.72, 0.98, q + gSm * 0.3 + gFine * 0.1));
+#endif
     lay(r, 1.0 - smoothstep(1.0, 1.5, q));
     aH.x -= deep * v * 0.8;
     float under = clamp((0.72 - q) / 0.62, 0.0, 1.0);
@@ -303,7 +307,9 @@ const CUTS: Record<number, string> = {
     e.c *= 1.08;
     float spoil = (1.0 - smoothstep(hw + 0.5, hw + 1.35, d + gSm * 0.4 + gFine * 0.2)) * smoothstep(hw - 0.05, hw + 0.1, d);
     Mat heap = e;
-    if (uWinter > 0.0) heap = blend(e, snow(p, 0.2), uWinter * smoothstep(-0.05, 0.4, gSm * 0.6 + gFine * 0.3 + (d - hw - 0.7) * 0.6) * 0.85);
+#if WINTER
+    heap = blend(e, snow(p, 0.2), uWinter * smoothstep(-0.05, 0.4, gSm * 0.6 + gFine * 0.3 + (d - hw - 0.7) * 0.6) * 0.85);
+#endif
     lay(heap, 1.0 - smoothstep(hw + 0.6, hw + 1.5, d + gSm * 0.45 + gFine * 0.25));
     aH.x += spoil * 0.34;
     float in1 = 1.0 - smoothstep(hw - 0.08, hw + 0.06, d + gFine * 0.04);
@@ -404,7 +410,7 @@ export class Painter {
     const known = this.steps.get(name);
     if (known) return known;
     const material = new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: this.uniforms, fragmentShader: fragment(),
+      glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: this.uniforms, fragmentShader: fragment(), defines: { WINTER: this.winter > 0 ? 1 : 0 },
       vertexShader: 'precision highp float; uniform vec4 uTile; out vec2 vP; void main() { vP = uTile.xy + uv * uTile.zw; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       ...(mode === 'plain' ? {} : {
         transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: mode === 'add' ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor,

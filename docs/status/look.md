@@ -44,6 +44,10 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Weak right now
 
+- Never seen on Windows. Chrome there turns every shader into another language first, which takes long for large ones. So the ground is painted in many small steps, houses use two programs
+  (`programOf` in `buildings/material.ts`), and snow is left out in summer (`#if WINTER`). When adding to a shader, keep it below about 5,000 operations, avoid writing to an
+  array at a place that is only known while drawing, and read pictures inside loops with `textureLod`
+- When pictures take longer than 1/45 s for a while, `keepUp` in `scene.ts` lowers the sharpness by itself. It measures real time
 - Faces differ in width, length, tone, stubble and dirt, but all come from one head. No full beards
 - Speed has only been counted, never measured on real graphics. At 1920x1200, medium: Hill 192 in the normal view about 44 draws and 1 million triangles,
   the whole of Saint-Lô 96 draws and 1.3 million (with `still` in the address the numbers are in `canvas.dataset.cost`). On the software renderer a steady
