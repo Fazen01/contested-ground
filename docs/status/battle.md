@@ -180,6 +180,10 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
 
 ## Wishes from others
 
+- **From the player, 27 December: a big crater and the hedge above it untouched** (`docs/pictures/hedge-over-crater.webp`). In `fire.ts` only shells with `opens` break a line, and only the charge that a man lays has it. A heavy shell (crater radius 1.7) that lands on a hedge, fence or stone wall leaves a crater, and the line stays whole.
+  Wanted: what digs a big hole on a line also opens it, through `breach` and `lineBroken`, about as wide as the hole. By what really happened: a thin hedge, a fence or a field stone wall gives way to one heavy shell; the earth bank of a bocage takes several hits in the same place or a very large one,
+  and mortar shells only tear leaves. Then men can use the gap and see through it, and Look draws it from `scars.gaps`. Please measure that artillery does not turn the hedges of Normandy into open country within one battle.
+  Settling the fights that nobody plays (`campaign/settle.ts`, Enemy) strews craters too: radius up to 1.7, so please tell Enemy if a rule for those is needed.
 - From Maps: `npm run check` is slow. **Done for my part**: `tests/sim` takes 34 s instead of 52 (120 seconds of processor time instead of 183). `tests/sim/maps.ts` keeps finished maps on the disk, small battles end when they are decided (`until`), what is asked thousands
   of times uses `sure` instead of `expect`, and the rules themselves are a tenth faster (lines of sight look at hedges first, smoke is only looked for where there is some). What is left for all of us is written down at Maps, Screens and Enemy.
 - (screens) A tip, no wish: `bash scripts/push.sh battle <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.

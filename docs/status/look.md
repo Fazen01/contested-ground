@@ -96,6 +96,13 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- **From the player, 27 December: a big crater, and the hedge goes on over it as if nothing had happened** (`docs/pictures/hedge-over-crater.webp`, the player's own picture; delete it when this is done). A shell that digs a hole of six metres leaves no hedge above it.
+  Read in the code of `889ec0d`, not tried out: `Plants` is planted once from the map and never hears of `scars.gaps`, `scars.craters` or `lineBroken`. So the leaves also seem to stay where a tank, a charge or the dozer has opened a hedge, while `buildLines` takes the bank below them away.
+  Wanted: (1) no clump, bramble or bush inside a gap from `scars.gaps`, from the first picture and within a moment during the battle, shadows and `uOpen` too. (2) The ends of the gap look torn, not cut: broken stems, bare and bent twigs, leaves and branches thrown outwards, the bank slumped into the hole
+  with roots showing. (3) A smaller crater close to a hedge (0.7 to 1.7 m) opens nothing, but thins the leaves on that side, with twigs on the ground. (4) The same for single trees and bushes that stand in a big crater: gone, a stump, or lying beside it.
+  Maps and Battle see to it that every big crater on a hedge or wall has its gap (see the wishes there), so `scars.gaps` is all you need for the big ones.
+  (5) In the middle of the picture lies a smooth grey slab with a dead straight lower edge that throws a shadow, half under the hedge. I could not find out what it is. Please find it and make it look like what it is, or remove it. The map is not known. Big craters on hedges to look at closely:
+  `hill192` 171, 526 and 179, 556 and 351, 546; `dezert` 378, 250 and 397, 185; `georges` 204, 175 and 330, 122; `villiers` 355, 442; `martinville` 672, 283; `fromond` 206, 361; `cavigny` 108, 288.
 - **Decided by the player, 27 December 14:10 UTC: the finer border around the men stays** (warm grey, under a pixel wide, lighter uniforms, and the finer ring around the chosen team). The player compared it with the old white one.
 - (Look: done, 27 December, ready to be looked at. Under a pixel wide, warm grey, a third as clear, drawn once per pixel, clearer in the shade and for the chosen team, independent of `keepUp`. The uniforms are a little lighter instead.) **From the player: the white border around the men is too strong.** In the normal view (`RIM_VERTEX`, `this.rim` in `men/men.ts`) one sees white squiggles instead of men, because the border is brighter than anything
   else and nearly as wide as the man himself. Goal: one sees **a soldier** first, and only then that he is easy to find. Ideas: about half as wide and half as clear, a warm pale grey instead of white, only the outer
