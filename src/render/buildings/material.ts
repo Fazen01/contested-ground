@@ -354,7 +354,8 @@ void main() {
   // Rain darkens stone, wood and slate, most where it lands.
   if (!indoor) c *= 1.0 - uWet * mix(0.14, 0.42, smoothstep(-0.1, 0.6, n.y));
   float sun = sunlit(vW, n);
-  if (indoor) { sun = mix(sun, 0.5, open); ao = mix(0.42, 0.85, open); }
+  // The more of the roof is gone, the more sky looks in.
+  if (indoor) { sun = mix(sun, 0.5, open); ao = mix(0.42, 0.85, max(open, smoothstep(0.15, 0.6, vState.y))); }
   vec3 l = lit(c, n, sun, ao, vW);
   vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
   gloss = max(gloss, uWet * mix(0.3, 0.9, smoothstep(0.2, 0.8, n.y)));

@@ -107,9 +107,9 @@ void main() {
     sharp[k] = w <= 0.01 ? 0.0 : w;
   }
   oWho = vec4(packUp(code[0], par[0]), sharp[0], packUp(code[1], par[1]), sharp[1]);
-  // How clearly one surface rules here: 0 on the border between two, 1 well inside.
+  // How clearly one surface rules here: 0 on the border between two, 1 well inside. Snow and deep snow are one and the same blanket.
   float second = max(min(wgt[0], wgt[1]), min(max(wgt[0], wgt[1]), wgt[2]));
-  oWho2 = vec4(packUp(code[2], par[2]), sharp[2], n > 1 ? (best - second) / max(wgt[0] + wgt[1] + wgt[2], 1e-3) : 1.0, 1.0);
+  oWho2 = vec4(packUp(code[2], par[2]), sharp[2], n > 1 && !drifts ? (best - second) / max(wgt[0] + wgt[1] + wgt[2], 1e-3) : 1.0, 1.0);
 }`;
 
 /** How each surface is called. Same numbers as SURFACES. */
