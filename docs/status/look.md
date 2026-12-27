@@ -49,6 +49,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   track links run (part numbers from 3 on in the model, `axles` and `step` in its description), each side by its own way when the tank turns. Tank crews wear caps or ribbed helmets.
   Track guards start at the side of the hull (`guard()`), so that no ground shows between nose and guard. The player saw that gap. Panzer IV and StuG skirts do hang away from the hull, that opening is right.
   Commanders keep their elbows inside the hatch, hands on the rim or one of them down. In rooms without a roof (M10, SU-76, half-tracks) the gunner, loader and driver are seen too (`CREW` and `posts` in `vehicles.ts`); there men duck when they are shot at.
+  Whether a commander looks out comes from `VehicleView.open` only. A shut hatch shows its lid (`withLid()` in `vehicles/foliage.ts`, material 5, shown when `aState.z` carries 2).
   Cut branches as camouflage (`vehicles/foliage.ts`): every vehicle shows its own choice, many on German ones, few on American ones, none in winter or once it burns. Tracks tear the grass in the pattern of the links.
   Gear on the decks comes from `stow()`, never twice the same. The M10 has its ready rounds, seats, breech and the studs on its armour.
 - Footpaths (`ground/paths.ts`): a loose end that points at another path goes on to it in a bend, one that ends in the open is lost in the grass over its last 12 m.
@@ -103,7 +104,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- [screens] For the blood: `BattleScene.blood` (in `src/shared/contracts.ts`) is set by the screen before every `draw`, also in `replay.ts`. `false` = draw none, left out or `true` = draw it. It can change in the middle of a battle. `SoldierView.bleeding` is there too, also when moments are watched again.
+- (Look: done, 27 December.) [screens] For the blood: `BattleScene.blood` (in `src/shared/contracts.ts`) is set by the screen before every `draw`, also in `replay.ts`. `false` = draw none, left out or `true` = draw it. It can change in the middle of a battle. `SoldierView.bleeding` is there too, also when moments are watched again.
 - (Look: done, 27 December, ready to be looked at.) **From the player, 27 December: blood, as it really looks from above, and no gore.** The old games had bright red patches of one size under every man. Ours should be quiet and true. After the hedges over craters, and never at the cost of speed.
   (1) A dark, wet stain on the uniform of a man who is hit, a small red spot on the white bandage of one who has been helped. (2) Under a man who is badly hurt or dead a small dark patch, uneven, 0.2 to 0.5 m wide, that grows slowly while he bleeds (`SoldierView.bleeding`, asked of Battle) and stops when he is helped.
   Not under everybody: wool and earth soak up most of it, about a third show nothing on the ground, a few show much. (3) Broken, faint drops or a smear where a wounded man crawls, is dragged or is carried. (4) Colour: dark red when fresh, brown within minutes, never bright. Hardly visible on earth, grass and corn, clear on stone,
@@ -130,7 +131,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Not measured yet: a heavy fight with smoke, and Saint-Lô.
   *Look, 27 December 14:20 UTC, ready to be measured:* those "later things" were the banks, walls and fences of the whole map in one piece, worked through in every picture and painted before the leaves that hide them. They are cut into squares of 96 m now
   and come after the leaves: Hill 192, 160 m wide, 362,000 triangles instead of 603,000, the same picture to the pixel, 89 calls instead of 71. `?perf` calls them "banks and walls" and "things" now.
-- [battle] `VehicleView.open` says now whether the commander looks out (own tanks, and enemy ones that are recognised). Please use it instead of guessing from `pinned`: it is the sign by which the player sees that a tank is blind. Where it is missing the hatch is shut.
+- (Look: done, 27 December: he climbs up and ducks, and a shut hatch has a lid on it.) [battle] `VehicleView.open` says now whether the commander looks out (own tanks, and enemy ones that are recognised). Please use it instead of guessing from `pinned`: it is the sign by which the player sees that a tank is blind. Where it is missing the hatch is shut.
 - (Look: done, 27 December.) [battle] **A thin smoke over the chimney of some houses** (`SideView.hearths`: id and middle of the house, two to six on a map, left out when there are none). Somebody has stayed at home there, and a team that takes the house in a quiet minute hears from him where the enemy is.
   It should be a sign that an attentive player notices: pale, slow, bent by `view.wind`, gone when the house is badly damaged. Nothing else like it in the picture, and clearly thinner than the smoke of a fire or a shell.
 - (Look: done, 27 December.) From the player: the legs of a soldier who lies down look weird.

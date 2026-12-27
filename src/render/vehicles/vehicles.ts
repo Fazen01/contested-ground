@@ -8,7 +8,7 @@ import { hash01 } from '../core/noise.ts';
 import type { Shadows } from '../core/shadows.ts';
 import { depthMaterial } from '../core/shadows.ts';
 import type { Mark } from '../ground/bake.ts';
-import { withBranches } from './foliage.ts';
+import { withBranches, withLid } from './foliage.ts';
 import type { Model, V3 } from '../men/model.ts';
 import { loadModels } from '../men/model.ts';
 import type { Box } from '../plants/plants.ts';
@@ -32,7 +32,7 @@ const VERTEX = /* glsl */ `
 in vec2 aPart; in vec4 aPaint;
 in vec4 aAt;    // x, height, z, heading
 in vec4 aPose;  // turret (from the hull), kick of the gun, pitch, roll
-in vec4 aState; // burnt, chance, German, gun turned down
+in vec4 aState; // burnt, chance, German (+ 2 when the hatch is shut), gun turned down
 in vec2 aRoll;  // metres that the left and the right side have rolled
 uniform vec3 uPivot, uPalette[16], uAxle[24];
 uniform float uStep, uGreen;
@@ -42,6 +42,8 @@ void main() {
   int part = int(aPart.x + 0.5);
   vec3 p = position, n = normal, still = position;
   // Branches: each vehicle has its own, a few or many. Fire leaves none.
+  bool lid = aPart.y > 4.5 && aPart.y < 5.5;
+  if (lid && aState.z < 1.5) p = vec3(0.0, -1.0, 0.0);
   bool leaf = aPart.y > 13.5 && aPart.y < 14.5;
   if (leaf && (aState.x > 0.2 || fract(aPaint.a * 7.3 + aState.y * 13.1) > uGreen * (0.45 + 0.75 * fract(aState.y * 5.7)))) p = vec3(0.0, -1.0, 0.0);
   if (part >= 70) {
@@ -69,11 +71,11 @@ void main() {
   vW = r * p + aAt.xyz; vN = r * n; vP = still; vM = normal;
   int mat = int(aPart.y + 0.5);
   // No paste against magnetic mines on wheels.
-  if (part >= 3 && mat == 8) mat = 13;
+  if (part >= 3 && mat == 8 || lid) mat = 13;
   vC = uPalette[mat] * aPaint.rgb * aPaint.rgb * 4.0;
   bool paint = mat == 8 || mat == 13;
   vKind = vec4(paint ? 1.0 : 0.0, mat == 9 || mat == 6 ? 1.0 : paint ? 0.45 : 0.0, leaf ? 0.85 : aPaint.a, float(mat));
-  vState = aState;
+  vState = vec4(aState.xy, mod(aState.z, 2.0), aState.w);
   // Edges of plates are painted a little brighter in the model. Here that means: rubbed.
   vEdge = paint ? smoothstep(1.12, 1.2, aPaint.r * aPaint.r * 4.0) : 0.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
@@ -186,7 +188,7 @@ class Fleet {
   private meshes: THREE.Mesh[][] = [];
   count = 0;
   private detail = { value: 0 };
-  constructor(model: Model, body: Body, env: Env, scene: THREE.Scene, shade: THREE.Scene, winter: number) {
+  constructor(model: Model, body: Body, env: Env, scene: THREE.Scene, shade: THREE.Scene, winter: number, roof: boolean) {
     const max = 24;
     this.lists = [4, 4, 4].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(max * n), n));
     const uniforms = { uPivot: { value: new THREE.Vector3(...body.pivot) }, uPalette: { value: (body.axis ? DE : body.red ? SU : US).map((c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))) }, uWinter: { value: winter }, uDetail: this.detail,
@@ -195,7 +197,8 @@ class Fleet {
     const dark = depthMaterial(VERTEX, uniforms);
     const green = winter > 0 || body.gun || body.red ? 0 : body.axis ? 0.85 : 0.22;
     model.levels.forEach((plain, level) => {
-      const shape = green > 0 && level < 2 ? withBranches(plain, Math.round(body.length * 1000), body.axis ? 32 : 16, body.hatch, level > 0) : plain;
+      const leafy = green > 0 && level < 2 ? withBranches(plain, Math.round(body.length * 1000), body.axis ? 32 : 16, body.hatch, level > 0) : plain;
+      const shape = roof && body.hatch && level < 2 ? withLid(leafy, body.hatch, body.turret) : leafy;
       const g = new THREE.InstancedBufferGeometry();
       g.index = shape.index;
       for (const [k, a] of Object.entries(shape.attributes)) g.setAttribute(k, a);
@@ -254,7 +257,7 @@ export class Vehicles {
     this.enlist = (more) => { for (const [name, m] of Object.entries(more)) {
       const body = m.hold as unknown as Body;
       this.bodies.set(name, body);
-      this.fleets.set(name, new Fleet(m, body, env, scene, shadows.moving, map.season === 'winter' ? 1 : map.season === 'thaw' ? 0.6 : 0));
+      this.fleets.set(name, new Fleet(m, body, env, scene, shadows.moving, map.season === 'winter' ? 1 : map.season === 'thaw' ? 0.6 : 0, !(name in CREW) && !GUNS_ON_TOP.has(name)));
     } };
     this.enlist(models);
   }
@@ -342,7 +345,7 @@ export class Vehicles {
       const kick = since < 1.2 ? Math.exp(-since * 3.2) * Math.min(1, since * 30) : 0;
       const nod = kick * 0.03 + Math.sin(this.now * 5.1 + m.luck * 9) * 0.004 * Math.min(1, speed / 3);
       const down = v.state === 'knockedOut' || v.state === 'burning' ? 0.05 + m.luck * 0.05 : 0;
-      fleet.add([x, h - (burnt ? 0.05 : 0), -y, m.heading], [m.turret + (down ? (m.luck - 0.5) * 0.8 : 0), body.gun ? kick * 0.5 : kick * 0.42, pitch + nod, -roll], [burnt, m.luck, body.axis ? 1 : 0, down], m.l0 + (m.l1 - m.l0) * blend, m.r0 + (m.r1 - m.r0) * blend);
+      fleet.add([x, h - (burnt ? 0.05 : 0), -y, m.heading], [m.turret + (down ? (m.luck - 0.5) * 0.8 : 0), body.gun ? kick * 0.5 : kick * 0.42, pitch + nod, -roll], [burnt, m.luck, (body.axis ? 1 : 0) + (v.open || v.state === 'abandoned' || v.state === 'burning' || v.state === 'knockedOut' ? 0 : 2), down], m.l0 + (m.l1 - m.l0) * blend, m.r0 + (m.r1 - m.r0) * blend);
       if (speed > 1.2 && this.now - m.dust > 0.12) {
         m.dust = this.now;
         dust({ x: x - s * body.length * 0.45, y: y - c * body.length * 0.45 }, speed);

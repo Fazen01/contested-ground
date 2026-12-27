@@ -103,6 +103,12 @@ export function withBranches(shape: THREE.BufferGeometry, seed: number, many: nu
       }
     }
   }
+  return grown(shape, pos, nor, parts, paints, faces);
+}
+
+/** The same shape with more on it. */
+function grown(shape: THREE.BufferGeometry, pos: number[], nor: number[], parts: number[], paints: number[], faces: number[]): THREE.BufferGeometry {
+  const [place, normal, part, paint, index] = [shape.getAttribute('position'), shape.getAttribute('normal'), shape.getAttribute('aPart'), shape.getAttribute('aPaint'), shape.index!];
   const g = new THREE.BufferGeometry();
   const join = (old: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, more: number[], like: Float32ArrayConstructor | Int8ArrayConstructor | Uint8ArrayConstructor, size: number, normalized: boolean) => {
     const from = (old as THREE.BufferAttribute).array;
@@ -120,4 +126,37 @@ export function withBranches(shape: THREE.BufferGeometry, seed: number, many: nu
   list.set(faces, index.count);
   g.setIndex(new THREE.BufferAttribute(list, 1));
   return g;
+}
+
+/** Material number of the lid that lies on the commander's hatch when it is shut. */
+export const LID = 5;
+/** A round lid with its hinge and handle on the hatch of the turret (or of the hull). The shader shows it only while the hatch is shut. */
+export function withLid(shape: THREE.BufferGeometry, hatch: P, turret: boolean): THREE.BufferGeometry {
+  const [pos, nor, parts, paints, faces]: [number[], number[], number[], number[], number[]] = [[], [], [], [], []];
+  const first = shape.getAttribute('position').count;
+  const [x, y, z] = [hatch[0], hatch[1] + 0.055, hatch[2]];
+  const point = (p: P, n: P, tone: number) => {
+    pos.push(...p);
+    nor.push(...n.map((v) => Math.round(v * 127)), LID);
+    parts.push(turret ? 1 : 0, LID);
+    paints.push(tone, tone, tone, 255);
+    return first + pos.length / 3 - 1;
+  };
+  const sides = 18;
+  const ring = (r: number, h: number, up: number, tone: number) => Array.from({ length: sides }, (_, k) => { const a = (k / sides) * Math.PI * 2; const s = Math.sqrt(1 - up * up); return point([x + Math.cos(a) * r, y + h, z + Math.sin(a) * r], [Math.cos(a) * s, up, Math.sin(a) * s], tone); });
+  const rings = [ring(0.285, -0.03, 0.1, 118), ring(0.285, 0.012, 0.5, 146), ring(0.255, 0.034, 0.9, 134), ring(0.10, 0.050, 0.99, 128)];
+  for (let l = 0; l + 1 < rings.length; l++) for (let k = 0; k < sides; k++) { const [a, b, c, d] = [rings[l]![k]!, rings[l]![(k + 1) % sides]!, rings[l + 1]![(k + 1) % sides]!, rings[l + 1]![k]!]; faces.push(a, d, c, a, c, b); }
+  const mid = point([x, y + 0.052, z], [0, 1, 0], 128);
+  for (let k = 0; k < sides; k++) faces.push(rings[3]![k]!, mid, rings[3]![(k + 1) % sides]!);
+  /** A small block: hinge and handle. */
+  const block = (cx: number, cz: number, w: number, d: number, h: number, tone: number) => {
+    const [x0, x1, z0, z1, y0, y1] = [x + cx - w / 2, x + cx + w / 2, z + cz - d / 2, z + cz + d / 2, y, y + h];
+    for (const [q, n] of [[[[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0]], [[[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1]], [[[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1]], [[[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0]], [[[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0]]] as [P[], P][]) {
+      const [a, b, c, e] = q.map((p) => point(p, n, tone)) as [number, number, number, number];
+      faces.push(a, b, c, a, c, e);
+    }
+  };
+  block(0, 0.27, 0.20, 0.09, 0.05, 140);
+  block(0, -0.12, 0.15, 0.022, 0.085, 120);
+  return grown(shape, pos, nor, parts, paints, faces);
 }

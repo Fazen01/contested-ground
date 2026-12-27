@@ -364,6 +364,8 @@ interface Mind {
   shotAt: number;
   /** Where he has walked through standing crops since the last time it was painted. */
   trail: Vec2[];
+  /** In a hatch: how far he stands out of it. Below 0: not known yet. */
+  up: number;
 }
 
 /** One shape, drawn for many men at once. */
@@ -573,12 +575,16 @@ export class Men {
         const inside = t.vehicle && Math.hypot(s.at.x - t.vehicle.at.x, s.at.y - t.vehicle.at.y) < 2.5 && (t.vehicle.state !== 'abandoned' || s.health === 'dead');
         // Of a crew only the commander is seen, from the chest up in his hatch, while nobody shoots at him. Where there is no roof, all of them, and they duck.
         const post = inside && s.health === 'fit' ? posts.get(`${t.id}/${s.role}`) : undefined;
-        const hatch = post && (post.open || s.pinned < 0.15) ? post : undefined;
-        if (inside && !hatch) continue;
+        if (inside && !post) continue;
         const mind = this.mind(s, view.tick);
+        // Below a roof the rules say whether he looks out. He climbs up and ducks in half a second.
+        const up = !post || post.open ? 1 : t.vehicle!.open ? 1 : 0;
+        mind.up = mind.up < 0 || dt > 0.4 ? up : clamp(mind.up + Math.sign(up - mind.up) * dt * 2.2, 0, 1);
+        const hatch = post && mind.up > 0.05 ? post : undefined;
+        if (inside && !hatch) continue;
         const x = hatch ? hatch.at[0] : mind.x0 + (mind.x1 - mind.x0) * blend;
         const y = hatch ? -hatch.at[2] : mind.y0 + (mind.y1 - mind.y0) * blend;
-        const h = hatch ? hatch.at[1] - (s.pinned < 0.15 ? 0 : 0.4) : (this.floors.get(s.inBuilding ?? '') ?? this.banks.at(x, y)) + s.lift;
+        const h = hatch ? hatch.at[1] - (hatch.open ? (s.pinned < 0.15 ? 0 : 0.4) : (1 - mind.up) * 0.62) : (this.floors.get(s.inBuilding ?? '') ?? this.banks.at(x, y)) + s.lift;
         if (!hatch) this.seen.push({ id: s.id, team: t.id, own, x, y, h });
         mind.person.hands = hatch?.hands;
         this.advance(mind, hatch ? { ...s, posture: 'stand', action: 'idle', heading: hatch.heading, weapon: '', inBuilding: 'hatch' } : loads.has(s.id) ? { ...s, heading: loads.get(s.id)!.heading } : s, dt, loads.has(s.id) ? 'load' : bearers.has(s.id) ? 'bearer' : null);
@@ -633,7 +639,7 @@ export class Men {
       for (let i = 0; i < s.id.length; i++) n = Math.imul(n ^ s.id.charCodeAt(i), 16777619);
       m = {
         from: new Float32Array(KEYS.length), last: new Float32Array(KEYS.length), key: '', mix: 1, span: 0.4, x0: s.at.x, y0: s.at.y, x1: s.at.x, y1: s.at.y, tick, heading: s.heading,
-        person: { view: s, luck: hash01(n, 17), time: 0, walked: 0, speed: 0, since: 9, sinceShot: 9, hold: null, atGun: false, carry: null }, muzzle: null, seen: 0, shotAt: -99, trail: [],
+        person: { view: s, luck: hash01(n, 17), time: 0, walked: 0, speed: 0, since: 9, sinceShot: 9, hold: null, atGun: false, carry: null }, muzzle: null, seen: 0, shotAt: -99, trail: [], up: -1,
       };
       this.minds.set(s.id, m);
     }
