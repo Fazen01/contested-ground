@@ -5,6 +5,7 @@ import type {
 } from '../shared/index.ts';
 import { createRng } from '../shared/index.ts';
 import type { Blaze } from './burning.ts';
+import type { Solo } from './daring.ts';
 import type { Way } from './nav.ts';
 import { DANGER_CELL, Nav } from './nav.ts';
 import type { Slot } from './slots.ts';
@@ -120,6 +121,8 @@ export interface Man {
   inside: boolean;
   /** On the back of one. */
   rides: Vehicle | null;
+  /** Gone at the enemy all by himself. */
+  solo: Solo | null;
   gone: boolean;
 }
 
@@ -456,6 +459,9 @@ export class State {
     return l;
   }
 
+  /** Men who went at the enemy alone. */
+  readonly solos: { side: Side; team: string; tick: number }[] = [];
+
   /** Warnings that a side hears once in a battle. */
   readonly warned = new Set<string>();
 
@@ -482,7 +488,7 @@ export const fit = (m: Man): boolean => (m.health === 'fit' || m.health === 'wou
 /** Still sits in a vehicle that somebody can use. */
 export const manned = (t: Team): boolean => t.vehicle !== null && t.men.some((m) => m.inside && fit(m));
 /** Can carry out orders. */
-export const able = (m: Man): boolean => fit(m) && (m.mood === 'steady' || m.mood === 'shaken') && !m.inside;
+export const able = (m: Man): boolean => fit(m) && (m.mood === 'steady' || m.mood === 'shaken') && !m.inside && !m.solo;
 
 export function daylight(hour: number, weather: BattleSetup['weather'], season: BattleMap['season'] = 'summer'): number {
   const h = ((hour % 24) + 24) % 24;

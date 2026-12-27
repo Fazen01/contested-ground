@@ -8,6 +8,8 @@ import { DIRS, World } from './world.ts';
 export interface WayWishes {
   /** Known danger per cell of 8 m, 0 to 1, and how much to fear it. */
   danger?: { grid: Float32Array; cols: number; weight: number };
+  /** For one man on a dangerous errand: extra cost for every square metre of the map, row by row. */
+  seen?: Float32Array;
   /** Extra cost of walking in the open instead of along hedges and walls. */
   open?: number;
   /** Give up after looking at this many squares. */
@@ -179,6 +181,7 @@ export class Nav {
   private fear(i: number, x: number, y: number, wishes?: WayWishes): number {
     if (!wishes) return 0;
     let f = wishes.open && !this.w.lee[i] ? wishes.open : 0;
+    if (wishes.seen) f += wishes.seen[i]!;
     const d = wishes.danger;
     if (d) f += d.weight * d.grid[((y / DANGER_CELL) | 0) * d.cols + ((x / DANGER_CELL) | 0)]!;
     return f;
@@ -218,6 +221,7 @@ export class Nav {
     const grid = wishes.danger?.grid ?? null;
     const cols = wishes.danger?.cols ?? 0;
     const weight = wishes.danger?.weight ?? 0;
+    const seen = wishes.seen ?? null;
     while (this.size > 0) {
       const i = this.pop();
       if (i === g) {
@@ -251,6 +255,7 @@ export class Nav {
         if (diagonal && (walk[y * W + nx]! <= 0 || walk[ny * W + x]! <= 0)) continue;
         let fear = lee[j] ? 0 : open;
         if (grid) fear += weight * grid[(ny >> 3) * cols + (nx >> 3)]!;
+        if (seen) fear += seen[j]!;
         // Rounded like the stored value, otherwise the same way looks a tiny bit better every time it is found.
         const c = Math.fround(base + step * (1 + fear));
         if (known && cost[j]! <= c) continue;

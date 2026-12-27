@@ -2,6 +2,7 @@ import type { Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
+import { alone, failed } from './daring.ts';
 import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
 import { clearOfMuzzle, fireShell, ownInDanger } from './vehicles.ts';
 import { unseen } from './watch.ts';
@@ -279,6 +280,7 @@ export function drop(b: State, m: Man): void {
 
 /** Two or three times a second. */
 export function think(b: State, m: Man): void {
+  if (m.solo && (!fit(m) || m.mood === 'frozen' || m.mood === 'fleeing')) failed(b, m);
   if (!fit(m) || m.inside || m.rides) return;
   if (m.mood === 'surrendered') {
     m.act = 'idle';
@@ -296,6 +298,10 @@ export function think(b: State, m: Man): void {
     return;
   }
   if (m.busy > 0) return;
+  if (m.solo) {
+    alone(b, m);
+    return;
+  }
   // Watching a prisoner takes a man out of the fight.
   if (m.guards && !m.way.length) {
     m.act = 'aim';
@@ -608,7 +614,7 @@ function shiftFire(b: State, m: Man, f: { x: number; y: number; z: number }, d: 
 const hitsTanks = (m: Man): boolean => m.weapon.kind === 'rocket' || m.weapon.kind === 'atGun' || (m.weapon.kind === 'rifle' && m.weapon.penetration.length > 0);
 
 /** A tank in reach: the bazooka, the gun, or any brave man with a Panzerfaust. */
-function antiTank(b: State, m: Man): boolean {
+export function antiTank(b: State, m: Man): boolean {
   const own = hitsTanks(m);
   const t = m.team;
   const close = kits[t.tpl.nation].closeTank;

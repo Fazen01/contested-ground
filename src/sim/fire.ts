@@ -253,7 +253,7 @@ export function throwGrenade(b: State, m: Man, id: string, x: number, y: number)
   const w = weapons[id]!;
   const d = Math.hypot(x - m.x, y - m.y);
   const rng = b.rngFire;
-  const error = 0.8 + d * 0.07 * (1 + m.pinned) * (1.3 - 0.5 * m.rec.traits.aim);
+  const error = 0.8 + d * 0.07 * (1 + m.pinned) * (1.3 - 0.5 * m.rec.traits.aim) * (m.solo ? 0.6 : 1);
   const smoke = w.kind === 'smokeGrenade' ? 1 : 0;
   b.shells.push({
     tick: b.tick + 25 + Math.floor(rng.range(0, 18)), x: x + gauss(rng.next(), rng.next()) * error, y: y + gauss(rng.next(), rng.next()) * error, up: 0.2,

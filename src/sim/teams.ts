@@ -4,6 +4,7 @@ import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
+import { dare } from './daring.ts';
 import { canSee, claim, dangerAt, drop, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
@@ -180,6 +181,24 @@ export function giveSignal(b: State, side: Side, signal: 1 | 2 | 3): OrderReply 
   return n ? { ok: true, warnings: [] } : no(`No team waits for signal ${signal}`);
 }
 
+/** The fourth team for the same corner: said when the order is given, because after the first shell it is too late. */
+function gathering(b: State, t: Team, order: ActiveOrder, warnings: string[]): void {
+  const goal = order.path[order.path.length - 1];
+  if (!goal || b.world.houseAt(goal.x, goal.y) >= 0) return;
+  let teams = 1;
+  let men = t.men.filter(able).length;
+  for (const o of b.teams) {
+    if (o === t || o.side !== t.side || o.gone || o.vehicle || o.riding) continue;
+    const last = o.queue.at(-1) ?? o.order;
+    const at = last && MOVES.has(last.kind) ? last.path.at(-1) ?? o.centre : o.centre;
+    if (dist(at, goal) > 20) continue;
+    const n = o.men.filter(able).length;
+    if (n) teams++;
+    men += n;
+  }
+  if (teams >= 4 && men >= 17) warnings.push(`${teams} teams in one place, ${men} men. One mortar could hit them all`);
+}
+
 /** Would sensible men do this? Gives the reason if not. */
 function refuses(b: State, t: Team, order: ActiveOrder, way: Way, warnings: string[]): string {
   if (order.kind === 'fallBack' || order.kind === 'sneak') return '';
@@ -206,6 +225,7 @@ function refuses(b: State, t: Team, order: ActiveOrder, way: Way, warnings: stri
   }
   worst = Math.max(worst, run);
   if (worst > 20) warnings.push(`About ${Math.round(worst / 10) * 10} metres in view of a known enemy`);
+  if (order.kind !== 'assault') gathering(b, t, order, warnings);
   if (order.kind === 'assault' && s.nerve < 0.3) return 'They will not go in. They need a leader close by, or the enemy must be pinned first';
   // Somebody out there has fired in the last seconds. Pinned enemies fall silent, and then the way is open.
   const busy = b.known[t.side].some((k) => b.tick - k.lastFire < 180 && k.unc < 40 && dist(k, t.centre) < 400);
@@ -563,6 +583,7 @@ export function runTeam(b: State, t: Team): void {
     if (b.rngMen.chance(0.25)) flarePistol(b, t);
     return;
   }
+  dare(b, t);
   dig(b, t);
   if (b.light < 0.35) flarePistol(b, t);
   mind(b, t, s.pinned);
@@ -1666,6 +1687,8 @@ function describe(b: State, t: Team, s: { able: number; left: number; nerve: num
   if (s.pinned > 0.55) return say(t, 'Pinned down', 'trouble');
   if (s.nerve < 0.25) return say(t, 'Shaken. They need a leader', 'trouble');
   if (ammo < 0.03) return say(t, 'Out of ammunition', 'trouble');
+  const out = t.men.find((m) => m.solo);
+  if (out) return say(t, `${out.rec.name} is out there alone`, 'busy');
   if (o) {
     if (t.phase === 'stopped') return say(t, 'Stopped by fire, shooting back', 'trouble');
     if (o.kind === 'fire') {
