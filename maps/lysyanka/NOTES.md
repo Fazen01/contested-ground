@@ -62,22 +62,22 @@ T-34, one gun. When the first tank comes out of the river it stands still for a 
 
 | From | The broken bridge | The way to the castle ford | The washing lane | The cattle ford | The southern lane | The potters' ravine | The ice jam | The main street, first half | The main street, second half |
 |---|---|---|---|---|---|---|---|---|---|
-| The steam mill, second floor (465.5, 215) | 100% | 0% | 0% | 93% | 58% | 0% | 0% | 0% | 0% |
+| The steam mill, second floor (465.5, 215) | 100% | 0% | 0% | 93% | 68% | 0% | 0% | 0% | 0% |
 | The trench at the bridge (468, 188) | 80% | 0% | 0% | 74% | 55% | 0% | 0% | 0% | 0% |
-| The trench on the edge (473, 328) | 40% | 0% | 0% | 15% | 0% | 0% | 19% | 0% | 0% |
+| The trench on the edge (473, 328) | 60% | 0% | 0% | 30% | 0% | 0% | 19% | 0% | 0% |
 | The bank on the castle hill (503, 516) | 0% | 71% | 96% | 0% | 0% | 0% | 31% | 0% | 0% |
 | The trench in the north (470, 712) | 25% | 4% | 42% | 4% | 0% | 18% | 96% | 0% | 0% |
 | The trench in the south (566, 149) | 70% | 0% | 0% | 78% | 35% | 0% | 0% | 0% | 0% |
-| The school, upstairs (590.5, 434) | 0% | 0% | 21% | 0% | 0% | 41% | 23% | 0% | 0% |
+| The school, upstairs (590.5, 434) | 0% | 0% | 21% | 0% | 0% | 41% | 38% | 0% | 0% |
 
 **What a tank sees that stays on the western bank**, of men who kneel:
 
 | A Panther stands | Around the mill | The edge of the high bank | The castle hill | The slope below it | The edge in the north |
 |---|---|---|---|---|---|
-| on the highway before the bridge (340, 126) | 71% | 65% | 0% | 11% | 29% |
-| in the meadow (350, 320) | 24% | 38% | 0% | 78% | 0% |
+| on the highway before the bridge (340, 126) | 71% | 74% | 0% | 11% | 29% |
+| in the meadow (350, 320) | 24% | 44% | 0% | 78% | 0% |
 | on the lane to the castle ford (336, 578) | 6% | 35% | 55% | 100% | 10% |
-| at the last house in the west (306, 440) | 18% | 12% | 27% | 100% | 29% |
+| at the last house in the west (306, 440) | 18% | 21% | 27% | 100% | 29% |
 
 **The attacker's hard decision:** where do the tanks stand while the men cross? A Panther on the highway covers the mill and two thirds of the edge above the meadow, and nobody can hurt it there. As long as it does, no tank is on its way to the ford, and the men who
 reach the other side stay alone. Two Panthers, three places.
