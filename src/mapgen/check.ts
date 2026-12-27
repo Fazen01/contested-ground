@@ -80,7 +80,8 @@ function shape(map: BattleMap, r: Report): void {
   for (const p of map.props) {
     if (outside(p.at)) r.faults.push(`${p.kind} stands outside the map at ${at(p.at)}`);
     const hit = map.buildings.find((b) => toEdge(b.outline, p.at) < (p.solid?.radius ?? 0) * 0.7);
-    if (hit && p.kind !== 'ladder') r.faults.push(`${p.kind} at ${at(p.at)} stands in ${hit.id}`);
+    // Stone lies on stone where a house has fallen in.
+    if (hit && p.kind !== 'ladder' && !(p.kind === 'rubblePile' && hit.damage > 0.6)) r.faults.push(`${p.kind} at ${at(p.at)} stands in ${hit.id}`);
     const line = p.solid && map.lines.find((l) => CLOSED.includes(l.kind) && nearest(l.points, p.at).d < l.width / 2 && !l.gaps.length);
     if (line) r.notes.push(`${p.kind} at ${at(p.at)} stands in ${line.id}`);
   }

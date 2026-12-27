@@ -35,29 +35,30 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Weak right now
 
-- Balance, 12 battles each (`hill192`: 20) with the rules and officers of 27 December, 02:00. Wins attacker to defender. The rules still change every hour, so a map may swing by itself. Look at the
-  pictures before touching a map: the question is not only who wins, but whether the idea of the map happens.
+- Balance, with the rules and officers of 27 December, 06:00. Wins of the attacker in percent. Twelve battles have a wide margin, so a map at the edge was played with twelve other seeds before anybody touched it: `madeleine` went from
+  83 to 33, `villiers` from 83 to 50, `hill239` from 25 to 58. That was chance. **Always play the fresh seeds first** (`selfplay.ts <maps> 12 101`), and look at the pictures: the question is not only who wins, but whether the
+  idea of the map happens.
 
-  | Map | Attacker | Wins | Minutes | Men lost, attacker and defender | Remark |
+  | Map | Attacker | Seeds 1 to 12 | Seeds 101 to 112 | Minutes | Remark |
   |---|---|---|---|---|---|
-  | `hill192` | American | 13 to 7 | 31 | 29, 23 | |
-  | `ponthebert` | American | 9 to 3 | 23 | 22, 26 | All four ways are used. Very varied |
-  | `fromond` | American | 6 to 6 | 13 | 30, 20 | Decided at the crossroads. At the bridge itself it was 8 to 0 |
-  | `martinville` | American | 5 to 7 | 25 | 34, 23 | |
-  | `villiers` | American | 8 to 4 | 22 | 28, 24 | |
-  | `stlo` | American | 5 to 7 | 25 | 31, 24 | |
-  | `hautsvents` | American | 5 to 7 | 27 | 27, 22 | |
-  | `hill122` | American | 5 to 7 | 32 | 33, 24 | A second start area in the west made it 10 to 2, and nobody crossed the edges any more |
-  | `cavigny` | American | 9 to 3 | 18 | 29, 25 | |
-  | `georges` | American | 8 to 4 | 27 | 32, 28 | Decided at the farm above the gully. At the southern houses it was 19 to 1 |
-  | `dezert` | German | 4 to 8 | 24 | 34, 25 | With tanks (`--armour`). Without them 1 to 7 |
-  | `madeleine` | German | 4 to 8 | 14 | 33, 19 | With tanks |
-  | `daye` | American | 7 to 5 | 29 | | With tanks, and one Panzer IV in place of the gun, which Enemy must still set. With the gun 10 to 2, with two tanks 1 to 11 |
-  | `dollee` | American | 8 to 4 | 35 | 16, 25 | Decided in the first street of the town. The battles need up to 50 minutes. What was tried before is in its notes |
-  | `novobuda` | German | 7 to 5 | 31 | 34, 32 | At 04:30 |
-  | `tikich` | German | 5 to 7 | 34 | 32, 26 | At 07:00. The Germans have no artillery and no mortars, the Soviets a small gun: companies in its notes, Enemy must still set them |
-  | `hill239` | German | 5 to 7 | 41 | 36, 33 | With two Panthers and a Panzer IV against two T-34. With two tanks 3 to 9. Companies in its notes, Enemy must still set them |
-  | `shanderovka` | Soviet | 5 to 7 | 41 | 31, 26 | At 17:30, while the light goes. By day 11 to 1. Company in its notes, Enemy must still set it |
+  | `hill192` | American | 58 | | 27 | |
+  | `ponthebert` | American | 67 | | 28 | |
+  | `fromond` | American | 58 | | 15 | Short |
+  | `martinville` | American | 58 | | 21 | |
+  | `villiers` | American | 83 | 50 | 25 | |
+  | `stlo` | American | 42 | 75 | 22 | With tanks, which Enemy must still set. Repaired on 27 December, its notes tell the whole story |
+  | `hautsvents` | American | 50 | | 24 | |
+  | `hill122` | American | 33 | | 30 | |
+  | `cavigny` | American | 67 | | 19 | |
+  | `georges` | American | 33 | | 28 | |
+  | `dezert` | German | 25 | 25 | 26 | The attack failed in reality too. All ways are used, so the map is left as it is |
+  | `madeleine` | German | 83 | 33 | 13 | Short |
+  | `daye` | American | 58 | | 31 | |
+  | `dollee` | American | 58 | | 34 | |
+  | `novobuda` | German | 33 | | 30 | At 04:30 |
+  | `tikich` | German | 25 | 42 | 29 | At 07:00, no artillery |
+  | `hill239` | German | 25 | 58 | 37 | |
+  | `shanderovka` | Soviet | 42 | | 41 | At 17:30, while the light goes. By day 11 to 1 |
 
 - Props are only names until Look has models for them
 

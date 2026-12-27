@@ -47,3 +47,17 @@ export async function driveAll(id: string, kinds: string[]): Promise<string[]> {
   }
   return out;
 }
+
+/** Which of these points a vehicle can reach from a start, by the real battle rules. For streets that are meant to be closed. */
+export async function reaches(id: string, kind: string, from: Spot, points: Spot[]): Promise<Spot[]> {
+  const map = await mapgen.loadMap(id);
+  const nav = (sim.createBattle(quickSetup(map, 1, 1)) as unknown as { state: { roads: Nav } }).state.roads;
+  const def = sim.vehicles[kind]!;
+  const start = nav.free(def, from, 3);
+  if (!start) throw new Error(`${kind} does not fit at the start`);
+  return points.filter((p) => {
+    if (!nav.fits(def, p.x, p.y)) return false;
+    const end = nav.find(def, start, p)?.at(-1);
+    return end !== undefined && Math.hypot(end.x - p.x, end.y - p.y) < 3;
+  });
+}

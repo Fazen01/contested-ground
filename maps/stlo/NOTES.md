@@ -53,7 +53,7 @@ the crossroads: their guns have it measured to the metre.
 |---|---|---|
 | From house to house along the old street | Hidden at every step | Each hill of stone hides a man who hears you come. No tank can help |
 | The street to Torigni | Fast, and the tanks come along | The gun at its end |
-| Along the northern edge | Tanks can follow, and it goes around the ruins | It ends on the Champ de Mars, an empty square with windows on four sides |
+| Along the northern edge | Tanks can follow, and it goes around the ruins | It ends on the Champ de Mars, an empty square with windows on four sides, and the old street still lies behind it |
 | Up from the valley | Unseen until the last hundred metres | The wall at the top of the lane sees nearly all of it |
 | The gardens in the south | The defender rarely has men to spare for them | Wall after wall, a long way from help |
 
@@ -68,8 +68,27 @@ the crossroads: their guns have it measured to the metre.
 | The stud farm wall at (384, 370) | the square | nothing: one must stand at the wall itself or in a hole |
 | The wall at the top of the lane from the valley | the lane | 73 to 98% |
 
+**No tank gets into the old street**, not even a Stuart. A hundred heaps of stone lie in the gaps between its houses, 1.25 m high: men climb over them slowly. `tests/maps/stlo.test.ts` keeps watch over this. For a
+while it was only written here and not true: in self-play Shermans stood in the middle of the ruins.
+
 **The attacker's hard decision:** the two streets are only forty-five metres apart, and the courts between them are full of holes. Every squad that walks beside the tanks is missing in the ruins, and without men in
 the ruins the tanks meet a rocket at every corner.
 
 **The defender** cannot hold everything. The first plan is Sainte-Croix and the stud farm, close to the cemetery, where the Americans have no room yet. The second is to give up the church, hold the
 windows around the Champ de Mars and shoot at whoever steps out on it. The hard decision: a rearguard that waits one street too long does not come out.
+
+## Played
+
+With tanks (Task Force C had them), by computer, 24 battles: the attacker won 14, the defender 10, in 22 minutes on average, with 28 American and 24 German men lost. Decided at the crossing in the middle of rue du Neufbourg.
+They fight from house to house through the ruins, some go through the gardens in the south, a few around the north. The tanks use the open street.
+
+What was tried before, always the same 24 battles:
+
+| The place that decides | Attacker wins | What happened |
+|---|---|---|
+| The Champ de Mars, without tanks | 18 of 24 | Everybody walked around the north. **Nobody ever entered the ruins** |
+| The middle of the old street (346, 250), without tanks | 6 of 24 | House to house, but too hard |
+| The same with tanks, before the heaps | 12 of 24 | The tanks drove through the ruins, where no tank should be |
+| The same with the heaps | 7 of 24 | Right in every way, but too deep in the town |
+| The beginning of the street (424, 252) | 16 of 24 | Over after a quarter of an hour, at the edge of the town |
+| The crossing in the middle (380, 252) | 14 of 24 | This is what we have now |

@@ -77,6 +77,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
   (`shortGroup` could make "GR 105" of Grenadier Regiment 105, "5th Gds Abn" of 5th Guards Airborne Division). A chain of places decides this campaign, not two single ones: `state.open` counts the phases that the
   way has been open, and a line along the chain on the map would show at one glance where it is cut. Khilki, Komarovka, Pochapintsy and Zhurzhintsy borrow maps, so a battle there must not say "Novo-Buda" anywhere.
 
+- From Maps: on `stlo` the place that decides has moved from the Champ de Mars into the old street, **rue du Neufbourg** (place `neufbourg`). The orders in `places.ts` still say "go on to the Champ de Mars". The rest of your text
+  is truer than before: no tank can get into the old street any more.
 All done so far. What is worth keeping:
 
 - From Look: the 3D team for the army screen is ready. `const stage = await render.createTeamStage(canvas)`, then `stage.show(team, season)`, `stage.showWeapon(id | null)`, `stage.pick(x, y)`.
