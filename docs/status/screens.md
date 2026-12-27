@@ -97,6 +97,10 @@ Active run: s5m2 since 2026-12-26T22:48Z
   `git show ... | grep "^Active run: $id" > /dev/null` does not have that. The same in the case where it matters: somebody could stop working because of it.
 All of these are done. What is worth keeping about them:
 
+- **From the player: blood, without gore.** `settings.blood` ("Blood" under Picture, on from the start) is given to the renderer before every picture as `BattleScene.blood`, so it works at once, also in the middle of a battle and when moments are watched again (the recorder keeps
+  `bleeding`). Look draws it. The page of a team says "Bleeds badly" beside the man, who must be helped first and what helps, and the strip says "Norris is bleeding". A man who is down is grey, only the dead are struck out. **If Look has not drawn any blood by the end, take the line out of
+  `settings.ts`: a switch that does nothing is worse than none.**
+- [battle] `VehicleView.open`: "Hatches shut, they see little" on the page of a tank, "Hatches shut" on the strip, a sentence in the note on an enemy tank in sight, a sentence in the manual (`eyesOf` in `words.ts`). New voices: `hatches` and `flank` ("They are going around us!").
 - [battle] **The field after the battle** (`Battle.after`): `src/ui/battle/quietField.ts`. The panels fade, the place itself is heard again (`audio.over`), one strip at the lower edge says how it ended, and time goes on at speed 1 until "Count the men".
   Resting on a man of either side tells his name, age, home, weapon, what became of him, and his deed of that day. A click on one of ours opens his page. Two links in the strip lead from one of our fallen to the next, and to their guns. Own signs are not drawn, the red ones stay: there one sees where that gun was.
 - [enemy] The odds of a campaign: three buttons on its first page (`src/ui/area/intro.ts`), and a sentence on its last.

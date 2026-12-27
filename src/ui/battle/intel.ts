@@ -4,7 +4,7 @@ import { sim } from '../../sim/index.ts';
 import { h } from '../parts/dom.ts';
 import { looks } from './look.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
-import { ago, count, standing, teamLabel } from '../game/words.ts';
+import { ago, count, eyesOf, standing, teamLabel } from '../game/words.ts';
 import { throughArmour } from '../parts/vehicles.ts';
 
 /** One own team that could shoot at an enemy from where it is. */
@@ -20,7 +20,7 @@ export function knownAbout(c: Contact, view: SideView, news: number, battle: Pic
   const seen = c.level === 'sound' ? `Heard ${when}.` : c.level === 'suspected' ? `Something moved there ${when}.` : age < 3 ? 'In sight now.' : `Last seen ${ago(age)}.`;
   const place = c.uncertainty > 8 ? ` Somewhere within ${Math.round(c.uncertainty / 5) * 5} metres of here.` : '';
   const title = c.team ? (c.team.vehicle ? sim.vehicles[c.team.vehicle.type]?.name : undefined) ?? c.team.name : GUESS_WORDS[c.guess];
-  return { title, sure: `${seen}${place}${c.level === 'suspected' || c.level === 'seen' ? ' What it is remains a guess.' : ''}`, doing: c.team ? doing(c.team) : '', reach: reach(c, view, battle) };
+  return { title, sure: `${seen}${place}${c.level === 'suspected' || c.level === 'seen' ? ' What it is remains a guess.' : ''}`, doing: c.team ? doing(c.team) + (age < 3 && c.team.vehicle ? ` ${eyesOf(c.team.vehicle)?.theirs ?? ''}`.trimEnd() : '') : '', reach: reach(c, view, battle) };
 }
 function doing(t: TeamView): string {
   if (t.vehicle) return { ok: t.vehicle.speed > 0.5 ? 'Moving.' : 'Standing still.', immobilised: 'It cannot move any more.', gunDisabled: 'Its gun is broken.', abandoned: 'The crew has left it.', knockedOut: 'Knocked out.', burning: 'Burning.' }[t.vehicle.state];

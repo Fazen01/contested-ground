@@ -99,6 +99,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- [screens] For the blood: `BattleScene.blood` (in `src/shared/contracts.ts`) is set by the screen before every `draw`, also in `replay.ts`. `false` = draw none, left out or `true` = draw it. It can change in the middle of a battle. `SoldierView.bleeding` is there too, also when moments are watched again.
 - **From the player, 27 December: blood, as it really looks from above, and no gore.** The old games had bright red patches of one size under every man. Ours should be quiet and true. After the hedges over craters, and never at the cost of speed.
   (1) A dark, wet stain on the uniform of a man who is hit, a small red spot on the white bandage of one who has been helped. (2) Under a man who is badly hurt or dead a small dark patch, uneven, 0.2 to 0.5 m wide, that grows slowly while he bleeds (`SoldierView.bleeding`, asked of Battle) and stops when he is helped.
   Not under everybody: wool and earth soak up most of it, about a third show nothing on the ground, a few show much. (3) Broken, faint drops or a smear where a wounded man crawls, is dragged or is carried. (4) Colour: dark red when fresh, brown within minutes, never bright. Hardly visible on earth, grass and corn, clear on stone,

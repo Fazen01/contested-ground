@@ -170,6 +170,15 @@ export const VEHICLE_STATE: Record<VehicleView['state'], { text: string; bad: bo
   ok: { text: 'Drives, and the gun works', bad: false }, immobilised: { text: 'Cannot drive. The gun still works', bad: true }, gunDisabled: { text: 'The gun is out. It can still drive', bad: true },
   abandoned: { text: 'The crew has left it', bad: true }, knockedOut: { text: 'Knocked out', bad: true }, burning: { text: 'Burning', bad: true },
 };
+/** What its crew can see. Bullets on the armour make them pull their heads in, and then they are nearly blind to the sides. null = nobody is left to look. */
+export function eyesOf(v: VehicleView): { word: string; says: string; theirs: string } | null {
+  if (v.state === 'abandoned' || v.state === 'knockedOut' || v.state === 'burning') return null;
+  const roof = (sim.vehicles[v.type]?.armour.top.mm ?? 0) > 0;
+  if (v.open) return { word: '', says: roof ? 'The commander looks out' : 'They look over the edge', theirs: '' };
+  return roof
+    ? { word: 'Hatches shut', says: 'Hatches shut, they see little', theirs: 'Its hatches are shut: it sees ahead, and little else.' }
+    : { word: 'Heads down', says: 'Heads down, they see little', theirs: 'Their heads are down: they see ahead, and little else.' };
+}
 /** Help from outside. */
 export const SUPPORT_NAME = { mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', airStrike: 'Aircraft', smokeBarrage: 'Smoke shells', flares: 'Flares' } as const;
 export const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);

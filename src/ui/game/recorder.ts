@@ -49,7 +49,7 @@ export class Recorder {
           data[i] = Math.round((s.at.x + 50) * 50);
           data[i + 1] = Math.round((s.at.y + 50) * 50);
           data[i + 2] = Math.round((((s.heading / (Math.PI * 2)) % 1) + 1) * 256) & 255;
-          data[i + 3] = 1 | (POSTURES.indexOf(s.posture) << 1) | (HEALTHS.indexOf(s.health) << 3) | (NERVES.indexOf(s.nerve) << 5) | (ACTIONS.indexOf(s.action) << 8);
+          data[i + 3] = 1 | (POSTURES.indexOf(s.posture) << 1) | (HEALTHS.indexOf(s.health) << 3) | (NERVES.indexOf(s.nerve) << 5) | (ACTIONS.indexOf(s.action) << 8) | ((s.bleeding === 'bad' ? 2 : s.bleeding ? 1 : 0) << 12);
           data[i + 4] = Math.round(Math.min(s.lift, 60) * 100);
         }
       }
@@ -83,7 +83,7 @@ export class Recorder {
       }
       team.soldiers.push({
         ...m.fixed, at: { x: x / 50 - 50, y: y / 50 - 50 }, heading: (a.men[i + 2]! / 256) * Math.PI * 2, lift: a.men[i + 4]! / 100,
-        posture: POSTURES[(code >> 1) & 3]!, health: HEALTHS[(code >> 3) & 3]!, nerve: NERVES[(code >> 5) & 7]!, action: ACTIONS[(code >> 8) & 15]!,
+        posture: POSTURES[(code >> 1) & 3]!, health: HEALTHS[(code >> 3) & 3]!, nerve: NERVES[(code >> 5) & 7]!, action: ACTIONS[(code >> 8) & 15]!, ...((code >> 12) & 3 && { bleeding: (code >> 12) & 2 ? 'bad' as const : 'slow' as const }),
       });
     });
     const own: TeamView[] = [];

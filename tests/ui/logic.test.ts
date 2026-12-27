@@ -22,10 +22,10 @@ import { expected, inside } from '../../src/ui/game/expected.ts';
 import { placeText } from '../../src/ui/game/places.ts';
 import { SURFACES, startZones } from '../../src/shared/index.ts';
 import { BattleRun } from '../../src/ui/game/run.ts';
-import { manState, needsHelp, teamLabel, tellApart } from '../../src/ui/game/words.ts';
+import { eyesOf, manState, needsHelp, teamLabel, tellApart } from '../../src/ui/game/words.ts';
 import { ADVICE, nextAdvice } from '../../src/ui/battle/sergeant.ts';
 import type { Watch } from '../../src/ui/battle/sergeant.ts';
-import type { SideView, SoldierView, TeamView } from '../../src/shared/index.ts';
+import type { SideView, SoldierView, TeamView, VehicleView } from '../../src/shared/index.ts';
 import { quickPlan } from '../../src/ui/game/quick.ts';
 import { watchCard } from '../../src/ui/battle/settle.ts';
 import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
@@ -43,6 +43,16 @@ describe('the wounded', () => {
     expect(needsHelp([man('Carl Olsen', 'slow'), man('Joe Reed')])).toBeNull();
     expect(needsHelp([man('Carl Olsen', 'bad'), man('Joe Reed')])!.word).toBe('Olsen is bleeding');
     expect(needsHelp([man('Carl Olsen', 'bad'), man('Joe Reed', 'bad')])!.says).toMatch(/^Olsen and Reed will not last/);
+  });
+});
+
+describe('a tank', () => {
+  const tank = (more: Partial<VehicleView>): VehicleView => ({ type: 'sherman', at: { x: 0, y: 0 }, heading: 0, turretHeading: 0, speed: 0, state: 'ok', ...more });
+  it('says when its crew sees little', () => {
+    expect(eyesOf(tank({ open: true }))!.word).toBe('');
+    expect(eyesOf(tank({}))!.word).toBe('Hatches shut');
+    expect(eyesOf(tank({ type: Object.values(sim.vehicles).find((v) => v.armour.top.mm === 0)!.id }))!.word).toBe('Heads down');
+    expect(eyesOf(tank({ state: 'burning' }))).toBeNull();
   });
 });
 

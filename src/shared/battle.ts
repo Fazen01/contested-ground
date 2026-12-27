@@ -114,8 +114,6 @@ export interface SoldierView {
   bleeding?: 'slow' | 'bad';
   /** Sleeps beside his weapon. Defenders at night, until something wakes them. Only for own men and those who are seen. */
   asleep?: true;
-  /** He loses blood and nobody has helped him yet. 'bad' = he will die of it without help. Goes away when he is helped. Only for own men and those who are seen. */
-  bleeding?: 'slow' | 'bad';
 }
 
 export interface TeamView {

@@ -6,7 +6,7 @@ import { character, leaderKind } from '../game/people.ts';
 import { keyCap } from '../parts/keys.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
 import { liveArmour, throughArmour } from '../parts/vehicles.ts';
-import { ORDERS, ROLE_NAME, VEHICLE_STATE, count, leaderOf, manState, needsHelp, rankWord, shortRank, shortStatus, signOf, standing, stockOf, teamLabel, weaponName } from '../game/words.ts';
+import { ORDERS, ROLE_NAME, VEHICLE_STATE, count, eyesOf, leaderOf, manState, needsHelp, rankWord, shortRank, shortStatus, signOf, standing, stockOf, teamLabel, weaponName } from '../game/words.ts';
 
 /** The company along the lower edge: one small tile per team, always in the same place, so that a glance is enough. Who is in trouble is red. */
 export class Roster {
@@ -124,9 +124,10 @@ export class TeamStrip {
     setClass(this.ammo, 'low', ammo < LOW);
     const broken = one?.vehicle && VEHICLE_STATE[one.vehicle.state].bad ? VEHICLE_STATE[one.vehicle.state].text : '';
     const leads = Boolean(one?.acting) && !broken;
+    const blind = one?.vehicle && !broken && !one.vehicle.open ? eyesOf(one.vehicle)?.word : undefined;
     const help = broken || !one ? null : needsHelp(one.soldiers);
-    setText(this.trouble, broken || (help ? help.word : leads ? 'Leads the platoon' : one && !one.inCommand ? 'Out of touch' : ''));
-    setClass(this.trouble, 'leads', leads && !help);
+    setText(this.trouble, broken || (help ? help.word : blind ? blind : leads ? 'Leads the platoon' : one && !one.inCommand ? 'Out of touch' : ''));
+    setClass(this.trouble, 'leads', leads && !help && !blind);
     setText(this.more.firstElementChild!, opened ? 'Close' : one?.vehicle ? 'The tank' : 'The men');
   }
 }
@@ -154,7 +155,7 @@ export class TeamPage {
   private lead = h('p.lead-kind');
   /** Who bleeds and must be helped first. */
   private needs = h('p.lead-kind.needs', { hidden: true }, h('b'), ' ', h('span'));
-  private machine: { turn: (hull: number, turret: number) => void; state: HTMLElement; load: HTMLElement } | null = null;
+  private machine: { turn: (hull: number, turret: number) => void; state: HTMLElement; eyes: HTMLElement; load: HTMLElement } | null = null;
 
   /** `all` = every own team, to say who rides on a tank. */
   update(teams: TeamView[], names: Map<string, SoldierRecord>, all: TeamView[] = teams, open = true): void {
@@ -189,6 +190,8 @@ export class TeamPage {
       const works = VEHICLE_STATE[t.vehicle.state];
       setText(this.machine.state, works.text);
       setClass(this.machine.state, 'bad', works.bad);
+      setText(this.machine.eyes, eyesOf(t.vehicle)?.says ?? '');
+      setClass(this.machine.eyes, 'bad', !t.vehicle.open);
       const riders = all.filter((x) => x.rides === t.id);
       const seats = sim.vehicles[t.vehicle.type]?.carries ?? 0;
       setText(this.machine.load, riders.length ? `Carries ${riders.map(teamLabel).join(' and ')}` : seats ? `Room for ${seats} men` : '');
@@ -227,11 +230,12 @@ export class TeamPage {
     if (!v) return [];
     const plan = liveArmour(v);
     const state = h('p.works');
+    const eyes = h('p.eyes');
     const load = h('p.small.quiet.load');
-    this.machine = { turn: plan.turn, state, load };
+    this.machine = { turn: plan.turn, state, eyes, load };
     const mm = (a: { mm: number; slope: number }) => h('dd', null, h('b.num', null, throughArmour(a)), ' mm');
     return [h('div.machine', { tip: 'North is up. The thicker the line, the more steel a shell must go through.' }, plan.el,
-      h('div', null, state, h('dl', null, h('dt', null, 'Front'), mm(v.armour.hullFront), h('dt', null, 'Side'), mm(v.armour.hullSide), h('dt', null, 'Rear'), mm(v.armour.hullRear), ...(v.turret ? [h('dt', null, 'Turret'), mm(v.armour.turretFront)] : [])), load))];
+      h('div', null, state, eyes, h('dl', null, h('dt', null, 'Front'), mm(v.armour.hullFront), h('dt', null, 'Side'), mm(v.armour.hullSide), h('dt', null, 'Rear'), mm(v.armour.hullRear), ...(v.turret ? [h('dt', null, 'Turret'), mm(v.armour.turretFront)] : [])), load))];
   }
   private man(s: SoldierView, who?: SoldierRecord): HTMLElement {
     const state = h('span.now');

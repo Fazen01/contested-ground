@@ -155,6 +155,8 @@ export const VOICE_LINES: Record<string, { when: string; us: string[]; de: strin
   mines: { when: 'Somebody has found one, or trodden on one. Everybody stands still.', us: ['Mines! Nobody move!', 'Hold it! Mines!'], de: ['Minen! Stehen bleiben!', 'Halt! Minen!'], su: ['Мины! Стоять!', 'Осторожно, мины!'] },
   burning: { when: 'The house or the field around them burns.', us: ["It's on fire! Get out!", 'Out, out, out!'], de: ['Es brennt! Raus hier!', 'Alles raus!'], su: ['Горим! Выходи!', 'Огонь! Все наружу!'] },
   steady: { when: 'A leader brings a frightened man back. Firm and close, not a parade ground.', us: ['Stay with me!', "Come on, you're all right."], de: ['Ruhig, Junge!', 'Bleib bei mir!'], su: ['Держись!', 'Спокойно, я рядом.'] },
+  flank: { when: 'The enemy is no longer in front of them but beside them. Urgent, and with a direction in it.', us: ["They're going around us!", 'Watch the flank!'], de: ['Die umgehen uns!', 'Achtung, Flanke!'], su: ['Обходят!', 'Обходят нас сбоку!'] },
+  hatches: { when: 'Inside a tank: bullets strike the armour, and the commander pulls his head in. Close and hollow, with the engine around it.', us: ['Button up!', 'Hatches! Hatches!'], de: ['Luken dicht!', 'Köpfe rein!'], su: ['Закрыть люки!', 'Люк закрой!'] },
   lead: { when: 'The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed.', us: ['Listen to me! I have the platoon!', "I've got it! On me!"], de: ['Alles hört auf mein Kommando!', 'Ich übernehme den Zug!'], su: ['Слушай мою команду!', 'Взвод, слушай меня!'] },
   won: { when: 'The enemy runs. Relief, not triumph.', us: ["They're pulling out!", 'We got it.'], de: ['Sie gehen zurück!', 'Geschafft.'], su: ['Отходят!', 'Взяли.'] },
 };

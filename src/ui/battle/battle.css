@@ -161,7 +161,7 @@
 .man .press { height: .62rem; background: linear-gradient(var(--red), var(--red)) 0 0 / calc(var(--p, 0) * 100%) .24rem no-repeat, linear-gradient(var(--ink-2), var(--ink-2)) 0 100% / calc(var(--t, 0) * 100%) .24rem no-repeat, linear-gradient(var(--rule), var(--rule)) 0 0 / 100% .24rem no-repeat, linear-gradient(var(--rule), var(--rule)) 0 100% / 100% .24rem no-repeat; }
 .machine { display: grid; grid-template-columns: 8.2rem 1fr; gap: 1.1rem; align-items: center; border-top: .09rem solid var(--ink); padding: .5rem 0 .55rem; }
 .live-armour { width: 8.2rem; height: 8.2rem; }
-.machine .works { font-weight: 600; margin-bottom: .4rem; } .machine .works.bad { color: var(--red); }
+.machine .works { font-weight: 600; margin-bottom: .4rem; } .machine .works.bad, .machine .eyes.bad { color: var(--red); } .machine .works:has(+ .eyes:not(:empty)) { margin-bottom: 0; } .machine .eyes { font-size: .92rem; margin-bottom: .4rem; }
 .machine dl { display: grid; grid-template-columns: 3.4rem 4.4rem 3.4rem 1fr; gap: .1rem .3rem; font-size: .92rem; }
 .machine dt { color: var(--ink-2); }
 .what-is-left { display: flex; flex-wrap: wrap; gap: .1rem 1rem; font-size: .88rem; color: var(--ink-2); padding: .1rem 0 .45rem; }
