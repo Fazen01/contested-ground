@@ -248,13 +248,28 @@ Mat garden(vec2 p, vec4 f) {
   return Mat(mix(path.c, m.c, bed), mix(path.h, m.h, bed), 0.06);
 }
 Mat forest(vec2 p, vec4 f) {
+  // Last year's leaves, darker and greyer where it is damp, with moss.
   vec4 t = cells(p * 6.5, 1.0);
-  vec3 c = mix(K(84.0, 69.0, 47.0), K(58.0, 50.0, 35.0), 0.5 + gMid * 0.8);
-  c *= 0.82 + (t.z - 0.3) * 0.6 * vis(0.15) + gFine * 0.12;
-  vec4 u = cells(p * 0.85 + 3.0, 1.0);
-  float fern = step(0.45, u.z) * (1.0 - smoothstep(0.15, 0.55, u.x + gFine * 0.16));
-  c = mix(c, K(70.0, 84.0, 40.0) * (0.9 + strands(p, atan(gSm, gFine) * 2.0, 0.05, 0.3) * 0.6), fern * 0.8);
-  return Mat(c, t.z * 0.03 + fern * 0.4 + gSm * 0.06, 0.06);
+  vec3 c = mix(K(86.0, 79.0, 60.0), K(58.0, 55.0, 43.0), clamp(0.5 + gMid * 0.8 + gSm * 0.25, 0.0, 1.0));
+  c *= 0.80 + (t.z - 0.3) * 0.6 * vis(0.15) + gFine * 0.14;
+  c = mix(c, K(76.0, 86.0, 46.0) * (1.0 + gFine * 0.2), smoothstep(0.02, 0.42, gnoise(p / 2.3 + 57.0) + gFine * 0.2) * 0.6);
+  float h = t.z * 0.03 + gSm * 0.05;
+  // Undergrowth: brambles, ivy and honeysuckle in thickets, with ways between them where deer and men have gone.
+  float leaf = (noise(p * 11.0) - 0.5) * vis(0.1) + (noise(p * 5.5 + 7.0) - 0.5) * vis(0.2);
+  float under = smoothstep(-0.16, 0.16, gnoise(p / 5.1 + 33.0) * 0.85 + gnoise(p / 1.8 + 12.0) * 0.4 + gFine * 0.14);
+  vec3 k = clumps(p + 5.0, 0.85);
+  c = mix(c, mix(K(56.0, 71.0, 35.0), K(94.0, 105.0, 55.0), k.y * 0.8 + k.x * 0.2) * (1.0 + leaf * 1.1), under * 0.88);
+  h += under * (0.16 + k.x * 0.24 + leaf * 0.22);
+  // Ferns: fronds that spread like a star, in groups.
+  vec2 q = p * 0.92 + 3.0, cell = floor(q);
+  vec3 r = hash3(cell + 13.0);
+  vec2 d = fract(q) - 0.5 - (r.xy - 0.5) * 0.5;
+  float a = atan(d.y, d.x), l = length(d), frond = pow(0.5 + 0.5 * cos(a * (7.0 + floor(r.x * 3.0)) + r.z * 6.0 + l * 3.0), 1.5);
+  float size = (0.24 + 0.2 * r.y) * (0.32 + 0.68 * frond);
+  float fern = (1.0 - smoothstep(size * 0.8, size, l)) * step(0.62 - gnoise(p / 6.3 + 80.0) * 0.8, r.z) * vis(0.45);
+  c = mix(c, mix(K(72.0, 92.0, 38.0), K(118.0, 128.0, 62.0), l * 2.2 * frond) * (0.9 + leaf * 0.5), fern * 0.85);
+  h += fern * (0.34 - l * 0.35);
+  return Mat(c, h, 0.05);
 }
 Mat water(vec2 p, vec4 f, float deep) {
   // Slow Norman rivers are olive and brown, paler over sand, with long beds of weed that the current combs, and lily pads where it stands still.

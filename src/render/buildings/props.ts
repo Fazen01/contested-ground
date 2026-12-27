@@ -154,6 +154,13 @@ class Tool {
   skin(rows: P[][], stuff: number): void {
     this.shape.sheet(rows.map((row) => row.map((p) => this.at(...p))), stuff, (r, c) => [c, r]);
   }
+  /** A sheet or shirt on the line. The wind moves it: aSpot.y is how far it hangs below the line. */
+  linen(z: number, w: number, h: number, swing: number, hue: number): void {
+    const rows = Array.from({ length: 5 }, (_, r) => Array.from({ length: 5 }, (_, c): P => this.at((swing * r) / 4, 1.92 - (h * r) / 4, z + (w * c) / 4)));
+    this.shape.hue = hue;
+    this.shape.sheet(rows, STUFF.linen, (r, c) => [z + (w * c) / 4, (h * r) / 4]);
+    this.shape.hue = 0;
+  }
   sheet(corners: [P, P, P, P], stuff: number): void {
     this.shape.quad(this.at(...corners[0]), this.at(...corners[1]), this.at(...corners[2]), this.at(...corners[3]), stuff);
   }
@@ -238,7 +245,7 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
       const w = r(0.45, 1.3);
       const h = r(0.6, 1.35);
       const swing = r(0.05, 0.28);
-      t.sheet([[swing, 1.92 - h, z], [swing + r(-0.05, 0.05), 1.92 - h, z + w], [0, 1.92, z + w], [0, 1.92, z]], STUFF.cloth);
+      t.linen(z, w, h, swing, r(0, 0.44));
       z += w + r(0.06, 0.3);
     }
   },

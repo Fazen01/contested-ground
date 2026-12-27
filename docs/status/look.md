@@ -47,6 +47,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Weak right now
 
+- A battle of 6,000 steps drawn with 28 teams keeps the same number of textures and buffers, and about 20 MB more memory (the battle itself). No leaks known
 - Never seen on Windows. Chrome there turns every shader into another language first, which takes long for large ones. So the ground is painted in many small steps, houses use two programs
   (`programOf` in `buildings/material.ts`), and snow is left out in summer (`#if WINTER`). When adding to a shader, keep it below about 5,000 operations, avoid writing to an
   array at a place that is only known while drawing, and read pictures inside loops with `textureLod`

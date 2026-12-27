@@ -107,7 +107,9 @@ void main() {
     sharp[k] = w <= 0.01 ? 0.0 : w;
   }
   oWho = vec4(packUp(code[0], par[0]), sharp[0], packUp(code[1], par[1]), sharp[1]);
-  oWho2 = vec4(packUp(code[2], par[2]), sharp[2], 0.0, 1.0);
+  // How clearly one surface rules here: 0 on the border between two, 1 well inside.
+  float second = max(min(wgt[0], wgt[1]), min(max(wgt[0], wgt[1]), wgt[2]));
+  oWho2 = vec4(packUp(code[2], par[2]), sharp[2], n > 1 ? (best - second) / max(wgt[0] + wgt[1] + wgt[2], 1e-3) : 1.0, 1.0);
 }`;
 
 /** How each surface is called. Same numbers as SURFACES. */
@@ -130,6 +132,8 @@ void main() {
   begin(px);
   vec2 p = vP;
   Mat s = ${CALLS[code] ?? CALLS[0]!};
+  // Corn and grass lean outwards at the rim of a field instead of ending like a cliff.
+  s.h *= mix(0.30, 1.0, smoothstep(0.0, 0.62, who2.z + gFine * 0.12));
   w *= max(0.4 + s.h, 0.12);
   o0 = vec4(s.c * w, 0.0);
   o1 = vec4(s.h * w, s.g * w, 0.0, w);

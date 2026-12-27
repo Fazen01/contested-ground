@@ -54,6 +54,14 @@ void main() {
     if (vState.y < 0.16) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     vW.y = position.y - aInfo.w + mix(-4.0, aInfo.w, smoothstep(0.16, 0.4, vState.y) * (0.45 + 0.55 * smoothstep(0.3, 1.0, vState.y)));
   }
+  if (kind == 36) {
+    // Laundry: lifted by the wind, flapping more the lower it hangs.
+    float t = uTime + position.x * 0.7 + position.z * 1.1, gust = 0.75 + 0.35 * sin(t * 0.83) + 0.18 * sin(t * 2.3);
+    float ripple = sin(t * 5.1 - aSpot.y * 3.6 + aSpot.x * 2.4) * 0.09 + sin(t * 8.3 + aSpot.x * 5.0) * 0.035;
+    vW.xz += uWind * aSpot.y * (0.36 * gust + ripple);
+    vW.y += dot(uWind, uWind) * aSpot.y * 0.09 * gust * gust;
+    vN = normalize(vN + vec3(ripple, 0.35, -ripple) * 1.6);
+  }
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 
@@ -251,6 +259,12 @@ void main() {
     n = normalize(n + vec3(lock + fine1 * 1.4, 0.0, -lock - fine1 * 1.4) * 0.36 + vec3(mess, 0.0, gnoise(vW.zx * 5.0 + 7.0)) * 0.4);
     ao = loose ? 0.9 : mix(0.62, 1.0, smoothstep(0.0, 1.1, vInfo.w));
   }
+  else if (s == 36) {
+    // Sheets, shirts and towels: white, cream, blue, some with stripes.
+    float own = fract(vInfo.x + 0.001) * 2.3;
+    c = own < 0.45 ? K(224.0, 221.0, 212.0) : own < 0.65 ? K(206.0, 194.0, 166.0) : own < 0.82 ? K(118.0, 138.0, 164.0) : mix(K(214.0, 208.0, 196.0), K(150.0, 76.0, 68.0), smoothstep(0.42, 0.5, abs(fract(p.x * 7.0) - 0.5)));
+    c *= 0.94 + 0.1 * fine;
+  }
   else if (s == 35) {
     // Granite and slate that has stood in the rain for a hundred years: lichen, moss, green at the foot. The hue tells the stones apart.
     float own = fract(vInfo.x + 0.001) * 2.2;
@@ -305,7 +319,7 @@ void main() {
   bool indoor = vInfo.z > 0.5 && vInfo.z < 1.5 || s == 27;
   // Plaster dust and splinters on the floors.
   if (indoor && (s == 11 || s == 12)) c = mix(c, K(182.0, 173.0, 154.0) * (0.94 + 0.12 * fine), smoothstep(-0.1, 0.9, mid * 0.5 + big * 0.5 + vState.y * 1.1 + gnoise(vW.xz * 5.3) * 0.3 + gnoise(vW.xz * 23.0) * 0.16) * 0.5);
-  if (back && s != 19 && s != 22 && s != 17) {
+  if (back && s != 19 && s != 22 && s != 17 && s != 36) {
     // Looking into the cut wall.
     c = K(74.0, 66.0, 56.0) * (0.8 + 0.4 * fine);
     n = vec3(0.0, 1.0, 0.0);
