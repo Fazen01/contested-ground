@@ -10,6 +10,7 @@ import type { Shadows } from '../core/shadows.ts';
 import { depthMaterial } from '../core/shadows.ts';
 import { slice, solidParts } from '../ground/bake.ts';
 import { dustOf } from '../ground/paint.ts';
+import { buildBare, canBeBare } from './bare.ts';
 import type { Plant } from './crowns.ts';
 import { LOOKS, buildCrown } from './crowns.ts';
 
@@ -41,16 +42,32 @@ vec3 place(out vec3 n, out float ao, float open) {
   float size = uCard * (0.42 + 0.145 * max(aBall.x, aBall.z)) * smoothstep(open - 0.1, open, data.y / 255.0 + 0.001);
   if (data.w < 0.5) p = position * aBall.xyz * (1.0 + open * 0.05) + vec3(0.0, aBall.w, 0.0) + off * size;
   else if (data.w < 1.5) p = vec3(position.x * aBall.x, position.y * aBall.w, position.z * aBall.z) + off * aBall.x;
+  else if (data.w > 2.5) p = position * aBall.xyz + vec3(0.0, aBall.w, 0.0);
   else p = (position * vec3(1.0 - 0.62 * min(open, 1.0)) + off * (1.0 - 0.3 * min(open, 1.0))) * aBall.xyz + vec3(0.0, aBall.w, 0.0);
   n = r * normalize(normal / max(aBall.xyz, vec3(0.3)));
   ao = data.x / 255.0;
   return r * p;
+}
+/** A bare branch is a line. Gives how far this side of it lies from its middle, at least half a point of the picture, and in faint how much of that it really fills. */
+vec3 widen(vec3 at, vec3 back, float point, float open, out float faint) {
+  float c = cos(aAt.w), s = sin(aAt.w);
+  vec3 way = mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c) * (off * aBall.xyz);
+  float thick = length(off) * (0.5 * (aBall.x + aBall.z) * 0.62 + 1.5), rnd = data.y / 255.0;
+  float half1 = max(thick, 0.55 * point);
+  faint = thick / half1;
+  // Too faint to be drawn at all: then some of them are drawn clearly and the others not.
+  if (faint < 0.34) { half1 *= step(fract(rnd * 37.0), faint / 0.34); faint = 0.34; }
+  // Near a man most of the twigs draw back.
+  half1 *= step(open * 0.9, rnd);
+  vec3 across = cross(way, back);
+  return across / max(length(across), 1e-6) * half1 * uv.x;
 }`;
 
 const VERTEX = /* glsl */ `
 ${PLACE_GLSL}
 out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vData;
-flat out vec2 vTone;
+flat out vec2 vTone; out float vFaint;
+uniform vec2 uScreen;
 void main() {
   vec3 n; float ao, open = 0.0;
   if (data.w < 0.5 || data.w > 1.5) {
@@ -72,23 +89,29 @@ void main() {
   float beat = sin(uTime * (1.5 + rnd) + aAt.x * 1.3 + rnd * 17.0);
   p.xz += uWind * flex * gust * (0.018 + 0.016 * beat) * min(aBall.y, 3.0);
   p.y += flex * gust * sin(uTime * 2.3 + rnd * 40.0) * 0.012;
-  vW = p + aAt.xyz; vN = n; vUv = uv; vTone = aTone;
+  vW = p + aAt.xyz; vN = n; vUv = uv; vTone = aTone; vFaint = 1.0;
+  if (data.w > 2.5) {
+    vec3 eye = cameraPosition - vW;
+    vW += widen(vW, eye, 2.0 * length(eye) / (projectionMatrix[1][1] * uScreen.y), open, vFaint);
+    vUv = vec2(0.87, 0.6 + rnd * 0.3);
+  }
   vData = vec4(ao, rnd, data.w, clamp(p.y / max(aBall.w + aBall.y, 0.1), 0.0, 1.0));
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 
 const FRAGMENT = /* glsl */ `
 in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vData;
-flat in vec2 vTone;
+flat in vec2 vTone; in float vFaint;
 uniform sampler2D uLeaves;
 uniform vec3 uDark, uLight;
-uniform float uSnow, uBare, uRough, uDust;
+uniform float uSnow, uBare, uRough, uDust, uPale;
 layout(location = 0) out vec4 o;
 void main() {
   vec4 t = texture(uLeaves, vUv, -0.4);
-  bool wood = vData.z > 0.5;
+  bool wood = vData.z > 0.5, twig = vData.z > 2.5;
   // Keeps leaves crisp at every distance.
-  float a = wood ? 1.0 : clamp((t.a - 0.42) / max(fwidth(t.a), 0.08) + 0.5, 0.0, 1.0);
+  float a = wood ? vFaint : clamp((t.a - 0.42) / max(fwidth(t.a), 0.08) + 0.5, 0.0, 1.0);
+  if (twig && uRough > 0.5 && a < fract(52.9829189 * fract(dot(gl_FragCoord.xy + vData.y * 97.0, vec2(0.06711056, 0.00583715))))) discard;
   // Bare twigs are too thin for that: they stay airy, as thick as they are on average.
   if (!wood && uBare > 0.5) {
     a = clamp(t.a * 1.15 - 0.03, 0.0, 1.0);
@@ -101,11 +124,16 @@ void main() {
   float det = dux.x * duy.y - dux.y * duy.x;
   vec3 tu = (dpx * duy.y - dpy * dux.y) * sign(det), tv = (dpy * dux.x - dpx * duy.x) * sign(det);
   vec3 n = normalize(vN);
+  // Round, however thin: always some of it looks at the sun.
+  if (twig) n = normalize(n + uSunDir * 0.7);
   vec2 leaf = t.gb * 2.0 - 1.0;
   n = normalize(n + (tu / max(length(tu), 1e-5) * leaf.x + tv / max(length(tv), 1e-5) * leaf.y) * 0.62);
   float ao = vData.x;
   vec3 c;
-  if (wood) c = mix(vec3(0.115, 0.097, 0.077), vec3(0.30, 0.26, 0.205), t.r) * (0.7 + vData.y * 0.6);
+  if (twig) c = mix(uDark, uLight, 0.25 + 0.6 * vData.y) * (1.0 + vTone.x * 0.2);
+  else if (wood) c = mix(vec3(0.115, 0.097, 0.077), vec3(0.30, 0.26, 0.205), t.r) * (0.7 + vData.y * 0.6);
+  // The bark of birches: white, with black scars.
+  if (wood && !twig && uPale > 0.5) c = mix(vec3(0.05), vec3(0.60, 0.58, 0.53), smoothstep(-0.25, 0.0, gnoise(vec2(vW.x + vW.z, vW.y * 5.0) * 1.7) + gnoise(vec2(vW.x - vW.z, vW.y * 3.0) * 6.0) * 0.4 + 0.12)) * (0.8 + 0.3 * t.r);
   else {
     // Light and dark run through the crown in clouds, not from spray to spray, or each spray would look like one large leaf.
     float b = clamp(0.5 + (t.r - 0.46) * 2.1 + (vData.y - 0.5) * 0.10 + gnoise(vW.xz * 1.9 + vW.y * 1.3) * 0.20 + gnoise(vW.xz * 0.62 + vW.y * 0.5 + 20.0) * 0.12 - 0.02, 0.0, 1.0);
@@ -115,9 +143,9 @@ void main() {
     c = mix(dot(c, vec3(0.3, 0.6, 0.1)) * mix(vec3(1.0), vec3(1.35, 1.14, 0.86), uDust), c, 0.84 - uDust) * (uBare > 0.5 ? 1.0 : 0.76);
   }
   c *= 1.0 - uWet * 0.2;
-  if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (wood ? 0.5 : uBare > 0.5 ? 0.12 : 0.55));
+  if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (twig ? 0.0 : wood ? 0.42 : uBare > 0.5 ? 0.12 : 0.55));
   // Only boughs throw shadows on each other. The shade of single sprays is in the picture of the leaves: with hard edges they would look like huge leaves.
-  float sun = wood ? sunlitStill(vW, normalize(vN)) : sunlitStill(vW + uSunDir * 1.1, vec3(0.0));
+  float sun = wood && !twig ? sunlitStill(vW, normalize(vN)) : sunlitStill(vW + uSunDir * 1.1, vec3(0.0));
   float d = dot(n, uSunDir);
   vec3 l = uSunCol * cloudShade(vW) * sun * (clamp(d * 0.85 + 0.15, 0.0, 1.0) * (0.12 + 0.88 * ao));
   // Light through the leaves.
@@ -128,6 +156,11 @@ void main() {
   o = vec4(develop(c * l, vW), a);
 }`;
 
+/** Twigs in winter, in the shade and in the light: willows yellow, birches nearly purple, apples red-brown. */
+const BARK: Partial<Record<Plant, [[number, number, number], [number, number, number]]>> = {
+  oak: [[48, 43, 37], [106, 95, 80]], elm: [[46, 40, 36], [98, 86, 76]], apple: [[48, 40, 36], [102, 88, 78]], birch: [[50, 41, 39], [96, 82, 77]],
+  poplar: [[54, 48, 38], [122, 110, 88]], willow: [[62, 52, 36], [126, 109, 78]], bush: [[52, 43, 36], [106, 91, 76]],
+};
 const photo = (c: [number, number, number]) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2));
 
 /** All plants of one kind and shape. Each frame only those near the screen are handed to the graphics card. */
@@ -146,9 +179,10 @@ class Bed {
     this.now = items.slice();
     const room = items.length + (plant === 'bramble' ? SPARE : 0);
     // As close as the player can go, close, normal, zoomed out, whole map.
-    const shapes = [buildCrown(plant, variant, 0, bare, Math.max(fine, 2.2)), buildCrown(plant, variant, 0, bare, fine), ...([0, 1, 2] as const).map((d) => buildCrown(plant, variant, d, bare))];
+    const thin = (bare || plant === 'deadTree') && canBeBare(plant);
+    const shapes = thin ? ([0, 2, 2, 3, 4] as const).map((d) => buildBare(plant, variant, d)) : [buildCrown(plant, variant, 0, bare, Math.max(fine, 2.2)), buildCrown(plant, variant, 0, bare, fine), ...([0, 1, 2] as const).map((d) => buildCrown(plant, variant, d, bare))];
     this.seen = shapes.map((g) => new Drawn(g, room, material, scene));
-    this.shade = new Drawn(shapes[3]!, room, dark, shadeScene);
+    this.shade = new Drawn(shapes[thin ? 2 : 3]!, room, dark, shadeScene);
   }
   show(level: number, box: Box, pad: number): void {
     this.seen.forEach((d, i) => (i === level ? d.fill(this.items, box, pad) : d.clear()));
@@ -379,7 +413,7 @@ export class Plants {
     // The light needs to know the openings too: sun falls in where the leaves draw back.
     env.uOpen.value = this.openings.texture;
     env.uOpenBox.value = this.openings.box;
-    const uniforms = { uDust: { value: dustOf(map) }, uLeaves: { value: leaves }, uRough: { value: quality === 'low' ? 1 : 0 } };
+    const uniforms = { uDust: { value: dustOf(map) }, uLeaves: { value: leaves }, uRough: { value: quality === 'low' ? 1 : 0 }, uDots: { value: quality === 'low' ? 2048 : 4096 } };
     const materials = new Map<Plant, [THREE.Material, THREE.Material]>();
     for (const [key, items] of lists) {
       const [plant, variant] = key.split(':') as [Plant, string];
@@ -387,13 +421,19 @@ export class Plants {
       const bare = winter && plant !== 'pine';
       if (!materials.has(plant)) {
         const own = {
-          ...uniforms, uCard: { value: look.card }, uSnow: { value: map.season === 'winter' ? 1 : 0 }, uBare: { value: bare || plant === 'deadTree' ? 1 : 0 },
-          uDark: { value: photo(bare ? [44, 38, 32] : look.dark) }, uLight: { value: photo(bare ? [98, 85, 69] : look.light) },
+          ...uniforms, uCard: { value: look.card }, uSnow: { value: map.season === 'winter' ? 1 : 0 }, uBare: { value: bare || plant === 'deadTree' ? 1 : 0 }, uPale: { value: plant === 'birch' ? 1 : 0 },
+          uDark: { value: photo(bare ? BARK[plant]?.[0] ?? [44, 38, 32] : look.dark) }, uLight: { value: photo(bare ? BARK[plant]?.[1] ?? [98, 85, 69] : look.light) },
         };
         materials.set(plant, [
           litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms: own, side: THREE.DoubleSide, alphaToCoverage: true }),
           depthMaterial(
-            `${PLACE_GLSL} out vec2 vUv; flat out float vWood; void main() { vec3 n; float ao; vec3 p = place(n, ao, 0.0) + aAt.xyz; vUv = uv; vWood = data.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+            `${PLACE_GLSL} out vec2 vUv; flat out float vWood; uniform float uDots;
+            void main() {
+              vec3 n; float ao; vec3 p = place(n, ao, 0.0) + aAt.xyz; vUv = uv; vWood = data.w;
+              // In the picture of the shadows a line is one point wide as well, and of the thinnest ones only as many are drawn as make up their shade.
+              if (data.w > 2.5) { float faint; p += widen(p, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]), 2.0 / (projectionMatrix[0][0] * uDots), 0.0, faint); }
+              gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+            }`,
             own, 'in vec2 vUv; flat in float vWood; uniform sampler2D uLeaves; uniform float uBare; void main() { if (vWood < 0.5 && texture(uLeaves, vUv).a < (uBare > 0.5 ? 0.15 + 0.8 * fract(sin(dot(gl_FragCoord.xy, vec2(127.1, 311.7))) * 43758.5453) : 0.45)) discard; }'),
         ]);
       }
