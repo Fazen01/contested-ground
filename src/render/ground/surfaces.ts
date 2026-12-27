@@ -364,8 +364,8 @@ Mat debris(vec2 p, vec4 f) {
   Look b = rubble_(p, uTexel), g = gravel_(p, uTexel);
   float heap = gMid * 0.75 + gSm * 0.45 + gnoise(p / 6.7 + 19.0) * 0.6 + gFine * 0.12;
   float k = smoothstep(-0.38, 0.12, heap + b.h * 1.4);
-  vec3 dusty = mix(K(142.0, 129.0, 107.0), K(160.0, 148.0, 126.0), 0.5 + gSm * 0.5) * mix(vec3(1.0), g.c, 0.9);
-  vec3 c = b.c * rubble_mean * vec3(1.02, 1.0, 0.97) * (1.0 + gBig * 0.2);
+  vec3 dusty = mix(K(142.0, 129.0, 104.0), K(160.0, 147.0, 120.0), 0.5 + gSm * 0.5) * mix(vec3(1.0), g.c, 0.9);
+  vec3 c = b.c * rubble_mean * vec3(1.03, 1.0, 0.91) * (1.0 + gBig * 0.2);
   // Grey dust has settled on everything after the last rain, thicker in some places.
   c = mix(c, dusty, 0.12 + 0.2 * smoothstep(0.0, 0.5, gnoise(p / 3.1 + 60.0)));
   // Bigger pieces: whole lumps of wall and beams, half buried.
@@ -571,6 +571,30 @@ Mat square(vec2 p, vec4 f) {
   c *= 1.0 + gBig * 0.12 + gMid * 0.1;
   return Mat(c, 0.05 + sink + gap * 0.016 * vis(0.14) + weeds * 0.02 - r.z * 0.004, 0.12);
 }
+/** Between a yard and its meadow: short grass with bare, trodden earth between, and gravel that boots have carried out. */
+Mat worn(vec2 p, vec4 f) {
+  Mat g = grass(p, f, -0.10), e = soil(p, 0.2 + gMid * 0.3);
+  vec3 grit = gravel_(p, uTexel).c;
+  e.c = mix(e.c, K(150.0, 136.0, 110.0) * (1.0 + gSm * 0.14 + gFine * 0.1), 0.62) * mix(vec3(1.0), grit, 0.9);
+  // Clumps hold on, big ones and single tufts.
+  float hold = gnoise(p / 2.4 + 17.0) * 0.7 + gnoise(p / 0.8 + 3.0) * 0.55 + gnoise(p / 0.27) * 0.3 * vis(0.25) + gMid * 0.35;
+  float k = smoothstep(-0.22, 0.2, hold + 0.02);
+  g.c = mix(g.c, dot(g.c, vec3(0.3, 0.6, 0.1)) * vec3(1.16, 1.05, 0.72), 0.3);
+  return Mat(mix(e.c, g.c, k * 0.92), mix(e.h * 0.4, g.h + 0.05, k), mix(0.08, g.g, k));
+}
+/** Where a heap ends: dust on the grass, and the stones that rolled furthest. */
+Mat strewn(vec2 p, vec4 f) {
+  Mat g = grass(p, f, -0.06);
+  float dust = smoothstep(-0.25, 0.35, gnoise(p / 2.9 + 12.0) + gSm * 0.4 + gFine * 0.2);
+  g.c = mix(g.c, K(152.0, 142.0, 120.0) * (1.0 + gFine * 0.14), dust * 0.5);
+  for (int i = 0; i < 2; i++) {
+    vec4 k = cells(p / (i == 0 ? 0.2 : 0.47) + float(i) * 9.0, 1.0);
+    float bit = step((i == 0 ? 0.72 : 0.86) - dust * 0.16 - gnoise(p / 1.7 + 41.0) * 0.5, k.z) * smoothstep(0.05, 0.14, k.y - k.x + (k.w - 0.5) * 0.1) * vis(i == 0 ? 0.18 : 0.4);
+    g.c = mix(g.c, masonry(k.w) * (0.66 + 0.4 * fract(k.z * 9.0)), bit * 0.85);
+    g.h += bit * (i == 0 ? 0.05 : 0.12);
+  }
+  return g;
+}
 /** Lanes, yards and gardens of a shelled town: worn setts, trodden earth, plaster dust, and more broken stone the nearer to a heap. */
 Mat town(vec2 p, vec4 f) {
   // Somebody owned every piece of it. The plots still show: each has its own ground, and stumps of walls and floors of rooms that are gone lie between them.
@@ -607,7 +631,7 @@ Mat town(vec2 p, vec4 f) {
   m.h = mix(m.h, 0.06, left);
   // Dust of falling walls lies over everything, thickest where people do not walk.
   float dust = smoothstep(-0.2, 0.3, gnoise(p / 6.0 + 12.0) * 0.8 + gSm * 0.3 + gFine * 0.12 + (r.z - 0.5) * 0.5);
-  m.c = mix(m.c, K(160.0, 151.0, 132.0) * (1.0 + gFine * 0.1 + (noise(p * 13.0) - 0.5) * 0.16), dust * 0.3);
+  m.c = mix(m.c, K(160.0, 150.0, 125.0) * (1.0 + gFine * 0.1 + (noise(p * 13.0) - 0.5) * 0.16), dust * 0.3);
   float heap = smoothstep(0.0, 0.3, gnoise(p / 8.5 + 90.0) * 0.6 + gnoise(p / 2.9 + 41.0) * 0.5 + gFine * 0.14 + (r.y - 0.5) * 0.36 - 0.05);
   // What stands of the walls between: a line of stones, here a foot high, there gone.
   float on = min(dx, dy), stump = (1.0 - smoothstep(0.17, 0.24, on + gFine * 0.06)) * smoothstep(-0.02, 0.16, gnoise(p / 3.7 + 70.0) + gSm * 0.25 + (r.x - 0.5) * 0.3 - 0.02) * broke;
@@ -624,7 +648,7 @@ Mat town(vec2 p, vec4 f) {
   m.h += bit * 0.05;
   // A town that has burnt for days: grey plots, soot blown along by the wind, damp where water mains have broken, a path that is trodden pale.
   float ash = smoothstep(-0.1, 0.3, gnoise(p / 23.0 + 9.0) * 0.7 + gnoise(p / 4.5 + 150.0) * 0.4 + gSm * 0.16 + gFine * 0.1 + (r.x - 0.5) * 0.45);
-  m.c = mix(m.c, dot(m.c, vec3(0.3, 0.6, 0.1)) * vec3(1.02, 0.96, 0.84), ash * 0.7) * (1.0 - ash * 0.26 * mix(0.35, 1.0, broke));
+  m.c = mix(m.c, dot(m.c, vec3(0.3, 0.6, 0.1)) * vec3(1.03, 0.96, 0.80), ash * 0.7) * (1.0 - ash * 0.26 * mix(0.35, 1.0, broke));
   float wetp = smoothstep(0.34, 0.46, gnoise(p / 11.0 + 61.0) + gnoise(p / 2.7 + 4.0) * 0.3 + gFine * 0.06);
   m.c *= mix(vec3(1.0), vec3(0.62, 0.59, 0.55), wetp * 0.8);
   m.g = mix(m.g, 0.32, wetp);

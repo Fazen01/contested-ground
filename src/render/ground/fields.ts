@@ -5,6 +5,10 @@ import { fallenTrunk, walk } from '../core/height.ts';
 
 /** Painted as tufts in the meadow around them: small patches of long grass that cattle leave standing. Follows after the last of SURFACES. */
 export const TUFTS = 28;
+/** Turf that feet, carts and hens have worn away in patches, around yards. */
+export const WORN = 26;
+/** Grass that stones of a fallen house have rolled into. */
+export const STREWN = 25;
 /** Worn bare from side to side and much wider than a track: airstrips. */
 export const STRIP = 27;
 /** Mud between a meadow and open water: sedge and flag irises with dark silt between. */
@@ -14,6 +18,32 @@ export const TOWN = 30;
 const BARRIERS = new Set(['bocage', 'hedge', 'stoneWall', 'fence', 'ditch', 'sunkenLane', 'stream', 'railway']);
 
 export interface Field { id: number; code: number; area: number; angle: number; tone: number; extra: number; cx: number; cy: number; /** How much of its border is rubble. */ ruins: number; /** Metres from edge to edge, more or less. */ wide: number }
+
+/** No yard ends in a line. The grass around it is worn, further here than there, and grass comes back in its quiet corners. Walls and hedges stop both. A heap of rubble ends in single stones in the same way. */
+function wornEdges(map: BattleMap, cells: Uint8Array, wall: Uint8Array, yard: number, turns: number): void {
+  const { width: w, height: h, surface } = map;
+  const green = new Set(['grass', 'tallGrass', 'orchardFloor'].map((n) => (SURFACES as readonly string[]).indexOf(n)));
+  const worn = new Set<number>();
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    if (surface[i] !== yard || ![i - 1, i + 1, i - w, i + w].some((j) => green.has(surface[j]!))) continue;
+    for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+      const [u, v] = [x + dx, y + dy];
+      if (u < 0 || v < 0 || u >= w || v >= h) continue;
+      const j = v * w + u;
+      const out = green.has(surface[j]!);
+      if (!out && surface[j] !== yard || worn.has(j)) continue;
+      // Metres it reaches here: up to five over the grass, up to four into the yard.
+      const reach = out ? 6.4 * noise01(u / 4.3, v / 4.3, 61) - 1.1 : turns === STREWN ? 0 : 6 * noise01(u / 5.1, v / 5.1, 62) - 2.2;
+      const far = Math.hypot(dx, dy);
+      if (far > reach) continue;
+      let shut = false;
+      for (let k = 0; k <= far && !shut; k++) shut = wall[Math.round(y + (dy * k) / Math.max(1, far)) * w + Math.round(x + (dx * k) / Math.max(1, far))] === 1;
+      if (!shut) worn.add(j);
+    }
+  }
+  for (const j of worn) if (cells[j * 4] !== STREWN) cells[j * 4] = turns;
+}
 
 /**
  * Finds every field: connected ground of one surface, closed by hedges, walls, ditches or another surface. Each gets its own tone and
@@ -157,6 +187,10 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     // In a town the tone says how much has fallen round about.
     cells[i * 4 + 2] = Math.round((cells[i * 4] === TOWN ? Math.min(1, fallen(i) * 4) : f?.tone ?? 0.5) * 255);
     cells[i * 4 + 3] = Math.round((f?.extra ?? 0.5) * 255);
+  }
+  if (map.season === 'summer' || map.season === 'autumn') {
+    wornEdges(map, cells, wall, rubble, STREWN);
+    wornEdges(map, cells, wall, yard, WORN);
   }
   // Below a tree that lies over the river there is water, whatever the rules call the way along its trunk.
   for (const p of map.props) {

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { BattleMap } from '../../shared/index.ts';
 import { SURFACES } from '../../shared/index.ts';
 import { NOISE_GLSL, folded, noiseUniforms } from '../core/noise.ts';
-import { SHORE, STRIP, TOWN, TUFTS } from './fields.ts';
+import { SHORE, STREWN, STRIP, TOWN, TUFTS, WORN } from './fields.ts';
 import type { Looks } from './looks.ts';
 import { LOOKS_GLSL, lookUniforms } from './looks.ts';
 import { SURFACES_GLSL } from './surfaces.ts';
@@ -66,7 +66,7 @@ layout(location = 0) out vec4 oNoise;
 layout(location = 1) out vec4 oWho;
 layout(location = 2) out vec4 oWho2;
 /** Grass runs into long grass gradually, a field of corn ends sharply. */
-bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 16 || code == 19 || code == ${TUFTS} || code == ${SHORE}; }
+bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 16 || code == 19 || code == ${TUFTS} || code == ${SHORE} || code == ${WORN} || code == ${STREWN}; }
 float packUp(int code, vec4 c) { return float(code + (int(c.g * 127.0 + 0.5) << 5) + (int(c.b * 63.0 + 0.5) << 12) + (int(c.a * 63.0 + 0.5) << 18)); }
 void main() {
   vec2 p = vP;
@@ -144,7 +144,7 @@ const CALLS = [
   'grass(p, f, uCode == 7 ? 0.16 : 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, uCode == 2 ? 0.6 : 0.2)', 'square(p, f)', '',
   'ploughed(p, f)', 'wheat(p, f)', '', 'forest(p, f)', 'mud(p, f)', 'water(p, f, uCode == 11 ? 1.0 : 0.35 + gSm * 0.1)', '',
   'debris(p, f)', 'yard(p, f)', 'sand(p)', 'snow(p, uCode == 16 ? 1.0 : 0.0)', '', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
-  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'reeds(p, f)', '', '', '', '', 'airstrip(p, f)',
+  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'reeds(p, f)', '', '', 'strewn(p, f)', 'worn(p, f)', 'airstrip(p, f)',
   'tufty(p, f)', 'shore(p, f)', 'town(p, f)',
 ];
 const surfaceStep = (code: number) => /* glsl */ `${HEAD}
