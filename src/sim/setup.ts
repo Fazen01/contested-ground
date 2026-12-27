@@ -1,4 +1,4 @@
-import type { Placement, Side, TeamRecord, Vec2 } from '../shared/index.ts';
+import type { Placement, Side, SoldierRecord, TeamRecord, TeamTemplate, Vec2, WeaponDef } from '../shared/index.ts';
 import { clamp, dist, headingTo, startZones as startZonesOf } from '../shared/index.ts';
 import { templates } from './data/templates.ts';
 import { vehicles } from './data/vehicles.ts';
@@ -55,9 +55,10 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
     fireFrom: null, broken: false, dig: 0, half: 0, halfSince: 0, told: {}, settledAt: 0, vehicle: null, gone: false, tries: 0, boundTo: 0, asked: 0, gunLeft: null, sent: null, regroup: null, shelled: [], back: null, gunned: null, ducked: null, inFight: false, rapid: false, sprung: -9999, lastBurst: -9999, hitBy: 0, dozes: false, wakeAt: 0, woke: -9999, lone: false, joined: null, riding: null, lastHit: -9999, shifted: -9999,
   };
   const morale = b.setup.forces[side].morale;
+  const arms = whoHasWhat(rec, tpl);
   rec.soldiers.forEach((s, i) => {
     if (s.health !== 'fit' && s.health !== 'lightWound') return;
-    const weapon = weapons[s.weapon] ?? weapons['m1']!;
+    const weapon = weapons[arms.get(s) ?? s.weapon] ?? weapons['m1']!;
     const level = experienceLevel(s.experience);
     const base = clamp(0.34 + 0.42 * s.traits.nerve + 0.045 * level + (morale - 0.7) * 0.4 + (rec.cohesion - 0.6) * 0.15, 0.2, 0.98);
     const m: Man = {
@@ -84,6 +85,27 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
   }
   b.teams.push(t);
   return t;
+}
+
+/** What a team cannot do without, the most important first, and how many men it takes at least. */
+const HEAVY: [WeaponDef['kind'], number][] = [['atGun', 2], ['mortar', 2], ['mmg', 2], ['lmg', 1], ['rocket', 1], ['autoRifle', 1]];
+
+/** The gun belongs to the team and not to the man. When its gunner has not come back from the last battle, the next one has it on his shoulder this morning. */
+function whoHasWhat(rec: TeamRecord, tpl: TeamTemplate): Map<SoldierRecord, string> {
+  const out = new Map<SoldierRecord, string>();
+  if (tpl.vehicle) return out;
+  const men = rec.soldiers.filter((s) => s.health === 'fit' || s.health === 'lightWound');
+  for (const [kind, needs] of HEAVY) {
+    const seats = tpl.crew.map((c) => c.weapon).filter((w) => weapons[w]?.kind === kind);
+    for (const w of men.map((s) => s.weapon)) if (seats.includes(w)) seats.splice(seats.indexOf(w), 1);
+    for (const w of seats) {
+      if (men.length < needs) break;
+      const plain = men.filter((s) => !out.has(s) && s.role !== 'medic' && !HEAVY.some(([k]) => k === weapons[s.weapon]?.kind) && (men.length <= needs || s !== rec.soldiers[0]));
+      const next = plain.find((s) => s.role === 'assistant') ?? plain.find((s) => s.role === 'loader') ?? plain.sort((p, q) => q.traits.aim - p.traits.aim)[0];
+      if (next) out.set(next, w);
+    }
+  }
+  return out;
 }
 
 const area = (p: Vec2[]): number => Math.abs(p.reduce((s, a, i) => s + a.x * p[(i + 1) % p.length]!.y - p[(i + 1) % p.length]!.x * a.y, 0)) / 2;

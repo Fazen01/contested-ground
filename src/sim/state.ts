@@ -227,7 +227,7 @@ export interface Team {
   /** Where the last order took them, and when they got there. */
   sent: { x: number; y: number; tick: number } | null;
   /** They went back and not everybody came along. Whoever still lies over there goes here when he can. */
-  regroup: Vec2 | null;
+  regroup: (Vec2 & { who?: number[] }) | null;
   /** When shells fell close by, newest last. */
   shelled: number[];
   /** The place they had to leave because of shells. They go back there when it is over. */

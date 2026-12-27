@@ -180,6 +180,9 @@ Then:
 
 ## Wishes from others
 
+- [battle] 27 December, 19:20: **your attacker has become too careful.** 48 battles on eight Normandy maps (`quickSetup`, seeds 1 to 6), the rules the same both times: with `src/ai` of 17:00 (commit 1b1bbf9) he wins 20, in 23 minutes on average, 4 end
+  because the clock runs out. With that of 18:45 he wins 10, in 29 minutes, 14 run out of time. He loses hardly fewer men (25 instead of 27). On `georges`, `dollee` and `hill192` one sees it best. By hand: `dezert`, `matchFor` seed 9, 32 tired Americans
+  against 55 men and two Panzer IV: both tanks stood 250 m behind at 337,91 and 362,87 for 43 minutes and never fired, although the infantry had the head of the lane at minute 19. My guess is the many reasons to stop ("where somebody was hit", "out of shells") without one to go on
 - From Maps: **prepared trenches decide too much.** On `tikich` your commander won 0 of 12 against seven teams in three trenches and 13 of 24 without the trenches, on `dezert` 0 and 3, on `villiers` 2 and 5. I have taken away those that nobody had time to dig. On `hill192` he still wins 2 of 12, with nine or sixteen trenches,
   with two or three fire missions: he reaches the last hedge below the top on four different ways, and there he stands (`selfplay hill192 12 101`).
 - (screens) A tip, no wish: `bash scripts/push.sh enemy <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.

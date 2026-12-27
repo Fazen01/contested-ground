@@ -1,4 +1,8 @@
 import { expect, it } from 'vitest';
+import type { TeamRecord } from '../../src/shared/index.ts';
+import { createRng } from '../../src/shared/index.ts';
+import { sim } from '../../src/sim/index.ts';
+import { addTeam } from '../../src/sim/setup.ts';
 import { duel, run, until } from './duel.ts';
 import { bocage, field } from './ground.ts';
 
@@ -46,4 +50,21 @@ it('a company that came with half its shells has less lying in the rear, and one
     return sent;
   };
   expect([trips(1), trips(0.5), trips(0.2)]).toEqual([2, 1, 0]);
+});
+
+it('the weapon belongs to the team: when its gunner has not come back from the last battle, somebody else carries it', () => {
+  const { battle } = crew(3);
+  for (const [template, kind, least] of [['usMortar60', 'mortar', 2], ['usBar', 'autoRifle', 1], ['deHmg', 'mmg', 2], ['deGrenadier', 'lmg', 1], ['usBazooka', 'rocket', 1], ['dePak40', 'atGun', 2]] as const) {
+    const side = template.startsWith('us') ? 'allied' : 'axis';
+    const rec = sim.raiseTeam(template, `x-${template}`, createRng(5));
+    const has = (r: TeamRecord): number => addTeam(battle.state, side, r).men.filter((m) => m.weapon.kind === kind).length;
+    const all = has({ ...rec, id: `${rec.id}1` });
+    expect(all, template).toBeGreaterThan(0);
+    const others = rec.soldiers.filter((s) => sim.weapons[s.weapon]!.kind !== kind);
+    expect(has({ ...rec, id: `${rec.id}2`, soldiers: others }), template).toBe(all);
+    // One man alone does not carry a mortar.
+    expect(has({ ...rec, id: `${rec.id}3`, soldiers: others.slice(-1) }), template).toBe(least > 1 ? 0 : 1);
+    // Nobody ends up with two of them because the first gunner is still there.
+    expect(has({ ...rec, id: `${rec.id}4`, soldiers: rec.soldiers.filter((s) => s.weapon !== 'm1' && s.weapon !== 'kar98k') }), template).toBe(all);
+  }
 });

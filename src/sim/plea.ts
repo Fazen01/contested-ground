@@ -48,7 +48,7 @@ export function whoIsBack(b: State, t: Team, end: Vec2): void {
     b.shout(t, 'We are back in position', 1);
     return;
   }
-  t.regroup = { x: end.x, y: end.y };
+  t.regroup = { x: end.x, y: end.y, who: away.map((m) => m.id) };
   if (!here) return;
   const one = away.length === 1 ? away[0]!.rec.name : '';
   b.shout(t, one ? `We are back, but ${one} is still lying over there` : `Only ${COUNT[here] ?? here} of us got back. ${cap(COUNT[away.length] ?? String(away.length))} are still lying over there and do not come`, 2, 5);
@@ -61,7 +61,8 @@ export function regroup(b: State, t: Team): Vec2 | null {
   const away = t.men.filter((m) => fit(m) && m.mood !== 'surrendered' && !m.inside && dist(m, at) > BACK);
   if (away.length) return at;
   t.regroup = null;
-  if (t.men.filter(able).length > 1) b.shout(t, 'The last ones have come in. We are all here again', 1, 30);
+  // Those who have been hit or taken in the meantime do not come any more.
+  if (at.who?.length && at.who.every((id) => fit(b.men[id]!) && b.men[id]!.mood !== 'surrendered') && t.men.filter(able).length > 1) b.shout(t, 'The last ones have come in. We are all here again', 1, 30);
   return at;
 }
 
