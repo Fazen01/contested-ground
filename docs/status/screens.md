@@ -88,6 +88,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- A second round of final sounds, 27 December: `kar98k-near` made again with a body (95% of its energy within 51 to 85 ms), and `voice-us-contact` with "Contact front!", "I see them!" and "Over there!" (the generator stumbles over longer sentences: two to four words are the safest for all voices still to come). Not heard by a person yet.
 All of these are done. What is worth keeping about them:
 
 - **From the player: the first final sounds** (`mg42-near`, `blast-mortar-near`, `crack`, `amb-day`). Their levels take care of themselves now, these and all that follow: `src/audio/loud.ts` weighs every file when it is loaded (in a thread of its own, with the filters of ITU-R BS.1770, the
