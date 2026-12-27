@@ -35,7 +35,7 @@ export const plan: MapPlan = {
     { id: 'southRoad2', points: [[350, 43], [351, 12], [349, -3]], surface: 'dirtRoad', width: 4.2, traffic: 0.4, hedges: 'both' },
     { id: 'highway', points: [[-3, 25], [104, 30], [191, 34], [280, 38], [350, 43], [444, 47], [563, 53]], surface: 'pavedRoad', width: 6, traffic: 0.8, hedges: 'both', hedge: { height: 2.4, trees: 9 } },
     { id: 'valleyRoad', points: [[270, 306], [255, 334], [235, 375], [219, 397], [165, 456], [145, 478], [130, 500], [123, 518], [128, 536], [146, 551], [178, 557], [200, 563]], surface: 'dirtRoad', width: 4, traffic: 0.4, hedges: 'both' },
-    { id: 'woodTrack', points: [[262, 322], [284, 332], [302, 345], [332, 353], [374, 366], [426, 405], [484, 419], [563, 446]], surface: 'track', width: 3, traffic: 0.2, hedges: 'right', vehicles: false },
+    { id: 'woodTrack', points: [[262, 324], [280, 344], [302, 351], [332, 353], [374, 366], [426, 405], [484, 419], [563, 446]], surface: 'track', width: 3, traffic: 0.2, hedges: 'right', vehicles: false },
     { id: 'chapelLane', points: [[104, 30], [131, 76], [155, 107], [166, 128], [180, 168], [184, 220], [179, 276]], surface: 'track', width: 3.2, traffic: 0.3, hedges: 'both' },
   ],
   lines: [
