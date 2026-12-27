@@ -63,13 +63,13 @@ ${GROUND_READ_GLSL}
 layout(location = 0) out vec4 o;
 void main() {
   vec4 col, nrm;
-  // Beyond the edge the land goes on until it fades into the dark: for a hand's breadth as its own mirror image, so that nothing breaks off, then as a copy
+  // Beyond the edge the land goes on until it fades into the dark: for a metre or two as its own mirror image, stirred up a little, so that nothing breaks off in a straight line, then as a copy
   // of what lies further in. A mirror alone shows where it is folded.
   vec2 place = vec2(vW.x, -vW.z), size = vec2(uBounds.z, -uBounds.y);
   vec2 past = max(max(-place, place - size), 0.0);
-  float out1 = max(past.x, past.y), copy = out1 > 0.0 ? smoothstep(0.10, 0.30, out1 + gnoise(vW.xz * 2.7) * 0.16 + gnoise(vW.xz * 9.0) * 0.08) : 0.0;
+  float out1 = max(past.x, past.y), copy = out1 > 0.0 ? smoothstep(-0.45, 0.45, out1 - 1.3 - gnoise(vW.xz * 0.31) * 1.5 - gnoise(vW.xz * 1.1) * 0.7 - gnoise(vW.xz * 4.3) * 0.3) : 0.0;
   if (copy < 1.0) {
-    vec2 at = abs(place + vec2(gnoise(vW.xz * 3.1), gnoise(vW.xz * 3.1 + 40.0)) * min(out1 * 2.0, 0.6));
+    vec2 at = abs(place + vec2(gnoise(vW.xz * 3.1), gnoise(vW.xz * 3.1 + 40.0)) * min(out1 * 1.6, 1.1));
     readGround(mix(at, 2.0 * size - at, step(size, at)), col, nrm);
   }
   if (copy > 0.0) {

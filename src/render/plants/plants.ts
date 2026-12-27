@@ -351,6 +351,8 @@ class Openings {
       // Rows of the picture run from north to south.
       for (let x = 0, i = y * n, o = (n - 1 - y) * n * 4; x < n; x++, i++, o += 4) {
         const g = goal[i]!, w = now[i]!;
+        // At rest, and written long ago.
+        if (g === w && !shifted) { if (w > 0) open = 1; continue; }
         let v = w;
         if (g !== w) {
           v = w + (g - w) * k;

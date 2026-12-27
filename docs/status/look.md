@@ -1,8 +1,8 @@
 # B. Look
 
-Active run: k3v9 since 2026-12-26T22:47Z
+Active run: none
 
-**Decided by the player, 27 December 21:33 UTC: this area is finished tonight. Read the first wish under "Wishes from others" before anything else. No new details. Other areas: please send no new wishes here, only faults.**
+**Decided by the player, 27 December 21:33 UTC: this area is finished. All of the last wish is done (first under "Wishes from others"). No new details. Other areas: please send no new wishes here, only faults.**
 
 ## Done
 
@@ -95,6 +95,17 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Army screen (`stage.ts`): `render.createTeamStage(canvas)`. Drag to walk around, wheel to come closer, `showWeapon`, `pick`, `mark`, `toScreen`.
   Crews stand beside their tank.
 
+- **Speed in a heavy fight** (27 December, late evening; nothing of it can be seen, see "How to compare" below). What to keep in mind when changing something:
+  - Things that stand still are in the kept shadow picture. Say `shadows.touch(x, y, reach)` when one of them changes, not `dirty = true`: outside the kept picture it does not matter. Soot and embers do not count, only holes in a roof.
+  - A torn hedge or wall is taken out of the large piece and built anew alone (`tear()` in `buildings.ts`, `spans` from `buildLines`). Building all lines of a map again made the picture stand still for a tenth of a second.
+  - Marks on the ground are written behind the old ones (`drawn` in `bake.ts`). Nothing is built twice, however long the battle lasts.
+  - Short-lived vectors in `men/solve.ts` come from a ring (`v3`). Whoever keeps one must copy it (`keep`, `lay`). Dead men keep their bones (`rest` in `men.ts`). Only used rows of the bone picture and of the lists of men go to the graphics card.
+  - Openings in the leaves (`Openings.update`) are worked out only where something moves.
+  - Beams and stones of a house are the tail of its large piece (`Shape.details`, `setDrawRange`), so that they cost no draw of their own. Roofs are drawn first (`ROOFS`), what they hide is then never worked on.
+  - Meshes have no place of their own (`matrixWorldAutoUpdate` is off in `scene.ts`). Who moves a mesh by `position`, as the aircraft do, calls `updateMatrixWorld()` himself.
+  - The ground is painted at a pace that stays below the one at which a picture came late (`most` in `scene.ts`). Tiles that nobody sees, outside the picture or below finer ones, are painted slowly.
+  - How to compare: let the old and the new version draw the same battle at the same tick with the same seed, and subtract the pictures. Zero is possible, so nothing more should be accepted.
+
 ## Weak right now
 
 - A battle of 6,000 steps drawn with 28 teams keeps the same number of textures and buffers, and about 20 MB more memory (the battle itself). No leaks known
@@ -104,9 +115,22 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - When pictures take longer than 1/45 s for a while, `keepUp` in `scene.ts` lowers the sharpness by itself. It measures real time
 - The tanks were set against published measurements, never against photographs from above: `commons.wikimedia.org` and `upload.wikimedia.org` are blocked in the cloud environment. Only the player can allow them (Network access, Allowed domains)
 - Counted at 1920x1200, medium, 27 December 20:45 UTC, before the first shot: Hill 192 (160 m wide) 95 draws and 382,000 triangles, Saint-Lô (160 m) 126 and 636,000. The densest winter wood (Khilki 180, 250, 115 m wide) had 711,000 at 18:25.
-  All programs together 33,000 operations (29,400 at 15:20), the largest 2,041 (ditches and brooks in winter): the first start on Windows may be a little slower than the 5.8 s measured on `50be6d6`. A heavy fight with smoke and burning houses has not been measured on real graphics yet
+  All programs together 33,000 operations (29,400 at 15:20), the largest 2,041 (ditches and brooks in winter): the first start on Windows may be a little slower than the 5.8 s measured on `50be6d6`
+- **A heavy fight has not been measured on real graphics yet.** The heaviest moments of a quick battle, computer against computer, for the laptop (add nothing, just open them; `npm run shot` takes the same address with `&still` instead of `&perf`):
+  - Saint-Lô, smoke between ruins, 114 draws and 471,000 triangles: `map=stlo&seed=2&ticks=2400&at=627,266&width=160&perf`
+  - Cavigny, smoke over orchards and hedges, 89 draws and 371,000 triangles: `map=cavigny&seed=2&ticks=4600&at=388,395&width=160&perf`
+  - Khilki, the densest winter wood, most triangles of all (711,000): `map=khilki&ticks=100&at=180,250&width=115&perf`
+  Seeds and ticks fit the rules of 27 December, 22:20 UTC. After a change of the rules the smoke may lie elsewhere.
+- What is left of the work in a heavy fight, by share, on a computer without a graphics card (Saint-Lô, 160 m): houses 35 %, ground 14 %, leaves 13 %, smoke screens 12 %, painting the ground 11 %, puffs 7 %. Closer (80 m) smoke leads with 22 %, puffs 18 %.
+  They could only become much cheaper by looking worse: smoke screens with fewer layers or at half the sharpness, fewer beams and stones on the ruins from 160 m. Not done, as the player decided
+- When something breaks, one picture still takes 10 to 20 ms on the computer used here instead of 3: a house that is hit is built anew at once, and a torn hedge changes leaves, branches, bank and shadow together
+- The edge of the map: beyond it lies a copy of the land further in (its border is ragged now, it was a straight line), so a road or hedge may not go on where it leaves the map. It fades into the dark within some 20 m
+- Seen from straight above and very close, crowns that open over a man show their boughs without twigs
 
 ## Next, in this order
+
+**Nothing is planned.** Everything in this list has been built, it stays only to show what was asked for. Still open, and only possible with the player: the heavy scenes under "Weak right now" measured on the laptop with `&perf`,
+and the tanks compared with real photographs from above (two addresses would have to be allowed in the network settings of the cloud environment).
 
 0. **Before anything else: the three things measured on a real laptop**, first under "Wishes from others" below: the long first start, the frame rate, and soldiers that are hard to spot.
 
@@ -123,7 +147,12 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- **From the player, 27 December 21:33 UTC: finish tonight, and then stop.** The game looks good, and what is left are details one hardly sees while playing. This goes before rules 7 and 10 in `docs/SESSIONS.md`. Only these, in this order:
+- (Look: done, 27 December, 22:45 UTC. **Every saving is invisible: the same battle drawn by the old and the new version differs in no single pixel** (Saint-Lô 330, 160 and 60 m wide, by day and at night, Saint-Georges 80 and 60 m, Khilki 115 and 60 m;
+  Saint-Georges 160 m with torn hedges, walls and houses: 2 pixels of 2.3 million, and those hardly). There is no switch, because nothing looks different. `npm run walk`, `monkey` and `clicks` end without a fault.
+  Counted here, without a graphics card, in a fight made heavier than any real one (60 men, three burning houses, a large smoke screen, shells every second, Saint-Lô, 160 m):
+  work of the processor for each picture 4.9 → 3.0 ms, objects made anew and thrown away 2,260 → 170 kB, large shadow pictures drawn again in ten seconds 22 → 0, draws 165 → 140, work of the graphics card (imitated) 1,650 → 1,210 ms.
+  The moment a wall or hedge is torn open 100 to 130 → 10 to 20 ms. Not measured on the laptop: the addresses stand under "Weak right now".)
+  **From the player, 27 December 21:33 UTC: finish tonight, and then stop.** The game looks good, and what is left are details one hardly sees while playing. This goes before rules 7 and 10 in `docs/SESSIONS.md`. Only these, in this order:
   1. Finish what is half done, if it can be done within about an hour. Otherwise leave it out and write it down.
   2. **A better frame rate in a heavy fight, and the game looks and behaves exactly as well as now** (last word of the player, 21:39 UTC; it replaces everything said before about speed, also the switch with F9, which is not wanted any more).
      Many teams, much smoke, burning houses and tanks, a dense village (Saint-Lô) and a winter wood (Khilki).
