@@ -39,14 +39,16 @@ export function friendInWay(b: State, m: Man, x: number, y: number, z: number): 
   return friendOnLine(b, m.side, m.x, m.y, m.z + eyeOf(b, m), x, y, z, m.weapon.roundsPerBurst > 2 ? 0.026 : 0.012, m, null, 25);
 }
 
-/** Does a flat shot from one point to another go through one of our own men? grow: how fast the shots of this weapon scatter. */
+/** Does a flat shot from one point to another go through one of our own men, or a prisoner? grow: how fast the shots of this weapon scatter. */
 export function friendOnLine(b: State, side: Man['side'], ax: number, ay: number, az: number, x: number, y: number, z: number, grow: number, by: Man | null, from: Man['rides'] = null, beyond = -1): boolean {
   const dx = x - ax;
   const dy = y - ay;
   const d = Math.hypot(dx, dy);
   if (d < 1) return false;
   for (const f of b.men) {
-    if (f.side !== side || f === by || !fit(f) || f.inside || (from && f.rides === from)) continue;
+    // Nor through a man with his hands up.
+    const spared = f.side === side ? fit(f) : f.mood === 'surrendered' && !f.gone && f.health !== 'dead' && f.health !== 'down';
+    if (!spared || f === by || f.inside || (from && f.rides === from)) continue;
     const s = ((f.x - ax) * dx + (f.y - ay) * dy) / d;
     if (s < 1 || s > d + beyond) continue;
     const off = Math.abs((f.x - ax) * dy - (f.y - ay) * dx) / d;
@@ -110,7 +112,7 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
     // From the edge of his hole they look down on him. Nothing covers him any more.
     const upon = s < 4 && by !== null;
     const top = upon ? Math.max(0.9, topOf(b, e)) : topOf(b, e);
-    if (off < 0.25 && s < stop && z < top && z > (upon ? -0.6 : 0) && (!struck || s < stop) && (upon || !luckyFold(b, e)) && !(e.side === by?.side && s < 4)) {
+    if (off < 0.25 && s < stop && z < top && z > (upon ? -0.6 : 0) && (!struck || s < stop) && (upon || !luckyFold(b, e)) && !((e.side === by?.side || e.mood === 'surrendered') && s < 4)) {
       struck = e;
       stop = s;
     }

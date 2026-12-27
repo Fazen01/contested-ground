@@ -1,12 +1,13 @@
 import { weapons } from './data/weapons.ts';
 import { dangerAt, homeOf, leaveSlot, send, takeCover } from './men.ts';
+import { prisoners, questions } from './prisoners.ts';
 import type { Man, State, Team } from './state.ts';
 import { able, enemyOf, fit, manned } from './state.ts';
 
-/** What happens around the fight: the wounded, the prisoners, and the last rounds of the dead. */
+/** What happens around the fight: the wounded, and the last rounds of the dead. The prisoners are in prisoners.ts. */
 
 const near = (a: { x: number; y: number }, c: { x: number; y: number }): number => Math.hypot(a.x - c.x, a.y - c.y);
-const free = (m: Man): boolean => able(m) && !m.rides && m.busy === 0 && !m.carries && !m.helps && !m.guards && !m.fetch && m.pinned < 0.25;
+export const free = (m: Man): boolean => able(m) && !m.rides && m.busy === 0 && !m.carries && !m.helps && !m.guards && !m.fetch && m.pinned < 0.25;
 const quiet = (b: State, t: Team): boolean => b.tick - t.lastFire > 120;
 
 /** Once a second. */
@@ -14,6 +15,7 @@ export function care(b: State): void {
   wounded(b);
   rally(b);
   if (b.tick % 20 === 7) prisoners(b);
+  if (b.tick % 10 === 7) questions(b);
   if (b.tick % 100 === 57) shareAmmunition(b);
 }
 
@@ -166,62 +168,6 @@ function putDown(m: Man): void {
   const w = m.carries!;
   m.carries = null;
   w.carriedBy = null;
-}
-
-// ---------------------------------------------------------------- prisoners
-
-function prisoners(b: State): void {
-  for (const p of b.men) {
-    if (p.mood !== 'surrendered' || p.gone || p.health === 'dead' || p.health === 'down') continue;
-    if (p.guard) {
-      const g = p.guard;
-      if (!fit(g) || g.mood === 'fleeing') {
-        // Nobody watches him any more. He slips away.
-        if (g.guards === p) g.guards = null;
-        p.guard = null;
-        p.mood = 'shaken';
-        p.nerve = 0.22;
-        p.moodSince = b.tick;
-        continue;
-      }
-      if (b.tick - p.moodSince > 450) {
-        p.gone = true;
-        p.captured = true;
-        g.guards = null;
-        p.guard = null;
-      }
-      continue;
-    }
-    let best: Man | null = null;
-    let d = 32;
-    for (const e of b.men) {
-      if (e.side === p.side || !free(e)) continue;
-      const q = near(e, p) + (e.weapon.kind === 'lmg' || e.weapon.kind === 'mmg' || e.leads ? 15 : 0);
-      if (q < d) {
-        d = q;
-        best = e;
-      }
-    }
-    if (best) {
-      p.guard = best;
-      best.guards = p;
-      p.moodSince = b.tick;
-      best.notes.push('brought in a prisoner');
-      send(b, best, p.x + 1.2, p.y, p.floor, 'walk', 8000);
-      best.then = null;
-      p.way = [];
-      p.pose = 'stand';
-      b.shout(best.team, `${best.rec.name} takes a prisoner`, 2, 15);
-      b.highlight(2, p, 'A prisoner', `${best.rec.name} brings in ${p.rec.name}`);
-      const home = homeOf(b, enemyOf(p.side));
-      p.heading = Math.atan2(home.x - p.x, home.y - p.y);
-    } else if (b.tick - p.moodSince > 600 && !b.men.some((e) => e.side !== p.side && fit(e) && near(e, p) < 60)) {
-      // The enemy never came to fetch him.
-      p.mood = 'shaken';
-      p.nerve = 0.25;
-      p.moodSince = b.tick;
-    }
-  }
 }
 
 // ---------------------------------------------------------------- ammunition

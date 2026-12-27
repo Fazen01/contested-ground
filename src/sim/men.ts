@@ -96,7 +96,9 @@ function settleIn(b: State, m: Man): void {
 
 /** One tick of walking, running, crawling, climbing. */
 export function moveMan(b: State, m: Man): void {
-  if (m.gone || m.inside || !fit(m)) return;
+  // A prisoner walks where he is told to.
+  const captive = m.mood === 'surrendered' && (m.sent || m.guard !== null) && (m.health === 'fit' || m.health === 'wounded');
+  if (m.gone || m.inside || (!fit(m) && !captive)) return;
   if (m.busy > 0) {
     m.busy--;
     if (m.busy === 0) {
@@ -282,12 +284,12 @@ export function drop(b: State, m: Man): void {
 /** Two or three times a second. */
 export function think(b: State, m: Man): void {
   if (m.solo && (!fit(m) || m.mood === 'frozen' || m.mood === 'fleeing')) failed(b, m);
-  if (!fit(m) || m.inside || m.rides) return;
-  if (m.mood === 'surrendered') {
-    m.act = 'idle';
-    m.pose = m.guard ? 'stand' : 'crouch';
+  if (m.mood === 'surrendered' && !m.gone && m.health !== 'dead' && m.health !== 'down') {
+    m.act = m.way.length ? m.gait === 'run' ? 'run' : 'walk' : 'idle';
+    m.pose = m.sent || (m.guard && (m.way.length > 0 || b.tick - m.guard.team.lastFire > 150)) ? 'stand' : 'crouch';
     return;
   }
+  if (!fit(m) || m.inside || m.rides) return;
   if (m.mood === 'fleeing') {
     run(b, m);
     return;
@@ -306,7 +308,7 @@ export function think(b: State, m: Man): void {
   // Watching a prisoner takes a man out of the fight.
   if (m.guards && !m.way.length) {
     m.act = 'aim';
-    m.pose = 'stand';
+    m.pose = b.tick - m.team.lastFire > 150 ? 'stand' : 'crouch';
     m.heading = Math.atan2(m.guards.x - m.x, m.guards.y - m.y);
     return;
   }

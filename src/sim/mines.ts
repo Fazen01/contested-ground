@@ -44,6 +44,7 @@ export function layMines(b: State): void {
       if (way) ways.push(way.points);
     }
   }
+  const own = teams.flatMap((t) => t.men);
   type Spot = Vec2 & { v: number };
   const spots: Spot[] = [];
   const add = (p: Vec2, base: number): void => {
@@ -61,7 +62,9 @@ export function layMines(b: State): void {
       const seen = b.world.clear(m.x, m.y, m.z + eyeOf(b, m), p.x, p.y, b.world.ground(p.x, p.y) + 1, m.house, -1) > 0.15;
       v = Math.max(v, (seen ? 1.4 : 0.4) - Math.abs(d - 70) / 100);
     }
-    if (near < 14 || v <= 0) return;
+    if (near < 14 || v <= 0 || own.some((m) => dist(m, p) < 22)) return;
+    // Not in the middle of the village they live in either.
+    if (b.map.places.some((q) => dist(q.at, p) < q.radius && teams.some((t) => dist(t.centre, q.at) < q.radius + 15))) return;
     if (attackers.some((t) => dist(t.centre, p) < 45)) return;
     for (const w of ways) if (nearWay(w, p) < 4) v += 0.8;
     spots.push({ x: p.x, y: p.y, v: v + base + b.rngMen.range(0, 0.35) });
@@ -158,13 +161,12 @@ function explode(b: State, f: Minefield, m: Man): void {
   if (!f.found) reveal(b, f, m.team);
 }
 
-/** Now they know, and nobody walks there any more if there is another way. */
-function reveal(b: State, f: Minefield, finder?: Team): void {
+/** Now they know, and nobody walks there any more if there is another way. Without a finder nobody shouts. */
+export function reveal(b: State, f: Minefield, finder?: Team): void {
   f.found = true;
   b.world.mined.push({ x: f.x, y: f.y, r: f.r });
   measureAgain(b, f);
-  if (!finder) return;
-  b.shout(finder, finder.tpl.kind === 'engineer' ? 'Mines here! We can take them out when it is quiet' : 'Mines! Nobody moves. Engineers can clear them', 3, 10);
+  if (finder) b.shout(finder, finder.tpl.kind === 'engineer' ? 'Mines here! We can take them out when it is quiet' : 'Mines! Nobody moves. Engineers can clear them', 3, 10);
   // Everybody on his way through here looks for another one.
   for (const t of b.teams) {
     if (t.side === f.side || t.gone || t.vehicle || !t.order || (t.phase !== 'moving' && t.phase !== 'rush') || !t.track.some((p) => Math.hypot(p.x - f.x, p.y - f.y) < f.r + 3)) continue;

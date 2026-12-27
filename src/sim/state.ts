@@ -1,4 +1,5 @@
 import type { Minefield } from './mines.ts';
+import type { Statement } from './prisoners.ts';
 import type {
   BattleEvent, BattleMap, BattleResult, BattleSetup, Contact, Health, MapScars, Nerve, OrderKind, Posture, Rng, Side, SoldierRecord, SupportAsset,
   TeamRecord, TeamTemplate, Vec2, VehicleDef, WeaponDef,
@@ -106,6 +107,8 @@ export interface Man {
   /** Prisoner and guard. */
   guards: Man | null;
   guard: Man | null;
+  /** On his way to the rear with his hands up. */
+  sent: boolean;
   captured: boolean;
   /** Left the field in good order. */
   safe: boolean;
@@ -357,6 +360,9 @@ export class State {
   nextContact: Record<Side, number> = { allied: 1, axis: 1 };
   /** Where the last shells came down. */
   bursts: { x: number; y: number; tick: number }[] = [];
+  /** What prisoners are about to tell, and when somebody last talked. See prisoners.ts. */
+  readonly talks: Statement[] = [];
+  readonly talked: Partial<Record<Side, number>> = {};
   /** Mines in front of prepared positions. See mines.ts. */
   mines: Minefield[] = [];
   scars: MapScars;

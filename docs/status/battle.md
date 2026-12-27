@@ -62,6 +62,9 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Known enemies are dangerous only as far as one can see in this light and weather, or under a flare: at night and in fog men cross the open upright instead of crawling for 300 m
 - An officer fires no flare over his own men who creep in the open
 - A charge through snow or a wood goes on until they are there (it used to end after 24 seconds, silently, 40 m short). If it stops short they say so, and "We are in, but there are only 3 of us left"
+- Prisoners (`prisoners.ts`): whoever gives up is waved over instead of being fetched in the fire (half of the guards were shot before), waits behind the line until it is quiet, and walks to the rear alone
+  with his hands up. Nobody shoots through him. About half of them talk a minute later: "A prisoner talks: a machine gun at the cider press, and mines 100 metres to the south of us". It is marked on the
+  map as it was when he was taken, so it can be out of date. Taking prisoners is worth something now, for the computer as well
 - An order warns when it brings a fourth team to the same corner (`gathering`)
 
 ## Weak right now
@@ -91,6 +94,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `hill239`, Soviet defence of the hill | lost, 32 min, 41 to 24 | stay behind the crest or go for the tanks | yes: I showed a T-34 to a Panther at 90 m | yes, two Panthers through the wood into my back | the squad in the wood, nine of nine | yes, and never leave the crest |
 | `novobuda`, German attack before dawn, 4:30, snow | broken off, 24 min, 29 lost | over the open or down through the ravine | yes: two squads in the ravine without one machine gun behind them, a flare, three mortars | a patrol met me halfway and gave the alarm, then flares over the ravine | de15, seven men who crept for twenty minutes | yes, with the guns forward first |
 | `cavigny`, American attack over the brook | won, 28 min, 23 to about 25 | orchard on the right or the lane on the left | yes: us3 charged a machine gun, took two prisoners, and lay in front of the next one | mortar on the start line for five minutes, but its men walked about in view of my guns | Albert Fontaine, alone with grenades, last man of his team | yes |
+| `madeleine`, American defence, a tank with the Germans | lost, 17 min, 34 to 36 | hold all three hedges or pull in to the crossroads | yes: the tank stood 100 m up the road and my only bazooka lay at the crossroads | came from three sides at once, then the tank down the road | us10, a mortar crew that took three prisoners with pistols | yes, with the bazooka at the bend |
 
 What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
 
@@ -101,7 +105,7 @@ nation in the closing words, places that change hands unseen, one empty weapon t
 
 ## Notes for whoever continues
 
-- Files: `daring.ts` one man alone, `mines.ts` mines, `vehicles.ts` and `vnav.ts` vehicles and their ways, `support.ts` mortars, batteries and charges, `world.ts` ground and lines of sight, `nav.ts` ways, `slots.ts` places to fight from, `state.ts` all data, `see.ts` finding the enemy,
+- Files: `daring.ts` one man alone, `prisoners.ts` men who gave up, `mines.ts` mines, `vehicles.ts` and `vnav.ts` vehicles and their ways, `support.ts` mortars, batteries and charges, `world.ts` ground and lines of sight, `nav.ts` ways, `slots.ts` places to fight from, `state.ts` all data, `see.ts` finding the enemy,
   `fire.ts` bullets, grenades, smoke, `nerve.ts` pinned and nerve, `men.ts` one man, `teams.ts` orders, `setup.ts` start positions, `ending.ts` results.
 - For the AI: crossing a bocage bank without a gap takes a man about 10 seconds (cost 9 per metre over 1.5 m), a hedge 5, a stone wall 4,
   a fence 2. Deep water cannot be crossed. An order for a contact uses the contact's id in `targetTeam`.

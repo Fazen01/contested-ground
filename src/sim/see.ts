@@ -280,7 +280,9 @@ export function hearShot(b: State, m: Man | null, t: Team, x: number, y: number,
   k.bursts = bursts;
   k.lastFire = b.tick;
   if (RANK[k.level] < 3) {
-    if (kind === 'lmg' || kind === 'mmg') k.guess = 'machineGun';
+    // What was a tank a minute ago is still one when only its machine gun fires.
+    if (k.guess === 'tank' || k.guess === 'vehicle' || k.guess === 'gun') { if (kind === 'tankGun') k.guess = 'tank'; }
+    else if (kind === 'lmg' || kind === 'mmg') k.guess = 'machineGun';
     else if (kind === 'atGun' || kind === 'infantryGun') k.guess = 'gun';
     else if (kind === 'tankGun') k.guess = 'tank';
     else if (kind === 'mortar') k.guess = 'mortar';
