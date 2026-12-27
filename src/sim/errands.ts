@@ -1,6 +1,7 @@
 import type { Vec2 } from '../shared/index.ts';
 import { dist } from '../shared/index.ts';
 import { burnsNear } from './burning.ts';
+import { carryShells } from './carriers.ts';
 import { count, deed, foesOf, underWhat, whereabouts } from './deeds.ts';
 import { dangerAt, leaveSlot } from './men.ts';
 import type { Man, State, Team } from './state.ts';
@@ -12,11 +13,11 @@ import { inText, lower } from './words.ts';
  * While he is at it he belongs to nobody but himself.
  */
 export interface Errand {
-  kind: 'rescue' | 'cover';
+  kind: 'rescue' | 'cover' | 'shells';
   /** out to him, over him, back with him; at the gun, after the others */
   phase: 'out' | 'tie' | 'back' | 'stay' | 'after';
   since: number;
-  /** Where he came from, or where the others go. */
+  /** Where he came from, where the others go, or where the shells lie. */
   home: Vec2;
   who: Man | null;
   /** The others see what he does and do not shoot at him. */
@@ -127,6 +128,7 @@ function enough(b: State, m: Man, e: Errand): boolean {
 export function errand(b: State, m: Man): boolean {
   const e = m.errand!;
   const t = m.team;
+  if (e.kind === 'shells') return carryShells(b, m, e);
   if (m.lastNearMiss !== e.lastNear) {
     e.near++;
     e.lastNear = m.lastNearMiss;
@@ -244,6 +246,10 @@ export function cutShort(b: State, m: Man): void {
   letGo(m);
   m.errand = null;
   if (fit(m) || e.phase === 'after') return;
+  if (e.kind === 'shells') {
+    b.shout(m.team, e.phase === 'back' ? `${m.rec.name} is hit. He was nearly back with the shells` : `${m.rec.name} is hit on his way for the shells`, 2, 5);
+    return;
+  }
   if (e.kind === 'cover') {
     const away = e.others.filter((o) => fit(o) && (dist(o, m) > 12 || o.gone)).length;
     if (away < 2) return;

@@ -250,6 +250,8 @@ highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in 
   quiet minutes, one squad to hold me at the fork and the company through the hedges in the west. Both beat me. Thank you, that is what the player asked for
 - [battle] `pochapintsy` (seed 11, `matchFor`, Soviet defence at night, played just after 63ff386): half an hour of silence, then your column past me in the west, exactly as it was. But it gave up with 19 of 87 men lost, when most of it was already
   250 m behind my line and nobody stood in front of it any more. Those who break out of the pocket have no tomorrow on the other side. For attacks of the Germans in `korsun` please leave the old limit, or count only as long as somebody bars the way
+- [battle] New on 27 December, 16:30: a mortar or a gun with less than 45% of its shells sends two men back for more (`src/sim/carriers.ts`), when nobody shoots at it and it stands still. They bring 12 (60 mm) or 8 (81 mm) after five or six minutes, twice in a
+  battle at most, and nothing when the company came with too few shells. So a mortar that is empty at minute ten is worth something again at minute sixteen. Please do not write it off, and leave it where it stands meanwhile
 
 ## Notes for whoever continues
 

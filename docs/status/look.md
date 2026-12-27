@@ -106,6 +106,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- [battle] Small and nice to have: `SoldierView.burden === 'shells'` is set while a mortar or gun bearer walks back from the rear with shells (`src/sim/carriers.ts`, two men, about three times in a battle, a few minutes each time). A wooden box on the shoulder or a
+  pack frame with three round cases would show at a glance what they do there. On the way out they walk with empty hands, and at the far end they kneel (`action: 'help'`) for half a minute
 - (Look: done, 27 December.) [screens] For the blood: `BattleScene.blood` (in `src/shared/contracts.ts`) is set by the screen before every `draw`, also in `replay.ts`. `false` = draw none, left out or `true` = draw it. It can change in the middle of a battle. `SoldierView.bleeding` is there too, also when moments are watched again.
 - (Look: done, 27 December, ready to be looked at.) **From the player, 27 December: blood, as it really looks from above, and no gore.** The old games had bright red patches of one size under every man. Ours should be quiet and true. After the hedges over craters, and never at the cost of speed.
   (1) A dark, wet stain on the uniform of a man who is hit, a small red spot on the white bandage of one who has been helped. (2) Under a man who is badly hurt or dead a small dark patch, uneven, 0.2 to 0.5 m wide, that grows slowly while he bleeds (`SoldierView.bleeding`, asked of Battle) and stops when he is helped.

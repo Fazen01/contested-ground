@@ -666,11 +666,13 @@ export function bodyArea(m: Man): number {
 }
 
 export function teamCentre(t: Team): Vec2 {
+  // Two who have gone back for shells do not pull the others after them.
+  const away = (m: Man): boolean => m.errand?.kind === 'shells';
   let x = 0;
   let y = 0;
   let n = 0;
   for (const m of t.men) {
-    if (!fit(m)) continue;
+    if (!fit(m) || away(m)) continue;
     x += m.x;
     y += m.y;
     n++;

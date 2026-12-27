@@ -320,6 +320,7 @@ function soldierView(b: State, m: Man, own: boolean): SoldierView {
   };
   if (m.house >= 0) v.inBuilding = b.world.houses[m.house]!.src.id;
   if (m.rests && !lost && !m.way.length) v.asleep = true;
+  if (m.errand?.kind === 'shells' && m.errand.phase === 'back') v.burden = 'shells';
   // Who can still use his hands ties himself up within a minute and a half.
   if (m.health === 'down' ? m.bleedOut !== 0 : m.health === 'wounded' && m.book.hit !== null && b.tick - m.book.hit.tick < 900) v.bleeding = m.health === 'down' && m.bleedOut > 0 ? 'bad' : 'slow';
   return v;

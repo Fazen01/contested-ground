@@ -67,8 +67,8 @@ export function friendOnLine(b: State, side: Man['side'], ax: number, ay: number
     const s = ((v.x - ax) * dx + (v.y - ay) * dy) / d;
     if (s < 2 || s > d + Math.min(beyond, 20)) continue;
     // From the side it is longer than from behind.
-    const along = Math.abs(Math.cos(v.heading - Math.atan2(dx, dy)));
-    const half = (v.def.size.width * along + v.def.size.length * (1 - along)) / 2;
+    const turn = v.heading - Math.atan2(dx, dy);
+    const half = (v.def.size.width * Math.abs(Math.cos(turn)) + v.def.size.length * Math.abs(Math.sin(turn))) / 2;
     if (Math.abs((v.x - ax) * dy - (v.y - ay) * dx) / d > half + 0.3 + s * grow + Math.min(2, Math.abs(v.speed) * 0.8) || az + ((z - az) * s) / d > v.z + v.def.size.height + 0.3 + s * grow * 0.8) continue;
     return true;
   }

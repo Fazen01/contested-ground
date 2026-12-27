@@ -4,6 +4,7 @@ import { vehicles } from '../../src/sim/data/vehicles.ts';
 import { weapons } from '../../src/sim/data/weapons.ts';
 import { sim } from '../../src/sim/index.ts';
 import { bail, ownInDanger, strikeVehicle } from '../../src/sim/vehicles.ts';
+import { friendOnLine } from '../../src/sim/fire.ts';
 import { note } from '../../src/sim/see.ts';
 import { done, duel, lost, mean, run, until } from './duel.ts';
 import { bocage, field, line } from './ground.ts';
@@ -157,6 +158,21 @@ describe('own men', () => {
     expect(hurt).toBeLessThan(2);
     expect(shells).toBeGreaterThan(5);
   });
+});
+
+it('nobody fires through one of his own tanks, whichever way it stands', () => {
+  const { b, team } = duel(field({}), 1, [['usMg', { x: 150, y: 60 }], ['usSherman', { x: 150, y: 80 }]], [['deRifle', { x: 150, y: 290 }]]);
+  const m = team('us1').men[0]!;
+  const v = b.vehicles[0]!;
+  const { length, width } = v.def.size;
+  const corner = (turn: number) => (length * Math.abs(Math.sin(turn)) + width * Math.abs(Math.cos(turn))) / 2;
+  for (let turn = 0; turn < 3.1; turn += 0.2) {
+    v.heading = turn;
+    // Past the corner that sticks out furthest to the right.
+    for (const [side, blocked] of [[corner(turn) - 0.1, true], [corner(turn) + 1.6, false]] as const) {
+      expect(friendOnLine(b, 'allied', v.x + side, v.y - 20, 1, v.x + side, v.y + 100, 1, 0.026, m, null, 5), `${turn.toFixed(1)} ${side.toFixed(1)}`).toBe(blocked);
+    }
+  }
 });
 
 it('a gun crew does not shell a yard where its own wounded lie, nor its own men on a crest just below the line, unless it is told to', () => {

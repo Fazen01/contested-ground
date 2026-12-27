@@ -4,6 +4,7 @@ import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { friendInWay, throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
+import { fetchShells } from './carriers.ts';
 import { dare } from './daring.ts';
 import { count, roused, tookIt, watchThem, whereabouts } from './deeds.ts';
 import { stayBehind } from './errands.ts';
@@ -778,6 +779,7 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   dare(b, t);
+  fetchShells(b, t);
   watchThem(b, t);
   dig(b, t);
   if (b.light < 0.35) flarePistol(b, t);
@@ -2123,6 +2125,7 @@ function describe(b: State, t: Team, s: { able: number; left: number; nerve: num
   const ammo = share(t);
   if (s.pinned > 0.55) return say(t, 'Pinned down', 'trouble');
   if (s.nerve < 0.25) return say(t, 'Shaken. They need a leader', 'trouble');
+  if (ammo < 0.2 && t.men.some((m) => m.errand?.kind === 'shells')) return say(t, `${ammo < 0.03 ? 'No shells left' : 'Few shells left'}. More are on the way`, 'trouble');
   if (ammo < 0.03) return say(t, 'Out of ammunition', 'trouble');
   if (t.ducked) return say(t, t.ducked.by.team.vehicle ? 'Keeping out of the sight of the tank' : 'Keeping out of the sight of the gun', 'trouble');
   const out = t.men.find((m) => m.solo);
