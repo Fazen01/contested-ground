@@ -16,11 +16,12 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Les Hauts-Vents** (`hautsvents`): full version. Easy to take, hard to hold
 - **Martinville ridge** (`martinville`): full version. One ridge, three kinds of battle
 - **Villiers-Fossard** (`villiers`): full version. No gate leads where you want to go. Needs engineers with charges, or the dozer
+- **Cavigny** (`cavigny`): full version. Low orchards where kneeling men see more. No fight is known here, the notes say so
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`. Then `daye`, `cavigny`,
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`. Then `daye`,
 `hill122`, `dollee`, `stlo`.
 
 ## Weak right now

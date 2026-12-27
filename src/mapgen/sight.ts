@@ -1,10 +1,11 @@
 import type { BattleMap, Vec2 } from '../shared/index.ts';
+import { SURFACES } from '../shared/index.ts';
 import { length, pointAt, toEdge } from './geometry.ts';
 import { heightAt } from './ground.ts';
 
 /**
  * Simple sight for checking maps: solid things on a one-metre grid. The battle rules have their own, finer one.
- * Trunks and orchard trees are ignored. Woods count as solid from 2 to the top when crowns meet.
+ * Single trees and orchards are ignored. In a wood one sees no further than WOODED metres.
  */
 export interface Sight {
   clear(from: Vec2, eye: number, to: Vec2, target: number): boolean;
@@ -13,6 +14,10 @@ export interface Sight {
   /** Height of what stands here above the ground. Below zero in lanes and ditches. */
   top: Float32Array;
 }
+
+/** Metres of wood that hide a man. */
+const WOODED = 40;
+const FOREST = SURFACES.indexOf('forestFloor');
 
 export function createSight(map: BattleMap): Sight {
   const { width: W, height: H } = map;
@@ -53,11 +58,13 @@ export function createSight(map: BattleMap): Sight {
     const e = base[start]! + Math.min(0, top[start]!) + eye;
     let steepest = -Infinity;
     let last = 0;
+    let wood = 0;
     for (let s = 1.5; s <= reach; s++) {
       const x = Math.floor(from.x + dx * s);
       const y = Math.floor(from.y + dy * s);
       if (x < 0 || y < 0 || x >= W || y >= H) break;
       const i = y * W + x;
+      if (map.surface[i] === FOREST && ++wood > WOODED) break;
       if (house[start] && house[i] === house[start]) continue;
       const lane = Math.min(0, top[i]!);
       if ((base[i]! + lane + target - e) / s >= steepest && top[i]! < target) last = s;
@@ -78,8 +85,10 @@ export function createSight(map: BattleMap): Sight {
       const goal = Math.floor(to.y) * W + Math.floor(to.x);
       const e = base[start]! + Math.min(0, top[start]!) + eye;
       const z = base[goal]! + Math.min(0, top[goal]!) + target;
+      let wood = 0;
       for (let s = 1.5; s < d - 0.7; s++) {
         const i = Math.floor(from.y + dy * s) * W + Math.floor(from.x + dx * s);
+        if (map.surface[i] === FOREST && ++wood > WOODED) return false;
         if (house[start] && house[i] === house[start]) continue;
         if (base[i]! + top[i]! > e + ((z - e) * s) / d) return false;
       }

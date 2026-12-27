@@ -159,7 +159,7 @@ export interface LinePlan extends Partial<HedgeStyle> {
 }
 
 export type FieldUse =
-  | 'pasture' | 'meadow' | 'cutHay' | 'orchard' | 'oldOrchard' | 'wheat' | 'crops' | 'ploughed' | 'garden' | 'wood' | 'waste' | 'yard' | 'leave';
+  | 'pasture' | 'meadow' | 'cutHay' | 'orchard' | 'oldOrchard' | 'lowOrchard' | 'wheat' | 'crops' | 'ploughed' | 'garden' | 'wood' | 'waste' | 'yard' | 'leave';
 
 export interface FieldPlan {
   /** Any point inside the field. */

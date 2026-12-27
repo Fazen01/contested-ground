@@ -129,8 +129,8 @@ export const plan: MapPlan = {
     { at: [300, 400], radius: 90, craters: 60 }, { at: [320, 320], radius: 70, craters: 34 }, { at: [220, 370], radius: 70, craters: 24 }, { at: [420, 390], radius: 80, craters: 26 }, { at: [90, 420], radius: 60, craters: 16 }, { at: [360, 500], radius: 80, craters: 18 },
   ],
   places: [
-    { id: 'church-place', name: 'The church', at: [334, 338], radius: 28, value: 3 },
-    { id: 'crossroads', name: 'The crossroads', at: [337, 270], radius: 20, value: 2 },
+    { id: 'church-place', name: 'The church', at: [334, 338], radius: 28, value: 2 },
+    { id: 'crossroads', name: 'The crossroads', at: [337, 270], radius: 24, value: 3 },
     { id: 'durant', name: 'Hôtel Durant', at: [58, 330], radius: 32, value: 2 },
     { id: 'ford', name: 'The ford', at: [348, 446], radius: 20, value: 1 },
     { id: 'mill-place', name: 'The mill', at: [66, 502], radius: 26, value: 1 },

@@ -577,7 +577,7 @@ export function composeAll(written: MapPlan): Composed {
   // ------------------------------------------------------------ the ground as seen from above
   const surface = new Uint8Array(W * H).fill(code.tallGrass);
   const FIELD_SURFACE: Record<FieldUse, Surface> = {
-    pasture: 'grass', meadow: 'tallGrass', cutHay: 'stubble', orchard: 'orchardFloor', oldOrchard: 'orchardFloor', wheat: 'wheat',
+    pasture: 'grass', meadow: 'tallGrass', cutHay: 'stubble', orchard: 'orchardFloor', oldOrchard: 'orchardFloor', lowOrchard: 'orchardFloor', wheat: 'wheat',
     crops: 'crops', ploughed: 'ploughed', garden: 'garden', wood: 'forestFloor', waste: 'tallGrass', yard: 'courtyard', leave: 'grass',
   };
   for (const f of fields) {
@@ -784,10 +784,12 @@ export function composeAll(written: MapPlan): Composed {
     const has = new Set(f.cells);
     const inField = (p: Vec2, room: number): boolean =>
       [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].every(([dx, dy]) => within({ x: p.x + dx!, y: p.y + dy! }) && has.has(cell({ x: p.x + dx!, y: p.y + dy! })));
-    if (f.use === 'orchard' || f.use === 'oldOrchard') {
+    if (f.use === 'orchard' || f.use === 'oldOrchard' || f.use === 'lowOrchard') {
       const old = f.use === 'oldOrchard';
-      const row = treeRng.range(7.5, 8.8) * (old ? 1.12 : 1);
-      const step = treeRng.range(6.5, 7.8) * (old ? 1.15 : 1);
+      // Cider trees with branches down to a man's chest: standing one sees leaves, kneeling one sees trunks.
+      const low = f.use === 'lowOrchard';
+      const row = treeRng.range(7.5, 8.8) * (old ? 1.12 : low ? 0.8 : 1);
+      const step = treeRng.range(6.5, 7.8) * (old ? 1.15 : low ? 0.82 : 1);
       const miss = old ? 0.3 : 0.08;
       const reach = Math.ceil(Math.sqrt(f.cells.length) * 1.6 / step);
       const [ux, uy] = [Math.cos(f.axis), Math.sin(f.axis)];
@@ -797,7 +799,8 @@ export function composeAll(written: MapPlan): Composed {
           const at = { x: f.centre.x + ux * du - uy * dv, y: f.centre.y + uy * du + ux * dv };
           if (!inField(at, 3) || treeRng.chance(miss)) continue;
           const size = treeRng.range(old ? 0.3 : 0.1, old ? 1 : 0.8);
-          plant(at, 'apple', 1.9 + 1.5 * size, 3.6 + 2.4 * size, 1.5);
+          if (low) plant(at, 'apple', 2.45 + 0.35 * size, 3 + 0.45 * size, 1.5);
+          else plant(at, 'apple', 1.9 + 1.5 * size, 3.6 + 2.4 * size, 1.5);
         }
       }
     } else if (f.use === 'waste') {
