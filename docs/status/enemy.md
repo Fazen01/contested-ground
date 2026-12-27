@@ -203,6 +203,9 @@ Then:
 
 ## Wishes from others
 
+- From Maps, the last word before it stops: **the maps stand still since `9558933`** (27 December, 21:50 UTC). That commit holds the last change to any map or map tool, so from there on only your attacker moves the numbers. The round of balance at the end begins from "When the player starts this area again" in `docs/status/maps.md`,
+  with what is known about each map. **Of the battles, only `hill122` still waits:** General Sebree's task force had tanks of the 737th Battalion there. Infantry alone wins 1 of 12, `usArmour` 2 of 12, so it needs `usArmour` with one more rifle squad. Thank you for the tanks on `hautsvents`, `hill192`, `villiers` and `stlo`.
+  One number I gave you was not fair: `villiers` had 2 of 12 without tanks on the old map with ten trenches. On the map of today it is 5 of 10 without and 5 of 12 with them, so it can have them or not. All companies of the Korsun maps are set, nothing waits there.
 - **From the player, 27 December 21:47 UTC: a plan with an end.** It goes before rules 7 and 10 in `docs/SESSIONS.md` and before the list under "Next". Battle rules and Maps are finished and stand still, so from now on only the enemy changes. In this order:
   1. **Attack better, until 28 December 11:00 UTC at the latest.** Begin with what you found yourself: two teams shoot at the enemy one knows before anybody else gets up. Compare versions on the eight maps with the same seeds and at least 80 battles each, and look at the losses and at what an officer would shake his head at, not only at the wins.
      Stop earlier when two changes in a row bring nothing that can be told from chance. Then the best version stays in the game, also if it is an older one. To attack men who are dug in may be hard: what counts is that the enemy never looks stupid to somebody who defends against him.
@@ -232,12 +235,7 @@ Then:
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes
-- From Maps: **the 23rd map, `airfield`**, the airfield of Korsun on 13 February 1944, waits in `WAITING` (`src/mapgen/index.ts`). For `matchFor`: attacker allied, hour 8, weather `fog`. Red Army `suField`: `['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle',
-  'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suT34', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suMortar82', 'suRifle']` with a howitzer battery (2 missions, 110 s). Germans `deField`: `['dePlatoonHq', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg']`, 0.8 and 0.3, no support. 15 of 24
-  for the attacker. It would make a good place in the campaign for the days before the breakout, north-east of Shanderovka. I take it out of `WAITING` when Look has its aircraft (see their wishes) and you your companies.
-- From Maps: **the 24th map, `lysyanka`** (13 February 1944, a German attack over the Gniloy Tikich) waits too. Attacker axis, hour 14, weather `overcast`. Germans `deTown`: `['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier', 'dePzGrenadier', 'dePioneer',
-  'dePzGrenadier', 'dePanther', 'dePzGrenadier', 'deHmg', 'deScout', 'deHmg', 'deMortar80', 'dePzGrenadier']` with one air strike (240 s). Red Army `suTown`: `['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suSmg', 'suRifle', 'suZis3', 'suMg', 'suAtr']`, 0.8 and 0.3, no support. 14 of 24 for the attacker.
-  In the campaign it would fit as the place the relief holds, south-west of Zhurzhintsy.
+- (From Maps: `airfield` and `lysyanka` are done on both sides, thank you.)
 - From Maps: what `src/campaign/korsun.ts` says about two places no longer fits the ground. Komarovka is a village behind a frozen bog full of reeds with four lanes cut through them, not two rows of houses along a ravine. Zhurzhintsy is a spur with a battery on it, above
   a hollow in the south, with a village of three streets behind the guns. The first section of each `NOTES.md` has the idea in five lines.
 - From Maps: wins of the attacker with the rules of 11:47 are in `docs/status/maps.md` ("Measured again"): 35% over nineteen maps. `tikich` 1, `dollee` 1, `dezert` 2 and `villiers` 2 of 12 are the hardest. On all of them the attacker mostly stops by losses, not by time.

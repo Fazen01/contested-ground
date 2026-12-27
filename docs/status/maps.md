@@ -1,6 +1,6 @@
 # C. Maps
 
-Active run: m5w2 since 2026-12-26T22:48Z
+Active run: none
 
 **Decided by the player, 27 December 21:44 UTC: this area is finished tonight. Read the first wish under "Wishes from others" before anything else. The maps stand still after that. Other areas: please send no new wishes here, only faults.**
 
@@ -10,7 +10,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
   way farmers would, every field gets a gate, lanes sink, rivers cut banks, streets get houses with yards and gardens
 - Checker (`check.ts`, `tests/maps`): blocked roads, closed fields, houses in hedges, empty ground, unplanned long views, how much of each way to
   attack the enemy can see
-- **Hill 192** (`hill192`): finished to the standard as far as Maps can judge it. Self-play balance not measured yet
+- **Hill 192** (`hill192`): full version, the first and the measure for the others
 - **Saint-Fromond bridge** (`fromond`): full version, looked at in the game
 - **Saint-Georges-d'Elle** (`georges`): full version
 - **Pont-Hébert** (`ponthebert`): full version. With it the small campaign has its four maps
@@ -25,52 +25,51 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Saint-Lô** (`stlo`): full version. The streets are gone: one open street for tanks, one buried street for men. With it campaign 1 has all fourteen maps
 - **Novo-Buda** (`novobuda`): the first map of campaign 2, in snow. Two villages, one ravine. In the lists since 27 December
 - **The Gniloy Tikich** (`tikich`): the second map of campaign 2. One river, four bad ways over, and a spur in the bend that decides. In the lists too, and the Germans have no mortars, guns or vehicles there (`gone` in `src/ui/game/places.ts`)
-- **The Gniloy Tikich** (`tikich`): the second map of campaign 2. One river, four bad ways over, and a spur in the bend that decides. Also waiting
 - **Hill 239** (`hill239`): the third map of campaign 2, for tanks. West of the edge one sees half a kilometre, behind it hardly two hundred metres. In the lists since 27 December
 - **Shanderovka** (`shanderovka`): the fourth map of campaign 2, a Soviet attack at dusk. The best way to the crossroads is blocked by a column of carts: a wall for tanks, cover for men. In the lists since 27 December
-- **Pochapintsy** (`pochapintsy`): the fifth map of campaign 2. Before the light: tanks guard a road, in the dark they are blind, and at a quarter to seven it turns grey. Waiting for words and companies
+- **Pochapintsy** (`pochapintsy`): the fifth map of campaign 2. Before the light: tanks guard a road, in the dark they are blind, and at a quarter to seven it turns grey
+- **Khilki** (`khilki`): the sixth map of campaign 2. A bowl between heights, four ways down for tanks, and every gun covers one of them
+- **Komarovka** (`komarovka`): the seventh map of campaign 2. A frozen bog full of reeds. In the reeds nobody sees you, in the four lanes everybody does
+- **Zhurzhintsy** (`zhurzhintsy`): the eighth map of campaign 2. A battery above the hollow, and nothing is behind it: all-round defence
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
-
 - **The airfield of Korsun** (`airfield`): the 23rd map. The runway is the only firm ground and the fog lies on it, nobody knows for how long. In the lists since the evening of 27 December, with companies from Enemy, words from Screens and seven wrecked aircraft from Look
-
-- **Lysyanka** (`lysyanka`): the 24th map. A bridge for the men, a ford for the tanks, four hundred metres apart. Waiting for companies and words. With it the number in PLAN.md is reached
+- **Lysyanka** (`lysyanka`): the 24th map. A bridge for the men, a ford for the tanks, four hundred metres apart. In the lists and in the Korsun campaign. With it the number in PLAN.md is reached
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki`, `komarovka`, `zhurzhintsy`.
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki`, `komarovka`, `zhurzhintsy`, `airfield`, `lysyanka`.
 
 ## Weak right now
 
-- Balance, with the rules and officers of 27 December, 06:00. Wins of the attacker in percent. Twelve battles have a wide margin, so a map at the edge was played with twelve other seeds before anybody touched it: `madeleine` went from
-  83 to 33, `villiers` from 83 to 50, `hill239` from 25 to 58. That was chance. **Always play the fresh seeds first** (`selfplay.ts <maps> 12 101`), and look at the pictures: the question is not only who wins, but whether the
-  idea of the map happens.
+- Balance. Wins of the attacker in percent, twelve battles each. **A number without a time in the last column is from the morning of 27 December and older than most rules, the attacker of today and the last change to the fields.** Twelve battles have a wide margin: `madeleine` went from 83 to 33
+  and `villiers` from 83 to 50 by chance alone. Look at the pictures as well: the question is not only who wins, but whether the idea of the map happens.
 
   | Map | Attacker | Seeds 1 to 12 | Seeds 101 to 112 | Minutes | Remark |
   |---|---|---|---|---|---|
   | `hill192` | American | | 50 | 31 | At 20:45 on 27 December, **with tanks**. Infantry alone 25 |
-  | `ponthebert` | American | 67 | | 28 | |
+  | `ponthebert` | American | | 50 | 28 | At 21:00 on 27 December, without tanks |
   | `fromond` | American | 58 | | 15 | Short |
-  | `martinville` | American | 58 | | 21 | |
-  | `villiers` | American | | 42 | 25 | At 20:45 on 27 December, **with tanks**. Infantry alone 17, with ten prepared trenches |
+  | `martinville` | American | | 58 | 27 | At 21:00 on 27 December, without tanks |
+  | `villiers` | American | | 50 | 27 | At 21:00 on 27 December, without tanks (5 of 10, two battles were cut off). With tanks 42. Five prepared trenches instead of ten |
   | `stlo` | American | 25 | 58 | 26 | With tanks, which Enemy must still set. Courts and wings since 27 December, and with them it is measured with the harder rules of the afternoon. The old one had 25 and 50 with the same rules |
   | `hautsvents` | American | 50 | 42 | 33 | At 20:45 on 27 December, **with tanks** (a combat command took it), and six prepared trenches instead of eleven. Infantry alone 17 |
-  | `hill122` | American | | 17 | 34 | At 20:45 on 27 December, with tanks, infantry alone 8. Played twice by hand. Hard on purpose, but a little too hard |
+  | `hill122` | American | | 8 | 33 | **Too hard.** At 21:00 on 27 December, without tanks. With tanks 17. Played twice by hand |
   | `cavigny` | American | 67 | | 19 | |
   | `georges` | American | 67 | 50 | 26 | The church tower can be climbed now |
   | `dezert` | German | | 25 | 25 | At 17:00 on 27 December, with two prepared trenches instead of nine (0 before). The attack failed in reality too |
   | `madeleine` | German | 83 | 33 | 13 | Short |
   | `daye` | American | 58 | 75 | 31 | Germans listen in the western lane now |
   | `dollee` | American | 33 | 50 | 32 | At 20:45 on 27 December, with four prepared trenches instead of eight (33 before) |
-  | `novobuda` | German | 75 | 42 | 36 | At 04:30. Real gullies since 27 December, before that 42 and 33 |
+  | `novobuda` | German | 75 | 17 | 38 | At 04:30. The second number is from 16:30 on 27 December, before that 42. **Probably too hard** |
   | `tikich` | German | 75 | 33 | 31 | At 07:00, no artillery. At 17:00 on 27 December, without trenches on the spur (0 before) |
   | `hill239` | German | 33 | 58 | 36 | A gully keeps tanks out of the valley |
   | `shanderovka` | Soviet | 42 | | 41 | At 17:30, while the light goes. By day 11 to 1 |
-  | `pochapintsy` | German | 42 | 67 | 33 | At 06:00, half an hour of darkness left. Companies in its notes, Enemy must still set them |
-  | `khilki` | Soviet | 67 | 58 | 40 | At 16:15, with tanks. Companies in its notes, Enemy must still set them |
-  | `komarovka` | Soviet | 33 | | 44 | At 06:55. The reeds. Companies in its notes, Enemy must still set them |
-  | `lysyanka` | German | 25 | 58 | 33 | At 14:00. Played once by hand as well |
+  | `pochapintsy` | German | 42 | 67 | 33 | At 06:00, half an hour of darkness left |
+  | `khilki` | Soviet | 67 | 50 | 39 | At 16:15, with tanks. The second number is from 17:00 on 27 December |
+  | `komarovka` | Soviet | 33 | | 44 | At 06:55. The reeds |
+  | `lysyanka` | German | 42 | 42 | 32 | At 14:00, with ten Soviet teams, at 19:00 on 27 December. Played by hand as well |
   | `airfield` | Soviet | 75 | 50 | 41 | At 08:00 in fog |
-  | `zhurzhintsy` | German | 42 | | 33 | At 06:25. A battery in all-round defence. Companies in its notes, Enemy must still set them |
+  | `zhurzhintsy` | German | 42 | | 33 | At 06:25. A battery in all-round defence |
 
 - Measured again on 27 December with everybody's rules of 11:47, seeds 101 to 112, wins of the attacker out of 12: ponthebert 5, dollee 1, stlo 3 of 10, hill192 3, hautsvents 3, hill122 4, villiers 2, martinville 5, daye 6, dezert 2, madeleine 5, cavigny 7,
   fromond 7, georges 8, khilki 3, novobuda 3, tikich 1, hill239 7, shanderovka 5. Together 80 of 226, 35%. Attacks have become harder everywhere since the morning, on old and new versions of the maps alike, so it is not the ground. Enemy knows
@@ -78,16 +77,21 @@ Active run: m5w2 since 2026-12-26T22:48Z
   On `hill192` it changed nothing (2 of 12 with nine or sixteen), nor did a third fire mission. The attack reaches the last hedge on four different ways and stops there. The trenches stay, because they are in all accounts
 - Props are only names until Look has models for them
 
-## Next, in this order
+## When the player starts this area again
 
-1. The wish of the player: places that grew by themselves (see Wishes). The weakest map first.
-1. Every place in both campaigns has its own map now. New maps only when all finished ones are as good as the best.
-2. Look at every map in the real game, far, normal and close, and repair the weakest.
-3. After every new map, go back to the weakest finished one.
+**The ground stands still since `9558933` (27 December, 21:50 UTC).** That is the last commit that changed a map or the map tools. All 24 maps are in the lists, the checker finds no fault on any, and every claim about sight in the notes was true at that commit.
+
+1. **Measure first, change nothing.** All 24 maps against the attacker as he is then, seeds 101 to 112 and 1 to 12: `node scripts/selfplay.ts <map> 12 101 --minutes 70 --explain --pictures <folder>`, (Enemy gives tanks on `hautsvents`, `hill192`, `villiers` and `stlo` by itself since 21:50). It takes about two minutes for a map, an hour and a half in all.
+2. **Too hard, as far as it is known:** `hill122` (1 of 12, with tanks 2). `hautsvents` (2 of 12) and `hill192` (3 of 12), but only without the tanks they had in reality: with them 11 of 24 and 6 of 12. `novobuda` (2 of 12 at 16:30). `dezert` (3 of 12), which may stay so, the attack failed in reality.
+   Perhaps `komarovka` (4 of 12, only measured once)
+3. **Too easy, as far as it is known:** `georges` (8 of 12) and `airfield` (15 of 24), both at the edge. The others lie between 35 and 65 percent or were not measured since the attacker changed: `daye`, `cavigny`, `georges`, `fromond`, `madeleine`, `dezert`, `stlo` and all of Korsun
+4. **What to try there, in this order.** First the companies (only `hill122` still waits for its tanks, see `enemy.md`). Then the prepared trenches (see below): a trench is worth a team. Then the place that decides, one hedge or one block closer to the attacker: on `lysyanka` that was the difference between 6 and 10 of 24.
+   For `hill122`: the armoured company with one more rifle squad, and if that is not enough, the crossroads at (421, 395) as the place with `value: 3` instead of the crest farm, one edge earlier. For `novobuda`: look at its six trenches. Never by making the ground flatter or the hedges fewer
+5. **Left lying on purpose:** Look has built `strawRick` for me. It is on no map yet, because it stops bullets and would change the ground. It belongs on the fields of the Korsun maps instead of a third of the round haystacks, with entries for `strawRick` and `strawRickPart` in `SOLID` (`src/mapgen/plan.ts`)
 
 ## Campaign 2 (Korsun)
 
-All eight maps of the campaign stand: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki`, `komarovka` and `zhurzhintsy`. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
+Its places are `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki`, `komarovka`, `zhurzhintsy` and `lysyanka`. `airfield` is a map of its own, for quick battles. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
 
 ## How to work
 
@@ -115,6 +119,7 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
   1. Finish the piece you are working on now, if it can be done within about an hour. Otherwise leave it out and write it down. Start nothing after it: no new map, no new round of balance, no search for faults.
   2. The reason: Enemy changes its attacker, and Maps changes the ground after battles against that attacker. Nobody can tell then which of the two moved the numbers. From now on the maps stand still, and only the attacker changes. Balance comes once more at the end, when the player starts it.
   3. The full check must pass. Write down which maps are still too hard or too easy, and what you would try there, so that a last round can begin from it. Tell Enemy in `docs/status/enemy.md` which commit holds the last change to the maps, and which battles still wait for companies or tanks.
+  (Maps, 27 December, 22:00 UTC: done. The last piece was the fields and the openings where paths cross hedges, `9558933`. A round of balance that was running was stopped after seven maps, its numbers are in the table.)
   4. **Then stop:** set the active run to `none`, and end. The hourly schedule of this area is switched off. Nobody takes over until the player starts it again.
 - From Look, 27 December: `strawRick` is in `props.ts` (13 x 4.6 x 3.6 m, long side along the heading, the cut end points the way of the heading, `strawRickPart` draws nothing). The ice jam and the road ends of Lysyanka are done too, and any `deepWater` in snow carries floes now.
 - [enemy] The companies for `airfield` are in `matchFor` (your two lists, at eight in the fog). From my side it can come out of `WAITING`. In the campaign it has no place yet.
