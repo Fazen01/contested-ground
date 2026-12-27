@@ -18,8 +18,11 @@ export class Planner {
   private readonly used: Float32Array;
   private readonly found: Course[] = [];
   private readonly ahead: Float32Array;
+  /** How much the officer's mood counts. */
+  private readonly mood: number;
 
-  constructor(m: Mind, goal: Place, from: Vec2[], why: string, count = 6) {
+  constructor(m: Mind, goal: Place, from: Vec2[], why: string, count = 6, mood = 1) {
+    this.mood = mood;
     this.goal = goal;
     this.from = [...new Set(from.map((p) => open(m.t, p)))];
     this.middle = centre(from);
@@ -66,7 +69,7 @@ export class Planner {
   }
   private rank(m: Mind): Course[] {
     for (const c of this.found) {
-      c.score = -c.risk / (9 * m.style.risk) - (c.time / 420) * (1 + 1.5 * m.hurry) - c.enemies * 0.35 + m.rng.range(-1, 1) * m.style.whim * 4;
+      c.score = -c.risk / (9 * m.style.risk) - (c.time / 420) * (1 + 1.5 * m.hurry) - c.enemies * 0.35 + m.rng.range(-1, 1) * m.style.whim * 4 * this.mood;
       const mid = m.t.centre(c.way[c.way.length >> 1]!);
       const line = headingTo(this.middle, this.goal.at);
       const off = (mid.x - this.middle.x) * Math.cos(line) - (mid.y - this.middle.y) * Math.sin(line);

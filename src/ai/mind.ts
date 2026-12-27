@@ -39,6 +39,7 @@ export function carefully(m: Mind, fear = 1): (i: number) => number {
     if (!Number.isFinite(w)) return w;
     let p = w * t.rim[i]! * (1.25 - 0.25 * t.hide[i]! + 6 * fear * b.danger(i) + (watched ? 0.5 * watched[i]! * (1 - 0.7 * t.hide[i]!) : 0));
     if (bad.length > 0) p *= 1 + 5 * b.killingAt(i);
+    if (b.mined) p *= b.mined[i]!;
     return p;
   };
 }
@@ -50,7 +51,7 @@ export function driving(m: Mind, dozer = false): (i: number) => number {
     // The dozer pushes its own way through a bank, slowly.
     if (dozer && !Number.isFinite(w) && t.line[i] && Number.isFinite(t.walk[i]!)) w = 7;
     if (!Number.isFinite(w)) return w;
-    return w * (1 + 2 * b.known[i]!) * (1 + 3 * b.killingAt(i));
+    return w * (1 + 2 * b.known[i]!) * (1 + 3 * b.killingAt(i)) * (b.mined ? b.mined[i]! : 1);
   };
 }
 

@@ -1,5 +1,6 @@
-import type { BattleMap, LineFeature, MapScars, SideView, Vec2 } from '../shared/index.ts';
+import type { BattleMap, LineFeature, MapScars, SideView, Vec2, Weather } from '../shared/index.ts';
 import { SURFACES, clamp } from '../shared/index.ts';
+import { visibility } from './light.ts';
 
 /**
  * The ground as an officer reads it: what blocks sight, what stops bullets, what is slow to cross.
@@ -35,6 +36,8 @@ const LINE: Record<LineFeature['kind'], { cross: number; vehicle: boolean; cover
   railway: { cross: 2, vehicle: true, cover: 0.3, hide: 0.1, blocks: false },
 };
 
+/** From here on it does not matter any more how clear the day is. */
+const DAY = 480;
 /** Sight maps of undamaged ground, shared by everyone who looks at the same map. */
 const pristine = new WeakMap<BattleMap, Map<number, Uint8Array>>();
 
@@ -57,6 +60,10 @@ export class Terrain {
   readonly building: Int16Array;
   /** 1 = hedge, wall, ditch, trench or lane: a line men can hold or follow. */
   readonly line: Uint8Array;
+  /** Gates in hedges: the easy ways, and the first places to be mined. */
+  readonly gate: Uint8Array;
+  /** Trenches: somebody has thought about this place before. */
+  readonly dug: Uint8Array;
   /**
    * Above 1 near the edge of the map. That ground belongs to the neighbours, nobody knows who watches it from outside,
    * and a commander who always creeps along the edge would be playing the map and not the battle.
@@ -67,6 +74,10 @@ export class Terrain {
   private scarKey = '';
   private views = new Map<number, Uint8Array>();
   private dimmed = new Map<number, Uint8Array>();
+  /** How far a man can be made out. Fog and darkness make every gun shorter, and open fields crossable. */
+  sight = 1000;
+  private lit: { x: number; y: number; r: number }[] = [];
+  private litKey = '';
 
   constructor(map: BattleMap, scars?: MapScars) {
     this.map = map;
@@ -77,6 +88,8 @@ export class Terrain {
     this.h = f(); this.block = f(); this.veil = f(); this.cover = f(); this.hide = f(); this.walk = f(); this.drive = f();
     this.building = new Int16Array(this.size);
     this.line = new Uint8Array(this.size);
+    this.gate = new Uint8Array(this.size);
+    this.dug = new Uint8Array(this.size);
     this.rim = Float32Array.from({ length: this.size }, (_, i) => {
       const c = i % this.cols;
       const r = Math.floor(i / this.cols);
@@ -112,7 +125,18 @@ export class Terrain {
   }
 
   /** Follow what the battle has done to the ground: new holes, ruins, smoke. */
-  refresh(view: Pick<SideView, 'scars' | 'smoke'>): void {
+  light(hour: number, weather: Weather, flares: { at: Vec2; radius: number }[] = []): void {
+    const sight = visibility(hour, weather);
+    const key = flares.map((f) => `${Math.round(f.at.x / 8)},${Math.round(f.at.y / 8)}`).join();
+    if (key === this.litKey && Math.abs(sight - this.sight) < this.sight * 0.12) return;
+    if (sight < DAY || this.sight < DAY) this.dimmed.clear();
+    this.sight = sight;
+    this.litKey = key;
+    this.lit = flares.map((f) => ({ x: f.at.x, y: f.at.y, r: f.radius }));
+  }
+
+  refresh(view: Pick<SideView, 'scars' | 'smoke'> & Partial<Pick<SideView, 'hour' | 'weather' | 'flares'>>): void {
+    if (view.hour !== undefined && view.weather) this.light(view.hour, view.weather, view.flares);
     const s = view.scars;
     const key = `${s.gaps.length}/${s.buildings.map((b) => b.damage.toFixed(1)).join()}/${s.trenches.length}/${s.wrecks.length}`;
     if (key !== this.scarKey) {
@@ -138,10 +162,11 @@ export class Terrain {
       known = this.cast(from, height);
       this.views.set(key, known);
     }
-    if (this.smoke.length === 0) return known;
+    if (this.smoke.length === 0 && this.sight >= DAY) return known;
     let dim = this.dimmed.get(key);
     if (!dim) {
-      dim = this.throughSmoke(known, this.centre(from));
+      dim = this.sight < DAY ? this.inTheDark(known, this.centre(from)) : known;
+      if (this.smoke.length > 0) dim = this.throughSmoke(dim, this.centre(from));
       this.dimmed.set(key, dim);
     }
     return dim;
@@ -193,6 +218,25 @@ export class Terrain {
         if (slope > 0.6) break;
       }
     }
+    return out;
+  }
+
+  private inTheDark(clear: Uint8Array, o: Vec2): Uint8Array {
+    const out = new Uint8Array(clear.length);
+    const far = this.sight * 1.15;
+    const put = (p: Vec2, r: number, all: boolean): void => {
+      const { cols, rows } = this;
+      for (let y = Math.max(0, Math.floor((p.y - r) / CELL)); y <= Math.min(rows - 1, (p.y + r) / CELL); y++) {
+        for (let x = Math.max(0, Math.floor((p.x - r) / CELL)); x <= Math.min(cols - 1, (p.x + r) / CELL); x++) {
+          const i = y * cols + x;
+          if (clear[i] === 0) continue;
+          const d = Math.hypot((x + 0.5) * CELL - p.x, (y + 0.5) * CELL - p.y);
+          if (d <= r) out[i] = Math.max(out[i]!, clear[i]! * (all ? 1 : clamp((far - d) / (0.35 * this.sight), 0, 1)));
+        }
+      }
+    };
+    put(o, far, false);
+    for (const f of this.lit) put(f, f.r, true);
     return out;
   }
 
@@ -252,6 +296,8 @@ export class Terrain {
       this.block[i] = 0;
       this.building[i] = -1;
       this.line[i] = 0;
+      this.gate[i] = 0;
+      this.dug[i] = 0;
     }
     for (const t of map.trees) {
       const i = this.index(t.at);
@@ -325,6 +371,8 @@ export class Terrain {
     }
     this.stroke(l.points, l.width / 2, (i, along) => {
       const gap = gaps.find((g) => along >= g.from - 1.5 && along <= g.to + 1.5);
+      if (gap && 'kind' in gap && gap.kind === 'gate' && k.blocks) this.gate[i] = 1;
+      if (!gap && l.kind === 'trench') this.dug[i] = 1;
       if (!gap) this.asLine(i, k, l.height, l.width);
       // Six men in single file need some seconds for a gate as well.
       else if (k.blocks && Number.isFinite(this.walk[i]!)) this.walk[i] = this.walk[i]! + 1.2;

@@ -15,6 +15,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - When nobody has been seen and there is only a suspicion, one team goes ahead to look while the others watch, instead of a whole company waiting
 - Men who start on another side of the village come up quietly, shoot from their last cover, and go in together with the main body. Before the battle at least two teams stand on each side
 - Under shellfire they leave the beaten ground instead of running about in it, and mortars move when somebody has found them
+- Night and fog: he knows how far a man can be seen (`src/ai/light.ts`), crosses open fields in the dark, and puts flares over the enemy and never over himself
+- Mines: known fields are avoided, after the first find every gate in front of the enemy is suspect, and engineers go first
+- Defenders use the trenches that are on the map
 - Counter-attack: the line shoots from where it stands and keeps them down, the reserve comes in from the side. Only when the odds are good; otherwise it closes the hole
 - Tanks and guns in defence wait beside the way the enemy's tanks must take (`src/ai/ambush.ts`), fire a few shots and are gone
 - The reserve goes in when a push succeeds, and nobody opens fire on a quiet enemy without enough guns to win
@@ -33,7 +36,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Measured
 
-- Attack against defence, 24 battles on six hard maps (27 December, commit b97e6d0 against itself): attacker wins 15, losses 28 against 27 men, 27 minutes, 6 ran out of time.
+- Attack against defence, 24 battles on six hard maps (27 December, 02:15): the newest attacker wins 17 against the defender of 02:05, the attacker of 02:05 won 13.
+  Losses 28 against 24 men, 26 minutes, one battle ran out of time.
 - Way to the goal with nobody defending, until half the company is there: 17 to 27 minutes, of which about a third is waiting. This is still too slow.
 - 24 battles move the wins by about 20% from one set of seeds to the next. Only compare versions with the same seeds, and change one side at a time.
 
@@ -54,8 +58,6 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- From E, a fault: in `src/campaign/turn.ts` the man who "Took over the team" gets the role `leader` but keeps his place in `soldiers`. The rules let the first man lead (`leads: i === 0` in `src/sim/setup.ts`),
-  so in the next battle a private leads and the new leader does not, and every screen names the team after the private. Moving him to the front of the list solves all of it: `kept.unshift(...kept.splice(kept.indexOf(next), 1))` before `Object.assign`.
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first
@@ -63,22 +65,14 @@ two minutes and never on mere noise)
 
 (also done: tanks and guns that wait beside the road on `daye`; showing one tank on purpose as a bait is still open)
 
-- From Maps: `hill122` is made for defending behind a crest. The posts are the hedges about 50 m behind each edge (trench lines show them). A defender who
-  puts his men on the edges themselves has misread the ground.
+(also done: defenders in the trenches of `hill122`, a new leader stands first in his team, teams that cannot reach a post no longer get up every six seconds, mines, artillery by the map)
 (also done: shorter tests)
 
-- [battle] Orders that change every six seconds: `hill122`, seed 206, 9:00, fog, forces with tanks. From about minute 14 `de9` gets `move` to (418, 358), then `ambush`,
-  then `move` again, all the time. They never arrive anywhere, and men who get up in an ambush are seen. An order should stand for at least half a minute unless something happened.
 - [battle] For the second campaign: Soviet teams are ready (`raiseTeam('suRifle', ...)`: `suCompanyHq`, `suPlatoonHq`, `suRifle`, `suSmg`, `suMg`, `suMortar50`, `suMortar82`, `suAtr`, `suSapper`, `suScout`,
   `suSniper`, `suGun45`, `suZis3`, `suT34`, `suSu76`) and `deTiger`. They fight whole battles against your Germans already. Infantry can ride on tanks: a `move` order with `targetTeam` set to the
   tank's team. Submachine gunners on T-34 were the way the Soviet side broke through at Korsun: ride to the last covered place, get off, assault together.
 - [battle] New teams for the Panzer Lehr companies: `dePzGrenadier` (armoured infantry, two machine guns) and `deSdkfz251` (half-track with a machine gun, carries ten). For the Americans `usHalftrack`.
   Men in a half-track are safe from rifles and get out by themselves close to the enemy.
-- [battle] Minefields (`SideView.mines`, `src/sim/mines.ts`): a defender with `digIn` of 0.5 or more has 2 to 6 of them at gates and lanes in front of his line, chosen from the likely ways in.
-  Ways go around found ones by themselves. For the attacker: send engineers ahead of everybody else through a gate, or blow a gap. For the campaign: nothing to do, `digIn` decides.
-- [battle] New for you: a platoon or company command may call artillery and mortars on a place nobody sees (a mortar that is only heard): `ok` with a warning, up to 80 m off.
-  An assault now gathers, rushes to where the enemy was last seen near the goal and clears the place, so it is worth using after covering fire (numbers in `battle.md`).
-  Men in an ambush are not found beyond about 120 m as long as they hold fire.
 
 ## Notes for whoever continues
 

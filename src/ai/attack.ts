@@ -121,7 +121,9 @@ export class Attack {
     const here = this.main.where(m) ?? this.reserve.where(m);
     const all = [...m.units.values()].filter((u) => u.men > 0 && !u.broken);
     const foot = all.filter((u) => isInfantry(u.kind));
-    this.planner = new Planner(m, this.goal, here ? [here] : (foot.length > 0 ? foot : all).map((u) => u.at), why);
+    this.planner = new Planner(m, this.goal, here ? [here] : (foot.length > 0 ? foot : all).map((u) => u.at), why, 6,
+      // He lined them up for one plan. Marching across the whole front to start with another one is no plan at all.
+      this.stage === 'plan' ? 0.15 : 1);
     m.notes.push(why);
   }
 
@@ -376,6 +378,8 @@ export class Attack {
     this.support.shootAt(m, shooters, crossing ? targets : targets.filter((x) => x.sure), crossing);
     this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track));
     this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w })));
+    // An attacker lives from the dark. Light only over those who already shoot at him.
+    if (main.phase === 'stuck' || main.phase === 'flank') this.support.flares(m, threats.filter((x) => x.track).map((x) => x.at));
     // Smoke where nobody comes makes them look the wrong way. Only worth it while the main body has not been seen.
     if (!this.feinted && this.feints && this.stage === 'advance' && main.at > course.way.length * 0.35 && this.pin.course && this.pin.units(m).length > 0) {
       this.feinted = true;

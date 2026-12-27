@@ -58,7 +58,7 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
       if (f <= 0 || taken.some((p) => dist(p, s.at) < 18)) continue;
       let fresh = 0;
       for (const c of s.covers) fresh += c.w * Math.exp(-(covered.get(c.cell) ?? 0) * 0.9);
-      const v = f * whim.get(s)! * (0.35 * s.score + Math.sqrt(fresh) * 0.09);
+      const v = f * whim.get(s)! * (t.dug[s.cell] ? 1.35 : 1) * (0.35 * s.score + Math.sqrt(fresh) * 0.09);
       if (v > top) {
         top = v;
         found = s;

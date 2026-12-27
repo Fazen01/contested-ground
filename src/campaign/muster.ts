@@ -94,8 +94,14 @@ export function replace(g: Battlegroup, most: number, rng: Rng, day: number): nu
       t.cohesion = Math.max(0.25, t.cohesion - 0.08);
       given++;
     }
+    leaderFirst(t);
   }
   return given;
+}
+/** The rules let the first man in the list lead, so whoever has taken over stands there. */
+export function leaderFirst(t: TeamRecord): void {
+  const i = t.soldiers.findIndex((m) => m.role === 'leader');
+  if (i > 0) t.soldiers.unshift(...t.soldiers.splice(i, 1));
 }
 
 /** A bazooka or sniper team has no leader of its own. */

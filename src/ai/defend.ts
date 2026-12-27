@@ -87,7 +87,14 @@ export class Defence {
   private walk(m: Mind, u: Unit, cell: number, pace: 'move' | 'fast' | 'fallBack' | 'advance', facing: number, openFireAt?: number): void {
     m.desk.go(u, cell, pace, u.kind === 'vehicle' ? driving(m) : carefully(m), facing, openFireAt);
   }
+  /** Told three times and still not there: then their place is where they are. Asking for ever only makes them get up again and again. */
+  private accept(m: Mind, p: Post, u: Unit): void {
+    if (u.moving || !m.desk.stuck(u)) return;
+    p.cell = m.t.index(u.at);
+    p.at = { ...u.at };
+  }
   private stand(m: Mind, p: Post, u: Unit): void {
+    this.accept(m, p, u);
     if (dist(u.at, p.at) > 14 && !m.desk.stuck(u)) this.walk(m, u, p.cell, 'move', p.facing, p.openFireAt);
     else if (!u.moving && !(m.desk.firing(u))) m.desk.hold(u, p.facing, p.openFireAt, 'ambush');
   }
@@ -153,6 +160,7 @@ export class Defence {
   private line(m: Mind, p: Post, u: Unit, near: Track[]): void {
     const now = seconds(m);
     if (this.takeCover(m, p, u, near)) return;
+    this.accept(m, p, u);
     if (dist(u.at, p.at) > 14 && !m.desk.stuck(u)) {
       this.walk(m, u, p.cell, now - (this.lastMove.get(u.id) ?? -1e9) < 60 ? 'fallBack' : 'move', p.facing, p.openFireAt);
       return;
@@ -352,6 +360,7 @@ export class Defence {
       if (p) [p.cell, p.at] = [cell, m.t.centre(cell)];
     });
     this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w * (m.beliefs.tracks.filter((o) => dist(o.at, x.at) < 45).length > 1 ? 1.3 : 0.7) })));
+    this.support.flares(m, near.map((x) => x.at));
     if (this.open) {
       const active = this.posts.filter((p) => p.duty === 'line' && this.firstFire.has(p.id)).map((p) => m.units.get(p.id)).filter((u): u is Unit => !!u && u.men > 0 && !u.broken);
       this.support.shootAt(m, active, targets.filter((x) => active.some((u) => dist(u.at, x.at) < 260)));

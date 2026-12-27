@@ -6,7 +6,7 @@ import { mapgen } from '../mapgen/index.ts';
 import type { BattleMap } from '../shared/index.ts';
 import type { Board, Fight, Piece } from './board.ts';
 import { PHASES, at, baseOf, conclude, endPhase, move, neighbours, other, place } from './board.ts';
-import { choose, fitMen, force, isVehicle, learn, led, pointsOf, powerOf, raiseGroup, replace, resupply, tiredOf } from './muster.ts';
+import { choose, fitMen, force, isVehicle, leaderFirst, learn, led, pointsOf, powerOf, raiseGroup, replace, resupply, tiredOf } from './muster.ts';
 import { fieldFor, minutesFor } from './field.ts';
 import type { CampaignPlan } from './saintlo.ts';
 import { PLANS } from './saintlo.ts';
@@ -267,6 +267,7 @@ function bringBack(s: CampaignState, side: Side, t: TeamRecord, where: string): 
     next.role = 'leader';
     next.history.push({ day, place: where, text: 'Took over the team' });
   }
+  leaderFirst(old);
 }
 
 /** The end of a phase: supply, rest, digging in, wounded, replacements, new units, weather, and what the patrols saw. */
@@ -324,7 +325,10 @@ function dawn(s: CampaignState, b: Board): void {
     if (!g || !t) continue;
     h.soldier.health = 'lightWound';
     h.soldier.history.push({ day: `${s.day}`, place: '', text: 'Back from the hospital' });
+    // Somebody else has led them since then.
+    if (h.soldier.role === 'leader' && t.soldiers.some((m) => m.role === 'leader')) h.soldier.role = 'rifleman';
     t.soldiers.push(h.soldier);
+    leaderFirst(t);
     back.set(g.id, [...(back.get(g.id) ?? []), `${h.soldier.rank} ${h.soldier.name}`]);
   }
   for (const g of s.groups) {

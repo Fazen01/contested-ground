@@ -16,6 +16,8 @@ export interface Interest { at: Vec2; cell: number; w: number }
 /** Machine guns, tanks, mortars and guns behind the front: who shoots at what, and from where. */
 export class Support {
   private moved = new Map<string, number>();
+  /** Places a driver could not reach. */
+  private noWay = new Map<string, Vec2[]>();
   private asked = new Map<string, number>();
   private smokeAt: { at: Vec2; sec: number; by: string }[] = [];
 
@@ -28,6 +30,13 @@ export class Support {
     if (seconds(m) - (this.moved.get(u.id) ?? -1e9) < 60) return;
     const tank = u.kind === 'vehicle';
     if (u.view.vehicle?.state === 'immobilised') return;
+    // Sent somewhere and still where it was: the driver says there is no way. Do not ask him the same thing every minute.
+    const closed = this.noWay.get(u.id) ?? [];
+    const sent = tank ? desk.job(u.id) : undefined;
+    if (sent?.to && !u.moving && m.view.tick - sent.tick > 80 && dist(u.at, sent.to) > 15 && !closed.some((p) => dist(p, sent.to!) < 5)) {
+      closed.push({ ...sent.to });
+      this.noWay.set(u.id, closed.slice(-8));
+    }
     const drive = driving(m, /dozer/i.test(u.view.vehicle?.type ?? ''));
     // A tank alone near unsearched hedges is a dead tank. It stays where own infantry can watch its sides.
     const friends = tank ? [...m.units.values()].filter((o) => o.men > 0 && !o.broken && (o.kind === 'rifle' || o.kind === 'engineer' || o.kind === 'scout' || o.kind === 'platoonHq')).map((o) => o.at) : [];
@@ -57,7 +66,7 @@ export class Support {
     const taken = [...m.units.values()].filter((o) => o.id !== u.id).map((o) => desk.job(o.id)?.to ?? o.at);
     const best = pickSpots(t, u.at, radius, 1, (i) => {
       const c = reach.cost[i]!;
-      if (c > 260 || !limit(i) || (tank && !Number.isFinite(t.drive[i]!))) return -Infinity;
+      if (c > 260 || !limit(i) || (tank && !Number.isFinite(t.drive[i]!)) || (closed.length > 0 && closed.some((p) => dist(p, t.centre(i)) < 22))) return -Infinity;
       // Not back to where they came from: the attack goes forward, and the gun with it.
       const back = follow ? Math.max(0, dist(t.centre(i), follow) - Math.max(50, dist(u.at, follow))) : 0;
       return worth(i) - c * 0.0035 - back * 0.012;
@@ -66,7 +75,7 @@ export class Support {
     if (best === undefined || worth(best) - reach.cost[best]! * 0.0035 < now + 0.35) {
       // Nothing to shoot at from anywhere near: come along behind the main body instead of being left behind.
       if (now > 1.6 || !follow || dist(follow, u.at) < 60) return;
-      const cell = pickSpots(t, follow, 45, 1, (i) => (tank ? (t.drive[i]! < 2 ? t.hide[i]! : -Infinity) : t.cover[i]! + t.hide[i]! * 0.3)
+      const cell = pickSpots(t, follow, 45, 1, (i) => (tank ? (t.drive[i]! < 2 && !closed.some((p) => dist(p, t.centre(i)) < 22) ? t.hide[i]! : -Infinity) : t.cover[i]! + t.hide[i]! * 0.3)
         - b.known[i]! - (limit(i) ? 0 : 0.6) - t.gap(i, t.index(u.at)) * 0.002, 13, taken)[0];
       if (cell !== undefined) desk.go(u, cell, 'move', tank ? drive : carefully(m), headingTo(t.centre(cell), interests[0]?.at ?? m.ground.places[0]!.at));
       return;
@@ -262,6 +271,21 @@ export class Support {
     return done || here.length > 0;
   }
 
+  /** At night, light over those who come. Over them and not over ourselves: whoever stands in the light is shot at. */
+  flares(m: Mind, near: Vec2[]): void {
+    const now = seconds(m);
+    if (m.t.sight > 160 || near.length === 0 || now - (this.asked.get('flares') ?? -1e9) < 50) return;
+    const ready = m.view.support.find((s) => s.state === 'ready' && s.asset.missions > 0 && s.asset.kind === 'flares');
+    if (!ready) return;
+    const own = [...m.units.values()].filter((u) => u.men > 0 && !u.broken);
+    const at = near.find((p) => own.every((u) => dist(u.at, p) > 80) && own.some((u) => dist(u.at, p) < 260) && !(m.view.flares ?? []).some((f) => dist(f.at, p) < f.radius));
+    const spotter = own.filter((u) => u.kind !== 'vehicle').sort((a, b) => (at ? dist(a.at, at) - dist(b.at, at) : 0) || a.id.localeCompare(b.id))[0];
+    if (!at || !spotter) return;
+    this.asked.set('flares', now);
+    m.desk.say({ type: 'support', asset: ready.asset.id, at: { ...at }, spotter: spotter.id, radius: 30 });
+    m.notes.push('Light over the field');
+  }
+
   /**
    * Shells from outside the map. There are only one or two missions, so they go where they decide something: on several enemies
    * close together, on a machine gun in the way. As time passes a good guess will do, because shells that were never fired
@@ -274,15 +298,20 @@ export class Support {
     if (!ready) return;
     const own = [...m.units.values()].filter((u) => u.men > 0);
     const safe = ready.asset.kind === 'mortarBattery' ? 90 : 130;
-    const known = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.35 && x.level !== 'sound');
+    // A mortar gives itself away by its sound.
+    const known = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.35 && (x.level !== 'sound' || (x.guess === 'mortar' && x.loose < 50)));
     const crowd = (at: Vec2): number => known.reduce((a, x) => a + Math.max(0, 1 - dist(x.at, at) / 60) * worthShelling(x) * x.sure * x.strength, 0);
     const list = [...goals.map((g) => ({ at: g.at, w: Math.max(g.w * 0.8, crowd(g.at)) })), ...known.map((x) => ({ at: x.at, w: crowd(x.at) }))];
     const least = 0.95 - 0.7 * Math.min(1, (now / 60 / m.setup.minutes) * 1.6) - 0.2 * m.style.shelling;
     const goal = list.filter((g) => g.w > least && own.every((u) => dist(u.at, g.at) > safe)).sort((a, b) => b.w - a.w || a.at.x - b.at.x)[0];
-    const eyes = own.filter((u) => !u.broken && u.pinned < 0.6 && u.kind !== 'mortar' && u.kind !== 'vehicle');
-    if (!goal || eyes.length === 0) return;
-    const spotter = eyes.sort((a, b) => spot(m, b, goal.at) - spot(m, a, goal.at) || a.id.localeCompare(b.id))[0]!;
-    if (spot(m, spotter, goal.at) < 0.2) return;
+    if (!goal) return;
+    const eyes = own.filter((u) => !u.broken && u.pinned < 0.6 && u.kind !== 'mortar' && u.kind !== 'vehicle').sort((a, b) => spot(m, b, goal.at) - spot(m, a, goal.at) || a.id.localeCompare(b.id));
+    let spotter = eyes[0];
+    if (!spotter || spot(m, spotter, goal.at) < 0.3) {
+      // Nobody sees it. The commander can still call them by the map, but then they may fall a good way off.
+      spotter = eyes.find((u) => u.kind === 'companyHq' || u.kind === 'platoonHq');
+      if (!spotter || goal.w < 0.6 || own.some((u) => dist(u.at, goal.at) < safe + 60)) return;
+    }
     this.asked.set('barrage', now);
     m.beliefs.ownFire.push({ at: { ...goal.at }, tick: m.view.tick + 600, radius: 140 });
     m.desk.say({ type: 'support', asset: ready.asset.id, at: { ...goal.at }, spotter: spotter.id, radius: 35 });

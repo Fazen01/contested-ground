@@ -66,10 +66,14 @@ export function startAreas(t: Terrain, role: 'attacker' | 'defender'): number[][
 }
 export const zoneCells = (t: Terrain, role: 'attacker' | 'defender'): number[] => startAreas(t, role).flat();
 
-const memory = new WeakMap<BattleMap, Appraisal>();
+const memory = new WeakMap<BattleMap, Map<number, Appraisal>>();
 
 export function appraise(t: Terrain): Appraisal {
-  const known = memory.get(t.map);
+  // The same ground is another place at night.
+  let all = memory.get(t.map);
+  if (!all) memory.set(t.map, (all = new Map()));
+  const key = Math.min(12, Math.round(t.sight / 40));
+  const known = all.get(key);
   if (known) return known;
   const places = mainPlaces(t.map);
   const goals = places.filter((p) => p.value === places[0]!.value).slice(0, 3);
@@ -83,7 +87,7 @@ export function appraise(t: Terrain): Appraisal {
   const a: Appraisal = { places, traffic, toGoal, fromStart, axis, sites: [], watched: new Float32Array(t.size) };
   a.sites = findSites(t, a, middle);
   watch(t, a);
-  memory.set(t.map, a);
+  all.set(key, a);
   return a;
 }
 
@@ -170,7 +174,7 @@ function findSites(t: Terrain, a: Appraisal, start: Vec2): Site[] {
       for (let y = r; y < Math.min(t.rows, r + step); y++) {
         for (let x = c; x < Math.min(t.cols, c + step); x++) {
           const i = y * t.cols + x;
-          const s = t.cover[i]! + t.hide[i]! * 0.4 + t.h[i]! * 0.004;
+          const s = t.cover[i]! + t.hide[i]! * 0.4 + t.h[i]! * 0.004 + t.dug[i]! * 0.15;
           if (s > top && Number.isFinite(t.walk[i]!) && a.toGoal.cost[i]! < 600) {
             top = s;
             best = i;
@@ -246,7 +250,7 @@ function findSites(t: Terrain, a: Appraisal, start: Vec2): Site[] {
     const flank = along / kill;
     const cover = t.cover[cell]!;
     const depthFit = Math.exp(-(((depth - 60) / 130) ** 2));
-    const score = Math.sqrt(kill) * (0.4 + cover) * (0.55 + 0.45 * depthFit) * (0.8 + 0.5 * flank) / (1 + answer / 40) / (1 + 1.6 * early(cell));
+    const score = Math.sqrt(kill) * (0.4 + cover) * (0.55 + 0.45 * depthFit) * (0.8 + 0.5 * flank) / (1 + answer / 40) / (1 + 1.6 * early(cell)) * (t.dug[cell] ? 1.4 : 1);
     sites.push({ cell, at, facing, kill, answer, cover, depth, flank, score, covers });
   }
   const top = Math.max(0.001, ...sites.map((s) => s.score));

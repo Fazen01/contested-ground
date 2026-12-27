@@ -55,6 +55,7 @@ function check(s: CampaignState): void {
     expect(g.supply).toBeLessThanOrEqual(1);
     for (const t of g.teams) {
       if (sim.templates[t.template]!.crew.some((c) => c.role === 'leader')) expect(t.soldiers.filter((m) => m.role === 'leader').length, `${t.id} has somebody in charge`).toBeGreaterThan(0);
+      if (t.soldiers.some((m) => m.role === 'leader')) expect(t.soldiers[0]!.role, `the leader of ${t.id} stands first`).toBe('leader');
       for (const m of t.soldiers) {
         expect(men.has(m.id), `${m.name} is in two places`).toBe(false);
         men.add(m.id);

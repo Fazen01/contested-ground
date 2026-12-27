@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Terrain } from '../../src/ai/terrain.ts';
 import { dist } from '../../src/shared/index.ts';
-import { bocageGround, laneGround, ridgeGround } from './grounds.ts';
+import { bocageGround, laneGround, openGround, ridgeGround } from './grounds.ts';
 import { line, play } from './play.ts';
 
 describe('reading the ground', () => {
@@ -10,6 +10,19 @@ describe('reading the ground', () => {
     expect(t.sees({ x: 260, y: 30 }, { x: 260, y: 100 })).toBeLessThan(0.05);
     expect(t.sees({ x: 200, y: 30 }, { x: 200, y: 100 })).toBeGreaterThan(0.8);
     expect(t.sees({ x: 260, y: 60 }, { x: 260, y: 200 })).toBeGreaterThan(0.8);
+  });
+  it('knows that the dark and the fog hide what an open field does not, until a flare burns', () => {
+    const t = new Terrain(openGround());
+    const [a, b] = [{ x: 200, y: 66 }, { x: 200, y: 174 }];
+    t.light(12, 'clear');
+    expect(t.sees(a, b)).toBeGreaterThan(0.5);
+    t.light(7, 'fog');
+    expect(t.sees(a, b)).toBe(0);
+    t.light(23, 'clear');
+    expect(t.sees(a, b)).toBe(0);
+    expect(t.sees(a, { x: 200, y: 96 })).toBeGreaterThan(0.5);
+    t.light(23, 'clear', [{ at: b, radius: 110 }]);
+    expect(t.sees(a, b)).toBeGreaterThan(0.5);
   });
   it('knows that a ridge hides what is behind it', () => {
     const t = new Terrain(ridgeGround());

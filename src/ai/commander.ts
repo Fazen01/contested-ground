@@ -48,6 +48,7 @@ export class Officer implements Commander {
   private start(view: SideView): Mind {
     this.style = habits(this.style, nationOf(view.own));
     const t = new Terrain(view.map, view.scars);
+    t.light(view.hour, view.weather, view.flares);
     const ground = appraise(t);
     const expected = view.own.length * (this.attacking ? 0.7 : 1.3);
     return { t, ground, beliefs: new Beliefs(t, ground, !this.attacking, expected, head(this.setup, this.side, 'hunches')), desk: new Desk(t), style: this.style, rng: head(this.setup, this.side, 'plan'),
@@ -169,6 +170,7 @@ export class Officer implements Commander {
 /** Start positions. The defender lays out his defence, the attacker lines up behind cover near the good ways in. */
 export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates: Record<string, TeamTemplate>, rng: Rng, style?: string): Record<string, Placement> {
   const t = new Terrain(setup.map, setup.scars);
+  t.light(setup.startHour, setup.weather);
   const ground = appraise(t);
   const list = teams.map((x) => ({ id: x.id, kind: templates[x.template]?.kind ?? ('rifle' as const) }));
   const out: Record<string, Placement> = {};

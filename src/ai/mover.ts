@@ -199,7 +199,9 @@ export class Mover {
 
   private go(m: Mind, us: Unit[], c: Course, run: boolean, probe = false): void {
     // The platoon leader follows, he does not go first.
-    const fit = (u: Unit) => u.strength - u.pinned - 0.4 * u.tired - (u.kind === 'platoonHq' ? 1 : 0) + (u.kind === 'scout' ? 0.4 : 0) - (probe && u.kind === 'machineGun' ? 1 : 0);
+    const fit = (u: Unit) => u.strength - u.pinned - 0.4 * u.tired - (u.kind === 'platoonHq' ? 1 : 0) + (u.kind === 'scout' ? 0.4 : 0) - (probe && u.kind === 'machineGun' ? 1 : 0)
+      // Once a mine has been found the engineers go first.
+      + (u.kind === 'engineer' && m.beliefs.mined ? 0.8 : 0);
     const order = [...us].sort((a, b) => fit(b) - fit(a) || a.id.localeCompare(b.id));
     const calm = this.risk < 1.5 + 3 * m.hurry && !run;
     this.lead = (calm || us.length === 1 ? order : order.slice(0, probe ? 1 : Math.ceil(us.length / 2))).map((u) => u.id);

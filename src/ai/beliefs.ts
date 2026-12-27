@@ -60,6 +60,9 @@ export class Beliefs {
   shells: { at: Vec2; tick: number }[] = [];
   /** Where own mortars and guns were told to shoot, so that nobody runs from his own shells. */
   ownFire: { at: Vec2; tick: number; radius: number }[] = [];
+  /** How much dearer ground is because of mines: known fields, and after the first find every gate in front of them. Null = no mines known. */
+  mined: Float32Array | null = null;
+  private mineKey = '';
   private craters = -1;
   /** How many enemy teams we reckon with, seen and unseen. */
   expected: number;
@@ -151,6 +154,7 @@ export class Beliefs {
     this.tick = view.tick;
     this.follow(view, dt);
     this.count(view);
+    this.mines(view);
     this.feel(units);
     this.look(units, dt);
     if (view.tick - this.driftTick >= 10 * TICKS_PER_SECOND) {
@@ -159,6 +163,22 @@ export class Beliefs {
     }
     for (const k of this.killing) k.weight *= Math.exp(-dt / 900);
     this.killing = this.killing.filter((k) => k.weight > 0.15);
+  }
+
+  private mines(view: SideView): void {
+    const all = view.mines ?? [];
+    const key = all.map((f) => `${Math.round(f.at.x)},${Math.round(f.at.y)}`).join();
+    if (key === this.mineKey) return;
+    this.mineKey = key;
+    if (all.length === 0) {
+      this.mined = null;
+      return;
+    }
+    const cost = new Float32Array(this.t.size).fill(1);
+    // Who has mined one gate has mined others. Pushing through the hedge takes longer and is safer.
+    if (all.some((f) => !f.own)) for (let i = 0; i < cost.length; i++) if (this.t.gate[i] && this.ground.toGoal.cost[i]! > 25 && this.ground.toGoal.cost[i]! < 260) cost[i] = 5;
+    for (const f of all) this.t.around(f.at, f.radius + 3.5, (i) => (cost[i] = 14));
+    this.mined = cost;
   }
 
   private count(view: SideView): void {
