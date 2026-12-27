@@ -29,30 +29,30 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Weak right now
 
-- Balance is only roughly known, because the battle rules still change. Rounds of 4 battles, winner attacker to defender:
+- Balance is only roughly known, because the battle rules still change. Rounds of 8 battles in the night of 27 December, wins attacker to defender (`hill192` by Enemy). All maps together about even:
 
   | Map | Attacker | Wins | Average minutes | Remark |
   |---|---|---|---|---|
   | `hill192` | American | 4 to 5 | 33 | Measured by Enemy |
-  | `georges` | American | 2 to 2 | 25 | |
-  | `ponthebert` | American | 6 to 2 | 25 | Eight battles |
-  | `fromond` | American | 1 to 3 | 12 | Decided by mortar shells in 5 minutes, a matter of the rules |
-  | `dezert` | German | 1 to 3 | 26 | Still without tanks |
-  | `hautsvents` | American | 1 to 3 | 29 | |
-  | `martinville` | American | 2 to 6 | 30 | Eight battles |
-  | `villiers` | American | 2 to 6 | 25 | Eight battles |
-  | `cavigny` | American | 3 to 1 | 25 | |
-  | `stlo` | American | 1 to 7 | 31 | Eight battles, with the Champ de Mars as the main objective. With Sainte-Croix it was 2 to 6 |
-  | `daye` | American | 1 to 3 | 31 | Without tanks the bait has no hook |
-  | `hill122` | American | 1 to 7 | 34 | Eight battles. Out of time, although the start is closer now |
-  | `dollee` | American | 5 to 3 | 27 | Eight battles |
+  | `georges` | American | 6 to 2 | 14 | Short and bloody around the church |
+  | `ponthebert` | American | 6 to 2 | 25 |  |
+  | `fromond` | American | 8 to 0 | 16 | Defenders gathered at the bridge, in full view of the east bank. Main objective moved to the crossroads behind the first row. Not played again yet |
+  | `dezert` | German | 1 to 7 | 22 | Without tanks. The place needs them |
+  | `hautsvents` | American | 2 to 6 | 31 | Four different plans in four pictures, good |
+  | `martinville` | American | 2 to 6 | 30 |  |
+  | `villiers` | American | 2 to 6 | 25 |  |
+  | `cavigny` | American | 5 to 3 | 25 |  |
+  | `stlo` | American | 3 to 5 | 31 | Start at La Bascule, main objective the Champ de Mars |
+  | `daye` | American | 3 to 5 | 35 | Without tanks |
+  | `hill122` | American | 4 to 4 | 30 | After a second start area north of la Valette |
+  | `dollee` | American | 5 to 3 | 27 |  |
   | `madeleine` | German | 1 to 7 | 14 | Eight battles. The attack breaks down after a few minutes |
 
 - Props are only names until Look has models for them
 
 ## Next, in this order
 
-1. Self-play on all fourteen maps with the newest rules, and repair the lopsided ones: `martinville`, `hill122`, `madeleine`, `ponthebert` (too hard), `villiers`, `dollee` (too easy).
+1. The two German attacks (`dezert`, `madeleine`) fail 7 times out of 8. Played with `--armour` next.
 2. Look at every map in the real game, far, normal and close, and repair the weakest.
 3. Campaign 2 (Korsun) only when campaign 1 is good.
 
@@ -70,6 +70,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 The ways in `approaches` are true by construction: where one meets a closed hedge, the tools open it (not with `closed: true`).
 Every line and field draws its random numbers from its own name or place, so a change in one corner leaves the rest of the map alone.
+Fast habits: battles in a git worktree of their own with `nice`, or else pictures time out. `git add` new maps to `src/mapgen/index.ts` by hand.
 The machine cannot open web pages, only search. Real heights come from Terrain Tiles on AWS, real roads from Overture Maps on AWS (see CREDITS).
 
 ## Wishes from others
