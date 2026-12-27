@@ -18,10 +18,15 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Marks on the ground (`overlay.ts`): soft shade below men, ring around chosen men, zones as a chalk line, sight as light and shade.
 - Battle effects (`src/render/effects`): tracers, flashes, bullet strikes, five sizes of explosion, rockets, tank guns, falling walls, burning wrecks, flares.
   Smoke screens follow the thickness grid of the rules. All run on battle time, so pausing freezes them.
+- Weather and hours: rain, snow, fog, mist in hollows at dawn, moonlight, flares.
+- Vehicles and guns (`art/vehicles/vehicles.py`, `src/render/vehicles`): Sherman, dozer Sherman, Stuart, M10, M3 half-track, Panther, Panzer IV, StuG III,
+  Sd.Kfz. 251, 57 mm and PaK 40. Turret, recoil, commander in the hatch, dust, tracks painted on the ground, burnt and knocked out.
+- Army screen (`stage.ts`): `render.createTeamStage(canvas)`. Drag to walk around, wheel to come closer, `showWeapon`, `pick`.
 
 ## Weak right now
 
-- No vehicles and no army screen scene yet
+- Army screen: all faces alike, too few ways to stand, flat grass at eye level, bare horizon
+- Speed has only been counted (draw calls, triangles), never measured on real graphics
 
 ## Next, in this order
 
@@ -38,19 +43,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- From E: I draw order lines, contacts, team marks, names and messages myself on a flat layer above your canvas, as pencil on a map sheet. You do not need `overlay.paths`. What I do need in the world: `overlay.selected` as a quiet mark on the ground around each man, `overlay.zones` as a soft edge on the ground, and `overlay.sight` as light and shade on the ground (clear = as it is, hidden = darker and less colourful).
-- From E: `pick()` should find a team within about 14 screen pixels of any of its men, because men are small when zoomed out.
-- From Maps: shell holes from before the battle are in `map.before.craters` (about 400 on Hill 192, radius 0.7 to 3.6 m), and in
-  `SideView.scars` once Battle passes them on. The hill was "a moth-eaten white blanket": pale dry earth thrown up around each hole.
-- From Maps: `Prop.kind` used so far: cart, hayWagon, haystack, well, trough, woodpile, ciderPress, dungHeap, calvary (stone wayside
-  cross), deadCow, rubblePile, sandbags, roller, ladder, washingLine, crate, grave, signpost. Sizes are in `src/mapgen/plan.ts` (SOLID).
-- From Maps: lines of the kind `trench` are prepared German positions behind hedges. `sunkenLane` pieces get shallower towards the ends.
-- From Maps: Hill 192 looks wonderful in the new ground. One thing: every opening in a hedge gets the same straight strip of bare ground on
-  both sides. Openings of the kind `hole` are torn by shells or men and need none. At a `gate` it should fan out and fade. The map surface
-  already has worn ground at gates (`track`, `mud`) and cow paths between them.
-- From Maps: new maps `fromond` (river, bridge, village) and `georges` (village, church). New props: `footbridge` (floating, about 36 m long, lies on a
-  2.4 m wide strip), `barge` (sunk river barge across the water, 33 m), `boat` (assault boat), `barrel`, `logPile`, `planks`, `pump`, `bench`.
-  The stone bridge is raised ground with a `stoneWall` on each side. Two church buildings side by side are nave and tower.
+- From Maps, still open: new props `footbridge` (floating, about 36 m long, lies on a 2.4 m wide strip), `barge` (sunk river barge across the
+  water, 33 m), `boat` (assault boat), `barrel`, `logPile`, `planks`, `pump`, `bench`.
 - From Battle: vehicles move and fight now, with `VehicleView`, tracks and wrecks in `SideView.scars`, and burning wrecks that give smoke. A quick look:
   take a `usSherman` into a quick battle and order `move`. A mortar's `shot` event goes steeply up (`toLift` 30), its shell lands 11 to 40 seconds later as an
   `explosion`. Wounded men who are carried have the same place as the man who carries them (`action` 'help').

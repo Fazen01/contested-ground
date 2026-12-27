@@ -1,0 +1,274 @@
+import * as THREE from 'three';
+import type { BattleMap, SideView, TeamView, Vec2, VehicleView } from '../../shared/index.ts';
+import { clamp } from '../../shared/index.ts';
+import { groundHeight } from '../core/height.ts';
+import type { Env } from '../core/light.ts';
+import { litMaterial } from '../core/light.ts';
+import { hash01 } from '../core/noise.ts';
+import type { Shadows } from '../core/shadows.ts';
+import { depthMaterial } from '../core/shadows.ts';
+import type { Mark } from '../ground/bake.ts';
+import type { Model, V3 } from '../men/model.ts';
+import { loadModels } from '../men/model.ts';
+import type { Box } from '../plants/plants.ts';
+
+/** What art/vehicles/vehicles.py says about each vehicle. */
+interface Body { pivot: V3; turret: boolean; muzzle: V3; length: number; width: number; gauge?: number; belt?: number; hatch?: V3; gun?: boolean; axis?: boolean; wheels?: boolean }
+
+const VERTEX = /* glsl */ `
+in vec2 aPart; in vec4 aPaint;
+in vec4 aAt;    // x, height, z, heading
+in vec4 aPose;  // turret (from the hull), kick of the gun, pitch, roll
+in vec4 aState; // burnt, chance, German, gun turned down
+uniform vec3 uPivot, uPalette[16];
+out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vP; out vec4 vKind; flat out vec4 vState;
+mat3 turnY(float a) { float c = cos(a), s = -sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
+void main() {
+  int part = int(aPart.x + 0.5);
+  vec3 p = position, n = normal;
+  if (part == 2) p.z += aPose.y;
+  if (part >= 1) {
+    mat3 t = turnY(aPose.x);
+    if (aState.w > 0.0 && part == 2) { float c = cos(aState.w), s = sin(aState.w); vec3 q = p - vec3(uPivot.x, p.y > 0.0 ? 2.0 : 0.0, uPivot.z); q = vec3(q.x, c * q.y + s * q.z, -s * q.y + c * q.z); p = q + vec3(uPivot.x, 2.0, uPivot.z); }
+    p = t * (p - uPivot) + uPivot; n = t * n;
+  }
+  float cp = cos(aPose.z), sp = sin(aPose.z), cr = cos(aPose.w), sr = sin(aPose.w);
+  mat3 tilt = mat3(1.0, 0.0, 0.0, 0.0, cp, sp, 0.0, -sp, cp) * mat3(cr, sr, 0.0, -sr, cr, 0.0, 0.0, 0.0, 1.0);
+  mat3 r = turnY(aAt.w) * tilt;
+  vW = r * p + aAt.xyz; vN = r * n; vP = position;
+  int mat = int(aPart.y + 0.5);
+  vC = uPalette[mat] * aPaint.rgb * aPaint.rgb * 4.0;
+  vKind = vec4(mat == 8 ? 1.0 : 0.0, mat == 9 || mat == 6 ? 1.0 : mat == 8 ? 0.45 : 0.0, aPaint.a, float(mat));
+  vState = aState;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+}`;
+const FRAGMENT = /* glsl */ `
+in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vP; in vec4 vKind; flat in vec4 vState;
+uniform float uWinter;
+layout(location = 0) out vec4 o;
+void main() {
+  vec3 n = normalize(vN);
+  if (!gl_FrontFacing) n = -n;
+  vec3 c = vC;
+  float seed = vState.y * 60.0, ao = vKind.z;
+  vec3 q = vP * vec3(1.0, 1.0, 1.0);
+  float big = fbm(q.xz * 0.95 + q.y * 0.7 + seed, 3), fine = noise(q.xz * 21.0 + q.y * 15.0);
+  if (vKind.x > 0.5) {
+    if (vState.z > 0.5) {
+      // Dark yellow with brown and green sprayed over it in the field.
+      float green = smoothstep(0.03, 0.10, big), brown = smoothstep(0.03, 0.10, fbm(q.zx * 0.9 + q.y + seed + 40.0, 3));
+      c = mix(c, vec3(0.080, 0.098, 0.052), green * 0.9);
+      c = mix(c, vec3(0.115, 0.062, 0.036), brown * (1.0 - green) * 0.88);
+    }
+    c *= 0.88 + 0.16 * fine + big * 0.12;
+    // Edges rubbed, rain streaks, dust that settles on flat plates.
+    c *= 0.9 + 0.2 * noise(vec2(q.x * 7.0 + q.z * 7.0, q.y * 1.3));
+    if (uWinter > 0.0) c = mix(c, vec3(0.62, 0.64, 0.64), smoothstep(-0.2, 0.25, big + fine * 0.2) * uWinter * 0.8);
+  }
+  float dust = smoothstep(0.35, 0.95, n.y) * (0.04 + 0.2 * noise(q.xz * 2.1 + seed)) + smoothstep(1.35, 0.1, vP.y) * (0.36 + 0.4 * fine);
+  if (vKind.w < 14.5) c = mix(c, vec3(0.225, 0.172, 0.115), clamp(dust, 0.0, 0.82) * (1.0 - vState.x));
+  float burnt = vState.x;
+  if (burnt > 0.0) {
+    vec3 ash = mix(vec3(0.03, 0.028, 0.027), vec3(0.17, 0.075, 0.04), smoothstep(0.0, 0.35, big + fine * 0.35 - 0.1));
+    ash = mix(ash, vec3(0.24, 0.23, 0.22), smoothstep(0.62, 0.9, fine + big * 0.4) * 0.5);
+    c = mix(c, ash, burnt * 0.94);
+  }
+  float sun = sunlit(vW, n);
+  vec3 l = lit(c, n, sun, 0.25 + 0.75 * ao, vW);
+  vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
+  float gloss = max(vKind.y * (1.0 - burnt * 0.8), uWet * 0.8);
+  l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 30.0) * 0.2 + uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.22;
+  o = vec4(develop(l, vW), 1.0);
+}`;
+/** Same order of materials as in the script. */
+const US: V3[] = [[0, 0, 0], [205, 205, 190], [12, 12, 12], [70, 74, 50], [84, 56, 40], [0, 0, 0], [66, 58, 50], [92, 92, 62], [66, 69, 45], [46, 48, 52], [112, 84, 54], [40, 39, 38], [92, 88, 64], [0, 0, 0], [0, 0, 0], [186, 184, 172]];
+const DE: V3[] = US.map((c, i) => (i === 8 ? [134, 116, 80] : i === 3 ? [100, 88, 62] : i === 7 ? [104, 100, 72] : c));
+
+interface Mind { x0: number; y0: number; h0: number; t0: number; x1: number; y1: number; h1: number; t1: number; tick: number; kick: number; trail: Vec2[]; luck: number; pitch: number; roll: number; at: V3; heading: number; turret: number; type: string; dust: number }
+
+class Fleet {
+  private geometry: THREE.InstancedBufferGeometry[] = [];
+  private lists: THREE.InstancedBufferAttribute[] = [];
+  private meshes: THREE.Mesh[][] = [];
+  count = 0;
+  constructor(model: Model, body: Body, env: Env, scene: THREE.Scene, shade: THREE.Scene, winter: number) {
+    const max = 24;
+    this.lists = [4, 4, 4].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(max * n), n));
+    const uniforms = { uPivot: { value: new THREE.Vector3(...body.pivot) }, uPalette: { value: (body.axis ? DE : US).map((c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))) }, uWinter: { value: winter } };
+    const seen = litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms, side: THREE.DoubleSide });
+    const dark = depthMaterial(VERTEX, uniforms);
+    model.levels.forEach((shape) => {
+      const g = new THREE.InstancedBufferGeometry();
+      g.index = shape.index;
+      for (const [k, a] of Object.entries(shape.attributes)) g.setAttribute(k, a);
+      ['aAt', 'aPose', 'aState'].forEach((k, i) => g.setAttribute(k, this.lists[i]!));
+      this.geometry.push(g);
+      this.meshes.push([[scene, seen], [shade, dark]].map(([s, m]) => {
+        const mesh = new THREE.Mesh(g, m as THREE.Material);
+        mesh.frustumCulled = false;
+        mesh.visible = false;
+        (s as THREE.Scene).add(mesh);
+        return mesh;
+      }));
+    });
+  }
+  add(a: number[], b: number[], c: number[]): void {
+    if (this.count >= 24) return;
+    [a, b, c].forEach((v, i) => this.lists[i]!.setXYZW(this.count, v[0]!, v[1]!, v[2]!, v[3]!));
+    this.count++;
+  }
+  done(level: number): void {
+    this.meshes.forEach(([seen, dark], i) => {
+      seen!.visible = this.count > 0 && i === level;
+      dark!.visible = this.count > 0 && i === Math.max(1, level);
+      this.geometry[i]!.instanceCount = this.count;
+    });
+    if (this.count) for (const l of this.lists) l.needsUpdate = true;
+  }
+}
+
+let loading: Promise<Record<string, Model>> | null = null;
+export const loadVehicles = () => (loading ??= loadModels(`${import.meta.env.BASE_URL}models/vehicles.bin`, 'thing').then((r) => r.models));
+
+export class Vehicles {
+  /** Where they are now, for marks, the pointer and the leaves. */
+  readonly seen: { team: string; own: boolean; x: number; y: number; h: number; length: number }[] = [];
+  /** Where commanders stand in their hatches. */
+  readonly hatches = new Map<string, { at: V3; heading: number }>();
+  private fleets = new Map<string, Fleet>();
+  private bodies = new Map<string, Body>();
+  private minds = new Map<string, Mind>();
+  private crew = new Map<string, string>();
+  private map: BattleMap;
+  private now = 0;
+  private marks: Mark[] = [];
+  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, models: Record<string, Model>) {
+    this.map = map;
+    for (const [name, m] of Object.entries(models)) {
+      const body = m.hold as unknown as Body;
+      this.bodies.set(name, body);
+      this.fleets.set(name, new Fleet(m, body, env, scene, shadows.moving, map.season === 'winter' ? 1 : map.season === 'thaw' ? 0.6 : 0));
+    }
+  }
+
+  /** The gun of this crew has fired. Returns the muzzle. */
+  shot(shooter: string, weapon: string): V3 | null {
+    const m = this.minds.get(this.crew.get(shooter) ?? '');
+    const body = m && this.bodies.get(m.type);
+    if (!m || !body) return null;
+    const big = /kwk|m3_75|m7_76|m6_37|pak|at57/i.test(weapon);
+    if (big) m.kick = this.now;
+    const z = big ? body.muzzle[2] : body.muzzle[2] * 0.45;
+    const p = body.pivot;
+    const c = Math.cos(m.turret);
+    const s = Math.sin(m.turret);
+    const [lx, lz] = [body.muzzle[0] - p[0] + (big ? 0 : 0.3), z - p[2]];
+    const x = p[0] + lx * c - lz * s;
+    const q = p[2] + lx * s + lz * c;
+    const C = Math.cos(m.heading);
+    const S = Math.sin(m.heading);
+    return [m.at[0] + x * C - q * S, m.at[1] + body.muzzle[1], m.at[2] + x * S + q * C];
+  }
+
+  /** Fresh track marks since the last call. */
+  takeMarks(): Mark[] {
+    return this.marks.splice(0);
+  }
+
+  update(view: SideView, blend: number, metresPerPixel: number, box: Box, dust: (at: Vec2, speed: number) => void): void {
+    this.now = (view.tick + blend) / 10;
+    this.seen.length = 0;
+    this.hatches.clear();
+    for (const f of this.fleets.values()) f.count = 0;
+    const level = metresPerPixel < 0.08 ? 0 : metresPerPixel < 0.2 ? 1 : 2;
+    const one = (id: string, team: string, own: boolean, v: VehicleView, crewIds: string[]) => {
+      const body = this.bodies.get(v.type);
+      const fleet = this.fleets.get(v.type);
+      if (!body || !fleet) return;
+      const m = this.mind(id, v, view.tick, body);
+      for (const c of crewIds) this.crew.set(c, id);
+      const lerp = (a: number, b: number) => { let d = b - a; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; return a + d * blend; };
+      const x = m.x0 + (m.x1 - m.x0) * blend;
+      const y = m.y0 + (m.y1 - m.y0) * blend;
+      m.heading = lerp(m.h0, m.h1);
+      const burnt = v.state === 'burning' ? 1 : v.state === 'knockedOut' ? 0.35 : 0;
+      m.turret = body.turret ? lerp(m.t0, m.t1) - m.heading : 0;
+      const s = Math.sin(m.heading);
+      const c = Math.cos(m.heading);
+      const g = (f: number, r: number) => groundHeight(this.map, x + s * f + c * r, y + c * f - s * r);
+      const l = body.gun ? 0.3 : body.length * 0.36;
+      const w = body.width * 0.4;
+      const [a, b, d, e] = [g(l, -w), g(l, w), g(-l, -w), g(-l, w)];
+      const pitch = Math.atan2((a + b - d - e) / 2, l * 2);
+      const roll = Math.atan2((a + d - b - e) / 2, w * 2);
+      const h = (a + b + d + e) / 4;
+      m.at = [x, h, -y];
+      this.seen.push({ team, own, x, y, h, length: body.length });
+      if (body.hatch && v.state !== 'burning' && v.state !== 'knockedOut' && v.state !== 'abandoned') {
+        const T = body.turret ? m.turret : 0;
+        const [hx, hz] = [body.hatch[0] - body.pivot[0], body.hatch[2] - body.pivot[2]];
+        const lx = body.pivot[0] + hx * Math.cos(T) - hz * Math.sin(T);
+        const lz = body.pivot[2] + hx * Math.sin(T) + hz * Math.cos(T);
+        this.hatches.set(id, { at: [x + lx * c - lz * s, h + body.hatch[1], -y + lx * s + lz * c], heading: m.heading + T });
+      }
+      if (x < box.x0 - 6 || x > box.x1 + 6 || y < box.y0 - 6 || y > box.y1 + 6) return;
+      const speed = Math.hypot(m.x1 - m.x0, m.y1 - m.y0) * 10;
+      // The hull nods when the gun fires and when it drives.
+      const since = this.now - m.kick;
+      const kick = since < 1.2 ? Math.exp(-since * 3.2) * Math.min(1, since * 30) : 0;
+      const nod = kick * 0.03 + Math.sin(this.now * 5.1 + m.luck * 9) * 0.004 * Math.min(1, speed / 3);
+      const down = v.state === 'knockedOut' || v.state === 'burning' ? 0.05 + m.luck * 0.05 : 0;
+      fleet.add([x, h - (burnt ? 0.05 : 0), -y, m.heading], [m.turret + (down ? (m.luck - 0.5) * 0.8 : 0), body.gun ? kick * 0.5 : kick * 0.42, pitch + nod, -roll], [burnt, m.luck, body.axis ? 1 : 0, down]);
+      if (speed > 1.2 && this.now - m.dust > 0.12) {
+        m.dust = this.now;
+        dust({ x: x - s * body.length * 0.45, y: y - c * body.length * 0.45 }, speed);
+      }
+    };
+    const team = (t: TeamView, own: boolean) => {
+      if (t.vehicle) one(t.id, t.id, own, t.vehicle, t.soldiers.map((q) => q.id));
+      else if (t.kind === 'gun') this.gun(t, own, one);
+    };
+    for (const t of view.own) team(t, true);
+    for (const c of view.contacts) if (c.team) team(c.team, false);
+    for (const w of view.scars.wrecks) {
+      const live = this.seen.some((q) => Math.hypot(q.x - w.at.x, q.y - w.at.y) < 1.5);
+      if (!live) one(`wreck${w.at.x.toFixed(1)},${w.at.y.toFixed(1)}`, '', false, { type: w.vehicle, at: w.at, heading: w.heading, turretHeading: w.heading + 0.5, speed: 0, state: w.burnt ? 'burning' : 'knockedOut' }, []);
+    }
+    for (const f of this.fleets.values()) f.done(level);
+  }
+
+  /** Anti-tank guns are teams without a vehicle: the gun stands where its gunner is. */
+  private gun(t: TeamView, own: boolean, one: (id: string, team: string, own: boolean, v: VehicleView, crew: string[]) => void): void {
+    const gunner = t.soldiers.find((s) => this.bodies.has(s.weapon));
+    const type = gunner?.weapon ?? (t.template.startsWith('de') ? 'pak40' : 'm1at57');
+    const man = gunner ?? t.soldiers[0];
+    if (!man || !this.bodies.has(type)) return;
+    const s = Math.sin(man.heading);
+    const c = Math.cos(man.heading);
+    one(t.id, t.id, own, { type, at: { x: man.at.x + s * 0.7 + c * 0.45, y: man.at.y + c * 0.7 - s * 0.45 }, heading: man.heading, turretHeading: man.heading, speed: 0, state: 'ok' }, gunner ? [gunner.id] : []);
+  }
+
+  private mind(id: string, v: VehicleView, tick: number, body: Body): Mind {
+    let m = this.minds.get(id);
+    if (!m) {
+      let n = 0;
+      for (let i = 0; i < id.length; i++) n = Math.imul(n ^ id.charCodeAt(i), 16777619);
+      m = { x0: v.at.x, y0: v.at.y, h0: v.heading, t0: v.turretHeading, x1: v.at.x, y1: v.at.y, h1: v.heading, t1: v.turretHeading, tick, kick: -9, trail: [{ ...v.at }], luck: hash01(n, 5), pitch: 0, roll: 0, at: [0, 0, 0], heading: v.heading, turret: 0, type: v.type, dust: 0 };
+      this.minds.set(id, m);
+    }
+    if (m.tick !== tick) {
+      const jump = Math.hypot(v.at.x - m.x1, v.at.y - m.y1) > 6;
+      Object.assign(m, jump ? { x0: v.at.x, y0: v.at.y, h0: v.heading, t0: v.turretHeading } : { x0: m.x1, y0: m.y1, h0: m.h1, t0: m.t1 });
+      Object.assign(m, { x1: v.at.x, y1: v.at.y, h1: v.heading, t1: v.turretHeading, tick });
+      const last = m.trail[m.trail.length - 1]!;
+      if (jump) m.trail = [{ ...v.at }];
+      else if (Math.hypot(v.at.x - last.x, v.at.y - last.y) > 0.9) m.trail.push({ ...v.at });
+      // Paint the ground now and then, a piece at a time.
+      if (m.trail.length >= 9 && body.gauge && body.belt) {
+        this.marks.push({ kind: 'tracks', points: m.trail.slice(), width: body.belt, gauge: body.gauge, strength: clamp(0.34 + body.width * 0.07, 0, 0.6) });
+        m.trail = m.trail.slice(-1);
+      }
+    }
+    return m;
+  }
+}

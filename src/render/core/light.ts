@@ -69,8 +69,12 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   env.uHazeCol.value.lerp(new THREE.Vector3(0.56, 0.60, 0.62).multiplyScalar(day > 0.02 ? sky * (weather === 'rain' ? 0.5 : 0.72) : 0.05), cover);
   env.uHaze.value = { clear: 0.085, overcast: 0.11, rain: 0.13, fog: 0.3, snow: 0.22 }[weather] * mix(0.8, 1.25, golden);
   env.uNight.value = 1 - day;
-  env.uExposure.value = mix(1.02, 0.98, day) * (1 + cover * (weather === 'rain' ? 0.06 : 0.2));
-  env.uSat.value = mix(0.62, 1, day) * (1 - cover * 0.22);
+  // Like a photographer: the open ground always gets about the same exposure, whatever the hour.
+  const lum = (v: THREE.Vector3) => v.x * 0.26 + v.y * 0.68 + v.z * 0.06;
+  const falls = lum(env.uSunCol.value) * Math.sin(elev) + lum(env.uSkyCol.value);
+  const meter = day > 0.02 ? Math.min(1.25, (1.6 / falls) ** 0.9) : 1;
+  env.uExposure.value = meter * mix(1.02, 0.98, day) * (1 - cover * (weather === 'rain' ? 0.16 : 0.02));
+  env.uSat.value = mix(0.62, 0.93, day) * (1 - cover * 0.22);
   env.uContrast.value = mix(1, 1.06, 1 - cover);
   env.uWet.value = weather === 'rain' ? 1 : 0;
   env.uClouds.value = weather === 'clear' ? 0.34 * day : 0;

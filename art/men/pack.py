@@ -45,6 +45,38 @@ def skin_over(m, voxel, triangles_wanted, swell=0.0, shape=None):
     return r
 
 
+def crease(m, degrees):
+    """Splits points where faces meet at a sharp angle, so that plates look flat and edges catch the light. Returns mesh and normals."""
+    tri = triangles(m)
+    p = m.v[tri]
+    fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    area = np.linalg.norm(fn, axis=1)
+    keep = area > 1e-12
+    tri, fn, area = tri[keep], fn[keep], area[keep]
+    un = fn / area[:, None]
+    around = [[] for _ in range(len(m.v))]
+    for f, t in enumerate(tri):
+        for i in t:
+            around[i].append(f)
+    limit = np.cos(np.radians(degrees))
+    made, src, nor, out = {}, [], [], np.empty_like(tri)
+    for f, t in enumerate(tri):
+        for c, i in enumerate(t):
+            fs = np.array(around[i])
+            n = fn[fs[un[fs] @ un[f] > limit]].sum(0)
+            n /= np.linalg.norm(n) + 1e-12
+            key = (int(i), *np.round(n * 24).astype(int))
+            if key not in made:
+                made[key] = len(src)
+                src.append(i)
+                nor.append(n)
+            out[f, c] = made[key]
+    src = np.array(src)
+    r = Mesh(m.v[src], [tuple(x) for x in out], m.mat[src], None if m.w is None else m.w[src], m.paint[src])
+    r.ao = m.ao[src] if hasattr(m, 'ao') else np.ones(len(src))
+    return r, np.array(nor), src
+
+
 class Pack:
     def __init__(self):
         self.header = {'scale': SCALE, 'models': {}}
@@ -57,10 +89,14 @@ class Pack:
         self.blob += a.tobytes()
         return at
 
-    def add(self, name, level, m, part=None, **extra):
+    def add(self, name, level, m, part=None, sharp=0, **extra):
         """part: number of the optional part for every vertex."""
+        n = None
+        if sharp:
+            m, n, src = crease(m, sharp)
+            part = None if part is None else part[src]
         tri = triangles(m)
-        n = normals(m)
+        n = normals(m) if n is None else n
         order = np.argsort(-m.v[tri].mean(1)[:, 2])  # upper triangles first, they hide the rest
         tri = tri[order]
         part = np.zeros(len(m.v), int) if part is None else part

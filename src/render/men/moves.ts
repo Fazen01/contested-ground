@@ -214,6 +214,12 @@ export function moment(m: Person): Pose {
     }
     default: {
       p.set(low ? prone : mid ? crouch : stand);
+      if (!m.hold) {
+        // Empty hands rest on the rim of the hatch, or hang down.
+        const rim = s.inBuilding === 'hatch';
+        p[K.lhx] = rim ? -0.34 : -0.3; p[K.lhy] = rim ? 1.34 : 0.82; p[K.lhz] = rim ? -0.26 : -0.06;
+        p[K.rhx] = rim ? 0.34 : 0.3; p[K.rhy] = rim ? 1.34 : 0.82; p[K.rhz] = rim ? -0.24 : -0.06;
+      }
       // He looks around.
       const look = Math.sin(t * 0.31) + Math.sin(t * 0.83 + 2);
       p[K.hy]! += look * 17;

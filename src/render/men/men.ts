@@ -65,7 +65,7 @@ void main() {
   vOver = vW.y - aFoot.y - aMan.w;
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
-const FRAGMENT = /* glsl */ `
+export const MAN_FRAGMENT = /* glsl */ `
 in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver;
 uniform float uBoost, uDetail;
 layout(location = 0) out vec4 o;
@@ -112,7 +112,7 @@ interface Mind {
 }
 
 /** One shape, drawn for many men at once. */
-class Crowd {
+export class Crowd {
   readonly geometry = new THREE.InstancedBufferGeometry();
   private man: THREE.InstancedBufferAttribute;
   private foot: THREE.InstancedBufferAttribute;
@@ -157,6 +157,9 @@ export function loadMen(): Promise<MenAssets> {
   return assets;
 }
 
+/** Whose colours a weapon wears. */
+export const germanWeapon = (name: string) => /k98|kar98|g43|mp40|mg42|fg42|p38|panzer|granat|geball|grw|pak/i.test(name);
+
 export const palette = (nation: Nation) => ({ value: COLOURS[nation].map((c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))) });
 
 export interface Seen { id: string; team: string; own: boolean; x: number; y: number; h: number }
@@ -175,33 +178,35 @@ export class Men {
   private assets: MenAssets;
   private now = 0;
   private frame = 0;
+  private near: boolean;
   private boost = { value: 1 };
   private detail = { value: 1 };
   private world = m3();
   private turnY = m3();
   private tilt = m3();
 
-  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, a: MenAssets) {
+  /** Near: true on the army screen, where faces are close enough to look at. */
+  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, a: MenAssets, near = false) {
     this.map = map;
+    this.near = near;
     this.assets = a;
     this.picture = new THREE.DataTexture(this.bones, SLOTS * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
     this.solvers = { us: new Solver(a.skeleton.us), de: new Solver(a.skeleton.de) };
     const common = { uBones: { value: this.picture }, uBoost: this.boost, uDetail: this.detail };
     const crowds = (nation: Nation) => {
       const uniforms = { ...common, uPalette: palette(nation) };
-      const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: FRAGMENT, uniforms, side: THREE.DoubleSide });
+      const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, side: THREE.DoubleSide });
       const dark = depthMaterial(MAN_VERTEX, uniforms);
       const levels = a.man[nation].levels;
-      return { seen: levels.slice(1).map((g) => new Crowd(g, ROWS, material, scene, null, shadows.moving)), dark: levels.slice(2).map((g) => new Crowd(g, ROWS, null, scene, dark, shadows.moving)) };
+      return { seen: (near ? levels : levels.slice(1)).map((g) => new Crowd(g, ROWS, material, scene, null, shadows.moving)), dark: levels.slice(2).map((g) => new Crowd(g, ROWS, null, scene, dark, shadows.moving)) };
     };
     const us = crowds('us');
     const de = crowds('de');
     this.bodies = { us: us.seen, de: de.seen };
     this.shades = { us: us.dark, de: de.dark };
-    const german = (name: string) => /k98|kar98|g43|mp40|mg42|fg42|p38|panzer|granat|geball|grw|pak/i.test(name);
     for (const [name, m] of Object.entries(a.weapons)) {
-      const uniforms = { ...common, uPalette: palette(german(name) ? 'de' : 'us'), uSlot: { value: SLOT_WEAPON } };
-      const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: FRAGMENT, uniforms, defines: { RIGID: 1 }, side: THREE.DoubleSide });
+      const uniforms = { ...common, uPalette: palette(germanWeapon(name) ? 'de' : 'us'), uSlot: { value: SLOT_WEAPON } };
+      const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines: { RIGID: 1 }, side: THREE.DoubleSide });
       const dark = depthMaterial(MAN_VERTEX, uniforms, undefined, undefined, { RIGID: 1 });
       this.arms.set(name, m.levels.map((g) => new Crowd(g, 160, material, scene, dark, shadows.moving)));
     }
@@ -215,7 +220,7 @@ export class Men {
     return m.seen >= this.frame - 1 ? m.muzzle : null;
   }
 
-  update(view: SideView, blend: number, metresPerPixel: number, box: Box): void {
+  update(view: SideView, blend: number, metresPerPixel: number, box: Box, hatches: Map<string, { at: V3; heading: number }>): void {
     const time = (view.tick + blend) / 10;
     const dt = clamp(time - this.now, 0, 0.5);
     this.now = time;
@@ -223,8 +228,8 @@ export class Men {
     this.seen.length = 0;
     const level = metresPerPixel < 0.052 ? 0 : metresPerPixel < 0.12 ? 1 : 2;
     // Far away men are drawn a little larger, as on a staff map, so that they can still be found.
-    const scale = clamp(1 + (metresPerPixel - 0.03) * 5.2, 1, 2.1);
-    this.boost.value = 1 + clamp((metresPerPixel - 0.03) * 3, 0, 0.35);
+    const scale = this.near ? 1 : clamp(1 + (metresPerPixel - 0.03) * 5.2, 1, 2.1);
+    this.boost.value = this.near ? 1 : 1 + clamp((metresPerPixel - 0.03) * 3, 0, 0.35);
     this.detail.value = level === 0 ? 1 : 0;
     const all = [...this.bodies.us, ...this.bodies.de, ...this.shades.us, ...this.shades.de, ...[...this.arms.values()].flat()];
     for (const c of all) c.count = 0;
@@ -232,29 +237,32 @@ export class Men {
     const team = (t: TeamView, own: boolean) => {
       const nation: Nation = t.template.startsWith('de') || (t.side === 'axis' && !t.template.startsWith('us')) ? 'de' : 'us';
       for (const s of t.soldiers) {
-        if (t.vehicle && t.vehicle.state !== 'abandoned' && Math.hypot(s.at.x - t.vehicle.at.x, s.at.y - t.vehicle.at.y) < 2.5) continue;
+        const inside = t.vehicle && Math.hypot(s.at.x - t.vehicle.at.x, s.at.y - t.vehicle.at.y) < 2.5 && (t.vehicle.state !== 'abandoned' || s.health === 'dead');
+        // Only the commander is seen, from the chest up in his hatch, and only while nobody shoots at him.
+        const hatch = inside && s.role === 'vehicleCommander' && s.pinned < 0.15 && s.health === 'fit' ? hatches.get(t.id) : undefined;
+        if (inside && !hatch) continue;
         const mind = this.mind(s, view.tick);
-        const x = mind.x0 + (mind.x1 - mind.x0) * blend;
-        const y = mind.y0 + (mind.y1 - mind.y0) * blend;
-        const h = groundHeight(this.map, x, y) + s.lift;
-        this.seen.push({ id: s.id, team: t.id, own, x, y, h });
-        this.advance(mind, s, dt);
+        const x = hatch ? hatch.at[0] : mind.x0 + (mind.x1 - mind.x0) * blend;
+        const y = hatch ? -hatch.at[2] : mind.y0 + (mind.y1 - mind.y0) * blend;
+        const h = hatch ? hatch.at[1] - 1.3 : groundHeight(this.map, x, y) + s.lift;
+        if (!hatch) this.seen.push({ id: s.id, team: t.id, own, x, y, h });
+        this.advance(mind, hatch ? { ...s, posture: 'stand', action: 'idle', heading: hatch.heading, weapon: '', inBuilding: 'hatch' } : s, dt);
         if (x < box.x0 - 3 || x > box.x1 + 3 || y < box.y0 - 3 || y > box.y1 + 3 || row >= ROWS) continue;
         mind.seen = this.frame;
-        this.place(mind, s, nation, x, y, h, scale, row);
+        this.place(mind, mind.person.view, nation, x, y, h, hatch ? 1 : scale, row);
         const luck = mind.person.luck;
         let flags = 1 << PART.helmet;
         if (s.role === 'radioman') flags |= 1 << PART.radio;
         else if (s.role === 'medic') flags |= 1 << PART.medic;
         else if (s.role === 'leader') flags |= 1 << PART.leader;
-        else if ((luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
+        else if (!inside && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
         if ((s.role === 'loader' || s.role === 'ammoBearer' || s.role === 'gunner') && /mg42|m19/.test(s.weapon)) flags |= 1 << PART.belt;
         const tone = ((luck * 7) % 1) * 2 - 1;
         const tone2 = ((luck * 31) % 1) * 2 - 1;
-        const hidden = s.lift > 0.5 ? -9 : this.cover(x, y, s) * scale;
+        const hidden = s.lift > 0.5 || hatch ? -9 : this.cover(x, y, s) * scale;
         this.bodies[nation][level]!.add(row, flags, tone, hidden, x, h, -y, tone2);
         this.shades[nation][Math.min(level, 1)]!.add(row, flags, tone, -9, x, h, -y, tone2);
-        this.arms.get(s.weapon)?.[Math.min(level, 2)]?.add(row, flags, 0, hidden, x, h, -y, tone2);
+        if (!hatch) this.arms.get(s.weapon)?.[Math.min(level, 2)]?.add(row, flags, 0, hidden, x, h, -y, tone2);
         row++;
       }
     };

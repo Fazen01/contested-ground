@@ -11,6 +11,7 @@ import { createGround } from './ground/ground.ts';
 import { Men, loadMen } from './men/men.ts';
 import { Overlay } from './overlay.ts';
 import { Plants } from './plants/plants.ts';
+import { Vehicles, loadVehicles } from './vehicles/vehicles.ts';
 
 export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMap, quality: Quality): Promise<BattleScene> {
   // Only for reviewing pictures: ?hour=9.5&weather=rain&tilt=25&at=120,80&width=60
@@ -32,6 +33,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   for (const g of ground.geometries) shadows.still.add(new THREE.Mesh(g, groundShade));
 
   const men = new Men(map, env, scene, shadows, await loadMen());
+  const vehicles = new Vehicles(map, env, scene, shadows, await loadVehicles());
   const leaves = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/leaves.png`);
   leaves.colorSpace = THREE.NoColorSpace;
   leaves.anisotropy = 4;
@@ -125,7 +127,9 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       placeCamera();
       const box = visible();
       const perPixel = cam.width / renderer.domElement.width;
-      men.update(view, blend, perPixel, box);
+      vehicles.update(view, blend, perPixel, box, (at, speed) => effects.dust(at, speed));
+      ground.bake.addMarks(vehicles.takeMarks());
+      men.update(view, blend, perPixel, box, vehicles.hatches);
       const inside = new Map<string, number>();
       for (const t of view.own) for (const s of t.soldiers) if (s.inBuilding && s.health !== 'dead') inside.set(s.inBuilding, Math.max(inside.get(s.inBuilding) ?? 0, s.lift));
       buildings.update(inside, view.scars, first ? 0 : dt);
@@ -134,7 +138,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       marks(view.scars);
       ground.bake.update(renderer, box, perPixel, first ? 'all' : 2, dt || 0.016);
       plants.update(box, perPixel, men.spots(), map, first ? 0 : dt);
-      overlay.update(wishes, men.seen, perPixel, dt);
+      overlay.update(wishes, men.seen, vehicles.seen, perPixel, dt);
       const h = groundHeight(map, cam.centre.x, cam.centre.y);
       const centre = new THREE.Vector3((box.x0 + box.x1) / 2, h, -(box.y0 + box.y1) / 2);
       shadows.update(renderer, centre, Math.hypot(box.x1 - box.x0, box.y1 - box.y0) / 2);
@@ -143,7 +147,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       if (dt > 0) fps += (1 / dt - fps) * 0.05;
     },
     play(events) {
-      effects.play(events, (id) => men.shot(id));
+      effects.play(events, (id, weapon) => vehicles.shot(id, weapon) ?? men.shot(id));
     },
     pick(px, py) {
       const ndc = new THREE.Vector2((px / canvas.clientWidth) * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);
@@ -162,6 +166,10 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       }
       const building = buildings.at(at);
       const place = building ? { at, building } : { at };
+      for (const v of vehicles.seen) {
+        if (!v.team || Math.hypot(v.x - at.x, v.y - at.y) > v.length * 0.5) continue;
+        [team, own] = [v.team, v.own];
+      }
       if (!team) return place;
       if (own) return { ...place, team };
       const contact = latest?.contacts.find((c) => c.team?.id === team)?.id;

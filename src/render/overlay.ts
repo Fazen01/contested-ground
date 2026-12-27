@@ -89,10 +89,10 @@ export class Overlay {
     env.uSightTex.value = this.texture;
   }
 
-  update(want: BattleScene['overlay'], men: Seen[], metresPerPixel: number, dt: number): void {
+  update(want: BattleScene['overlay'], men: Seen[], vehicles: { team: string; own: boolean; x: number; y: number; h: number; length: number }[], metresPerPixel: number, dt: number): void {
     const chosen = new Set(want.selected);
     let n = 0;
-    const put = (m: Seen, kind: number, size: number, strength: number) => {
+    const put = (m: { x: number; y: number; h: number }, kind: number, size: number, strength: number) => {
       if (n >= 1024) return;
       const g = (dx: number, dy: number) => groundHeight(this.map, m.x + dx, m.y + dy);
       this.spot.setXYZW(n, m.x, m.h, -m.y, size);
@@ -101,6 +101,10 @@ export class Overlay {
     };
     for (const m of men) put(m, 0, 0.62 + metresPerPixel * 4, 0.42);
     if (chosen.size) for (const m of men) if (m.own && chosen.has(m.team)) put(m, 1, Math.max(0.78, metresPerPixel * 9.5), 1);
+    for (const v of vehicles) {
+      put(v, 0, v.length * 0.62, 0.5);
+      if (v.own && chosen.has(v.team)) put(v, 1, v.length * 0.66, 0.9);
+    }
     this.spots.instanceCount = n;
     this.spot.needsUpdate = this.look.needsUpdate = true;
     this.zone(want.zones);

@@ -64,9 +64,9 @@ export class Effects {
     return SURFACES[surface[clamp(Math.floor(at.y), 0, height - 1) * width + clamp(Math.floor(at.x), 0, width - 1)] ?? 0] ?? 'grass';
   }
 
-  play(events: BattleEvent[], muzzleOf: (id: string) => V3 | null): void {
+  play(events: BattleEvent[], muzzleOf: (id: string, weapon: string) => V3 | null): void {
     for (const e of events) {
-      if (e.type === 'shot') this.shot(e, muzzleOf(e.shooter));
+      if (e.type === 'shot') this.shot(e, muzzleOf(e.shooter, e.weapon));
       else if (e.type === 'explosion') this.blast(e.at, e.size);
       else if (e.type === 'vehicleHit') this.hit(e.at, e.result);
       else if (e.type === 'buildingDamaged') this.fall(e.at, 5, 1);

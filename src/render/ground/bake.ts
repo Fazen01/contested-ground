@@ -182,10 +182,10 @@ void main() {
     // Two belts, with the print of the track plates.
     float lat = abs(abs(vData.x) - floor(vData.z) * 0.01), w = fract(vData.z) * 2.0;
     float belt = 1.0 - smoothstep(w * 0.42, w * 0.55, lat + wob * 0.03);
-    float plate = smoothstep(0.2, 0.55, abs(fract(vData.y / 0.16) - 0.5) * 2.0);
+    float plate = mix(0.55, 1.0, smoothstep(0.15, 0.85, abs(fract(vData.y / 0.16 + wob * 0.12) - 0.5) * 2.0));
     float show = clamp(0.16 / uTexel * 0.42 - 0.6, 0.0, 1.0);
-    o1.g = belt * mix(0.6, plate, show) * vData.w;
-    o0.a = belt * vData.w * (0.62 + wob * 0.7);
+    o1.g = belt * mix(0.78, plate, show) * vData.w * clamp(0.75 + wob * 0.9, 0.2, 1.2);
+    o0.a = belt * vData.w * clamp(0.62 + wob * 1.1, 0.0, 1.0);
     o1.b = belt;
   }
 }`;
@@ -355,8 +355,8 @@ void main() {
     m = blend(m, e, k * 0.86 * (1.0 - m.g * 0.5));
     m.h -= wear * 0.035;
   }
-  m.h -= m1.g * 0.07;
-  m.c *= 1.0 - m1.g * 0.2;
+  m.h -= m1.g * 0.05;
+  m.c *= 1.0 - m1.g * 0.34;
   if (m0.g > 0.0 || m0.r > 0.0) {
     Mat e = soil(p, 0.35 + gMid * 0.2);
     vec4 t = cells(p * 3.1, 1.0);
