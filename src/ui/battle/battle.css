@@ -79,6 +79,7 @@
 .team-page header .symbol { width: 2.2rem; color: var(--blue); }
 .stock { margin-left: auto; display: grid; justify-items: end; gap: .25rem; font-size: .8rem; color: var(--ink-2); line-height: 1; }
 .stock .ammo { width: 6rem; height: .34rem; background: var(--rule); } .stock .ammo::after { background: var(--ink-2); } .stock .ammo.low::after { background: var(--red); }
+.team-page h2 { white-space: nowrap; } .team-page h2[data-long] { font-size: 1.3rem; }
 .now-line { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .team-page .command { font-size: .84rem; font-weight: 600; color: var(--red); }
 .team-page .status { margin: .3rem 0 .45rem; font-weight: 600; }

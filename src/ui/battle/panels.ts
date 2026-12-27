@@ -108,7 +108,7 @@ export class TeamPage {
         const t = teams[0]!;
         const def = sim.templates[t.template];
         this.el.replaceChildren(
-          h('header', null, teamSymbol(kindOf(t)), h('h2.head', null, teamLabel(t)), h('span.stock', { tip: 'Ammunition left, of what they started with.' }, 'Ammunition', this.ammo)),
+          h('header', null, teamSymbol(kindOf(t)), h('h2.head', { 'data-long': teamLabel(t).length > 18 ? '' : undefined }, teamLabel(t)), h('span.stock', { tip: 'Ammunition left, of what they started with.' }, 'Ammunition', this.ammo)),
           h('div.now-line', null, this.status, this.command),
           ...(t.vehicle ? this.vehicle(t.vehicle.type) : []), this.stock,
           h('div.men-table', { role: 'table', 'data-crew': t.vehicle ? '' : undefined }, t.soldiers.map((s) => this.man(s, names.get(s.id)?.rank))),

@@ -60,7 +60,8 @@ export class Messages {
         say({ tick: e.tick, at: e.at, title: teamLabel(team), text: nerveLine(e.to, e.because), tone: 'loss', weight: e.to === 'shaken' ? 1 : 3, key: `nerve-${e.team}-${e.to}` }, 60);
       } else if (e.type === 'shout' && e.side === this.side && team) {
         if (e.text.endsWith(' runs')) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${e.text}${why(e.team)}`, tone: 'loss', weight: 3, key: `nerve-${e.team}-${e.text}` }, 60);
-        else if (e.importance > 1) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: e.text, tone: 'own', weight: e.importance, key: `shout-${e.team}-${e.text}` }, 30);
+        // That the leader was hit is told by the line about the loss.
+        else if (e.importance > 1) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: e.text.replace(/^.+ is hit\. (?=.+ takes over)/, ''), tone: 'own', weight: e.importance, key: `shout-${e.team}-${e.text}` }, 30);
       } else if (e.type === 'contact' && e.side === this.side) {
         const c = view.contacts.find((x) => x.id === e.contact);
         if (!c || e.level === 'sound') {
