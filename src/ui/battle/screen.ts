@@ -515,8 +515,21 @@ class BattleScreen {
     this.passer = new Passer(run.player, r, run.plan.setup.forces);
     this.el.append(this.passer.el);
     audio.over();
-    this.parts.side.replaceChildren(endingStrip({ when: clock(run.view().hour), title: verdict(r.winner, run.player, run.plan.setup.attacker), text: r.summary, closing: taught ? Guide.closing(r.winner === run.player, lost.dead + lost.wounded) : null,
+    this.parts.side.replaceChildren(endingStrip({ when: clock(run.view().hour), title: verdict(r.winner, run.player, run.plan.setup.attacker), text: r.summary, closing: taught ? Guide.closing(r.winner === run.player, lost.dead + lost.wounded) : null, walks: this.walks(),
       done: () => { audio.ui('page'); this.o.over(run); } }));
+  }
+
+  /** Ways over the field: to our fallen, one after the other, and to the guns that nobody had seen. */
+  private walks(): { label: string; go: () => void }[] {
+    const view = this.run.view();
+    const go = (at: Vec2) => { this.gliding = true; this.lookAt(at); this.camera.width = Math.min(this.camera.width, 78); audio.ui('click'); };
+    const round = <T,>(list: T[], visit: (x: T) => void) => { let i = -1; return () => { i = (i + 1) % list.length; visit(list[i]!); }; };
+    const fallen = view.own.flatMap((t) => t.soldiers).filter((m) => m.health === 'dead');
+    const guns = view.contacts.filter((c) => /machineGun|mortar|gun|antiTank/.test(c.team?.kind ?? ''));
+    return [
+      ...(fallen.length ? [{ label: fallen.length > 1 ? `Our fallen, ${fallen.length}` : 'The one who fell', go: round(fallen, (m) => { go(m.at); this.passer!.led = m.id; }) }] : []),
+      ...(guns.length ? [{ label: guns.length > 1 ? `Their guns, ${guns.length}` : 'Their gun', go: round(guns, (c) => { this.passer!.led = null; go(this.run.view().contacts.find((x) => x.id === c.id)?.at ?? c.at); }) }] : []),
+    ];
   }
 
   /** The sergeant only speaks while time runs, and never over a page that waits for an answer. */
@@ -892,6 +905,8 @@ class BattleScreen {
     const t = this.run.view().own.find((x) => x.id === id);
     if (t) { this.lookAt(t.at); this.camera.width = Math.min(this.camera.width, 190); }
   }
+  /** On the way over the quiet field the view is in no hurry. */
+  private gliding = false;
   private moveCamera(dt: number): void {
     const { camera: c } = this;
     const { map } = this.run.plan.setup;
@@ -903,7 +918,7 @@ class BattleScreen {
       dx += this.pointer.x > innerWidth - 4 ? 1 : this.pointer.x < 4 ? -1 : 0;
       dy += this.pointer.y < 4 ? 1 : this.pointer.y > innerHeight - 4 ? -1 : 0;
     }
-    if (dx || dy) { c.centre.x += dx * speed; c.centre.y += dy * speed; this.pointerMoved = true; }
+    if (dx || dy) { this.gliding = false; c.centre.x += dx * speed; c.centre.y += dy * speed; this.pointerMoved = true; }
     // The ground fills the free part of the screen: panels may cover the edge, darkness should not.
     const tall = (c.width * this.canvas.clientHeight) / this.canvas.clientWidth;
     const inside = (v: number, view: number, size: number, before: number, after: number) => (view * (1 - before - after) > size
@@ -913,7 +928,7 @@ class BattleScreen {
     const south = clamp(1 - (c.centre.y - tall / 2) / (tall * 0.3), 0, 1);
     c.centre.x = inside(c.centre.x, c.width, map.width, 0.155 * south, this.phase === 'placing' ? 0.24 : 0);
     const s = this.scene.camera;
-    const f = 1 - Math.exp(-dt * 13);
+    const f = 1 - Math.exp(-dt * (this.gliding ? 2.4 : 13));
     const before = s.width + s.centre.x + s.centre.y;
     s.centre.x += (c.centre.x - s.centre.x) * f;
     s.centre.y += (c.centre.y - s.centre.y) * f;
@@ -950,6 +965,7 @@ class BattleScreen {
       const { map } = this.run.plan.setup;
       const g = this.scene.pick(e.offsetX, e.offsetY)?.at;
       const old = this.camera.width;
+      this.gliding = false;
       this.camera.width = clamp(old * Math.exp(wheelTurn(e) * 0.0014), 60, Math.max(map.width, map.height) * 1.35);
       // Zoom towards the pointer when going in.
       if (g && this.camera.width < old) {
@@ -989,6 +1005,7 @@ class BattleScreen {
   }
   /** The ground goes with the hand. */
   private push(x: number, y: number): void {
+    this.gliding = false;
     const per = this.scene.camera.width / this.canvas.clientWidth;
     this.camera.centre.x -= x * per;
     this.camera.centre.y += y * per;
@@ -997,6 +1014,7 @@ class BattleScreen {
   private moved(e: PointerEvent): void {
     this.pointer = { x: e.offsetX, y: e.offsetY, inside: true };
     this.pointerMoved = true;
+    if (this.passer) this.passer.led = null;
     this.after = e.ctrlKey || e.metaKey;
     const p = this.press;
     if (!p) return;

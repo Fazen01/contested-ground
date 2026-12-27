@@ -91,7 +91,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 All of these are done. What is worth keeping about them:
 
 - [battle] **The field after the battle** (`Battle.after`): `src/ui/battle/quietField.ts`. The panels fade, the place itself is heard again (`audio.over`), one strip at the lower edge says how it ended, and time goes on at speed 1 until "Count the men".
-  Resting on a man of either side tells his name, age, home, weapon, what became of him, and his deed of that day. A click on one of ours opens his page. Own signs are not drawn, the red ones stay: there one sees where that gun was.
+  Resting on a man of either side tells his name, age, home, weapon, what became of him, and his deed of that day. A click on one of ours opens his page. Two links in the strip lead from one of our fallen to the next, and to their guns. Own signs are not drawn, the red ones stay: there one sees where that gun was.
 - [enemy] The odds of a campaign: three buttons on its first page (`src/ui/area/intro.ts`), and a sentence on its last.
 - [battle] The character of a leader (`leaderKind` in `src/ui/game/people.ts`): a word behind his name in the company's list, first in what the sergeant writes about him, and a sentence on the page of the team in battle.
 - [battle] A sergeant who has taken the platoon over (`acting`): a pennant on his sign and his tile, "Leads the platoon" on the strip, a sentence on the page of the team, a shout of its own (`lead`), and he directs guns like an officer.

@@ -10,10 +10,11 @@ import { h, setVar } from '../parts/dom.ts';
 export interface Lying { man: SoldierRecord; team: TeamRecord; own: boolean }
 
 /** How it ended, in a strip at the lower edge. The map above it stays free. */
-export function endingStrip(o: { when: string; title: string; text: string; closing: string | null; done: () => void }): HTMLElement {
+export function endingStrip(o: { when: string; title: string; text: string; closing: string | null; walks: { label: string; go: () => void }[]; done: () => void }): HTMLElement {
   return h('section.brief.paper.ending', null,
     h('header', null, h('p.when', null, o.when), h('h1.map-title', null, o.title)),
-    h('div', null, h('p', null, o.text), o.closing ? h('p.lesson-text', null, o.closing) : h('p.small.quiet', null, 'Walk over the field as long as you like. Rest on a man to see who he is.')),
+    h('div', null, h('p', null, o.text), o.closing ? h('p.lesson-text', null, o.closing) : h('p.small.quiet', null, 'Walk over the field as long as you like. Rest on a man to see who he is.'),
+      o.walks.length ? h('p.walks', null, o.walks.map((w) => h('button.link', { type: 'button', onclick: w.go }, w.label))) : null),
     h('button.btn.main.big', { type: 'button', onclick: o.done }, 'Count the men'));
 }
 
@@ -23,6 +24,8 @@ export class Passer {
   readonly el = h('aside.who-lies.paper', { hidden: true });
   /** Who is under the pointer. */
   under: Lying | null = null;
+  /** Somebody the strip has led to: his words are shown without the pointer, until it moves. */
+  led: string | null = null;
   private shown = '';
   private men = new Map<string, Lying & { deed: string }>();
   private player: Side;
@@ -42,10 +45,10 @@ export class Passer {
   frame(scene: BattleScene, view: SideView, at: { x: number; y: number } | null, width: number): void {
     const reach = Math.max(17, (width / scene.camera.width) * 1.3);
     let best: { s: SoldierView; who: Lying & { deed: string }; d: number; p: { x: number; y: number } } | null = null;
-    if (at) {
+    if (at || this.led) {
       const look = (s: SoldierView, key: string) => {
         const p = scene.toScreen(s.at, s.lift);
-        const d = Math.hypot(p.x - at.x, p.y - at.y);
+        const d = this.led ? (key === this.led ? 0 : Infinity) : Math.hypot(p.x - at!.x, p.y - at!.y);
         const who = d < reach && d < (best?.d ?? Infinity) ? this.men.get(key) : undefined;
         if (who) best = { s, who, d, p };
       };
