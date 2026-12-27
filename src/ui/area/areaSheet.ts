@@ -190,6 +190,12 @@ function towns(ctx: CanvasRenderingContext2D, def: CampaignDef, area: AreaData, 
   // A town that is only supply in this campaign keeps the name every map gives it.
   const big = area.towns.filter((t) => t[3] === 3).map((t) => t[2]);
   const used: Box[] = def.regions.filter((r) => !(r.base && big.some((n) => r.name.startsWith(n)))).map((r) => ({ x: X(r.centre.x) - rem * 3, y: Y(r.centre.y) - rem * 1.6, w: rem * 6, h: rem * 1.5 }));
+  // Where `drawNames` will write the names of the places one fights for.
+  for (const r of def.regions) {
+    if (r.base) continue;
+    const half = nameWidth(ctx, r, rem) / 2 + 6;
+    used.push({ x: clamp(X(r.centre.x), half, 1000 * u - half) - half, y: Y(r.centre.y) - rem * 0.75, w: half * 2, h: rem * 1.5 });
+  }
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   // The regions get their own, larger names.
@@ -200,7 +206,7 @@ function towns(ctx: CanvasRenderingContext2D, def: CampaignDef, area: AreaData, 
     ctx.font = `${rank === 1 ? 'italic ' : ''}${size}px 'Old Standard', serif`;
     const w = ctx.measureText(name).width;
     const at = [{ x: X(x) + rem * 0.7, y: Y(y) - rem * 0.55 }, { x: X(x) + rem * 0.7, y: Y(y) + rem * 0.65 }, { x: X(x) - w - rem * 0.7, y: Y(y) - rem * 0.55 }, { x: X(x) - w - rem * 0.7, y: Y(y) + rem * 0.65 }]
-      .find((p) => p.x > 4 && p.x + w < 1000 * u - 4 && !used.some((q) => p.x < q.x + q.w && p.x + w > q.x && p.y - size / 2 < q.y + q.h && p.y + size / 2 > q.y));
+      .find((p) => p.x > 4 && p.x + w < 1000 * u - 4 && p.y > size * 0.7 && p.y < 1000 * u - size * 0.7 && !used.some((q) => p.x < q.x + q.w && p.x + w > q.x && p.y - size / 2 < q.y + q.h && p.y + size / 2 > q.y));
     if (!at) continue;
     used.push({ x: at.x, y: at.y - size / 2, w, h: size });
     ctx.strokeStyle = 'rgb(233 232 218 / .85)';
