@@ -38,6 +38,9 @@ export const COMPANIES = {
   /** Pochapintsy, 17 February, before it is light: two tanks beside the road, and the column that runs into them. */
   suRoad: ['suPlatoonHq', 'suT34', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suGun45', 'suMg'],
   deColumn: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deHmg'],
+  /** Komarovka, 15 February, before it is light: many submachine gunners for the reeds, one tank for the causeway. */
+  suBog: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suRifle', 'suSmg'],
+  deBog: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg'],
   /** Armoured infantry on the open steppe: their half-tracks take them to the last cover. */
   deHalftracks: ['dePlatoonHq', 'dePlatoonHq', 'deSdkfz251', 'dePzGrenadier', 'dePzGrenadier', 'deRifle', 'deSdkfz251', 'dePzGrenadier', 'deRifle', 'dePzGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deRifle', 'deMortar80'],
   /** What still has fuel in the pocket, and riflemen around it. */
@@ -71,6 +74,8 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   deHeavy: [],
   deRelief: [{ kind: 'mortarBattery', missions: 1, delaySeconds: 100 }],
   suAssault: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 120 }],
+  suBog: [{ kind: 'howitzerBattery', missions: 2, delaySeconds: 110 }, { kind: 'smokeBarrage', missions: 1, delaySeconds: 80 }],
+  deBog: [],
 };
 
 export function company(kind: Company, prefix: string, rng: Rng, morale = 0.8, digIn = 0): ForceSetup {
@@ -101,6 +106,7 @@ export function matchFor(map: string, rng: Rng, armour = false): { attacker: Sid
   if (map === 'shanderovka') return { attacker: 'allied', forces: { allied: company('suAssault', 'su', rng), axis: company('deVillage', 'de', rng, 0.8, 0.3) }, hour: 17.5 };
   if (map === 'khilki') return { attacker: 'allied', forces: { allied: company('suAssault', 'su', rng), axis: company('deReserve', 'de', rng, 0.8, 0.3) }, hour: 16.25 };
   if (map === 'pochapintsy') return { attacker: 'axis', forces: { allied: company('suRoad', 'su', rng, 0.8, 0.3), axis: company('deColumn', 'de', rng) }, hour: 6 };
+  if (map === 'komarovka') return { attacker: 'allied', forces: { allied: company('suBog', 'su', rng), axis: company('deBog', 'de', rng, 0.8, 0.3) }, hour: 6.92 };
   // Fifteen kilometres short of the pocket, in the morning before the breakout.
   if (map === 'hill239') return { attacker: 'axis', forces: { allied: company('suHill', 'su', rng, 0.8, 0.3), axis: company('deRelief', 'de', rng) }, hour: 10 };
   const attacker: Side = GERMAN_ATTACK.includes(map) ? 'axis' : 'allied';
