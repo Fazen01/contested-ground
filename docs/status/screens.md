@@ -95,7 +95,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
      Two slips at the same time at most (`SHOWN` is 4), the weightiest first. A question that waits for an answer comes before all others and keeps its buttons. One team never has two. Several teams under the same shells become one slip: "Mortar fire: 1 killed, 3 hit".
      Ordinary news is one short line, the rest is there when the pointer rests on it. A slip lies right beside its team. If there is no room, a thin line leads from it to the team. What is not shown is still in the list (`J`). Try it with a heavy mortar attack on several teams, and look at the pictures.
   2. **Take away or shorten** what a player does not need during a fight: messages, offers, small sentences and signs. When in doubt, less.
-  3. **Mend faults:** `npm run walk`, `npm run clicks` and the full check must pass.
+  3. **Mend only the faults you already know** (the player, 27 December 21:56 UTC). Do not search for more. At the end run `npm run walk`, `npm run clicks` and the full check once: they must pass, and only what they show is mended.
   4. **Then stop.** Write down what is weak, set the active run to `none`, and end. The hourly schedule of this area is switched off, so nobody takes over. Final sounds that still come are put in by the player's own session.
 All of these are done. What is worth keeping about them:
 
