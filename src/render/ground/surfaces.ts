@@ -346,7 +346,7 @@ Mat snow(vec2 p, float deep) {
   float roll = w.y / 7.5 + gnoise(w / vec2(17.0, 9.0)) * 1.3, at = fract(roll);
   float crest = at < 0.72 ? smoothstep(0.0, 0.72, at) : 1.0 - smoothstep(0.72, 1.0, at);
   float drift = crest * deep * (0.6 + 0.4 * gnoise(p / 13.0 + 3.0));
-  float h = 0.1 + swell * 0.16 + ridge * 0.06 * (1.0 - deep) + drift * 0.55 + deep * 0.62;
+  float h = 0.1 + swell * 0.16 + ridge * 0.06 * (1.0 - deep) + drift * 0.55 + deep * 0.22;
   vec3 c = mix(K(206.0, 216.0, 230.0), K(241.0, 243.0, 246.0), clamp(0.45 + swell * 0.8 + ridge * 0.3 + drift * 0.35, 0.0, 1.0));
   // A deep drift is smooth and cold blue, with fine ripples across the wind and a white crest.
   float ripple = sin(w.x * 7.0 + gnoise(w / 1.4) * 3.5) * vis(0.45);

@@ -93,14 +93,15 @@ void main() {
   // Long grass thins out into the meadow in tufts, not along a line.
   float tufts = gSm * 0.7 + gnoise(p / 1.15 + 13.0) * 0.75 + gFine * 0.45;
   float sharp[3];
+  bool drifts = code[0] == 16 || code[1] == 16 || code[2] == 16;
   for (int k = 0; k < 3; k++) {
     // Snow is blown thin at its edges and lies in every furrow and between the tufts.
-    float blown = gnoise(p / 0.42 + 5.0) * 0.75 + gnoise(p / 1.3 + 15.0) * 0.9 + gSm * 0.5;
+    float blown = drifts ? gSm * 0.4 : gnoise(p / 0.42 + 5.0) * 0.75 + gnoise(p / 1.3 + 15.0) * 0.9 + gSm * 0.5;
     if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : code[k] == 16 ? gnoise(p / 2.3 + 25.0) * 0.5 : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == 22 || code[k] == 23 ? 0.9 : -0.3) : gFine * 0.25), 0.02);
     best = max(best, wgt[k]);
   }
   for (int k = 0; k < 3; k++) {
-    float w = smoothstep(best * (code[k] == 16 ? 0.02 : code[k] == 15 ? 0.03 : soft(code[k]) ? 0.34 : 0.55), best, wgt[k]);
+    float w = drifts && code[k] >= 15 && code[k] <= 16 ? wgt[k] : smoothstep(best * (code[k] == 16 ? 0.02 : code[k] == 15 ? 0.03 : soft(code[k]) ? 0.34 : 0.55), best, wgt[k]);
     sharp[k] = w <= 0.01 ? 0.0 : w;
   }
   oWho = vec4(packUp(code[0], par[0]), sharp[0], packUp(code[1], par[1]), sharp[1]);
