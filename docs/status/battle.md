@@ -57,7 +57,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
   killed men at rest 200 m behind the front; it was the reason why defenders who got no orders at all won every time against the computer
 - Whoever is hit by one of his own says so ("Stop firing! That was one of our own who hit us!"), and the team that fired stops for some seconds. About one man in a battle
 - What a side remembers (`forget`, `foundEmpty` in `see.ts`): a post that falls silent stays on the map, because nobody knows whether they are dead or lying low, unless somebody saw the last man fall. A
-  machine gun, gun or tank stays for ten minutes, others for four. Men who come close and look say "Nobody here any more. They have gone" or "only those who fell", and the mark is gone
+  machine gun, gun or tank stays for ten minutes, others for four. Men who come close and look say "They have gone from here. The place is empty", and the mark is gone
 - Marks of seen teams glide instead of jumping from man to man. A man of whom only the helmet passes behind a hedge is hard to recognise. `Battle.sight` counts upstairs windows
 - Known enemies are dangerous only as far as one can see in this light and weather, or under a flare: at night and in fog men cross the open upright instead of crawling for 300 m
 - An officer fires no flare over his own men who creep in the open
@@ -65,6 +65,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Prisoners (`prisoners.ts`): whoever gives up is waved over instead of being fetched in the fire (half of the guards were shot before), waits behind the line until it is quiet, and walks to the rear alone
   with his hands up. Nobody shoots through him. About half of them talk a minute later: "A prisoner talks: a machine gun at the cider press, and mines 100 metres to the south of us". It is marked on the
   map as it was when he was taken, so it can be out of date. Taking prisoners is worth something now, for the computer as well
+- What the men say often is said in two or three ways in turn (`otherWords` in `words.ts`). Each way must fit the same voice (`tests/sim/words.test.ts`). `shout` does it by itself
 - An order warns when it brings a fourth team to the same corner (`gathering`)
 
 ## Weak right now
@@ -95,6 +96,7 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `novobuda`, German attack before dawn, 4:30, snow | broken off, 24 min, 29 lost | over the open or down through the ravine | yes: two squads in the ravine without one machine gun behind them, a flare, three mortars | a patrol met me halfway and gave the alarm, then flares over the ravine | de15, seven men who crept for twenty minutes | yes, with the guns forward first |
 | `cavigny`, American attack over the brook | won, 28 min, 23 to about 25 | orchard on the right or the lane on the left | yes: us3 charged a machine gun, took two prisoners, and lay in front of the next one | mortar on the start line for five minutes, but its men walked about in view of my guns | Albert Fontaine, alone with grenades, last man of his team | yes |
 | `madeleine`, American defence, a tank with the Germans | lost, 17 min, 34 to 36 | hold all three hedges or pull in to the crossroads | yes: the tank stood 100 m up the road and my only bazooka lay at the crossroads | came from three sides at once, then the tank down the road | us10, a mortar crew that took three prisoners with pistols | yes, with the bazooka at the bend |
+| `daye`, American attack with two Shermans | won, 31 min, 9 to about 20 | through the village or around the church | yes, all by one mortar | one man left of an outpost, unseen at 80 m, directed that mortar for ten minutes | that man, almost | yes |
 
 What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
 

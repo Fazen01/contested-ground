@@ -40,3 +40,38 @@ export const lower = (name: string): string => (/^[A-Z][a-z]+([ -]|$)/.test(name
 
 /** "American", "Soviet" or "German", whoever fights on that side today. */
 export const nationOf = (b: State, side: Side): string => ({ us: 'American', su: 'Soviet', de: 'German' })[b.teams.find((t) => t.side === side)?.tpl.nation ?? (side === 'allied' ? 'us' : 'de')];
+
+/**
+ * The same news in other words, so that a long battle does not sound like a machine. Each of them must still fit the voice that goes with the first
+ * (src/audio/lines.ts, tests/sim/words.test.ts).
+ */
+const OTHERWISE: [RegExp, string[]][] = [
+  [/^(.+) is hit\. (.+) takes over$/, ['$1 is hit. $2 has the team now', '$1 is hit. We listen to $2 now']],
+  [/^Shells! Taking cover$/, ['Incoming! Taking cover', 'Shells, right on top of us! Taking cover']],
+  [/^Nothing (?:moves|stirs) there any more\. Holding fire$/, ['It is quiet over there now. Holding fire', 'We must have got them, or they have gone. Holding fire']],
+  [/^We are back in position$/, ['Back in position', 'Everybody who can walk is back in position']],
+  [/^Ambush! Open fire$/, ['Now! Open fire', 'Let them have it! Open fire']],
+  [/^A machine gun (.+)! Taking cover$/, ['A machine gun opens up $1! Taking cover', 'A machine gun $1, right at us! Taking cover']],
+  [/^A tank (to the .+)! Taking cover$/, ['A tank $1, and it has seen us! Taking cover', 'A tank! It is firing $1! Taking cover']],
+  [/^Riflemen to the (.+)! Taking cover$/, ['Rifle fire from the $1! Taking cover', 'They are shooting at us from the $1! Taking cover']],
+  [/^Riflemen in the house (.+)! Taking cover$/, ['They are shooting out of the house $1! Taking cover']],
+  [/^We take our wounded man along$/, ['He is not staying here. We take him along', 'Careful with him. He comes along']],
+  [/^Firing blind\. Nobody sees where they land$/, ['Firing blind. Somebody has to tell us where they land']],
+  [/^On target\. Firing for effect$/, ['That is the spot. Firing for effect', 'Right on it. Firing for effect']],
+  [/^That is our own fire! It goes right past our ears$/, ['Careful back there! That is our own fire', 'That is our own fire! Aim higher, or stop']],
+  [/^They have the range! Somebody must be watching us\. Out of here$/, ['The next ones will hit us. Somebody must be watching us. Out of here', 'They see every step we make. Out of here']],
+  [/^They have the range! Out of here$/, ['The next ones will hit us. Out of here', 'We cannot stay in this. Out of here']],
+  [/^Going in!$/, ['Everybody up! We go in', 'Come on! Going in!']],
+  [/^Only (\d+) of us left\. We are getting out of here$/, ['We are down to $1 men. We are getting out of here']],
+  [/^("\S+") Somebody (to the .+) calls for help\. We have hit one$/, ['$1 Somebody cries out $2. We have hit one']],
+  [/^Found more ammunition$/, ['Found more ammunition on those who do not need it']],
+];
+
+/** Which of these matters a sentence is about, or -1 when there is only one way to say it. */
+export const matterOf = (text: string): number => OTHERWISE.findIndex(([re]) => re.test(text));
+/** Turn 0 is the plain way. */
+export function otherWords(text: string, matter: number, turn: number): string {
+  const [re, ways] = OTHERWISE[matter]!;
+  const i = turn % (ways.length + 1);
+  return i === 0 ? text : text.replace(re, ways[i - 1]!);
+}

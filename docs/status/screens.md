@@ -89,6 +89,10 @@ All done so far. What is worth keeping:
   4. `battle.pool` and `battle.points` are for the army screen: replace `battle.setup.forces[side].teams` with the player's choice. The computer's side needs `ai.deploy` as usual.
   5. Worth showing: `state.diary` (new lines after every step), `state.fallen`, `state.hospital`, `campaign.supplyLine(state, group)` as a line on the map, `goalsOf(id)` for the aim,
      `story` of each group, `outcome` at the end. A battle map returns with its old damage: `setup.scars`.
+- [battle] New sentences without a voice yet (`src/audio/lines.ts`): "Stop firing! That was one of our own who hit us!" and "That was our own grenade!" (ownfire), "They have found us! Shooting back" (cover),
+  "Karl Ott has another prisoner to watch" and "They have gone from here. The place is empty" (won), "They have left. Only those who fell are still here" and "We are in, but there are only 3 of us left" (said
+  quietly), "We had to stop short of it" (no), "A prisoner talks: a machine gun at the mill, and mines 100 metres to the south of us" (said quietly, but it is worth a card of its own: it puts marks on
+  the map). Prisoners now walk to the rear alone with their hands up (`nerve: 'surrendered'`, moving)
 
 ## Notes for whoever continues
 

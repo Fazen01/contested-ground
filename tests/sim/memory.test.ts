@@ -35,7 +35,7 @@ it('men who come to the place and find nobody say so, and the mark is gone', () 
     field: null, fieldAt: { x: -999, y: -999, tick: -9999 }, announced: 'suspected' });
   run(battle, 60, () => { for (const e of battle.events('allied')) if (e.type === 'shout') said.push(e.text); });
   expect(b.known.allied.some((k) => k.id === 'a9')).toBe(false);
-  expect(said.some((x) => x.startsWith('Nobody here any more'))).toBe(true);
+  expect(said.some((x) => /^They have (gone|left)/.test(x))).toBe(true);
 });
 
 it('a machine gun across the valley is no danger in the dark, unless a flare hangs over the field', () => {

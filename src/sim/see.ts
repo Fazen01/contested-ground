@@ -413,7 +413,7 @@ function foundEmpty(b: State, side: Side, k: Known): boolean {
     if (d > reach || (house >= 0 && m.house !== house) || (d > 4 && b.world.clear(m.x, m.y, m.z + 1.5, k.x, k.y, z, m.house, house) < 0.25)) continue;
     if (k.level !== 'sound') {
       const left = b.men.filter((e) => e.side !== side && !e.gone && (e.health === 'dead' || e.health === 'down') && Math.hypot(e.x - k.x, e.y - k.y) < 15).length;
-      b.shout(m.team, left ? 'Nobody here any more, only those who fell' : 'Nobody here any more. They have gone', 1, 60, 'found empty');
+      b.shout(m.team, left ? 'They have left. Only those who fell are still here' : 'They have gone from here. The place is empty', 1, 60, 'found empty');
     }
     return true;
   }

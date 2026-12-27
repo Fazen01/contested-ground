@@ -13,6 +13,7 @@ import type { Slot } from './slots.ts';
 import { Slots } from './slots.ts';
 import { VehicleNav } from './vnav.ts';
 import { noticed } from './see.ts';
+import { matterOf, otherWords } from './words.ts';
 import { World } from './world.ts';
 
 /** Everything that changes during a battle. The other files in this folder are functions that work on it. */
@@ -479,6 +480,7 @@ export class State {
   readonly warned = new Set<string>();
 
   private readonly said = new Map<string, { tick: number; x: number; y: number }>();
+  private readonly turns = new Map<string, { n: number; tick: number }>();
 
   /** about: the same matter in other words also counts as said. */
   shout(t: Team, text: string, importance: 1 | 2 | 3, everySeconds = 25, about = text): void {
@@ -490,7 +492,18 @@ export class State {
     const heard = this.said.get(key);
     if (heard && this.tick - heard.tick < 120 && Math.hypot(heard.x - t.centre.x, heard.y - t.centre.y) < 120) return;
     this.said.set(key, { tick: this.tick, x: t.centre.x, y: t.centre.y });
-    this.tell({ type: 'shout', at: { ...t.centre }, team: t.id, side: t.side, text, importance }, t.side);
+    // The next one says it in other words. Several who shout at the same time shout the same.
+    const matter = matterOf(text);
+    let words = text;
+    if (matter >= 0) {
+      const who = `${t.side} ${matter}`;
+      const turn = this.turns.get(who) ?? { n: -1, tick: -9999 };
+      if (this.tick - turn.tick > 200) turn.n++;
+      turn.tick = this.tick;
+      this.turns.set(who, turn);
+      words = otherWords(text, matter, turn.n);
+    }
+    this.tell({ type: 'shout', at: { ...t.centre }, team: t.id, side: t.side, text: words, importance }, t.side);
   }
 }
 
