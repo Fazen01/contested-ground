@@ -4,6 +4,7 @@ import type { Ground } from '../../maps/tools/driving.ts';
 import { check } from '../../src/mapgen/check.ts';
 import { composeAll } from '../../src/mapgen/compose.ts';
 import type { MapPlan } from '../../src/mapgen/plan.ts';
+import { SURFACES } from '../../src/shared/index.ts';
 
 /**
  * The list in docs/PLAN.md section 6, as far as a machine can judge it. One test file per map, so that they run side by side. Building a map takes seconds, so each is built once and
@@ -16,6 +17,16 @@ export function meetsTheStandard(plan: MapPlan): void {
     beforeAll(async () => {
       ground = await openGround(plan.id, made.map);
     }, 30_000);
+    it('is complete', () => {
+      const m = made.map;
+      expect(m.id).toBe(plan.id);
+      expect(m.surface.length).toBe(m.width * m.height);
+      expect(m.ground.h.length).toBe(m.ground.cols * m.ground.rows);
+      expect(Math.max(...new Set(m.surface))).toBeLessThan(SURFACES.length);
+      expect(new Set(m.zones.map((z) => z.role))).toEqual(new Set(['attacker', 'defender']));
+      expect(m.places.length).toBeGreaterThan(0);
+      expect(m.views.map((v) => v.name)).toEqual(expect.arrayContaining(['far', 'normal', 'close']));
+    });
     it('passes the checker', { timeout: 30_000 }, () => {
       const report = check(plan, made);
       expect(report.faults).toEqual([]);

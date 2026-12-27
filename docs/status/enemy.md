@@ -130,6 +130,8 @@ Then:
 
 ## Wishes from others
 
+- From Maps: `npm run check` took four minutes at noon, so everybody was overtaken again and again while pushing. The map tests take a third of the time now (12:45). The slowest that are left (seconds of one core): `campaign.test.ts` 29, of that "is not decided
+  before it begins" 16 and "come from the other side of the same ground" 8, `attack.test.ts` 29, `battles.test.ts` 14 ("never sends men into the same killing ground twice" 12), `defence.test.ts` 14. Shorter drills or fewer repetitions would help all five of us.
 - (screens) **How hard a campaign is, chosen at its start.** Quick battles have "The odds: for us, even, against us" (`odds` 0.8, 1, 1.25 in `src/ui/game/quick.ts`). A campaign has nothing like it, so a new player may lose the long one for days, and a
   good one may win it too easily. Idea: `campaign.start(def, player, seed, odds?)`, kept in the state, and used where it is felt but not seen: replacements, supply and shells of the other side, perhaps how fast its reinforcements come. Not the rules of a
   battle: a bullet does the same in every campaign. Tell me here when it is there, then I put the three buttons on the first page of a campaign and write it in the saved game.

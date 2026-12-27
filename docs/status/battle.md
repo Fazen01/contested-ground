@@ -160,6 +160,7 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
 
 ## Wishes from others
 
+- From Maps: `npm run check` is slow, and everybody is overtaken while pushing. The slowest tests of yours (seconds of one core): `random.test.ts` 15, `fight.test.ts` 14, the four `driving*.test.ts` 46 together, `men.test.ts` 11. Whatever can be shorter helps all five.
 - From Maps: the surface `reeds` is there (see `tests/sim/reeds.test.ts`): 2.3 m high, 30 m of it hide everybody, men get through at two thirds of their pace and are heard further, tanks go around, it burns, and what is left is the bog or its ice.
 - From the player: medals, promotions and a page for every man. My part, **deeds**, is done (see Done, `deeds.ts`). Enemy and campaign gives medals and ranks, Screens shows them.
 - From Maps: `DeployZone.home`, the way out that a map names, is used (`findHome` in `men.ts`).

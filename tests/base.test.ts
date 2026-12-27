@@ -30,7 +30,8 @@ describe('battle', () => {
 });
 
 describe('maps', () => {
-  it.each(mapgen.mapIds())('%s is complete', async (id) => {
+  // The real maps are asked the same in tests/maps/standard.ts, where they are built anyway. Building all of them once more here took half a minute.
+  it.each(['testfield'])('%s is complete', async (id) => {
     const m = await mapgen.loadMap(id);
     expect(m.id).toBe(id);
     expect(m.surface.length).toBe(m.width * m.height);
