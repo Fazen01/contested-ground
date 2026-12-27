@@ -64,8 +64,8 @@ export interface MapPlan {
   shelled?: { at: P; radius: number; craters: number }[];
   before?: Partial<MapScars>;
   places: (Omit<Place, 'at'> & { at: P })[];
-  /** The first zone of each role is the main one. `use: 'start'` lets teams start in another one too. */
-  zones: { role: 'attacker' | 'defender'; name: string; outline: P[]; use?: 'start' | 'reserves' }[];
+  /** The first zone of each role is the main one. `use: 'start'` lets teams start in another one too. `home`: where this side leaves the map, if the edge behind its zone is wrong. */
+  zones: { role: 'attacker' | 'defender'; name: string; outline: P[]; use?: 'start' | 'reserves'; home?: P }[];
   views: { name: string; at: P; width: number }[];
   /**
    * Ways to attack, for the checker and for people. Each needs a real drawback. Where a way crosses a hedge or wall without an opening
@@ -86,8 +86,8 @@ export interface GroundPlan {
   heights: number[][];
   /** Subtracted from all heights, so that numbers near zero come out. */
   base?: number;
-  /** Folds (depth above 0) and ridges (below 0) that the coarse heights miss. */
-  folds?: { path: P[]; depth: number; width: number }[];
+  /** Folds (depth above 0) and ridges (below 0) that the coarse heights miss. With `opens` they begin narrow and shallow and are full after this many metres. */
+  folds?: { path: P[]; depth: number; width: number; opens?: number }[];
   /** Small unevenness in metres. */
   rough?: number;
 }

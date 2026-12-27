@@ -23,7 +23,7 @@ export function buildGround(plan: GroundPlan, width: number, height: number, see
     const row = src[clamp(r, 0, src.length - 1)]!;
     return row[clamp(c, 0, row.length - 1)]! - base;
   };
-  const folds = (plan.folds ?? []).map((f) => ({ line: vecs(f.path), depth: f.depth, width: f.width }));
+  const folds = (plan.folds ?? []).map((f) => ({ line: vecs(f.path), depth: f.depth, width: f.width, opens: f.opens ?? 0 }));
   const rough = plan.rough ?? 0.25;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -37,12 +37,14 @@ export function buildGround(plan: GroundPlan, width: number, height: number, see
       let z = cubic(line(-1), line(0), line(1), line(2), gy - iy);
       for (const f of folds) {
         const n = nearest(f.line, { x, y });
-        if (n.d < f.width) {
+        const open = f.opens ? Math.min(1, n.along / f.opens) : 1;
+        const width = f.width * (0.5 + 0.5 * open);
+        if (n.d < width) {
           // Soft at the sides and at both ends.
           const total = nearest(f.line, f.line[f.line.length - 1]!).along;
           const ends = clamp(Math.min(n.along, total - n.along) / (f.width * 1.2), 0, 1);
-          const s = 0.5 + 0.5 * Math.cos((Math.PI * n.d) / f.width);
-          z -= f.depth * s * (0.15 + 0.85 * ends);
+          const s = 0.5 + 0.5 * Math.cos((Math.PI * n.d) / width);
+          z -= f.depth * s * (0.15 + 0.85 * ends) * (0.35 + 0.65 * open);
         }
       }
       z += layers(x / 34, y / 34, seed + 11, 3) * rough;
@@ -54,10 +56,11 @@ export function buildGround(plan: GroundPlan, width: number, height: number, see
 
 /**
  * A gully as rain cuts it (balka, yar), for `ground.folds`: a winding bed, and arms that are shallower. Arms are written from their upper end to the bed. Never build one
- * as a ditch: that looks like a slot cut with a knife. Rows of bushes along one side make it readable from above.
+ * as a ditch: that looks like a slot cut with a knife. Rows of bushes along one side make it readable from above. With `opens` it begins as a shallow furrow
+ * and is a real gully only after this many metres. Write the bed from its upper end then, with bends of different lengths, or it looks like a flash of lightning.
  */
-export function balka(bed: P[], depth: number, width: number, arms: P[][] = []): NonNullable<GroundPlan['folds']> {
-  return [{ path: bed, depth, width }, ...arms.map((path) => ({ path, depth: depth * 0.62, width: width * 0.68 }))];
+export function balka(bed: P[], depth: number, width: number, arms: P[][] = [], opens = 0): NonNullable<GroundPlan['folds']> {
+  return [{ path: bed, depth, width, opens }, ...arms.map((path) => ({ path, depth: depth * 0.62, width: width * 0.68, opens: opens * 0.4 }))];
 }
 
 export function heightAt(g: Ground, x: number, y: number): number {

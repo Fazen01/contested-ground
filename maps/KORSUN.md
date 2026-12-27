@@ -1,6 +1,6 @@
 # Material for campaign 2: the Korsun pocket, February 1944
 
-Five maps are built: `novobuda`, `tikich`, `hill239`, `shanderovka` and `pochapintsy`. They wait in `src/mapgen/index.ts` (`WAITING`) until the Soviet side has pictures and sounds. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
+Six maps are built: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy` and `khilki`. New ones wait in `src/mapgen/index.ts` (`WAITING`) until they have companies and words. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
 texts, because the machine cannot open web pages. **Check each one again before a map is built on it.**
 
 ## Known, and from where

@@ -31,7 +31,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`.
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki`.
 
 ## Weak right now
 
@@ -60,18 +60,20 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `hill239` | German | 33 | 58 | 36 | A gully keeps tanks out of the valley |
   | `shanderovka` | Soviet | 42 | | 41 | At 17:30, while the light goes. By day 11 to 1 |
   | `pochapintsy` | German | 42 | 67 | 33 | At 06:00, half an hour of darkness left. Companies in its notes, Enemy must still set them |
+  | `khilki` | Soviet | 67 | 58 | 40 | At 16:15, with tanks. Companies in its notes, Enemy must still set them |
 
 - Props are only names until Look has models for them
 
 ## Next, in this order
 
-1. More maps for Korsun, one at a time. Next: Khilki, a bowl between heights (held on the evening of 15 February with the last reserves and two assault guns against tanks, see `maps/KORSUN.md`), then Komarovka.
+1. The wish of the player: places that grew by themselves (see Wishes). The weakest map first.
+1. More maps for Korsun, one at a time. Next: Komarovka (two rows of houses along a ravine), then Zhurzhintsy.
 2. Look at every map in the real game, far, normal and close, and repair the weakest.
 3. After every new map, go back to the weakest finished one.
 
 ## Campaign 2 (Korsun)
 
-Five maps stand, `novobuda`, `tikich`, `hill239`, `shanderovka` and `pochapintsy`. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
+Six maps stand, `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy` and `khilki`. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
 
 ## How to work
 
@@ -98,7 +100,7 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
   angles, farms around a yard, sheds and lean-tos against the house, gardens, walls, woodpiles, carts, a street with a narrow and a wide part, some houses nearly whole beside ruins where history allows it.
   Walk through each finished map in the close view once more with this in mind, the weakest first, and go on with your own list as before.
 - [enemy] The Korsun campaign is playable (`src/campaign/korsun.ts`). Four of its places borrow a map: `khilki` (from `shanderovka`), `komarovka` and `pochapintsy` (from `novobuda`), `zhurzhintsy` (from `hill239`).
-  Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them. (Maps: `pochapintsy` is built, Khilki comes next.)
+  Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them. (Maps: `pochapintsy` and `khilki` are built, Komarovka comes next.)
 - From Look: please keep the centre lines of all roads and tracks in the new optional `BattleMap.roads` (points, width, surface,
   traffic). Wheel ruts, grass strips and verges are drawn along them. Close points on bends (every 3 to 5 m) look best.
 - From Look: crops, meadows, ploughed land and gardens get their own colour and row direction for each closed area of one surface,

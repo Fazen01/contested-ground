@@ -109,6 +109,14 @@ const CLAIMS: Record<string, Claim[]> = {
     ['Only the trench behind the sag looks into its end', [[270, 412, 1.3]], [[313, 542], [290, 514], [295, 482], [288, 452]], KNEELING, 25, 100],
     ['A tank at the fork sees a quarter of the village street', [[430, 372, 2.4]], [[612, 710], [687, 657], [637, 592], [577, 514], [492, 403], [444, 361]], KNEELING, 5, 35],
   ],
+  khilki: [
+    ['A gun on the common sees the street over the nose', [[470, 440, 1.7]], [[466, 694], [471, 567], [474, 548], [440, 526], [429, 513]], STANDING, 60, 100],
+    ['and nothing of the valley street', [[470, 440, 1.7]], [[79, 464], [92, 455], [261, 371], [285, 355]], STANDING, 0, 10],
+    ['A gun at the bend sees the valley street', [[290, 310, 1.7]], [[92, 455], [261, 371], [285, 355], [308, 326], [362, 300], [442, 299]], STANDING, 80, 100],
+    ['The meadow over the bridge covers the southern track', [[460, 250, 1.7]], [[601, 119], [572, 158], [538, 186], [509, 219], [487, 257]], STANDING, 75, 100],
+    ['The bell tower sees the pasture behind the nose', ['bellTower'], [[566, 700], [584, 640], [604, 600], [622, 560], [640, 520]], STANDING, 80, 100],
+    ['and nobody in the wooded gully', ['bellTower'], 'Down the wooded gully', KNEELING, 0, 5, [0.4, 0.95]],
+  ],
 };
 
 const wanted = process.argv.slice(2);

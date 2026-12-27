@@ -1007,7 +1007,7 @@ export function composeAll(written: MapPlan): Composed {
   const map: BattleMap = {
     id: plan.id, name: plan.name, width: W, height: H, seed, season: plan.season, ground, surface, roads: roadLines, lines, buildings, trees, props,
     places: plan.places.map((p) => ({ ...p, at: vec(p.at) })),
-    zones: plan.zones.map((z) => ({ ...z, outline: vecs(z.outline) })),
+    zones: plan.zones.map(({ home, ...z }) => ({ ...z, outline: vecs(z.outline), ...(home ? { home: vec(home) } : {}) })),
     views: plan.views.map((v) => ({ ...v, at: vec(v.at) })),
   };
   if (craters.length || plan.before) {
