@@ -62,6 +62,20 @@ Active run: b7q4 since 2026-12-26T22:45Z
 4. Speed: 0.4 to 0.8 ms for one tick with 130 men, the worst single step 25 to 40 ms. When a wall or bank breaks only the pieces close by are made again
    (`World.rebuild`, `Slots.refresh`), and men further along the hedge keep their places.
 
+## Played by hand on 27 December, with the five questions of `REALISM.md`
+
+| Battle | Result | Choice between two good ways | Understood each big loss | Enemy did something clever | Cared about someone | Once more |
+|---|---|---|---|---|---|---|
+| `stlo`, attack on the stud farm | won, 23:33, 23 to 34 | yes: gate or gap | yes, mortar on my own crowd | no, it waited | Joe Moretti and his prisoner | yes |
+| `hill192`, German ambush in fog | won, 18 min, 9 to 36 | when to spring it | yes | no, three times into the same hedge | the outpost at the four fields | yes |
+| `hill239`, Panthers against the hill | won, 28:30, 31 to 48 | valley or road | yes | waited behind the crest, hit a Panther once | the squad that was nearly gone and took the top | yes |
+| `tikich`, out of the pocket | broken off, 30 lost in 9 min | ford or tree | yes, too many in the open | mortar and four guns across the river | de13, one man left | yes, differently |
+| `villiers`, evening attack over the stream | broken off while winning | tanks at the ford or infantry through the wood | yes | mines at the only gap, a gun that fired first | Haskins, alone with grenades | yes |
+| `shanderovka`, Soviet attack at dusk | won, 35 min, 27 to 26 | street or fields | yes | no, nobody in the street for 20 min | Makarov, who did not come back | yes |
+| `martinville`, attack at dawn in rain | won, 13:27, 12 to 29 | orchard or road | yes | mortar at 2:04, as always | - | yes |
+
+What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
+
 ## Wishes from others
 
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right

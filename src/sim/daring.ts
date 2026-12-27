@@ -170,7 +170,7 @@ export function alone(b: State, m: Man): void {
     return;
   }
   const k = b.known[m.side].find((x) => x.id === s.contact);
-  if (!k || b.tick - s.since > 3000 || t.order?.kind === 'fallBack' || b.withdrawing[m.side] || (k.team.vehicle && !manned(k) && s.left > 0) || dist(k, s) > 40) {
+  if (!k || b.tick - s.since > 3000 || ((t.order?.kind === 'fallBack' || b.withdrawing[m.side]) && dist(m, k) > (s.tank ? 75 : 35)) || (k.team.vehicle && !manned(k) && s.left > 0) || dist(k, s) > 40) {
     turnBack(b, m);
     return;
   }
@@ -274,7 +274,7 @@ function verdict(b: State, m: Man, k: Known): void {
     for (const f of b.men) if (f.side === m.side && fit(f) && dist(f, m) < 90) f.nerve = Math.min(1, f.nerve + 0.08);
     b.shout(t, `${m.rec.name} has got ${what}!`, 3);
     b.highlight(7.5, m, m.rec.name, `${m.rec.name} of the ${lower(t.tpl.name)} goes at ${what === 'them' ? 'the enemy in front of them' : what} alone and puts ${what === 'them' ? 'them' : 'it'} out${v ? '' : ' with grenades'}`);
-  } else b.shout(t, m.kills > s.kills ? `${m.rec.name} hit somebody over there. He is coming back` : `${m.rec.name} could not get ${what}. He is coming back`, 2);
+  } else b.shout(t, m.kills > s.kills && !v ? `${m.rec.name} hit somebody over there. He is coming back` : `${m.rec.name} could not get ${what}. He is coming back`, 2);
   goBack(b, m);
 }
 

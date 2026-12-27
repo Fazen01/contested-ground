@@ -13,7 +13,8 @@ import { lower } from './words.ts';
 /** Something bad happened to him. Good leaders and old hands soften it. */
 export function shake(b: State, m: Man, amount: number, _why: string): void {
   if (!fit(m)) return;
-  const steel = 1.25 - 0.1 * m.level - 0.3 * m.rec.traits.nerve;
+  // A man with something in front of his eyes that he wants to do does not look left or right.
+  const steel = (1.25 - 0.1 * m.level - 0.3 * m.rec.traits.nerve) * (m.solo ? 0.35 : 1);
   const lead = leaderNear(b, m);
   m.nerve = Math.max(0, m.nerve - amount * steel * (1 - 0.35 * lead));
 }
@@ -89,7 +90,7 @@ export function feel(b: State, m: Man): void {
   const covered = (m.inSlot && m.slot!.h > 0.5) || m.hole > 0;
 
   if (m.pinned > 0.65) m.nerve -= 0.006 * (1.2 - m.rec.traits.nerve);
-  if (friends === 0 && underFire) m.nerve -= 0.004;
+  if (friends === 0 && underFire && !m.solo) m.nerve -= 0.004;
   // Fire from the side or from behind is the worst there is.
   if (underFire && m.fireFrom && m.inSlot && m.slot && (m.slot.nx || m.slot.ny)) {
     const d = Math.hypot(m.fireFrom.x - m.x, m.fireFrom.y - m.y) || 1;

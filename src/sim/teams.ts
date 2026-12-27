@@ -1466,7 +1466,9 @@ function idle(b: State, t: Team): void {
     if (!able(m) || m.way.length || m.busy > 0 || m.helps || m.guards) continue;
     // Hit from a side his cover does not protect: change place, but not over open ground. A stray bullet is no reason, least of all in an ambush:
     // whoever gets up is seen.
-    if (b.tick - m.lastNearMiss < 30 && m.fireFrom && b.tick - m.lastCover > 120 && m.pinned > (t.holdFire ? 0.5 : 0.15) && m.pinned < 0.85) {
+    // Whoever lies in the open with a bank a few steps away does not wait for the next burst.
+    const bare = !t.holdFire && !m.inSlot && m.hole < 0.3 && m.house < 0;
+    if (b.tick - m.lastNearMiss < (bare ? 70 : 30) && m.fireFrom && b.tick - m.lastCover > (bare ? 70 : 120) && m.pinned > (t.holdFire ? 0.5 : bare ? -1 : 0.15) && m.pinned < 0.85) {
       const d = Math.hypot(m.fireFrom.x - m.x, m.fireFrom.y - m.y) || 1;
       const fx = (m.fireFrom.x - m.x) / d;
       const fy = (m.fireFrom.y - m.y) / d;
