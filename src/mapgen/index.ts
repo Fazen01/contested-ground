@@ -20,11 +20,12 @@ const MAPS: Record<string, () => Promise<{ build(): BattleMap | Promise<BattleMa
   hill239: () => import('../../maps/hill239/map.ts'),
   tikich: () => import('../../maps/tikich/map.ts'),
   shanderovka: () => import('../../maps/shanderovka/map.ts'),
+  pochapintsy: () => import('../../maps/pochapintsy/map.ts'),
   testfield: () => import('../../maps/testfield/map.ts'),
 };
 
 /** Maps that are not ready for the lists yet. They can still be loaded by name (`map=<id>` in the address). */
-const WAITING = new Set<string>([]);
+const WAITING = new Set<string>(['pochapintsy']);
 
 export const mapgen: MapModule = {
   mapIds: () => Object.keys(MAPS).filter((id) => !WAITING.has(id)),

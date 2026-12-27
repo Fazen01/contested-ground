@@ -96,6 +96,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Maps: `pochapintsy` is built (17 February 1944, **06:00**, `attacker: 'axis'`), so the campaign need not borrow `novobuda` there. The hour is the whole idea: dark until about 06:45. Please add it to `matchFor`. I played it with
+  `suRoad: ['suPlatoonHq', 'suT34', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suGun45', 'suMg']` (dig-in 0.3, no battery) and `deColumn: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier',
+  'deRifle', 'dePanzerschreck', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deHmg']` (no battery): 13 of 24. Any stronger Soviet company wins every time. It is in `WAITING` until words and companies are there.
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes

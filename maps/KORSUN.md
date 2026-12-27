@@ -1,6 +1,6 @@
 # Material for campaign 2: the Korsun pocket, February 1944
 
-Four maps are built: `novobuda`, `tikich`, `hill239` and `shanderovka`. They wait in `src/mapgen/index.ts` (`WAITING`) until the Soviet side has pictures and sounds. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
+Five maps are built: `novobuda`, `tikich`, `hill239`, `shanderovka` and `pochapintsy`. They wait in `src/mapgen/index.ts` (`WAITING`) until the Soviet side has pictures and sounds. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
 texts, because the machine cannot open web pages. **Check each one again before a map is built on it.**
 
 ## Known, and from where
@@ -15,6 +15,7 @@ texts, because the machine cannot open web pages. **Check each one again before 
 | The river Gniloy Tikich was flooded by the thaw. Its width is given as 15, 20 to 30, or 30 metres, about two metres deep. Many drowned | [3] [5] |
 | Shanderovka was bombed with incendiaries that night. More than a thousand wounded were left there | [1] |
 | The banks of the Gniloy Tikich were steep and the current strong | [7] |
+| Khilki was taken on 14 February. On the evening of 15 February the 105th Regiment held it with its last reserves and two assault guns against a counterattack with tanks | [1] [8] |
 | Houses of the region: clay walls, whitewashed, thatch of straw or reed, set apart from barns and sheds. Barns of wood or twigs under wide straw roofs. An orchard and a vegetable garden with every house | [6] |
 
 1. Wikipedia, *Battle of Korsun-Cherkassy*: <https://en.wikipedia.org/wiki/Battle_of_Korsun%E2%80%93Cherkassy>
@@ -24,6 +25,7 @@ texts, because the machine cannot open web pages. **Check each one again before 
 5. Wikipedia, *Dnieper-Carpathian offensive*: <https://en.wikipedia.org/wiki/Dnieper%E2%80%93Carpathian_offensive>
 6. Wikipedia, *Ukrainian khata*: <https://en.wikipedia.org/wiki/Ukrainian_khata>
 7. Extract of D. Nash, *Hell's Gate* (2002): <https://es.scribd.com/doc/74808224/HellsGate-TheBattleOfTheCherkassyPocketJanuary-February1944>
+8. WarHistory.org, *Waffen-SS "Wiking" Division at Korsun*: <https://warhistory.org/article/waffen-ss-wiking-division-at-korsun>, and a forum extract, weaker, for the 14th
 
 Not opened, but public and probably the best: US Army pamphlet 20-234, *Operations of Encircled Forces* (1952), chapter on the pocket west of Cherkassy:
 <https://govinfo.gov/content/pkg/GOVPUB-D114-PURL-gpo81636/pdf/GOVPUB-D114-PURL-gpo81636.pdf>

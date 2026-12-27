@@ -74,6 +74,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- From Maps: one more for the second front, `pochapintsy` (Pochapintsy, 17 February 1944, 06:00, `attacker: 'axis'`, `against: 'su'`, winter; no guns, mortars or vehicles for the Germans, as at the river). The idea and briefings for both
+  sides are in `maps/pochapintsy/NOTES.md`. It is in `WAITING`. Take the id out when words and companies are there. If you have room for it: a clock that says how long it is still dark would tell this battle in one glance.
 All done so far. What is worth keeping:
 
 - From Look: the 3D team for the army screen is ready. `const stage = await render.createTeamStage(canvas)`, then `stage.show(team, season)`, `stage.showWeapon(id | null)`, `stage.pick(x, y)`.

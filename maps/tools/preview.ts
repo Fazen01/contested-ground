@@ -15,7 +15,7 @@ import { png } from './png.ts';
 
 const words = process.argv.slice(2);
 const flags = words.filter((w) => w.startsWith('--'));
-const seenAt = words[words.indexOf('--seen') + 1];
+const seenAt = words.includes('--seen') ? words[words.indexOf('--seen') + 1] : undefined;
 const plain = words.filter((w, i) => !w.startsWith('--') && !['--seen', '--man'].includes(words[i - 1] ?? ''));
 const [id = 'hill192', file = `shots/${id}.png`] = plain;
 const map = await mapgen.loadMap(id);

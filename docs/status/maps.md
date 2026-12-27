@@ -27,11 +27,12 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **The Gniloy Tikich** (`tikich`): the second map of campaign 2. One river, four bad ways over, and a spur in the bend that decides. Also waiting
 - **Hill 239** (`hill239`): the third map of campaign 2, for tanks. West of the edge one sees half a kilometre, behind it hardly two hundred metres. In the lists since 27 December
 - **Shanderovka** (`shanderovka`): the fourth map of campaign 2, a Soviet attack at dusk. The best way to the crossroads is blocked by a column of carts: a wall for tanks, cover for men. In the lists since 27 December
+- **Pochapintsy** (`pochapintsy`): the fifth map of campaign 2. Before the light: tanks guard a road, in the dark they are blind, and at a quarter to seven it turns grey. Waiting for words and companies
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`, `hill239`, `shanderovka`.
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`. Campaign 2: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`.
 
 ## Weak right now
 
@@ -59,18 +60,19 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `tikich` | German | 25 | 42 | 29 | At 07:00, no artillery |
   | `hill239` | German | 33 | 58 | 36 | A gully keeps tanks out of the valley |
   | `shanderovka` | Soviet | 42 | | 41 | At 17:30, while the light goes. By day 11 to 1 |
+  | `pochapintsy` | German | 42 | 67 | 33 | At 06:00, half an hour of darkness left. Companies in its notes, Enemy must still set them |
 
 - Props are only names until Look has models for them
 
 ## Next, in this order
 
-1. More maps for Korsun, one at a time. Next: perhaps Lysyanka (the bridge, 12 February) or Komarovka.
+1. More maps for Korsun, one at a time. Next: Khilki, a bowl between heights (held on the evening of 15 February with the last reserves and two assault guns against tanks, see `maps/KORSUN.md`), then Komarovka.
 2. Look at every map in the real game, far, normal and close, and repair the weakest.
 3. After every new map, go back to the weakest finished one.
 
 ## Campaign 2 (Korsun)
 
-Four maps stand, `novobuda`, `tikich`, `hill239` and `shanderovka`. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
+Five maps stand, `novobuda`, `tikich`, `hill239`, `shanderovka` and `pochapintsy`. What is known about the other places, ground and fights, and ideas for them: `maps/KORSUN.md`.
 
 ## How to work
 
@@ -94,7 +96,7 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 ## Wishes from others
 
 - [enemy] The Korsun campaign is playable (`src/campaign/korsun.ts`). Four of its places borrow a map: `khilki` (from `shanderovka`), `komarovka` and `pochapintsy` (from `novobuda`), `zhurzhintsy` (from `hill239`).
-  Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them.
+  Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them. (Maps: `pochapintsy` is built, Khilki comes next.)
 - From Look: please keep the centre lines of all roads and tracks in the new optional `BattleMap.roads` (points, width, surface,
   traffic). Wheel ruts, grass strips and verges are drawn along them. Close points on bends (every 3 to 5 m) look best.
 - From Look: crops, meadows, ploughed land and gardens get their own colour and row direction for each closed area of one surface,

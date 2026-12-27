@@ -92,5 +92,8 @@ export function buildHomesteads(plan: MapPlan, rng: Rng): MapPlan {
       put('cart', -hand * wide * 0.2, setback + r.range(9, 13), 0.18);
     }
   }
-  return { ...plan, buildings, lines, patches, trees, props };
+  // A barn of the next homestead may have come to stand where the straw of this one was.
+  const written = plan.props?.length ?? 0;
+  const clear = props.filter(([, x, y], i) => i < written || buildings.every((b) => toEdge(boxes(b), { x, y }) > 1.6));
+  return { ...plan, buildings, lines, patches, trees, props: clear };
 }
