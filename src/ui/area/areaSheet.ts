@@ -316,18 +316,24 @@ export function drawWayOut(ctx: CanvasRenderingContext2D, def: CampaignDef, way:
   }
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
-  // It begins at a place that is no village and has no name on the sheet.
-  const from = def.regions.find((r) => r.id === way.places[0]);
-  if (from && spots[0]) {
-    ctx.font = `italic ${rem * 1.15}px 'Old Standard', serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgb(233 232 218 / .92)';
-    ctx.lineWidth = rem * 0.3;
-    ctx.strokeText(from.name, spots[0].p.x, spots[0].p.y - rem * 1.1);
-    ctx.fillStyle = INK;
-    ctx.fillText(from.name, spots[0].p.x, spots[0].p.y - rem * 1.1);
+  // It begins and ends at a place that is no village and has no name on the sheet.
+  ctx.font = `italic ${rem * 1.15}px 'Old Standard', serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgb(233 232 218 / .92)';
+  ctx.lineWidth = rem * 0.3;
+  ctx.fillStyle = INK;
+  const right = at({ x: 1000, y: 0 }).x;
+  for (const id of [way.places[0], way.places.at(-1)]) {
+    const end = def.regions.find((r) => r.id === id);
+    if (!end?.base || !/^The /.test(end.name)) continue;
+    // Above the signs that stand there (`groupSpots`), also at the lower edge of the sheet.
+    const p = at({ x: end.centre.x, y: Math.max(end.centre.y, 82) });
+    const half = ctx.measureText(end.name).width / 2 + 8;
+    const x = clamp(p.x, half, right - half);
+    ctx.strokeText(end.name, x, p.y - rem * 1.1);
+    ctx.fillText(end.name, x, p.y - rem * 1.1);
   }
   spots.forEach((s, i) => {
     if (!s.cut) return;
@@ -443,7 +449,11 @@ export function groupSpots(def: CampaignDef, state: CampaignState): Map<string, 
   const out = new Map<string, Vec2>();
   for (const r of def.regions) for (const mine of [true, false]) {
     const here = state.groups.filter((g) => g.region === r.id && (g.side === me) === mine && (mine || state.intel[me].some((i) => i.group === g.id && i.region === r.id)));
-    here.forEach((g, i) => out.set(g.id, { x: r.centre.x + (i - (here.length - 1) / 2) * 46, y: r.centre.y + (mine ? -34 : 34) }));
+    // The whole row stays on the sheet, with the names below it.
+    const half = ((here.length - 1) / 2) * 46;
+    const x = clamp(r.centre.x, half + 28, 972 - half);
+    const y = clamp(r.centre.y + (mine ? -34 : 34), 48, 960);
+    here.forEach((g, i) => out.set(g.id, { x: x - half + i * 46, y }));
   }
   return out;
 }

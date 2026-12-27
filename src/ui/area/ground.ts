@@ -65,6 +65,11 @@ const HERE: Record<string, Words> = {
     attack: { allied: 'Throw them off the hill before the pocket comes out to them.', axis: 'Take the hill. From up there one sees both: the relief force, and those who are coming to it.' },
     defend: { allied: 'Hold the hill. Let them drive. Up here you need only one shot, and you know where they will come over.', axis: 'Hold the hill until the men from the pocket are through.' },
   },
+  lysyanka: {
+    ground: 'A town on a high bank, and in front of it a river in flood that carries ice. The bridge has been blown up. A man can still climb over its girders, a tank cannot. For tanks there are two fords, one below the castle hill and one behind the bend in the south.',
+    attack: { allied: 'Take the town back. The relief force has only this one way over the river.', axis: 'Into the town. The grenadiers go over the girders, the tanks through the water, and whoever is across first is alone until the others come. Behind these houses the way to the pocket begins.' },
+    defend: { allied: 'Hold the town, and the relief force stays on the wrong bank. They will come through the water. A tank that climbs out of a river stands still for a moment, with its nose in the air.', axis: 'Hold the town. The men from the pocket have to come through it, and there is no other bridge or ford behind them.' },
+  },
   tikich: {
     ground: 'A river, ten steps wide and too deep to stand in, and four bad ways over it. In the bend on the far side lies a low spur, and from there one sees them all.',
     attack: { allied: 'Get over the river and take the spur. Whoever has it closes the last way out.', axis: 'Get over, by whichever way holds. Then take the spur in the bend.' },
