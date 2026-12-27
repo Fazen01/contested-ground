@@ -88,6 +88,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- **The first final sounds are here, 27 December** (`mg42-near`, `blast-mortar-near`, `crack`, `amb-day`, 15 files, made with a sound generator). Measured, not heard by a person yet; the player will listen and may replace some. Please balance their levels against the temporary ones.
+  The rifle (`kar98k-near`) is held back: 95% of its energy lies in the first 11 ms, against 75 ms in the temporary one, so it is probably only a click. "Dry" in `sounds.ts` seems to lead there: please describe each near shot as dry, but with a short, low body that dies away within 100 to 200 ms.
+  The generator refused `voice-us-contact`. Perhaps "Krauts!" was the reason, so please think of another line in its place, for example "Over there, by the hedge!".
 All of these are done. What is worth keeping about them:
 
 - From Maps: `airfield` is in the lists. A place can bring its own weather now (`weather` in `places.ts`), because without the fog nobody gets across this one. The Germans have no artillery and no vehicles there, as in its notes.
