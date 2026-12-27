@@ -2,6 +2,9 @@
 .outcome { padding: 2.6rem 2rem 1.7rem 2.6rem; gap: 1rem; overflow: hidden; }
 .outcome .map-title { font-size: 3.4rem; line-height: 1; }
 .outcome .lead { font-size: 1.12rem; }
+/* The end fades, so that one sees there is more. */
+.told { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1rem; margin-right: -.9rem; padding: 0 .9rem 1.8rem 0; mask-image: linear-gradient(#000 calc(100% - 1.8rem), transparent); }
+.told > * { flex: none; }
 .outcome .actions { margin-top: auto; display: flex; gap: .7rem; }
 .outcome .actions .main { flex: 1; }
 .count { border-collapse: collapse; width: 100%; margin-top: .4rem; }
@@ -18,9 +21,8 @@
 .held [data-by=own] { color: var(--blue); } .held [data-by=foe] { color: var(--red); } .held [data-by=none] { color: var(--ink-2); }
 .changed { display: grid; gap: .3rem; border-top: .09rem solid var(--ink); padding-top: .8rem; }
 
-.his-plan { min-height: 7rem; flex: 0 1 auto; display: flex; flex-direction: column; }
-.his-plan ol { min-height: 0; }
 .his-plan li { display: grid; grid-template-columns: 3.4rem 1fr; padding: .28rem 0 .18rem; border-top: .06rem solid var(--rule); font-size: .95rem; line-height: 1.35; }
+.his-plan i { font-style: normal; color: var(--ink-2); }
 .his-plan time { color: var(--ink-2); }
 .people { padding: 2.6rem 1.6rem 2rem; border-left: .07rem solid var(--rule); display: grid; gap: 1rem; align-content: start; }
 .deeds { display: grid; gap: .45rem; padding-bottom: 1rem; border-bottom: .09rem solid var(--ink); }

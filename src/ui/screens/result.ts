@@ -8,7 +8,7 @@ import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan, BattleRun } from '../game/run.ts';
 import { countCauses } from '../game/causes.ts';
-import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, clock, count, other, rankWord, shortName, shortRank, shortTeam, tellApart, verdict } from '../game/words.ts';
+import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, clock, count, listed, other, rankWord, shortName, shortRank, shortTeam, tellApart, verdict } from '../game/words.ts';
 import type { Moment } from './replay.ts';
 import './result.css';
 
@@ -44,14 +44,16 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
       row('Captured', r.losses[me].captured, r.losses[foe].captured), r.losses[me].vehicles + r.losses[foe].vehicles ? row('Vehicles', r.losses[me].vehicles, r.losses[foe].vehicles) : null),
     causes.length ? h('tbody.by', null, h('tr', null, h('th', { colspan: 3 }, 'What hit them')), causes.map((c) => row(c.group, c.hit[me], c.hit[foe]))) : null);
   const held = r.places.filter((p) => !('settled' in run) || p.holder !== 'none').map((p) => ({ name: setup.map.places.find((x) => x.id === p.id)?.name ?? p.id, by: p.holder }));
+  // Whoever leaves the field gives up what he still held.
+  const left = (by: string) => by !== 'none' && by !== r.winner && r.winner !== 'none' && ['withdrawal', 'surrender', 'destroyed'].includes(r.how);
   const margin = h('div.margin.outcome', null,
     h('p.head', { style: 'font-style:italic' }, 'settled' in run ? `${title}, ${clock(setup.startHour)}` : `${title}, ${clock(setup.startHour)} to ${clock(setup.startHour + r.durationTicks / 36000)}`),
     h('h1.map-title', null, verdict(r.winner, me, setup.attacker)),
     h('p.lead', null, r.summary), h('p.quiet', null, `${HOW[r.how]}. ${lost === 0 ? 'Everyone came back.' : `${count(lost, 'man', 'men')} of ${men.length} did not come back to the line.`}`),
-    table,
-    held.length ? h('ul.held', null, held.map((p) => h('li', { 'data-by': p.by === me ? 'own' : p.by === 'none' ? 'none' : 'foe' }, h('b', null, p.name), p.by === me ? 'ours' : p.by === 'none' ? 'nobody' : 'theirs'))) : null,
+    h('div.told.scroll', null, table,
+    held.length ? h('ul.held', null, held.map((p) => h('li', { 'data-by': left(p.by) ? 'none' : p.by === me ? 'own' : p.by === 'none' ? 'none' : 'foe' }, h('b', null, p.name), left(p.by) ? 'given up' : p.by === me ? 'ours' : p.by === 'none' ? 'nobody' : 'theirs'))) : null,
     change?.lines.length ? h('div.changed', null, h('h2.head', null, 'What it changed'), change.lines.map((l) => h('p', null, l))) : null,
-    'settled' in run || !run.enemy.notes.length ? null : h('div.changed.his-plan', null, h('h2.head', null, 'What he had in mind'), h('p', null, run.enemy.who), h('ol.scroll', null, run.enemy.notes.map((n) => h('li', null, h('time', null, clock(setup.startHour + n.tick / 36000)), h('span', null, n.text))))),
+    'settled' in run || !run.enemy.notes.length ? null : h('div.changed.his-plan', null, h('h2.head', null, 'What he had in mind'), h('p', null, run.enemy.who), h('ol', null, run.enemy.notes.map((n) => h('li', null, h('time', null, clock(setup.startHour + n.tick / 36000)), h('span', null, n.text, n.again.length ? h('i', null, ` Again at ${listed(n.again.map((t) => clock(setup.startHour + t / 36000)))}.`) : null)))))),
     h('div.actions', null, change ? h('button.btn.big.main', { type: 'button', onclick: change.next }, change.label)
       : [h('button.btn.big', { type: 'button', onclick: o.again }, 'Fight it again'), h('button.btn.big.main', { type: 'button', onclick: o.menu }, 'Main menu')]));
 

@@ -37,7 +37,7 @@ export class BattleRun {
   readonly log: { tick: number; side: Side; order: Order }[] = [];
   recorder!: Recorder;
   /** What the enemy commander had in mind. For the review, never during the battle. */
-  enemy = new EnemyDiary();
+  enemy!: EnemyDiary;
   /** Set when officers fight for the player: screenshots, tests, and "let them fight it". */
   auto: boolean;
   private commanders: { side: Side; mind: Commander }[] = [];
@@ -69,7 +69,7 @@ export class BattleRun {
     }));
     for (const o of [...(this.plan.firstOrders ?? []), ...this.log]) this.battle.order(o.side, o.order);
     this.recorder = new Recorder(this.battle);
-    this.enemy = new EnemyDiary();
+    this.enemy = new EnemyDiary(setup.map.places);
   }
   /** Puts a team somewhere before the battle. The rules may move it a little, or refuse, and say why. */
   place(team: string, at: Placement): { ok: boolean; note?: string | undefined } {

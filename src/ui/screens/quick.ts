@@ -1,6 +1,6 @@
 import { expected, staffArrow } from '../game/expected.ts';
 import type { Expected } from '../game/expected.ts';
-import type { BattleMap, Weather } from '../../shared/index.ts';
+import type { BattleMap, Nation, Weather } from '../../shared/index.ts';
 import { startZones } from '../../shared/index.ts';
 import { mapgen } from '../../mapgen/index.ts';
 import { audio } from '../../audio/index.ts';
@@ -57,39 +57,43 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
   const sky = h('div', null, skyChoice());
   const task = h('div', null, taskChoice());
   const hour = h('div', null, hourChoice());
-  const places = mapgen.mapIds().map((id) => {
-    const text = placeText(id);
-    return h('button', {
-      type: 'button', 'aria-pressed': String(id === c.map), onclick: () => {
-        c.map = id;
-        // Start from what really happened there.
-        c.attack = text.attacker === c.player;
-        c.hour = HOURS.reduce((a, b) => (Math.abs(b.id - text.hour) < Math.abs(a.id - text.hour) ? b : a)).id;
-        audio.ui('page');
-        if (!skies(id).includes(c.weather)) { c.weather = 'overcast'; weatherNote.textContent = WEATHER.overcast.note; }
-        sides.replaceChildren(sideChoice());
-        sky.replaceChildren(skyChoice());
-        task.replaceChildren(taskChoice());
-        hour.replaceChildren(hourChoice());
-        places.forEach((b, i) => b.setAttribute('aria-pressed', String(mapgen.mapIds()[i] === id)));
-        void show();
-      },
-    }, h('b', null, text.title), h('span', null, text.when));
-  });
-  // Two fronts, two armies: a heading wherever the next place belongs to another one.
-  const front = (id: string) => (id === 'testfield' ? 'To practise' : placeText(id).against === 'su' ? 'Ukraine' : 'Normandy');
+  // Two fronts, two armies. Each has its own list, so that a long war does not become a long list.
   const ids = mapgen.mapIds();
-  const mixed = new Set(ids.map(front)).size > 1;
-  const fronts = ids.flatMap((id, i) => (mixed && (i === 0 || front(id) !== front(ids[i - 1]!)) ? [h('p.front', null, front(id)), places[i]!] : [places[i]!]));
+  const front = (id: string): Nation => placeText(id).against ?? 'us';
+  const fronts = [{ id: 'us', label: 'Normandy, 1944' }, { id: 'su', label: 'Ukraine, 1944' }].filter((f) => ids.some((id) => front(id) === f.id));
+  const last = new Map<string, string>([[front(c.map), c.map]]);
+  const take = (id: string) => {
+    const text = placeText(id);
+    const moved = front(id) !== front(c.map);
+    c.map = id;
+    last.set(front(id), id);
+    // Start from what really happened there.
+    c.attack = text.attacker === c.player;
+    c.hour = HOURS.reduce((a, b) => (Math.abs(b.id - text.hour) < Math.abs(a.id - text.hour) ? b : a)).id;
+    audio.ui('page');
+    if (!skies(id).includes(c.weather)) { c.weather = 'overcast'; weatherNote.textContent = WEATHER.overcast.note; }
+    sides.replaceChildren(sideChoice());
+    sky.replaceChildren(skyChoice());
+    task.replaceChildren(taskChoice());
+    hour.replaceChildren(hourChoice());
+    if (moved) places.replaceChildren(...list());
+    for (const b of places.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset['map'] === id));
+    void show();
+  };
+  // Two places do not fill a page yet, so there is room for a word about the war around them.
+  const list = () => [...ids.filter((id) => front(id) === front(c.map)).map((id) => {
+    const text = placeText(id);
+    return h('button', { type: 'button', 'data-map': id, 'aria-pressed': String(id === c.map), tip: () => [h('b', null, `${text.where}, ${text.when}`), h('br'), text.ground], onclick: () => take(id) }, text.title);
+  }), front(c.map) === 'su' ? h('p.hand', null, 'Two German corps are shut in near Korsun. The snow is deep, the days are short, and the only way out is to the south-west.') : null].filter((x) => x !== null);
+  const places = h('div.places-list', null, list());
   const redraw = () => { void show(); audio.ui('click'); };
   const field = (label: string, ...body: (HTMLElement | null)[]) => h('div.field', null, h('span', null, label), body);
   const el = h('main.screen.paper.sheet-screen', null,
     h('div.margin.form', null,
       h('h1.map-title', null, 'Quick battle'),
       h('div.fields', null,
-        field('Where', h('div.places-list', null, fronts)),
-        field('You lead', sides),
-        field('Your task', task),
+        field('Where', fronts.length > 1 ? choice(fronts, front(c.map), (f) => take(last.get(f) ?? ids.find((id) => front(id) === f)!)) : null, places),
+        h('div.pair', null, field('You lead', sides), field('Your task', task)),
         field('Forces', choice(SIZES.map((s) => ({ id: s.id, label: s.label })), c.points as (typeof SIZES)[number]['id'], (v) => { c.points = v; audio.ui('click'); })),
         field('The odds', choice([{ id: 0.8, label: 'For us' }, { id: 1, label: 'Even' }, { id: 1.25, label: 'Against us' }], c.odds, (v) => { c.odds = v; audio.ui('click'); })),
         field('Hour', hour),

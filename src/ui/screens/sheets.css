@@ -34,13 +34,11 @@
 .form .choice { display: flex; }
 .form .choice button { flex: 1; text-align: center; padding-left: .3rem; padding-right: .3rem; white-space: nowrap; }
 .form .note { font-size: .92rem; color: var(--ink-2); margin-top: .35rem; min-height: 1.3em; }
-.form .places-list { display: grid; max-height: 15.5rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
-.form .places-list .front { font: italic 400 1.02rem/1.2 var(--map); color: var(--ink-2); padding: .7rem .5rem .3rem; } .form .places-list .front:first-child { padding-top: 0; }
-.form .places-list button { display: flex; justify-content: space-between; align-items: baseline; padding: .42rem .5rem .3rem; border-top: .07rem solid var(--rule); }
-.form .places-list button b { font: 400 1.35rem/1.2 var(--map); }
-.form .places-list button span { font-size: .88rem; color: var(--ink-2); }
+.form .places-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; align-content: start; min-height: 17.6rem; margin-top: .5rem; }
+.form .places-list button { padding: .38rem .5rem .22rem; border-bottom: .07rem solid var(--rule); font: 400 1.2rem/1.25 var(--map); text-align: left; white-space: nowrap; }
 .form .places-list button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
-.form .places-list button[aria-pressed=true] span { color: var(--paper-3); }
+.form .places-list .hand { grid-column: 1 / -1; margin: 1.3rem .5rem 0; color: var(--ink-2); }
+.form .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .form .places-list button:hover:not([aria-pressed=true]) { box-shadow: inset .25rem 0 0 var(--yellow-d); }
 .form .actions { margin-top: auto; display: flex; gap: .7rem; }
 .form .actions .main { flex: 1; }

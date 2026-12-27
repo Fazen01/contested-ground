@@ -6,6 +6,7 @@ import { remembered, tellAgain } from '../../src/ui/area/retell.ts';
 import { shortGroup } from '../../src/ui/area/names.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
 import { fits } from '../../src/ui/game/kept.ts';
+import { EnemyDiary } from '../../src/ui/game/enemyplan.ts';
 import { pointsFor, raise, suggestForce, supportFor, templatesAt } from '../../src/ui/game/forces.ts';
 import { lessonPlan } from '../../src/ui/game/lesson.ts';
 import { countCauses } from '../../src/ui/game/causes.ts';
@@ -93,6 +94,19 @@ describe('forces', () => {
       const leaders = raise(ids, 'x', 5).map((t) => t.soldiers[0]!.name.split(' ').at(-1));
       expect(new Set(leaders).size).toBe(leaders.length);
     }
+  });
+});
+
+describe('what he had in mind', () => {
+  it('tells his notes in plain words, with names instead of numbers, and repeats only the time', () => {
+    const d = new EnemyDiary([{ id: 'c', name: 'The church', at: { x: 100, y: 100 }, radius: 20, value: 1 }]);
+    const hear = (tick: number, ...plan: string[]) => d.listen(tick, { intent: `Hold The church (bold commander)`, plan, beliefs: [] });
+    hear(600, '1:00 Shells on 120, 90 before the attack', '1:05 A team changes position');
+    hear(1200, '2:00 Machine gun changes position');
+    d.listen(6000, { intent: 'Pull out from The church (bold commander)', plan: ['9:00 Machine gun changes position', '10:00 Something quite new'], beliefs: [] });
+    expect(d.who).toBe('A bold commander. His aim was to hold the church.');
+    expect(d.notes.map((n) => n.text)).toEqual(['Has the ground near the church shelled before he attacks.', 'Moves a machine gun before we can silence it.', 'Something quite new.']);
+    expect(d.notes[1]!.again).toEqual([5400]);
   });
 });
 

@@ -98,6 +98,8 @@ export function moraleWord(v: number): string {
 }
 export const ENEMY_MOOD = { unknown: 'Unknown', firm: 'Firm', wavering: 'Wavering', breaking: 'Breaking' } as const;
 
+/** "06:20", "06:20 and 06:24", "06:20, 06:24 and 06:32". */
+export const listed = (all: string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 export const HOW: Record<BattleResult['how'], string> = {
   withdrawal: 'Withdrawal', surrender: 'Surrender', groundTaken: 'Ground taken', truce: 'Truce', exhausted: 'Both sides exhausted', destroyed: 'Destroyed',
 };
