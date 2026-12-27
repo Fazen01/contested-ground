@@ -132,7 +132,7 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
     if (by && n.m.side === by.side) {
       if (n.miss < 2.5 && fit(n.m)) {
         n.m.pinned = Math.min(1, n.m.pinned + 0.07 * fright * (1 - n.miss / 2.5));
-        if (n.miss < 1 && n.s > 15 && !n.m.inside) b.shout(n.m.team, 'That is our own fire! It goes right past our ears', 2, 300, 'own fire');
+        if (n.miss < 0.6 && n.s > 15 && !n.m.inside) b.shout(n.m.team, 'That is our own fire! It goes right past our ears', 1, 600, 'own fire');
       }
       continue;
     }
