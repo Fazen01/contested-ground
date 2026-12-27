@@ -156,6 +156,34 @@ class Tool {
   junkers(burnt: boolean, r: (a: number, b: number) => number): void {
     buildJunkers(this.shape, this.at, (x, z) => { const p = this.at(x, 0, z); return groundHeight(this.map, p[0], -p[2]) - p[1]; }, burnt, r);
   }
+  /** The straw of a whole field in one long loaf: round at one end, cut off at the other, where it is fetched from and cattle have eaten into it. */
+  rick(w: number, d: number, h: number, stuff: number, seed: number): P[][] {
+    const half = [[0.84, -0.04], [0.93, 0.10], [0.99, 0.26], [1.0, 0.42], [0.95, 0.58], [0.82, 0.73], [0.62, 0.86], [0.36, 0.96], [0.12, 1.0]] as const;
+    const section = [...half.map(([x, y]) => [-x, y] as const), ...[...half].reverse().map(([x, y]) => [x, y] as const)];
+    const n = 26;
+    const cut = d * 0.46;
+    const lump = (a: number, b: number) => (noise01(a * 0.55 + seed, b * 0.7, 26) - 0.5) * 0.9 + (noise01(a * 1.9 + seed, b * 2.3, 27) - 0.5) * 0.5;
+    const rows: P[][] = [];
+    for (let j = 0; j <= n; j++) {
+      const z = -d / 2 + ((cut + d / 2) * j) / n;
+      // It has settled: lower here, wider there, and the back is never level.
+      const round = Math.sqrt(Math.max(0, 1 - Math.max(0, (-z - d / 2 + 2.0) / 2.0) ** 2));
+      const [wide, tall] = [(w / 2) * (0.92 + 0.16 * noise01(z * 0.35, seed, 28)) * Math.max(round, 0.03), h * (0.88 + 0.2 * noise01(z * 0.42, seed + 9, 29)) * (0.35 + 0.65 * round)];
+      rows.push(section.map(([x, y], c) => {
+        const out = lump(z, c * 0.8) * 0.26 * Math.min(1, round * 2);
+        return [x * (wide + out) + 0.12 * Math.sin(z * 0.5 + seed), y * tall + (y > 0.6 ? out * 0.5 : 0), z + out * 0.3];
+      }));
+    }
+    // The cut end: a steep wall that hangs over a hollow.
+    const last = rows[rows.length - 1]!;
+    for (const k of [0.86, 0.6, 0.3, 0.04]) rows.push(last.map(([x, y], c): P => {
+      const low = 1 - Math.min(1, Math.max(0, y) / (h * 0.8));
+      return [x * k, Math.max(-0.04, h * 0.42 + (y - h * 0.42) * k), cut - (1 - k) * (0.25 + 1.5 * low) + lump(c, k * 5) * 0.35];
+    }));
+    const across = section.map(([x, y], c) => (c ? Math.hypot((x - section[c - 1]![0]) * w * 0.5, (y - section[c - 1]![1]) * h) : 0)).map(((sum) => (v: number) => (sum += v))(0));
+    this.shape.sheet(rows.map((l) => l.map((p) => this.at(...p))), stuff, (q, c) => [rows[q]![c]![2] + (q > n ? (q - n) * 0.6 : 0), across[c]!]);
+    return rows;
+  }
   /** A load with steep sides and a round top. */
   load(y: number, w: number, d: number, h: number, stuff: number): P[][] {
     const n = 12;
@@ -286,6 +314,28 @@ const MAKERS: Record<string, Maker> = {
       t.blade([Math.cos(a) * q, 0.03 + r(0, 0.05), Math.sin(a) * q], [Math.cos(b), 0.03, Math.sin(b)], [0, 1, 0], r(0.15, 0.5), r(0.015, 0.05), STUFF.hay, r);
     }
     t.bar([0.1, 3.2 * tall, 0], [0.2, 3.95 * tall, 0.05], 0.045, STUFF.wood);
+  },
+  strawRick: (t, r) => {
+    const [w, d, h] = [4.6, 13, 3.6];
+    const rows = t.rick(w, d, h, STUFF.hay, r(0, 60));
+    t.shag(rows, 1700 * t.share, [0.25, 0.7], [0.08, 0.2], STUFF.hay, r);
+    // Sticks tied in pairs and hung over the back, so that the wind does not take it.
+    for (let z = -4.6; z < 5; z += r(1.7, 2.6)) for (const s of [-1, 1]) {
+      // They follow the back: up over it, then down the side.
+      const [skew, x] = [r(-0.25, 0.25), r(1.75, 2.05)];
+      const back = rows[Math.min(26, Math.max(0, Math.round(((z + d / 2) / (d * 0.96)) * 26)))]!;
+      const over = (u: number) => back.reduce((m, p) => (Math.abs(p[0] - u) < 0.5 ? Math.max(m, p[1]) : m), 0) + 0.1;
+      const [a, b]: [P, P] = [[s * 1.05, over(s * 0.95), z + skew * 0.5], [s * x, over(s * x) - 0.35, z + skew]];
+      t.bar([s * -0.16, over(0) + 0.08, z], a, 0.03, STUFF.wood);
+      t.bar(a, b, 0.03, STUFF.wood);
+    }
+    // Straw that has blown and been dragged about, most of it before the cut end.
+    for (let k = 0; k < 900 * t.share; k++) {
+      const [end, b] = [r(0, 1) < 0.55, r(0, Math.PI * 2)];
+      const side = r(0, 1) < 0.5 ? -1 : 1;
+      const at: P = end ? [r(-2.6, 2.6), 0.03 + r(0, 0.06), d * 0.44 + 4.2 * r(0, 1) ** 1.8] : [side * (w * 0.47 + 1.6 * r(0, 1) ** 2), 0.03 + r(0, 0.05), r(-d / 2 - 0.8, d / 2)];
+      t.blade(at, [Math.cos(b), 0.03, Math.sin(b)], [0, 1, 0], r(0.18, 0.6), r(0.02, 0.07), STUFF.hay, r);
+    }
   },
   well: (t) => {
     t.lathe(0, 0, [[0.78, 0], [0.76, 0.85], [0.8, 0.9], [0.8, 0.97], [0.5, 0.97], [0.48, 0.2], [0.02, 0.2]], STUFF.trim, 14, 0.04);
@@ -529,7 +579,7 @@ function churchyard(shape: Shape, map: BattleMap, church: BattleMap['buildings']
 export function buildProps(shape: Shape, map: BattleMap, fine: (at: { x: number; y: number }) => Shape): void {
   const rng = createRng(map.seed).fork('props');
   // Some fields in Ukraine are full of haystacks.
-  const share = Math.min(1, 36 / map.props.filter((p) => p.kind === 'haystack' || p.kind === 'hayWagon').length);
+  const share = Math.min(1, 36 / map.props.filter((p) => p.kind === 'haystack' || p.kind === 'hayWagon' || p.kind === 'strawRick').length);
   for (const p of map.props) {
     // What stands in a river is dark with water, and no snow stays on it.
     const under = SURFACES[map.surface[Math.floor(p.at.y) * map.width + Math.floor(p.at.x)]!] ?? '';

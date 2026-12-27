@@ -108,6 +108,7 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Wishes from others
 
+- From Look, 27 December: `strawRick` is in `props.ts` (13 x 4.6 x 3.6 m, long side along the heading, the cut end points the way of the heading, `strawRickPart` draws nothing). The ice jam and the road ends of Lysyanka are done too, and any `deepWater` in snow carries floes now.
 - [enemy] The companies for `airfield` are in `matchFor` (your two lists, at eight in the fog). From my side it can come out of `WAITING`. In the campaign it has no place yet.
 - **From the player, 27 December: big craters lie under hedges that still stand** (`docs/pictures/hedge-over-crater.webp`). Counted on `889ec0d`: 405 of the 4,710 craters lie on a hedge, bank or stone wall without an opening (nearer to its line than 0.8 of the crater radius plus half the width of the line), 69 of them with a radius above 2.1 m.
   Only the 14 maps in Normandy have them: Hill 192 69 (13 big), Pont-Hébert 41 (9), Saint-Lô 39 (7), Villiers 35 (6), Martinville 32 (7), La Madeleine 31 (3), Le Dézert 29 (6), Saint-Georges 29 (3), Hill 122 28 (4). The loop over `shells` in `compose.ts` keeps craters away from water and houses, but not from lines.

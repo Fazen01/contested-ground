@@ -8,6 +8,7 @@ import type { Air } from './core/light.ts';
 import { airOf, createEnv, setLight } from './core/light.ts';
 import { Meter } from './core/perf.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
+import { Aircraft } from './effects/aircraft.ts';
 import { Crows } from './effects/crows.ts';
 import { Effects } from './effects/effects.ts';
 import { WeatherShow } from './effects/weather.ts';
@@ -61,6 +62,9 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   named('effects');
   const crows = new Crows(map, env, scene, shadows);
   named('crows');
+  const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
+  const aircraft = new Aircraft(map, env, scene, shadows, camera);
+  named('aircraft');
   const weatherShow = new WeatherShow(map, env, scene, quality);
   named('weather');
   const overlay = new Overlay(map, env, scene);
@@ -74,7 +78,6 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
     while (top.parent && top.parent !== scene) top = top.parent;
     return o.name || (parts.get(top) ?? 'later things');
   };
-  const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
   const cam: BattleScene['camera'] = { centre: { x: map.width / 2, y: map.height / 2 }, width: 140, tilt: 15, turn: 0 };
   const ray = new THREE.Raycaster();
   let fps = 60;
@@ -244,6 +247,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       effects.update(view, blend, box, (id) => buildings.flue(id));
       ground.bake.addMarks(effects.takeMarks());
       crows.update(view, blend, box, perPixel);
+      aircraft.update(view, blend);
       weatherShow.update(air, hour, box, perPixel);
       meter?.cpu('ground');
       meter?.gpu('painting the ground');
@@ -260,7 +264,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       meter?.cpu('plants');
       if (plants.hurt(view.scars)) shadows.dirty = true;
       plants.update(box, perPixel, [...men.spots(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, reach: v.length * 0.5 + 0.9 }))],
-        [...men.casters(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, up: 0, tall: 3.2, reach: v.length * 0.5 + 2.6 })), ...crows.casters()], first ? 0 : dt);
+        [...men.casters(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, up: 0, tall: 3.2, reach: v.length * 0.5 + 2.6 })), ...crows.casters(), ...aircraft.casters()], first ? 0 : dt);
       meter?.cpu('marks');
       overlay.update(wishes, men.seen, vehicles.seen, perPixel, dt);
       const painted = paintCalls;
@@ -287,6 +291,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       for (const e of events) {
         if (e.type === 'explosion') crows.scare(e.at, 150);
         else if (e.type === 'shot') crows.scare(e.from, 55);
+        else if (e.type === 'aircraft') aircraft.come(e);
       }
     },
     pick(px, py) {

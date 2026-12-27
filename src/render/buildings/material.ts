@@ -489,6 +489,11 @@ void main() {
     ${g.patches ? `// On carts, crates and animals only patches stay: most on hay and canvas, hardly any on bars, wheels and hides.
     if (vInfo.y < 0.5 && s != ${STUFF.tomb} && s != ${STUFF.earth} && s != ${STUFF.dung} && s != ${STUFF.wattle} && s != ${STUFF.water})
       lies *= smoothstep(0.02, 0.22, gnoise(vW.xz * 1.6 + 3.0) * 0.7 + gnoise(vW.xz * 5.3) * 0.35 + (s == ${STUFF.hay} || s == ${STUFF.cloth} ? 0.16 : s == ${STUFF.planks} ? 0.02 : -0.12));` : ''}
+    ${has('hay') ? `// On straw it lies as a cap that ends in single stalks. The straw itself has stood in the rain since August and is grey.
+    if (s == ${STUFF.hay}) {
+      lies = uSnow * 0.93 * smoothstep(0.74, 1.06, plain.y * 1.22 + gnoise(vW.xz * 0.5 + 3.0) * 0.42 + gnoise(vW.xz * 2.3) * 0.12 + gnoise(vW.xz * 9.0 + vW.y * 4.0) * 0.26 + (fine - 0.5) * 0.3);
+      c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.16, 1.0, 0.74), 0.62) * 0.82;
+    }` : ''}
     // Dung is warm inside. It steams and stays bare but for a few old crusts.
     ${has('dung') ? `if (s == ${STUFF.dung}) c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.12, 0.98, 0.82), 0.55) * 0.62;
     if (s == ${STUFF.dung}) lies *= smoothstep(0.24, 0.42, gnoise(vW.xz * 1.3 + 3.0) * 0.8 + gnoise(vW.xz * 4.7) * 0.4);` : ''}
