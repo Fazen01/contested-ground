@@ -403,7 +403,7 @@ class BattleScreen {
     this.offered = true;
     const less: Quality = this.quality === 'high' ? 'medium' : 'low';
     const close = () => this.parts.side.replaceChildren();
-    this.parts.side.replaceChildren(h('section.brief.paper', null, h('h1.map-title', null, 'The picture is slow'), h('p', null, `This computer draws about ${Math.round(fps)} pictures a second. Less detail makes it smoother. The battle itself does not change.`),
+    this.parts.side.replaceChildren(h('section.brief.paper', null, h('h1.map-title', null, 'The picture is slow'), h('p', null, `This computer draws ${fps < 1.5 ? 'hardly one picture' : `about ${Math.round(fps)} pictures`} a second. Less detail makes it smoother. The battle itself does not change.`),
       h('div.two-answers', null, h('button.btn.main', { type: 'button', onclick: () => { settings.quality = less; saveSettings(); close(); void this.rebuild(less); } }, 'Use less detail'), h('button.btn', { type: 'button', onclick: close }, 'Leave it'))));
   }
   private met = false;
