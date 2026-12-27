@@ -82,6 +82,8 @@ export const plan: MapPlan = {
     { id: 'courtilsLane', points: [[196, 82], [232, 64], [277, 71], [309, 77], [344, 83], [380, 88]], surface: 'track', width: 2.6, traffic: 0.2, vehicles: false },
     // The valley.
     { id: 'mesnilRoad', points: [[723, 592], [668, 585], [612, 575], [581, 578], [559, 587], [531, 611], [510, 630], [490, 634], [452, 625], [413, 611], [357, 592], [334, 584], [262, 560], [217, 549], [159, 542], [108, 520], [72, 492], [31, 465], [-3, 440]], surface: 'dirtRoad', width: 4.4, traffic: 0.5 },
+    // Over the stream and up the other side.
+    { id: 'roquetteRoad', points: [[357, 592], [345, 598], [334, 608], [326, 622], [324, 643]], surface: 'dirtRoad', width: 4, traffic: 0.4, hedges: 'both' },
     { id: 'montRussel', points: [[357, 592], [374, 573], [383, 556], [380, 543], [365, 527], [321, 508], [281, 492], [266, 478], [259, 468]], surface: 'dirtRoad', width: 3.4, traffic: 0.3 },
     // The avenues of the cemetery.
     { id: 'avenue', points: [[553, 372], [600, 380], [660, 390], [716, 398]], surface: 'dirtRoad', width: 2.8, traffic: 0.2, vehicles: false },
@@ -126,7 +128,7 @@ export const plan: MapPlan = {
     { id: 'edgeWall2', kind: 'stoneWall', straight: true, points: [[272, 474], [310, 489], [364, 511], [430, 537], [476, 548], [520, 538]], height: 1.1 },
     { id: 'dollee', kind: 'stream', points: [[720, 628], [676, 624], [640, 632], [600, 626], [566, 640]], curved: true, width: 4, height: 1.5 },
     { id: 'dolleeWest', kind: 'stream', points: [[428, 640], [404, 634], [380, 622], [362, 610], [344, 604], [316, 604], [290, 592], [258, 590], [230, 578], [196, 578], [166, 566], [132, 566], [98, 548], [66, 528], [40, 508], [18, 480], [0, 462]], curved: true, width: 4, height: 1.5 },
-    { id: 'northHedge', points: [[0, 580], [60, 584], [130, 600], [200, 604], [270, 618], [340, 624]], height: 3 },
+    { id: 'northHedge', points: [[0, 580], [60, 584], [130, 600], [200, 604], [270, 618], [320, 624]], height: 3 },
     { id: 'northHedge2', points: [[130, 600], [126, 640]], height: 3 }, { id: 'northHedge3', points: [[270, 618], [268, 640]], height: 3 },
     { id: 'valleyHedge', points: [[570, 590], [600, 600], [660, 606], [720, 606]], height: 2.6 },
     { id: 'squareWire', kind: 'wire', straight: true, points: [[196, 344], [196, 396]] },
@@ -266,7 +268,7 @@ export const plan: MapPlan = {
     ['logPile', 548, 344, 90], ['cart', 560, 346, 70], ['barrel', 547, 340], ['barrel', 546.4, 341.6], ['sandbags', 92, 178, 90], ['sandbags', 92, 189, 90], ['sandbags', 92, 180, 90], ['crate', 88, 176, 20], ['crate', 87, 177.6, 60],
     ['crate', 484, 298, 15], ['bench', 470, 299, 90], ['planks', 506, 273, 40], ['calvary', 524, 298, 200], ['grave', 516, 298, 0], ['grave', 513.4, 298, 0], ['grave', 510.8, 298.2, 0], ['bench', 40, 316, 0], ['handcart', 72, 214, 40],
     ['pump', 394, 312], ['bench', 210, 334, 0], ['bench', 260, 336, 0], ['bench', 330, 400, 180], ['signpost', 574, 252, 60], ['signpost', 558, 228, 200], ['calvary', 631, 392, 180], ['trough', 440, 366, 0], ['trough', 480, 410, 0], ['cart', 436, 400, 40], ['deadHorse', 470, 380, 20], ['deadHorse', 450, 398, 200],
-    ['washingLine', 300, 150, 90], ['well', 268, 130], ['well', 486, 120], ['henhouse', 420, 118, 20], ['cart', 240, 330, 60], ['barrel', 226, 410], ['crate', 300, 340, 10], ['crate', 301.4, 341, 40], ['cart', 126, 255, 70], ['logPile', 424, 600, 70], ['barrel', 408, 624], ['barrel', 409, 625.6], ['boat', 350, 610, 100],
+    ['washingLine', 300, 150, 90], ['well', 268, 130], ['well', 486, 120], ['henhouse', 420, 118, 20], ['cart', 240, 330, 60], ['barrel', 226, 410], ['crate', 300, 340, 10], ['crate', 301.4, 341, 40], ['cart', 126, 255, 70], ['logPile', 424, 600, 70], ['barrel', 408, 624], ['barrel', 409, 625.6], 
     ['cart', 20, 226, 30], ['planks', 60, 230, 100], ['crate', 598, 404, 0], ['crate', 599.4, 405, 30], ['deadCow', 640, 530, 90], ['haystack', 60, 612], ['haystack', 80, 604], ['cart', 540, 584, 60],
   ],
   shelled: [
@@ -277,7 +279,7 @@ export const plan: MapPlan = {
     { id: 'mars', name: 'The Champ de Mars', at: [280, 368], radius: 38, value: 2 },
     { id: 'basculePlace', name: 'La Bascule', at: [566, 242], radius: 24, value: 2 },
     { id: 'prisonGate', name: 'The prison', at: [56, 240], radius: 30, value: 1 },
-    { id: 'dolleeBridge', name: 'The bridge over the Dollée', at: [358, 596], radius: 24, value: 1 },
+    { id: 'dolleeBridge', name: 'The bridge over the Dollée', at: [342, 600], radius: 24, value: 1 },
   ],
   zones: [
     { role: 'attacker', name: 'The cemetery', outline: [[582, 302], [640, 316], [720, 340], [720, 574], [604, 546], [574, 516], [578, 482]] },

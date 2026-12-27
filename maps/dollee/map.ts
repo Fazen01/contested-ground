@@ -37,8 +37,8 @@ export const plan: MapPlan = {
     { id: 'mesnilRoad', points: [[-3, 146], [27, 155], [75, 172], [114, 185], [152, 195], [185, 180], [202, 163], [221, 148], [243, 139], [310, 141], [368, 152], [430, 153], [463, 160], [486, 153]], surface: 'dirtRoad', width: 4, traffic: 0.5 },
     { id: 'roquetteLane', points: [[178, 603], [166, 583], [151, 557], [131, 518], [105, 474], [96, 439], [82, 397], [66, 335], [58, 307], [35, 261], [1, 220], [-3, 217]], surface: 'dirtRoad', width: 3.8, traffic: 0.5, sunken: 1.2, hedges: 'both', hedge: { height: 3.6, trees: 9 } },
     { id: 'costilsLane', points: [[131, 518], [178, 504], [227, 494], [318, 466], [367, 465], [430, 460], [478, 462], [489, 589], [492, 603]], surface: 'dirtRoad', width: 3.8, traffic: 0.6, hedges: 'both' },
-    { id: 'millLane', points: [[82, 397], [98, 340], [106, 290], [110, 246], [114, 185]], surface: 'track', width: 3.4, traffic: 0.4 },
-    { id: 'acresLane', points: [[430, 460], [430, 410], [432, 365], [440, 344], [470, 310], [482, 280], [480, 244], [500, 222], [536, 206], [549, 195]], surface: 'track', width: 3.4, traffic: 0.4 },
+    { id: 'millLane', points: [[82, 397], [98, 340], [106, 290], [110, 246], [114, 185]], surface: 'dirtRoad', width: 3.6, traffic: 0.4 },
+    { id: 'acresLane', points: [[430, 460], [430, 410], [432, 365], [440, 344], [470, 310], [482, 280], [480, 244], [500, 226], [536, 217], [566, 216], [586, 222]], surface: 'track', width: 3.4, traffic: 0.4 },
     // The avenues of the cemetery.
     { id: 'avenue', points: [[222, 14], [262, 22], [330, 24], [420, 38], [502, 60]], surface: 'dirtRoad', width: 2.6, traffic: 0.2, vehicles: false },
     { id: 'avenueAcross', points: [[372, 31], [368, 68]], surface: 'dirtRoad', width: 2.2, traffic: 0.2, vehicles: false },

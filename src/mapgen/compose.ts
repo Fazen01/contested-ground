@@ -146,7 +146,8 @@ export function composeAll(written: MapPlan): Composed {
       if (GREEN.includes(p.kind) && houses.some(({ shape, box }) => at.x > box.x0 && at.x < box.x1 && at.y > box.y0 && at.y < box.y1 && toEdge(shape, at) < p.width / 2 + 0.4)) return false;
       return roads.every((r) => {
         const own = r.id === p.road;
-        const room = r.width / 2 + p.width / 2 + (own ? 0.1 : 0.7);
+        // Water runs right up to the bridge, hedges and ditches stop a step before the road.
+        const room = r.width / 2 + p.width / 2 + (own ? 0.1 : p.kind === 'stream' ? 0.25 : 0.7);
         const b = bounds(r.line, room);
         return at.x < b.x0 || at.x > b.x1 || at.y < b.y0 || at.y > b.y1 || nearest(r.line, at).d > room;
       });
@@ -208,6 +209,30 @@ export function composeAll(written: MapPlan): Composed {
       pieces.push({ id: `${b.id}-wall${side}`, kind: 'stoneWall', points: offset([b.a, b.b], side * (b.width / 2 + 0.1)), width: 0.5, height: 1, trees: 0, gaps: gone });
     }
   }
+  /** Where a real road crosses a stream there is a small stone bridge: a low wall on both sides of the road. */
+  const parapets = (id: string, water: Vec2[], wide: number): Piece[] => {
+    const out: Piece[] = [];
+    if (wide < 2) return out;
+    for (const r of roads) {
+      if (r.width < 3.6 || (r.surface !== 'pavedRoad' && r.surface !== 'dirtRoad')) continue;
+      let before = 1e9;
+      for (let s = 0, total = length(water); s <= total; s += 0.5) {
+        const { at, dir } = pointAt(water, s);
+        const { d, along } = nearest(r.line, at);
+        // The closest point of a crossing, not of a stream that only runs beside the road.
+        if (d < 0.4 && d <= before && !out.some((o) => dist(o.points[0]!, at) < 14)) {
+          const way = pointAt(r.line, along).dir;
+          const slant = Math.max(0.45, Math.abs(way.x * dir.y - way.y * dir.x));
+          const half = Math.min(wide / slant / 2 + 1.4, 6);
+          const reach = (side: number): Vec2[] => offset(slice(r.line, Math.max(0, along - half), Math.min(length(r.line), along + half)), side * (r.width / 2 + 0.4));
+          for (const side of [1, -1]) out.push({ id: `${id}-bridge${out.length + 1}`, kind: 'stoneWall', points: reach(side), width: 0.45, height: 0.75, trees: 0, gaps: [] });
+        }
+        before = d;
+      }
+    }
+    // Not where another road comes in.
+    return out.filter((w) => length(w.points) > 3 && roads.every((r) => w.points.every((q) => nearest(r.line, q).d > r.width / 2 + 0.3)));
+  };
   plan.lines.forEach((l, i) => {
     const kind = l.kind ?? 'bocage';
     const wild = !l.straight && (GREEN.includes(kind) || kind === 'stream' || kind === 'ditch');
@@ -215,6 +240,7 @@ export function composeAll(written: MapPlan): Composed {
     if (GREEN.includes(kind) || kind === 'stoneWall' || kind === 'fence') pts = join(pts);
     if (l.curved) pts = curve(pts, 5);
     pts = wild ? natural(pts, 1.1, 40 + i) : pts;
+    if (kind === 'stream' && !l.overRoads) pieces.push(...parapets(l.id ?? `line${i + 1}`, pts, l.width ?? SHAPE.stream.width));
     pieces.push(...cut({ id: l.id ?? `line${i + 1}`, kind, points: pts, ...shaped(l.id ?? `line${i + 1}`, kind, l), gaps: [] }, l.overRoads ?? false));
   });
 
