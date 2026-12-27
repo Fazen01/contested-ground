@@ -86,7 +86,8 @@ describe('slips on the battle map', () => {
     expect(brief('Earl Hughes raises his hand. Somebody is whispering in German close by, to the north. Ten metres. Grenades?')).toBe('Somebody is whispering in German close by');
     expect(brief('We cannot cross here: a machine gun in the house to the west. We need smoke or covering fire')).toBe('We cannot cross here');
     expect(brief('Seen here')).toBe('Seen here');
-    for (const t of ['The mortar battery could reach the machine gun 100 m north-east of the cemetery. The scouts see it.', 'x'.repeat(90)]) expect(brief(t).length).toBeLessThanOrEqual(43);
+    for (const t of ['The mortar battery could reach the machine gun 100 m north-east of the cemetery. The scouts see it.', 'x'.repeat(90)]) expect(brief(t).length).toBeLessThanOrEqual(49);
+    expect(brief('The artillery could reach the machine gun 100 m north-east of the first street. The scouts see it.')).toBe('The artillery could reach the machine gun');
     expect(lossWords({ killed: 1, hit: 3 })).toBe('1 killed, 3 hit');
     expect(lossWords({ killed: 0, hit: 2 })).toBe('2 hit');
   });

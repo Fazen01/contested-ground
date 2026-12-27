@@ -5,7 +5,7 @@ import { keyCap } from '../parts/keys.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
 import { blowOf, struckBy } from '../game/causes.ts';
 import type { Blow } from '../game/causes.ts';
-import { TOUCHES, apartBy, brief, leadTo, lossWords, seatsAround } from './slips.ts';
+import { ROUTINE, TOUCHES, apartBy, brief, leadTo, lossWords, seatsAround } from './slips.ts';
 import type { Box, Free, Losses } from './slips.ts';
 import { clock, nerveLine, other, standing, teamLabel, whyNerve } from '../game/words.ts';
 
@@ -196,7 +196,7 @@ export class Messages {
       return;
     }
     // Small talk stands in the reports, and so does a man who has lost his nerve for a moment: his sign shows it.
-    if (n.weight === 1 || n.key.endsWith('-frozen')) return;
+    if (n.weight === 1 || n.key.endsWith('-frozen') || (kind === 'shout' && !offer && ROUTINE.test(n.text))) return;
     // Ordinary news comes one at a time, never beside a question, and a man who is hit goes before what somebody shouts.
     if (n.weight === 2 && !offer) {
       const plain = this.live.find((l) => l.note.weight < 3 && !l.note.offer);

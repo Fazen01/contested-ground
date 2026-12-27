@@ -5,7 +5,7 @@ import type { Vec2 } from '../../shared/index.ts';
 export interface Box { x: number; y: number; w: number; h: number }
 
 /** So many letters are one short line. */
-const SHORT = 42;
+const SHORT = 48;
 
 /** What is said in one short line. The whole of it is there when the pointer rests on the slip. */
 export function brief(text: string): string {
@@ -17,11 +17,17 @@ export function brief(text: string): string {
   if (line === parts[0] && parts[1] && line.split(' ').length < 3 && line.length + parts[1].length < SHORT) line = `${line} ${parts[1]}`;
   line = line.replace(/\.$/, '');
   if (line.length <= SHORT) return line;
+  // Where exactly is on the map.
+  const before = line.search(/ \d+ m /);
+  if (before > 12 && before <= SHORT) return line.slice(0, before);
   const cut = [...line.matchAll(/[:,]/g)].map((m) => m.index).filter((i) => i > 12 && i <= SHORT).at(-1);
   if (cut) return line.slice(0, cut);
   const word = line.lastIndexOf(' ', SHORT - 1);
   return `${line.slice(0, word > 12 ? word : SHORT - 1)}…`;
 }
+
+/** Work that goes on as it should, and what the map shows anyway. It stands in the reports and needs no slip. */
+export const ROUTINE = /^fire for effect|^laying a charge|^understood\. we stay|^we are not all in position|moving again$|^listen\. |goes nowhere any more|^the gun stays behind|^our riders are off|half our shells left|has brought .+ in$|gone quiet over there/i;
 
 export interface Losses { killed: number; hit: number }
 /** "1 killed, 3 hit". */
