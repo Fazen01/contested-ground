@@ -1,11 +1,12 @@
 import type { OrderKind } from '../../shared/index.ts';
 import { h } from '../parts/dom.ts';
+import { keyCap } from '../parts/keys.ts';
 import type { Child } from '../parts/dom.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
 import { KIND_NAME, ORDERS, ORDER_ROW } from '../game/words.ts';
 import './manual.css';
 
-const key = (k: string) => h('kbd', null, k);
+const key = keyCap;
 const part = (title: string, ...body: Child[]) => h('section', null, h('h2', null, title), body);
 const p = (...c: Child[]) => h('p', null, c);
 

@@ -1,6 +1,7 @@
 import type { SideView, SoldierView, TeamView } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h, setAttr, setClass, setText, setVar } from '../parts/dom.ts';
+import { keyCap } from '../parts/keys.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
 import { liveArmour, throughArmour } from '../parts/vehicles.ts';
 import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortRank, shortStatus, shortTeam, standing, stockOf, teamLabel, VEHICLE_STATE, weaponName } from '../game/words.ts';
@@ -187,7 +188,7 @@ export class OrderBar {
   constructor(kinds: readonly (keyof typeof ORDERS)[], pick: (kind: keyof typeof ORDERS) => void) {
     this.el = h('div.order-bar.slate', { role: 'toolbar', 'aria-label': 'Orders', hidden: true }, kinds.map((k) => {
       const b = h('button.order', { type: 'button', onclick: () => pick(k), tip: () => [h('b', null, ORDERS[k].name), h('br'), ORDERS[k].does] },
-        orderIcon(k), h('span', null, ORDERS[k].name), h('kbd', null, ORDERS[k].key));
+        orderIcon(k), h('span', null, ORDERS[k].name), keyCap(ORDERS[k].key));
       this.buttons.set(k, b);
       return b;
     }));

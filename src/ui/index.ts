@@ -11,6 +11,7 @@ import { introScreen } from './area/intro.ts';
 import { CampaignFlow } from './area/flow.ts';
 import type { Host } from './area/flow.ts';
 import { keepForce, keptForce } from './game/kept.ts';
+import { learnKeys } from './parts/keys.ts';
 import { noteBattle } from './game/record.ts';
 import { pointsFor, raise, suggestForce } from './game/forces.ts';
 import { armyScreen, arrange } from './screens/army.ts';
@@ -71,6 +72,7 @@ class App {
     for (const [k, v] of Object.entries(settings.volume)) audio.setVolume(k as keyof typeof settings.volume, v);
     // Browsers only allow sound after the first click or key.
     for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => void audio.start(), { capture: true });
+    void learnKeys();
     await Promise.all(['400 16px Overpass', '700 16px Overpass', "400 16px 'Old Standard'", "italic 400 16px 'Old Standard'", '400 16px Hand'].map((f) => document.fonts.load(f))).catch(() => undefined);
     const q = this.query;
     if (q.has('sounds')) this.show(soundsScreen());

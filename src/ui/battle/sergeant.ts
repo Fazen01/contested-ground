@@ -4,6 +4,7 @@ import { audio } from '../../audio/index.ts';
 import { saveSettings, settings } from '../game/settings.ts';
 import { standing } from '../game/words.ts';
 import { h } from '../parts/dom.ts';
+import { keyCap } from '../parts/keys.ts';
 import type { Child } from '../parts/dom.ts';
 
 /** What the sergeant looks at, four times a second. */
@@ -24,7 +25,7 @@ export interface Watch {
 interface Lately { shells: number; down: boolean }
 interface Advice { id: string; when: (w: Watch, l: Lately) => boolean; say: () => Child[] }
 
-const k = (key: string) => h('kbd', null, key);
+const k = keyCap;
 const foot = (v: SideView) => v.own.filter((t) => !t.vehicle && t.soldiers.some(standing));
 const pinned = (t: TeamView) => { const men = t.soldiers.filter(standing); return men.length > 0 && men.reduce((n, m) => n + m.pinned, 0) / men.length > 0.62; };
 

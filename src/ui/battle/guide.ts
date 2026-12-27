@@ -1,6 +1,7 @@
 import type { OrderKind, SideView, TeamView, Vec2 } from '../../shared/index.ts';
 import { dist } from '../../shared/index.ts';
 import { h } from '../parts/dom.ts';
+import { keyCap } from '../parts/keys.ts';
 import type { Child } from '../parts/dom.ts';
 import { leaderOf } from '../game/words.ts';
 
@@ -20,7 +21,7 @@ interface Step {
   spot?: { at: Vec2; radius: number };
   done: (g: { bar: TeamView; rifles: TeamView } & GuideState, start: GuideState) => boolean;
 }
-const k = (key: string) => h('kbd', null, key);
+const k = keyCap;
 const heads = (t: TeamView, where: (p: Vec2) => boolean) => where(t.path.at(-1) ?? t.at);
 const has = (t: TeamView, ...kinds: OrderKind[]) => kinds.includes(t.order as OrderKind);
 

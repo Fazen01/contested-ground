@@ -5,6 +5,7 @@ import { render } from '../../render/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
 import { everyFrame, h, hideTip, setClass, setText, svg } from '../parts/dom.ts';
+import { keyCap } from '../parts/keys.ts';
 import { icon, orderIcon } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { expected, inside } from '../game/expected.ts';
@@ -230,7 +231,7 @@ class BattleScreen {
       h('p.when', null, clock(plan.setup.startHour), ', ', WEATHER[plan.setup.weather].name.toLowerCase()),
       h('h1.map-title', null, plan.title),
       h('dl', null, h('dt', null, 'The ground'), h('dd', null, plan.briefing.ground), h('dt', null, 'Our task'), h('dd', null, plan.briefing.goal), h('dt', null, 'The enemy'), h('dd', null, plan.briefing.enemy, plan.briefing.enemy.includes(this.foe.wind) ? '' : ` ${this.foe.words}`)),
-      h('div.how', null, h('p', null, h('b', null, 'Place your men. '), 'The platoon leaders suggest these places. Drag a team to change them, inside the blue line. ', attack ? '' : 'They dig in where you put them. ', 'Hold ', h('kbd', null, 'L'), ' and move the mouse to see what a man could see from there.'),
+      h('div.how', null, h('p', null, h('b', null, 'Place your men. '), 'The platoon leaders suggest these places. Drag a team to change them, inside the blue line. ', attack ? '' : 'They dig in where you put them. ', 'Hold ', keyCap('L'), ' and move the mouse to see what a man could see from there.'),
         h('p', null, 'You can give first orders now. They start when you do.')),
       h('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('confirm'); this.fight(1); } }, attack ? 'Begin the attack' : 'Wait for them')));
   }
@@ -1085,7 +1086,7 @@ class BattleScreen {
     this.parts.veil = h('div.veil', { onpointerdown: (e: Event) => { if (e.target === this.parts.veil) close(); } }, h('section.pause.paper', { role: 'dialog', 'aria-label': 'Menu' },
       h('h2.map-title', null, 'Pause'), leave,
       h('div.pause-settings.scroll', null, settingsPage(true)),
-      h('dl.keys', null, KEYS.map(([k, t]) => [h('dt', null, k.map((x) => h('kbd', null, x))), h('dd', null, t)]))));
+      h('dl.keys', null, KEYS.map(([k, t]) => [h('dt', null, k.map((x) => keyCap(x))), h('dd', null, t)]))));
     this.el.append(this.parts.veil);
   }
 
