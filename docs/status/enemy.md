@@ -15,8 +15,14 @@ Active run: e7k4 since 2026-12-27T11:20Z
 - Orders stand: a team that fires keeps firing for a while, nobody goes back into hiding in the middle of a fight, a few metres beside the place are good enough. Measured: this alone won
   more battles than any clever plan (14 to 19 of 24)
 - A post that is to be stormed gets all mortars first
-- **The siege of one post** (`src/ai/siege.ts`): when a post that stands alone lies close to the way, two teams at a time line up along the hedges that look at it, by ways that it does not see, until the firefight is won. Out of that one or two squads go
-  around by a way that nobody else sees, lie down beside it, shoot along its hedge for a minute and go in. Is there no such way: smoke on it, and straight in. Half a company takes one squad for 3.0 men now instead of 4.2, with 8 bad days in 192 battles instead of 19
+- **The siege of one post** (`src/ai/siege.ts`), written again in the evening with the numbers from the duels below: when at least one team and a mortar, or two teams, see a known post, all who see it shoot at it, one team shoots at each neighbour who could help it, others come
+  up two at a time by ways that it does not see, and after 40 seconds of good fire two squads go in together, straight over the field. The others go on shooting until the first men climb into its hedge. Half a company against five teams (`net`, 96 battles):
+  44 won instead of 31, 12.1 men lost against 10.1 instead of 12.3 against 9.0, and 48 won with the two points that follow. On the real maps (20 battles) no difference could be seen yet
+- March with distance (`travel` in `mover.ts`): as long as nobody is known within 230 metres the second half follows 38 metres behind the first, instead of waiting until it has arrived. And before a crossing everybody opens fire as soon as two teams see the hedge
+  (counted: 150 seconds of lining up for 41 seconds of fire). Battles are two to three minutes shorter, fewer run out of time
+- Whoever is through does not turn round: without anybody in the way, and nobody hit for two minutes, an attack is not broken off (`barred` in `commander.ts`; the column out of the pocket)
+- When the fog begins to lift and the goal is closer than 230 metres, everybody goes now (`clock` in `attack.ts`)
+- The anti-tank gun stands where it reaches most of the places from which tanks can shoot into the village (`overlook` in `ambush.ts`). At `dollee` 8 metres made the difference between none and two thirds of them
 - Nobody gets up in front of a known gun that has its head up and is not blinded (`traffic` in `commander.ts`), for two and a half minutes at most. And when somebody has been hit further along a way, whoever comes behind stops in the next cover (`halt`),
   instead of walking into the same line of fire
 - Tanks (`src/ai/escort.ts`): one stop at a time they drive up to a gate or gap beside the riflemen from which they see the next hedge, fire at it, and stay beside infantry. They no longer look for a better place every minute
@@ -145,7 +151,7 @@ What the run of 27 December (e7k4) found out, so that nobody has to do it again:
 - **What takes a post, measured with the rules themselves** (duels of 24 to 32 battles, a post behind a hedge, a hundred metres of field, evening of 27 December). It takes ten seconds to ask, so ask before building anything clever:
   two squads together, straight in, after 40 seconds of fire from three teams and a mortar: 24 of 24 taken, half a man lost, also against foxholes. Without the mortar 23 of 24 and two men. One squad alone 16 to 18 of 24. Only one team that shoots: 8 of 24 and five men.
   A second post fifty metres beside it that nobody shoots at: 3 to 15 of 24, with a team or two for it 22 of 24 and two to three men. Aiming fifteen metres beside him costs three men instead of half a one. Smoke on the post itself makes it worse, because the
-  others no longer see what they shoot at. From 160 metres nobody goes in. So the siege is being rewritten: two squads after three quarters of a minute instead of eight minutes of patience
+  others no longer see what they shoot at. From 160 metres nobody goes in
 - He plans to go around a post about seven times in a battle and rejects nearly all of these plans. An assault from the side comes about once in five battles
 - One order to a 60 mm mortar costs 12 of its 40 shells. It used to be empty after 15 minutes, half of it fired at mere suspicions
 - `npm run selfplay -- net 100 1`: small battles on made-up hedge ground, ten times as fast as those on the maps. A hundred of them still move by 5 wins from chance alone
@@ -194,8 +200,6 @@ Then:
   away. Examples (`matchFor` and `quickSetup` with that seed): `martinville` 2 us5 at 944 to 1033 s, `villiers` 1 us12 at 348 to 414 s, `georges` 2 us14 at 167 to 312 s. A team that lies in cover should need a good reason to move such a short way.
 - [battle] `komarovka`, computer attacks (`matchFor`, seed 8, with a tank): its teams come down the two open ice lanes, one after the other, in view of whoever sits at the edge of the reeds. Five metres beside the lane nobody would see them. Two machine guns stopped the whole
   company at 110 to 130 m. The lanes are for crossing quickly, and for shooting along.
-- [battle] **Fog can lift during a battle** (`SideView.mist`, 1 to 0, and `weather` changes when it is nearly gone). The commander notices the new `weather` by himself. Better: when `mist` drops below 1 he has two or three minutes left, so an attacker who is
-  close should go now and one who is far should get his men into cover, and a defender can get his machine guns ready for the long field.
 - From Maps, for `komarovka`: whole platoons cross a lane in the reeds at once instead of one team after the other, and smoke belongs into the lane.
 - [battle] The surface `reeds` is there. I wrote its line in `src/ai/terrain.ts` (`G(1.6, 6, 0, 0.9, 0.2)`: slow, hides standing men like a wood) and in `src/ai/wheels.ts` (6, like `marsh`).
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
@@ -229,6 +233,7 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 (also done: `komarovka` and `zhurzhintsy` in `matchFor`, the second one with its battery awake and in snow; `standTo` in the campaign for a place that was fought over in the phase before; how hard a campaign is: `campaign.start(def, player, seed, odds)`)
 (also done: nobody lines up in the open in view of a good post closer than 130 m (`bare` in `deploy`); nobody shoots in the first forty seconds unless he is shot at (`CALM`); the first outpost goes to a place worth two points or more where nobody else is, so there are men at the
 highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in `layout.ts`); companies for `airfield` in `matchFor`. Attackers win 12 of 40 against this defence, 11 of 40 against the one before)
+(also done: `lysyanka` has nine Soviet teams again, and the commander uses the air strike since six in the evening; the gun of `dollee`; the column of `pochapintsy`; the lifting fog)
 (also done: an order of the player that came to nothing is in the diary with the reason; "the assault guns"; "39 of ours were hit or taken"; a tenth team in `suTown`)
 (also done: tanks at `airfield` start on the road, the company 24 metres apart; a machine gun shoots at a tank while the men with rockets creep up to it)
 (also done: `lysyanka` in `matchFor`: `deTown` with one air strike against `suTown`, at 14:00, overcast; big shell holes open the fences, hedges and walls above them in fights that nobody plays as well (`tear` in `settle.ts`); the long campaign has thirteen days)
@@ -270,16 +275,12 @@ highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in 
   lane everything opened up at once: a gun 90 m to the side, a sniper in the farm, two machine guns. 41 minutes, lost. Please keep this
 - [battle] `shanderovka` (seed 6, `matchFor` with armour, German defence): the Soviet company went around the lakes and over the dam and came out of the dark in my back after 26 minutes, while tanks made noise in the south. `hill122` (seed 5): a barrage, six
   quiet minutes, one squad to hold me at the fork and the company through the hedges in the west. Both beat me. Thank you, that is what the player asked for
-- [battle] `pochapintsy` (seed 11, `matchFor`, Soviet defence at night, played just after 63ff386): half an hour of silence, then your column past me in the west, exactly as it was. But it gave up with 19 of 87 men lost, when most of it was already
-  250 m behind my line and nobody stood in front of it any more. Those who break out of the pocket have no tomorrow on the other side. For attacks of the Germans in `korsun` please leave the old limit, or count only as long as somebody bars the way
 - [battle] New on 27 December, 16:30: a mortar or a gun with less than 45% of its shells sends two men back for more (`src/sim/carriers.ts`), when nobody shoots at it and it stands still. They bring 12 (60 mm) or 8 (81 mm) after five or six minutes, twice in a
   battle at most, and nothing when the company came with too few shells. So a mortar that is empty at minute ten is worth something again at minute sixteen. Please do not write it off, and leave it where it stands meanwhile
 - [battle] `airfield` (seed 5, `matchFor`, German defence with 35 men, five orders at the start and then none), played on 27 December, 17:00: I won with 12 men lost against 54 and both T-34. Your way through the fog was very good, two squads on the runway to hold me and the
   company around the north to 100 m from the sheds, and I saw nothing for 28 minutes. Two things lost it. (1) The riders got off at `drop` and the tanks drove on alone to the loading place, into two Panzerfausts at 35 m within half a minute. In fog and among houses
   please let them wait until infantry is in front of them. (2) The company lay at 100 m and began to shoot at minute 31, just when the fog went. The message "The fog is getting thinner" comes about three minutes before they can see: that is the moment to go in, or to be in already.
   New rules since then: tanks whose riders jump off under fire stop and stay with them, squads that nobody has found hold their fire beyond 280 m, and an assault gun with a facing turns to its target (it never did when the target was more than ten degrees off)
-- [battle] `dollee` (seed 3, `matchFor` with tanks, German defence): the anti-tank gun is put at 217,64, where it sees neither the mill nor the slope north of the brook, only the road to the bridge. Your two Shermans stood on that slope at 280 to 450 m for ten minutes and nothing could
-  touch them. From 230,85 (25 m further) it sees all of it. Perhaps a gun should be put where it sees most of the ways tanks can take
 
 ## Notes for whoever continues
 

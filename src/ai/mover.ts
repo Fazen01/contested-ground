@@ -43,6 +43,8 @@ export class Mover {
   /** One enemy post in the way that is being taken from the side. */
   flank: Flank | Siege | null = null;
   private flanks = 0;
+  /** The last post that they have taken: a foothold for the next plan. */
+  foot: { at: Vec2; sec: number } | null = null;
   /** Tanks that are on their way to a gate from which they can help. */
   tanks: string[] = [];
   /** What would help right now. */
@@ -223,13 +225,13 @@ export class Mover {
     }
     const now = seconds(m);
     const waited = now - this.softening;
-    // A place with a view first. The machine guns carry their load slower than the others walk, so they get two minutes.
+    // A place with a view first. As soon as two teams have one they begin, and the others join in: counted in 24 battles, a company lined up for 150 seconds and fired for 41.
     const guns = this.guns.map((id) => m.units.get(id)).filter((u): u is Unit => !!u && u.men > 1 && !u.broken && dist(u.at, m.t.centre(this.course!.way[this.at]!)) < 260);
     const set = [...us, ...guns].filter((u) => !u.moving && this.sees(m, u));
     if (waited < 45) this.line(m, us);
     // Nobody is on the way to a better place any more: it will not get better by waiting.
     const still = waited > 8 && ![...us, ...guns].some((u) => u.moving);
-    if (this.firingSince < 0 && (this.tanks.length === 0 || waited > 80) && (still || set.length >= Math.max(2, (us.length + guns.length) * 0.6) || (waited > 110 * (1 - 0.6 * m.hurry)))) this.firingSince = now;
+    if (this.firingSince < 0 && (this.tanks.length === 0 || waited > 80) && (still || set.length >= Math.max(2, (us.length + guns.length) * 0.6) || (set.length >= 2 && waited > 25) || waited > 70 * (1 - 0.6 * m.hurry))) this.firingSince = now;
     if (this.firingSince < 0 || (set.length > 0 && now - this.firingSince < 60 * (1 - 0.6 * m.hurry))) {
       this.want = this.firingSince < 0 ? 'nothing' : 'fire';
       return true;
@@ -512,7 +514,10 @@ export class Mover {
       this.count(us);
       return this.enter(m, 'stuck');
     }
-    const gap = this.point && this.phase === 'lead' && moving[0] && dist(moving[0].at, this.start) > 48;
+    // Where contact is possible but nobody expects it, the others follow at forty metres. They only stay and watch until the front is over when a hedge had to be shot at, or somebody is known to be near.
+    const front = moving[0];
+    const travel = calm && !this.probe && !m.silent && this.softened !== this.at && !!front && !m.beliefs.tracks.some((x) => !x.beaten && x.sure > 0.35 && x.guess !== 'mortar' && dist(x.at, front.at) < 230);
+    const gap = (this.point || travel) && this.phase === 'lead' && front && dist(front.at, this.start) > (this.point ? 48 : 38);
     if (!gap && there < moving.length * (calm ? 0.45 : 0.75) && this.waited(m) < 60 + this.leg.length * CELL * 2.2) {
       this.settle(m, moving, this.next, pace === 'hold' ? 'move' : pace);
       return;
@@ -633,8 +638,10 @@ export class Mover {
     this.spots.clear();
     if (f.phase === 'won') {
       m.notes.push('The post is taken');
-      // Go on from where they stand now.
-      const here = this.where(m);
+      // Go on from where they stand now. A post that has been stormed is the best place to go on from, and nobody calls the squads back who have taken it.
+      const inside = f instanceof Siege && us.some((u) => dist(u.at, f.at) < 28);
+      if (inside) this.foot = { at: { ...f.at }, sec: seconds(m) };
+      const here = inside ? f.at : this.where(m);
       if (here && this.course) this.at = Math.max(this.at, this.course.way.reduce((a, c, k) => (dist(m.t.centre(c), here) < dist(m.t.centre(this.course!.way[a]!), here) ? k : a), 0));
       return this.enter(m, 'gather');
     }

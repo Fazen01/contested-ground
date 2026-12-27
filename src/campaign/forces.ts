@@ -46,7 +46,7 @@ export const COMPANIES = {
   deField: ['dePlatoonHq', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg'],
   /** Lysyanka, 13 February, in the afternoon: two Panthers for the ford, armoured infantry for the broken bridge, and a town that nobody expected to defend already. */
   deTown: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier', 'dePzGrenadier', 'dePioneer', 'dePzGrenadier', 'dePanther', 'dePzGrenadier', 'deHmg', 'deScout', 'deHmg', 'deMortar80', 'dePzGrenadier'],
-  suTown: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suSmg', 'suRifle', 'suZis3', 'suMg', 'suAtr', 'suRifle'],
+  suTown: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suSmg', 'suRifle', 'suZis3', 'suMg', 'suAtr'],
   /** Zhurzhintsy, 17 February: a battery that has to defend itself, with drivers and clerks in the line. */
   suBattery: ['suPlatoonHq', 'suZis3', 'suRifle', 'suZis3', 'suMg', 'suRifle', 'suSmg'],
   /** Armoured infantry on the open steppe: their half-tracks take them to the last cover. */

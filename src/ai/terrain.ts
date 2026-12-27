@@ -54,6 +54,8 @@ interface Trace { cell: number; along: number; x: number; y: number; nx: number;
 const traces = new WeakMap<BattleMap, Map<Vec2[], Trace[]>>();
 /** Sight maps of undamaged ground, shared by everyone who looks at the same map. */
 const pristine = new WeakMap<BattleMap, Map<number, Uint8Array>>();
+/** The same for ground that has been fought over, by what is broken there. */
+const worn = new WeakMap<BattleMap, Map<string, Map<number, Uint8Array>>>();
 const roads = new WeakMap<BattleMap, Map<string, Wheels>>();
 const fields = new WeakMap<BattleMap, Float32Array[]>();
 
@@ -222,9 +224,9 @@ export class Terrain {
       this.scarKey = key;
     }
     const sk = view.smoke.map((c) => `${Math.round(c.at.x / 4)},${Math.round(c.at.y / 4)},${Math.round(c.radius / 2)},${c.density.toFixed(1)}`).join();
-    // Smoke drifts all the time. Looking again every four seconds is enough, except when it comes up or is gone.
+    // Smoke drifts all the time. Looking again every seven seconds is enough, except when it comes up or is gone.
     const count = view.smoke.length;
-    if (sk !== this.smokeKey && (view.tick === undefined || view.tick - this.smokeTick >= 40 || (count === 0) !== (this.smoke.length === 0))) {
+    if (sk !== this.smokeKey && (view.tick === undefined || view.tick - this.smokeTick >= 70 || (count === 0) !== (this.smoke.length === 0))) {
       this.smokeKey = sk;
       this.smokeTick = view.tick ?? 0;
       this.smoke = clouds(view.smoke);
@@ -544,7 +546,15 @@ export class Terrain {
     if (!damaged) {
       this.views = pristine.get(map) ?? new Map<number, Uint8Array>();
       pristine.set(map, this.views);
-    } else this.views = before ? this.stillTrue(seen, before) : new Map();
+    } else {
+      // Many maps begin with some houses in ruins. Whoever places the company and whoever leads it look at the same ground.
+      const key = JSON.stringify([scars.gaps, scars.buildings, scars.trenches, scars.wrecks]);
+      const all = worn.get(map) ?? new Map<string, Map<number, Uint8Array>>();
+      worn.set(map, all);
+      this.views = all.get(key) ?? (before ? this.stillTrue(seen, before) : new Map<number, Uint8Array>());
+      all.set(key, this.views);
+      if (all.size > 3) all.delete([...all.keys()][0]!);
+    }
   }
   /** Fields, slopes and trees. They stay as they are, so they are read once for each map. */
   private bare(): void {

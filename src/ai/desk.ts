@@ -176,6 +176,17 @@ export class Desk {
     this.go(u, cell, 'fast', price, facing, undefined, true);
     this.out.set(u.id, this.tick + 500);
   }
+  /** Straight at them. No way with corners: they climb their hedge side by side and run. */
+  charge(u: Unit, at: Vec2): void {
+    const j = this.jobs.get(u.id);
+    if (j?.kind === 'assault' && j.aim && dist(j.aim, at) < 9 && (u.moving || this.tick - j.tick < 80)) return;
+    this.queue.delete(u.id);
+    this.ways.delete(u.id);
+    this.note(u, `charge:${Math.round(at.x)}:${Math.round(at.y)}`, 'assault', { ...at });
+    this.jobs.get(u.id)!.aim = { ...at };
+    this.send(u, { order: 'assault', path: [{ ...at }] });
+  }
+
   /** Over to another small team, to become one with it. Nobody gives them anything else to do before they are there. */
   join(u: Unit, host: Unit): void {
     this.queue.delete(u.id);

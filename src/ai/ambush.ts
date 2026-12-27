@@ -81,3 +81,24 @@ export function traps(t: Terrain, g: Appraisal, hidden: Float32Array, allowed: (
   }
   return { worth, facing };
 }
+
+/**
+ * Share of the places from which a tank could shoot into the village that a gun sees from each square. A gun that only looks at the bridge has to watch while two tanks stand on the slope
+ * beside it for ten minutes and nothing touches them.
+ */
+export function overlook(t: Terrain, g: Appraisal): Float32Array {
+  const out = new Float32Array(t.size);
+  const { price } = t.wheels();
+  const f = t.wheels().reach(startAreas(t, 'attacker').flat().filter((i) => Number.isFinite(price[i]!)));
+  const goal = t.index(g.places[0]!.at);
+  const v = t.viewFrom(goal, 3);
+  const all: number[] = [];
+  for (let i = 0; i < t.size; i++) if (v[i]! > 60 && Number.isFinite(f.cost[i]!) && t.gap(i, goal) > 90 && t.gap(i, goal) < 480) all.push(i);
+  const stands: number[] = [];
+  for (const i of all.sort((a, b) => v[b]! - v[a]! || a - b)) if (stands.length < 18 && stands.every((q) => t.gap(q, i) > 45)) stands.push(i);
+  for (const s of stands) {
+    const w = t.viewFrom(s, 2);
+    for (let i = 0; i < t.size; i++) if (w[i]! > 70) out[i] = out[i]! + 1 / stands.length;
+  }
+  return out;
+}

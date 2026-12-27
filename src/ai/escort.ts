@@ -48,7 +48,8 @@ export class Escort {
     };
     const now0 = sees(here);
     // As long as it hits something from where it stands, it stays there. Only when the others are a field further on it follows.
-    const stop = t.centre(c.way[Math.min(main.at, c.way.length - 1)]!);
+    // When they have one post under fire, the tank belongs to those who lie nearest to it, not to a point on the way.
+    const stop = this.anchor(m, main) ?? t.centre(c.way[Math.min(main.at, c.way.length - 1)]!);
     const useful = now0 > 0.35 && dist(u.at, stop) < 170;
     if (!u.moving && state !== 'immobilised' && fresh && !useful && now - (post?.sec ?? -1e9) > 20) {
       const closed = this.shut.get(u.id) ?? [];
@@ -78,13 +79,21 @@ export class Escort {
     if (best) b.ownFire.push({ at: { ...best.at }, tick: m.view.tick, radius: 22 });
   }
 
+  private anchor(m: Mind, main: Mover): Vec2 | null {
+    const f = main.flank;
+    if (!f) return null;
+    const near = f.fixers.map((id) => m.units.get(id)).filter((u): u is Unit => !!u && u.men > 0 && !u.broken && !u.moving && u.kind !== 'vehicle').sort((x, y) => dist(x.at, f.at) - dist(y.at, f.at));
+    return near[0] ? near[0].at : null;
+  }
+
   /** A place level with the infantry or behind it, that sees the hedge in question, and where nobody can creep up. */
   private place(m: Mind, u: Unit, main: Mover, sees: (i: number) => number, stop: Vec2): { cell: number | undefined; reach: Reach } {
     const { t, beliefs: b } = m;
     const c = main.course!;
     const front = c.ahead[c.way[Math.min(main.at, c.way.length - 1)]!]!;
-    // Ground that the infantry has searched. Not one step further.
-    const safe = (i: number): boolean => c.ahead[i]! > front - 7;
+    // Ground that the infantry has searched. Not one step further than somebody who lies there already.
+    const posted = [...m.units.values()].filter((o) => o.men > 1 && !o.broken && !o.moving && (o.kind === 'rifle' || o.kind === 'engineer' || o.kind === 'machineGun' || o.kind === 'scout')).map((o) => ({ at: o.at, ahead: c.ahead[t.index(o.at)]! }));
+    const safe = (i: number): boolean => c.ahead[i]! > front - 7 || posted.some((o) => c.ahead[i]! > o.ahead - 5 && dist(o.at, t.centre(i)) < 45);
     const reach = drivable(m, u, 240, safe);
     const closed = this.shut.get(u.id) ?? [];
     const friends = [...m.units.values()].filter((o) => o.men > 0 && !o.broken && o.kind !== 'vehicle' && o.kind !== 'mortar').map((o) => o.at);

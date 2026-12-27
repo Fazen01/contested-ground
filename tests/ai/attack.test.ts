@@ -48,10 +48,12 @@ describe('attack', () => {
     });
   }, LIMIT);
 
-  it('pins a post in the way and takes it from the side', () => {
+  it('takes a post in the way from the side, or straight on while others keep it down', () => {
     // One squad in the last hedge before the farm. There are hedges on both sides to go around by.
     often(8, 6, (seed) => {
       let side = false;
+      let near = 0;
+      let bare = 0;
       let front = 0;
       let there = false;
       const { battle } = play({ map: bocage, seed, teams: [...platoon(250, 316), riflesAt(262, 402, 'squad')] }, { allied: 'steady' }, 20, (b, o) => {
@@ -60,14 +62,17 @@ describe('attack', () => {
         if (e.men === 0 || e.gone) return;
         for (const p of b.pieces) {
           if (p.side !== 'allied' || p.men === 0 || dist(p.at, e.at) > 50) continue;
+          const helped = b.pieces.some((q) => q !== p && q.side === 'allied' && b.tick - q.fired < 100);
+          near++;
+          if (!helped && e.pinned < 0.5) bare++;
           // More to the side than in front: he is being taken from the flank while somebody else shoots.
-          if (Math.abs(p.at.x - e.at.x) > (e.at.y - p.at.y) * 0.8 && b.pieces.some((q) => q !== p && q.side === 'allied' && b.tick - q.fired < 100)) side = true;
+          if (Math.abs(p.at.x - e.at.x) > (e.at.y - p.at.y) * 0.8 && helped) side = true;
         }
       });
       for (const l of battle.losses) if (l.side === 'allied') front++;
       const squad = battle.pieces.find((p) => p.id === 'squad')!;
       // Or they have gone around him so far that they stand in the farm behind him, and hardly anybody was hit.
-      return ((squad.men === 0 || squad.gone || squad.nerve < 0.3 || battle.result()?.winner === 'allied') && side && front <= 12) || (there && front <= 8);
+      return ((squad.men === 0 || squad.gone || squad.nerve < 0.3 || battle.result()?.winner === 'allied') && (side || bare <= near * 0.2) && front <= 12) || (there && front <= 8);
     });
   }, LIMIT);
 
@@ -114,7 +119,12 @@ describe('attack', () => {
   it('does not send teams to and fro on a long quiet march', () => {
     const map = ground({ id: 'long', width: 400, height: 760, lines: [['bocage', [{ x: 0, y: 60 }, { x: 400, y: 60 }], [{ from: 180, to: 186, kind: 'gate' }]], ['hedge', [{ x: 0, y: 690 }, { x: 400, y: 690 }]]],
       places: [['farm', 200, 715]], attacker: [0, 0, 400, 50], defender: [0, 560, 400, 760] });
-    const { battle } = play({ map, seed: 3, teams: [...platoon(200, 40), gunAt(20, 745)] }, { allied: 'steady' }, 9);
+    let after = 0;
+    const { battle } = play({ map, seed: 3, teams: [...platoon(200, 40), gunAt(20, 745)] }, { allied: 'steady' }, 9, (b) => {
+      if (b.tick === 2400) after = b.pieces.filter((p) => p.side === 'allied').reduce((a, p) => a + p.at.y, 0) / 6;
+    });
+    // The second half does not wait until the first has arrived, as long as nobody is near. Then it was 180 metres after five minutes, now it is after four.
+    expect(after, 'how far they are after four minutes').toBeGreaterThan(145);
     const start = new Map(platoon(200, 40).map((p) => [p.id, p.at]));
     // Every order to march must lead further from the start than the one before, apart from small shifts along the hedge.
     for (const [id, from] of start) {
@@ -165,31 +175,34 @@ describe('submachine gunners on tanks', () => {
     // Open ground, so that the tanks get through. The real battle rules, because only they know how to climb on a tank.
     const map = ground({ id: 'steppe', height: 520, lines: [['hedge', [{ x: 0, y: 260 }, { x: 400, y: 260 }], []], ['hedge', [{ x: 0, y: 380 }, { x: 400, y: 380 }], []]], houses: [[195, 460, 14, 9]],
       places: [['village', 200, 455]], defender: [0, 400, 400, 520] });
-    const setup = quickSetup(map, 3, 2);
-    const raise = (list: string[], prefix: string) => list.map((x, i) => sim.raiseTeam(x, `${prefix}${i + 1}`, createRng(i + 1)));
-    setup.attacker = 'allied';
-    setup.startHour = 12;
-    setup.weather = 'clear';
-    setup.forces = {
-      allied: { teams: raise(['suPlatoonHq', 'suRifle', 'suRifle', 'suRifle', 'suRifle', 'suSmg', 'suT34'], 'su'), reserves: [], support: [], morale: 0.8, digIn: 0 },
-      axis: { teams: raise(['deRifle', 'deGrenadier', 'deRifle', 'deGrenadier'], 'de'), reserves: [], support: [], morale: 0.8, digIn: 0 },
-    };
-    for (const side of ['allied', 'axis'] as const) setup.forces[side].placement = ai.deploy!(side, setup, setup.forces[side].teams, sim.templates, createRng(9));
-    const b = sim.createBattle(setup);
-    const officer = ai.createCommander('allied', setup, createRng(5));
-    const rode: number[] = [];
-    while (b.tick < 16000 && !b.result()) {
-      if (b.tick % 10 === 0) {
-        const view = b.view('allied');
-        for (const o of officer.think(view)) b.order('allied', o);
-        const tank = view.own.find((x) => x.vehicle)!;
-        if (view.own.some((x) => x.rides === tank.id)) rode.push(dist(tank.vehicle!.at, map.places[0]!.at));
-        else if (rode.length > 0 && rode[rode.length - 1]! < 250) break;
+    // Once in a while somebody shoots at the tank on the way, and they jump off in the open. That is right, but it must not be the rule.
+    const last = [3, 4, 5].map((seed) => {
+      const setup = quickSetup(map, seed, 2);
+      const raise = (list: string[], prefix: string) => list.map((x, i) => sim.raiseTeam(x, `${prefix}${i + 1}`, createRng(i + 1)));
+      setup.attacker = 'allied';
+      setup.startHour = 12;
+      setup.weather = 'clear';
+      setup.forces = {
+        allied: { teams: raise(['suPlatoonHq', 'suRifle', 'suRifle', 'suRifle', 'suRifle', 'suSmg', 'suT34'], 'su'), reserves: [], support: [], morale: 0.8, digIn: 0 },
+        axis: { teams: raise(['deRifle', 'deGrenadier', 'deRifle', 'deGrenadier'], 'de'), reserves: [], support: [], morale: 0.8, digIn: 0 },
+      };
+      for (const side of ['allied', 'axis'] as const) setup.forces[side].placement = ai.deploy!(side, setup, setup.forces[side].teams, sim.templates, createRng(9));
+      const b = sim.createBattle(setup);
+      const officer = ai.createCommander('allied', setup, createRng(5));
+      const rode: number[] = [];
+      while (b.tick < 16000 && !b.result()) {
+        if (b.tick % 10 === 0) {
+          const view = b.view('allied');
+          for (const o of officer.think(view)) b.order('allied', o);
+          const tank = view.own.find((x) => x.vehicle)!;
+          if (view.own.some((x) => x.rides === tank.id)) rode.push(dist(tank.vehicle!.at, map.places[0]!.at));
+          else if (rode.length > 0 && rode[rode.length - 1]! < 250) break;
+        }
+        b.step();
       }
-      b.step();
-    }
-    expect(rode[0]).toBeGreaterThan(300);
-    expect(rode[rode.length - 1]).toBeLessThan(200);
-    expect(rode[rode.length - 1]).toBeGreaterThan(50);
-  }, 30000);
+      return rode;
+    });
+    const good = last.filter((rode) => rode[0]! > 300 && rode[rode.length - 1]! < 200 && rode[rode.length - 1]! > 50);
+    expect(good.length, last.map((x) => `${Math.round(x[0] ?? 0)} to ${Math.round(x[x.length - 1] ?? 0)}`).join(', ')).toBeGreaterThanOrEqual(2);
+  }, 60000);
 });

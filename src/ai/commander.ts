@@ -32,6 +32,9 @@ export class Officer implements Commander {
   mind: Mind | null = null;
   attack: Attack | null = null;
   private readonly remnants = new Remnants();
+  /** Own men a moment ago, and when the last one was hit. */
+  private count = 0;
+  private hitAt = -1e9;
   defence: Defence | null = null;
   /** He has decided to leave. */
   leaving = false;
@@ -239,11 +242,17 @@ export class Officer implements Commander {
     const a = this.attack;
     const close = a?.stage === 'hold' || (a?.main.course && a.main.at > a.main.course.way.length * 0.85);
     const late = !close && minutes(m) > this.setup.minutes * 0.8;
+    // Nobody who bars the way, and nobody hit for two minutes: whoever is through does not turn round. The column out of the pocket once gave up with the whole line behind it.
+    const men = [...m.units.values()].reduce((n, u) => n + u.men, 0);
+    if (men < this.count) this.hitAt = m.view.tick;
+    this.count = men;
+    const rest = a?.main.course?.way.slice(a.main.at).filter((_, k) => k % 5 === 0) ?? [];
+    const barred = m.view.tick - this.hitAt < 1200 || rest.length === 0 || m.beliefs.tracks.some((x) => !x.beaten && x.sure > 0.3 && x.guess !== 'mortar' && rest.some((c) => dist(m.t.centre(c), x.at) < 170));
     const mood = m.view.enemyMood;
     // As long as all his tanks are whole and nobody over there has shown anything against them, he has the better cards.
     const tanks = [...m.units.values()].filter((u) => u.kind === 'vehicle' && !/half|sdkfz/i.test(u.view.vehicle?.type ?? ''));
     const armour = tanks.length > 0 && tanks.every((u) => u.men > 0 && !u.broken) && !m.beliefs.tracks.some((x) => !x.beaten && x.sure > 0.4 && (x.guess === 'tank' || x.guess === 'gun'));
-    if (s < this.style.giveUp - (close ? 0.1 : 0) - (armour ? 0.08 : 0) - (mood === 'breaking' ? 0.12 : mood === 'wavering' ? 0.03 : 0) + (late ? 0.05 : 0)) return true;
+    if (s < this.style.giveUp - (close ? 0.1 : 0) - (armour ? 0.08 : 0) - (barred ? 0 : 0.2) - (mood === 'breaking' ? 0.12 : mood === 'wavering' ? 0.03 : 0) + (late ? 0.05 : 0)) return true;
     return a?.stage === 'done' && (s < 0.8 || minutes(m) > this.setup.minutes * 0.8);
   }
 
@@ -271,7 +280,7 @@ export class Officer implements Commander {
 
 /** Start positions. The defender lays out his defence, the attacker lines up behind cover near the good ways in. */
 export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates: Record<string, TeamTemplate>, rng: Rng, style?: string): Record<string, Placement> {
-  const t = new Terrain(setup.map, setup.scars);
+  const t = new Terrain(setup.map, setup.scars ?? setup.map.before);
   t.light(setup.startHour, setup.weather);
   const ground = appraise(t);
   const list = teams.map((x) => {

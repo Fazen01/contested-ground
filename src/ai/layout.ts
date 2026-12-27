@@ -1,6 +1,6 @@
 import type { Rng, TeamKind, Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
-import { driveable, traps } from './ambush.ts';
+import { driveable, overlook, traps } from './ambush.ts';
 import { isInfantry } from './forces.ts';
 import { addFire } from './fields.ts';
 import { pickSpots } from './mind.ts';
@@ -147,6 +147,7 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
   }
   const heavy = armour.filter((x) => x.kind !== 'antiTank').length;
   const trap = heavy > 0 ? traps(t, g, hidden, (i) => (zone.size <= 50 || zone.has(i)) && t.walk[i]! < Infinity) : null;
+  const wide = armour.some((x) => x.kind === 'gun') ? overlook(t, g) : null;
   let waiting = 0;
   for (const u of armour) {
     // Where it fits in, and from where it gets out again: not in a field without a gate that is wide enough.
@@ -155,6 +156,8 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
     if (u.kind !== 'antiTank' && trap && (u.kind === 'gun' || waiting < Math.max(1, Math.round(heavy * 0.6)))) {
       const c = pickSpots(t, goal, 260, 1, (i) => {
         if (u.kind === 'vehicle' ? near !== null && !Number.isFinite(near[i]!) : t.cover[i]! < 0.4) return -Infinity;
+        // The only gun must reach most of the places from which tanks can shoot into the village.
+        if (u.kind === 'gun' && wide) return trap.worth[i]! > 0.2 ? trap.worth[i]! + 1.3 * wide[i]! : -Infinity;
         return trap.worth[i]! > 0.55 ? trap.worth[i]! : -Infinity;
       }, 28, taken)[0];
       if (c !== undefined) {

@@ -113,7 +113,7 @@ export class Attack {
   }
   /** Teams on their last way to a post, whom nobody calls back any more. */
   get closing(): string[] {
-    return [...this.groups.map((g) => g.flank), this.mop].flatMap((f) => (f && (f.phase === 'around' || f.phase === 'along' || f.phase === 'storm') ? f.flankers : []));
+    return [...this.groups.map((g) => g.flank), this.mop].flatMap((f) => (f && (f.phase === 'around' || f.phase === 'storm') ? f.flankers : []));
   }
   private get groups(): Mover[] {
     return [this.main, this.pin, this.reserve, this.scouts, ...this.sides];
@@ -190,7 +190,8 @@ export class Attack {
     // The way begins where most of them stand, not where two teams wait on the other side of the village.
     const areas = startAreas(m.t, 'attacker').map((a) => new Set(a)).map((a) => foot.filter((u) => a.has(m.t.index(u.at))));
     const most = areas.reduce((a, b) => (b.length > a.length ? b : a), foot.length > 0 ? [] : all);
-    this.planner = new Planner(m, this.goal, here ? [here] : (most.length > 0 ? most : foot).map((u) => u.at), why, 6,
+    const taken = this.main.foot && seconds(m) - this.main.foot.sec < 150 ? this.main.foot.at : null;
+    this.planner = new Planner(m, this.goal, taken ? [taken] : here ? [here] : (most.length > 0 ? most : foot).map((u) => u.at), why, 6,
       // He lined them up for one plan. Marching across the whole front to start with another one is no plan at all.
       this.stage === 'plan' ? 0.15 : 1);
     m.notes.push(why);
@@ -283,6 +284,9 @@ export class Attack {
     const need = way * 1.9 + (m.ground.toGoal.cost[here]! > 40 ? 5 : 2);
     const left = m.setup.minutes - minutes(m);
     m.hurry = Math.max(0, Math.min(1, (need - left) / 7 + 0.15));
+    // The fog begins to lift: in three minutes they see everybody who is still in the open. Whoever is close goes now.
+    const mist = m.view.mist;
+    if (mist !== undefined && mist < 0.97 && mist > 0.25 && dist(m.t.centre(here), this.goal.at) < 230) m.hurry = Math.max(m.hurry, 0.85);
   }
 
   private advance(m: Mind): void {
@@ -336,6 +340,9 @@ export class Attack {
     if (this.commit(m, near)) return;
     if (main.phase === 'arrived') return this.to(m, 'hold');
     if (alive === 0 || main.phase === 'closed' || (main.phase === 'stuck' && main.waited(m) > 200)) return this.failed(m);
+    // A post beside the way has been taken: the way goes on from there.
+    const foot = main.foot;
+    if (foot && main.free && !this.planner && now - foot.sec < 60 && this.lastPlan < foot.sec && !main.course!.way.slice(main.at).some((c) => dist(m.t.centre(c), foot.at) < 40)) return this.replan(m, 'Trying another way');
     // Something new in the way, found before the run: is there a better way now?
     const fresh = m.beliefs.tracks.filter((x) => !this.known.has(x.id) && x.sure > 0.6);
     if (fresh.length > 0 && main.free && now - this.lastPlan > 40 && !this.planner) {
@@ -526,8 +533,7 @@ export class Attack {
     // Fire at mere suspicions only pays while someone is about to cross.
     this.support.shootAt(m, shooters, crossing ? targets : targets.filter((x) => x.sure), crossing);
     // Two minutes of mortar on one post do more than an hour of rifles. The post that is about to be stormed comes first.
-    const focus = [main, this.pin, ...this.sides].map((g) => g.flank).find((f) => f && f.wantsShells && !(f instanceof Siege && f.wantsSmoke));
-    for (const g of this.groups) if (g.flank instanceof Siege && g.flank.wantsSmoke) this.support.blind(m, g.flank.at);
+    const focus = [main, this.pin, ...this.sides].map((g) => g.flank).find((f) => f && f.wantsShells);
     this.unlock(m);
     const mark = main.phase === 'look' && main.softening >= 0 ? main.marks[0] : undefined;
     this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track), undefined, focus ? { at: focus.at, id: focus.target } : mark ? { at: mark.at, ...(mark.id ? { id: mark.id } : {}) } : undefined);

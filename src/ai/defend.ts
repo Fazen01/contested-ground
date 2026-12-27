@@ -279,7 +279,7 @@ export class Defence {
       const d = dist(x.at, p.at);
       return d > 25 && d < 95 && x.score > (now?.score ?? 0.5) * 0.6 && !others.some((o) => dist(o, x.at) < 16) && m.beliefs.known[x.cell]! < 0.5;
     }).sort((a, b) => b.score - a.score)[0];
-    if (!s || !this.safeWay(m, u, s.cell, 1.8)) {
+    if (!s || !this.safeWay(m, u, s.cell, 3)) {
       this.lastMove.set(u.id, seconds(m) - 80);
       return false;
     }
