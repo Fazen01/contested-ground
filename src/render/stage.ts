@@ -70,11 +70,12 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
   leaves.anisotropy = 4;
   const camera = new THREE.PerspectiveCamera(27, 1, 0.2, 400);
   const middle = { x: 32, y: 31 };
-  const look = { turn: 0.06, rise: 0.10, far: 6.4, height: 0.95 };
+  const look = { turn: 0.06, rise: 0.10, far: 6.4, height: 0.95, x: 0, y: 0 };
   const goal = { ...look };
   let world: ReturnType<typeof build> | null = null;
   let team: TeamRecord | null = null;
   let weapon: string | null = null;
+  let marked: string | null = null;
   let alive = true;
   let time = 0;
   let last = performance.now();
@@ -135,7 +136,8 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
       const luck = hash01(k * 7 + n, s.id.length * 13 + s.name.length, 3);
       const heavy = !vehicle && /m1919a4|m1917a1|mg42heavy|mortar|grw/.test(s.weapon);
       const low = heavy || (/^(bar|mg42|bazooka|panzerschreck)$/.test(s.weapon) && k > 1);
-      const x = middle.x + side * wide + (luck - 0.5) * 0.22;
+      // A crew stands beside its tank, so that both are seen whole.
+      const x = vehicle ? middle.x + 2.35 + side * Math.min(0.62, 2.6 / n) + (luck - 0.5) * 0.2 : middle.x + side * wide + (luck - 0.5) * 0.22;
       const y = middle.y + (k === 0 ? -0.35 : 0.15 + Math.abs(side) * 0.16 + (k % 3) * 0.24) - (low ? 0.55 : 0);
       return {
         id: s.id, name: s.name, role: s.role, weapon: s.weapon, at: { x, y }, lift: 0, heading: Math.PI + side * -0.09 + (luck - 0.5) * 0.5, posture: low ? 'crouch' : 'stand', action: 'idle',
@@ -146,7 +148,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
       id: t.id, template: t.template, name: '', side: german ? 'axis' : 'allied', at: middle, soldiers, order: 'none', path: [], status: { text: '', tone: 'calm' }, ammo: 1, inCommand: true,
       ...(/At57|Pak40/.test(t.template) ? { kind: 'gun' as const } : {}),
     };
-    const parked: TeamView[] = vehicle ? [{ ...view, id: 'parked', soldiers: [], vehicle: { type: vehicle, at: { x: middle.x + 0.4, y: middle.y + 4.6 }, heading: Math.PI + 0.62, turretHeading: Math.PI + 0.3, speed: 0, state: 'ok' } }] : [];
+    const parked: TeamView[] = vehicle ? [{ ...view, id: 'parked', soldiers: [], vehicle: { type: vehicle, at: { x: middle.x - 1.7, y: middle.y + 2.9 }, heading: Math.PI + 0.72, turretHeading: Math.PI + 0.5, speed: 0, state: 'ok' } }] : [];
     return {
       side: view.side, tick: 0, hour: 19, weather: 'clear', map: world!.map, own: [view, ...parked], contacts: [], places: [], support: [], ownMorale: 1, enemyMood: 'unknown', truceOffered: false,
       scars: { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] }, smoke: [],
@@ -168,11 +170,11 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     w.env.uScreen.value.set(renderer.domElement.width, renderer.domElement.height);
     w.env.uTime.value = time;
     const k = 1 - Math.exp(-dt * 7);
-    for (const q of ['turn', 'rise', 'far', 'height'] as const) look[q] += (goal[q] - look[q]) * k;
+    for (const q of ['turn', 'rise', 'far', 'height', 'x', 'y'] as const) look[q] += (goal[q] - look[q]) * k;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     const h = 2.35;
-    const target = new THREE.Vector3(middle.x, h + look.height, -middle.y);
+    const target = new THREE.Vector3(middle.x + look.x, h + look.height, -middle.y - look.y);
     camera.position.set(target.x + Math.sin(look.turn) * Math.cos(look.rise) * look.far, target.y + Math.sin(look.rise) * look.far + 0.25, target.z + Math.cos(look.turn) * Math.cos(look.rise) * look.far);
     camera.lookAt(target);
     camera.updateMatrixWorld();
@@ -219,7 +221,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
   const up = (e: PointerEvent) => void fingers.delete(e.pointerId);
   const wheel = (e: WheelEvent) => {
     e.preventDefault();
-    goal.far = clamp(goal.far * (1 + Math.sign(e.deltaY) * 0.1), weapon ? 1.4 : 2.2, 13);
+    goal.far = clamp(goal.far * (1 + Math.sign(e.deltaY) * 0.1), weapon ? 0.7 : 2.2, 13);
     if (!weapon) goal.height = clamp(0.72 + (6.4 - goal.far) * 0.17, 0.85, 1.42);
   };
   canvas.addEventListener('pointerdown', down);
@@ -232,6 +234,13 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     const n = team?.soldiers.length ?? 1;
     goal.far = clamp(3.6 + n * 0.74, 4.4, 9.4) + (team && VEHICLES[team.template] ? 2.6 : 0);
     goal.height = 0.95;
+    goal.x = goal.y = 0;
+    marked = null;
+  };
+  /** A spot on a man, in pixels of the canvas. */
+  const spot = (m: { x: number; y: number; h: number }, up: number) => {
+    const v = new THREE.Vector3(m.x, m.h + up, -m.y).project(camera);
+    return { x: ((v.x + 1) / 2) * canvas.clientWidth, y: ((1 - v.y) / 2) * canvas.clientHeight, z: v.z };
   };
   return {
     show(t, season) {
@@ -245,8 +254,15 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
       weapon = id && menAssets.weapons[id] ? id : null;
       if (weapon) {
         const info = menAssets.weapons[weapon]!.hold!;
-        goal.far = Math.max(1.1, Math.hypot(info.muzzle[2] - info.butt[2], info.muzzle[1]) * 2.9 + 0.5);
+        // As large as the picture allows: the length fits the width, the height of tripods and magazines fits the height.
+        const long = Math.abs(info.muzzle[2] - info.butt[2]);
+        const wide = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(0.5, canvas.clientWidth / Math.max(1, canvas.clientHeight));
+        const box = menAssets.weapons[weapon]!.levels[0]!.boundingBox ?? (menAssets.weapons[weapon]!.levels[0]!.computeBoundingBox(), menAssets.weapons[weapon]!.levels[0]!.boundingBox!);
+        const tall = box.max.y - box.min.y;
+        goal.far = Math.max(long / (0.7 * wide), tall / (0.62 * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))) + long * 0.3;
         goal.height = 1.05;
+        goal.x = goal.y = 0;
+        marked = null;
       } else frameTeam();
     },
     pick(px, py) {
@@ -254,16 +270,30 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
       let best: string | null = null;
       let near = Infinity;
       for (const m of world.men.seen) {
-        const spot = (h: number) => {
-          const v = new THREE.Vector3(m.x, m.h + h, -m.y).project(camera);
-          return { x: ((v.x + 1) / 2) * canvas.clientWidth, y: ((1 - v.y) / 2) * canvas.clientHeight, z: v.z };
-        };
-        const top = spot(1.85);
-        const foot = spot(0);
+        const top = spot(m, 1.85);
+        const foot = spot(m, 0);
         const wide = Math.abs(foot.y - top.y) * 0.22;
         if (py > top.y && py < foot.y && Math.abs(px - (top.x + foot.x) / 2) < wide && top.z < near) [near, best] = [top.z, m.id];
       }
       return best;
+    },
+    mark(id) {
+      if (!world || weapon || id === marked) return;
+      const man = id ? world.men.seen.find((m) => m.id === id) : undefined;
+      if (!man) return frameTeam();
+      const from = marked ? 1 : 0.62;
+      marked = id;
+      // Not all the way: his comrades stay in the picture.
+      goal.x = (man.x - middle.x) * 0.8;
+      goal.y = (man.y - middle.y) * 0.8;
+      goal.far = Math.max(3.2, goal.far * from);
+      goal.height = 1.12;
+    },
+    toScreen(id) {
+      const man = weapon ? undefined : world?.men.seen.find((m) => m.id === id);
+      if (!man) return null;
+      const p = spot(man, 1.98);
+      return p.z > 1 || p.x < 0 || p.y < 0 || p.x > canvas.clientWidth || p.y > canvas.clientHeight ? null : { x: p.x, y: p.y };
     },
     dispose() {
       alive = false;

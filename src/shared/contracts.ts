@@ -84,6 +84,10 @@ export interface TeamStage {
   showWeapon(id: string | null): void;
   /** Soldier under the pointer. */
   pick(px: number, py: number): string | null;
+  /** Turns the camera a little towards one man. null = back to the whole team. */
+  mark?(id: string | null): void;
+  /** Where a man's head is on the canvas right now, in CSS pixels. null = not in the picture. Ask again for every frame. */
+  toScreen?(id: string): { x: number; y: number } | null;
   dispose(): void;
 }
 export type Quality = 'low' | 'medium' | 'high';

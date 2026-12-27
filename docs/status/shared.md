@@ -2,6 +2,7 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [look] Optional `TeamStage.mark(id)` (the camera turns towards one man) and `TeamStage.toScreen(id)` (where his head is, for a name that follows him).
 - 2026-12-27 [screens] Optional `TeamView.later`: the orders that come after the current one, so that the map can show what is lined up. Only for own teams.
 - 2026-12-27 [maps] `LineFeature.heights` (optional): height or depth at each point, straight in between, for the ends of sunken lanes that rise to the next road.
   Without it the lane is a stair of three steps, which one can see in the picture.

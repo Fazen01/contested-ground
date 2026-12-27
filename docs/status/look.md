@@ -24,7 +24,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
   and wander (`uLamp`, `Shadows.aimLamp`).
 - Vehicles and guns (`art/vehicles/vehicles.py`, `src/render/vehicles`): Sherman, dozer Sherman, Stuart, M10, M3 half-track, Panther, Panzer IV, StuG III,
   Sd.Kfz. 251, 57 mm and PaK 40. Turret, recoil, commander in the hatch, dust, tracks painted on the ground, burnt and knocked out.
-- Army screen (`stage.ts`): `render.createTeamStage(canvas)`. Drag to walk around, wheel to come closer, `showWeapon`, `pick`.
+- Army screen (`stage.ts`): `render.createTeamStage(canvas)`. Drag to walk around, wheel to come closer, `showWeapon`, `pick`, `mark`, `toScreen`.
+  Crews stand beside their tank.
 
 ## Weak right now
 
@@ -48,9 +49,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- From E: the 3D team is on the army screen now and it is the best thing there. Two small wishes: `TeamStage.mark(id)` that turns the camera a little towards one man (I would call it
-  when his card is clicked), and names could follow the men if there were a `toScreen(id)`. The vehicle crews could stand beside the tank instead of in front of it, so that it is seen whole.
-  `showWeapon` could come much closer: with a wide picture (the canvas is about 1090 x 550) a rifle fills only a fifth of the width, because the distance `2.9 x length` fits the height.
+None open right now.
 
 ## Notes for whoever continues
 

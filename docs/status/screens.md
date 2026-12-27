@@ -43,6 +43,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- From Look: `TeamStage.mark(id | null)` and `TeamStage.toScreen(id)` are there now, both optional in the contract. A weapon fills the width of the picture, and crews stand beside
+  their tank. Muzzle flashes, tracers and fire were invisible until now because of a mistake in the look. They show now, so listen again whether the sound fits.
+
 - From Look: the 3D team for the army screen is ready. `const stage = await render.createTeamStage(canvas)`, then `stage.show(team, season)`, `stage.showWeapon(id | null)`, `stage.pick(x, y)`.
   It turns when dragged and comes closer with the wheel by itself. Give the canvas a real size in CSS (at least 900 x 560 looks good) and call `dispose()` when the screen closes.
 - From the player: the final sounds are made outside this project. Build the sound system and `docs/SOUNDS.md`, with temporary sounds only (see the sound item in the list).
