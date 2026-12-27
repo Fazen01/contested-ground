@@ -42,7 +42,8 @@ export function send(b: State, m: Man, x: number, y: number, floor: number, gait
   }
   let to: Vec2 = { x, y };
   if (floor > 0 && goesTo >= 0 && level !== floor) to = b.world.houses[goesTo]!.stairs;
-  if (b.nav.straight(from.x, from.y, to.x, to.y) < Math.hypot(to.x - from.x, to.y - from.y) * 2.5 + 2) way.push({ x: to.x, y: to.y, floor: level });
+  // Only over free ground. A long slanting line through a hedge would have him wade in it for half a minute.
+  if (b.nav.straight(from.x, from.y, to.x, to.y) < Math.hypot(to.x - from.x, to.y - from.y) * 1.3 + 2) way.push({ x: to.x, y: to.y, floor: level });
   else {
     const found = b.nav.find(from, to, { limit, haste: 1.3, danger: { grid: b.danger[m.side], cols: b.dangerCols, weight: 2 } });
     if (!found) return false;

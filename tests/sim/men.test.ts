@@ -74,6 +74,23 @@ describe('shells and charges', () => {
     }
   });
 
+  it('four teams on one way are hardly slower than one', () => {
+    const time = (count: number) => {
+      const ids = ['us1', 'us2', 'us3', 'us4'].slice(0, count);
+      const { battle, team } = duel(field({ lines: [bocage('c', 270)] }), 3, ids.map((_, i) => ['usRifle', { x: 151, y: 60 - i * 9 }]), [['usRifle', { x: 280, y: 290 }]]);
+      battle.order('allied', { type: 'team', teams: ids, order: 'move', path: [{ x: 151, y: 190 }] });
+      let first = 0;
+      run(battle, 200, (t) => {
+        if (!first && ids.some((id) => team(id).centre.y > 170)) first = t;
+      });
+      return first;
+    };
+    const alone = time(1);
+    expect(alone).toBeGreaterThan(0);
+    expect(time(4)).toBeGreaterThan(0);
+    expect(time(4)).toBeLessThan(alone * 1.35);
+  });
+
   it('a mortar with a spotter gets closer with every shell, without one it does not', () => {
     const error = (seen: boolean) => mean(seeds(6).map((s) => {
       const map = field({ lines: [bocage('h', 200), bocage('g', 100)] });

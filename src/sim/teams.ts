@@ -610,7 +610,7 @@ export function guide(b: State, t: Team): void {
     // The team stays together, but it does not lie in the open for the sake of one exhausted man.
     const eager = t.order!.kind === 'fast' || t.order!.kind === 'assault' || t.order!.kind === 'fallBack';
     const behind = file.slice(i + 1).find((x) => !x.m.hurt && x.m.tired < 0.75)?.m;
-    if ((ahead && ahead.track <= next && waited < (eager ? 80 : 200)) || (behind && m.track - behind.track > (eager ? 5 : 3) && waited < (eager ? 80 : 200)) || (waited < 30 && crowded(b, m, p.x, p.y))) {
+    if ((ahead && ahead.track <= next && waited < (eager ? 80 : 200)) || (behind && m.track - behind.track > (eager ? 5 : 3) && waited < (eager ? 80 : 200)) || (waited < 150 && crowded(b, m, p.x, p.y))) {
       if (!m.way.length && m.pose === 'stand') m.pose = 'crouch';
       return;
     }
@@ -636,22 +636,29 @@ export function guide(b: State, t: Team): void {
   });
 }
 
-/** Is somebody of another team, who goes the same way, still close to the point where this man wants to step next? */
+/**
+ * Is somebody of a team ahead of ours still close to the point where this man wants to step next? Only the team behind waits,
+ * so that two teams on one road follow each other instead of mixing and waiting for each other in turn.
+ */
 function crowded(b: State, m: Man, x: number, y: number): boolean {
+  const t = m.team;
   const dx = x - m.x;
   const dy = y - m.y;
   const d = Math.hypot(dx, dy) || 1;
   const room = m.gait === 'run' ? 4.2 : 3.4;
-  for (const o of b.men) {
-    if (o.team === m.team || o.side !== m.side || o.inSlot || o.gone || !able(o) || o.halted || o.inside || o.team.phase !== 'moving') continue;
-    if (Math.hypot(o.x - x, o.y - y) > room) continue;
-    const to = o.way[o.way.length - 1];
-    if (to && Math.hypot(to.x - x, to.y - y) > room) continue;
-    const ahead = ((o.x - m.x) * dx + (o.y - m.y) * dy) / d;
-    if (ahead < -0.4 || (ahead < 0.4 && o.id > m.id)) continue;
-    // Whoever comes the other way is let through.
-    if (Math.sin(o.heading) * dx + Math.cos(o.heading) * dy < -0.2 * d) continue;
-    return true;
+  const goal = t.track[t.track.length - 1]!;
+  const left = dist(t.centre, goal);
+  for (const o of b.teams) {
+    if (o === t || o.side !== t.side || o.gone || o.vehicle || o.phase !== 'moving' || dist(o.centre, t.centre) > 60) continue;
+    const theirs = dist(o.centre, goal);
+    if (theirs > left + 2 || (theirs > left - 2 && b.teams.indexOf(o) > b.teams.indexOf(t))) continue;
+    for (const f of o.men) {
+      if (f.inSlot || f.gone || !able(f) || f.halted || Math.hypot(f.x - x, f.y - y) > room) continue;
+      const to = f.way[f.way.length - 1];
+      if (to && Math.hypot(to.x - x, to.y - y) > room) continue;
+      // Whoever comes the other way is let through.
+      if ((f.x - m.x) * dx + (f.y - m.y) * dy > -0.4 * d && Math.sin(f.heading) * dx + Math.cos(f.heading) * dy > -0.2 * d) return true;
+    }
   }
   return false;
 }
@@ -1120,17 +1127,23 @@ function leaveBarrage(b: State, t: Team): boolean {
   t.shelled = t.shelled.filter((x) => b.tick - x < 250);
   const bursts = new Set(t.shelled).size;
   if (b.men.some((e) => e.side !== t.side && fit(e) && visibleNow(b, e) && dist(e, t.centre) < 45)) return false;
+  // Under a roof a mortar does little. Whoever runs out into the street is hit.
+  const here = t.men.filter(able);
+  if (here.filter((m) => m.house >= 0 && b.world.houses[m.house]!.damage < 0.6).length * 2 >= here.length) return false;
   const hurt = t.men.some((m) => !fit(m) && b.tick - m.lastNearMiss < 250);
   if (bursts < (hurt ? 2 : 3) || t.dig > 0.25 || t.order || b.tick - (t.told['barrage'] ?? -9999) < 350 || teamState(t).pinned > 0.85) return false;
   t.told['barrage'] = b.tick;
   const home = headingTo(t.centre, homeOf(b, t.side));
+  const foe = headingTo(t.centre, homeOf(b, t.side === 'allied' ? 'axis' : 'allied'));
   let best: Vec2 | null = null;
   let top = -Infinity;
   for (let k = 0; k < 12; k++) {
     const a = home + ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 7;
     const p = b.nav.free({ x: clamp(t.centre.x + Math.sin(a) * 45, 3, b.world.W - 3), y: clamp(t.centre.y + Math.cos(a) * 45, 3, b.world.H - 3) }, 6);
     if (!p) continue;
-    const v = -dangerAt(b, t.side, p.x, p.y) * 2 + (b.world.lee[b.world.index(p.x, p.y)] ? 0.8 : 0) - k * 0.06 - (b.teams.some((o) => o !== t && o.side === t.side && !o.gone && dist(o.centre, p) < 18) ? 0.8 : 0);
+    const v = -dangerAt(b, t.side, p.x, p.y) * 2 + (b.world.lee[b.world.index(p.x, p.y)] ? 0.8 : 0) - k * 0.06 -
+      // Sideways or back, never towards the enemy.
+      Math.max(0, 0.2 - Math.cos(a - home)) - Math.max(0, Math.cos(a - foe) - 0.1) * 2.2 - (b.teams.some((o) => o !== t && o.side === t.side && !o.gone && dist(o.centre, p) < 18) ? 0.8 : 0);
     if (v > top) {
       top = v;
       best = p;
