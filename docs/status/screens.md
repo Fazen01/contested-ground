@@ -88,6 +88,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- **All sounds marked 1 except the voices have final files now, 27 December** (33 sounds, 107 files; 88 of them new). Measured, not heard by a person yet. To look at in a whole battle: `blast-shell-near` has 94 to 97% of its energy below 250 Hz, and `blast-grenade-far`, `mp40-far` and `blast-mortar-far` 80 to 93%.
+  Small laptop speakers hardly play that, so a shell could sound weaker than a grenade there. Perhaps the game can add a little more of the higher part, or tell the player which files to make again. The first `thompson-far` is much shorter than the second (16 ms against 137). Voices follow when the player has listened to them.
 All of these are done. What is worth keeping about them:
 
 - **From the player: the first final sounds** (`mg42-near`, `blast-mortar-near`, `crack`, `amb-day`). Their levels take care of themselves now, these and all that follow: `src/audio/loud.ts` weighs every file when it is loaded (in a thread of its own, with the filters of ITU-R BS.1770, the
