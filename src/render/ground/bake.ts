@@ -97,10 +97,13 @@ function meetRoads(roads: Strip[]): void {
     return d;
   };
   const before = roads.map((s) => ({ ...s, points: s.points }));
+  // Paved before earth before a field track, and among equals the wider one.
+  const rank = (s: Strip) => [0, 0, 1, 2, 0][Math.floor(s.value)] ?? 0;
+  const above = (o: Strip, s: Strip) => rank(o) !== rank(s) ? rank(o) > rank(s) : o.half > s.half + 0.05;
   roads.forEach((s, k) => {
     for (const last of [false, true]) {
       const end = last ? s.points[s.points.length - 1]! : s.points[0]!;
-      const main = before.find((o, j) => j !== k && (o.half > s.half + 0.05 || Math.floor(o.value) !== 4 && Math.floor(s.value) === 4) && away(end, o) < o.half * 0.8
+      const main = before.find((o, j) => j !== k && above(o, s) && away(end, o) < o.half * 0.8
         // Not where one simply goes on as the other.
         && ![o.points[0]!, o.points[o.points.length - 1]!].some((q) => Math.hypot(q.x - end.x, q.y - end.y) < 2.5));
       if (!main) continue;
@@ -117,7 +120,8 @@ function meetRoads(roads: Strip[]): void {
       const kind = Math.floor(s.value);
       const near = (i: number) => clamp(1 - i / 7, 0, 1) ** 1.5;
       const wide = kept.map((_, i) => s.half + near(i) * 1.1);
-      const worn = kept.map((_, i) => kind + clamp((s.value - kind) + near(i) * 0.95, 0, 0.95));
+      // Just short of the next whole number means: here the ruts run out.
+      const worn = kept.map((_, i) => kind + (kind === 4 ? clamp(s.value - kind + near(i) * 0.95, 0, 0.95) : i <= s.half + 1 ? 0.995 : s.value - kind + (0.95 - (s.value - kind)) * near(i)));
       // Values that the other end already has are kept.
       if (s.halves || s.values) continue;
       s.points = last ? kept.reverse() : kept;

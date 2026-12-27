@@ -430,23 +430,24 @@ Mat paved(vec2 p, vec4 f, float lat, float along, float hw) {
 }
 /** The square of a town: panels of small granite setts between bands of flat stones, sunk here and there, with sand and weeds in the joints. */
 Mat square(vec2 p, vec4 f) {
-  vec2 q = rot(f.y * 3.14159) * p + vec2(gSm, gFine) * 0.025;
-  const float P = 6.6;
+  vec2 q = rot(f.y * 3.14159) * p + vec2(gSm, gFine) * 0.05 + vec2(gnoise(p / 5.0 + 3.0), gnoise(p / 5.0 + 23.0)) * 0.22;
+  const float P = 5.2;
   vec2 cell = floor(q / P), in1 = q - (cell + 0.5) * P, e = P * 0.5 - abs(in1);
   vec3 panel = hash3(cell + 71.0);
-  float band = 1.0 - smoothstep(0.25, 0.28, min(e.x, e.y));
+  // The bands are gutters of the same stone: worn, patched, and in places gone.
+  float band = (1.0 - smoothstep(0.17, 0.20, min(e.x, e.y))) * smoothstep(-0.25, 0.05, gnoise(p / 3.3 + 50.0) + gSm * 0.3);
   vec2 s = mod(cell.x + cell.y, 2.0) > 0.5 ? q.yx : q;
   float row = floor(s.y / 0.17);
   float x = s.x / 0.24 + hash1(vec2(row, 3.0) + cell);
   vec2 id = vec2(floor(x), row);
   float joint = smoothstep(0.004, 0.03, min(min(fract(x), 1.0 - fract(x)) * 0.24, min(fract(s.y / 0.17), 1.0 - fract(s.y / 0.17)) * 0.17));
   vec3 r = hash3(id + cell * 37.0);
-  vec3 stone = mix(K(150.0, 142.0, 127.0), K(116.0, 113.0, 107.0), r.x * 0.8 + panel.x * 0.3);
+  vec3 stone = mix(K(144.0, 134.0, 116.0), K(104.0, 100.0, 93.0), r.x * 0.75 + panel.x * 0.38);
   stone = mix(stone, K(140.0, 122.0, 104.0), step(0.86, r.y) * 0.7) * (0.92 + 0.16 * r.z);
   // The bands: long flat stones, paler with use.
   float lie = e.x < e.y ? q.y : q.x;
   float slab = floor(lie / 0.7), seam = smoothstep(0.0, 0.02, min(fract(lie / 0.7), 1.0 - fract(lie / 0.7)) * 0.7);
-  vec3 flat1 = K(168.0, 160.0, 143.0) * (0.9 + 0.2 * hash1(vec2(slab, cell.x + cell.y * 7.0)));
+  vec3 flat1 = K(143.0, 136.0, 122.0) * (0.84 + 0.3 * hash1(vec2(slab, cell.x + cell.y * 7.0)));
   float gap = mix(joint, seam, band);
   vec3 c = mix(K(104.0, 95.0, 78.0), mix(stone, flat1, band), mix(0.72, gap, vis(0.14)));
   // Trodden ways are cleaner, sand gathers in the sunken panels, weeds where nobody walks.
@@ -455,6 +456,11 @@ Mat square(vec2 p, vec4 f) {
   c = mix(c, K(172.0, 156.0, 128.0) * (1.0 + gFine * 0.1 + (noise(p * 17.0) - 0.5) * 0.12), sand1 * mix(0.62, 0.34, joint));
   float weeds = smoothstep(0.12, 0.5, gnoise(p / 6.1 + 91.0) + gFine * 0.25 + band * 0.12) * (1.0 - joint * 0.72);
   c = mix(c, K(92.0, 102.0, 56.0) * (0.8 + 0.4 * noise(p * 13.0)), weeds * 0.8);
+  // Horses, carts and a market every week: straw, dung and mud between the stones, a worn way across.
+  float muck = smoothstep(-0.05, 0.45, gnoise(p / 7.7 + 131.0) + gSm * 0.25 + gFine * 0.1);
+  c = mix(c, K(121.0, 105.0, 80.0) * (1.0 + (noise(p * 9.0) - 0.5) * 0.3), muck * 0.5 * (1.0 - joint * 0.3));
+  float litter = smoothstep(0.3, 0.6, gnoise(p / 2.7 + 180.0) + gFine * 0.2);
+  c = mix(c, K(172.0, 150.0, 100.0) * (1.0 + strands(p, noise(p * 1.3) * 6.0, 0.03, 0.2) * 0.7), litter * 0.4);
   // Oil, puddles that have dried, soot.
   c *= 1.0 - smoothstep(0.25, 0.62, gnoise(p / 3.4 + 15.0) + gFine * 0.18) * 0.2;
   c *= 1.0 + gBig * 0.12 + gMid * 0.1;

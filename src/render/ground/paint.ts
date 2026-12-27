@@ -211,7 +211,8 @@ void main() {${START}
   if (road.w < 0.5 || road.x > hw + 2.9 || ${hard ? 'kind != 3' : 'kind == 3'}) discard;
   ${FIELD}
   float traffic = fract(road.w) / 0.95;
-  gOut = smoothstep(0.78, 0.94, traffic) * (kind == 4 ? 1.0 : 0.0);
+  gOut = kind == 4 ? smoothstep(0.78, 0.94, traffic) : smoothstep(1.005, 1.04, traffic);
+  traffic = min(traffic, 1.0);
   // A street in a town has kerbs and a pavement of slabs.
   float town = 0.0;
   for (int i = 0; i < 8; i++) {
