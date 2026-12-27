@@ -55,15 +55,26 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   const { map } = plan.setup;
   const canvas = h<HTMLCanvasElement>('canvas.battlefield');
   const top = h<HTMLCanvasElement>('canvas.marks');
-  const el = h('main.screen.battle', { tabindex: '-1' }, h('div.battle-view', null, canvas, top));
-  // The scene needs the size of its canvas, so the page must be in place first.
+  const el = h('main.screen.battle', { tabindex: '-1', style: 'visibility:hidden' }, h('div.battle-view', null, canvas, top));
+  // The scene needs the size of its canvas, so the page must be in place first. It stays out of sight behind the loading page until all is ready.
   document.body.append(el);
   const scene = await render.createBattleScene(canvas, map, o.quality ?? settings.quality);
   const screen = new BattleScreen(run, o, el, canvas, top, scene);
   // For tests in the browser: the running battle, only on a developer's machine.
   if (import.meta.env.DEV) (globalThis as { battleScreen?: unknown }).battleScreen = screen;
+  if (!o.still && !o.ticks) await settle();
+  el.style.visibility = '';
   if (!same) screen.tell('The rules of the game have changed since this was saved, so the battle went a little differently.');
   return { el, mood: null, dispose: () => screen.dispose() };
+}
+
+/**
+ * The first frames paint the ground piece by piece and make the graphics card ready. The loading page stays in front for that moment, so the battle
+ * opens finished. A slow machine does not wait longer than a second and a half.
+ */
+async function settle(): Promise<void> {
+  const from = performance.now();
+  for (let i = 0; i < 45 && performance.now() - from < 1500; i++) await new Promise((r) => { requestAnimationFrame(r); });
 }
 
 class BattleScreen {
