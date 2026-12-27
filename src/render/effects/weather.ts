@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import type { BattleMap, Quality, Weather } from '../../shared/index.ts';
+import type { BattleMap, Quality } from '../../shared/index.ts';
 import { groundHeight } from '../core/height.ts';
-import type { Env } from '../core/light.ts';
+import type { Air, Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 import { NOISE_GLSL } from '../core/noise.ts';
 
@@ -119,22 +119,24 @@ export class WeatherShow {
       scene.add(m);
     }
   }
-  update(weather: Weather, hour: number, box: { x0: number; y0: number; x1: number; y1: number }, metresPerPixel: number): void {
+  update(air: Air, hour: number, box: { x0: number; y0: number; x1: number; y1: number }, metresPerPixel: number): void {
     const cx = (box.x0 + box.x1) / 2;
     const cy = (box.y0 + box.y1) / 2;
     this.box.value.set(cx, -cy, (box.x1 - box.x0) / 2, (box.y1 - box.y0) / 2);
     this.ground.value = groundHeight(this.map, cx, cy);
-    const snow = weather === 'snow';
-    this.fall.visible = (weather === 'rain' || snow) && metresPerPixel < 0.32;
+    const snow = air.snow > 0.5;
+    this.fall.visible = (air.rain > 0.5 || snow) && metresPerPixel < 0.32;
     if (this.fall.visible) {
       // Thin things must stay at least a pixel wide.
       this.rain.value.set(snow ? 14 : 22, snow ? 1.5 : 17, snow ? Math.max(0.03, metresPerPixel * 0.9) : Math.max(0.008, metresPerPixel * 0.5), snow ? 1 : 0);
       this.geometry.instanceCount = this.most;
     }
     // Mist in the early morning too, in the low ground.
-    const dawn = weather === 'clear' && hour > 4 && hour < 8.5 ? Math.max(0, 1 - Math.abs(hour - 6) / 2.4) : 0;
-    this.thick.value = weather === 'fog' ? 0.5 : weather === 'rain' ? 0.13 : dawn * 0.3;
-    this.low.value = weather === 'fog' ? 0.05 : 0.5;
+    const dawn = hour > 4 && hour < 8.5 ? Math.max(0, 1 - Math.abs(hour - 6) / 2.4) : 0;
+    // A fog that lifts does not grow paler everywhere at once. It tears: holes open in it, banks drift through, and the hollows keep theirs longest.
+    const f = air.fog, rest = air.rain * 0.13 + air.clear * dawn * 0.3;
+    this.thick.value = f > 0 ? Math.max(rest, (0.5 + 2 * f * (1 - f)) * Math.min(1, f * 2.2) ** 0.7) : rest;
+    this.low.value = f > 0 ? 0.05 + 0.5 * (1 - f) ** 1.1 : 0.5;
     this.mist.visible = this.thick.value > 0.02;
   }
 }

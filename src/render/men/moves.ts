@@ -21,8 +21,8 @@ export const portrait: Pose[] = [
   pose({ wx: 0.09, wy: 1.13, wz: -0.25, wyaw: -68, wpitch: 26, px: 0.035, proll: 3, sr: -4, sy: -5, sp: 0, hp: 2, hy: 4, lfx: -0.18, lfz: -0.12, lfyaw: -24, rfx: 0.12, rfz: 0.04, lex: -0.9, ley: -1, lez: 0.2, rex: 1, rey: -1, rez: 0.4 }),
   // Butt on the ground, thumb in the belt.
   pose({ wx: 0.37, wy: 0.44, wz: -0.19, wyaw: 10, wpitch: 83, rm: 1, rw: 0, lw: 0, lhx: -0.17, lhy: 1.02, lhz: -0.155, lex: -1.2, ley: -0.4, lez: 0.5, px: -0.045, proll: -3.5, sr: 4.5, sp: 1, rfx: 0.21, rfz: -0.10, rfyaw: 32, lfx: -0.10, lfz: 0.03, rex: 1, rey: -0.7, rez: 0.5 }),
-  // On the sling, the hand on the strap, the other hanging loose.
-  pose({ wx: 0.215, wy: 0.93, wz: 0.205, wpitch: 86, lw: 0, rw: 0, lhx: -0.29, lhy: 0.90, lhz: -0.07, lex: -0.9, ley: -0.8, lez: 0.8, rhx: 0.188, rhy: 1.225, rhz: -0.165, rex: 0.55, rey: -1, rez: 0.45, px: 0.04, proll: 3.5, sr: -5, sp: 0, sy: 6, lfx: -0.19, lfz: -0.14, lfyaw: -30 }),
+  // On the sling, the hand on the strap, the other hanging loose. Butt and muzzle stand out beside him, or he would seem to have no weapon.
+  pose({ wx: 0.268, wy: 0.985, wz: 0.185, wyaw: 42, wpitch: 79, lw: 0, rw: 0, lhx: -0.29, lhy: 0.90, lhz: -0.07, lex: -0.9, ley: -0.8, lez: 0.8, rhx: 0.188, rhy: 1.225, rhz: -0.165, rex: 0.55, rey: -1, rez: 0.45, px: 0.04, proll: 3.5, sr: -5, sp: 0, sy: 6, lfx: -0.19, lfz: -0.14, lfyaw: -30 }),
   // Both hands on the muzzle, leaning on it a little.
   pose({ wx: 0.02, wy: 0.44, wz: -0.31, wyaw: 0, wpitch: 86, rm: 1, rw: 0, lw: 0, lhx: 0.01, lhy: 1.10, lhz: -0.285, lex: -1, ley: -0.7, lez: 0.2, rex: 1, rey: -0.7, rez: 0.2, sp: -7, hp: 5, lfx: -0.20, rfx: 0.20, lfyaw: -26, rfyaw: 26, lfz: 0.03, rfz: 0.05 }),
   // Hanging in the right hand by its balance.
@@ -47,8 +47,8 @@ const aimCrouch = pose({
   lex: -0.1, ley: -1, lez: 0, rex: 0.8, rey: -0.7, rez: 0.3,
 }, crouch);
 const prone = pose({
-  py: 0.145, pz: 0.12, ppitch: -88, sp: 13, hp: 6, hy: 0, lfx: -0.24, lfy: 0.09, lfz: 1.0, lfyaw: -38, lfp: -112, rfx: 0.26, rfy: 0.09, rfz: 0.97, rfyaw: 40, rfp: -112,
-  lkx: -1, lky: 0.1, lkz: 0, rkx: 1, rky: 0.1, rkz: 0, wx: 0.17, wy: 0.13, wz: -0.62, wyaw: -28, wpitch: 0, lex: -1, ley: -0.35, lez: 0.2, rex: 1, rey: -0.35, rez: 0.3,
+  py: 0.145, pz: 0.12, ppitch: -88, sp: 13, hp: 6, hy: 0, lfx: -0.25, lfy: 0.075, lfz: 1.0, lfyaw: -38, lfp: -112, rfx: 0.28, rfy: 0.075, rfz: 0.95, rfyaw: 40, rfp: -112,
+  lkx: -1, lky: -0.15, lkz: 0, rkx: 1, rky: -0.15, rkz: 0, wx: 0.17, wy: 0.13, wz: -0.62, wyaw: -28, wpitch: 0, lex: -1, ley: -0.35, lez: 0.2, rex: 1, rey: -0.35, rez: 0.3,
 });
 const aimProne = pose({ ws: 1, wyaw: 0, wpitch: 1, ppitch: -88, pyaw: -7, sy: 7, sp: 24, hp: 1, hy: -2, hr: 7, rex: 1, rey: -0.6, rez: 0.1, lex: -0.7, ley: -0.8, lez: 0, lfx: -0.30, rfx: 0.36 }, prone);
 const hideProne = pose({ sp: 2, hp: -42, hy: 24, wx: 0.34, wy: 0.06, wz: -0.42, wyaw: 8, lw: 0, rw: 0, lhx: -0.13, lhy: 0.20, lhz: -0.62, rhx: 0.14, rhy: 0.2, rhz: -0.6 }, prone);

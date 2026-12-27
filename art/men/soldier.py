@@ -150,6 +150,21 @@ for i in np.nonzero(tuck > 0)[0]:
     if loc is not None:
         trousers.v[i] = trousers.v[i] * (1 - tuck[i]) + (np.array(loc) + np.array(nor) * 0.005) * tuck[i]
 
+# Above leggings and boots the cloth bags out all around, and hides the shape of knee and calf.
+for side in 'lr':
+    knee, ankle, hip = J['calf_' + side][0], J['foot_' + side][0], J['thigh_' + side][0]
+    mine = (trousers.v[:, 0] > 0) == (knee[0] > 0)
+    z = trousers.v[:, 2]
+    axis = np.stack([np.interp(z, [ankle[2], knee[2], hip[2]], [ankle[k], knee[k], hip[k]]) for k in (0, 1)], 1)
+    out = trousers.v[:, :2] - axis
+    r = np.linalg.norm(out, axis=1, keepdims=True)
+    a = np.arctan2(out[:, 0], -out[:, 1])
+    bag = np.clip((z - 0.428) / 0.030, 0, 1) * np.clip((0.76 - z) / 0.26, 0, 1)
+    more = (0.017 + 0.004 * np.sin(a * 3 + z * 60) + 0.003 * np.sin(a * 5 - z * 35)) * bag * mine
+    trousers.v[:, :2] += out / np.maximum(r, 1e-6) * more[:, None]
+    # It hangs over the edge a little.
+    trousers.v[:, 2] -= 0.012 * np.exp(-((z - 0.455) / 0.018) ** 2) * mine
+
 # The neck of the jacket ends where the collar begins.
 def cut(m, keep):
     ids = np.cumsum(keep) - 1
@@ -396,10 +411,11 @@ def patch(x, z, w, h, mat, back=False, thick=0.010, tint=None, flap=True):
 
 
 # ------------------------------------------------------------------ legs
-def around_leg(z0, z1, off, mat, side, rows=9, sag=0.0):
+def around_leg(z0, z1, off, mat, side, rows=9, sag=0.0, ankle=0.0):
     leg = part_of('body', lambda c, f: z0 < c[2] < z1 and (c[0] > 0) == (side == 'l') and not is_arm(f), V)
     m = divide(leg, 1)
-    m.v = m.v + normals(m) * off
+    # Stiff canvas or leather goes straight down over the thin part above the foot.
+    m.v = m.v + normals(m) * (off + ankle * np.clip((0.30 - m.v[:, 2]) / 0.14, 0, 1))[:, None]
     z = m.v[:, 2]
     m.v = m.v + normals(m) * (sag * np.sin(z * 70 + m.v[:, 0] * 30) * 0.5)[:, None]
     m.mat[:] = mat
@@ -486,7 +502,7 @@ def boot(side, top, laced):
 for s in 'lr':
     if US:
         boot(s, 0.16, True)
-        leg = around_leg(0.105, 0.44, 0.020, LEGGINGS, s, sag=0.003)
+        leg = around_leg(0.105, 0.44, 0.023, LEGGINGS, s, sag=0.003, ankle=0.007)
         x = J['calf_' + s][0][0]
         # Laces on the outer side.
         sign = 1 if s == 'l' else -1
@@ -501,7 +517,7 @@ for s in 'lr':
     else:
         # Marching boots: leather for the Germans, rubbered canvas for the Russians. The thaw of 1944 made felt boots useless.
         boot(s, 0.17, False)
-        around_leg(0.11, 0.40, 0.021, BOOTS, s, sag=0.0045).tint(1.05, 1.05, 1.05)
+        around_leg(0.11, 0.40, 0.024, BOOTS, s, sag=0.0045, ankle=0.007).tint(1.05, 1.05, 1.05)
 
 # ------------------------------------------------------------------ head and hands
 head = part_of('body', lambda c, f: c[2] > 1.44 and not is_arm(f), V)

@@ -86,7 +86,22 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export function setLight(env: Env, hour: number, weather: Weather, season: BattleMap['season']): void {
+/** The weather as a mixture: a fog that lifts is half fog and half what comes after it. The shares add up to 1. */
+export type Air = Record<Weather, number>;
+export const airOf = (weather: Weather, mist?: number): Air => {
+  const air: Air = { clear: 0, overcast: 0, rain: 0, fog: 0, snow: 0 };
+  // As long as nobody knows what is behind it, it looks grey.
+  const fog = mist === undefined ? Number(weather === 'fog') : mist;
+  air[weather === 'fog' ? 'overcast' : weather] = 1 - fog;
+  air.fog = fog;
+  return air;
+};
+const KINDS = ['clear', 'overcast', 'rain', 'fog', 'snow'] as const;
+/** What a value comes to in this air: clear, overcast, rain, fog, snow. */
+const inAir = (air: Air, ...values: [number, number, number, number, number]): number => KINDS.reduce((sum, k, i) => sum + air[k] * values[i]!, 0);
+
+export function setLight(env: Env, hour: number, weather: Weather | Air, season: BattleMap['season']): void {
+  const air = typeof weather === 'string' ? airOf(weather) : weather;
   const real = sunAt(((hour % 24) + 24) % 24, season);
   const deg = (real.elevation * 180) / Math.PI;
   const day = smooth(-7, -1.5, deg);
@@ -100,17 +115,17 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   env.uPaintSun.value.copy(env.uSunDir.value);
   env.uLamp.value = 0;
 
-  const cover = { clear: 0, overcast: 0.88, rain: 0.98, fog: 0.97, snow: 0.92 }[weather];
+  const cover = inAir(air, 0, 0.88, 0.98, 0.97, 0.92);
   const sun = (day > 0.02 ? mix(0.5, 1, smooth(-5, 6, deg)) * 3.35 : 0.62) * (1 - cover * 0.86);
   if (day > 0.02) env.uSunCol.value.set(1, mix(0.915, 0.735, golden), mix(0.79, 0.475, golden)).multiplyScalar(sun);
   else env.uSunCol.value.set(0.50, 0.72, 1.12).multiplyScalar(sun);
   const sky = day > 0.02 ? mix(0.55, 1, smooth(-6, 10, deg)) : 0.27;
   env.uSkyCol.value.set(mix(0.40, 0.44, golden), mix(0.52, 0.50, golden), mix(0.70, 0.66, golden)).multiplyScalar(sky);
-  env.uSkyCol.value.lerp(new THREE.Vector3(0.95, 0.99, 1.02).multiplyScalar(sky * (weather === 'rain' ? 0.78 : weather === 'fog' ? 0.95 : 1.1)), cover * 0.9);
+  env.uSkyCol.value.lerp(new THREE.Vector3(0.95, 0.99, 1.02).multiplyScalar(sky * inAir(air, 1.1, 1.1, 0.78, 0.95, 1.1)), cover * 0.9);
   env.uBounce.value.set(0.34, 0.30, 0.18).multiplyScalar(day > 0.02 ? 0.55 * sky * (1 - cover * 0.4) : 0.05);
   env.uHazeCol.value.set(mix(0.60, 0.80, golden), mix(0.66, 0.66, golden), mix(0.70, 0.50, golden)).multiplyScalar(day > 0.02 ? 0.62 * sky : 0.05);
-  env.uHazeCol.value.lerp(new THREE.Vector3(0.56, 0.60, 0.62).multiplyScalar(day > 0.02 ? sky * (weather === 'rain' ? 0.5 : 0.72) : 0.05), cover);
-  env.uHaze.value = { clear: 0.085, overcast: 0.11, rain: 0.13, fog: 0.36, snow: 0.22 }[weather] * mix(0.8, 1.25, golden);
+  env.uHazeCol.value.lerp(new THREE.Vector3(0.56, 0.60, 0.62).multiplyScalar(day > 0.02 ? sky * inAir(air, 0.72, 0.72, 0.5, 0.72, 0.72) : 0.05), cover);
+  env.uHaze.value = inAir(air, 0.085, 0.11, 0.13, 0.36, 0.22) * mix(0.8, 1.25, golden);
   env.uNight.value = 1 - day;
   env.uGlow.value = 0.62 * (1 - cover * 0.75);
   // Like a photographer: the open ground always gets about the same exposure, whatever the hour.
@@ -119,12 +134,12 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   const meter = day > 0.02 ? Math.min(1.25, (1.6 / falls) ** 0.9) : 1;
   // Snow throws the light back.
   const white = season === 'winter' ? 0.52 : season === 'thaw' ? 0.8 : 1;
-  env.uExposure.value = white * meter * mix(1.02, 0.98, day) * (1 - cover * (weather === 'rain' ? -0.12 : weather === 'snow' ? 0.14 : 0.02));
+  env.uExposure.value = white * meter * mix(1.02, 0.98, day) * (1 - cover * inAir(air, 0.02, 0.02, -0.12, 0.02, 0.14));
   // Snow would shout the blue of the moonlight.
   env.uSat.value = mix(season === 'winter' ? 0.34 : 0.62, 0.93, day) * (1 - cover * 0.22);
-  env.uContrast.value = weather === 'rain' ? 1.3 : mix(1, 1.06, 1 - cover);
-  env.uWet.value = weather === 'rain' ? 1 : 0;
-  env.uClouds.value = weather === 'clear' ? 0.34 * day : 0;
+  env.uContrast.value = mix(mix(1, 1.06, 1 - cover), 1.3, air.rain);
+  env.uWet.value = air.rain;
+  env.uClouds.value = 0.34 * day * air.clear;
 }
 
 /** Shared by every material: light, shadow, haze and the final photographic tone. World = Three.js axes. */

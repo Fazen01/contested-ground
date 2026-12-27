@@ -177,7 +177,16 @@ export class Solver {
       this.child(`thigh_${s}`, 'pelvis');
       const g: V3 = s === 'l' ? [v('lfx'), v('lfy'), v('lfz')] : [v('rfx'), v('rfy'), v('rfz')];
       this.reach(n, g, s === 'l' ? [v('lkx'), v('lky'), v('lkz')] : [v('rkx'), v('rky'), v('rkz')]);
-      euler(T[id[`foot_${s}`]!]!, s === 'l' ? v('lfyaw') : v('rfyaw'), s === 'l' ? v('lfp') : v('rfp'), 0);
+      const [yaw, pitch] = s === 'l' ? [v('lfyaw'), v('lfp')] : [v('rfyaw'), v('rfp')];
+      const foot = T[id[`foot_${s}`]!]!;
+      // Toes that point down and back: he lies. Then the foot does not stand on anything. It hangs from the shin, stretched, and falls to the side the knee looks to.
+      const lies = Math.min(1, Math.max(0, (-68 - pitch) / 10));
+      if (lies < 1) euler(foot, yaw, pitch, 0);
+      if (lies > 0) {
+        mul(this.b, T[id[`calf_${s}`]!]!, euler(this.a, 0, -42, 0));
+        if (lies < 1) this.c.set(foot);
+        mixTurn(foot, lies < 1 ? this.c : this.b, this.b, lies);
+      }
       T[id[`ball_${s}`]!]!.set(T[id[`foot_${s}`]!]!);
       this.child(`ball_${s}`, `foot_${s}`);
     }

@@ -4,7 +4,8 @@ import { clamp } from '../shared/index.ts';
 import { Buildings } from './buildings/buildings.ts';
 import { mineSpots } from './buildings/mines.ts';
 import { groundHeight } from './core/height.ts';
-import { createEnv, setLight } from './core/light.ts';
+import type { Air } from './core/light.ts';
+import { airOf, createEnv, setLight } from './core/light.ts';
 import { Meter } from './core/perf.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { Crows } from './effects/crows.ts';
@@ -80,6 +81,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   let latest: SideView | null = null;
   let first = true;
   let light = '';
+  let air: Air | undefined;
+  let airTick = 0;
   let stills = 0;
   let pace = 4;
   let lastDraw = 0;
@@ -201,12 +204,18 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       sharpen = null;
       renderer.info.reset();
       const hour = Number(review.get('hour') ?? view.hour);
-      const weather = (review.get('weather') as SideView['weather'] | null) ?? view.weather;
-      const key = `${Math.round(hour * 60)}${weather}`;
+      const asked = review.get('weather') as SideView['weather'] | null;
+      const want = airOf(asked ?? view.weather, review.has('mist') ? Number(review.get('mist')) : asked ? undefined : view.mist);
+      // The rules let a fog lift in steps of half a minute. For the eye it goes on all the time.
+      const since = (view.tick - airTick) / 10;
+      if (!air || since < 0 || since > 90) air = want;
+      else if (since > 0) for (const k of Object.keys(air) as (keyof Air)[]) air[k] += (want[k] - air[k]) * (1 - Math.exp(-since / 16));
+      airTick = view.tick;
+      const key = `${Math.round(hour * 60)}${Object.values(air).map((v) => Math.round(v * 150))}`;
       // A flare changes the light for as long as it burns, so start from the plain night every time.
       if (key !== light || env.uLamp.value > 0) {
         light = key;
-        setLight(env, hour, weather, map.season);
+        setLight(env, hour, air, map.season);
       }
       if (review.has('tilt') || review.has('width') || review.has('at')) {
         if (review.has('tilt')) cam.tilt = Number(review.get('tilt'));
@@ -233,7 +242,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       effects.update(view, blend, box);
       ground.bake.addMarks(effects.takeMarks());
       crows.update(view, blend, box, perPixel);
-      weatherShow.update(weather, hour, box, perPixel);
+      weatherShow.update(air, hour, box, perPixel);
       meter?.cpu('ground');
       meter?.gpu('painting the ground');
       marks(view.scars);

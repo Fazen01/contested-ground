@@ -56,6 +56,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Haystacks and hay carts (`shag()`, `lock()`, `blade()` in `buildings/props.ts`): thousands of thin stalks hang out of them. They are drawn only from close by (`fine` in `buildings.ts`), and maps with very many stacks get fewer on each.
 - The uniforms are heavy cloth from Blender's simulation (`cloth()` in `art/men/soldier.py`: more cloth, stiffer, with weight, crumples smoothed away), straps are pulled tight over the folds (`taut()`), shoes have soles, toe caps and laces,
   a shirt shows at the neck. Every piece is thinned by itself (`each()`): thinned together, straps took the colour of the cloth and collars melted into the coat. The shader adds only faint creases now.
+- Men who lie: the foot hangs from the shin and falls to the side (`lies` in `solve.ts`, for every pose whose foot pitch is below -68). Before, the toes pointed into the ground, and from above a boot was a stump.
+  Trousers bag out over leggings and boots, and leggings are darker, so that legs look like cloth and not like bare calves. Test picture: all lying poses beside each other.
+- A fog that lifts (`SideView.mist`): `airOf` in `core/light.ts` mixes the light of two kinds of weather, `scene.ts` smooths the half-minute steps, and in `effects/weather.ts` it tears into drifting banks. Try `?mist=0.5&weather=clear`.
 - The army screen is photographed with a long lens (`core/lens.ts`): men and tank are sharp, the hedge behind them melts away. Its cost is one extra pass over a small canvas.
 - Close to the camera the uniforms have creases, bleached ridges, dust and sweat, helmets are matt and scratched, eyes have an iris and a wet glint (all in `MAN_FRAGMENT` in `men.ts`, faded in by
   the size of a pixel, so from above it costs nothing that one could see).
@@ -104,13 +107,14 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Not measured yet: a heavy fight with smoke, and Saint-Lô.
 - [battle] **A thin smoke over the chimney of some houses** (`SideView.hearths`: id and middle of the house, two to six on a map, left out when there are none). Somebody has stayed at home there, and a team that takes the house in a quiet minute hears from him where the enemy is.
   It should be a sign that an attentive player notices: pale, slow, bent by `view.wind`, gone when the house is badly damaged. Nothing else like it in the picture, and clearly thinner than the smoke of a fire or a shell.
+- (Look: done, 27 December.) From the player: the legs of a soldier who lies down look weird.
 - From Maps: **wrecks of transport aircraft** for the next map, the airfield of Korsun in the thaw (`map=airfield`, 13 February 1944). Six or seven Junkers Ju 52 stand and lie beside the runway. Two new props with a heading (0 = nose to the north), the middle of the
   fuselage at `at`: `ju52` (18.9 m long, span 29.3 m, 4.5 m high at the tail, which stands low on the ground; corrugated skin, three engines, winter white over dark green, worn; one wheel sunk in the mud, a wing hanging, doors open, snow and dirt on the wings) and
   `ju52Burnt` (only ribs of the fuselage, the engines in front, the outer wings still there and the tail, a black patch on the ground). The rules see the fuselage as three circles (`ju52Part` before and behind, please draw nothing for it). No emblems of the
   regime are needed, crosses are enough.
-- [battle] **Morning fog can lift during a battle now.** `SideView.mist` goes from 1 to 0 within five to nine minutes (a step every half minute), and `weather` changes from 'fog' to 'clear' or 'overcast' when it is below 0.35. Please let the fog get
+- (Look: done, 27 December.) [battle] **Morning fog can lift during a battle now.** `SideView.mist` goes from 1 to 0 within five to nine minutes (a step every half minute), and `weather` changes from 'fog' to 'clear' or 'overcast' when it is below 0.35. Please let the fog get
   thinner with it (`thick` in `effects/weather.ts`, `setLight`), softly between the steps, best in drifting patches. It is one of the tense moments of a battle: the far hedge comes out of the grey.
-- (screens) The faces and the poses are wonderful: the photographs on the pages of the men look like real ones now (`docs/pictures/man.jpg`). They also stand beside the names on the last page of a campaign and beside the greatest deed of a day.
+- (Look: done, 27 December. Butt and muzzle stand out beside him.) (screens) The faces and the poses are wonderful: the photographs on the pages of the men look like real ones now (`docs/pictures/man.jpg`). They also stand beside the names on the last page of a campaign and beside the greatest deed of a day.
   One small thing on the army screen: a man who carries his rifle on the sling (`docs/pictures/army.jpg` was taken without him) seems to have no weapon at all from the front. Half a hand further out behind the shoulder and the hip, and
   one would see muzzle and butt.
 - (Look: done, 27 December, see "Vehicles and guns" above.) From the player: a strip of grass showed between the nose plate and the track guard of a tank, perhaps on others too, and the commander's arms stuck out of his hatch.
