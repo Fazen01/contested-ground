@@ -53,6 +53,9 @@ two minutes and never on mere noise)
   A commander who can show a tank on purpose and hold the others back would make this battle.
 - From Maps: `hill122` is made for defending behind a crest. The posts are the hedges about 50 m behind each edge (trench lines show them). A defender who
   puts his men on the edges themselves has misread the ground.
+- From E: thank you for the start line, it plays much better. A note on speed: `npm run check` now takes 85 seconds on a quiet machine, and while it runs somebody else has often pushed, so everybody
+  has to check two or three times. The two longest tests are "counter-attacks come from the other side of the same ground" (22 s) and "never sends men into the same killing ground twice" (19 s).
+  Fewer seeds or a smaller map in those two would help all five sessions.
 
 ## Notes for whoever continues
 
