@@ -202,6 +202,7 @@ void main() {
     vec4 ivy = cells(vec2(side, low) * 7.5 + 3.0, 1.0);
     vec3 grass = mix(K(74.0, 88.0, 44.0), K(120.0, 122.0, 66.0), blade * blade) * (0.55 + 0.75 * blade);
     vec3 leaf = mix(K(48.0, 66.0, 34.0), K(82.0, 100.0, 50.0), ivy.z) * (1.15 - ivy.x * 0.9);
+    if (uSnow > 0.0) { grass = mix(grass, K(138.0, 122.0, 88.0) * (0.5 + 0.7 * blade), uSnow * 0.9); leaf = mix(leaf, K(96.0, 82.0, 60.0) * (1.1 - ivy.x * 0.8), uSnow * 0.8); }
     c = mix(earth, mix(grass, leaf, smoothstep(0.05, 0.3, gnoise(vec2(side, low) * 0.7 + 8.0))), green);
     n = normalize(n + (vec3(blade, grit, ivy.w) - 0.5) * 0.7 * (1.0 - smoothstep(0.45, 0.8, n.y)));
     // The top, where the hedge grows: leaf litter, tufts of grass, old stools cut back every ten years.
@@ -210,7 +211,7 @@ void main() {
       vec4 lit1 = cells(vW.xz * 6.3, 1.0), tuft = cells(vW.xz * 1.9 + mid * 0.4, 1.0), stool = cells(vW.xz * 0.95 + 7.0, 0.8);
       float straw = noise(vec2(vW.x * 31.0 + mid * 6.0, vW.z * 9.0)) * 0.5 + noise(vec2(vW.x * 8.0, vW.z * 29.0 + mid * 6.0)) * 0.5;
       vec3 litter = mix(K(112.0, 97.0, 72.0), K(82.0, 76.0, 54.0), lit1.z) * (1.18 - lit1.x * 0.7) * (0.8 + 0.4 * grit);
-      vec3 tufts = mix(K(82.0, 94.0, 48.0), K(126.0, 126.0, 72.0), tuft.w) * (0.6 + 0.8 * straw);
+      vec3 tufts = mix(mix(K(82.0, 94.0, 48.0), K(126.0, 126.0, 72.0), tuft.w), K(140.0, 124.0, 90.0), min(uSnow, 0.9)) * (0.6 + 0.8 * straw);
       vec3 upper = mix(litter, tufts, smoothstep(0.55, 0.25, tuft.x + (straw - 0.5) * 0.3) * step(0.25, tuft.z));
       upper = mix(upper, K(64.0, 54.0, 44.0) * (0.7 + 0.6 * straw), (1.0 - smoothstep(0.10, 0.17, stool.x + grit * 0.05)) * step(0.45, stool.z));
       c = mix(c, upper, flat1);

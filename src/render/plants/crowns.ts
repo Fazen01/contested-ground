@@ -87,7 +87,7 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
   const rng = createRng(variant * 977 + plant.length * 131 + plant.charCodeAt(0) * 7 + 5);
   const lobes = look.lobes(rng);
   const small = plant === 'weed' || plant === 'reed' || plant === 'bramble';
-  const count = Math.max(small ? 5 : 8, Math.round((look.cards * [1, 0.32, 0.11][detail]!) * (bare ? 0.6 : 1) * (detail === 0 && !small ? fine * fine : 1)));
+  const count = Math.max(small ? 5 : 8, Math.round((look.cards * [1, 0.32, 0.11][detail]!) * (bare ? 0.42 : 1) * (detail === 0 && !small ? fine * fine : 1)));
   // Fine crowns have more and smaller sprays: for pictures from close by.
   const size = detail === 0 && !small ? 1 / fine : [1, 1.7, 2.8][detail]!;
   const pos: number[] = [];
@@ -121,7 +121,7 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
       hidden += Math.max(0, 1 - d / (l.r * 1.25)) * (l.y > p.y ? 1.2 : 0.5);
     }
     const ao = Math.max(0.12, Math.min(1, 1.02 - hidden * 1.25)) * (0.62 + 0.38 * Math.min(1, Math.max(0, p.y + 0.75)));
-    cards.push({ p, n, ao, rnd: rng.next(), tile: bare ? 6 : rng.pick(look.tiles), s: rng.range(0.78, 1.25) });
+    cards.push({ p, n, ao, rnd: rng.next(), tile: bare ? 6 : rng.pick(look.tiles), s: rng.range(0.78, 1.25) * (bare ? 1.35 : 1) });
   }
   // Top cards first: they hide the lower ones and save work.
   cards.sort((a, b) => b.p.y - a.p.y);

@@ -95,6 +95,41 @@ def sprays(kind, count, length, reach, stem, leaves, angle=0.85):
     return img
 
 
+def twigs(stems, spread):
+    """Bare wood: stems from the middle that fork again and again, thinner every time."""
+    img = blank()
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+
+    def grow_one(x, y, way, length, thick, depth, light):
+        n = max(3, int(length / 14))
+        for _ in range(n):
+            step = length / n
+            way += rng.normal(0, 0.13)
+            x1, y1 = x + np.cos(way) * step, y + np.sin(way) * step
+            a0, a1 = int(max(min(x, x1) - thick - 2, 0)), int(min(max(x, x1) + thick + 3, S))
+            b0, b1 = int(max(min(y, y1) - thick - 2, 0)), int(min(max(y, y1) + thick + 3, S))
+            if a1 > a0 and b1 > b0:
+                dx, dy = xx[b0:b1, a0:a1] - x, yy[b0:b1, a0:a1] - y
+                t = np.clip((dx * (x1 - x) + dy * (y1 - y)) / (step * step), 0, 1)
+                off = (-(dx) * np.sin(way) + dy * np.cos(way))
+                d = np.hypot(dx - t * (x1 - x), dy - t * (y1 - y))
+                inside = d < thick
+                side = np.clip(off / thick, -1, 1)
+                part = img[b0:b1, a0:a1]
+                for c, value in ((0, light + 0.16 * side), (1, -np.sin(way) * side * 0.45 + 0.5), (2, np.cos(way) * side * 0.45 + 0.5), (3, 1.0)):
+                    part[..., c] = np.where(inside, value, part[..., c])
+            x, y = x1, y1
+            thick = max(thick * 0.965, 1.5)
+            if depth > 0 and rng.uniform() < 0.47:
+                grow_one(x, y, way + rng.choice((-1, 1)) * rng.uniform(0.45, 0.95), length * rng.uniform(0.34, 0.62), max(thick * 0.62, 1.5), depth - 1, light + rng.normal(0, 0.05))
+
+    for k in range(stems):
+        a = 2 * np.pi * (k + rng.uniform(-0.3, 0.3)) / stems
+        r = S * 0.05
+        grow_one(S / 2 + np.cos(a) * r, S / 2 + np.sin(a) * r, a + rng.normal(0, 0.3), S * 0.5 * spread * rng.uniform(0.75, 1.0), 4.6, 3, 0.50 + rng.normal(0, 0.06))
+    return img
+
+
 def bark():
     y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S
     n = np.zeros((S, S), np.float32)
@@ -127,7 +162,7 @@ def grow(img, steps=24):
 
 tiles = [
     sprays('oak', 74, 0.088, 0.80, 0.21, 9), sprays('round', 96, 0.060, 0.84, 0.19, 10), sprays('apple', 84, 0.080, 0.80, 0.19, 9), sprays('narrow', 74, 0.125, 0.78, 0.25, 13, 0.6),
-    cluster('needle', 900, 0.125, 0.78, 13), cluster('fern', 60, 0.36, 0.56, 0), cluster('twig', 60, 0.40, 0.58, 7), bark(),
+    cluster('needle', 900, 0.125, 0.78, 13), cluster('fern', 60, 0.36, 0.56, 0), twigs(9, 0.84), bark(),
 ]
 sheet = np.zeros((OUT * 2, OUT * 4, 4), np.float32)
 for i, t in enumerate(tiles):

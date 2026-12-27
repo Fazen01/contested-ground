@@ -6,7 +6,7 @@ import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 
 /** Real blades of grass, for pictures taken at eye level. From the air the painted ground is better. */
-export function grassBlades(map: BattleMap, env: Env, at: { x: number; y: number }, reach: number, count: number, winter: boolean): THREE.Mesh {
+export function grassBlades(map: BattleMap, env: Env, at: { x: number; y: number }, reach: number, count: number, winter: number): THREE.Mesh {
   const rng = createRng(77);
   const pos: number[] = [];
   const base: number[] = [];
@@ -48,7 +48,7 @@ export function grassBlades(map: BattleMap, env: Env, at: { x: number; y: number
   g.instanceCount = count;
   const mesh = new THREE.Mesh(g, litMaterial(env, {
     side: THREE.DoubleSide,
-    uniforms: { uCold: { value: winter ? 1 : 0 } },
+    uniforms: { uCold: { value: winter } },
     vertex: `in vec2 aBase; in vec4 aSpot; in vec2 aLook; out vec3 vW; out vec3 vK;
       void main() {
         float c = cos(aSpot.w), s = sin(aSpot.w);

@@ -7,7 +7,7 @@ import { hash01, noise01 } from './core/noise.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { createGround } from './ground/ground.ts';
 import type { V3 } from './men/model.ts';
-import { Crowd, MAN_FRAGMENT, MAN_VERTEX, Men, germanWeapon, loadMen, palette } from './men/men.ts';
+import { Crowd, MAN_FRAGMENT, MAN_VERTEX, Men, armyOf, loadMen, palette } from './men/men.ts';
 import { SLOTS, SLOT_WEAPON } from './men/solve.ts';
 import { grassBlades } from './plants/blades.ts';
 import { Plants } from './plants/plants.ts';
@@ -22,7 +22,9 @@ function corner(season: BattleMap['season']): BattleMap {
   for (let r = 0; r < cols; r++) for (let c = 0; c < cols; c++) h[r * cols + c] = 2 + noise01(c / 5, r / 5, 4) * 0.35 + Math.max(0, r - 20) * 0.035;
   const code = (s: (typeof SURFACES)[number]) => SURFACES.indexOf(s);
   const winter = season === 'winter';
+  const thaw = season === 'thaw';
   const surface = new Uint8Array(size * size).fill(code(winter ? 'snow' : 'grass'));
+  if (thaw) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (noise01(x / 6, y / 6, 12) > 0.56) surface[y * size + x] = code('snow');
   for (let y = 41; y < size; y++) for (let x = 0; x < size; x++) surface[y * size + x] = code(winter ? 'snow' : 'tallGrass');
   const tree = (x: number, y: number, kind: Tree['kind'], crown: number, height: number): Tree => ({ at: { x, y }, kind, crown, height });
   return {
@@ -46,7 +48,7 @@ function corner(season: BattleMap['season']): BattleMap {
   };
 }
 
-const VEHICLES: Record<string, string> = { usSherman: 'sherman', usShermanDozer: 'shermanDozer', usStuart: 'stuart', usM10: 'm10', usHalftrack: 'halftrack', dePanther: 'panther', dePanzer4: 'panzer4', deStug3: 'stug3', deSdkfz251: 'sdkfz251' };
+const VEHICLES: Record<string, string> = { usSherman: 'sherman', usShermanDozer: 'shermanDozer', usStuart: 'stuart', usM10: 'm10', usHalftrack: 'halftrack', dePanther: 'panther', dePanzer4: 'panzer4', deStug3: 'stug3', deSdkfz251: 'sdkfz251', deTiger: 'tiger', suT34: 't34', suSu76: 'su76' };
 const SKY_VERTEX = 'out vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); }';
 const SKY_FRAGMENT = `in vec3 vW; layout(location = 0) out vec4 o;
 void main() {
@@ -84,7 +86,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
   function build(season: BattleMap['season']) {
     const map = corner(season);
     const env = createEnv();
-    setLight(env, season === 'winter' ? 14.5 : 19.4, 'clear', season);
+    setLight(env, season === 'winter' || season === 'thaw' ? 14.5 : 19.4, 'clear', season);
     // A photographer waits for the light: low, warm, from the front left.
     const [a, e] = [(238 * Math.PI) / 180, (27 * Math.PI) / 180];
     env.uSunDir.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
@@ -104,7 +106,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     const men = new Men(map, env, scene, shadows, menAssets, true);
     const vehicles = new Vehicles(map, env, scene, shadows, vehicleModels);
     const plants = new Plants(map, env, scene, shadows, leaves, 2.4);
-    scene.add(grassBlades(map, env, { x: middle.x, y: middle.y - 1.5 }, 15, season === 'winter' ? 2500 : 26000, season === 'winter'));
+    scene.add(grassBlades(map, env, { x: middle.x, y: middle.y - 1.5 }, 15, season === 'winter' ? 2500 : season === 'thaw' ? 7000 : 26000, season === 'winter' ? 1 : season === 'thaw' ? 0.85 : 0));
     const buildings = new Buildings(map, env, scene, shadows);
     buildings.update(new Map(), { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] }, 0);
     // One weapon by itself, turned slowly in the hand of nobody.
@@ -116,7 +118,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
       if (!m) return null;
       let c = alone.get(id);
       if (!c) {
-        const uniforms = { uBones: { value: picture }, uBoost: { value: 1.05 }, uDetail: { value: 1 }, uPalette: palette(germanWeapon(id) ? 'de' : 'us'), uSlot: { value: SLOT_WEAPON } };
+        const uniforms = { uBones: { value: picture }, uBoost: { value: 1.05 }, uDetail: { value: 1 }, uPalette: palette(armyOf(id)), uSlot: { value: SLOT_WEAPON } };
         c = new Crowd(m.levels[0]!, 1, litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines: { RIGID: 1 }, side: THREE.DoubleSide }), scene, depthMaterial(MAN_VERTEX, uniforms, undefined, undefined, { RIGID: 1 }), shadows.moving);
         alone.set(id, c);
       }
@@ -135,8 +137,8 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     const soldiers = order.map(({ s }, k): SoldierView => {
       const side = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2);
       const luck = hash01(k * 7 + n, s.id.length * 13 + s.name.length, 3);
-      const heavy = !vehicle && /m1919a4|m1917a1|mg42heavy|mortar|grw/.test(s.weapon);
-      const low = heavy || (/^(bar|mg42|bazooka|panzerschreck)$/.test(s.weapon) && k > 1);
+      const heavy = !vehicle && /m1919a4|m1917a1|mg42heavy|mortar|grw|sg43|ptrd|rm41|bm82/.test(s.weapon);
+      const low = heavy || (/^(bar|mg42|bazooka|panzerschreck|dp27)$/.test(s.weapon) && k > 1);
       // A crew stands beside its tank, so that both are seen whole.
       const x = vehicle ? middle.x + 2.35 + side * Math.min(0.62, 2.6 / n) + (luck - 0.5) * 0.2 : middle.x + side * wide + (luck - 0.5) * 0.22;
       const y = middle.y + (k === 0 ? -0.35 : 0.15 + Math.abs(side) * 0.16 + (k % 3) * 0.24) - (low ? 0.55 : 0);
@@ -147,7 +149,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     }).filter((s) => s.health !== 'dead');
     const view: TeamView = {
       id: t.id, template: t.template, name: '', side: german ? 'axis' : 'allied', at: middle, soldiers, order: 'none', path: [], status: { text: '', tone: 'calm' }, ammo: 1, inCommand: true,
-      ...(/At57|Pak40/.test(t.template) ? { kind: 'gun' as const } : {}),
+      ...(/At57|Pak40|Gun45|Zis3/.test(t.template) ? { kind: 'gun' as const } : {}),
     };
     const parked: TeamView[] = vehicle ? [{ ...view, id: 'parked', soldiers: [], vehicle: { type: vehicle, at: { x: middle.x - 1.7, y: middle.y + 2.9 }, heading: Math.PI + 0.72, turretHeading: Math.PI + 0.5, speed: 0, state: 'ok' } }] : [];
     return {

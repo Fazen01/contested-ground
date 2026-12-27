@@ -1,4 +1,4 @@
-"""Tanks, half-tracks and guns.  python art/vehicles/vehicles.py [name ...] [picture]   ->  public/models/vehicles.bin
+"""Tanks, half-tracks and guns.  python art/vehicles/vehicles.py [east] [name ...] [picture]   ->  public/models/vehicles.bin or vehicles-east.bin
 Forward is +y, up is +z, the ground is z = 0. Sizes from the usual published dimensions. Parts: 0 hull, 1 turret, 2 gun."""
 import math
 import os
@@ -611,6 +611,173 @@ def field_gun(german):
 V['pak40'] = lambda: field_gun(True)
 V['m1at57'] = lambda: field_gun(False)
 
+# ------------------------------------------------------------------ Eastern front, in a file of their own
+EAST = {}
+
+
+def flat_hull(points, mat=PAINT):
+    """Closed body from eight corners: four below (front right, front left, back left, back right) and four above."""
+    m = Mesh(points, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], mat)
+    if ((m.v - m.v.mean(0)) * normals(m)).sum() < 0:
+        m.flip()
+    return m
+
+
+def drum(x, y, z, l=0.9, r=0.19):
+    """Outside fuel drum with its straps."""
+    p = [lathe([(r * 0.93, -l / 2), (r, -l / 2 + 0.02), (r, l / 2 - 0.02), (r * 0.93, l / 2)], 16, PLATE, 'y').move((x, y, z))]
+    return p + [lathe([(r * 1.03, -0.025), (r * 1.03, 0.025)], 16, PLATE, 'y').move((x, y + q * l * 0.3, z)).tint(0.9, 0.9, 0.9) for q in (-1, 1)]
+
+
+def t34():
+    h, t, g = [], [], []
+    # Pointed nose, everything sloped, tracks half hidden below the sponsons.
+    h.append(flat_hull([(0.88, 2.62, 0.62), (-0.88, 2.62, 0.62), (-0.88, -2.55, 0.42), (0.88, -2.55, 0.42), (0.88, 2.95, 0.98), (-0.88, 2.95, 0.98), (-0.88, -2.95, 1.0), (0.88, -2.95, 1.0)]))
+    h.append(flat_hull([(1.47, 2.93, 0.99), (-1.47, 2.93, 0.99), (-1.47, -2.93, 0.99), (1.47, -2.93, 0.99), (1.02, 1.62, 1.57), (-1.02, 1.62, 1.57), (-1.02, -2.05, 1.57), (1.02, -2.05, 1.57)]))
+    for s in (-1, 1):
+        for i, y in enumerate((1.86, 0.98, 0.02, -0.88, -1.76)):
+            h += wheel(s * 1.24, y, 0.45, 0.41, 0.34, 6, 0.34, True, 0.5)
+        h += wheel(s * 1.24, 2.56, 0.70, 0.31, 0.26, 6, 0.4, False) + wheel(s * 1.24, -2.50, 0.62, 0.34, 0.26, 6, 0.4, False)
+        # No return rollers: the track lies on the wheels and sags between them.
+        way = arc(2.56, 0.70, 0.36, 95, -55) + [(1.86, 0.03), (-1.76, 0.03)] + arc(-2.50, 0.62, 0.39, -65, -262) + [(-1.76, 0.92), (-1.32, 0.88), (-0.88, 0.91), (-0.42, 0.86), (0.02, 0.91), (0.5, 0.86), (0.98, 0.91), (1.42, 0.88), (1.86, 0.93)]
+        h += track(s * 1.24, 0.50, way, 0.172)
+        h += [box((0.54, 0.50, 0.022), PAINT).turn('x', -24).move((s * 1.23, 3.08, 0.99)), box((0.54, 0.40, 0.022), PAINT).turn('x', 22).move((s * 1.23, -3.06, 1.0))]
+        h += drum(s * 1.30, -1.65, 1.42, 0.92, 0.18)
+        h += [tube([(s * 1.30, 0.95, 1.33), (s * 1.38, 0.95, 1.40), (s * 1.38, 0.35, 1.40), (s * 1.30, 0.35, 1.33)], 0.014, 6, PAINT), tube([(s * 1.24, -0.35, 1.38), (s * 1.31, -0.35, 1.46), (s * 1.31, -0.90, 1.46), (s * 1.24, -0.90, 1.38)], 0.014, 6, PAINT)]
+        h += [tube([(s * 0.45, 2.93, 0.92), (s * 0.45, 3.08, 0.90), (s * 0.45, 3.08, 0.78), (s * 0.45, 2.90, 0.76)], 0.032, 8, STEEL)]
+        # Exhausts through armoured cowls in the back plate.
+        h += [lathe([(0.11, -0.10), (0.11, 0.05), (0.07, 0.09)], 12, PAINT, 'y').move((s * 0.52, -2.62, 1.30)), tube([(s * 0.52, -2.62, 1.30), (s * 0.52, -2.92, 1.24)], 0.055, 10, RUST)]
+    # Driver's hatch in the front plate with two hoods, ball mount beside it.
+    slope = math.degrees(math.atan2(0.58, 1.31))
+    h += [q.turn('x', -slope).move((-0.36, 2.24, 1.31)) for q in (box((0.60, 0.62, 0.06), PAINT, 0.02), box((0.15, 0.12, 0.07), PAINT, 0.02).move((-0.14, 0.12, 0.06)), box((0.15, 0.12, 0.07), PAINT, 0.02).move((0.14, 0.12, 0.06)))]
+    h += [lathe([(0.17, 0), (0.15, 0.08), (0.09, 0.14), (0.01, 0.16)], 14, PAINT, close=False).turn('x', -40).move((0.42, 2.26, 1.32)), tube([(0.42, 2.34, 1.40), (0.42, 2.72, 1.42)], 0.018, 8, STEEL)]
+    h += lamp(-1.05, 2.12, 1.36, 0.08, False) + links(0.72, 2.45, 1.21, 1, 0.42, 0.17, (('x', -slope),)) + links(0.0, 2.72, 1.10, 2, 0.46, 0.17, (('z', 90), ('x', -slope)))
+    # Engine deck: raised middle, louvres, round transmission hatch in the back plate.
+    h += [box((1.5, 1.05, 0.07), PAINT, 0.02).move((0, -0.98, 1.60)), box((0.62, 0.80, 0.05), PAINT, 0.015).move((0, -0.98, 1.655))] + grille(0, -1.80, 1.585, 1.75, 0.50, 6) + grille(0.60, -0.98, 1.64, 0.32, 0.8, 7) + grille(-0.60, -0.98, 1.64, 0.32, 0.8, 7)
+    back = math.degrees(math.atan2(0.57, 0.88))
+    h += [q.turn('x', back).move((0, -2.50, 1.29)) for q in ([lathe([(0.27, 0), (0.27, 0.03), (0.24, 0.045), (0.01, 0.05)], 18, PAINT, close=False).turn('z', 0)] + bolts([(math.cos(k) * 0.245, math.sin(k) * 0.245, 0.03) for k in np.linspace(0, 2 * math.pi, 9)[:-1]], 0.016))]
+    h += cable([(1.16, 1.5, 1.38), (1.20, 0.6, 1.36), (1.21, -0.3, 1.36), (1.16, -1.0, 1.46)]) + shovel(-1.12, 0.95, 1.47, 1.0) + crowbar(-1.20, -0.2, 1.38, 1.3) + [box((0.26, 0.62, 0.16), PLATE, 0.015).move((-1.18, 1.85, 1.16)), box((1.35, 0.42, 0.20), CANVAS, 0.07).move((0, -2.28, 1.62)), bundle(0.0, -2.0, 1.63, 0.9, 0.11, 4, 1.05)]
+    # Six sided cast turret with two round hatches.
+    out = [(-0.42, 1.08), (0.42, 1.08), (0.98, 0.38), (0.94, -0.62), (0.60, -1.12), (-0.60, -1.12), (-0.94, -0.62), (-0.98, 0.38)]
+    t.append(rise(out, [(1.60, 0.93, 0.93, 0), (1.66, 1.0, 1.0, 0), (2.16, 0.86, 0.90, -0.03), (2.24, 0.78, 0.83, -0.04)]))
+    t += [hatch(0.36, -0.30, 2.24, 0.30), hatch(-0.36, -0.30, 2.24, 0.30, True)] + scope(0.40, 0.42, 2.23) + scope(-0.40, 0.42, 2.23) + [lathe([(0.17, 0), (0.16, 0.07), (0.10, 0.11), (0.01, 0.12)], 14, PAINT, close=False).move((0.0, -0.80, 2.23)), tube([(0.62, -0.62, 2.12), (0.63, -0.66, 3.5)], [0.011, 0.004], 5, STEEL)]
+    t += [tube([(q * 0.90, 0.32, 1.98), (q * 0.99, 0.30, 2.04), (q * 0.97, -0.38, 2.04), (q * 0.88, -0.38, 1.98)], 0.014, 6, PAINT) for q in (-1, 1)] + hooks([(0.55, 0.55, 2.22), (-0.55, 0.55, 2.22), (0.0, -0.98, 2.22)])
+    # Tactical number painted by hand.
+    for q in (-1, 1):
+        for k, seg in enumerate(((0, 1, 0, 0.13), (0, -1, 0, 0.13), (1, 0, 0.05, 0))):
+            pass
+    g += [lathe([(0.24, -0.27), (0.25, -0.24), (0.25, 0.24), (0.24, 0.27)], 14, PAINT, 'x').move((0, 1.05, 1.95)), box((0.36, 0.52, 0.30), PAINT, 0.09).move((0, 1.28, 1.95))] + barrel(1.4, 3.62, 0.080, 0.058, 1.95) + [tube([(0.20, 1.1, 1.95), (0.20, 1.52, 1.95)], 0.017, 8, STEEL)]
+    return h, t, g, dict(pivot=[0, 0.42, 0], turret=True, muzzle=[0, 3.64, 1.95], length=6.1, width=3.0, hatch=[-0.36, -0.30, 2.24], gauge=2.45, belt=0.50, cast=True, red=True)
+
+
+EAST['t34'] = t34
+
+
+def su76():
+    h, t, g = [], [], []
+    h.append(cross_hull([(2.45, 0.78, 0.78, 0.55, 0.82, 0.04), (2.10, 0.78, 0.78, 0.40, 1.04, 0.03), (1.25, 0.78, 0.78, 0.36, 1.16, 0.03), (-2.05, 0.78, 0.78, 0.36, 1.16, 0.03), (-2.42, 0.78, 0.78, 0.62, 1.10, 0.03)]))
+    h.append(flat_hull([(1.32, 1.42, 1.02), (-1.32, 1.42, 1.02), (-1.32, -2.38, 1.02), (1.32, -2.38, 1.02), (1.20, 0.62, 1.42), (-1.20, 0.62, 1.42), (-1.20, -2.30, 1.42), (1.20, -2.30, 1.42)]))
+    for s in (-1, 1):
+        for y in (1.55, 0.93, 0.31, -0.31, -0.93, -1.55):
+            h += wheel(s * 1.10, y, 0.31, 0.275, 0.17, 5, 0.34)
+        h += wheel(s * 1.10, 2.18, 0.56, 0.27, 0.16, 8, 0.4, False) + wheel(s * 1.10, -2.12, 0.42, 0.275, 0.16, 5, 0.34)
+        for y in (1.1, 0.0, -1.1):
+            h += wheel(s * 1.08, y, 0.80, 0.09, 0.14, 0, 0.5, False)
+        way = arc(2.18, 0.56, 0.31, 95, -55) + [(1.55, 0.03), (-1.6, 0.03)] + arc(-2.12, 0.42, 0.32, -70, -262) + [(-1.1, 0.91), (0.0, 0.91), (1.1, 0.90)]
+        h += track(s * 1.10, 0.30, way, 0.112, 0.04)
+        h += [box((0.36, 4.7, 0.02), PAINT).move((s * 1.12, -0.05, 1.01)), box((0.36, 0.42, 0.02), PAINT).turn('x', -26).move((s * 1.12, 2.42, 0.92))]
+        # Side plates of the fighting room, leaning inwards, open at the top and the back.
+        q = [(s * 1.31, 0.72, 1.05), (s * 1.30, -2.36, 1.05), (s * 1.06, -2.20, 2.02), (s * 1.02, 0.03, 2.07), (s * 1.285, 0.64, 1.39)]
+        p = Mesh(q, [(0, 1, 2, 3, 4)] if s > 0 else [(4, 3, 2, 1, 0)], PAINT)
+        p = modify(p, 'SOLIDIFY', thickness=0.022, offset=-1)
+        p.mat = np.full(len(p.v), PAINT)
+        p.paint = np.ones((len(p.v), 3))
+        h.append(p)
+        h += [box((0.24, 0.9, 0.14), PLATE, 0.015).move((s * 1.12, 1.2, 1.10)), tube([(s * 1.22, -0.5, 1.45), (s * 1.30, -0.5, 1.52), (s * 1.27, -1.3, 1.52), (s * 1.20, -1.3, 1.45)], 0.013, 6, PAINT)]
+    # Front plate of the room, low back wall, floor.
+    front = modify(Mesh([(-1.28, 0.62, 1.40), (1.28, 0.62, 1.40), (1.02, 0.04, 2.06), (-1.02, 0.04, 2.06)], [(0, 1, 2, 3)], PAINT), 'SOLIDIFY', thickness=0.03, offset=-1)
+    front.mat, front.paint = np.full(len(front.v), PAINT), np.ones((len(front.v), 3))
+    h += [front, box((2.2, 0.03, 0.55), PAINT).move((0, -2.33, 1.36)), box((2.1, 2.7, 0.03), INSIDE).move((0, -0.95, 1.12)), tube([(-1.02, 0.02, 2.06), (-1.06, -2.2, 2.02), (1.06, -2.2, 2.02), (1.02, 0.02, 2.06)], 0.018, 6, PAINT)]
+    h += [box((0.42, 0.55, 0.62), INSIDE, 0.02).move((0.72, -1.65, 1.42)), box((0.40, 0.45, 0.35), INSIDE, 0.04).move((-0.55, -0.25, 1.30)), box((0.40, 0.45, 0.30), INSIDE, 0.04).move((0.55, -0.35, 1.28)), box((0.9, 0.4, 0.26), WOOD, 0.012).move((-0.45, -1.95, 1.27)), bundle(0.15, -1.35, 1.14, 0.9, 0.13, 25)]
+    h += [hatch(-0.30, 1.52, 1.10, 0.27)] + grille(0.45, 1.25, 1.17, 0.5, 0.7, 6) + lamp(-0.62, 2.02, 1.12, 0.075, False) + links(0.30, 2.02, 1.02, 3, 0.28, 0.115, (('z', 90), ('x', -14))) + cable([(-0.75, -2.42, 1.0), (-0.3, -2.46, 0.86), (0.3, -2.46, 0.86), (0.75, -2.42, 1.0)]) + shovel(-1.12, -0.6, 1.05, 0.95)
+    h += [q for s in (-1, 1) for q in [tube([(s * 0.42, 2.44, 0.76), (s * 0.42, 2.56, 0.74), (s * 0.42, 2.56, 0.64), (s * 0.42, 2.42, 0.62)], 0.026, 8, STEEL)]] + bolts([(x, 0.56, 1.50) for x in np.linspace(-1.1, 1.1, 8)], 0.014, 'y')
+    # The field gun with its cradle, box shaped mantlet.
+    g += [box((0.62, 0.46, 0.52), PAINT, 0.06).move((0.02, 0.62, 1.62)), box((0.28, 0.95, 0.22), PAINT, 0.04).move((0.02, 1.15, 1.50)), box((0.24, 0.75, 0.24), STEEL, 0.03).move((0.02, -0.35, 1.64))] + barrel(0.8, 2.72, 0.078, 0.052, 1.64, (0.34, 0.095), 0.02)
+    return h, t, g, dict(pivot=[0.02, 0.6, 0], turret=False, muzzle=[0.02, 2.75, 1.64], length=5.0, width=2.72, hatch=[-0.55, -0.9, 1.30], gauge=2.20, belt=0.30, red=True)
+
+
+EAST['su76'] = su76
+
+
+def tiger():
+    h, t, g = [], [], []
+    h.append(box((1.86, 5.75, 0.62), PAINT, 0.02).move((0, -0.05, 0.78)))
+    h.append(cross_hull([(3.10, 0.93, 0.93, 0.62, 0.98, 0.03), (2.86, 0.93, 0.93, 0.47, 1.10, 0.03), (2.60, 0.93, 0.93, 0.47, 1.10, 0.03)]))
+    # Upright box: that is what makes it a Tiger.
+    h += [box((3.14, 5.0, 0.72), PAINT, 0.02).move((0, -0.58, 1.44)), box((3.14, 0.10, 0.62), PAINT, 0.015).turn('x', -9).move((0, 1.98, 1.42))]
+    h.append(flat_hull([(0.93, 3.02, 0.99), (-0.93, 3.02, 0.99), (-0.93, 1.90, 1.02), (0.93, 1.90, 1.02), (0.93, 2.94, 1.08), (-0.93, 2.94, 1.08), (-0.93, 1.90, 1.20), (0.93, 1.90, 1.20)]))
+    for s in (-1, 1):
+        for i, y in enumerate((2.02, 1.50, 0.98, 0.46, -0.06, -0.58, -1.10, -1.62)):
+            h += wheel(s * (1.40 if i % 2 else 1.18), y, 0.44, 0.40, 0.12, 0, 0.42, True, 0.2)
+        h += wheel(s * 1.28, 2.62, 0.72, 0.40, 0.30, 0, 0.4, False) + wheel(s * 1.28, -2.42, 0.62, 0.30, 0.26, 0, 0.35, False)
+        way = arc(2.62, 0.72, 0.45, 95, -50) + [(2.05, 0.035), (-1.75, 0.035)] + arc(-2.42, 0.62, 0.36, -62, -262) + [(-1.4, 0.95), (0.4, 0.92), (1.8, 0.97)]
+        h += track(s * 1.27, 0.70, way, 0.13, 0.06)
+        for k in range(4):
+            h.append(box((0.012, 1.18, 0.26), PLATE).turn('x', (k * 31 % 5 - 2) * 0.6).move((s * 1.585, 1.35 - k * 1.21, 1.02)).tint(0.95 + 0.03 * (k % 3), 0.95, 0.95))
+        h += [box((0.68, 0.72, 0.022), PLATE).turn('x', -12).move((s * 1.24, 2.60, 1.20)), tube([(s * 0.66, 3.02, 0.86), (s * 0.66, 3.24, 0.84), (s * 0.66, 3.24, 0.70), (s * 0.66, 3.0, 0.68)], 0.034, 8, STEEL)]
+        # Exhausts in their shields, air cleaners.
+        h += [lathe([(0.17, 0), (0.17, 0.72), (0.12, 0.78)], 14, RUST).move((s * 0.42, -3.24, 0.98)), box((0.44, 0.03, 0.66), PLATE, 0.01).move((s * 0.42, -3.45, 1.34)), box((0.03, 0.24, 0.66), PLATE).move((s * 0.64, -3.33, 1.34))]
+        h += hooks([(s * 1.42, 1.5, 1.80), (s * 1.42, -2.8, 1.80)]) + scope(s * 0.78, 1.62, 1.82, -s * 20) + [hatch(s * 0.78, 1.28, 1.80, 0.25)]
+    h += [lathe([(0.15, 0), (0.12, 0.08), (0.01, 0.12)], 12, PAINT, close=False).turn('x', -90).move((0.72, 2.03, 1.44)), tube([(0.72, 2.1, 1.44), (0.72, 2.42, 1.45)], 0.02, 8, STEEL), box((0.42, 0.06, 0.16), PAINT, 0.02).move((-0.72, 2.03, 1.50)), box((0.34, 0.075, 0.03), DARK).move((-0.72, 2.03, 1.50))]
+    h += grille(-0.98, -1.95, 1.805, 0.62, 0.95, 7) + grille(0.98, -1.95, 1.805, 0.62, 0.95, 7) + grille(-0.98, -2.78, 1.805, 0.62, 0.42, 4) + grille(0.98, -2.78, 1.805, 0.62, 0.42, 4) + [box((0.98, 1.05, 0.04), PAINT, 0.012).move((0, -2.12, 1.82))]
+    h += lamp(0.0, 2.55, 1.24, 0.08, False) + links(0.0, 2.98, 0.86, 6, 0.40, 0.13, (('z', 90), ('x', -80))) + cable([(-1.40, 1.6, 1.82), (-1.46, 0.6, 1.82), (-1.46, -0.6, 1.82), (-1.40, -1.4, 1.82)], 0.020) + cable([(1.40, 1.6, 1.82), (1.46, 0.6, 1.82), (1.46, -0.6, 1.82), (1.40, -1.4, 1.82)], 0.020) + shovel(0.0, 1.45, 1.82, 1.0) + crowbar(1.30, -0.2, 1.82, 1.7) + axe(-1.30, 0.0, 1.82)
+    h += [box((0.40, 0.30, 0.34), WOOD, 0.012).move((0.0, -3.30, 1.02)), jerrycan(1.0, -3.0, 1.81, 90)] + bolts([(s * 1.575, y, z) for s in (-1, 1) for y in np.linspace(-2.9, 1.7, 12) for z in (1.18, 1.72)], 0.014, 'x')
+    # Horseshoe turret: flat front, one bent plate round the back.
+    out = [(-0.80, 1.02), (0.80, 1.02), (1.02, 0.55)] + [(math.cos(a) * 1.05, -0.15 + math.sin(a) * 1.05) for a in np.linspace(0, -math.pi, 11)] + [(-1.02, 0.55)]
+    t.append(rise(out, [(1.82, 1.0, 1.0, 0), (2.60, 0.985, 0.985, 0), (2.64, 0.95, 0.95, 0)]))
+    t += [lathe([(0.36, 0), (0.36, 0.26), (0.31, 0.32), (0.28, 0.32), (0.26, 0.10), (0.01, 0.10)], 18, PAINT, close=False).move((-0.46, -0.32, 2.64)), hatch(0.50, 0.05, 2.64, 0.26), lathe([(0.14, 0), (0.14, 0.05), (0.05, 0.07)], 12, PAINT).move((0.0, 0.55, 2.64)), lathe([(0.17, 0), (0.17, 0.09), (0.13, 0.12)], 14, PAINT).move((0.28, -0.72, 2.64))]
+    t += [q for a in range(0, 360, 60) for q in scope(-0.46 - math.sin(math.radians(a)) * 0.31, -0.32 + math.cos(math.radians(a)) * 0.31, 2.90, a)] + hooks([(0.85, 0.75, 2.58), (-0.85, 0.75, 2.58)])
+    t += [box((1.35, 0.42, 0.42), PLATE, 0.05).move((0, -1.42, 2.22)), cross(1.052, -0.1, 2.24, 0.17, 1), cross(-1.052, -0.1, 2.24, 0.17, -1)] + links(1.06, 0.36, 2.22, 2, 0.62, 0.15, (('y', 90),)) + links(-1.06, 0.36, 2.22, 2, 0.62, 0.15, (('y', -90),))
+    t += [lathe([(0.055, 0), (0.05, 0.16)], 8, PLATE).turn('x', -35).move((q * 0.88, 0.95 - k * 0.12, 2.40)) for q in (-1, 1) for k in range(3)]
+    g += [box((1.62, 0.20, 0.66), PAINT, 0.07).move((0, 1.13, 2.20)), box((0.62, 0.30, 0.44), PAINT, 0.08).move((0.0, 1.30, 2.20)), lathe([(0.21, 0), (0.19, 0.42), (0.16, 0.46)], 16, PAINT).turn('x', -90).move((0, 1.40, 2.20))] + barrel(1.7, 5.20, 0.118, 0.078, 2.20, (0.52, 0.145)) + [tube([(0.46, 1.2, 2.20), (0.46, 1.46, 2.20)], 0.02, 8, STEEL), lathe([(0.03, 0), (0.03, 0.004)], 8, DARK).turn('x', -90).move((-0.46, 1.235, 2.24)), lathe([(0.03, 0), (0.03, 0.004)], 8, DARK).turn('x', -90).move((-0.56, 1.235, 2.24))]
+    return h, t, g, dict(pivot=[0, 0.02, 0], turret=True, muzzle=[0, 5.72, 2.20], length=6.32, width=3.56, hatch=[-0.46, -0.32, 2.80], gauge=2.54, belt=0.70, axis=True, paste=True)
+
+
+EAST['tiger'] = tiger
+
+
+def field_gun_east(big):
+    h, t, g = [], [], []
+    r, x = (0.46, 0.76) if big else (0.44, 0.72)
+    for s in (-1, 1):
+        # Pressed wheels with rubber tyres.
+        h += tyre(s * x, 0.0, r, r, 0.17)
+        end = (s * (0.95 if big else 0.85), -2.55 if big else -2.25, 0.14)
+        h += [tube([(s * 0.26, -0.1, 0.55), end], [0.07, 0.055], 8, PAINT), box((0.36, 0.05, 0.30), PAINT, 0.01).turn('z', s * 18).move((end[0], end[1] - 0.05, 0.12))]
+    h.append(tube([(-x, 0.0, r), (x, 0.0, r)], 0.05, 8, PAINT))
+    w, top, z = (0.80, 1.36, 0.88) if big else (0.78, 1.16, 0.70)
+    # Shield in two halves with the folding lower flap; the upper edge of the ZiS-3 is wavy to hide it in grass.
+    n = 13
+    up_ = [(-w + 2 * w * i / (n - 1), top - 0.05 + (0.05 * math.sin(i * 1.7) if big else 0.0) - 0.10 * abs(i / (n - 1) * 2 - 1) ** 3) for i in range(n)]
+    v = [(px, 0.34 - (pz - 0.4) * 0.20 + d, pz) for d in (0.0, 0.012) for px, pz in [(-w, 0.36), (w, 0.36)] + up_[::-1]]
+    k = n + 2
+    m = Mesh(v, [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, k + i, k + (i + 1) % k, (i + 1) % k) for i in range(k)], PAINT)
+    if ((m.v - m.v.mean(0)) * normals(m)).sum() < 0:
+        m.flip()
+    t += [m, box((w * 1.6, 0.015, 0.24), PAINT).turn('x', 14).move((0, 0.36, 0.24)), box((0.10, 0.04, 0.16), DARK).move((-0.22, 0.24, z + 0.14))]
+    g += [box((0.24, 0.55, 0.24), STEEL, 0.03).move((0, -0.55, z)), box((0.26, 1.35, 0.14), PAINT, 0.03).move((0, 0.25, z - 0.15)), box((0.20, 0.9, 0.12), PAINT, 0.04).move((0, 0.35, z + 0.13)), tube([(0, -0.35, z), (0, 0.6, z)], 0.08, 12, PAINT)]
+    g += barrel(0.5, 2.72 if big else 2.62, 0.075 if big else 0.052, 0.052 if big else 0.034, z, (0.34, 0.095) if big else None)
+    h += [box((0.78, 0.34, 0.24), WOOD, 0.01).move((1.65, -1.6, 0.13)).tint(1.05, 1.08, 0.9), box((0.78, 0.34, 0.24), WOOD, 0.01).turn('z', 10).move((1.70, -2.02, 0.13)).tint(1.05, 1.08, 0.9)] + [tube([(1.2, -2.3 - q * 0.12, 0.05), (1.62, -2.36 - q * 0.12, 0.05)], 0.040, 8, STEEL).tint(3.0, 2.2, 1.0) for q in range(3)]
+    return h, t, g, dict(pivot=[0, 0.0, 0], turret=True, muzzle=[0, 2.8 if big else 2.66, z], length=3.6, width=1.9, gun=True, red=True)
+
+
+EAST['zis3'] = lambda: field_gun_east(True)
+EAST['m42'] = lambda: field_gun_east(False)
+FILE = 'vehicles.bin'
+if 'east' in sys.argv:
+    sys.argv.remove('east')
+    V, FILE = EAST, 'vehicles-east.bin'
+
 args = [a for a in sys.argv[1:] if a != 'picture']
 want = args or list(V)
 LOOK = {PAINT: (.36, .37, .25), PLATE: (.36, .37, .25), STEEL: (.24, .24, .25), WOOD: (.45, .33, .2), RUBBER: (.13, .13, .13), TRACK: (.26, .23, .20), CANVAS: (.44, .42, .30), DARK: (.05, .05, .05), STAR: (.85, .85, .82), PACKS: (.38, .39, .27), GLASS: (.8, .8, .7), INSIDE: (.30, .31, .22), RUST: (.36, .24, .17)}
@@ -648,4 +815,4 @@ for name in want:
         j = join([Mesh(x.v, x.f, x.mat, None, x.paint) for x in pieces])
         j.ao = np.concatenate([x.ao for x in pieces])
         out.add(name, lvl, j, np.concatenate(pid), sharp=36)
-out.write(os.path.join(HERE, '../../public/models', 'vehicles.bin' if not args else f'vehicles-{want[0]}.bin'))
+out.write(os.path.join(HERE, '../../public/models', FILE if not args else f'vehicles-{want[0]}.bin'))

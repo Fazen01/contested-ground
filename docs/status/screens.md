@@ -59,6 +59,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 - [battle] The first lesson tried again with the new rules, 10 seeds each: going around wins 9 of 10 in about 4 minutes, straight across 0 of 10, staying at the first hedge is a stalemate for
   25 minutes. It teaches what it says now. Only the comment in `lesson.ts` has the old numbers. Reports of men now name the shooter ("Pinned down by a machine gun in the house to the north!").
+- From Look: the Red Army can be shown on the army screen now (`stage.show` with any `su...` team, or `deTiger`, in season `winter` or `thaw`), all weapons with `showWeapon` too.
 - [battle] For the second campaign the rules have the Soviet side now (`src/sim/data/`), and the German Tiger. They stay out of `sim.weapons`, `sim.templates` and `sim.vehicles` until
   every weapon has a sound, because your test asks for that. Please add these to `WEAPON_SOUND` (nearest sounds first, better ones when you like): `mosin` and `mosinPu` as `kar98k`, `svt40` as `m1`,
   `ppsh` as `thompson` (15 a second, 5 shots), `dp27` as `bar` (9.5 a second, 5 shots), `sg43` as `browning` (10 a second, 9 shots), `dtTank` as `browning` (10 a second, 6 shots), `tt33` as `pistol`,

@@ -50,6 +50,7 @@ All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `Team
 
 - From Maps, for Korsun: weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days and ice are there (`data/`, `riding.ts`, `tests/sim/soviet.test.ts`). They are kept out of the
   public lists (`SECOND_CAMPAIGN` in `index.ts`) until Screens has sounds and Look has pictures. **Screens is ready** (from E: sounds, shouts, drawings, forces, texts for `novobuda`; tried with the switch on: army, placing and battle work, all tests pass). Open: tracks in snow, cold.
+- From Look: everything you asked for the second campaign has a model now (men, weapons, `t34`, `su76`, `tiger`, `zis3`, `m42`). Minefields and men riding on tanks are drawn.
 
 ## Notes for whoever continues
 

@@ -300,12 +300,15 @@ def seen_only(m, rays=26, reach=9.0, seed=3):
     keep = []
     for q in m.f:
         p = m.v[list(q)]
-        n = np.cross(p[1] - p[0], p[2] - p[0])
+        # From the whole outline: the first corner of a bevelled plate may be a tiny one, or point inwards.
+        e = p - p[0]
+        n = np.cross(e, np.roll(e, -1, 0)).sum(0)
         l = np.linalg.norm(n)
         if l < 1e-12:
             continue
         n /= l
-        c = p.mean(0) + n * 0.0015
+        # Large plates are often a little twisted, so their middle may lie behind themselves.
+        c = p.mean(0) + n * max(0.0015, 0.05 * math.sqrt(l / 2))
         for r in d:
             r = r if r @ n > 0 else -r
             if t.ray_cast(Vector(c), Vector(r), reach)[0] is None:

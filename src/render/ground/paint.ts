@@ -19,6 +19,13 @@ precision highp sampler2D;
 ${NOISE_GLSL}
 ${SURFACES_GLSL}
 uniform sampler2D uNoise, uWho, uWho2;
+uniform float uWinter;
+/** Everything green has withered in winter. */
+vec3 season(vec3 c) {
+  if (uWinter <= 0.0) return c;
+  float l = dot(c, vec3(0.3, 0.6, 0.1));
+  return mix(c, l * vec3(1.22, 0.98, 0.63), min(uWinter * 1.6, 0.92) * smoothstep(-0.25, 0.12, (c.g - c.r) / max(l, 1e-3)));
+}
 in vec2 vP;
 vec4 middle;
 void begin(ivec2 px) {
@@ -124,7 +131,7 @@ void main() {
   begin(px);
   vec4 a = texelFetch(uSum0, px, 0), b = texelFetch(uSum1, px, 0);
   float w = max(b.w, 1e-4);
-  vec3 c = a.rgb / w;
+  vec3 c = season(a.rgb / w);
   float h = b.x / w, g = b.y / w, crop = h;
   float press = clamp(texelFetch(uMark1, px, 0).b, 0.0, 1.0), burn = texelFetch(uMark0, px, 0).b;
   h = mix(h, min(h, 0.10 + gFine * 0.05), press);
@@ -162,6 +169,7 @@ void main() {${START}
   float reach = 1.0 - smoothstep(0.1, wide, e + gSm * 0.5 + gFine * 0.3);
   // Nettles and long grass at the foot, leaf litter below the bushes.
   Mat r = verge(p, middle);
+  r.c = season(r.c);
   float patch0 = kind <= 2 ? 1.0 : smoothstep(-0.25, 0.2, gMid + gSm * 0.5);
   lay(r, reach * patch0 * (kind <= 2 ? 0.92 : 0.75) * ${(1 - winter * 0.8).toFixed(3)});
   if (kind <= 2) {
@@ -358,7 +366,7 @@ export class Painter {
     this.winter = map.season === 'winter' ? 1 : map.season === 'thaw' ? 0.4 : 0;
     this.uniforms = {
       ...uniforms, uNoise: { value: this.common.textures[0] }, uWho: { value: this.common.textures[1] }, uWho2: { value: this.common.textures[2] },
-      uSum0: { value: this.sum.textures[0] }, uSum1: { value: this.sum.textures[1] },
+      uSum0: { value: this.sum.textures[0] }, uSum1: { value: this.sum.textures[1] }, uWinter: { value: this.winter },
     };
   }
 

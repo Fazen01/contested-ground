@@ -17,14 +17,19 @@ interface Fire { rounds: number; every: number; flash: number; smoke: number; tr
 function fire(weapon: string): Fire {
   const w = weapon.toLowerCase();
   if (/mg42/.test(w)) return { rounds: 7, every: 0.05, flash: 0.5, smoke: 0.5, tracer: 3, speed: 420 };
+  if (/sg43|dttank/.test(w)) return { rounds: 6, every: 0.1, flash: 0.5, smoke: 0.5, tracer: 3, speed: 420 };
+  if (/dp27/.test(w)) return { rounds: 5, every: 0.11, flash: 0.42, smoke: 0.4, tracer: 4, speed: 420 };
+  if (/ppsh/.test(w)) return { rounds: 5, every: 0.066, flash: 0.36, smoke: 0.25, tracer: 0, speed: 320 };
+  if (/ptrd/.test(w)) return { rounds: 1, every: 0, flash: 1.0, smoke: 1.6, tracer: 1, speed: 480 };
+  if (/rpg43/.test(w)) return { rounds: 0, every: 0, flash: 0, smoke: 0, tracer: 0, speed: 20 };
   if (/mg34/.test(w)) return { rounds: 6, every: 0.07, flash: 0.5, smoke: 0.4, tracer: 3, speed: 420 };
   if (/m2hb/.test(w)) return { rounds: 5, every: 0.11, flash: 0.8, smoke: 0.7, tracer: 2, speed: 430 };
   if (/m1919|m1917/.test(w)) return { rounds: 6, every: 0.12, flash: 0.45, smoke: 0.45, tracer: 3, speed: 420 };
   if (/bar$|fg42/.test(w)) return { rounds: 3, every: 0.11, flash: 0.42, smoke: 0.35, tracer: 9, speed: 420 };
   if (/thompson|mp40/.test(w)) return { rounds: 4, every: 0.09, flash: 0.32, smoke: 0.2, tracer: 0, speed: 300 };
   if (/bazooka|panzerfaust|panzerschreck/.test(w)) return { rounds: 1, every: 0, flash: 1, smoke: 2, tracer: 1, speed: 75, shell: 'rocket' };
-  if (/mortar|grw/.test(w)) return { rounds: 1, every: 0, flash: 0.7, smoke: 1, tracer: 0, speed: 100, shell: 'mortar' };
-  if (/pak|kwk|m3_75|m7_76|m6_37|at57|lefh|sig/.test(w)) return { rounds: 1, every: 0, flash: 2.6, smoke: 3, tracer: 1, speed: 600, shell: 'gun' };
+  if (/mortar|grw|rm41|bm82/.test(w)) return { rounds: 1, every: 0, flash: 0.7, smoke: 1, tracer: 0, speed: 100, shell: 'mortar' };
+  if (/pak|kwk|m3_75|m7_76|m6_37|at57|lefh|sig|^m42$|zis3|f34/.test(w)) return { rounds: 1, every: 0, flash: 2.6, smoke: 3, tracer: 1, speed: 600, shell: 'gun' };
   return { rounds: 1, every: 0, flash: 0.38, smoke: 0.28, tracer: 0, speed: 420 };
 }
 
@@ -89,7 +94,7 @@ export class Effects {
     const far = Math.hypot(...d) || 1;
     const u: V3 = [d[0] / far, d[1] / far, d[2] / far];
     const dark = this.env.uNight.value;
-    const german = /mg42|mg34|kar98|k98|g43|mp40|fg42|pak|kwk/i.test(e.weapon);
+    const german = /mg42|mg34|kar98|k98|g43|mp40|fg42|pak|kwk|mosin|svt40|ppsh|dp27|sg43|dttank|ptrd/i.test(e.weapon);
     if (f.shell === 'mortar') {
       this.p.add({ kind: PUFF.flash, x: from[0], y: from[1] + 0.6, z: from[2], life: 0.09, from: 0.8, to: 1.1 });
       for (let i = 0; i < 5; i++) this.p.add({ kind: PUFF.smoke, x: from[0], y: from[1] + 0.7, z: from[2], vx: this.r(-1, 1), vy: this.r(1.5, 4), vz: this.r(-1, 1), life: this.r(1.2, 2.6), from: 0.35, to: this.r(1.2, 2), alpha: 0.42, drag: 2, wind: 1 });

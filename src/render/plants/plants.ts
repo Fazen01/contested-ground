@@ -61,14 +61,16 @@ in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vData;
 flat in vec2 vTone;
 uniform sampler2D uLeaves;
 uniform vec3 uDark, uLight;
-uniform float uSnow;
+uniform float uSnow, uBare;
 layout(location = 0) out vec4 o;
 void main() {
   vec4 t = texture(uLeaves, vUv, -0.4);
   bool wood = vData.z > 0.5;
   // Keeps leaves crisp at every distance.
   float a = wood ? 1.0 : clamp((t.a - 0.42) / max(fwidth(t.a), 0.08) + 0.5, 0.0, 1.0);
-  if (a < 0.3) discard;
+  // Bare twigs are too thin for that: they stay airy, as thick as they are on average.
+  if (!wood && uBare > 0.5) a = clamp(t.a * 1.15 - 0.03, 0.0, 1.0);
+  if (a < (uBare > 0.5 ? 0.06 : 0.3)) discard;
   vec3 dpx = dFdx(vW), dpy = dFdy(vW);
   vec2 dux = dFdx(vUv), duy = dFdy(vUv);
   float det = dux.x * duy.y - dux.y * duy.x;
@@ -85,14 +87,14 @@ void main() {
     c *= vec3(1.0 + vTone.y * 0.12, 1.0 + vTone.y * 0.02, 1.0 - vTone.y * 0.12) * (1.0 + vTone.x * 0.2);
   }
   c *= 1.0 - uWet * 0.2;
-  if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (wood ? 0.5 : 0.55));
+  if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (wood ? 0.5 : uBare > 0.5 ? 0.22 : 0.55));
   float sun = sunlitStill(vW, normalize(vN));
   float d = dot(n, uSunDir);
   vec3 l = uSunCol * cloudShade(vW) * sun * (clamp(d * 0.8 + 0.2, 0.0, 1.0) * (0.3 + 0.7 * ao));
   // Light through the leaves.
-  if (!wood) l += uSunCol * vec3(0.85, 1.0, 0.35) * sun * clamp(-d + 0.15, 0.0, 1.0) * 0.26 * ao;
+  if (!wood && uBare < 0.5) l += uSunCol * vec3(0.85, 1.0, 0.35) * sun * clamp(-d + 0.15, 0.0, 1.0) * 0.26 * ao;
   // Light from the sky, brighter towards the sun. Among leaves it is filtered green.
-  l += uSkyCol * (wood ? vec3(1.0) : vec3(0.92, 1.03, 0.76)) * (n.y * 0.4 + 0.6 + dot(n.xz, uSunDir.xz) * uGlow * 1.25) * ao * ao * 0.95 + uBounce * ao * 0.6;
+  l += uSkyCol * (wood ? vec3(1.0) : mix(vec3(0.92, 1.03, 0.76), vec3(1.0), uBare)) * (n.y * 0.4 + 0.6 + dot(n.xz, uSunDir.xz) * uGlow * 1.25) * ao * ao * 0.95 + uBounce * ao * 0.6;
   if (uFlares > 0.0) l += flareLight(vW, n, sun) * ao;
   o = vec4(develop(c * l, vW), a);
 }`;
@@ -289,14 +291,14 @@ export class Plants {
       const bare = winter && plant !== 'pine';
       if (!materials.has(plant)) {
         const own = {
-          ...uniforms, uCard: { value: look.card }, uSnow: { value: map.season === 'winter' ? 1 : 0 },
+          ...uniforms, uCard: { value: look.card }, uSnow: { value: map.season === 'winter' ? 1 : 0 }, uBare: { value: bare || plant === 'deadTree' ? 1 : 0 },
           uDark: { value: photo(bare ? [62, 54, 44] : look.dark) }, uLight: { value: photo(bare ? [122, 108, 88] : look.light) },
         };
         materials.set(plant, [
           litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms: own, side: THREE.DoubleSide, alphaToCoverage: true }),
           depthMaterial(
             `${PLACE_GLSL} out vec2 vUv; flat out float vWood; void main() { vec3 n; float ao; vec3 p = place(n, ao, 0.0) + aAt.xyz; vUv = uv; vWood = data.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-            own, 'in vec2 vUv; flat in float vWood; uniform sampler2D uLeaves; void main() { if (vWood < 0.5 && texture(uLeaves, vUv).a < 0.45) discard; }'),
+            own, 'in vec2 vUv; flat in float vWood; uniform sampler2D uLeaves; uniform float uBare; void main() { if (vWood < 0.5 && texture(uLeaves, vUv).a < (uBare > 0.5 ? 0.15 + 0.8 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : 0.45)) discard; }'),
         ]);
       }
       const [material, dark] = materials.get(plant)!;

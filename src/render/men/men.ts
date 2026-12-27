@@ -15,13 +15,16 @@ import { moment } from './moves.ts';
 import type { Pose } from './solve.ts';
 import { K, KEYS, SLOTS, SLOT_OTHER, SLOT_WEAPON, Solver, apply, euler, m3, mul } from './solve.ts';
 
-export type Nation = 'us' | 'de';
+export type Nation = 'us' | 'de' | 'su';
 /** Colours as on a photo, in the order of the materials in art/men/soldier.py. */
 const COLOURS: Record<Nation, V3[]> = {
   us: [[196, 148, 118], [78, 58, 40], [255, 255, 255], [124, 113, 80], [88, 77, 52], [116, 107, 76], [84, 53, 33], [122, 115, 76], [74, 76, 49], [50, 51, 50], [96, 62, 38], [84, 58, 36], [122, 116, 78], [104, 102, 76], [120, 36, 30], [228, 226, 218]],
+  su: [[198, 150, 120], [88, 68, 46], [255, 255, 255], [118, 110, 82], [104, 98, 73], [100, 96, 74], [44, 38, 33], [130, 118, 88], [62, 69, 46], [52, 53, 53], [112, 66, 38], [62, 42, 29], [118, 114, 79], [112, 108, 102], [150, 30, 25], [228, 226, 218]],
   de: [[196, 148, 118], [96, 74, 48], [255, 255, 255], [91, 95, 82], [82, 84, 79], [102, 102, 84], [42, 37, 33], [104, 104, 78], [74, 79, 70], [42, 43, 46], [80, 54, 36], [44, 36, 30], [112, 110, 84], [80, 60, 42], [66, 76, 65], [228, 226, 218]],
 };
-const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6, bandage: 7, sling: 8, cap: 9 } as const;
+/** Which army a team belongs to, by its template. */
+export const nationOf = (template: string, side = 'allied'): Nation => (template.startsWith('su') ? 'su' : template.startsWith('de') || (side === 'axis' && !template.startsWith('us')) ? 'de' : 'us');
+const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6, bandage: 7, sling: 8, cap: 9, fur: 10, cape: 11, drum: 12 } as const;
 const ROWS = 512;
 
 export const MAN_VERTEX = /* glsl */ `
@@ -72,7 +75,7 @@ void main() {
 }`;
 export const MAN_FRAGMENT = /* glsl */ `
 in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat;
-uniform float uBoost, uDetail;
+uniform float uBoost, uDetail, uQuilt;
 layout(location = 0) out vec4 o;
 void main() {
   if (vOver < 0.0 && vOver < (noise(vW.xz * 11.0) - 0.7) * 0.3) discard;
@@ -103,6 +106,15 @@ void main() {
       c = mix(c, vec3(0.19, 0.185, 0.175), smoothstep(0.35, 0.8, bent * 0.8 + rub * 0.35 - 0.05) * 0.55);
     }
 #else
+    if (uQuilt > 0.5 && (vMat == 3 || vMat == 4) && vRest.y > 0.42) {
+      // Quilted: seams that run down the body, along the sleeves and down the legs, with the padding swelling between them.
+      vec2 arm = vec2(abs(vRest.x) - 0.17, vRest.y - 1.41), dir = normalize(vec2(0.52, -0.40));
+      bool sleeve = vMat == 3 && dot(arm, dir) > 0.03 && abs(vRest.x) > 0.19;
+      float turn = vMat == 4 && vRest.y < 0.86 ? atan(vRest.z, abs(vRest.x) - 0.105) * 11.0 / 6.2832 : sleeve ? atan(vRest.z, dot(arm, vec2(dir.y, -dir.x))) * 9.0 / 6.2832 : atan(vRest.x, vRest.z) * 26.0 / 6.2832;
+      float seam = abs(fract(turn) - 0.5) * 2.0;
+      c *= 0.84 + 0.24 * smoothstep(0.0, 0.5, 1.0 - seam);
+      c *= 1.0 - 0.34 * smoothstep(0.86, 0.97, seam);
+    }
     c = mix(c, vec3(0.20, 0.145, 0.09), smoothstep(0.62, 0.0, vRest.y) * smoothstep(0.25, 0.8, blot) * 0.62);
 #endif
   }
@@ -182,18 +194,30 @@ export class Crowd {
   }
 }
 
-export interface MenAssets { skeleton: Record<Nation, Skeleton>; man: Record<Nation, Model>; weapons: Record<string, Model> }
+/** What one army needs: its men, and the weapons in its file. */
+export interface Army { nations: Partial<Record<Nation, { skeleton: Skeleton; man: Model }>>; weapons: Record<string, Model> }
+export interface MenAssets extends Army { }
 let assets: Promise<MenAssets> | null = null;
-export function loadMen(): Promise<MenAssets> {
-  const at = `${import.meta.env.BASE_URL}models/`;
-  assets ??= Promise.all([loadModels(`${at}men-us.bin`, 'man'), loadModels(`${at}men-de.bin`, 'man'), loadModels(`${at}weapons.bin`, 'thing')]).then(([us, de, w]) => ({
-    skeleton: { us: us.skeleton!, de: de.skeleton! }, man: { us: us.models['man']!, de: de.models['man']! }, weapons: w.models,
+let east: Promise<Army> | null = null;
+const folder = () => `${import.meta.env.BASE_URL}models/`;
+/** withEast: the Red Army too. Otherwise its files are fetched when its first team shows up. */
+export async function loadMen(withEast = false): Promise<MenAssets> {
+  assets ??= Promise.all([loadModels(`${folder()}men-us.bin`, 'man'), loadModels(`${folder()}men-de.bin`, 'man'), loadModels(`${folder()}weapons.bin`, 'thing')]).then(([us, de, w]) => ({
+    nations: { us: { skeleton: us.skeleton!, man: us.models['man']! }, de: { skeleton: de.skeleton!, man: de.models['man']! } }, weapons: { ...w.models },
   }));
-  return assets;
+  const west = await assets;
+  if (!withEast) return west;
+  const more = await loadEast();
+  return { nations: { ...west.nations, ...more.nations }, weapons: { ...west.weapons, ...more.weapons } };
+}
+export function loadEast(): Promise<Army> {
+  east ??= Promise.all([loadModels(`${folder()}men-su.bin`, 'man'), loadModels(`${folder()}weapons-su.bin`, 'thing')])
+    .then(([su, w]) => ({ nations: { su: { skeleton: su.skeleton!, man: su.models['man']! } }, weapons: w.models }));
+  return east;
 }
 
 /** Whose colours a weapon wears. */
-export const germanWeapon = (name: string) => /k98|kar98|g43|mp40|mg42|fg42|p38|panzer|granat|geball|grw|pak/i.test(name);
+export const armyOf = (weapon: string): Nation => (/k98|kar98|g43|mp40|mg42|fg42|p38|panzer|granat|geball|grw|pak/i.test(weapon) ? 'de' : /mosin|svt40|ppsh|dp27|sg43|tt33|ptrd|^f1$|rdg1|rpg43|rm41|bm82|^charge$/.test(weapon) ? 'su' : 'us');
 
 export const palette = (nation: Nation) => ({ value: COLOURS[nation].map((c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))) });
 
@@ -205,9 +229,11 @@ export class Men {
   private minds = new Map<string, Mind>();
   private bones = new Float32Array(ROWS * SLOTS * 12);
   private picture: THREE.DataTexture;
-  private solvers: Record<Nation, Solver>;
-  private bodies: Record<Nation, Crowd[]>;
-  private shades: Record<Nation, Crowd[]>;
+  private solvers: Partial<Record<Nation, Solver>> = {};
+  private bodies: Partial<Record<Nation, Crowd[]>> = {};
+  private shades: Partial<Record<Nation, Crowd[]>> = {};
+  private enlist: (a: Army) => void;
+  private called = false;
   private arms = new Map<string, Crowd[]>();
   private map: BattleMap;
   private assets: MenAssets;
@@ -228,25 +254,37 @@ export class Men {
     this.near = near;
     this.assets = a;
     this.picture = new THREE.DataTexture(this.bones, SLOTS * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
-    this.solvers = { us: new Solver(a.skeleton.us), de: new Solver(a.skeleton.de) };
     const common = { uBones: { value: this.picture }, uBoost: this.boost, uDetail: this.detail };
-    const crowds = (nation: Nation) => {
-      const uniforms = { ...common, uPalette: palette(nation) };
+    const crowds = (nation: Nation, levels: THREE.BufferGeometry[]) => {
+      const uniforms = { ...common, uPalette: palette(nation), uQuilt: { value: nation === 'su' ? 1 : 0 } };
       const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, side: THREE.DoubleSide });
       const dark = depthMaterial(MAN_VERTEX, uniforms);
-      const levels = a.man[nation].levels;
       return { seen: (near ? levels : levels.slice(1)).map((g) => new Crowd(g, ROWS, material, scene, null, shadows.moving)), dark: levels.slice(2).map((g) => new Crowd(g, ROWS, null, scene, dark, shadows.moving)) };
     };
-    const us = crowds('us');
-    const de = crowds('de');
-    this.bodies = { us: us.seen, de: de.seen };
-    this.shades = { us: us.dark, de: de.dark };
-    for (const [name, m] of Object.entries(a.weapons)) {
-      const uniforms = { ...common, uPalette: palette(germanWeapon(name) ? 'de' : 'us'), uSlot: { value: SLOT_WEAPON } };
+    this.enlist = (army) => {
+      for (const [n, one] of Object.entries(army.nations) as [Nation, { skeleton: Skeleton; man: Model }][]) {
+        this.solvers[n] = new Solver(one.skeleton);
+        const c = crowds(n, one.man.levels);
+        this.bodies[n] = c.seen;
+        this.shades[n] = c.dark;
+      }
+      for (const [name, m] of Object.entries(army.weapons)) arm(name, m);
+      if (army !== this.assets) Object.assign(this.assets.weapons, army.weapons);
+    };
+    const arm = (name: string, m: Model) => {
+      const uniforms = { ...common, uPalette: palette(armyOf(name)), uSlot: { value: SLOT_WEAPON }, uQuilt: { value: 0 } };
       const material = litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines: { RIGID: 1 }, side: THREE.DoubleSide });
       const dark = depthMaterial(MAN_VERTEX, uniforms, undefined, undefined, { RIGID: 1 });
       this.arms.set(name, m.levels.map((g) => new Crowd(g, 160, material, scene, dark, shadows.moving)));
-    }
+    };
+    this.enlist(a);
+  }
+
+  /** The Red Army comes in files of its own, because the first campaign never needs them. */
+  async callEast(): Promise<void> {
+    if (this.called || this.bodies.su) return;
+    this.called = true;
+    this.enlist(await loadEast());
   }
 
   /** The gun of this man has just fired. Returns where the muzzle is, if he is on the screen. */
@@ -268,7 +306,7 @@ export class Men {
     const scale = this.near ? 1 : clamp(1.08 + (metresPerPixel - 0.03) * 5.6, 1.08, 2.2);
     this.boost.value = this.near ? 1 : 1.18 + clamp((metresPerPixel - 0.03) * 4, 0, 0.42);
     this.detail.value = level === 0 ? 1 : 0;
-    const all = [...this.bodies.us, ...this.bodies.de, ...this.shades.us, ...this.shades.de, ...[...this.arms.values()].flat()];
+    const all = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...[...this.arms.values()].flat()];
     for (const c of all) c.count = 0;
     let row = 0;
     const team = (t: TeamView, own: boolean) => {
@@ -282,9 +320,13 @@ export class Men {
         loads.set(a.id, by);
         bearers.add(by.id);
       }
-      const nation: Nation = t.template.startsWith('de') || (t.side === 'axis' && !t.template.startsWith('us')) ? 'de' : 'us';
-      const tank = /Sherman|Stuart|M10|Panther|Panzer4|Stug/.test(t.template);
-      const black = /Panther|Panzer4/.test(t.template);
+      let nation = nationOf(t.template, t.side);
+      if (!this.bodies[nation]) {
+        void this.callEast();
+        nation = 'us';
+      }
+      const tank = /Sherman|Stuart|M10|Panther|Panzer4|Stug|Tiger|T34|Su76/.test(t.template);
+      const black = /Panther|Panzer4|Tiger/.test(t.template);
       for (const s of t.soldiers) {
         const inside = t.vehicle && Math.hypot(s.at.x - t.vehicle.at.x, s.at.y - t.vehicle.at.y) < 2.5 && (t.vehicle.state !== 'abandoned' || s.health === 'dead');
         // Only the commander is seen, from the chest up in his hatch, and only while nobody shoots at him.
@@ -301,20 +343,25 @@ export class Men {
         this.place(mind, mind.person.view, nation, x, y, h, hatch ? 1 : scale, row);
         const luck = mind.person.luck;
         const carried = loads.has(s.id);
-        let flags = carried ? 0 : 1 << (tank ? PART.cap : PART.helmet);
+        // Red Army: some in fur caps, some wrapped in their tent sheets.
+        const fur = nation === 'su' && !tank && (luck * 17) % 1 < (s.role === 'leader' ? 0.65 : 0.36);
+        const cape = nation === 'su' && !tank && !inside && !carried && s.role !== 'radioman' && s.role !== 'medic' && (luck * 29) % 1 < 0.3;
+        let flags = carried ? 0 : 1 << (tank ? PART.cap : fur ? PART.fur : PART.helmet);
+        if (cape) flags |= 1 << PART.cape;
+        if (nation === 'su' && /ppsh|dp27/.test(s.weapon)) flags |= 1 << PART.drum;
         if (black) flags |= 1 << 15;
         if (s.role === 'radioman') flags |= 1 << PART.radio;
         else if (s.role === 'medic') flags |= 1 << PART.medic;
         else if (s.role === 'leader' || (tank && s.role === 'vehicleCommander')) flags |= 1 << PART.leader;
-        else if (!inside && !carried && !tank && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
+        else if (!inside && !carried && !tank && !cape && (luck * 13) % 1 < 0.62) flags |= 1 << PART.pack;
         if ((s.role === 'loader' || s.role === 'ammoBearer' || s.role === 'gunner') && /mg42|m19/.test(s.weapon)) flags |= 1 << PART.belt;
         if (s.health === 'wounded' || carried) flags |= 1 << PART.bandage;
         if (mind.person.slung) flags |= 1 << PART.sling;
         const tone = ((luck * 7) % 1) * 2 - 1;
         const tone2 = ((luck * 31) % 1) * 2 - 1;
         const hidden = s.lift > 0.5 || hatch ? -9 : this.cover(x, y, s) * scale;
-        this.bodies[nation][level]!.add(row, flags, tone, hidden, x, h, -y, tone2);
-        this.shades[nation][Math.min(level, 1)]!.add(row, flags, tone, -9, x, h, -y, tone2);
+        this.bodies[nation]![level]!.add(row, flags, tone, hidden, x, h, -y, tone2);
+        this.shades[nation]![Math.min(level, 1)]!.add(row, flags, tone, -9, x, h, -y, tone2);
         if (!hatch && !carried) this.arms.get(s.weapon)?.[Math.min(level, 2)]?.add(row, flags, 0, hidden, x, h, -y, tone2);
         row++;
       }
@@ -422,7 +469,7 @@ export class Men {
     const upright = m.person.carry === 'load' ? 0 : 1 - lying;
     p[K.lfy]! += clamp(-p[K.lfz]! * ahead + p[K.lfx]! * right, -0.3, 0.3) * upright;
     p[K.rfy]! += clamp(-p[K.rfz]! * ahead + p[K.rfx]! * right, -0.3, 0.3) * upright;
-    const solver = this.solvers[nation];
+    const solver = this.solvers[nation]!;
     const hold = m.person.hold;
     if (m.person.atGun && hold?.ground !== undefined) {
       // The gun stands on its legs in front of him, and he reaches for it.

@@ -34,8 +34,10 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   const groundShade = depthMaterial('void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }');
   for (const g of ground.geometries) shadows.still.add(new THREE.Mesh(g, groundShade));
 
-  const men = new Men(map, env, scene, shadows, await loadMen());
-  const vehicles = new Vehicles(map, env, scene, shadows, await loadVehicles());
+  // Snow and thaw belong to the campaign in Ukraine.
+  const eastern = map.season === 'winter' || map.season === 'thaw';
+  const men = new Men(map, env, scene, shadows, await loadMen(eastern));
+  const vehicles = new Vehicles(map, env, scene, shadows, await loadVehicles(eastern));
   const leaves = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/leaves.png`);
   leaves.colorSpace = THREE.NoColorSpace;
   leaves.anisotropy = 4;

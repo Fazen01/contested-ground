@@ -13,7 +13,7 @@ import { loadModels } from '../men/model.ts';
 import type { Box } from '../plants/plants.ts';
 
 /** What art/vehicles/vehicles.py says about each vehicle. */
-interface Body { pivot: V3; turret: boolean; muzzle: V3; length: number; width: number; gauge?: number; belt?: number; hatch?: V3; gun?: boolean; axis?: boolean; wheels?: boolean; /** Zimmerit, the ridged paste against magnetic mines. */ paste?: boolean; cast?: boolean }
+interface Body { pivot: V3; turret: boolean; muzzle: V3; length: number; width: number; gauge?: number; belt?: number; hatch?: V3; gun?: boolean; axis?: boolean; wheels?: boolean; /** Zimmerit, the ridged paste against magnetic mines. */ paste?: boolean; cast?: boolean; /** Soviet green. */ red?: boolean }
 
 const VERTEX = /* glsl */ `
 in vec2 aPart; in vec4 aPaint;
@@ -139,6 +139,7 @@ void main() {
 }`;
 /** Same order of materials as in the script. */
 const US: V3[] = [[0, 0, 0], [205, 205, 190], [12, 12, 12], [70, 74, 50], [84, 56, 40], [0, 0, 0], [66, 58, 50], [92, 92, 62], [66, 69, 45], [46, 48, 52], [112, 84, 54], [40, 39, 38], [92, 88, 64], [66, 69, 45], [0, 0, 0], [186, 184, 172]];
+const SU: V3[] = US.map((c, i) => (i === 8 || i === 13 ? [62, 72, 48] : i === 3 ? [74, 82, 58] : i === 7 ? [86, 90, 62] : c));
 const DE: V3[] = US.map((c, i) => (i === 8 || i === 13 ? [134, 116, 80] : i === 3 ? [100, 88, 62] : i === 7 ? [104, 100, 72] : c));
 
 interface Mind { x0: number; y0: number; h0: number; t0: number; x1: number; y1: number; h1: number; t1: number; tick: number; kick: number; trail: Vec2[]; luck: number; pitch: number; roll: number; at: V3; heading: number; turret: number; type: string; dust: number }
@@ -152,7 +153,7 @@ class Fleet {
   constructor(model: Model, body: Body, env: Env, scene: THREE.Scene, shade: THREE.Scene, winter: number) {
     const max = 24;
     this.lists = [4, 4, 4].map((n) => new THREE.InstancedBufferAttribute(new Float32Array(max * n), n));
-    const uniforms = { uPivot: { value: new THREE.Vector3(...body.pivot) }, uPalette: { value: (body.axis ? DE : US).map((c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))) }, uWinter: { value: winter }, uDetail: this.detail, uPaste: { value: body.paste ? 1 : 0 }, uCast: { value: body.cast ? 1 : 0 } };
+    const uniforms = { uPivot: { value: new THREE.Vector3(...body.pivot) }, uPalette: { value: (body.axis ? DE : body.red ? SU : US).map((c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))) }, uWinter: { value: winter }, uDetail: this.detail, uPaste: { value: body.paste ? 1 : 0 }, uCast: { value: body.cast ? 1 : 0 } };
     const seen = litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms, side: THREE.DoubleSide });
     const dark = depthMaterial(VERTEX, uniforms);
     model.levels.forEach((shape) => {
@@ -187,7 +188,13 @@ class Fleet {
 }
 
 let loading: Promise<Record<string, Model>> | null = null;
-export const loadVehicles = () => (loading ??= loadModels(`${import.meta.env.BASE_URL}models/vehicles.bin`, 'thing').then((r) => r.models));
+let eastern: Promise<Record<string, Model>> | null = null;
+const loadEast = () => (eastern ??= loadModels(`${import.meta.env.BASE_URL}models/vehicles-east.bin`, 'thing').then((r) => r.models));
+/** withEast: T-34, SU-76, Tiger and the Soviet guns too. Otherwise they are fetched when the first of them shows up. */
+export async function loadVehicles(withEast = false): Promise<Record<string, Model>> {
+  loading ??= loadModels(`${import.meta.env.BASE_URL}models/vehicles.bin`, 'thing').then((r) => r.models);
+  return withEast ? { ...(await loading), ...(await loadEast()) } : loading;
+}
 
 export class Vehicles {
   /** Where they are now, for marks, the pointer and the leaves. */
@@ -203,11 +210,19 @@ export class Vehicles {
   private marks: Mark[] = [];
   constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, models: Record<string, Model>) {
     this.map = map;
-    for (const [name, m] of Object.entries(models)) {
+    this.enlist = (more) => { for (const [name, m] of Object.entries(more)) {
       const body = m.hold as unknown as Body;
       this.bodies.set(name, body);
       this.fleets.set(name, new Fleet(m, body, env, scene, shadows.moving, map.season === 'winter' ? 1 : map.season === 'thaw' ? 0.6 : 0));
-    }
+    } };
+    this.enlist(models);
+  }
+  private enlist: (models: Record<string, Model>) => void;
+  private called = false;
+  private callEast(): void {
+    if (this.called) return;
+    this.called = true;
+    void loadEast().then((m) => this.enlist(m));
   }
 
   /** The gun of this crew has fired. Returns the muzzle. */
@@ -243,6 +258,7 @@ export class Vehicles {
     const one = (id: string, team: string, own: boolean, v: VehicleView, crewIds: string[]) => {
       const body = this.bodies.get(v.type);
       const fleet = this.fleets.get(v.type);
+      if (!body && /t34|su76|tiger|zis3|m42/.test(v.type)) this.callEast();
       if (!body || !fleet) return;
       const m = this.mind(id, v, view.tick, body);
       for (const c of crewIds) this.crew.set(c, id);
@@ -299,8 +315,9 @@ export class Vehicles {
   /** Anti-tank guns are teams without a vehicle: the gun stands where its gunner is. */
   private gun(t: TeamView, own: boolean, one: (id: string, team: string, own: boolean, v: VehicleView, crew: string[]) => void): void {
     const gunner = t.soldiers.find((s) => this.bodies.has(s.weapon));
-    const type = gunner?.weapon ?? (t.template.startsWith('de') ? 'pak40' : 'm1at57');
+    const type = gunner?.weapon ?? (t.template.startsWith('de') ? 'pak40' : t.template === 'suGun45' ? 'm42' : t.template.startsWith('su') ? 'zis3' : 'm1at57');
     const man = gunner ?? t.soldiers[0];
+    if (!this.bodies.has(type)) this.callEast();
     if (!man || !this.bodies.has(type)) return;
     const s = Math.sin(man.heading);
     const c = Math.cos(man.heading);

@@ -248,7 +248,9 @@ export function moment(m: Person): Pose {
     }
     default: {
       const relaxed = !low && !mid && s.pinned < 0.05 && s.nerve === 'steady' && m.hold && !m.hold.pistol && !m.hold.thrown;
-      const way = relaxed ? easy[Math.floor(((m.luck * 23) % 1) * easy.length)]! : stand;
+      let way = relaxed ? easy[Math.floor(((m.luck * 23) % 1) * easy.length)]! : stand;
+      // Only a long rifle can be rested on the ground and held by the muzzle.
+      if (way === easy[2] && Math.abs(m.hold!.muzzle[2] - m.hold!.butt[2]) < 1.02) way = easy[1]!;
       m.slung = way === easy[4] && !low && !mid;
       p.set(low ? prone : mid ? crouch : way);
       if (!m.hold) {

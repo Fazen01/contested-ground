@@ -16,11 +16,12 @@ from mathutils import Vector  # noqa: E402
 
 SKIN, HAIR, EYE, JACKET, TROUSERS, LEGGINGS, BOOTS, WEB, HELMET, STEEL, WOOD, LEATHER, PACK, CANTEEN, BADGE, WHITE = range(16)
 # Optional parts, switched on and off for each man in the game.
-ALWAYS, P_HELMET, P_PACK, P_MEDIC, P_RADIO, P_LEADER, P_BELT, P_BANDAGE, P_SLING, P_CAP = range(10)
+ALWAYS, P_HELMET, P_PACK, P_MEDIC, P_RADIO, P_LEADER, P_BELT, P_BANDAGE, P_SLING, P_CAP, P_FUR, P_CAPE, P_DRUM = range(13)
 CACHE = os.environ.get('CLOTH_CACHE', '/tmp/clothcache')
 
 nation = sys.argv[1]
 US = nation == 'us'
+SU = nation == 'su'
 names = [n for n, _ in body.BONES]
 fresh()
 base = body.load({'macrodetails/universal-male-young-averagemuscle-averageweight': 0.8} if US else {})
@@ -130,9 +131,9 @@ def put(m, part=ALWAYS, bone=None, like=None):
 
 # ------------------------------------------------------------------ uniform
 hem = 0.945 if US else 0.93
-jacket = cloth('jacket', divide(part_of('helper-tights', lambda c, f: c[2] > hem or is_arm(f), V), 2), 0.085 if US else 0.07, 3 if US else 5, 0.012)
+jacket = cloth('jacket', divide(part_of('helper-tights', lambda c, f: c[2] > hem or is_arm(f), V), 2), 0.085 if US else 0.045 if SU else 0.07, 3 if US else 9 if SU else 5, 0.021 if SU else 0.012)
 jacket.mat[:] = JACKET
-trousers = cloth('trousers', divide(part_of('helper-tights', lambda c, f: 0.10 < c[2] < 1.03 and not is_arm(f), V), 2), 0.10, 3, 0.012 if US else 0.011)
+trousers = cloth('trousers', divide(part_of('helper-tights', lambda c, f: 0.10 < c[2] < 1.03 and not is_arm(f), V), 2), 0.10, 6 if SU else 3, 0.012 if US else 0.021 if SU else 0.011)
 trousers.mat[:] = TROUSERS
 
 # Trousers must stay inside leggings, boots and jacket.
@@ -411,6 +412,7 @@ for s in 'lr':
                 lace.append(np.array(hit[0]) + [sign * 0.002, 0, 0])
         strip(lace, 0.022, 0.004, LEGGINGS, np.tile([sign, 0, 0], (len(lace), 1)), like=leg).tint(0.62, 0.62, 0.6)
     else:
+        # Marching boots: leather for the Germans, rubbered canvas for the Russians. The thaw of 1944 made felt boots useless.
         boot(s, 0.17)
         around_leg(0.11, 0.40, 0.020, BOOTS, s, sag=0.0025).tint(1.05, 1.05, 1.05)
 
@@ -499,6 +501,14 @@ if US:
     rows = [dome(0)] + [dome(t) for t in (0.13, 0.28, 0.46, 0.66, 0.86, 1.05, 1.22, 1.38, 1.50)]
     rim = lambda k, dz: lambda a: (0.1165 + blend(a, 0.004, 0.0075, 0.006) * k, blend(a, 0.136 + 0.020 * k, 0.13, 0.140 + 0.008 * k), low(a) + 0.016 - 0.018 * k + dz)  # noqa: E731
     rows += [rim(0.12, 0), rim(0.38, 0), rim(0.72, 0), rim(1.0, 0), rim(1.0, -0.003), rim(0.8, -0.001), lambda a: (0.106, blend(a, 0.124, 0.118, 0.128), low(a) + 0.03)]
+elif SU:
+    # SSh-40: a plain round dome with a short sloping brim all around and six rivets.
+    low = lambda a: blend(a, ey[2] + 0.036, ey[2] + 0.004, ey[2] - 0.010)  # noqa: E731
+    def dome(t):
+        return lambda a: (0.1120 * math.sin(t) ** 0.84, blend(a, 0.130, 0.124, 0.134) * math.sin(t) ** 0.84, low(a) + 0.016 + (ztop - 0.002 - low(a) - 0.016) * max(math.cos(t), 0) ** 0.86)
+    rows = [dome(0)] + [dome(t) for t in (0.13, 0.28, 0.46, 0.66, 0.86, 1.05, 1.22, 1.38, 1.50)]
+    rim = lambda k, dz: lambda a: (0.1120 + 0.0165 * k, blend(a, 0.130, 0.124, 0.134) + blend(a, 0.021, 0.0165, 0.017) * k, low(a) + 0.016 - 0.020 * k + dz)  # noqa: E731
+    rows += [rim(0.10, 0), rim(0.35, 0), rim(0.70, 0), rim(1.0, 0), rim(1.0, -0.003), rim(0.8, -0.001), lambda a: (0.103, blend(a, 0.120, 0.114, 0.124), low(a) + 0.03)]
 else:
     # M42: lower crown, a clear ridge, then the skirt that flares over ears and neck.
     ridge = ey[2] + 0.046
@@ -513,16 +523,23 @@ else:
 hat = helmet(rows)
 hat.v = hat.v @ rot('x', 0).T
 put(hat, P_HELMET, 'head')
-if not US:
+if SU:
+    for k in range(6):
+        a = math.radians(30 + 60 * k)
+        d = Vector((math.sin(a), -math.cos(a), 0))
+        hit = tree(hat).ray_cast(Vector(C + [0, 0, ey[2] + 0.036]) + d * 0.3, -d)
+        if hit[0] is not None:
+            put(lathe([(0.0055, -0.003), (0.0055, 0.003), (0.003, 0.005)], 8, HELMET).turn('y', 90).turn('z', math.degrees(a) - 90).move(np.array(hit[0])), P_HELMET, 'head')
+elif not US:
     for s in (-1, 1):
         hit = tree(hat).ray_cast(Vector(C + [s * 0.3, -0.055, ey[2] + 0.075]), Vector((-s, 0, 0)))
         put(lathe([(0.0065, -0.003), (0.0065, 0.004), (0.004, 0.006)], 8, HELMET).turn('y', 90 * s).move(np.array(hit[0])), P_HELMET, 'head')
 # Chin strap.
 jaw = [(-0.098, 0.02, 0.012), (-0.080, -0.012, -0.045), (-0.052, -0.038, -0.093), (-0.02, -0.052, -0.112), (0.02, -0.052, -0.112), (0.052, -0.038, -0.093), (0.080, -0.012, -0.045), (0.098, 0.02, 0.012)]
-put(tube([np.array([x, ey[1] + 0.045 + y, ey[2] + z]) for x, y, z in jaw], 0.0075, 6, LEATHER if not US else WEB, flat=0.28), P_HELMET, 'head').tint(0.8, 0.8, 0.8)
+put(tube([np.array([x, ey[1] + 0.045 + y, ey[2] + z]) for x, y, z in jaw], 0.0075, 6, WEB if US or SU else LEATHER, flat=0.28), P_HELMET, 'head').tint(0.8, 0.8, 0.8)
 
-# What men wear in tanks instead: the ribbed helmet of the Americans, the soft field cap with a peak of the Germans.
-if US:
+# What men wear in tanks instead: the ribbed helmet of the Americans, the padded one of the Russians, the soft field cap with a peak of the Germans.
+if US or SU:
     wide = lambda a, k: (0.106 * k, blend(a, 0.122, 0.116, 0.126) * k)  # noqa: E731
     edge = lambda a: blend(a, ey[2] + 0.044, ey[2] + 0.040, ey[2] + 0.010)  # noqa: E731
     def shell_row(t):
@@ -530,7 +547,10 @@ if US:
     cap = helmet([shell_row(0)] + [shell_row(t) for t in (0.18, 0.4, 0.65, 0.9, 1.12, 1.32, 1.48)] + [lambda a: (*wide(a, 1.03), edge(a) - 0.002), lambda a: (*wide(a, 1.02), edge(a) - 0.010), lambda a: (*wide(a, 0.93), edge(a))])
     put(cap, P_CAP, 'head')
     top_tree = tree(cap)
-    for x in (-0.062, -0.031, 0.0, 0.031, 0.062):
+    if SU:
+        cap.mat[:] = LEATHER
+        cap.paint[:] = 0.75
+    for x in (-0.062, -0.031, 0.0, 0.031, 0.062) if US else (-0.055, 0.0, 0.055):
         ribs = []
         for t in np.linspace(-1.12, 1.12, 13):
             d = np.array([0, math.sin(t), math.cos(t)])
@@ -538,7 +558,7 @@ if US:
             hit = top_tree.ray_cast(Vector(o + d * 0.3), Vector(-d), 0.3)
             if hit[0] is not None:
                 ribs.append(np.array(hit[0]) + d * 0.002)
-        put(tube(ribs, 0.0075, 6, HELMET, flat=0.7), P_CAP, 'head').tint(0.92, 0.92, 0.9)
+        put(tube(ribs, 0.0075 if US else 0.013, 6 if US else 8, HELMET if US else LEATHER, flat=0.7), P_CAP, 'head').tint(*((0.92, 0.92, 0.9) if US else (0.85, 0.85, 0.85)))
     for s in (-1, 1):
         put(lathe([(0.046, -0.010), (0.049, 0.0), (0.047, 0.012), (0.030, 0.020), (0.012, 0.021)], 14, LEATHER).turn('y', 90 * s).move((s * 0.092, ey[1] + 0.088, ey[2] - 0.012)), P_CAP, 'head')
         # Goggles pushed up on the forehead.
@@ -574,8 +594,172 @@ else:
         if hit[0] is not None:
             put(lathe([(r, 0), (r * 0.8, 0.003), (0.001, 0.004)], 8, WHITE).turn('x', 90).move(np.array(hit[0])), P_CAP, 'head').tint(0.7, 0.7, 0.72)
 
+if SU:
+    # Ushanka: grey fur turned up in front and at the sides, flaps tied together on top.
+    low = lambda a: blend(a, ey[2] + 0.052, ey[2] + 0.030, ey[2] + 0.002)  # noqa: E731
+    size = lambda a, k: (0.0945 * k, blend(a, 0.112, 0.104, 0.115) * k)  # noqa: E731
+    cap = helmet([lambda a: (0, 0, TOP + 0.024)] + [(lambda k, dz: lambda a: (*size(a, k), TOP + dz))(k, dz) for k, dz in ((0.35, 0.023), (0.70, 0.017), (0.94, 0.004), (1.05, -0.018))] + [lambda a: (*size(a, 1.09), low(a) + 0.050), lambda a: (*size(a, 1.0), low(a) + 0.004)])
+    cap.mat[:] = JACKET
+    put(cap, P_FUR, 'head').tint(0.86, 0.88, 0.84)
+    fur = helmet([lambda a: (*size(a, 1.02), low(a) + 0.052 + 0.018 * max(math.cos(a), 0) ** 3 + 0.010 * abs(math.sin(a)) ** 3)] + [(lambda k, dz: lambda a: (*size(a, k + 0.012 * math.sin(a * 23) * math.sin(a * 7 + dz * 300)), low(a) + dz + (0.018 * max(math.cos(a), 0) ** 3 + 0.010 * abs(math.sin(a)) ** 3) * dz / 0.052))(k, dz) for k, dz in ((1.08, 0.060), (1.14, 0.054), (1.18, 0.036), (1.18, 0.014), (1.13, -0.006), (1.0, -0.010))])
+    # An open ring: without the fan of the first row it does not close over the head.
+    fur.f = [q for q in fur.f if 0 not in q]
+    fur.mat[:] = CANTEEN
+    n_ = len(fur.v)
+    fur.paint = np.ones((n_, 3)) * (0.9 + 0.22 * np.random.default_rng(3).random(n_))[:, None]
+    put(fur, P_FUR, 'head')
+    put(tube([C + [s_ * 0.030, 0.012, TOP + 0.030] for s_ in (-1, 0, 1)], 0.0035, 5, WEB), P_FUR, 'head')
+    o = C + [0, -0.4, low(0.0) + 0.040]
+    hit = tree(fur).ray_cast(Vector(o), Vector((0, 1, 0)))
+    if hit[0] is not None:
+        v = [(0, 0, 0.003)] + [(math.sin(math.pi * k / 5) * (0.0135 if k % 2 == 0 else 0.0056), math.cos(math.pi * k / 5) * (0.0135 if k % 2 == 0 else 0.0056), 0) for k in range(10)]
+        put(Mesh(v, [(0, 1 + (k + 1) % 10, 1 + k) for k in range(10)], BADGE).turn('x', 90).move(np.array(hit[0]) + [0, -0.004, 0]), P_FUR, 'head')
+
 # ------------------------------------------------------------------ gear
-if US:
+
+
+def skirt_of(levels, flare, wave, thick):
+    """The lower part of a tunic or jacket, hanging over the hips."""
+    hips = tree(trousers)
+    top = round_at(WAIST - 0.004, shell, 0.002, 64, 6)
+    v, f = [], []
+    for l, z in enumerate(levels):
+        q = round_at(max(z, 0.90), hips, 0.0, 64, 14)
+        c = np.array([0, 0.005, 0])
+        r = np.linalg.norm((q - c)[:, :2], axis=1)
+        r0 = np.linalg.norm((top - c)[:, :2], axis=1)
+        k = l / (len(levels) - 1)
+        a = np.arange(64) * 2 * np.pi / 64
+        r = np.maximum(r + 0.010, r0) + flare * k + wave * k * (np.sin(a * 9 + 1) + 0.6 * np.sin(a * 14 + k * 2))
+        if l == 0:
+            r = r0
+        for i in range(64):
+            v.append((math.sin(a[i]) * r[i], 0.005 - math.cos(a[i]) * r[i], z + (wave * math.sin(a[i] * 5) if l == len(levels) - 1 else 0)))
+    for l in range(len(levels) - 1):
+        for i in range(64):
+            j = (i + 1) % 64
+            f.append((l * 64 + i, l * 64 + 64 + i, l * 64 + 64 + j, l * 64 + j))
+    sk = Mesh(v, f, JACKET)
+    sk = modify(sk, 'SOLIDIFY', thickness=thick, offset=-1)
+    sk = modify(sk, 'SUBSURF', levels=1)
+    sk.mat = np.full(len(sk.v), JACKET)
+    sk.paint = np.ones((len(sk.v), 3))
+    take_from(sk, trousers, 24)
+    # Cloth follows the hips more than the legs.
+    pel = names.index('pelvis')
+    k = np.clip((WAIST - sk.v[:, 2]) / 0.26, 0, 1)[:, None]
+    keep = np.zeros_like(sk.w)
+    keep[:, pel] = 1
+    sk.w = sk.w * (0.72 * k) + keep * (1 - 0.72 * k)
+    return put(sk)
+
+
+if SU:
+    # Telogreika, the quilted jacket. The quilting itself is drawn by the shader.
+    collar(0.034, 0.030, 0.026, JACKET).tint(0.93, 0.93, 0.92)
+    front_line(0.010, 0.94, 1.455, 0.050, JACKET, 0.005, (0.90, 0.90, 0.88))
+    for z in np.linspace(1.10, 1.42, 4):
+        hit = shell.ray_cast(Vector((0.012, -0.5, z)), Vector((0, 1, 0)))
+        put(lathe([(0.0105, 0), (0.0105, 0.004), (0.006, 0.006)], 8, WOOD).turn('x', 90).move(np.array(hit[0]) + [0, -0.006, 0]), like=jacket).tint(0.6, 0.6, 0.6)
+    skirt_of([WAIST - 0.004, 0.99, 0.955, 0.92, 0.888, 0.862], 0.014, 0.002, 0.014)
+    line, _ = belt(WAIST, 0.042, 0.006, LEATHER)
+    on_belt(box((0.050, 0.006, 0.050), STEEL, 0.002).tint(1.4, 1.2, 0.8), 0, line, 0, 0.008)
+    for s in (-1, 1):
+        for k in range(2):
+            on_belt(box((0.058, 0.040, 0.070), LEATHER, 0.008), s * (28 + k * 19), line, 0.004, 0.024)
+            on_belt(box((0.059, 0.012, 0.034), LEATHER, 0.004).tint(1.35, 1.3, 1.25), s * (28 + k * 19), line, -0.014, 0.041)
+    can = lathe([(0.02, -0.095), (0.054, -0.085), (0.064, -0.03), (0.064, 0.03), (0.048, 0.070), (0.022, 0.085), (0.018, 0.10)], 14, PACK).scale((1, 0.62, 1))
+    on_belt(can.tint(0.85, 0.9, 0.75), 214, line, 0.105, 0.055)
+    spade = join([tube([(0, 0, 0.0), (0, 0, -0.36)], 0.014, 8, WOOD), plate([(-0.075, 0), (0.075, 0), (0.075, 0.18), (-0.075, 0.18)], 0.02, PACK, 'z', 0.004).turn('x', 90).move((0, 0, -0.02))])
+    on_belt(spade.turn('x', 7), 122, line, 0.10, 0.062)
+    on_belt(box((0.13, 0.06, 0.13), PACK, 0.02).tint(0.9, 0.95, 0.8), 160, line, 0.075, 0.035)
+    # Round pouch for a drum.
+    on_belt(join([lathe([(0.076, -0.030), (0.084, -0.022), (0.084, 0.022), (0.076, 0.030)], 18, PACK, 'y'), box((0.10, 0.066, 0.05), PACK, 0.012).move((0, 0, 0.062))]).tint(0.92, 0.96, 0.82), 72, line, 0.075, 0.045, P_DRUM)
+    # Veshmeshok: a plain sack, tied shut with its own straps.
+    v_, f_ = [], []
+    for l, (z, wx, wy) in enumerate(((0.0, 0.05, 0.035), (0.012, 0.125, 0.062), (0.06, 0.158, 0.082), (0.16, 0.162, 0.086), (0.26, 0.142, 0.074), (0.32, 0.085, 0.048), (0.345, 0.030, 0.022), (0.362, 0.046, 0.034), (0.385, 0.060, 0.042))):
+        for i in range(20):
+            a = 2 * math.pi * i / 20
+            q_ = 1 + 0.05 * math.sin(a * 5 + l) * (1 if 0 < l < 6 else 3)
+            v_.append((math.cos(a) * wx * q_, 0.195 + math.sin(a) * wy * q_, 1.10 + z))
+        if l:
+            f_ += [((l - 1) * 20 + i, (l - 1) * 20 + (i + 1) % 20, l * 20 + (i + 1) % 20, l * 20 + i) for i in range(20)]
+    f_ += [tuple(range(19, -1, -1)), tuple(160 + i for i in range(20))]
+    put(Mesh(v_, f_, PACK), P_PACK, 'spine_03').tint(0.95, 0.97, 0.88)
+    for s in (-1, 1):
+        front = [(s * 0.115, 0.14, 1.115), (s * 0.150, 0.09, 1.12), (s * 0.168, 0.03, 1.14), (s * 0.166, -0.03, 1.175), (s * 0.150, -0.08, 1.22), (s * 0.132, -0.12, 1.28), (s * 0.120, -0.13, 1.34), (s * 0.115, -0.12, 1.41)]
+        top2 = [(s * 0.112, y, 1.48) for y in (-0.08, -0.04, 0.0, 0.04, 0.08)]
+        back = [(s * 0.088, 0.13, 1.45), (s * 0.055, 0.15, 1.44)]
+        q, u = cling(front + top2 + back, out=0.004)
+        strip(q, 0.030, 0.004, WEB, u, part=P_PACK)
+    # Plash-palatka: the tent sheet worn as a cape, tied at the neck and open in front.
+    n_, up_, down_ = 61, 7, 8
+    ang_ = [math.radians(20) + (2 * math.pi - math.radians(40)) * i / (n_ - 1) for i in range(n_)]
+    edge_, tops_ = [], []
+    for a in ang_:
+        # Over the shoulders the sheet lies on the jacket, as far out as they carry it.
+        path_ = []
+        for r in np.arange(0.070, 0.262, 0.008):
+            hit = shell.ray_cast(Vector((math.sin(a) * r, 0.012 - math.cos(a) * r, 1.8)), Vector((0, 0, -1)))
+            if hit[0] is None or hit[0][2] < 1.33 or (path_ and hit[0][2] < path_[-1][1] - 0.035):
+                if path_:
+                    break
+                continue  # still above the opening for the neck
+            path_.append((r, hit[0][2]))
+        if not path_:
+            path_ = [(0.070, 1.47)]
+        edge_.append(path_[-1][0] + 0.016)
+        tops_.append(path_)
+    edge_ = np.array(edge_)
+    for _ in range(6):
+        edge_[1:-1] = (edge_[:-2] + edge_[1:-1] * 2 + edge_[2:]) / 4
+    grid = np.zeros((up_ + down_, n_, 3))
+    for i, a in enumerate(ang_):
+        rr, zz_ = np.array(tops_[i]).T
+        d_ = np.array([math.sin(a), -math.cos(a)])
+        for l in range(up_):
+            r = 0.068 + (edge_[i] - 0.068) * l / (up_ - 1)
+            z = np.interp(r, rr, zz_) + 0.014 - max(r - rr[-1], 0) * 1.2
+            grid[l, i] = [d_[0] * r, 0.012 + d_[1] * r, z]
+        z0 = grid[up_ - 1, i, 2]
+        for l in range(down_):
+            k = (l + 1) / down_
+            fold = (math.sin(a * 11 + 0.8 * math.sin(a * 3)) * 0.020 + math.sin(a * 17 + 2) * 0.008) * k
+            wide_ = edge_[i] + (0.050 + 0.085 * max(-math.cos(a), 0) + 0.045 * abs(math.sin(a))) * k ** 0.8 + fold
+            hem_ = 0.55 - 0.09 * (0.5 + 0.5 * math.cos(a * 4))
+            # In front the sheet falls open.
+            back_a = a + (0.30 * k if a < math.pi else -0.30 * k) * max(0, math.cos(a)) ** 0.5
+            grid[up_ + l, i] = [math.sin(back_a) * wide_, 0.012 - math.cos(back_a) * wide_, z0 - 0.012 + (hem_ - z0) * k]
+    for _ in range(5):
+        g_ = grid.copy()
+        g_[1:-1, 1:-1] = (grid[:-2, 1:-1] + grid[2:, 1:-1] + grid[1:-1, :-2] + grid[1:-1, 2:] + 4 * grid[1:-1, 1:-1]) / 8
+        grid = g_
+    v_ = grid.reshape(-1, 3)
+    f_ = [(l * n_ + i, l * n_ + i + 1, (l + 1) * n_ + i + 1, (l + 1) * n_ + i) for l in range(up_ + down_ - 1) for i in range(n_ - 1)]
+    cape = Mesh(v_, f_, PACK)
+    if ((cape.v - [0, 0, 1.0]) * normals(cape))[:, :2].sum() < 0:
+        cape.flip()
+    cape = modify(cape, 'SOLIDIFY', thickness=0.006, offset=0)
+    cape.mat = np.full(len(cape.v), PACK)
+    cape.paint = np.ones((len(cape.v), 3)) * np.array([0.72, 0.80, 0.62])
+    cape.w = np.zeros((len(cape.v), len(names)))
+    zz = cape.v[:, 2]
+    def share(bone, z0, z1):
+        cape.w[:, names.index(bone)] += np.clip(1 - np.abs(zz - z0) / z1, 0, 1)
+    share('spine_03', 1.42, 0.24)
+    share('spine_02', 1.18, 0.20)
+    share('pelvis', 0.90, 0.28)
+    low_ = np.clip((0.86 - zz) / 0.30, 0, 1) * 0.55
+    for s, side_ in (('l', 1), ('r', -1)):
+        cape.w[:, names.index('thigh_' + s)] += low_ * np.clip(0.5 + side_ * cape.v[:, 0] * 4, 0, 1)
+    # On the shoulders it goes with the jacket, so that a raised arm lifts it.
+    up_w = take_from(Mesh(cape.v, cape.f), jacket, 8).w * np.clip((zz - 1.28) / 0.10, 0, 1)[:, None] * 1.4
+    cape.w += up_w
+    cape.w /= cape.w.sum(1, keepdims=True)
+    put(cape, P_CAPE)
+    q, u = cling([(-0.060, -0.10, 1.44), (-0.02, -0.12, 1.42), (0.02, -0.12, 1.42), (0.060, -0.10, 1.44)], out=0.016)
+    put(tube(q, 0.005, 6, WEB), P_CAPE, 'spine_03')
+elif US:
     collar(0.036, 0.030, 0.026, JACKET)
     front_line(0.0, hem + 0.012, 1.455, 0.034, JACKET, 0.0035, (0.93, 0.93, 0.93))
     for s in (-1, 1):
@@ -808,7 +992,7 @@ for s in (-1, 1):
     p2, u2 = cling([(s * (0.035 + 0.045 * t), -0.13, 1.27 + 0.19 * t) for t in np.linspace(0, 1, 6)], out=0.004)
     strip(p2, 0.013, 0.003, LEATHER, u2, part=P_LEADER)
 case = box((0.24, 0.03, 0.19), LEATHER, 0.01).turn('z', 100).move((0.205 if US else 0.225, 0.03, 0.87))
-put(case.tint(1.6, 1.2, 0.9) if US else case.tint(1.5, 1.4, 1.3), P_LEADER, 'pelvis')
+put(case.tint(1.6, 1.2, 0.9) if US or SU else case.tint(1.5, 1.4, 1.3), P_LEADER, 'pelvis')
 # Radio on the back (SCR-300 for the Americans, a Dora set for the Germans).
 if US:
     put(box((0.29, 0.15, 0.40), PACK, 0.012).move((0, 0.215, 1.27)).tint(0.72, 0.78, 0.62), P_RADIO, 'spine_03')
@@ -820,7 +1004,7 @@ else:
 sx = float(np.sign(J['lowerarm_r'][0][0]))
 q, u = cling([(sx * (0.172 - 0.018 * t), -0.13, 1.13 + 0.28 * t) for t in np.linspace(0, 1, 9)] + [(sx * 0.152, y, 1.50) for y in (-0.08, -0.04, 0.0, 0.04, 0.08)] + [(sx * (0.152 + 0.02 * t), 0.15, 1.42 - 0.22 * t) for t in np.linspace(0, 1, 7)], out=0.008)
 q[1:-1] = (q[:-2] + q[1:-1] + q[2:]) / 3
-strip(q, 0.030, 0.0035, WEB if US else LEATHER, u, part=P_SLING).tint(0.8, 0.82, 0.74)
+strip(q, 0.030, 0.0035, WEB if US or SU else LEATHER, u, part=P_SLING).tint(0.8, 0.82, 0.74)
 # Belt of machine gun ammunition over the shoulder.
 pts = [(-0.10 + 0.20 * t, -0.14, 1.44 - 0.40 * t) for t in np.linspace(0, 1, 12)] + [(0.13 - 0.02 * k, 0.05 + 0.04 * k, 1.05 + 0.04 * k) for k in range(1, 3)] + \
       [(0.09 - 0.19 * t, 0.15, 1.12 + 0.33 * t) for t in np.linspace(0, 1, 12)] + [(-0.105, 0.05, 1.5), (-0.105, 0.0, 1.5), (-0.105, -0.05, 1.5)]
@@ -830,16 +1014,18 @@ b.paint = b.paint * np.where((np.arange(len(b.v)) // 4 % 2)[:, None] > 0, [2.6, 
 
 print('parts', len(parts), 'points', sum(len(p.v) for p in parts))
 if len(sys.argv) > 2 and sys.argv[2] == 'picture':
-    show = [p for p in parts if p.part in (ALWAYS, P_HELMET, P_PACK)]
+    show = [p for p in parts if p.part in ([ALWAYS] + ([int(k) for k in os.environ['SHOW'].split(',')] if 'SHOW' in os.environ else [P_HELMET, P_PACK]))]
     look = {
         'us': {SKIN: (.80, .62, .52), HAIR: (.30, .22, .15), EYE: (1, 1, 1), JACKET: (.56, .52, .39), TROUSERS: (.38, .34, .24), LEGGINGS: (.50, .47, .34), BOOTS: (.33, .21, .14), WEB: (.52, .50, .35), HELMET: (.29, .30, .20),
                STEEL: (.25, .25, .25), WOOD: (.42, .30, .19), LEATHER: (.33, .22, .14), PACK: (.46, .45, .31), CANTEEN: (.4, .4, .3), BADGE: (.5, .1, .1), WHITE: (.9, .9, .87)},
         'de': {SKIN: (.80, .62, .52), HAIR: (.36, .28, .18), EYE: (1, 1, 1), JACKET: (.36, .40, .34), TROUSERS: (.34, .36, .33), LEGGINGS: (.4, .4, .33), BOOTS: (.15, .13, .12), WEB: (.4, .4, .3), HELMET: (.27, .30, .26),
                STEEL: (.45, .45, .43), WOOD: (.42, .30, .19), LEATHER: (.14, .11, .09), PACK: (.42, .42, .32), CANTEEN: (.33, .23, .15), BADGE: (.22, .28, .23), WHITE: (.9, .9, .87)},
+        'su': {SKIN: (.80, .62, .52), HAIR: (.36, .28, .18), EYE: (1, 1, 1), JACKET: (.47, .44, .33), TROUSERS: (.42, .39, .29), LEGGINGS: (.4, .4, .33), BOOTS: (.17, .15, .13), WEB: (.52, .47, .35), HELMET: (.26, .29, .19),
+               STEEL: (.3, .3, .3), WOOD: (.46, .30, .18), LEATHER: (.24, .16, .11), PACK: (.46, .45, .31), CANTEEN: (.46, .44, .41), BADGE: (.62, .10, .08), WHITE: (.9, .9, .87)},
     }[nation]
     view = sys.argv[3] if len(sys.argv) > 3 else 'front'
     looks = {'front': ((1.1, -3.6, 1.7), (0, 0, 0.90)), 'back': ((-1.6, 3.4, 1.9), (0, 0, 0.92)), 'top': ((0.2, -1.3, 5.2), (0, 0, 1.0)), 'face': ((0.35, -1.15, 1.72), (0, 0, 1.58)), 'side': ((3.4, -0.6, 1.4), (0, 0, 0.92))}
-    picture(show, f'/home/user/contested-ground/shots/{nation}-{view}.png', look, looks[view], (640, 900), 70 if view != 'top' else 60, 14, sun=(0.9, 0.25, 0.7) if view != 'back' else (-0.8, 0.3, 0.5))
+    picture(show, f'/home/user/contested-ground/shots/{nation}-{view}{os.environ.get("SHOW", "").replace(",", "_")}.png', look, looks[view], (640, 900), 70 if view != 'top' else 60, 14, sun=(0.9, 0.25, 0.7) if view != 'back' else (-0.8, 0.3, 0.5))
     sys.exit()
 
 # ------------------------------------------------------------------ export
@@ -929,5 +1115,5 @@ solid = Mesh(solid.v, solid.f)
 level(0, thin(groups[ALWAYS], 0.40), [(k, thin(groups[k], 0.75)) for k in extra])
 level(1, skin_over(groups[ALWAYS], 0.010, 2300, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 260, P_PACK: 190}.get(k, 150) / max(1, len(groups[k].f) * 2)))) for k in extra])
 level(2, skin_over(groups[ALWAYS], 0.016, 760, 0.002, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 90, P_PACK: 50}.get(k, 36) / max(1, len(groups[k].f) * 2)))) for k in extra])
-level(3, skin_over(groups[ALWAYS], 0.026, 240, 0.006, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 36, P_PACK: 20}.get(k, 12) / max(1, len(groups[k].f) * 2)))) for k in extra if k in (P_HELMET, P_PACK, P_RADIO, P_MEDIC, P_BANDAGE, P_CAP)])
+level(3, skin_over(groups[ALWAYS], 0.026, 240, 0.006, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 36, P_PACK: 20}.get(k, 12) / max(1, len(groups[k].f) * 2)))) for k in extra if k in (P_HELMET, P_PACK, P_RADIO, P_MEDIC, P_BANDAGE, P_CAP, P_FUR, P_CAPE)])
 out.write(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'models', f'men-{nation}.bin'))

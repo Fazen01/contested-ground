@@ -20,6 +20,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Smoke screens follow the thickness grid of the rules. All run on battle time, so pausing freezes them.
 - Fires (`effects/blazes.ts`): a crop fire runs as a front and leaves black ground (`scorch` marks), houses burn from the roof and turn black, and at night
   the largest fires light everything around them. Holes blown in walls (`breaches`) are built into the house.
+- The Red Army: `men-su.bin`, `weapons-su.bin`, `vehicles-east.bin` (T-34, SU-76, Tiger, ZiS-3, 45 mm). Loaded before the battle on maps with snow or thaw, otherwise when the first
+  Soviet team shows up. Quilted jackets, fur caps or helmets, tent sheets worn as capes, drum pouches, ribbed tank helmets.
 - Minefields (`buildings/mines.ts`): lids in dug earth, white tape and a board around those of the enemy. Leaves open above men only when the camera is near.
 - Weather and hours: rain, snow, fog, mist in hollows at dawn, moonlight. A flare takes over from the moon and throws shadows that spread out from it
   and wander (`uLamp`, `Shadows.aimLamp`).
@@ -59,16 +61,12 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - From Maps: the first winter map stands: `novobuda` (Korsun, February 1944), with snow, drifts, ice, clay houses, thatch and wattle fences. Your snow, bare trees and white roofs look very good already
   (`map=novobuda&view=normal&still&hour=11`). What disturbs most: grass that shows through the snow is as green as in June. In `season: 'winter'` and `'thaw'` it should be faded straw and brown, also the
   verges of roads. Then: `deepSnow` is hard to tell from `snow`, and it slows men a lot, so the player must see it.
-- [battle] For the second campaign the rules have the Soviet side now: weapons, sixteen teams, `t34` and `su76`, and the German `tiger` (sizes in `src/sim/data/vehicles.ts`, teams in
-  `src/sim/data/templates.ts`). What is missing are the men in padded jackets and capes, the PPSh, the DP with its flat pan, the SG-43 on wheels, the long PTRD, and the three vehicles.
-- From Maps: after campaign 1 comes Korsun (step 4 of the plan): February 1944, wet snow and mud. For that we would need Soviet soldiers, T-34, clay houses with thatched roofs (`walls: 'clay'`,
-  `roof: 'thatch'`), wattle fences and straw stacks. No hurry, only so that you can plan it.
 
 ## Notes for whoever continues
 
 - Look at single things with the address options `at=x,y`, `width=30`, `tilt=25`, `hour=20.5`, `weather=rain` (read in `scene.ts`).
 - Rebuild models: `pip install bpy==5.3.1 scipy pillow`, unpack the PyPI package `anny` 0.6.2 and set `MPFB_DATA` (see `art/men/body.py`), then
-  `python art/men/soldier.py us`, `... de`, `python art/men/weapons.py`. With `picture front|back|side|top|face` it makes a studio picture instead.
+  `python art/men/soldier.py us`, `... de`, `... su`, `python art/men/weapons.py`, `... east`, `python art/vehicles/vehicles.py`, `... east`. With `picture front|back|side|top|face` it makes a studio picture instead.
 - `kit.py`: `seen_only` drops faces nobody can see, `bevelled` cuts plate edges. Faces must be wound outwards, or `open_sky` darkens them.
 - The software renderer on cloud machines needs about 0.2 seconds for each painted ground tile, so the first picture takes 10 to 20 seconds. A
   smaller window is much faster while trying things out.
