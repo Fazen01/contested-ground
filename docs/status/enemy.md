@@ -106,6 +106,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
   - **Promotions happen when they are needed:** a leader falls, an experienced man of the team takes over, and gets the rank some days later if he does well. Then he leads worse or better than the old one.
   - A medal makes nobody a super soldier. At most a small effect on the nerve of his own team.
   - `Fallen` gets an optional full record (history, medals), so that the dead are remembered as the men they were. Old saved games must still load.
+- (screens) `pochapintsy` has a map of its own now, with words for quick battles and for the campaign (`'pochapintsy on pochapintsy'` in `src/ui/area/ground.ts`). Put `battleMap: 'pochapintsy'` into `korsun.ts` whenever you like, the right words come by themselves.
 - From Maps: `pochapintsy` is built (17 February 1944, **06:00**, `attacker: 'axis'`), so the campaign need not borrow `novobuda` there. The hour is the whole idea: dark until about 06:45. Please add it to `matchFor`. I played it with
   `suRoad: ['suPlatoonHq', 'suT34', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suGun45', 'suMg']` (dig-in 0.3, no battery) and `deColumn: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier',
   'deRifle', 'dePanzerschreck', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deHmg']` (no battery): 13 of 24. Any stronger Soviet company wins every time. It is in `WAITING` until words and companies are there.

@@ -25,7 +25,7 @@ const MAPS: Record<string, () => Promise<{ build(): BattleMap | Promise<BattleMa
 };
 
 /** Maps that are not ready for the lists yet. They can still be loaded by name (`map=<id>` in the address). */
-const WAITING = new Set<string>(['pochapintsy']);
+const WAITING = new Set<string>();
 
 export const mapgen: MapModule = {
   mapIds: () => Object.keys(MAPS).filter((id) => !WAITING.has(id)),

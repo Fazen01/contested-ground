@@ -21,6 +21,8 @@ const US = ['usRifle', 'usBar', 'usMg', 'usPlatoonHq', 'usRifle', 'usBar', 'usMo
 const DE = ['deGrenadier', 'deHmg', 'deRifle', 'dePlatoonHq', 'deGrenadier', 'deMortar80', 'deGrenadier', 'dePanzerschreck', 'deRifle', 'deScout', 'deHmg', 'deGrenadier'];
 
 /** Quick battle for tests, self-play and the first screen. */
+/** How light it is, 0 to 1. The screens tell with it when it will be light or dark. */
+export { daylight } from './state.ts';
 export function quickSetup(map: BattleMap, seed: number, teamsPerSide = 4): BattleSetup {
   const rng = createRng(seed);
   const force = (list: string[], prefix: string, count: number): ForceSetup => ({

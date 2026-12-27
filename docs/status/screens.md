@@ -26,6 +26,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Before a battle (`src/ui/game/expected.ts`): a red arrow shows where the enemy comes from, a red line the ground he holds. Texts for the enemy exist for both ways round (`enemy` and `turned` in `places.ts`)
 - The player's teams get a first place from `ai.deploy` with a steady officer (`run.ts`). A saved battle keeps its own placement
 - Key 4 lets time run until something happens or everybody is in place. One slip for each team, with one line each for losses, nerve and shouts
+- When the light changes within an hour and a quarter, the corner with the clock says so ("First light in 56 min"). The border is the one of the rules (`daylight` in `src/sim`)
 - Pointing at a red sign tells what is known about that enemy, how old it is, and which own teams could hit him from where they are (`src/ui/battle/intel.ts`). Tanks: what a shell would do to the side they show
 - Water is heard where it lies (`nearWater` in `src/audio/index.ts`), men wade through fords, crows in winter and owls at night
 - A staff officer helps new players on the area map (`src/ui/area/staff.ts`), like the sergeant in a battle: one word at a time, each once
@@ -88,7 +89,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
   - In a single battle outside a campaign only the page after the battle is needed. The new fields are optional, so show nothing where they are missing.
 - **From the player: the panels covered too much ground, and the small map was hard to read. Done on 27 December, please have a look:**
   - `docs/pictures/battle.jpg` is the new battle screen, `battle-men.jpg` the same with the page of the men open (`I`, or a click on "The men"), `battle-map.jpg` with the large map (`N`).
-  - Measured at 1920x1200, every pixel under a panel counted once: **about 13 % with a team chosen (15 % with four messages on the map), 9 to 11 % without** (before: 35 %). No letters became smaller.
+  - Measured at 1920x1200, every pixel under a panel counted once: **11 % with a team chosen, 7 % without** (before: 35 %). With five messages at once on the map it is 15 and 11 %, with the page of the men open 18 %. No letters became smaller.
   - Four layouts were tried with the same moment of the same battle (`docs/pictures/layouts.jpg`): the list in the left corner, everything in one column on the right, and two rows along the
     lower edge. The last one won, because the upper three quarters of the picture are free and all that belongs together lies together: in the corner the whole battle (mood, time, map), beside it the
     company as a row of tiles, above that the chosen team and its orders. Orders and signals never move.
@@ -96,8 +97,6 @@ Active run: s5m2 since 2026-12-26T22:48Z
   - Reports are slips on the map, where they happened, and fade. The list of all of them opens with `J`.
   - The small map (`src/ui/parts/pocket.ts`) was compared with an aerial photograph of the real ground (`docs/pictures/small-map.jpg`). The drawn one is better: in the photograph water and roads sink into the
     green. Blue = own teams, yellow = chosen, red and full = seen, red and hollow = a guess, rings = the places and who holds them, a point in the ring = this one decides. `N` makes it large, then hides it.
-- From Maps: one more for the second front, `pochapintsy` (Pochapintsy, 17 February 1944, 06:00, `attacker: 'axis'`, `against: 'su'`, winter; no guns, mortars or vehicles for the Germans, as at the river). The idea and briefings for both
-  sides are in `maps/pochapintsy/NOTES.md`. It is in `WAITING`. Take the id out when words and companies are there. If you have room for it: a clock that says how long it is still dark would tell this battle in one glance.
 All done so far. What is worth keeping:
 
 - From Look: the 3D team for the army screen is ready. `const stage = await render.createTeamStage(canvas)`, then `stage.show(team, season)`, `stage.showWeapon(id | null)`, `stage.pick(x, y)`.

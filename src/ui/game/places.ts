@@ -375,6 +375,31 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'A rifle company that has only just dug in, and tanks that came around by the ponds.',
     },
   },
+  pochapintsy: {
+    title: 'Pochapintsy', where: 'Ukraine, the road from Zhurzhintsy', when: '17 February 1944', hour: 6, attacker: 'axis', against: 'su', winter: true,
+    gone: {
+      axis: { kinds: ['mortar', 'gun', 'vehicle'], why: 'Everything that rolls has been left behind. What they have, they carry.' },
+      allied: { kinds: ['mortar'], why: 'The batteries wait for daylight.' },
+    },
+    armour: { size: 200, first: { axis: ['dePlatoonHq', 'deGrenadier', 'deGrenadier', 'dePanzerschreck', 'deHmg', 'deGrenadier', 'deRifle', 'deRifle', 'dePanzerschreck', 'dePioneer', 'deScout'], allied: ['suPlatoonHq', 'suT34', 'suT34', 'suRifle', 'suMg', 'suGun45', 'suRifle', 'suMg'] } },
+    ground: 'A road runs over a bare height, and behind it the ground falls away to the river. North of it everything is flat and white. A washout goes under the road in a sag, as deep as a man.',
+    attack: {
+      allied: 'Push them down from the road before more of them come out of the wood.',
+      axis: 'Get over the road and down into the ravine behind it. No fire, no cigarette, no word. Within the hour it will be light, and then nobody crosses this field any more.',
+    },
+    defend: {
+      allied: 'Hold the road until it is light. A tank is blind in the dark, so keep a few men beside it. After that nobody comes over.',
+      axis: 'Hold the ravine behind the road, so that the others can come after us.',
+    },
+    enemy: {
+      allied: 'Men from the pocket, on foot, without guns and without a sound. You will hear steps, and it is always only the wind.',
+      axis: 'Tanks that have been standing there since midnight with their engines off. They do not see us as long as it is dark and nobody shoots.',
+    },
+    turned: {
+      allied: 'Men who crossed the road in the dark and lie in the snow behind it. They have rifles, and rockets for your tanks.',
+      axis: 'The tanks have turned around, and riflemen come along the road from the village.',
+    },
+  },
   tikich: {
     title: 'The Gniloy Tikich', where: 'Ukraine, east of Lysyanka', when: '17 February 1944', hour: 7, attacker: 'axis', against: 'su', winter: true,
     gone: {

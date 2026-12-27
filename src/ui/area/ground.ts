@@ -34,6 +34,11 @@ const HERE: Record<string, Words> = {
     attack: { allied: 'Take Pochapintsy back. Whoever comes out of the pocket to the south has to pass here.', axis: 'Take Pochapintsy. From here it is one more march to the river.' },
     defend: { allied: 'Hold Pochapintsy, and the road to the river stays shut.', axis: 'Hold Pochapintsy until the last of them are past.' },
   },
+  'pochapintsy on pochapintsy': {
+    ground: 'A road over a bare height, a village at its end, and behind both the ravine that leads down to the river. A washout goes under the road in a sag, as deep as a man.',
+    attack: { allied: 'Take the road back. Whoever comes out of the pocket to the south has to cross it.', axis: 'Get over the road and into the ravine behind it. From there it is one more march to the river.' },
+    defend: { allied: 'Hold the road, and nobody gets down to the river.', axis: 'Hold the ravine until the last of them are past.' },
+  },
   zhurzhintsy: {
     ground: 'Open snow, and then an edge. From below nobody sees what stands behind it. In the north a valley goes around, for men on foot.',
     attack: { allied: 'Throw them off the height. From up there one can drive into the flank of everybody who marches past.', axis: 'Take the height. As long as their tanks wait up there, nobody marches past below.' },
@@ -65,7 +70,8 @@ const ENEMY: Record<'attack' | 'defend', Record<Side, string>> = {
 /** What is said before a battle at this place. The words of the campaign, or those of the map where it has none of its own. */
 export function wordsAt(def: CampaignDef, region: string, map: BattleMap): PlaceText {
   const text = placeText(map.id, map.name);
-  const own = def.id === 'korsun' ? HERE[region] : undefined;
+  // A village that has got ground of its own needs other words than the ground it had borrowed.
+  const own = def.id === 'korsun' ? HERE[`${region} on ${map.id}`] ?? HERE[region] : undefined;
   // Who attacks changes from day to day, so the text about the enemy goes by the task and not by history.
   return own ? { ...text, ...own, title: def.regions.find((r) => r.id === region)?.name ?? text.title, enemy: ENEMY.attack, turned: ENEMY.defend } : text;
 }
