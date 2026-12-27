@@ -155,12 +155,18 @@ void main() {
     c = K(134.0, 110.0, 82.0) * (0.86 + 0.24 * hash1(vec2(floor(p.x / 0.18), 4.0))) * mix(0.95, 0.6 + 0.4 * line, vis(0.12)) * (0.92 + 0.16 * noise(vec2(p.x * 40.0, p.y * 5.0)));
   } else if (s == 13) { c = K(30.0, 32.0, 34.0); gloss = 0.8; }
   else if (s == 17) {
-    // Earth bank: roots, grass and moss.
-    vec4 t = cells(vW.xz * 2.3 + vW.y * 1.3, 1.0);
-    float green = smoothstep(-0.25, 0.3, mid * 0.7 + big * 0.4 + n.y * 0.5 - 0.32);
-    float up = noise(vec2(vW.x * 5.0 + vW.z * 5.0, vW.y * 1.7)) , grit = noise(vW.xy * 23.0 + vW.z * 19.0);
-    c = mix(K(98.0, 78.0, 56.0) * (0.55 + 0.35 * t.z + 0.3 * up + 0.3 * grit), K(74.0, 86.0, 46.0) * (0.7 + 0.35 * fine + 0.35 * grit), green);
-    n = normalize(n + vec3(grit - 0.5, up - 0.5, grit - 0.5) * 0.5);
+    // Earth bank: overgrown with grass, ivy and moss, bare earth and roots where it is steep or worn.
+    float side = vW.x * 0.8 + vW.z * 0.6, low = vW.y * 1.7;
+    vec4 t = cells(vec2(side, low) * 2.3, 1.0);
+    float grit = noise(vec2(side, low) * 23.0), blade = noise(vec2(side * 34.0, vW.y * 5.0)) * 0.6 + noise(vec2(side * 75.0 + 9.0, vW.y * 9.0)) * 0.4;
+    float green = smoothstep(-0.3, 0.12, mid * 0.6 + big * 0.5 + gnoise(vec2(side, low) * 1.1) * 0.45 + n.y * 0.55 + 0.06);
+    float root = smoothstep(0.42, 0.5, noise(vec2(side * 3.1 + noise(vec2(vW.y * 3.0, side)) * 1.6, vW.y * 0.9)));
+    vec3 earth = K(94.0, 80.0, 58.0) * (0.55 + 0.35 * t.z + 0.5 * grit) * mix(0.75, 1.0, root);
+    vec4 ivy = cells(vec2(side, low) * 7.5 + 3.0, 1.0);
+    vec3 grass = mix(K(74.0, 88.0, 44.0), K(120.0, 122.0, 66.0), blade * blade) * (0.55 + 0.75 * blade);
+    vec3 leaf = mix(K(48.0, 66.0, 34.0), K(82.0, 100.0, 50.0), ivy.z) * (1.15 - ivy.x * 0.9);
+    c = mix(earth, mix(grass, leaf, smoothstep(0.05, 0.3, gnoise(vec2(side, low) * 0.7 + 8.0))), green);
+    n = normalize(n + (vec3(blade, grit, ivy.w) - 0.5) * 0.7);
     n = normalize(n + vec3(gnoise(vW.xz * 3.0), 0.0, gnoise(vW.xz * 3.0 + 20.0)) * 0.4);
     ao = 0.72;
   } else if (s == 19 || s == 23) { c = K(92.0, 82.0, 72.0) * (0.8 + 0.4 * fine); gloss = 0.3; }

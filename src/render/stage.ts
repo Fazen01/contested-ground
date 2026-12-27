@@ -102,7 +102,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     scene.add(sky);
     const men = new Men(map, env, scene, shadows, menAssets, true);
     const vehicles = new Vehicles(map, env, scene, shadows, vehicleModels);
-    const plants = new Plants(map, env, scene, shadows, leaves);
+    const plants = new Plants(map, env, scene, shadows, leaves, 2.4);
     scene.add(grassBlades(map, env, { x: middle.x, y: middle.y - 1.5 }, 15, season === 'winter' ? 2500 : 26000, season === 'winter'));
     const buildings = new Buildings(map, env, scene, shadows);
     buildings.update(new Map(), { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] }, 0);

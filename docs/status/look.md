@@ -29,6 +29,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Weak right now
 
+- The army screen: slung rifles hang a little stiffly
 - Faces differ only in width, length and tone. No beards
 - Tank tracks do not turn, wheels do not roll
 - Speed has only been counted, never measured on real graphics. Hill 192, normal view, medium: 94 draws, 859 000 triangles

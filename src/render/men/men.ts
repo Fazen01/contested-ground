@@ -18,8 +18,8 @@ import { K, KEYS, SLOTS, SLOT_OTHER, SLOT_WEAPON, Solver, apply, euler, m3, mul 
 export type Nation = 'us' | 'de';
 /** Colours as on a photo, in the order of the materials in art/men/soldier.py. */
 const COLOURS: Record<Nation, V3[]> = {
-  us: [[196, 148, 118], [78, 58, 40], [255, 255, 255], [124, 113, 80], [88, 77, 52], [116, 107, 76], [84, 53, 33], [122, 115, 76], [74, 76, 49], [66, 68, 72], [116, 76, 45], [84, 58, 36], [122, 116, 78], [104, 102, 76], [120, 36, 30], [228, 226, 218]],
-  de: [[196, 148, 118], [96, 74, 48], [255, 255, 255], [91, 95, 82], [82, 84, 79], [102, 102, 84], [42, 37, 33], [104, 104, 78], [74, 79, 70], [68, 69, 71], [78, 55, 38], [44, 36, 30], [112, 110, 84], [80, 60, 42], [66, 76, 65], [228, 226, 218]],
+  us: [[196, 148, 118], [78, 58, 40], [255, 255, 255], [124, 113, 80], [88, 77, 52], [116, 107, 76], [84, 53, 33], [122, 115, 76], [74, 76, 49], [50, 51, 50], [96, 62, 38], [84, 58, 36], [122, 116, 78], [104, 102, 76], [120, 36, 30], [228, 226, 218]],
+  de: [[196, 148, 118], [96, 74, 48], [255, 255, 255], [91, 95, 82], [82, 84, 79], [102, 102, 84], [42, 37, 33], [104, 104, 78], [74, 79, 70], [42, 43, 46], [80, 54, 36], [44, 36, 30], [112, 110, 84], [80, 60, 42], [66, 76, 65], [228, 226, 218]],
 };
 const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6, bandage: 7 } as const;
 const ROWS = 512;
@@ -35,7 +35,7 @@ uniform float uSlot;
 #else
 in vec4 aBone; in vec4 aWeight;
 #endif
-out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver;
+out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat;
 void main() {
   int row = int(aMan.x + 0.5);
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
@@ -55,6 +55,7 @@ void main() {
   if (part > 0 && ((int(aMan.y + 0.5) >> part) & 1) == 0) vW = aFoot.xyz;
   vN = normalize(vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
   int mat = int(aPart.y + 0.5);
+  vMat = mat;
   vC = uPalette[mat] * aPaint.rgb * aPaint.rgb * 4.0;
   // No two uniforms have faded alike.
   if (mat == 3) vC *= vec3(1.0 + aMan.z * 0.2, 1.0 + aMan.z * 0.17, 1.0 + aMan.z * 0.1);
@@ -68,7 +69,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 export const MAN_FRAGMENT = /* glsl */ `
-in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver;
+in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat;
 uniform float uBoost, uDetail;
 layout(location = 0) out vec4 o;
 void main() {
@@ -83,7 +84,23 @@ void main() {
     c *= 1.0 + (w - 1.0) * 0.12 * uDetail * (1.0 - vKind.y);
     float blot = noise(vRest.xy * 13.0 + vRest.z * 17.0);
     c *= 0.93 + 0.14 * blot;
-#ifndef RIGID
+#ifdef RIGID
+    float along = vRest.z, across = vRest.y * 1.3 + vRest.x;
+    if (vMat == 10) {
+      // Oiled walnut: long dark streaks, fine pores, darker where hands and years have been.
+      float bend = noise(vec2(along * 5.0, across * 9.0)) * 0.5;
+      float band = noise(vec2(along * 3.0, across * 62.0 + bend * 7.0)), fine = noise(vec2(along * 22.0, across * 420.0 + bend * 20.0));
+      c *= 0.62 + 0.62 * band + 0.24 * (fine - 0.5);
+      c = mix(c, c * vec3(0.62, 0.55, 0.5), smoothstep(0.5, 0.9, blot) * 0.6);
+      n = normalize(n + vec3(0.0, (fine - 0.5) * 0.10, 0.0));
+    } else if (vMat == 9) {
+      // Phosphated or blued steel: scratched along, bright where it rubs.
+      float scratch = noise(vec2(along * 26.0, across * 700.0)), rub = noise(vRest.zy * 60.0) * 0.6 + noise(vRest.zx * 190.0) * 0.4;
+      float bent = clamp(length(fwidth(n)) / max(length(fwidth(vRest)), 1e-5) * 0.0035, 0.0, 1.0);
+      c *= 0.86 + 0.28 * scratch;
+      c = mix(c, vec3(0.19, 0.185, 0.175), smoothstep(0.35, 0.8, bent * 0.8 + rub * 0.35 - 0.05) * 0.55);
+    }
+#else
     c = mix(c, vec3(0.20, 0.145, 0.09), smoothstep(0.62, 0.0, vRest.y) * smoothstep(0.25, 0.8, blot) * 0.62);
 #endif
   }
@@ -96,6 +113,14 @@ void main() {
   float gloss = max(vKind.y, uWet * 0.6);
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 26.0) * 0.16;
   l += uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16;
+  if (uDetail > 0.0 && (vMat == 9 || vMat == 8 || vMat == 10)) {
+    // The world mirrored in metal and oiled wood: bright sky above, dark grass below, the low sun.
+    vec3 r = reflect(-v, n);
+    vec3 world = mix(vec3(0.05, 0.06, 0.025), uSkyCol * 1.25 + uHazeCol * 0.35, smoothstep(-0.12, 0.3, r.y)) * (0.4 + 0.6 * ao);
+    world += uSunCol * sun * pow(max(dot(r, uSunDir), 0.0), vMat == 9 ? 48.0 : 20.0) * (vMat == 9 ? 1.6 : 0.5);
+    float edge = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+    l += world * (vMat == 9 ? 0.060 + edge * 0.30 : vMat == 8 ? 0.018 + edge * 0.10 : 0.028 + edge * 0.16) * uDetail;
+  }
   l += help;
   // Skin lets some light through.
   l += c * uSunCol * vec3(0.5, 0.18, 0.08) * vKind.x * sun * clamp(0.35 - abs(dot(n, uSunDir)), 0.0, 1.0);

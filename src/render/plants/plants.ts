@@ -64,7 +64,7 @@ uniform vec3 uDark, uLight;
 uniform float uSnow;
 layout(location = 0) out vec4 o;
 void main() {
-  vec4 t = texture(uLeaves, vUv);
+  vec4 t = texture(uLeaves, vUv, -0.4);
   bool wood = vData.z > 0.5;
   // Keeps leaves crisp at every distance.
   float a = wood ? 1.0 : clamp((t.a - 0.42) / max(fwidth(t.a), 0.08) + 0.5, 0.0, 1.0);
@@ -104,10 +104,10 @@ class Bed {
   items: Placed[] = [];
   private seen: Drawn[] = [];
   private shade: Drawn;
-  constructor(plant: Plant, variant: number, bare: boolean, material: THREE.Material, dark: THREE.Material, scene: THREE.Scene, shadeScene: THREE.Scene, items: Placed[]) {
+  constructor(plant: Plant, variant: number, bare: boolean, material: THREE.Material, dark: THREE.Material, scene: THREE.Scene, shadeScene: THREE.Scene, items: Placed[], fine: number) {
     this.plant = plant;
     this.items = items;
-    const shapes = ([0, 1, 2] as const).map((d) => buildCrown(plant, variant, d, bare));
+    const shapes = ([0, 1, 2] as const).map((d) => buildCrown(plant, variant, d, bare, fine));
     this.seen = shapes.map((g) => new Drawn(g, items.length, material, scene));
     this.shade = new Drawn(shapes[1]!, items.length, dark, shadeScene);
   }
@@ -209,7 +209,7 @@ export class Plants {
   private beds: Bed[] = [];
   private openings = new Openings();
   private lastView = '';
-  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture) {
+  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture, fine = 1.3) {
     const winter = map.season === 'winter' || map.season === 'thaw';
     const lists = new Map<string, Placed[]>();
     const rng = createRng(map.seed).fork('plants');
@@ -277,7 +277,7 @@ export class Plants {
         ]);
       }
       const [material, dark] = materials.get(plant)!;
-      this.beds.push(new Bed(plant, Number(variant), bare, material, dark, scene, shadows.still, items));
+      this.beds.push(new Bed(plant, Number(variant), bare, material, dark, scene, shadows.still, items, fine));
     }
     shadows.onStill.push((box) => {
       for (const b of this.beds) b.shadow(box);

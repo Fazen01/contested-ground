@@ -80,13 +80,14 @@ export const LOOKS: Record<Plant, Look> = {
  * A crown made of leaf cards. Attributes: position = middle of the card in the ball, off = corner of the card in card sizes,
  * normal = which way this part of the crown faces, uv = place in leaves.png, data = (open sky, chance, how much it moves, 1 = bark).
  */
-export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bare: boolean): THREE.BufferGeometry {
+export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bare: boolean, fine = 1): THREE.BufferGeometry {
   const look = LOOKS[plant];
   const rng = createRng(variant * 977 + plant.length * 131 + plant.charCodeAt(0) * 7 + 5);
   const lobes = look.lobes(rng);
   const small = plant === 'weed' || plant === 'bramble';
-  const count = Math.max(small ? 5 : 8, Math.round((look.cards * [1, 0.32, 0.11][detail]!) * (bare ? 0.6 : 1)));
-  const size = [1, 1.7, 2.8][detail]!;
+  const count = Math.max(small ? 5 : 8, Math.round((look.cards * [1, 0.32, 0.11][detail]!) * (bare ? 0.6 : 1) * (detail === 0 && !small ? fine * fine : 1)));
+  // Fine crowns have more and smaller sprays: for pictures from close by.
+  const size = detail === 0 && !small ? 1 / fine : [1, 1.7, 2.8][detail]!;
   const pos: number[] = [];
   const off: number[] = [];
   const nor: number[] = [];

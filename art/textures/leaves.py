@@ -4,8 +4,8 @@ Colour comes later from the kind of tree, so one picture serves them all."""
 import numpy as np
 from PIL import Image
 
-S = 512            # drawn size of a tile
-OUT = 256          # saved size
+S = 768            # drawn size of a tile
+OUT = 384          # saved size
 rng = np.random.default_rng(1944)
 
 
@@ -28,42 +28,70 @@ def shape(kind, u, v):
     return (u > 0) & (u < 1) & (np.abs(v) < w), w
 
 
-def cluster(kind, count, length, spread, clump):
+def leaf(img, kind, cx, cy, turn, l, light, curl=0.75):
+    """Paints one leaf: brightness with a vein in the middle, and the way each half faces."""
+    tilt = rng.uniform(0.5, 1.0)
+    face = rng.uniform(0, 2 * np.pi)
+    x0, x1 = int(max(cx - l, 0)), int(min(cx + l + 1, S))
+    y0, y1 = int(max(cy - l, 0)), int(min(cy + l + 1, S))
+    if x1 <= x0 or y1 <= y0:
+        return
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    dx, dy = xx - cx, yy - cy
+    u = (dx * np.cos(turn) + dy * np.sin(turn)) / l + 0.35
+    v = (-dx * np.sin(turn) + dy * np.cos(turn)) / (l * tilt)
+    inside, w = shape(kind, u, v)
+    if not inside.any():
+        return
+    side = np.clip(v / np.maximum(w, 1e-3), -1, 1)
+    light = light + rng.normal(0, 0.065)
+    light = light * (1 - 0.16 * np.exp(-(v / 0.04) ** 2)) + 0.07 * side - 0.08 * np.abs(side) ** 3 + 0.05 * (u - 0.5)
+    lean = np.sqrt(1 - tilt ** 2)
+    nx = np.cos(face) * lean * curl - np.sin(turn) * side * 0.32
+    ny = np.sin(face) * lean * curl + np.cos(turn) * side * 0.32
+    part = img[y0:y1, x0:x1]
+    for c, value in ((0, light), (1, nx * 0.5 + 0.5), (2, ny * 0.5 + 0.5), (3, 1.0)):
+        part[..., c] = np.where(inside, value, part[..., c])
+
+
+def blank():
     img = np.zeros((S, S, 4), np.float32)
     img[..., 1:3] = 0.5
-    order = np.linspace(0, 1, count)
+    return img
+
+
+def cluster(kind, count, length, spread, clump):
+    """Loose leaves around a middle."""
+    img = blank()
     twigs = rng.uniform(0, 2 * np.pi, clump)
-    for depth in order:
+    for depth in np.linspace(0, 1, count):
         # Low leaves reach far out and are dark, high leaves sit in the middle and are light.
         r = spread * S * 0.5 * np.sqrt(rng.uniform(0, 1)) * (1.0 - 0.28 * depth)
         a = rng.choice(twigs) + rng.normal(0, 0.42) if clump and rng.uniform() < 0.75 else rng.uniform(0, 2 * np.pi)
-        cx, cy = S / 2 + np.cos(a) * r, S / 2 + np.sin(a) * r
-        turn = a + rng.normal(0, 0.75)
-        l = length * S * rng.uniform(0.72, 1.25)
-        tilt = rng.uniform(0.45, 1.0)
-        face = rng.uniform(0, 2 * np.pi)
-        x0, x1 = int(max(cx - l, 0)), int(min(cx + l + 1, S))
-        y0, y1 = int(max(cy - l, 0)), int(min(cy + l + 1, S))
-        if x1 <= x0 or y1 <= y0:
-            continue
-        yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
-        dx, dy = xx - cx, yy - cy
-        u = (dx * np.cos(turn) + dy * np.sin(turn)) / l + 0.35
-        v = (-dx * np.sin(turn) + dy * np.cos(turn)) / (l * tilt)
-        inside, w = shape(kind, u, v)
-        if not inside.any():
-            continue
-        side = np.clip(v / np.maximum(w, 1e-3), -1, 1)
-        light = 0.30 + 0.55 * depth + rng.normal(0, 0.075)
-        light = light * (1 - 0.18 * np.exp(-(v / 0.03) ** 2)) + 0.07 * side - 0.10 * np.abs(side) ** 3 + 0.05 * (u - 0.5)
-        lean = np.sqrt(1 - tilt ** 2)
-        nx = np.cos(face) * lean * 0.8 - np.sin(turn) * side * 0.32
-        ny = np.sin(face) * lean * 0.8 + np.cos(turn) * side * 0.32
-        part = img[y0:y1, x0:x1]
-        # Soft shadow on what lies below.
-        part[..., 0] = np.where(inside, part[..., 0], part[..., 0] * 1.0)
-        for c, value in ((0, light), (1, nx * 0.5 + 0.5), (2, ny * 0.5 + 0.5), (3, 1.0)):
-            part[..., c] = np.where(inside, value, part[..., c])
+        leaf(img, kind, S / 2 + np.cos(a) * r, S / 2 + np.sin(a) * r, a + rng.normal(0, 0.75), length * S * rng.uniform(0.72, 1.25), 0.30 + 0.55 * depth)
+    return img
+
+
+def sprays(kind, count, length, reach, stem, leaves, angle=0.85):
+    """Twigs with leaves on both sides, one above the other, as at the end of a real branch. length = one leaf, stem = one twig."""
+    img = blank()
+    for depth in np.linspace(0, 1, count):
+        r = reach * S * 0.5 * np.sqrt(rng.uniform(0, 1)) * (1.0 - 0.35 * depth)
+        a = rng.uniform(0, 2 * np.pi)
+        x, y = S / 2 + np.cos(a) * r, S / 2 + np.sin(a) * r
+        way = a + rng.normal(0, 0.7)
+        bend = rng.normal(0, 0.5)
+        l = stem * S * rng.uniform(0.7, 1.2)
+        x, y = x - np.cos(way) * l * 0.5, y - np.sin(way) * l * 0.5
+        base = 0.21 + 0.50 * depth + rng.normal(0, 0.07)
+        for k in range(leaves):
+            t = (k + 0.5) / leaves
+            w = way + bend * (t - 0.5)
+            px, py = x + np.cos(w) * l * t, y + np.sin(w) * l * t
+            q = 1 if k % 2 else -1
+            grown = length * S * rng.uniform(0.75, 1.2) * (1.0 - 0.35 * abs(t - 0.45))
+            leaf(img, kind, px + np.cos(w + q * angle) * grown * 0.35, py + np.sin(w + q * angle) * grown * 0.35, w + q * angle * rng.uniform(0.7, 1.2), grown, base + 0.16 * t)
+        leaf(img, kind, x + np.cos(w) * l, y + np.sin(w) * l, w, length * S, base + 0.18)
     return img
 
 
@@ -98,8 +126,8 @@ def grow(img, steps=24):
 
 
 tiles = [
-    cluster('oak', 120, 0.17, 0.80, 7), cluster('round', 190, 0.105, 0.84, 9), cluster('apple', 130, 0.15, 0.80, 7), cluster('narrow', 170, 0.24, 0.74, 9),
-    cluster('needle', 420, 0.20, 0.72, 11), cluster('fern', 46, 0.42, 0.52, 0), cluster('twig', 42, 0.46, 0.55, 6), bark(),
+    sprays('oak', 74, 0.088, 0.80, 0.21, 9), sprays('round', 96, 0.060, 0.84, 0.19, 10), sprays('apple', 84, 0.080, 0.80, 0.19, 9), sprays('narrow', 74, 0.125, 0.78, 0.25, 13, 0.6),
+    cluster('needle', 900, 0.125, 0.78, 13), cluster('fern', 60, 0.36, 0.56, 0), cluster('twig', 60, 0.40, 0.58, 7), bark(),
 ]
 sheet = np.zeros((OUT * 2, OUT * 4, 4), np.float32)
 for i, t in enumerate(tiles):
