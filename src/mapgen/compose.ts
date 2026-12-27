@@ -5,6 +5,7 @@ import { crossings } from './crossings.ts';
 import { dist, bounds, closed, curve, inside, layers, length, nearest, noise2, offset, pointAt, rectangle, resample, slice, toEdge, vec, vecs } from './geometry.ts';
 import { buildGround, carveRiver, heightAt, level, raiseDeck } from './ground.ts';
 import { laneWidth, sunkenLines } from './lanes.ts';
+import { signsOfLife } from './life.ts';
 import type { FieldPlan, FieldUse, MapPlan } from './plan.ts';
 import { SOLID } from './plan.ts';
 import { buildStreets } from './village.ts';
@@ -931,6 +932,10 @@ export function composeAll(written: MapPlan): Composed {
   const props: Prop[] = (plan.props ?? []).map(([kind, x, y, heading]) => ({
     at: { x, y }, heading: ((heading ?? 0) * Math.PI) / 180, kind, ...(SOLID[kind] ? { solid: SOLID[kind] } : {}),
   }));
+  props.push(...signsOfLife({
+    width: W, height: H, fields, owner, buildings, lines: pieces, roads, ways: plan.approaches.map((a) => vecs(a.path)), trees, props, battered,
+    open: (p) => within(p) && ![LINE, ROAD, WATER, DITCH].includes(area[cell(p)]!),
+  }, root.fork('life')));
   const craters: MapScars['craters'] = [...(plan.before?.craters ?? [])];
   for (const s of shells) {
     const shellRng = root.fork(`shells ${s.at.join(' ')}`);
