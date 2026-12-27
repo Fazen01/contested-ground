@@ -9,7 +9,7 @@ import { BattleRun } from '../game/run.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { packBattle } from '../game/saves.ts';
 import type { SaveData, SavedBattle } from '../game/saves.ts';
-import { KIND_NAME, PEOPLE, SUPPORT_NAME, WEATHER, clock, count, other, plainRanks, shortRank, times } from '../game/words.ts';
+import { KIND_NAME, PEOPLE, SUPPORT_NAME, WEATHER, clock, count, mayLift, other, plainRanks, shortRank, times } from '../game/words.ts';
 import { h } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
@@ -153,7 +153,7 @@ export class CampaignFlow {
       h('div.margin.form.before-battle', null,
         h('header', null, h('p.head', null, `${dateOf(this.def.startDate, this.state.day)}, ${clock(startHour)}. ${WEATHER[weather].name}.`), h('h1.map-title', null, attack ? 'We attack ' : 'They attack ', h('span.whole', null, this.regionName(b.region)))),
         h('dl.scroll', null,
-          h('dt', null, 'The ground'), h('dd', null, text.ground || this.def.regions.find((r) => r.id === b.region)?.note),
+          h('dt', null, 'The ground'), h('dd', null, text.ground || this.def.regions.find((r) => r.id === b.region)?.note, mayLift(b.setup)),
           h('dt', null, 'Our task'), h('dd', null, h('b', null, (attack ? text.attack : text.defend)[me])),
           h('dt', null, 'The enemy'), h('dd', null, about, about.includes(ways.wind) || !ways.words ? null : ` ${ways.words}`, foe.length ? ` Our patrols name ${foe.join(' and ')}.` : null, (force.scouted ?? 0) > 0.1 ? ' Some of their positions are marked on your map.' : null),
           h('dt', null, 'We have'), h('dd', null, h('p', null, `${count(men, 'man', 'men')} of ${b.groups[me].map(name).join(' and ')}${attack ? '' : dug < 0.2 ? ', with no time to dig' : dug < 0.7 ? ', in foxholes' : ', in good trenches'}.`),

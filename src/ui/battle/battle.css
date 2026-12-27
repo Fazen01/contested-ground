@@ -21,7 +21,7 @@
 .left-time:not(:empty) { position: static; width: auto; height: auto; background: none; color: var(--red-l); font-size: .84rem; line-height: 1; font-weight: 600; white-space: nowrap; }
 .sky { display: flex; align-items: center; gap: .5rem; height: 1.8rem; padding: .1rem .75rem 0; border-top: .06rem solid var(--line); font-size: .94rem; line-height: 1; color: var(--chalk-2); }
 .sky[hidden] { display: none; }
-.sky .icon { width: 1.05rem; height: 1.05rem; margin-top: -.15rem; } .sky.soon { color: var(--chalk); font-weight: 650; }
+.sky .icon { width: 1.05rem; height: 1.05rem; margin-top: -.15rem; } .sky[data-of=fog] .icon:first-child, .sky:not([data-of=fog]) .icon:nth-child(2) { display: none; } .sky.soon { color: var(--chalk); font-weight: 650; }
 .why { position: absolute; top: .9rem; left: 50%; transform: translateX(-50%); padding: .4rem .95rem .28rem; font-weight: 600; background: var(--yellow); color: var(--ink); white-space: nowrap; }
 .why:empty { display: none; }
 .speeds { display: flex; }

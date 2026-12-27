@@ -11,6 +11,8 @@ export const PEOPLE: Record<Nation, { side: string; many: string }> = { us: { si
 export const NATION_NAME: Record<Nation, string> = { us: 'United States', de: 'Germany', su: 'Soviet Union' };
 export const other = (s: Side): Side => (s === 'allied' ? 'axis' : 'allied');
 
+/** Morning fog may go during a battle, and it may stay. */
+export const mayLift = (setup: { weather: string; startHour: number }): string => (setup.weather === 'fog' && setup.startHour > 5 && setup.startHour < 12 ? ' Nobody can say how long the fog will stay.' : '');
 export const WEATHER: Record<Weather, { name: string; icon: IconName; note: string }> = {
   clear: { name: 'Clear', icon: 'sun', note: 'Long sight. Movement in the open is noticed.' },
   overcast: { name: 'Overcast', icon: 'cloud', note: 'Flat light, no shadows to hide in.' },

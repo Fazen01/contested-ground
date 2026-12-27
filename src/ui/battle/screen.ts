@@ -4,7 +4,7 @@ import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
 import { daylight, sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
-import { everyFrame, h, hideTip, letGo, setClass, setText, setVar, svg, wheelTurn } from '../parts/dom.ts';
+import { everyFrame, h, hideTip, letGo, setAttr, setClass, setText, setVar, svg, wheelTurn } from '../parts/dom.ts';
 import { keyCap } from '../parts/keys.ts';
 import { icon, orderIcon } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
@@ -18,7 +18,7 @@ import { saveSettings, settings } from '../game/settings.ts';
 import { manualPage } from '../screens/manual.ts';
 import { paperPage } from '../screens/saves.ts';
 import { settingsPage } from '../screens/settings.ts';
-import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict, SUPPORT_NAME, smokeLeft, tellApart } from '../game/words.ts';
+import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, mayLift, moraleWord, seconds, standing, stopwatch, teamLabel, verdict, SUPPORT_NAME, smokeLeft, tellApart } from '../game/words.ts';
 import { nationOn } from '../game/places.ts';
 import { Guide } from './guide.ts';
 import { Sergeant } from './sergeant.ts';
@@ -187,16 +187,16 @@ class BattleScreen {
     const speeds = speedNames.map(([v, i, t]) => h('button', { type: 'button', 'aria-label': t, tip: t, 'data-v': v, onclick: () => (v ? this.setSpeed(v) : this.togglePause()) }, icon(i)));
     const own = h('b');
     const foe = h('b');
-    const weather = WEATHER[plan.setup.weather];
+    const weather = () => WEATHER[this.run.view().weather];
     const fps = h('span.fps');
     const minutes = () => { const t = plan.setup.minutes * 600 - this.run.view().tick; return t > 0 ? `${stopwatch(t)} left` : 'Past the time limit'; };
     /** Only when the light changes soon: that can decide everything. */
-    const sky = h('p.sky', { hidden: true, tip: 'In the dark men see fifty steps, and a flash gives everybody away.' }, icon('moon'), h('span'));
+    const sky = h('p.sky', { hidden: true, tip: () => (this.lifting(this.run.view()) ? 'In a few minutes everybody sees everybody. Whoever stands in the open then is seen as well.' : 'In the dark men see fifty steps, and a flash gives everybody away.') }, icon('moon'), icon('fog'), h('span'));
     const log = h('button.icon-btn', { type: 'button', 'aria-label': 'Reports', tip: 'Everything that has been reported. J', onclick: () => this.toggleLog() }, icon('reports'));
     /** Time, mood and the map: everything about the whole battle sits in one corner. */
     const board = h('aside.board.slate', null,
       h('div.mood', null, h('span', { tip: 'How much more our men will take.' }, 'We: ', own), h('span', { tip: 'The enemy. Only an impression, from what your men can see.' }, 'They: ', foe), log),
-      h('div.pace', null, h('span.clock', { tip: () => [h('b', null, plan.title), h('br'), `${weather.name}. ${weather.note}`, h('br'), minutes()] }, time, left), h('div.speeds', { role: 'group', 'aria-label': 'Speed' }, speeds),
+      h('div.pace', null, h('span.clock', { tip: () => [h('b', null, plan.title), h('br'), `${weather().name}. ${weather().note}`, h('br'), minutes()] }, time, left), h('div.speeds', { role: 'group', 'aria-label': 'Speed' }, speeds),
         h('button.icon-btn', { type: 'button', 'aria-label': 'Menu', tip: 'Menu. Esc', onclick: () => this.menu() }, icon('menu'))), sky);
     const signals = [1, 2, 3].map((n) => h('button.signal', {
       type: 'button', tip: () => this.waiting(n) ? `Send signal ${n}: everyone who waits for it starts now.` : `With an order chosen: let the teams wait for signal ${n}. Then start them together.`,
@@ -230,9 +230,13 @@ class BattleScreen {
     audio.ui('page');
     this.lastPanel = -1;
   }
+  /** The morning fog has begun to go, and is not gone yet. Before that nobody knows whether it will. */
+  private lifting(view: SideView): boolean {
+    return view.weather === 'fog' && view.mist !== undefined && view.mist < 0.99;
+  }
   /** When it gets light or dark within an hour and a quarter. The same border as in the rules, where a platoon leader says "First light". */
-  private nextLight(hour: number): { light: boolean; minutes: number } | null {
-    const { weather, map } = this.run.plan.setup;
+  private nextLight(hour: number, weather: SideView['weather']): { light: boolean; minutes: number } | null {
+    const { map } = this.run.plan.setup;
     const bright = (h: number) => daylight(h, weather, map.season) >= 0.3;
     const now = bright(hour);
     for (let m = 1; m <= 75; m++) if (bright(hour + m / 60) !== now) return { light: !now, minutes: m };
@@ -285,7 +289,7 @@ class BattleScreen {
     this.parts.side.replaceChildren(h('section.brief.paper.opening', null,
       h('p.when', null, clock(plan.setup.startHour), ', ', WEATHER[plan.setup.weather].name.toLowerCase()),
       h('h1.map-title', null, plan.title),
-      h('dl', null, h('dt', null, 'The ground'), h('dd', null, plan.briefing.ground), h('dt', null, 'Our task'), h('dd', null, plan.briefing.goal), h('dt', null, 'The enemy'), h('dd', null, plan.briefing.enemy, plan.briefing.enemy.includes(this.foe.wind) ? '' : ` ${this.foe.words}`)),
+      h('dl', null, h('dt', null, 'The ground'), h('dd', null, plan.briefing.ground, mayLift(plan.setup)), h('dt', null, 'Our task'), h('dd', null, plan.briefing.goal), h('dt', null, 'The enemy'), h('dd', null, plan.briefing.enemy, plan.briefing.enemy.includes(this.foe.wind) ? '' : ` ${this.foe.words}`)),
       h('div.how', null, h('p', null, h('b', null, 'Place your men. '), 'The platoon leaders suggest these places. Drag a team to change them, inside the blue line. ', attack ? '' : 'They dig in where you put them. ', 'Hold ', keyCap('L'), ' and move the mouse to see what a man could see from there.'),
         h('p', null, 'You can give first orders now. They start when you do.')),
       h('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('confirm'); this.fight(1); } }, attack ? 'Begin the attack' : 'Wait for them')));
@@ -527,10 +531,13 @@ class BattleScreen {
     this.strip.update(chosen, this.opened);
     this.bar.update(this.selected.size > 0 && this.phase !== 'over', this.tool, smokeLeft(view.own.filter((t) => this.selected.has(t.id))));
     setText(parts.time, clock(view.hour));
-    const sky = this.nextLight(view.hour);
-    if (parts.sky.hidden === Boolean(sky)) parts.sky.hidden = !sky;
-    if (sky) setText(parts.sky.lastElementChild!, sky.light ? `First light in ${sky.minutes} min` : `Dark in ${sky.minutes} min`);
-    setClass(parts.sky, 'soon', Boolean(sky && sky.minutes <= 10));
+    const fog = this.lifting(view);
+    const sky = fog ? null : this.nextLight(view.hour, view.weather);
+    if (parts.sky.hidden === Boolean(sky || fog)) parts.sky.hidden = !(sky || fog);
+    if (fog) setText(parts.sky.lastElementChild!, 'The fog is lifting');
+    else if (sky) setText(parts.sky.lastElementChild!, sky.light ? `First light in ${sky.minutes} min` : `Dark in ${sky.minutes} min`);
+    setAttr(parts.sky, 'data-of', fog ? 'fog' : 'light');
+    setClass(parts.sky, 'soon', fog || Boolean(sky && sky.minutes <= 10));
     setClass(this.el, 'dark', view.hour < 5 || view.hour > (setup.map.season === 'winter' ? 17.6 : 21.8));
     const left = setup.minutes * 600 - view.tick;
     setText(parts.left, left <= 0 ? 'Time is up' : left < 3000 ? `${stopwatch(left)} left` : '');
