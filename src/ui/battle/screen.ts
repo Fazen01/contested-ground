@@ -1,4 +1,4 @@
-import type { BattleScene, Contact, Order, OrderKind, Quality, SideView, SoldierRecord, TeamKind, TeamOrder, TeamRecord, TeamView, Vec2 } from '../../shared/index.ts';
+import type { BattleScene, Contact, Order, OrderKind, Post, Quality, SideView, SoldierRecord, TeamKind, TeamOrder, TeamRecord, TeamView, Vec2 } from '../../shared/index.ts';
 import { SURFACES, TICKS_PER_SECOND, clamp, dist, headingTo, startZones } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
@@ -32,6 +32,7 @@ import { byCover, looks, teamLooks } from './look.ts';
 import { Messages } from './messages.ts';
 import { Moments } from './moments.ts';
 import { Passer, endingStrip } from './quietField.ts';
+import { placeWords } from './posts.ts';
 import { OrderBar, Roster, TeamPage, TeamStrip } from './panels.ts';
 import { drawPocket, paintPocket } from '../parts/pocket.ts';
 import { openSoldier } from '../parts/soldier.ts';
@@ -39,6 +40,8 @@ import './battle.css';
 /** The speed for quiet minutes. It ends by itself. */
 const WAIT = 10;
 
+/** Orders at whose end the men look for a place each. */
+const SETTLES: OrderKind[] = ['move', 'fast', 'sneak', 'advance', 'fallBack'];
 type Tool = OrderKind | 'sight' | 'support' | 'join';
 /** Around the pointer when the right button is held. Fixed places, so the hand learns them. */
 const WHEEL: OrderKind[] = ['advance', 'assault', 'fire', 'smoke', 'fallBack', 'sneak', 'move', 'fast'];
@@ -904,7 +907,8 @@ class BattleScreen {
     for (const l of lines) far = Math.max(far, [l.from, ...l.points].reduce((s, p, i, a) => (i ? s + dist(a[i - 1]!, p) : 0), 0));
     const mines = (this.run.view().mines ?? []).filter((m) => !m.own);
     if (!blocked && mines.some((m) => lines.some((l) => crosses([l.from, ...l.points], m.at, m.radius)))) return { kind, lines, note: 'Through the mines!', bad: true };
-    return { kind, lines, note: blocked ? 'No way there' : `${Math.round(far)} m, about ${seconds(time || far / (PACE[kind] ?? 1.2))}` };
+    const posts = blocked ? [] : this.postsAt(teams, kind, ends);
+    return { kind, lines, note: blocked ? 'No way there' : `${Math.round(far)} m, about ${seconds(time || far / (PACE[kind] ?? 1.2))}`, ...(posts.length ? { posts, place: placeWords(posts) } : {}) };
   }
   /** What a team offers, drawn on the map as long as the pointer rests on its slip: the way they would take, or where the shells would fall. */
   private meant(view: SideView): Preview | null {
@@ -926,6 +930,21 @@ class BattleScreen {
     return preview;
   }
   private shown: { offer: Order; preview: Preview | null } | null = null;
+  /** Where each man would lie at the end. Asked a few times a second and only for the place the pointer rests on, because the rules have to look at every bank around it. */
+  private laid: { key: string; at: Vec2; when: number; posts: Post[] } | null = null;
+  private postsAt(teams: TeamView[], kind: OrderKind, ends: Map<string, Vec2>): Post[] {
+    const { battle } = this.run;
+    const first = ends.get(teams[0]!.id)!;
+    const key = `${teams.map((t) => t.id).join()}${kind}`;
+    const now = performance.now();
+    const old = this.laid?.key === key ? this.laid : null;
+    if (old && dist(old.at, first) < 0.8 && now - old.when < 1000) return old.posts;
+    if (!battle.posts || !SETTLES.includes(kind) || teams.length > 4) return [];
+    if (old && now - old.when < 70) return dist(old.at, first) < 6 ? old.posts : [];
+    const posts = teams.filter((t) => !t.vehicle).flatMap((t) => battle.posts!(t.id, kind, ends.get(t.id)!));
+    this.laid = { key, at: first, when: now, posts };
+    return posts;
+  }
   /** Who should direct artillery there: a chosen team that sees it, then an officer, then whoever sees it best and is closest. */
   private observer(at: Vec2): { team: TeamView | undefined; sees: boolean; officer: boolean } {
     const { battle } = this.run;

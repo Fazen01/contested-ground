@@ -27,7 +27,8 @@ import { BattleRun } from '../../src/ui/game/run.ts';
 import { eyesOf, manState, needsHelp, teamLabel, tellApart } from '../../src/ui/game/words.ts';
 import { ADVICE, nextAdvice } from '../../src/ui/battle/sergeant.ts';
 import type { Watch } from '../../src/ui/battle/sergeant.ts';
-import type { SideView, SoldierView, TeamView, VehicleView } from '../../src/shared/index.ts';
+import type { Post, SideView, SoldierView, TeamView, VehicleView } from '../../src/shared/index.ts';
+import { placeWords } from '../../src/ui/battle/posts.ts';
 import { apart, better, hostOf, others } from '../../src/ui/game/together.ts';
 import { quickPlan } from '../../src/ui/game/quick.ts';
 import { watchCard } from '../../src/ui/battle/settle.ts';
@@ -415,6 +416,19 @@ describe('names of teams', () => {
     expect(teamLabel(team('a', 'Carl Romano'))).toBe('Rifles Tobin');
     tellApart([]);
     expect(teamLabel(team('b', 'Earl Hughes'))).toBe('Rifles Hughes');
+  });
+});
+
+describe('the place at the end of the way', () => {
+  const post = (behind: Post['behind'], cover = behind === 'open' ? 0.1 : 0.8): Post => ({ at: { x: 0, y: 0 }, behind, cover });
+  it('is told in a few words', () => {
+    expect(placeWords([])).toBeNull();
+    expect(placeWords([post('bank'), post('bank'), post('bank')])).toEqual({ text: 'All behind the bank', bad: false });
+    expect(placeWords([post('bank'), post('bank'), post('open')])).toEqual({ text: '2 of 3 behind the bank', bad: false });
+    expect(placeWords([post('bank'), post('wall'), post('hole'), post('open')])).toEqual({ text: '3 of 4 in cover', bad: false });
+    expect(placeWords([post('bank'), post('open'), post('open'), post('open')])).toEqual({ text: '1 of 4 behind the bank', bad: true });
+    expect(placeWords([post('hedge', 0.2), post('open')])).toEqual({ text: 'Nothing to lie behind there', bad: true });
+    expect(placeWords([post('house')])?.text).toBe('In the house');
   });
 });
 

@@ -26,6 +26,9 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Wishes from others
 
+- From Screens, 27 December, 20:30: **where would they lie, and how good is it there?** The question a player asks before every move. New and optional in the interface: `Battle.posts?(team, order, at)` in `src/shared/contracts.ts`, with `Post { at, behind, cover }` in `battle.ts`. It is what `settle` would choose for each man if they came to `at` now, looking the way they would look, without moving anybody or using random numbers.
+  `cover` = how much of him is hidden from fire from the front (0 to 1), `behind` = the kind of the slot, `open` for grass. The screen is ready (`src/ui/battle/posts.ts`): while the way is shown there is a dot for every man at its end, full or a red ring, and "5 of 6 behind the bank" or "Nothing to lie behind there". As soon as the function exists it is seen.
+  It is asked up to 14 times a second for up to four teams, so 2 ms for each would be good
 Write them here, one line each. When a wish is done its line goes away; what it became is in `src/sim/README.md` and in the commit.
 
 Nobody has a figure of the people who stay in their cellars yet. When there is one they could come out in the minutes after the battle.

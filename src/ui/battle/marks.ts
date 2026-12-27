@@ -1,10 +1,11 @@
-import type { BattleMap, BattleScene, Contact, OrderKind, SideView, TeamKind, TeamView, Vec2 } from '../../shared/index.ts';
+import type { BattleMap, BattleScene, Contact, OrderKind, Post, SideView, TeamKind, TeamView, Vec2 } from '../../shared/index.ts';
 import { clamp, dist } from '../../shared/index.ts';
 import { GUESS_KIND, GUESS_WORDS, paintOrderGlyph, paintTeamGlyph } from '../parts/icons.ts';
 import { KIND_NAME, ago, kindOf, signOf, leaderOf, standing, teamLabel } from '../game/words.ts';
 import { staffArrow } from '../game/expected.ts';
 import type { Expected } from '../game/expected.ts';
 import { moveApart, placeNames } from './naming.ts';
+import { COVERED } from './posts.ts';
 import { wayAhead } from './way.ts';
 import type { Box, Naming, Spot } from './naming.ts';
 
@@ -30,6 +31,9 @@ export interface Preview {
   observer?: { from: Vec2; sees: boolean; note: string } | undefined;
   /** The note is a warning. */
   bad?: boolean;
+  /** Where each man would lie, and what that means in words. */
+  posts?: Post[];
+  place?: { text: string; bad: boolean } | null;
 }
 /** `clear` = how much of the way can be seen, 0 to 1. */
 export interface SightLine { from: Vec2; to: Vec2; clear: number; note: string }
@@ -437,6 +441,11 @@ export class Marks {
         ctx.fill();
       }
     }
+    if (p.posts) for (const q of p.posts) this.post(q);
+    if (p.place && p.lines.length) {
+      const low = Math.max(this.px(p.lines[0]!.points.at(-1)!).y, ...(p.posts ?? []).map((q) => this.px(q.at).y));
+      this.text(p.place.text, this.px(p.lines[0]!.points.at(-1)!).x, low + this.rem * 1.35, { size: 0.86, weight: 500, colour: p.place.bad ? INKS.enemy : INKS.chalk });
+    }
     if (p.note && p.lines.length) {
       const end = this.px(p.lines[0]!.points.at(-1)!);
       this.text(p.note, end.x, end.y - this.rem * 1.5, { size: 0.9, colour: p.bad ? INKS.enemy : INKS.pick });
@@ -452,6 +461,20 @@ export class Marks {
     }
   }
 
+  /** One man at the end of the way: full when something solid is in front of him, a ring when there is nothing but grass. */
+  private post(q: Post): void {
+    const { ctx } = this;
+    const c = this.px(q.at);
+    const r = clamp(this.zoom * 0.55, 3.2, 6);
+    const good = q.cover >= COVERED && q.behind !== 'open';
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = good ? '#cfe0c0' : 'rgb(13 17 15 / .45)';
+    ctx.fill();
+    ctx.lineWidth = good ? 1.6 : 2.6;
+    ctx.strokeStyle = good ? 'rgb(13 17 15 / .8)' : '#ff7a5c';
+    ctx.stroke();
+  }
   private sight(s: SightLine): void {
     const total = dist(s.from, s.to);
     const k = clamp(s.clear, 0, 1);
