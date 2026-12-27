@@ -51,7 +51,7 @@ describe('alone at the enemy', () => {
   it('stalks a tank with a Panzerfaust along the bank beside it', () => {
     let fired = 0;
     let went = 0;
-    for (let s = 1; s <= 12; s++) {
+    for (let s = 1; s <= 24; s++) {
       const map = field({ lines: [bocage('h', 200), bocage('g', 140, 0, 300, [{ from: 148, to: 153, kind: 'gate' }]), line('v', 'bocage', [{ x: 170, y: 140 }, { x: 170, y: 200 }], 3, 3)] });
       const { battle, b } = duel(map, s, [['usSherman', { x: 150, y: 144 }], ['usRifle', { x: 120, y: 138 }]], [['deGrenadier', { x: 150, y: 202 }], ['deGrenadier', { x: 185, y: 202 }]]);
       for (const m of b.men) if (m.side === 'axis') Object.assign(m.rec.traits, { nerve: 0.95, initiative: 0.8 });
@@ -64,7 +64,7 @@ describe('alone at the enemy', () => {
       if (close < Infinity) went++;
       if (close < 30 && b.teams.reduce((n, t) => n + (t.ammo['panzerfaust'] ?? 0), 0) < had) fired++;
     }
-    expect(went).toBeGreaterThanOrEqual(5);
+    expect(went).toBeGreaterThanOrEqual(9);
     expect(fired).toBeGreaterThanOrEqual(2);
   });
 

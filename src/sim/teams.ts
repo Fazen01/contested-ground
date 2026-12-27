@@ -8,6 +8,7 @@ import { dare } from './daring.ts';
 import { count, roused, tookIt, watchThem, whereabouts } from './deeds.ts';
 import { stayBehind } from './errands.ts';
 import { canSee, claim, dangerAt, drop, GUN_PUSH, gunPace, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
+import { lull, seize } from './lull.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
 import { board, boarding, getOff, ride } from './riding.ts';
@@ -1011,6 +1012,7 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
       const waited = b.tick - t.phaseSince;
       const quiet = b.tick - t.lastFire;
       const eager = (o.kind === 'fast' || o.kind === 'assault' || o.kind === 'fallBack' ? 0.45 : 0.28) + 0.17 * daringOf(t);
+      if (waited > 30 && s.pinned < 0.65 && o.kind !== 'sneak' && !o.escape && inThePause(b, t, men)) return;
       if (waited > 50 && s.pinned < 0.6 && o.kind !== 'sneak' && !o.escape && drivenOn(b, t)) {
         for (const m of men) m.pinned *= 0.6;
         resume(b, t, men);
@@ -1135,6 +1137,38 @@ function resume(b: State, t: Team, men: Man[]): void {
   for (const m of men) if (!m.dash) leaveSlot(m);
 }
 
+/** The guns that hold them down are silent for a moment: all of them run to the next cover on their way, if it is close enough. */
+function inThePause(b: State, t: Team, men: Man[]): boolean {
+  if (b.tick - (t.told['pause'] ?? -9999) < 130) return false;
+  const ticks = lull(b, t);
+  if (!ticks) return false;
+  const at = Math.min(...men.map((m) => nearestTrack(t, m)));
+  const from = t.track[at]!;
+  // Up in a second and a half, then running, and the gunner has to find them again before he shoots.
+  const far = (ticks + 10) * 0.36;
+  let best = -1;
+  for (let i = at + 1; i < t.track.length; i++) {
+    const p = t.track[i]!;
+    const d = dist(p, from);
+    // Nobody climbs a bank in five seconds.
+    if (p.over || d > far) break;
+    if (d > 7 && coverNear(b, t, p) > 0.5) best = i;
+  }
+  if (best < 0 || !seize(b, t, men)) return false;
+  const p = t.track[best]!;
+  // There they lie down again and wait for the next one.
+  t.phase = 'stopped';
+  t.phaseSince = b.tick;
+  t.halfSince = b.tick;
+  settle(b, t, p, facingFor(b, t, p), 'run', men, 9);
+  for (const m of men) {
+    m.track = best;
+    m.halted = false;
+    m.dash = m.way.length > 0;
+  }
+  return true;
+}
+
 /** Open ground ahead in view of an enemy who has fired lately. */
 function stillWatched(b: State, t: Team, men: Man[]): boolean {
   const at = Math.min(...men.map((m) => nearestTrack(t, m)));
@@ -1178,7 +1212,9 @@ function bound(b: State, t: Team, o: ActiveOrder, men: Man[], s: { pinned: numbe
     t.told['smoke'] = b.tick;
     screen(b, t);
   }
-  if (s.pinned > 0.6 || (waiting.length && waiting.every((m) => m.pinned > 0.6))) {
+  const held = s.pinned > 0.6 || (waiting.length > 0 && waiting.every((m) => m.pinned > 0.6));
+  if (held && o.kind !== 'fallBack' && s.pinned < 0.75 && inThePause(b, t, men)) return;
+  if (held) {
     if (b.tick - t.halfSince > 80 && s.pinned < 0.85 && o.kind !== 'fallBack' && drivenOn(b, t)) for (const m of men) m.pinned *= 0.6;
     if (b.tick - t.halfSince > 250) b.shout(t, pinnedBy(b, t, false), 3, 60, 'pinned');
     return;

@@ -87,6 +87,11 @@ export interface Man {
   sees: number;
   nextShot: number;
   lastShot: number;
+  /** Where his last burst went. */
+  aimX: number;
+  aimY: number;
+  /** Rounds through this barrel. */
+  hot: number;
   lastMoved: number;
   lastNearMiss: number;
   /** Direction the latest fire came from. */
@@ -409,6 +414,11 @@ export class State {
   wind: Vec2;
   /** 0 (night) to 1 (day). */
   light: number;
+  /** The weather now. Fog may lift during the battle. */
+  weather: BattleSetup['weather'];
+  /** 1 = thick fog, 0 = none. */
+  mist: number;
+  readonly lift: { from: number; over: number; then: BattleSetup['weather'] } | null;
   /** Metres one can see at best. */
   sightRange: number;
 
@@ -442,8 +452,11 @@ export class State {
     const angle = blow.range(0, Math.PI * 2);
     const force = blow.range(0.3, 1.6);
     this.wind = { x: Math.sin(angle) * force, y: Math.cos(angle) * force };
+    this.weather = setup.weather;
+    this.mist = setup.weather === 'fog' ? 1 : 0;
+    this.lift = liftOf(setup, this.rng.fork('sky'));
     this.light = daylight(setup.startHour, setup.weather, setup.map.season);
-    this.sightRange = sightRange(this.light, setup.weather);
+    this.sightRange = sightRange(this.light, setup.weather, this.mist);
     this.support = { allied: [], axis: [] };
     for (const side of SIDES) this.support[side] = setup.forces[side].support.map((asset) => ({ asset, state: 'ready', missions: asset.missions }));
     for (const p of setup.map.places) this.holders[p.id] = this.believed.allied[p.id] = this.believed.axis[p.id] = setup.attacker === 'allied' ? 'axis' : 'allied';
@@ -493,7 +506,7 @@ export class State {
 
   /** How far off one still sees a shell burst or a muzzle flash. In fog not further than anything else, at night much further than a man. */
   flashRange(): number {
-    return this.setup.weather === 'fog' ? this.sightRange * 1.1 : Math.max(this.sightRange, 350);
+    return this.mist > 0.3 ? this.sightRange * 1.1 : Math.max(this.sightRange, 350);
   }
 
   /** Men who went at the enemy alone. */
@@ -556,22 +569,55 @@ export function daylight(hour: number, weather: BattleSetup['weather'], season: 
   return Math.max(season === 'winter' ? 0.12 : 0.09, sun * grey);
 }
 
+/**
+ * Morning fog does not wait for anybody. When the sun has been up for a while it may thin out and go, in the middle of a battle, and nobody knows beforehand if and when.
+ * from = the tick at which it begins, over = how many ticks it takes, then = the weather behind it.
+ */
+function liftOf(setup: BattleSetup, rng: Rng): { from: number; over: number; then: BattleSetup['weather'] } | null {
+  const cold = setup.map.season === 'winter' || setup.map.season === 'thaw';
+  const stays = rng.next();
+  const from = rng.range(9, 34);
+  const over = rng.range(5, 9);
+  const clear = rng.chance(cold ? 0.3 : 0.6);
+  const hour = setup.startHour + from / 60;
+  if (setup.weather !== 'fog' || stays < 0.3 || hour < (cold ? 7.4 : 6.3) || hour > 13) return null;
+  return { from: Math.round(from * 600), over: Math.round(over * 600), then: clear ? 'clear' : 'overcast' };
+}
+
+/** The one who speaks for a side. */
+const voice = (b: State, side: Side): Team | undefined => b.teams.find((x) => x.side === side && !x.gone && x.tpl.kind === 'platoonHq') ?? b.teams.find((x) => x.side === side && !x.gone);
+
+function thinOut(b: State): void {
+  const l = b.lift;
+  if (!l || b.tick < l.from || b.mist <= 0) return;
+  const was = b.mist;
+  b.mist = Math.max(0, 1 - (b.tick - l.from) / l.over);
+  if (b.mist < 0.35) b.weather = l.then;
+  const news = was === 1 ? 'The fog is getting thinner. In a few minutes they can see us, and we them' : was >= 0.5 && b.mist < 0.5 ? 'Now you can see the far hedge again' : b.mist <= 0 ? 'The fog is gone' : '';
+  if (!news) return;
+  for (const side of SIDES) {
+    const t = voice(b, side);
+    if (t) b.shout(t, news, was === 1 ? 2 : 1);
+  }
+}
+
 /** Twice a minute: a battle that starts at dawn ends in daylight, and one in the evening ends in the dark. */
 export function passTime(b: State): void {
   const was = b.light;
-  b.light = daylight(b.setup.startHour + b.tick / 36000, b.setup.weather, b.map.season);
-  b.sightRange = sightRange(b.light, b.setup.weather);
+  thinOut(b);
+  b.light = daylight(b.setup.startHour + b.tick / 36000, b.weather, b.map.season);
+  b.sightRange = sightRange(b.light, b.weather, b.mist);
   for (const [limit, up, down] of [[0.3, 'First light. Soon they can see us, and we them', 'It is dark now'], [0.6, 'It is getting light', 'It is getting dark']] as const) {
     if (was < limit === b.light < limit) continue;
     for (const side of SIDES) {
-      const t = b.teams.find((x) => x.side === side && !x.gone && x.tpl.kind === 'platoonHq') ?? b.teams.find((x) => x.side === side && !x.gone);
+      const t = voice(b, side);
       if (t) b.shout(t, b.light > was ? up : down, 1);
     }
   }
 }
 
-export function sightRange(light: number, weather: BattleSetup['weather']): number {
-  const air = weather === 'fog' ? 90 : weather === 'rain' ? 450 : weather === 'snow' ? 350 : 1200;
+export function sightRange(light: number, weather: BattleSetup['weather'], mist = weather === 'fog' ? 1 : 0): number {
+  const air = mist > 0 ? 90 * (1200 / 90) ** (1 - mist) : weather === 'rain' ? 450 : weather === 'snow' ? 350 : 1200;
   return Math.min(air, 60 + 1200 * light * light);
 }
 

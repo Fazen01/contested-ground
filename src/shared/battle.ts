@@ -172,6 +172,8 @@ export interface SideView {
   tick: number;
   hour: number;
   weather: Weather;
+  /** How thick the fog still is: 1 as at the start, near 0 when it is almost gone. Left out when there is none. `weather` stays 'fog' until it is thin, then it becomes what is behind it. */
+  mist?: number;
   map: BattleMap;
   own: TeamView[];
   contacts: Contact[];

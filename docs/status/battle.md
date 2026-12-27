@@ -115,6 +115,12 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - An order warns when it brings a fourth team to the same corner (`gathering`)
 - **When nobody is left of the platoon command** (`succession` in `battle.ts`), everybody fights for himself for two minutes, then the best sergeant with three men and others around him takes the platoon over and says so. He reaches 55 m
   instead of 75, can direct mortars and guns, stops men who run and drives a stuck team on like an officer (`commands` in `state.ts`). When he falls the next one takes his place. It is a deed when he does it for two minutes
+- **The pause of the gun** (`lull.ts`): an MG 42 needs a new barrel after 200 to 250 rounds, five seconds more than a belt. Men who are held down by it hear that it stops, and if their leader is good enough they run to the next ditch
+  or hedge on their way, together, and lie down there until the next pause. Only when that cover is close enough to be reached in the time, when no other gun and at most one rifle fires at them. Two guns that cover each other leave no
+  pause: with one gun a team got over four ditches in 14 of 48 battles in seven minutes (9 before), with two never. The gunner's own side hears "New barrel! Keep their heads down!"
+- The direction a team reports is where the shot came from. After a mortar shell it was the place where the shell went off ("fire from the south-west", where nobody was)
+- **Morning fog can lift in the middle of a battle** (`liftOf`, `thinOut` in `state.ts`): in seven of ten battles that go on after sunrise, somewhere between the 9th and the 34th minute, within five to
+  nine minutes. The platoon leader says so when it begins, not before. So whoever attacks in fog has to choose between feeling his way forward and hurrying, and whoever has crossed half a field when it goes is seen
 
 ## Weak right now
 

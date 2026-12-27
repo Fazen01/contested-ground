@@ -87,6 +87,9 @@ export function shoot(b: State, m: Man, x: number, y: number, z: number, rounds:
   m.mag -= rounds;
   m.shots += rounds;
   m.lastShot = b.tick;
+  m.aimX = x;
+  m.aimY = y;
+  m.hot += rounds;
   m.team.lastFired = b.tick;
   b.lastShotTick = b.tick;
   hearShot(b, m, m.team, m.x, m.y, eye, w.kind, m.house);
@@ -160,8 +163,8 @@ function luckyFold(b: State, e: Man): boolean {
   return b.rngFire.chance(b.world.fold(e.x, e.y) * (e.up ? 0.7 : 1) + (e.hole > 0 && !e.up ? 0.4 : 0));
 }
 
-/** A near miss. from = where it came from. */
-export function frighten(b: State, m: Man, amount: number, fx: number, fy: number): void {
+/** A near miss. from = where it came from. `blast` = that is only where it went off, and nobody can say who sent it. */
+export function frighten(b: State, m: Man, amount: number, fx: number, fy: number, blast = false): void {
   if (!fit(m) || m.inside) return;
   const safe = m.inSlot || m.hole > 0 ? (m.up ? 0.8 : 0.55) : 1.35;
   const steel = 1.35 - 0.13 * m.level - 0.4 * m.rec.traits.nerve;
@@ -170,7 +173,7 @@ export function frighten(b: State, m: Man, amount: number, fx: number, fy: numbe
   m.lastNearMiss = b.tick;
   m.fireFrom = { x: fx, y: fy };
   m.team.lastFire = b.tick;
-  m.team.fireFrom = m.fireFrom;
+  if (!blast) m.team.fireFrom = m.fireFrom;
   if (m.up && !m.dash && m.pinned > 0.25 && b.rngFire.chance(clamp(m.pinned * 0.8 + add * 2, 0, 0.9))) {
     m.up = false;
     m.duckUntil = b.tick + 8 + Math.floor(m.pinned * b.rngFire.range(15, 45));
@@ -186,7 +189,7 @@ function ownHit(b: State, m: Man, by: Man, cause: string): void {
   for (const f of by.team.men) f.nextShot = Math.max(f.nextShot, b.tick + b.rngFire.int(30, 70));
 }
 
-export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, head: boolean, cause = by?.weapon.id ?? 'shell'): void {
+export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, head: boolean, cause = by?.weapon.id ?? 'shell', blast = false): void {
   if (m.health === 'dead' || m.gone) return;
   if (m.health !== 'down') {
     const key = `${m.side} by ${cause}`;
@@ -207,7 +210,7 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
   if (by && by.side === m.side) ownHit(b, m, by, cause);
   else {
     m.fireFrom = { x: fx, y: fy };
-    m.team.fireFrom = m.fireFrom;
+    if (!blast) m.team.fireFrom = m.fireFrom;
   }
   m.lastNearMiss = b.tick;
   m.team.lastFire = b.tick;
@@ -382,6 +385,8 @@ export function burst(b: State, s: Shell): void {
       if (w.fly(x, y, z, ux, uy, (middle - z) / d, d - 0.4, house, 1) < d - 0.6) open = 0.05;
     }
     const low = m.hole > 0 || m.team.dig > 0 ? 1 - 0.88 * Math.max(m.team.dig, m.hole > 0 ? 0.6 : 0) * (m.up ? 0.6 : 1) : 1;
+    // A tank shell has a direction, that of the tank, and so has a grenade. A mortar shell comes from the sky.
+    const gun = s.by && (s.size === 'shell' || s.size === 'grenade') && s.by.side !== m.side ? s.by : null;
     const flat = m.pose === 'prone' && !m.inSlot ? 1 - 0.5 * w.fold(m.x, m.y) : 1;
     // Curled up at the foot of a bank he offers little, unless it goes off right beside him.
     const body = m.inSlot && m.up ? 0.28 : m.inSlot ? (d < 1.5 ? 0.17 : 0.09) : m.pose === 'stand' ? 0.7 : m.pose === 'crouch' ? 0.45 : 0.24;
@@ -389,17 +394,15 @@ export function burst(b: State, s: Shell): void {
       // A fast shell throws most of its splinters forward and to the sides, past whoever lies below it.
       const expected = ((s.fragments * (s.size === 'shell' ? 2 : 3.3) * body * open * low * flat) / (4 * Math.PI * real * real)) * (1 - d / s.radius);
       if (b.rngFire.chance(1 - Math.exp(-expected))) {
-        wound(b, m, s.by, x, y, real < 2.5, s.weapon || s.size);
+        wound(b, m, s.by, gun?.x ?? x, gun?.y ?? y, real < 2.5, s.weapon || s.size, !gun);
         continue;
       }
     }
     const bang = s.size === 'grenade' ? 0.75 : s.size === 'mortar' ? 0.9 : 1.1;
     const near = 1 - d / reach;
-    // A tank shell has a direction: that of the tank. A mortar shell comes from the sky.
-    const gun = s.size === 'shell' ? s.by : null;
     // Our own shells: the ears ring all the same, but nobody runs from them unless they really fall among the men.
     const ours = s.side === m.side && s.size !== 'grenade';
-    frighten(b, m, bang * near * (open < 0.2 ? 0.6 : 1) * (ours && d > s.radius * 0.7 ? 0.35 : 1), gun?.x ?? x, gun?.y ?? y);
+    frighten(b, m, bang * near * (open < 0.2 ? 0.6 : 1) * (ours && d > s.radius * 0.7 ? 0.35 : 1), gun?.x ?? x, gun?.y ?? y, !gun);
     if (s.size === 'mortar' || s.size === 'heavy' || ours) m.team.lastBurst = b.tick;
     if (ours && d < Math.min(17, s.radius * 0.7) && open > 0.2) b.shout(m.team, 'Those are our own shells! Much too close', 2, 120, 'own shells');
     if (s.size !== 'grenade' && d < 30) m.team.shelled.push(b.tick);

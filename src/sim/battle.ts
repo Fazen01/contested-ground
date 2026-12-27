@@ -124,7 +124,7 @@ export class RealBattle implements Battle {
     const old = this.cache[side];
     if (old && old.tick === b.tick && b.tick > 0) return old;
     const view: SideView = {
-      side, tick: b.tick, hour: b.setup.startHour + b.tick / TICKS_PER_SECOND / 3600, weather: b.setup.weather, map: b.map,
+      side, tick: b.tick, hour: b.setup.startHour + b.tick / TICKS_PER_SECOND / 3600, weather: b.weather, ...(b.mist > 0 ? { mist: b.mist } : {}), map: b.map,
       own: b.teams.filter((t) => t.side === side).map((t) => ownView(b, t)),
       contacts: contactsOf(b, side),
       places: b.map.places.map((p) => ({ id: p.id, holder: b.believed[side][p.id] ?? 'none' })),
@@ -158,8 +158,7 @@ export class RealBattle implements Battle {
   sight(from: Vec2, eyeHeight: number, to: Vec2): { clear: number; blockedBy?: string } {
     const b = this.state;
     const w = b.world;
-    const { weather } = b.setup;
-    if (Math.hypot(to.x - from.x, to.y - from.y) > b.sightRange * 1.1 && (weather === 'fog' || b.lightAt(to.x, to.y) < 0.4)) return { clear: 0, blockedBy: weather === 'fog' ? 'the fog' : 'the darkness' };
+    if (Math.hypot(to.x - from.x, to.y - from.y) > b.sightRange * 1.1 && (b.mist > 0.1 || b.lightAt(to.x, to.y) < 0.4)) return { clear: 0, blockedBy: b.mist > 0.1 ? 'the fog' : 'the darkness' };
     const a = w.houseAt(from.x, from.y);
     const c = w.houseAt(to.x, to.y);
     const eye = (a >= 0 ? w.houses[a]!.base : w.ground(from.x, from.y)) + eyeHeight;

@@ -6,6 +6,7 @@ import { alone, failed } from './daring.ts';
 import { cutShort, errand } from './errands.ts';
 import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
 import { clearOfMuzzle, fireShell, ownInDanger } from './vehicles.ts';
+import { BARREL } from './lull.ts';
 import { unseen } from './watch.ts';
 import { DANGER_CELL } from './nav.ts';
 import { deadly, lineTo, turnBetween, visibleNow } from './see.ts';
@@ -467,6 +468,12 @@ function tendWeapon(b: State, m: Man): boolean {
     m.act = 'reload';
     m.up = false;
     m.busy = Math.max(2, Math.round(w.reloadSeconds * 10 * (1 + 0.6 * m.pinned) * (w.magazine > 30 && mate(m) ? 0.65 : 1) * (1.15 - 0.06 * m.level)));
+    const barrel = BARREL[w.id];
+    if (barrel && m.hot >= barrel.rounds) {
+      m.hot = 0;
+      m.busy += Math.round(barrel.ticks * (1 + 0.6 * m.pinned) * (mate(m) ? 1 : 1.6));
+      b.shout(m.team, 'New barrel! Keep their heads down!', 1, 150, 'barrel');
+    }
     m.then = () => {
       const take = Math.min(w.magazine - m.mag, m.team.ammo[w.id] ?? 0);
       m.team.ammo[w.id] = (m.team.ammo[w.id] ?? 0) - take;

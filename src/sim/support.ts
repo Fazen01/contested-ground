@@ -213,7 +213,7 @@ export function callSupport(b: State, side: Side, o: SupportOrder): OrderReply {
   if (!spotter || spotter.gone || spotter.broken || !leaderOf(spotter)) return no('No one there can direct the fire');
   const at = { x: clamp(o.at.x, 0, b.world.W), y: clamp(o.at.y, 0, b.world.H) };
   const plan = PLAN[a.asset.kind];
-  if (a.asset.kind === 'airStrike' && (b.light < 0.55 || b.setup.weather === 'rain' || b.setup.weather === 'fog' || b.setup.weather === 'snow')) return no('No aircraft in this weather');
+  if (a.asset.kind === 'airStrike' && (b.light < 0.55 || b.setup.weather === 'rain' || b.mist > 0.3 || b.setup.weather === 'snow')) return no('No aircraft in this weather');
   const hq = commands(b, spotter);
   // An officer can read the grid off the map. The battery then fires at the place and hopes.
   const blind = a.asset.kind !== 'flares' && !overlooks(b, spotter, at);

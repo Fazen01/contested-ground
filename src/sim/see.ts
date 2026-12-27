@@ -99,7 +99,7 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
   const other = enemyOf(side);
   const far = b.flares.length ? Math.max(b.sightRange, 450) : b.sightRange;
   // Fog is no curtain: at its edge there are only shadows, and a man who creeps is one of them until he is quite close.
-  const haze = b.setup.weather === 'fog' ? b.sightRange * HAZE : Infinity;
+  const haze = b.mist > 0 ? b.sightRange * HAZE : Infinity;
   for (const t of b.teams) {
     if (t.side !== other || t.gone) continue;
     const d = Math.hypot(t.centre.x - x, t.centre.y - y);
@@ -269,7 +269,7 @@ export function hearShot(b: State, m: Man | null, t: Team, x: number, y: number,
     if (d > reach || d > best + 60) continue;
     if (d < best) best = d;
     // By day the flash is lost in the light, at night it is seen across the whole valley. Fog swallows it.
-    if (!flash && d < (b.setup.weather === 'fog' ? b.sightRange : Math.max(b.sightRange, 650))) {
+    if (!flash && d < (b.mist > 0 ? b.sightRange : Math.max(b.sightRange, 650))) {
       const eye = o.men.find((q) => fit(q) && q.up && !q.inside && q.pinned < 0.7 && (q.id + b.tick) % 3 === 0);
       if (eye && b.world.clear(eye.x, eye.y, eye.z + eyeOf(b, eye), x, y, z, eye.house, house) > 0.06) flash = true;
     }
@@ -525,7 +525,7 @@ export function updateDanger(b: State, side: Side): void {
     const w = fresh * (k.guess === 'machineGun' || k.guess === 'tank' ? 1 : k.guess === 'gun' || k.guess === 'vehicle' ? 0.7 : k.guess === 'mortar' ? 0.15 : 0.5);
     const field = k.field;
     // In the dark or in fog he sees no further than anybody else. Beyond that there is only stray fire, unless a flare hangs over the field.
-    const far = b.sightRange * (b.setup.weather === 'fog' ? 0.75 : 1.1);
+    const far = b.sightRange * (1.1 - 0.35 * b.mist);
     if (far > 420) {
       for (let i = 0; i < grid.length; i++) if (field[i]! > 0) grid[i] = 1 - (1 - grid[i]!) * (1 - w * field[i]!);
       continue;
@@ -535,7 +535,7 @@ export function updateDanger(b: State, side: Side): void {
       const x = ((i % b.dangerCols) + 0.5) * DANGER_CELL;
       const y = (Math.floor(i / b.dangerCols) + 0.5) * DANGER_CELL;
       const over = Math.hypot(x - k.x, y - k.y) - far;
-      const lit = over <= 0 || (b.setup.weather !== 'fog' && b.flares.some((f) => Math.hypot(f.x - x, f.y - y) < f.radius * 0.8));
+      const lit = over <= 0 || (b.mist < 0.5 && b.flares.some((f) => Math.hypot(f.x - x, f.y - y) < f.radius * 0.8));
       grid[i] = 1 - (1 - grid[i]!) * (1 - w * field[i]! * (lit ? 1 : 0.08 + 0.92 * Math.exp(-over / (far * 0.35))));
     }
   }
