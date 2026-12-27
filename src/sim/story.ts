@@ -1,11 +1,12 @@
 import type { BattleResult, Side, SoldierRecord } from '../shared/index.ts';
+import { dist } from '../shared/index.ts';
 import { weapons } from './data/weapons.ts';
 import { experienceLevel } from './raise.ts';
 import type { Man, State } from './state.ts';
+import { inText, lower } from './words.ts';
 
 /** What is worth remembering afterwards: the turning points of the battle, and a line in the book of every man who did something. */
 
-const minute = (ticks: number): string => `${Math.floor(ticks / 600)}:${String(Math.floor(ticks / 10) % 60).padStart(2, '0')}`;
 const word = (cause: string): string => {
   const w = weapons[cause];
   if (!w) return cause === 'heavy' ? 'artillery' : cause === 'charge' ? 'an explosion' : cause === 'fire' ? 'the fire' : cause === 'mine' ? 'a mine' : 'shell fire';
@@ -18,11 +19,14 @@ const word = (cause: string): string => {
   return `a bullet from ${/^([aeiou]|M\d|MP|MG|FG)/i.test(w.name) ? 'an' : 'a'} ${w.name}`;
 };
 
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const nationOf = (b: State, side: Side): string => ({ us: 'American', su: 'Soviet', de: 'German' })[b.teams.find((t) => t.side === side)?.tpl.nation ?? (side === 'allied' ? 'us' : 'de')];
+
 export function moments(b: State): BattleResult['highlights'] {
   const falls = b.fallen;
   // The worst half minutes: many men hit close together.
   const used = new Set<number>();
-  const groups: { n: number; from: number; at: { x: number; y: number }; side: Side; cause: string; team: string }[] = [];
+  const groups: { n: number; from: number; at: { x: number; y: number }; side: Side; cause: string; team: string; alone: boolean }[] = [];
   falls.forEach((f, i) => {
     if (used.has(i)) return;
     const near = falls.map((g, k) => ({ g, k })).filter(({ g, k }) => !used.has(k) && g.side === f.side && g.tick >= f.tick && g.tick - f.tick < 300 && Math.hypot(g.x - f.x, g.y - f.y) < 35);
@@ -31,30 +35,33 @@ export function moments(b: State): BattleResult['highlights'] {
     const count: Record<string, number> = {};
     for (const { g } of near) count[word(g.cause)] = (count[word(g.cause)] ?? 0) + 1;
     groups.push({
-      n: near.length, from: f.tick, side: f.side, team: f.team, cause: Object.entries(count).sort((p, q) => q[1] - p[1])[0]![0],
+      n: near.length, from: f.tick, side: f.side, team: f.team, alone: near.every(({ g }) => g.team === f.team), cause: Object.entries(count).sort((p, q) => q[1] - p[1])[0]![0],
       at: { x: near.reduce((s, { g }) => s + g.x, 0) / near.length, y: near.reduce((s, { g }) => s + g.y, 0) / near.length },
     });
   });
   for (const g of groups) {
+    // A crew that is hit in its tank is told with the tank.
+    if (b.moments.some((m) => /knocked out|burns/.test(m.title) && Math.abs(m.tick - g.from) < 60 && dist(m.at, g.at) < 20)) continue;
+    const n = COUNT[g.n] ?? String(g.n);
     b.moments.push({
-      weight: 2 + g.n, tick: g.from, at: g.at, title: g.side === 'allied' ? 'American losses' : 'German losses',
-      text: `${g.n} men of the ${g.team} and those beside it were hit within half a minute, most of them by ${g.cause}`,
+      weight: 2 + g.n, tick: g.from, at: g.at, title: `${nationOf(b, g.side)} losses`,
+      text: `${n[0]!.toUpperCase()}${n.slice(1)} men of the ${lower(g.team)}${g.alone ? '' : ' and the teams beside it'} are hit within half a minute, most of them by ${g.cause}`,
     });
   }
   const first = falls[0];
-  if (first) b.moments.push({ weight: 3.5, tick: first.tick, at: { x: first.x, y: first.y }, title: 'First blood', text: `After ${minute(first.tick)} minutes ${first.name} was hit by ${word(first.cause)}` });
+  if (first) b.moments.push({ weight: 3.5, tick: first.tick, at: { x: first.x, y: first.y }, title: 'First blood', text: `${first.tick < 700 ? 'In the first minute' : `After ${COUNT[Math.round(first.tick / 600)] ?? Math.round(first.tick / 600)} minutes`} ${first.name} is hit by ${word(first.cause)}` });
   for (const { e } of b.log) {
     if (e.type === 'placeTaken' && e.tick > 100) {
       const p = b.map.places.find((x) => x.id === e.place);
-      if (p) b.moments.push({ weight: 2 + p.value, tick: e.tick, at: { ...p.at }, title: p.name, text: `${e.by === 'allied' ? 'The Americans' : 'The Germans'} have ${p.name}` });
+      if (p) b.moments.push({ weight: 2 + p.value, tick: e.tick, at: { ...p.at }, title: p.name, text: `${e.by === 'allied' && nationOf(b, 'allied') === 'Soviet' ? 'The Soviets' : `The ${nationOf(b, e.by)}s`} have ${inText(p.name)}` });
     } else if (e.type === 'withdrawal') {
       const own = b.men.filter((m) => m.side === e.side);
       const c = { x: own.reduce((s, m) => s + m.x, 0) / Math.max(1, own.length), y: own.reduce((s, m) => s + m.y, 0) / Math.max(1, own.length) };
-      b.moments.push({ weight: 6, tick: e.tick, at: c, title: 'It is enough', text: `The ${e.side === 'allied' ? 'American' : 'German'} side begins to pull out` });
+      b.moments.push({ weight: 6, tick: e.tick, at: c, title: 'It is enough', text: `The ${nationOf(b, e.side)} side begins to pull out` });
     }
   }
   const best = [...b.men].sort((p, q) => q.kills - p.kills)[0];
-  if (best && best.kills >= 4) b.moments.push({ weight: 3, tick: best.lastHitTick, at: { x: best.x, y: best.y }, title: best.rec.name, text: `${best.rec.name}, ${best.team.tpl.name}, hit ${best.kills} men with ${best.weapon.name}` });
+  if (best && best.kills >= 4) b.moments.push({ weight: 3, tick: best.lastHitTick, at: { x: best.x, y: best.y }, title: best.rec.name, text: `${best.rec.name}, ${lower(best.team.tpl.name)}, hit ${best.kills} men with ${best.weapon.name}` });
   // The best ones, never two of the same place and time, in the order they happened.
   const out: typeof b.moments = [];
   for (const m of [...b.moments].sort((p, q) => q.weight - p.weight || p.tick - q.tick)) {
@@ -65,11 +72,20 @@ export function moments(b: State): BattleResult['highlights'] {
   return out.sort((p, q) => p.tick - q.tick).map(({ tick, at, title, text }) => ({ tick: Math.max(0, tick - 40), at, title, text }));
 }
 
+/** "brought in 3 prisoners", not the same words three times. */
+function often(note: string, n: number): string {
+  if (n === 1) return note;
+  if (note === 'brought in a prisoner') return `brought in ${n} prisoners`;
+  if (note === 'led an assault') return `led ${n} assaults`;
+  return `${note} ${n === 2 ? 'twice' : `${n} times`}`;
+}
+
 /** One line for the book of this man, or nothing if it was a day like others. */
 export function remember(b: State, m: Man, s: SoldierRecord): void {
   const parts: string[] = [];
   if (m.kills >= 2) parts.push(`hit ${m.kills} men`);
-  parts.push(...m.notes);
+  for (const note of new Set(m.notes)) parts.push(often(note, m.notes.filter((x) => x === note).length));
+  if (m.team.men.length >= 5 && s.health === 'fit' && m.team.men.every((o) => o === m || o.health === 'dead' || o.health === 'down' || o.captured || o.mood === 'surrendered')) parts.push('the only one of his team still on his feet');
   if (m.helped) parts.push(m.helped === 1 ? 'looked after a wounded friend' : `looked after ${m.helped} wounded men`);
   if (m.mood === 'fleeing' || (m.gone && !m.captured && !m.safe)) parts.push('ran from the field');
   if (s.health === 'dead') parts.push(`killed by ${word(m.lastCause)}`);

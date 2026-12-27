@@ -15,7 +15,7 @@ import { able, fit, leaderOf, manned, teamCentre } from './state.ts';
 import { blowGap, mortarOrder } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 import { nightWatch, rouse, unseen } from './watch.ts';
-import { big, compass, whoFires } from './words.ts';
+import { big, compass, lower, whoFires } from './words.ts';
 
 /** What a team does with an order: how it goes, when it stops, when it goes on, and what it says about it. */
 
@@ -1048,7 +1048,10 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
       b.shout(t, t.holdFire ? 'Not a sound. Go!' : 'Going in!', 2);
       t.holdFire = false;
       const lead = leaderOf(t);
-      if (lead) lead.brave += 1;
+      if (lead) {
+        lead.brave += 1;
+        lead.notes.push('led an assault');
+      }
       rushIn(b, t, goal, men);
       return;
     }
@@ -1573,7 +1576,7 @@ function joinOthers(b: State, t: Team): boolean {
     const goal = best ? best.centre : retreatPoint(b, t);
     if (!best && dangerAt(b, t.side, man.x, man.y) < 0.15) return false;
     if (!man.way.length) send(b, man, goal.x, goal.y, 0, dangerAt(b, t.side, man.x, man.y) > 0.2 ? 'sneak' : 'run');
-    say(t, best ? `The last man is on his way to the ${best.tpl.name.toLowerCase()}` : 'The last man is slipping away', 'trouble');
+    say(t, best ? `The last man is on his way to the ${lower(best.tpl.name)}` : 'The last man is slipping away', 'trouble');
     return true;
   }
   t.men = t.men.filter((m) => m !== man);

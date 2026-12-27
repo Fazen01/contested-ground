@@ -32,3 +32,8 @@ export function whoFires(b: State, t: Team): string {
 }
 
 export const big = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+/** "The church" in the middle of a sentence. */
+export const inText = (place: string): string => place.replace(/^The /, 'the ');
+
+/** "rifle team", but "BAR team", "Sherman tank" and "Panzer IV" keep their capitals. */
+export const lower = (name: string): string => (/^[A-Z][a-z]+( |$)/.test(name) && !/^(Sherman|Stuart|Panther|Panzer|Panzerschreck|Tiger)/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name);

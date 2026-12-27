@@ -9,6 +9,7 @@ import { shake } from './nerve.ts';
 import { hearShot, likelySpot, turnBetween, visibleNow } from './see.ts';
 import type { ActiveOrder, Known, Man, Shell, State, Team, Vehicle } from './state.ts';
 import { enemyOf, fit, manned, topOf } from './state.ts';
+import { lower } from './words.ts';
 import { segDistance } from './world.ts';
 
 /**
@@ -943,7 +944,7 @@ function lose(b: State, v: Vehicle, state: 'burning' | 'knockedOut', by: Man | n
   bail(b, v, state);
   b.scars.wrecks.push({ vehicle: v.def.id, at: { x: v.x, y: v.y }, heading: v.heading, burnt: state === 'burning' });
   if (state === 'burning') b.fires.push({ x: v.x, y: v.y, until: b.tick + 6000 });
-  b.highlight(4, v, `${v.def.name} ${state === 'burning' ? 'burns' : 'knocked out'}`, by ? `${by.rec.name} of the ${by.team.tpl.name.toLowerCase()} hit it` : 'Hit by a shell');
+  b.highlight(4, v, `${v.def.name} ${state === 'burning' ? 'burns' : 'knocked out'}`, by ? `${by.rec.name} of the ${lower(by.team.tpl.name)} hit it` : 'Hit by a shell');
   // Everybody who sees it feels it.
   for (const m of b.men) {
     if (!fit(m) || m.inside || Math.hypot(m.x - v.x, m.y - v.y) > 150) continue;

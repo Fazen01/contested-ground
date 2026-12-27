@@ -3,6 +3,7 @@ import { clamp } from '../shared/index.ts';
 import { kits } from './data/kit.ts';
 import type { Man, State, Team } from './state.ts';
 import { able, enemyOf, fit, leaderOf } from './state.ts';
+import { lower } from './words.ts';
 
 /**
  * Two different things. Pinned: bullets close by hold his head down for seconds. Nerve: how much more he can take today.
@@ -117,6 +118,10 @@ export function feel(b: State, m: Man): void {
   m.nerve = clamp(m.nerve, 0, 1);
 
   if (faceToFace(b, m)) {
+    if (m.rests) {
+      m.notes.push('surprised in his sleep');
+      if (t.men.filter((o) => o.notes.includes('surprised in his sleep')).length === 2) b.highlight(5, m, 'Without a shot', `The ${lower(t.tpl.name)} is taken in its sleep`);
+    }
     become(b, m, 'surrendered', friends);
     return;
   }
