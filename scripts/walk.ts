@@ -136,6 +136,15 @@ const parts: Record<string, () => Promise<void>> = {
     await page.click('text=Choose your men');
     await page.waitForSelector('.army');
     await see('army');
+    // One team less, a look back at the place, and the company must still be the same.
+    const names = () => page.locator('.company-list').innerText();
+    await page.click('.company-list button >> nth=1');
+    await page.click('text=Leave them behind');
+    const chosen = await names();
+    await page.click('.army-head .icon-btn');
+    await page.click('text=Choose your men');
+    await page.waitForSelector('.army');
+    if ((await names()) !== chosen) throw new Error('A look back at the place has cost the player his company');
     await page.click('text=To the ground');
     await battle(page);
     await see('placing');
@@ -218,6 +227,10 @@ const parts: Record<string, () => Promise<void>> = {
     await see('the book');
     await page.click('text=Close the book');
     await page.click('.order-line:has-text("Attacks")');
+    // Somebody closes the page in the middle of his orders. They still stand on the map when he comes back.
+    await page.goto(page.url().split('?')[0]!);
+    await page.click('.big-menu >> text=Continue');
+    await page.waitForSelector('.order-line[aria-pressed=true]:has-text("Attacks")');
     await page.click('.orders-page .main');
     for (let i = 0; i < 12 && !(await page.$('.orders-page')); i++) {
       if (await page.$('text=Let the officers lead')) {

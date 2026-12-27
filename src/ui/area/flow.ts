@@ -150,6 +150,8 @@ export class CampaignFlow {
     this.host.show({ el, dispose: () => sheet.dispose() });
   }
 
+  /** The company somebody has put together before he went back to read the orders once more. */
+  private company: { battle: string; teams: ArmyChoice[] } | null = null;
   private muster(b: PendingBattle): void {
     const me = this.state.player;
     const force = b.setup.forces[me];
@@ -160,9 +162,10 @@ export class CampaignFlow {
     const start: ArmyChoice[] = arrange(sortTeams(force.teams, (t) => sim.templates[t.template]!)).slice(0, MAX_TEAMS);
     if (!b.pool) start.length = 0;
     for (const c of arrange(pool)) if (!start.some((s) => s.team.id === c.team.id) && start.length < MAX_TEAMS && cost([...start.map((s) => s.team), c.team]) <= budget) start.push(c);
+    const battle = `${b.region} ${b.setup.seed}`;
     this.host.show(armyScreen({
-      title: this.regionName(b.region), nation: nationIn(this.def, me), side: me, map: b.setup.map, scars: b.setup.scars, attack: b.setup.attacker === me, budget, pool, start, seed: b.setup.seed, money: 'supply',
-      back: () => this.brief(b), next: (company) => void this.lead(b, company.sort((x, y) => x.platoon - y.platoon).map((c) => c.team), Object.fromEntries(company.map((c) => [c.team.id, c.platoon]))),
+      title: this.regionName(b.region), nation: nationIn(this.def, me), side: me, map: b.setup.map, scars: b.setup.scars, attack: b.setup.attacker === me, budget, pool, start: this.company?.battle === battle ? this.company.teams : start, seed: b.setup.seed, money: 'supply',
+      back: (teams) => { this.company = { battle, teams }; this.brief(b); }, next: (company) => void this.lead(b, company.sort((x, y) => x.platoon - y.platoon).map((c) => c.team), Object.fromEntries(company.map((c) => [c.team.id, c.platoon]))),
     }));
   }
   private plan(b: PendingBattle, teams: BattlePlan['setup']['forces']['allied']['teams'], platoons?: Record<string, number>): BattlePlan {

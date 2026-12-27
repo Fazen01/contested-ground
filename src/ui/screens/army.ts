@@ -36,7 +36,8 @@ export interface ArmyOptions {
   seed: number;
   /** What a point is called: points in a quick battle, supply in the campaign. */
   money: string;
-  back: () => void;
+  /** With the company as it stands, so that nothing is lost by a look back. */
+  back: (company: ArmyChoice[]) => void;
   next: (company: ArmyChoice[]) => void;
 }
 const PLATOONS = ['1st platoon', '2nd platoon', '3rd platoon', 'Support'];
@@ -208,7 +209,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   const say = (text: string) => { word.textContent = text; word.hidden = false; clearTimeout(wordTimer); wordTimer = window.setTimeout(() => { word.hidden = true; }, 3500); };
 
   const el = h('main.screen.table.army', null,
-    h('header.army-head', null, h('button.icon-btn', { type: 'button', 'aria-label': 'Back', tip: 'Back', onclick: () => { audio.ui('page'); o.back(); } }, icon('back')), h('h1.map-title', null, 'Your men'), h('p.quiet', null, `for ${o.title}`), word, h('div.budget', null, h('span', null, spare, ` of ${o.budget} ${o.money} left`), money), go),
+    h('header.army-head', null, h('button.icon-btn', { type: 'button', 'aria-label': 'Back', tip: 'Back', onclick: () => { audio.ui('page'); o.back(company); } }, icon('back')), h('h1.map-title', null, 'Your men'), h('p.quiet', null, `for ${o.title}`), word, h('div.budget', null, h('span', null, spare, ` of ${o.budget} ${o.money} left`), money), go),
     h('section.company.paper', null, h('header', null, h('h2.head', null, 'The company'), h('span.quiet.teams')),
       o.sets ? h('div.sets', { role: 'group', 'aria-label': 'Begin with' }, o.sets.map((s) => h('button.link', { type: 'button', onclick: () => { company = s.make(); tellApart(company.map((c) => c.team)); shown = company[0]?.team ?? null; man = 0; gun = null; audio.ui('page'); draw(); } }, s.label))) : null, list, gaps),
     center, side, pool);

@@ -13,7 +13,7 @@ import type { Host } from './area/flow.ts';
 import { keepForce, keptForce } from './game/kept.ts';
 import { learnKeys } from './parts/keys.ts';
 import { noteBattle } from './game/record.ts';
-import { pointsFor, raise, suggestForce } from './game/forces.ts';
+import { pointsFor, raise, suggestForce, templatesAt } from './game/forces.ts';
 import { armyScreen, arrange } from './screens/army.ts';
 import type { ArmyChoice } from './screens/army.ts';
 import { lessonPlan } from './game/lesson.ts';
@@ -149,6 +149,8 @@ class App {
       next: () => { c.seed = Math.floor(Math.random() * 1e9); keepChoice(c); void this.army(); },
     }));
   }
+  /** The men somebody has chosen before he went back to look at the place once more. */
+  private raised: { nation: string; company: ArmyChoice[] } | null = null;
   private async army(): Promise<void> {
     const c = this.choice();
     const map = await this.map(c.map);
@@ -156,11 +158,14 @@ class App {
     const officers = () => arrange(raise(suggestForce(c.map, c.player, c.attack, pointsFor(c.points, c.attack)), 'o', c.seed));
     const slip = keptForce(c.map, c.player, c.attack, c.points);
     const mine = slip && (() => raise(slip.map(([id]) => id), 'o', c.seed).map((team, i) => ({ team, platoon: slip[i]![1] })));
+    const key = `${nation} ${c.attack} ${c.points}`;
+    const there = templatesAt(c.map, c.player);
+    const again = this.raised?.nation === key && this.raised.company.every((x) => there.some((t) => t.id === x.team.template)) ? this.raised.company : null;
     this.show(armyScreen({
       title: placeText(c.map, map.name).title, nation, side: c.player, map, attack: c.attack, budget: pointsFor(c.points, c.attack), pool: 'free', money: 'points', seed: c.seed,
-      start: mine ? mine() : officers(), sets: [...(mine ? [{ label: 'My last force', make: mine }] : []), { label: 'The officers\' choice', make: officers }, { label: 'Nobody', make: () => [] }],
-      back: () => this.quick(),
-      next: (company) => { keepForce(nation, c.attack, c.points, company.map((x) => [x.team.template, x.platoon])); void this.quickBattle(false, company); },
+      start: again ?? (mine ? mine() : officers()), sets: [...(mine ? [{ label: 'My last force', make: mine }] : []), { label: 'The officers\' choice', make: officers }, { label: 'Nobody', make: () => [] }],
+      back: (company) => { this.raised = { nation: key, company }; this.quick(); },
+      next: (company) => { this.raised = null; keepForce(nation, c.attack, c.points, company.map((x) => [x.team.template, x.platoon])); void this.quickBattle(false, company); },
     }));
   }
   private choice(): ReturnType<typeof lastChoice> {

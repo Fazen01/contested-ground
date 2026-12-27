@@ -11,6 +11,7 @@ import type { Child } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { WEATHER, count, listed, other, plainRanks, shortTeam } from '../game/words.ts';
 import { cannotKeep } from '../game/saves.ts';
+import { draftOf, keepDraft } from './drafts.ts';
 import { BLUE, RED, drawArea, drawFront, drawMarker, drawNames, drawRegions, drawWayOut, frontLines, groupSpots, loadArea, markerRem, nameWidth, pencil, regionAt, regionGrid } from './areaSheet.ts';
 import { companyBook } from './book.ts';
 import { mapgen } from '../../mapgen/index.ts';
@@ -57,6 +58,11 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const allowed = campaign.allowed(state, me);
   const orders = new Map<string, CampaignOrder>();
   for (const [id, r] of Object.entries(state.assigned ?? {})) { const same = allowed.find((a) => a.type === 'assignSupport' && a.asset === id && a.region === r); if (same) orders.set(`s-${id}`, same); }
+  const written = draftOf(state);
+  if (written) {
+    orders.clear();
+    for (const a of allowed) if (written.includes(orderKey(a))) orders.set(a.type === 'assignSupport' ? `s-${a.asset}` : groupOf(a)!, a);
+  }
   const goals = goalsOf(state.def);
   const ends = corridorOf(state.def);
   const corridor = ends && wayOut(def, state.holders, ends);
@@ -203,6 +209,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
   function give(key: string, c: CampaignOrder): void {
     const now = orders.get(key);
     if (now && orderKey(now) === orderKey(c)) { orders.delete(key); audio.ui('click'); } else { orders.set(key, c); audio.ui('confirm'); }
+    keepDraft(state, [...orders.values()].map(orderKey));
     draw();
   }
   function draw(): void { hideTip(); drawLeft(); drawRight(); staff.look(desk()); }
