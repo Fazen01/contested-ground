@@ -60,6 +60,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - From Maps: `daye` (Saint-Jean-de-Daye) is the map for a trap with tanks. History: two Mark IVs showed themselves, and others waited beside the way.
   German tanks in the deep lanes behind the gates at (206, 222) and (204, 124) look into the side of everything that drives to the fork (340, 172).
   A commander who can show a tank on purpose and hold the others back would make this battle.
+- From Maps: `hill122` is made for defending behind a crest. The posts are the hedges about 50 m behind each edge (trench lines show them). A defender who
+  puts his men on the edges themselves has misread the ground.
 
 ## Notes for whoever continues
 

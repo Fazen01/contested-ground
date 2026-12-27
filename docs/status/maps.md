@@ -18,12 +18,13 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Villiers-Fossard** (`villiers`): full version. No gate leads where you want to go. Needs engineers with charges, or the dozer
 - **Cavigny** (`cavigny`): full version. Low orchards where kneeling men see more. No fight is known here, the notes say so
 - **Saint-Jean-de-Daye** (`daye`): full version. The bait: an open plain for tanks, and a trap beside it
+- **Hill 122** (`hill122`): full version. False crests, the enemy behind every edge
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`. Then
-`hill122`, `dollee`, `stlo`.
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`. Then
+`dollee`, `stlo`.
 
 ## Weak right now
 
@@ -39,6 +40,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `hautsvents` | American | 1 to 3 | 29 | |
   | `martinville` | American | 0 to 4 | 34 | Few losses, out of time: the main objective was too far. Moved to the crest farm, not played again yet |
   | `villiers` | American | 4 to 0 | 17 | Too easy for the attacker. Look at the pictures |
+  | `cavigny` | American | 3 to 1 | 25 | |
   | `madeleine` | German | 0 to 4 | 32 | The attacker only comes from the west. Three sides are possible |
 
 - Props are only names until Look has models for them
