@@ -914,6 +914,12 @@ class BattleScreen {
     on(this.messages.layer, 'pointerdown', (e) => { if (e.button) { e.preventDefault(); this.field.dispatchEvent(new PointerEvent('pointerdown', e)); } });
     on(this.field, 'wheel', (e) => {
       e.preventDefault();
+      // Two fingers sideways on a touchpad push the view, and in every direction for those who want it so. Pinching comes with Ctrl.
+      if (!e.ctrlKey && (settings.fingers === 'move' || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
+        const f = e.deltaMode === 1 ? 33 : 1;
+        this.push(-e.deltaX * f, -e.deltaY * f);
+        return;
+      }
       const { map } = this.run.plan.setup;
       const g = this.scene.pick(e.offsetX, e.offsetY)?.at;
       const old = this.camera.width;
@@ -954,6 +960,13 @@ class BattleScreen {
     }
     this.press = { ...base, kind: 'box' };
   }
+  /** The ground goes with the hand. */
+  private push(x: number, y: number): void {
+    const per = this.scene.camera.width / this.canvas.clientWidth;
+    this.camera.centre.x -= x * per;
+    this.camera.centre.y += y * per;
+    this.scene.camera.centre = { ...this.camera.centre };
+  }
   private moved(e: PointerEvent): void {
     this.pointer = { x: e.offsetX, y: e.offsetY, inside: true };
     this.pointerMoved = true;
@@ -962,12 +975,9 @@ class BattleScreen {
     if (!p) return;
     if (!p.moved && Math.hypot(e.offsetX - p.x, e.offsetY - p.y) > 6) p.moved = true;
     if (!p.moved) return;
-    if (p.kind === 'pan') {
-      const per = this.scene.camera.width / this.canvas.clientWidth;
-      this.camera.centre.x -= e.movementX * per;
-      this.camera.centre.y += e.movementY * per;
-      this.scene.camera.centre = { ...this.camera.centre };
-    } else if (p.kind === 'box') {
+    // Without a middle button: the right one pushes the view as well, as long as nobody is chosen.
+    if (p.kind === 'pan' || (p.kind === 'wheel' && !this.selected.size && !this.tool)) this.push(e.movementX, e.movementY);
+    else if (p.kind === 'box') {
       const { box } = this.parts;
       box.hidden = false;
       Object.assign(box.style, { left: `${Math.min(p.x, e.offsetX)}px`, top: `${Math.min(p.y, e.offsetY)}px`, width: `${Math.abs(e.offsetX - p.x)}px`, height: `${Math.abs(e.offsetY - p.y)}px` });

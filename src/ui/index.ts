@@ -73,6 +73,8 @@ class App {
     for (const [k, v] of Object.entries(settings.volume)) audio.setVolume(k as keyof typeof settings.volume, v);
     // Browsers only allow sound after the first click or key.
     for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => void audio.start(), { capture: true });
+    // Pinching on a page would make the whole page larger. The size of the letters is in the settings, and Ctrl with + and - still works.
+    window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
     void learnKeys();
     await Promise.all(['400 16px Overpass', '700 16px Overpass', "400 16px 'Old Standard'", "italic 400 16px 'Old Standard'", '400 16px Hand'].map((f) => document.fonts.load(f))).catch(() => undefined);
     const q = this.query;
