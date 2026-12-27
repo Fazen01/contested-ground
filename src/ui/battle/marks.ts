@@ -4,7 +4,7 @@ import { GUESS_KIND, GUESS_WORDS, paintOrderGlyph, paintTeamGlyph } from '../par
 import { KIND_NAME, ago, clock, kindOf, signOf, leaderOf, standing, teamLabel } from '../game/words.ts';
 import { staffArrow } from '../game/expected.ts';
 import type { Expected } from '../game/expected.ts';
-import { placeNames } from './naming.ts';
+import { moveApart, placeNames } from './naming.ts';
 import type { Box, Naming, Spot } from './naming.ts';
 
 /** Pencil colours for marks on top of the ground. Bright enough for grass, soft enough for a long evening. */
@@ -165,6 +165,7 @@ export class Marks {
     this.tags = [];
     const own = [...s.view.own].sort((a, b) => Number(s.selected.has(a.id)) - Number(s.selected.has(b.id)));
     this.named = [];
+    this.spread(own, s);
     if (!s.over) for (const t of own) this.team(t, s);
     this.names();
     if (s.ghost) this.ghost(s.ghost);
@@ -269,16 +270,20 @@ export class Marks {
       const size = (1.15 + p.value * 0.16) * this.rem;
       ctx.font = `italic 400 ${size}px 'Old Standard', serif`;
       const wide = ctx.measureText(p.name).width + this.rem * 1.6;
-      const ways = [this.moved.get(p.id) ?? [0, 0] as const, ...ASIDE].filter(([a, b]) => free(used, at.x + a * wide, at.y + b * size, wide, size));
+      // Whole as long as the place itself is in the picture, and not half beyond the edge.
+      const [W, H] = [this.canvas.clientWidth, this.canvas.clientHeight];
+      const seen = at.x > 0 && at.y > 0 && at.x < W && at.y < H && wide < W * 0.8;
+      const put = ([a, b]: readonly [number, number]) => { const [x, y] = [at.x + a * wide, at.y + b * size]; return seen ? { x: clamp(x, wide / 2 + 4, W - wide / 2 - 4), y: clamp(y, size * 0.7, H - size * 0.7) } : { x, y }; };
+      const fits = (all: Box[]) => (w: readonly [number, number]) => { const c = put(w); return free(all, c.x, c.y, wide, size); };
+      const ways = [this.moved.get(p.id) ?? [0, 0] as const, ...ASIDE].filter(fits(used));
       if (!ways.length && p.value === 1) continue;
       // Out from under our own signs as well, when there is room.
-      const clear = ways.filter(([a, b]) => free(this.slips, at.x + a * wide, at.y + b * size, wide, size));
-      const way = clear.find(([a, b]) => free(signs, at.x + a * wide, at.y + b * size, wide, size)) ?? clear[0];
+      const clear = ways.filter(fits(this.slips));
+      const way = clear.find(fits(signs)) ?? clear[0];
       // Half a name that looks out from under a slip is worse than none for a few seconds.
       if (!way) continue;
       this.moved.set(p.id, way);
-      at.x += way[0] * wide;
-      at.y += way[1] * size;
+      Object.assign(at, put(way));
       if (hidden(at.x, at.y, wide)) continue;
       used.push({ x: at.x, y: at.y, w: wide, h: size });
       const holder = view.places.find((x) => x.id === p.id)?.holder ?? 'none';
@@ -542,6 +547,26 @@ export class Marks {
     ctx.strokeRect(p.x - w / 2, p.y - w * 0.33, w, w * 0.66);
     if (!g.allowed) this.text('Outside our area', p.x, p.y + w * 0.7, { size: 0.86, colour: INKS.enemy });
   }
+  /** Whoever rides on a tank stands beside its sign, not on it. 0 = on foot. */
+  private seat(t: TeamView, s: MarkState): number {
+    return t.rides ? s.view.own.filter((o) => o.rides === t.rides).findIndex((o) => o.id === t.id) + 1 : 0;
+  }
+  /** Two teams at one gate: neither sign may hide the other. Each moves a little, and slowly, so that nothing jumps. */
+  private aside = new Map<string, Vec2>();
+  private spread(own: TeamView[], s: MarkState): void {
+    const w = this.rem * 1.7;
+    const [W, H] = [this.canvas.clientWidth, this.canvas.clientHeight];
+    // Always in the same order, or two that stand on one point would change sides when one of them is chosen.
+    const here = own.map((t) => ({ t, at: this.px(t.at) })).filter(({ at }) => at.x > -60 && at.y > -60 && at.x < W + 60 && at.y < H + 60).sort((a, b) => (a.t.id < b.t.id ? -1 : 1));
+    const to = moveApart(here.map(({ t, at }) => ({ x: at.x + this.seat(t, s) * w * 1.12, y: at.y, w: w + 5, h: w * 0.66 + 15 })), this.rem * 5);
+    const now = new Map<string, Vec2>();
+    here.forEach(({ t }, i) => {
+      const was = this.aside.get(t.id);
+      const goal = to[i]!;
+      now.set(t.id, was ? { x: was.x + (goal.x - was.x) * 0.18, y: was.y + (goal.y - was.y) * 0.18 } : goal);
+    });
+    this.aside = now;
+  }
   private team(t: TeamView, s: MarkState): void {
     const { ctx } = this;
     const up = t.soldiers.filter(standing).length;
@@ -553,18 +578,18 @@ export class Marks {
     const lift = this.lift();
     const w = this.rem * (chosen ? 1.95 : 1.7);
     const h = w * 0.66;
-    // Whoever rides on a tank stands beside its sign, not on it.
-    const seat = t.rides ? s.view.own.filter((o) => o.rides === t.rides).findIndex((o) => o.id === t.id) + 1 : 0;
-    const x = foot.x + seat * w * 1.12;
-    const y = foot.y - lift;
+    const seat = this.seat(t, s);
+    const aside = this.aside.get(t.id) ?? { x: 0, y: 0 };
+    const x = foot.x + seat * w * 1.12 + aside.x;
+    const y = foot.y - lift + aside.y;
     this.tags.push({ id: t.id, x: x - w / 2, y: y - h / 2, w, h });
     ctx.globalAlpha = lost ? 0.5 : 1;
-    if (lift > h && !seat) {
+    if ((lift > h || Math.hypot(aside.x, aside.y) > h * 0.8) && !seat) {
       ctx.strokeStyle = chosen ? INKS.pick : INKS.own;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(x, y + h / 2);
-      ctx.lineTo(x, foot.y - this.rem * 0.35);
+      ctx.lineTo(foot.x, foot.y - (lift > h ? this.rem * 0.35 : 0));
       ctx.stroke();
     }
     ctx.fillStyle = 'rgb(13 17 15 / .5)';

@@ -52,3 +52,28 @@ export function placeNames(list: readonly Naming[], tall: number, kept: Map<stri
   }
   return out;
 }
+
+/**
+ * How far each sign has to move so that none lies on another: always along the shorter way, both half of it. Nobody goes further than
+ * `most`, because a sign belongs to its men. In a large crowd some then still touch, but none is hidden.
+ */
+export function moveApart(signs: readonly Box[], most: number): { x: number; y: number }[] {
+  const at = signs.map((s) => ({ ...s }));
+  for (let round = 0; round < 10; round++) {
+    let quiet = true;
+    for (let i = 0; i < at.length; i++) for (let k = i + 1; k < at.length; k++) {
+      const [a, b] = [at[i]!, at[k]!];
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const [ox, oy] = [(a.w + b.w) / 2 - Math.abs(dx), (a.h + b.h) / 2 - Math.abs(dy)];
+      if (ox <= 0.5 || oy <= 0.5) continue;
+      quiet = false;
+      if (ox < oy) { const s = (dx < 0 ? -ox : ox) / 2; a.x -= s; b.x += s; } else { const s = (dy < 0 ? -oy : oy) / 2; a.y -= s; b.y += s; }
+    }
+    if (quiet) break;
+  }
+  return at.map((s, i) => {
+    const [x, y] = [s.x - signs[i]!.x, s.y - signs[i]!.y];
+    const far = Math.hypot(x, y);
+    return far > most ? { x: (x / far) * most, y: (y / far) * most } : { x, y };
+  });
+}

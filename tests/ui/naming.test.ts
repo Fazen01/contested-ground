@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeNames } from '../../src/ui/battle/naming.ts';
+import { moveApart, placeNames } from '../../src/ui/battle/naming.ts';
 import type { Naming, Spot } from '../../src/ui/battle/naming.ts';
 
 const sign = (id: string, x: number, y: number, more: Partial<Naming> = {}): Naming => ({ id, sign: { x, y, w: 33, h: 31 }, wide: 90, short: 50, above: -28, right: 6, must: false, ...more });
@@ -42,5 +42,20 @@ describe('names of teams on the map', () => {
     const names = placeNames([{ ...sign('me', 340, 320), must: true }, ...crowd], TALL, new Map());
     expect(names.has('me')).toBe(true);
     expect(names.size).toBeLessThan(13);
+  });
+});
+
+describe('signs of teams that stand together', () => {
+  const box = (x: number, y: number) => ({ x, y, w: 34, h: 32 });
+  const moved = (list: ReturnType<typeof box>[]) => moveApart(list, 90).map((d, i) => ({ ...list[i]!, x: list[i]!.x + d.x, y: list[i]!.y + d.y }));
+  it('do not hide each other', () => {
+    for (const list of [[box(100, 100), box(100, 100)], [box(100, 100), box(110, 104), box(96, 99)], [box(100, 100), box(120, 100), box(140, 100), box(120, 118)]]) {
+      const all = moved(list);
+      for (const a of all) for (const b of all) if (a !== b) expect(Math.abs(a.x - b.x) > 33 || Math.abs(a.y - b.y) > 31).toBe(true);
+    }
+  });
+  it('stay where they are when there is room, and near their men in a crowd', () => {
+    expect(moveApart([box(100, 100), box(200, 100)], 90)).toEqual([{ x: 0, y: 0 }, { x: 0, y: 0 }]);
+    for (const d of moveApart(Array.from({ length: 16 }, (_, i) => box(100 + (i % 3), 100)), 60)) expect(Math.hypot(d.x, d.y)).toBeLessThanOrEqual(60.01);
   });
 });
