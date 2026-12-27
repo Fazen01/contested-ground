@@ -15,9 +15,8 @@ function strength(teams: TeamRecord[]): number {
   return sum;
 }
 
-/** A battle fought by the officers alone: no pictures, only the outcome, the losses and a sentence about it. */
-export function settle(s: CampaignState, battle: PendingBattle): BattleResult {
-  const rng = createRng(battle.setup.seed).fork('settle');
+/** How the attack stands against the defence, 1 = even: men, guns, ground, how deep they are dug in, and what the patrols found out. */
+export function odds(s: CampaignState, battle: PendingBattle): number {
   const a = battle.setup.attacker;
   const d = other(a);
   const f = battle.setup.forces;
@@ -26,7 +25,16 @@ export function settle(s: CampaignState, battle: PendingBattle): BattleResult {
   const guns = (x: Side) => f[x].support.reduce((n, g) => n + (g.kind === 'howitzerBattery' ? 14 : 9) * Math.min(2, g.missions), 0);
   const attack = (strength(f[a].teams) + late(a) + guns(a)) * (0.7 + 0.4 * f[a].morale) * (1 + 0.15 * (f[a].scouted ?? 0));
   const defence = (strength(f[d].teams) + late(d) + guns(d)) * (0.7 + 0.4 * f[d].morale) * (1 + 0.45 * (f[d].digIn ?? 0)) * (GROUND[terrain] ?? 1.3) * 0.85;
-  const ratio = attack / Math.max(1, defence);
+  return attack / Math.max(1, defence);
+}
+
+/** A battle fought by the officers alone: no pictures, only the outcome, the losses and a sentence about it. */
+export function settle(s: CampaignState, battle: PendingBattle): BattleResult {
+  const rng = createRng(battle.setup.seed).fork('settle');
+  const a = battle.setup.attacker;
+  const d = other(a);
+  const f = battle.setup.forces;
+  const ratio = odds(s, battle);
   const wins = rng.chance(chance(ratio));
   const winner = wins ? a : d;
   const hard = clamp(1 - Math.abs(Math.log(ratio)) * 0.45, 0.35, 1);

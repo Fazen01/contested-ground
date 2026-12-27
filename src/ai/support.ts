@@ -5,7 +5,7 @@ import type { Unit } from './forces.ts';
 import { firepower, isRear } from './forces.ts';
 import type { Mind, Threat } from './mind.ts';
 import type { Mover } from './mover.ts';
-import { byWay, carefully, drivable, pickSpots, seconds, smokePoints, threatsTo } from './mind.ts';
+import { byWay, carefully, dares, drivable, pickSpots, seconds, smokePoints, threatsTo } from './mind.ts';
 import { spread } from './paths.ts';
 
 /** Seconds without shells at the start of a battle: that time belongs to the plans, on both sides. */
@@ -139,8 +139,8 @@ export class Support {
       const level = c.ahead[way[Math.min(g.at, way.length - 1)]!]! - c.ahead[i]!;
       return t.cover[i]! * 0.7 + t.hide[i]! * 0.3 + 1.6 * sees(i) - Math.min(1, b.known[i]!) * (alone ? 0.7 : 0.25) - b.killingAt(i) * 0.6 - d * 0.004 - t.gap(i, t.index(u.at)) * 0.0015 - (level > 8 ? (level - 8) * 0.04 : 0);
     }, 11, taken)[0];
-    if (cell === undefined || t.gap(cell, t.index(u.at)) < 10 || (far < 80 && sees(cell) < here + 0.1)) return;
-    m.desk.go(u, cell, far > 70 && u.tired < 0.4 && b.danger(t.index(u.at)) > 0.2 ? 'fast' : 'move', carefully(m, 0.7), headingTo(t.centre(cell), t.centre(way[next]!)));
+    if (cell === undefined || t.gap(cell, t.index(u.at)) < 10 || (far < 80 && sees(cell) < here + 0.1) || !dares(m, u, cell)) return;
+    m.desk.go(u, cell, (far > 70 && u.tired < 0.4 && b.danger(t.index(u.at)) > 0.2) || (far > 100 && u.tired < 0.35) ? 'fast' : 'move', carefully(m, 0.7), headingTo(t.centre(cell), t.centre(way[next]!)));
   }
 
   /**

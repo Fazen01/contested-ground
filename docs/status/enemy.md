@@ -25,6 +25,12 @@ Active run: e7k4 since 2026-12-27T11:20Z
 - Fire first, then cross (`soften` in `mover.ts`): when somebody may lie in the next hedge, riflemen and machine guns look for places from which they see it, everybody shoots at the likeliest five spots for a minute, the mortars at
   the likeliest one, and then one squad crosses while the others go on firing. Before, machine guns walked 60 to 80% of the time, fired 2 to 6%, and came home with 80% of their ammunition. Now they take one place at every stop.
   Mortar smoke falls on the enemy hedge itself and not into the field. 8 to 11 wins of 24 instead of 5, 32 to 34 men lost instead of 36 (10:15, rules of 478669d)
+- Whoever can hit us right now is shot at first, before any hedge that only looks bad. Scouts who are stopped, or who lie beside the fight, join the main body. A bound ends when nobody runs any more and the enemy is close, not when the clock says so
+- Nobody changes his place under fire only because another one would be nicer or the line tidier (`dares` in `mind.ts`). Before, every new plan sent all teams to new places, straight through the enemy's fire
+- Fog by day is not night: the defenders are awake. The attacker used to treat it like a night attack and charged them. Now one squad feels its way 50 metres ahead, and when it meets somebody the others stop out of his sight.
+  Attacks in fog still hardly ever succeed (3 of 24, before 0 of 24): with 90 metres of sight every post is an ambush, and neither mortars nor machine guns can help from behind
+- Battles that the campaign turns around (`field.ts`): the attacker starts where the place that decides the battle cannot look at him, about 200 metres away or more, on dry ground. Before, he stood up to 60 metres in front of it, and
+  on `shanderovka` he lost 43 men against 4 in twelve minutes
 - A stop is a stop: teams used to keep their old place when the next cover was less than 75 metres away, so the plan ran ahead of the men and they crossed two fields in one go
 - Defenders do not answer fire that is only meant to find them. They open up when somebody they see is close, or when they have lost men
 - Preparatory fire: two to four minutes after the start the first mission falls by the map on the place along the way where most of the enemy should be, and a second one when the company is a third of the way.
@@ -107,24 +113,6 @@ Active run: e7k4 since 2026-12-27T11:20Z
 ## Wishes from others
 
 - [battle] The surface `reeds` is there. I wrote its line in `src/ai/terrain.ts` (`G(1.6, 6, 0, 0.9, 0.2)`: slow, hides standing men like a wood) and in `src/ai/wheels.ts` (6, like `marsh`).
-- From Maps: `khilki` is built (15 February 1944, **16:15**, `attacker: 'allied'`), so the campaign need not borrow `shanderovka` there. Played with `suAssault` against `deReserve: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3',
-  'deGrenadier', 'deRifle', 'deHmg', 'deStug3', 'deRifle', 'deHmg']` (dig-in 0.3, no battery): 15 of 24 for the attacker, 40 minutes. The idea is four ways down for tanks and two guns without a turret, so the defender should not put
-  both assault guns on the same way. It is in `WAITING`; take the id out when companies and words are there.
-- **From the player: medals, promotions and a page for every man** (three parts, see also Battle and Screens). Your part: **who gets what**, in `src/campaign`.
-  - Optional `SoldierRecord.medals?: { id, day, place, text }[]` as a `[shared]` commit. Built from `deeds` (Battle adds them) and wounds. Until they exist, build and test with made-up deeds.
-  - **Rare and earned.** Many battles give no medal for bravery. They arrive some days later, also for men who have died, with a short citation in the tone of the time. Real ones, checked against
-    sources, with the right date for the campaign: United States Purple Heart, Bronze Star, Silver Star, very seldom the Distinguished Service Cross. Germany wound badge, Iron Cross second and first class, close
-    combat clasp, tank destruction badge. Soviet Union medals For Courage and For Battle Merit, Order of Glory third class, Order of the Red Star.
-  - **Promotions happen when they are needed:** a leader falls, an experienced man of the team takes over, and gets the rank some days later if he does well. Then he leads worse or better than the old one.
-  - A medal makes nobody a super soldier. At most a small effect on the nerve of his own team.
-  - `Fallen` gets an optional full record (history, medals), so that the dead are remembered as the men they were. Old saved games must still load.
-- (screens) `pochapintsy` has a map of its own now, with words for quick battles and for the campaign (`'pochapintsy on pochapintsy'` in `src/ui/area/ground.ts`). Put `battleMap: 'pochapintsy'` into `korsun.ts` whenever you like, the right words come by themselves.
-- From Maps: `khilki` is built (15 February 1944, **16:15**, `attacker: 'allied'`), so the campaign need not borrow `shanderovka` there. Played with `suAssault` against `deReserve: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3',
-  'deGrenadier', 'deRifle', 'deHmg', 'deStug3', 'deRifle', 'deHmg']` (dig-in 0.3, no battery): 15 of 24 for the attacker, 40 minutes. The idea is four ways down for tanks and two guns without a turret, so the defender should not put
-  both assault guns on the same way. It is in `WAITING`; take the id out when companies and words are there.
-- From Maps: `pochapintsy` is built (17 February 1944, **06:00**, `attacker: 'axis'`), so the campaign need not borrow `novobuda` there. The hour is the whole idea: dark until about 06:45. Please add it to `matchFor`. I played it with
-  `suRoad: ['suPlatoonHq', 'suT34', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suGun45', 'suMg']` (dig-in 0.3, no battery) and `deColumn: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier',
-  'deRifle', 'dePanzerschreck', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deHmg']` (no battery): 13 of 24. Any stronger Soviet company wins every time. It is in `WAITING` until words and companies are there.
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes

@@ -11,10 +11,17 @@ import { Mover } from './mover.ts';
 import { trace } from './paths.ts';
 import { Planner, secondCourse } from './planner.ts';
 import { Ride } from './ride.ts';
+import { visibility } from './light.ts';
 import { open, startAreas } from './sites.ts';
 import { Support } from './support.ts';
 import type { Interest } from './support.ts';
 import { CELL } from './terrain.ts';
+
+/** The hours in which most defenders lie beside their weapons and sleep. */
+function asleep(m: Mind): boolean {
+  const hour = (((m.setup.startHour + m.view.tick / 36000) % 24) + 24) % 24;
+  return (hour <= 9 || hour >= 22) && visibility(hour, 'clear', m.setup.map.season) < 200;
+}
 
 /** Attack: look first, pin in front, go around with the main body, keep a reserve, stop what fails. */
 export class Attack {
@@ -111,7 +118,8 @@ export class Attack {
   /** The first shot of the night, theirs or ours, ends the silence for good. */
   private listen(m: Mind): void {
     if (this.loud) return;
-    this.loud = m.t.sight > 160 || [...m.units.values()].some((u) => u.pinned > 0.12 || u.strength < 0.999 || u.view.order === 'fire');
+    // Before dawn most of them sleep. In fog or in the first dark of the evening nobody does, and whoever runs at them runs into their guns.
+    this.loud = m.t.sight > 160 || !asleep(m) || [...m.units.values()].some((u) => u.pinned > 0.12 || u.strength < 0.999 || u.view.order === 'fire');
     if (this.loud && m.silent) {
       m.notes.push('They are awake now');
       const here = this.main.where(m);
@@ -221,7 +229,9 @@ export class Attack {
       return this.replan(m, 'The scouts found something');
     }
     // Half a field ahead is enough. After that every minute of waiting is lost at the end of the day.
-    if (out || passed > m.style.scouting || (passed > m.style.scouting * 0.35 && s.at >= 12) || s.at > s.course!.way.length * 0.6) this.to(m, 'advance');
+    // And when the shooting has begun, nobody waits for scouts any more.
+    const met = this.main.units(m).some((u) => u.pinned > 0.35 || u.strength < 0.85);
+    if (out || met || passed > m.style.scouting || (passed > m.style.scouting * 0.35 && s.at >= 12) || s.at > s.course!.way.length * 0.6) this.to(m, 'advance');
     // The pinning group and the guns use the time to get into position.
     this.hold(m, this.pin);
     for (const g of this.sides) this.hold(m, g);
@@ -292,6 +302,13 @@ export class Attack {
       // Scouts stay ahead of the main body, never far behind it and never alone at the goal.
       scouts.haltAt = Math.min(scouts.course.way.length - 14, main.at + (m.silent ? 12 : 40), this.shells.limit(m, scouts));
       if (scouts.phase !== 'closed' && scouts.phase !== 'stuck') scouts.think(m);
+    }
+    // Their work is done when the others have come up, or when they are stopped. Two teams that lie beside the fight and do nothing are missed in it.
+    const front = main.where(m);
+    const back = scouts.where(m);
+    if (!m.silent && front && back && scouts.teams.length > 0 && dist(front, back) < 110 && (scouts.phase === 'closed' || scouts.phase === 'stuck' || main.phase === 'stuck' || main.phase === 'flank')) {
+      main.reinforce(m, scouts.teams);
+      scouts.teams = [];
     }
     if (reserve.course && reserve.units(m).length > 0) {
       // In the dark the reserve goes in with the others.
@@ -448,7 +465,9 @@ export class Attack {
     const tanks = this.base.map((id) => m.units.get(id)).filter((u): u is Unit => u?.kind === 'vehicle');
     if (tanks.length > 0 && this.stage === 'advance') this.support.breach(m, course.way.slice(0, main.at + 1), tanks);
     if (m.silent) return;
-    const marks = main.firing;
+    // Our own men may have got there in the meantime.
+    const men = [...m.units.values()].filter((u) => u.men > 0);
+    const marks = main.firing.filter((x) => x.id || men.every((u) => dist(u.at, x.at) > 32));
     const targets: { at: Vec2; cell: number; w: number; sure: boolean; id?: string }[] = threats.map((x) => ({ at: x.at, cell: x.cell, w: x.weight + (x.track ? 0.3 : 0), sure: !!x.track, ...(x.track ? { id: x.track.id } : {}) }));
     for (const tr of m.beliefs.tracks) {
       if (!tr.beaten && tr.sure > 0.5 && tr.loose < 25 && !threats.some((x) => x.track === tr)) targets.push({ at: tr.at, cell: m.t.index(tr.at), w: 0.25, sure: true, id: tr.id });

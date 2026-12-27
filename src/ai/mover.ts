@@ -4,7 +4,7 @@ import { Flank } from './flank.ts';
 import type { Unit } from './forces.ts';
 import { WORTH } from './forces.ts';
 import type { Mind, Threat } from './mind.ts';
-import { carefully, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
+import { carefully, dares, legRisk, pickSpots, seconds, threatsTo } from './mind.ts';
 import type { Field } from './paths.ts';
 import { centre } from './sites.ts';
 import { CELL } from './terrain.ts';
@@ -80,10 +80,15 @@ export class Mover {
   private dodges = 0;
   private tried = -1e9;
   private rushed = false;
+  /** In fog: one squad well ahead of the others, who it is, and where it started. */
+  private point = false;
+  private front = '';
+  private start: Vec2 = { x: 0, y: 0 };
   /** One team goes alone to see whether anybody is there. */
   private probe = false;
   private probes = 0;
   private spots = new Map<string, number>();
+  private asked = new Map<string, { cell: number; at: number; stays: boolean }>();
   /** The stop that a spot belongs to. */
   private stopOf = new Map<string, number>();
 
@@ -204,11 +209,12 @@ export class Mover {
   private soften(m: Mind, us: Unit[]): boolean {
     if (!this.softens || m.silent || this.softened === this.at || us.length < 2) return false;
     if (this.softening < 0) {
-      if (this.threats.length === 0 || (this.risk < 0.5 && this.lurking(m) < 0.8)) return false;
+      // Good hiding places are enough. The hedge where nobody was suspected has cost more men than any other.
       this.marks = this.marksOn(m);
-      if (this.marks.length === 0) return false;
+      if (this.marks.length === 0 || (this.risk < 0.5 && this.lurking(m) < 0.8 && !this.marks[0]!.id)) return false;
       this.softening = seconds(m);
       this.firingSince = -1;
+      this.lined.clear();
     }
     const now = seconds(m);
     const waited = now - this.softening;
@@ -216,7 +222,9 @@ export class Mover {
     const guns = this.guns.map((id) => m.units.get(id)).filter((u): u is Unit => !!u && u.men > 1 && !u.broken && dist(u.at, m.t.centre(this.course!.way[this.at]!)) < 260);
     const set = [...us, ...guns].filter((u) => !u.moving && this.sees(m, u));
     if (waited < 45) this.line(m, us);
-    if (this.firingSince < 0 && (set.length >= Math.max(2, (us.length + guns.length) * 0.6) || (waited > 110 * (1 - 0.6 * m.hurry)))) this.firingSince = now;
+    // Nobody is on the way to a better place any more: it will not get better by waiting.
+    const still = waited > 8 && ![...us, ...guns].some((u) => u.moving);
+    if (this.firingSince < 0 && (still || set.length >= Math.max(2, (us.length + guns.length) * 0.6) || (waited > 110 * (1 - 0.6 * m.hurry)))) this.firingSince = now;
     if (this.firingSince < 0 || (set.length > 0 && now - this.firingSince < 60 * (1 - 0.6 * m.hurry))) {
       this.want = this.firingSince < 0 ? 'nothing' : 'fire';
       return true;
@@ -234,7 +242,9 @@ export class Mover {
   private marksOn(m: Mind): { at: Vec2; cell: number; w: number; id?: string }[] {
     const c = this.course!;
     const open = this.leg.filter((x, k) => k % 2 === 0 && m.t.cover[x]! < 0.5);
-    if (open.length === 0) return [];
+    const own = [...m.units.values()].filter((u) => u.men > 0).map((u) => u.at);
+    // Not where our own men lie, and not behind them.
+    const apart = (at: Vec2): boolean => own.every((p) => dist(p, at) > 38);
     const mid = this.leg[this.leg.length >> 1]!;
     const front = c.ahead[c.way[this.at]!]! - 6;
     const share = (cell: number): number => {
@@ -243,16 +253,26 @@ export class Mover {
     };
     const all: { at: Vec2; cell: number; w: number; id?: string }[] = [];
     for (const x of this.threats) if (x.track && x.track.sure > 0.35 && x.kind !== 'tank') all.push({ at: x.at, cell: x.cell, w: 1.5 + x.weight, id: x.track.id });
+    // Whoever can hit us where we lie comes before everybody else, whether he looks at the next field or not.
+    const us = this.units(m);
+    for (const x of m.beliefs.tracks) {
+      if (x.beaten || x.sure < 0.35 || x.loose > 25 || x.guess === 'tank' || x.guess === 'mortar' || all.some((q) => q.id === x.id)) continue;
+      const cell = m.t.index(x.at);
+      const v = m.t.viewFrom(cell);
+      const hit = us.filter((u) => v[m.t.index(u.at)]! > 60 && dist(u.at, x.at) < 260);
+      if (hit.length > 0) all.push({ at: x.at, cell, w: 1.4 + 0.3 * hit.length + Math.max(...hit.map((u) => u.pinned)), id: x.id });
+    }
+    if (open.length === 0) return all.sort((a, b) => b.w - a.w).slice(0, 5);
     const maybe = m.beliefs.suspects(20, 0.04);
     for (const s of m.ground.sites) {
-      if (s.score < 0.25 || m.t.gap(s.cell, mid) > 180 || c.ahead[s.cell]! > front) continue;
+      if (s.score < 0.25 || m.t.gap(s.cell, mid) > 180 || c.ahead[s.cell]! > front || !apart(s.at)) continue;
       const near = maybe.reduce((a, q) => a + (dist(q.at, s.at) < 25 ? q.p : 0), 0);
       const w = (0.4 * s.score + Math.min(1, near)) * share(s.cell);
-      if (w > 0.12) all.push({ at: s.at, cell: s.cell, w });
+      if (w > 0.16) all.push({ at: s.at, cell: s.cell, w });
     }
     for (const q of maybe) {
       const cell = m.t.index(q.at);
-      if (c.ahead[cell]! > front || m.t.gap(cell, mid) > 180) continue;
+      if (c.ahead[cell]! > front || m.t.gap(cell, mid) > 180 || !apart(q.at)) continue;
       const w = Math.min(1, q.p) * share(cell);
       if (w > 0.08) all.push({ at: q.at, cell, w });
     }
@@ -274,7 +294,7 @@ export class Mover {
         for (const x of views) if (x.v[i]! > 80) s += x.w;
         return s === 0 ? -Infinity : m.t.cover[i]! + 0.3 * m.t.hide[i]! + Math.min(1.2, s) * 0.5 - d * 0.008 - m.beliefs.known[i]! * 0.7 - m.beliefs.killingAt(i) * 0.5 - m.t.gap(i, m.t.index(u.at)) * 0.004;
       }, 12, taken.filter((p) => p !== u.at))[0];
-      if (cell === undefined) continue;
+      if (cell === undefined || !dares(m, u, cell)) continue;
       taken.push(m.t.centre(cell));
       m.desk.go(u, cell, 'move', carefully(m), headingTo(m.t.centre(cell), this.marks[0]!.at));
     }
@@ -288,9 +308,10 @@ export class Mover {
   private lurking(m: Mind): number {
     const open = this.leg.filter((c, k) => k % 3 === 0 && m.t.cover[c]! < 0.5);
     if (open.length < 2) return 0;
+    const own = this.units(m);
     let sum = 0;
     for (const s of m.ground.sites) {
-      if (s.score < 0.35 || m.t.gap(s.cell, this.leg[this.leg.length >> 1]!) > 170) continue;
+      if (s.score < 0.35 || m.t.gap(s.cell, this.leg[this.leg.length >> 1]!) > 170 || own.some((u) => dist(u.at, s.at) < 30)) continue;
       const v = m.t.viewFrom(s.cell);
       sum += s.score * (open.filter((c) => v[c]! > 80).length / open.length);
     }
@@ -315,7 +336,9 @@ export class Mover {
   /** Everyone is at the last cover. Choose the next one and decide whether the way there is good enough. */
   private look(m: Mind, us: Unit[], c: Course): void {
     if (this.at >= c.way.length - 3) return this.enter(m, 'arrived');
-    if (this.clearTheWay(m, us, c)) return;
+    // Those who shoot first are in place already when it comes to going around him.
+    const ready = !this.softens || m.silent || this.softened === this.at;
+    if (ready && this.clearTheWay(m, us, c)) return;
     this.next = this.nextStop(m, c);
     if (m.silent && this.nightRush(m, us, c)) return;
     // Those who follow close up as far as they may, instead of waiting for a whole stride of room.
@@ -338,6 +361,7 @@ export class Mover {
       return;
     }
     if (this.soften(m, us)) return;
+    if (!ready && this.softened === this.at && this.clearTheWay(m, us, c)) return;
     if (this.risk <= limit) return this.go(m, us, c, false);
     // Too dangerous at a walk. Running behind smoke or covering fire may do.
     const dash = legRisk(m, this.leg, 2.4);
@@ -408,8 +432,11 @@ export class Mover {
     // even when nobody has been seen: a quiet hedge has killed more men than a noisy one.
     const calm = this.risk < 0.4 + 3 * m.hurry && !run && this.lurking(m) < 0.8;
     // Where the hedge had to be shot at first, one squad crosses and everybody else goes on firing until it is there.
-    const first = probe || (this.softened === this.at && us.length < 6) ? 1 : Math.ceil(us.length / 2);
-    this.lead = (calm || us.length === 1 ? order : order.slice(0, first)).map((u) => u.id);
+    // In fog nobody sees the enemy before he fires, and he fires from forty metres. Then one squad feels its way ahead, and the others follow at a distance.
+    this.point = !probe && !m.silent && m.t.sight < 160 && us.length > 2;
+    const first = probe || this.point || (this.softened === this.at && us.length < 6) ? 1 : Math.ceil(us.length / 2);
+    this.lead = ((calm && !this.point) || us.length === 1 ? order : order.slice(0, first)).map((u) => u.id);
+    this.start = { ...order[0]!.at };
     this.probe = probe;
     if (probe) {
       this.probes++;
@@ -466,11 +493,27 @@ export class Mover {
         return this.goToGround(m, moving, lost);
       }
     }
-    if (there < moving.length * (calm ? 0.45 : 0.75) && this.waited(m) < 60 + this.leg.length * CELL * 2.2) {
+    // Nobody runs any more, somebody shoots at them from close by, and they are not there: this bound is over, whatever the clock says.
+    const met = !calm && this.waited(m) > 20 && moving.every((u) => !u.moving) && moving.some((u) => u.pinned > 0.3)
+      && m.beliefs.tracks.some((x) => !x.beaten && x.sure > 0.6 && moving.some((u) => dist(u.at, x.at) < 110));
+    if (met) {
+      this.count(us);
+      return this.enter(m, 'stuck');
+    }
+    if (this.point && this.phase === 'trail' && this.ahead(m)) {
+      // The point has run into somebody. The others are still out of his sight: down, and then deal with him.
+      m.notes.push('The scouts found something');
+      for (const u of moving) if (u.moving) m.desk.hold(u, headingTo(u.at, m.t.centre(c.way[this.next]!)), undefined, 'hold', true);
+      this.count(us);
+      return this.enter(m, 'stuck');
+    }
+    const gap = this.point && this.phase === 'lead' && moving[0] && dist(moving[0].at, this.start) > 48;
+    if (!gap && there < moving.length * (calm ? 0.45 : 0.75) && this.waited(m) < 60 + this.leg.length * CELL * 2.2) {
       this.settle(m, moving, this.next, pace === 'hold' ? 'move' : pace);
       return;
     }
     if (this.phase === 'lead' && us.some((u) => !this.lead.includes(u.id))) {
+      this.front = this.lead[0] ?? '';
       this.lead = us.filter((u) => !this.lead.includes(u.id)).map((u) => u.id);
       this.trouble = 0;
       this.enter(m, 'trail');
@@ -482,6 +525,12 @@ export class Mover {
     this.dodges = 0;
     this.forced = false;
     this.enter(m, 'look');
+  }
+
+  /** Has the squad in front met the enemy? */
+  private ahead(m: Mind): boolean {
+    const u = m.units.get(this.front);
+    return !!u && (u.pinned > 0.4 || u.men < (this.roll.get(u.id) ?? u.men));
   }
 
   /** Hit in the open. Finish the run if the next cover is near, otherwise get down where the threat cannot see. */
@@ -540,6 +589,7 @@ export class Mover {
     if (!here || this.balance(m, us) < 0.85) return false;
     this.flank = Flank.plan(m, [...us, ...near], here);
     if (!this.flank) return false;
+    if (this.softened === this.at) this.flank.hot(m);
     this.flanks++;
     this.count(us);
     this.enter(m, 'flank');
@@ -611,10 +661,24 @@ export class Mover {
         m.desk.hold(u, facing);
         continue;
       }
+      // Nor is a tidier line.
+      if (this.phase === 'gather' && !u.moving && this.stays(m, u, this.spots.get(u.id)!)) {
+        m.desk.hold(u, facing);
+        continue;
+      }
       // A few steps beside the place they were given is good enough.
       if (!u.moving && m.desk.job(u.id)?.to === null && dist(u.at, m.t.centre(this.spots.get(u.id)!)) < 15) continue;
       m.desk.go(u, this.spots.get(u.id)!, pace, carefully(m), facing);
     }
+  }
+
+  /** Too dangerous to go there now. Asked again after some seconds. */
+  private stays(m: Mind, u: Unit, cell: number): boolean {
+    const old = this.asked.get(u.id);
+    if (old && old.cell === cell && seconds(m) - old.at < 6) return old.stays;
+    const stays = !dares(m, u, cell);
+    this.asked.set(u.id, { cell, at: seconds(m), stays });
+    return stays;
   }
 
   /** The next good cover along the way, 20 to 90 metres on. If there is none, further. */

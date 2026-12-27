@@ -118,6 +118,11 @@ export class Flank {
     return null;
   }
 
+  /** The others are shooting at him already: no quiet getting ready, on with it. */
+  hot(m: Mind): void {
+    if (this.phase === 'ready') this.next(m, 'fix');
+  }
+
   think(m: Mind): void {
     const now = seconds(m);
     const get = (ids: string[]) => ids.map((id) => m.units.get(id)).filter((u): u is Unit => !!u && u.men > 0 && !u.broken);

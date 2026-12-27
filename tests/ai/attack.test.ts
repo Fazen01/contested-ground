@@ -46,7 +46,9 @@ describe('attack', () => {
     often(8, 6, (seed) => {
       let side = false;
       let front = 0;
-      const { battle } = play({ map: bocage, seed, teams: [...platoon(250, 316), riflesAt(262, 402, 'squad')] }, { allied: 'steady' }, 14, (b) => {
+      let there = false;
+      const { battle } = play({ map: bocage, seed, teams: [...platoon(250, 316), riflesAt(262, 402, 'squad')] }, { allied: 'steady' }, 20, (b, o) => {
+        there ||= o.allied?.attack?.stage === 'hold';
         const e = b.pieces.find((p) => p.id === 'squad')!;
         if (e.men === 0 || e.gone) return;
         for (const p of b.pieces) {
@@ -57,7 +59,27 @@ describe('attack', () => {
       });
       for (const l of battle.losses) if (l.side === 'allied') front++;
       const squad = battle.pieces.find((p) => p.id === 'squad')!;
-      return (squad.men === 0 || squad.gone || squad.nerve < 0.3 || battle.result()?.winner === 'allied') && side && front <= 12;
+      // Or they have gone around him so far that they stand in the farm behind him, and hardly anybody was hit.
+      return ((squad.men === 0 || squad.gone || squad.nerve < 0.3 || battle.result()?.winner === 'allied') && side && front <= 12) || (there && front <= 8);
+    });
+  }, LIMIT);
+
+  it('fires at a hedge where somebody may lie before the first squad crosses the field', () => {
+    // Nobody has been seen. But the hedge on the other side is the last one before the farm, and it looks right over the field.
+    often(6, 5, (seed) => {
+      let before = 0;
+      let most = 0;
+      let across = false;
+      play({ map: bocage, seed, teams: [...platoon(250, 316), riflesAt(262, 402, 'squad')] }, { allied: 'steady' }, 12, (b) => {
+        if (across || b.tick % 10 !== 0) return;
+        const e = b.pieces.find((p) => p.id === 'squad')!;
+        before += b.pieces.filter((p) => p.side === 'allied' && p.aim && p.order === 'fire' && Math.abs(p.aim.y - e.at.y) < 25).length;
+        const open = b.pieces.filter((p) => p.side === 'allied' && p.men > 0 && p.at.y > 332 && p.at.y < 392).length;
+        most = Math.max(most, open);
+        across = b.pieces.some((p) => p.side === 'allied' && p.men > 0 && dist(p.at, e.at) < 45);
+      });
+      // Half a minute of fire from two teams at least, and never the whole platoon in the open.
+      return (!across || before >= 60) && most <= 4;
     });
   }, LIMIT);
 

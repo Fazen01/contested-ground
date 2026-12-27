@@ -4,6 +4,7 @@ import type { Beliefs, Track } from './beliefs.ts';
 import type { Desk } from './desk.ts';
 import type { Unit } from './forces.ts';
 import { firepower } from './forces.ts';
+import { route } from './paths.ts';
 import type { Appraisal } from './sites.ts';
 import type { Style } from './styles.ts';
 import { CELL, PLANK } from './terrain.ts';
@@ -48,6 +49,17 @@ export function carefully(m: Mind, fear = 1): (i: number) => number {
     return p;
   };
 }
+/**
+ * May this team change its place, for no better reason than that another one would be nicer? Not through fire that is known or likely.
+ * An attack is another matter, and so is a place without any cover.
+ */
+export function dares(m: Mind, u: Unit, cell: number, most = 1.6): boolean {
+  const here = m.t.index(u.at);
+  if (m.t.gap(here, cell) < 12 || (m.t.cover[here]! < 0.4 && m.beliefs.danger(here) > 0.25) || m.beliefs.shelling(u.at, 20) > 0.25) return true;
+  const way = route(m.t, here, cell, carefully(m));
+  return !!way && legRisk(m, way, 1.6) <= most * m.style.risk;
+}
+
 /** What a driver can reach within so many seconds, going round what he knows of. safe: ground that the infantry has searched. */
 export function drivable(m: Mind, u: Driver, limit = Infinity, safe: (i: number) => boolean = () => true): Reach {
   const { t, beliefs: b } = m;

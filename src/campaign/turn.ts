@@ -46,7 +46,8 @@ const WEIGHT: Record<SupportAsset['kind'], number> = { howitzerBattery: 0.14, sm
 
 const weather = (s: CampaignState): Weather => planOf(s.def).conditions.weather(dice(s, 'weather').next(), s.phase);
 export function say(s: CampaignState, text: string): void {
-  s.diary.push({ day: s.day, phase: s.phase, text });
+  // Some places are called "The ...". In the middle of a sentence that is a small word.
+  s.diary.push({ day: s.day, phase: s.phase, text: text.replace(/([a-z]) The /g, '$1 the ') });
 }
 
 // ---------------------------------------------------------------- between the full state and the light board
