@@ -102,6 +102,17 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     }
   }
   const sheet = sheets(map, long);
+  // Which part of the ground within a dozen metres is rubble: sums over everything above and to the left.
+  const sum = new Uint32Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) for (let x = 0, run = 0; x < w; x++) {
+    if (surface[y * w + x] === rubble) run++;
+    sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1]! + run;
+  }
+  const fallen = (i: number) => {
+    const [x, y] = [i % w, Math.floor(i / w)];
+    const [x0, y0, x1, y1] = [Math.max(0, x - 12), Math.max(0, y - 12), Math.min(w, x + 13), Math.min(h, y + 13)];
+    return (sum[y1 * (w + 1) + x1]! - sum[y0 * (w + 1) + x1]! - sum[y1 * (w + 1) + x0]! + sum[y0 * (w + 1) + x0]!) / ((x1 - x0) * (y1 - y0));
+  };
   const cells = new Uint8Array(w * h * 4);
   const [mud, shallow, deep] = ['mud', 'shallowWater', 'deepWater'].map((n) => (SURFACES as readonly string[]).indexOf(n)) as [number, number, number];
   const yard = SURFACES.indexOf('courtyard');
@@ -143,7 +154,8 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     const f = host !== undefined ? fields[host] : mired !== undefined ? fields[mired] : own;
     cells[i * 4] = edge !== null ? edge : host !== undefined || surface[i] === long && !sheet[i] ? TUFTS : (surface[i] === mud || mired !== undefined) && shore(i) ? SHORE : mired !== undefined ? mud : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : strip[i] ? STRIP : Math.min(surface[i]!, STRIP - 1);
     cells[i * 4 + 1] = Math.round((((strip[i] ? way[strip[i]! - 1]! : f?.angle ?? 0) / Math.PI + 2) % 1) * 255);
-    cells[i * 4 + 2] = Math.round((f?.tone ?? 0.5) * 255);
+    // In a town the tone says how much has fallen round about.
+    cells[i * 4 + 2] = Math.round((cells[i * 4] === TOWN ? Math.min(1, fallen(i) * 4) : f?.tone ?? 0.5) * 255);
     cells[i * 4 + 3] = Math.round((f?.extra ?? 0.5) * 255);
   }
   // Below a tree that lies over the river there is water, whatever the rules call the way along its trunk.

@@ -370,9 +370,41 @@ Mat debris(vec2 p, vec4 f) {
   c = mix(c, dusty, 0.12 + 0.2 * smoothstep(0.0, 0.5, gnoise(p / 3.1 + 60.0)));
   // Bigger pieces: whole lumps of wall and beams, half buried.
   float h = max(heap, 0.0) * 0.16 + b.h * 0.75 * k + g.h * (1.0 - k);
+  if (uWinter > 0.0) {
+    // A burnt house of logs and clay: ash and charred thatch trodden into the wet earth, no plaster.
+    float black = smoothstep(-0.25, 0.35, gnoise(p / 5.0 + 150.0) + gSm * 0.4 + gFine * 0.15);
+    dusty = mix(K(92.0, 79.0, 63.0), K(62.0, 56.0, 50.0), black) * mix(vec3(1.0), g.c, 0.9);
+    c = mix(c * vec3(0.72, 0.66, 0.58), dusty, 0.45);
+    h *= 0.6;
+  }
   return Mat(mix(dusty, c, k), h, 0.05);
 }
+/** A yard in the winter of the Ukraine: black earth, trodden to a paste, frozen and thawed again, with dirty snow where nobody walks and straw against the slipping. */
+Mat trodden(vec2 p) {
+  Mat m = soil(p, 0.55 + gMid * 0.3);
+  m.c = mix(m.c, K(86.0, 74.0, 60.0) * (1.0 + gSm * 0.2 + gFine * 0.16), 0.55);
+  // Boots and hooves, thousands of them, and the ruts of sledges and carts that have crossed it.
+  vec4 a = cells(p / 0.29 + gFine * 0.2, 1.0), b = cells(p / 0.21 + 40.0, 1.0);
+  float busy = smoothstep(-0.35, 0.25, gnoise(p / 4.7 + 23.0) + gMid * 0.4 + gSm * 0.2);
+  float prints = (1.0 - smoothstep(0.16, 0.34, a.x)) * step(0.4, a.z) + (1.0 - smoothstep(0.18, 0.3, b.x)) * step(0.62, b.z) * 0.7;
+  prints *= busy * vis(0.25);
+  float lane = gnoise(p / 11.0 + 5.0) * 6.0 + gnoise(p / 3.9 + 9.0) * 0.5, pair = abs(abs(fract(lane) - 0.5) * 2.2 - 0.32);
+  float rut = (1.0 - smoothstep(0.03, 0.10, pair)) * smoothstep(-0.1, 0.25, gnoise(p / 7.0 + 90.0)) * 0.8;
+  m.h = m.h * 0.5 - prints * 0.05 - rut * 0.05;
+  m.c *= 1.0 - prints * 0.2 - rut * 0.22;
+  // Snow that has been walked into it: grey, only in the hollows of the lee, never white.
+  float rest1 = smoothstep(0.05, 0.4, gnoise(p / 3.3 + 61.0) * 0.8 + gnoise(p / 1.1 + 12.0) * 0.45 + gFine * 0.25 - busy * 0.35 + 0.06);
+  m.c = mix(m.c, K(168.0, 164.0, 158.0) * (0.9 + 0.2 * noise(p * 9.0)), rest1 * (0.72 - prints * 0.4));
+  // Water stands in the prints at noon and freezes at night.
+  float wet = smoothstep(0.12, 0.42, gnoise(p / 5.1 + 120.0) + gSm * 0.3) * (1.0 - rest1);
+  m.c *= 1.0 - wet * 0.26;
+  m.g = mix(0.12, 0.6, wet * (0.3 + 0.7 * max(prints, rut)));
+  float straw = smoothstep(0.16, 0.5, gnoise(p / 2.4 + 80.0) + gFine * 0.2) * (0.4 + 0.6 * smoothstep(0.35, 0.7, noise(p * 5.0)));
+  m.c = mix(m.c, K(176.0, 152.0, 100.0) * straw_(p, uTexel).c, straw * 0.42);
+  return m;
+}
 Mat yard(vec2 p, vec4 f) {
+  if (uWinter > 0.0) return trodden(p);
   Mat m = soil(p, 0.22 + gMid * 0.6 + gSm * 0.2);
   // Trodden earth and gravel, greyer where wheels stand, with weeds where nobody walks.
   m.c = mix(m.c, mix(K(158.0, 143.0, 116.0), K(136.0, 128.0, 110.0), smoothstep(-0.3, 0.4, gBig + gSm * 0.4)) * (0.95 + gSm * 0.16 + gFine * 0.08) * mix(vec3(1.0), gravel_(p, uTexel).c, 0.9), 0.72);
@@ -463,17 +495,24 @@ Mat dirt(vec2 p, vec4 f, float lat, float along, float hw, float traffic) {
   m.g = mix(m.g, 0.55, puddle);
   return m;
 }
-Mat paved(vec2 p, vec4 f, float lat, float along, float hw) {
+/** How thick the dust lies on the hard road that was painted last. */
+float gDust = 0.0;
+/** lat = metres from the middle, with a sign: left and right are not the same. */
+Mat paved(vec2 p, vec4 f, float y, float along, float hw) {
   // Tarred macadam of the thirties: grey stone chips, bleached by the sun, that six weeks of army traffic have covered with dust and scars.
   Look b = gravel_(p, uTexel);
-  vec3 c = K(106.0, 104.0, 99.0) * (1.0 + gMid * 0.22 + gSm * 0.1) * mix(vec3(1.0), b.c, 0.65);
-  // Wheels polish two lanes and drag dirt along between them, in long smears that begin and end.
-  float smear = gnoise(vec2(along / 11.0, lat * 1.7) + gnoise(p / 9.0) * 1.3) * 0.7 + gnoise(vec2(along / 3.7 + 9.0, lat * 4.3)) * 0.4 + gnoise(p / 2.3) * 0.35;
-  float lane = exp(-sq((lat - hw * 0.5) / 0.42));
-  c *= 1.0 - lane * 0.10 * (0.6 + smear);
-  c = mix(c, K(164.0, 149.0, 122.0) * mix(vec3(1.0), b.c, 0.8), clamp(smear * 0.62 + (1.0 - lane) * 0.08 - 0.02, 0.0, 0.58));
+  float lat = abs(y);
+  vec3 c = K(106.0, 104.0, 99.0) * (1.0 + gMid * 0.14 + gSm * 0.08) * mix(vec3(1.0), b.c, 0.65);
+  // Wheels polish two lanes on each side of the middle. What they throw up settles between them and at the edge, drawn out along the way they drive.
+  float wind1 = gnoise(p / 9.0) * 0.5;
+  float smear = gnoise(vec2(along / 8.5, y * 2.3 + wind1)) * 0.5 + gnoise(vec2(along / 3.4 + 9.0, y * 5.9 + wind1)) * 0.42 + gnoise(vec2(along / 1.5 + 31.0, y * 15.0)) * 0.3 * vis(0.09);
+  float lane = exp(-sq((lat - hw * 0.5 + wind1 * 0.3) / 0.46));
+  c *= 1.0 - lane * 0.08;
+  // It lies between the stones first and covers them last.
+  gDust = 0.44 + gBig * 0.36 + smear * 0.62 - lane * 0.38 + smoothstep(hw - 1.3, hw, lat) * 0.3 + (1.0 - smoothstep(0.0, 0.45, lat)) * 0.08;
+  c = mix(c, K(158.0, 146.0, 122.0) * mix(vec3(1.0), b.c, 0.7), smoothstep(0.28, 1.0, gDust - b.h * 7.0 + gFine * 0.16) * 0.66);
   // Tank tracks have bitten rows of short scars into the tar.
-  float bite = smoothstep(0.35, 0.1, abs(fract(along / 0.155 + gFine * 0.1) - 0.5)) * exp(-sq((lat - 1.18 + gnoise(vec2(along / 8.0, 5.0)) * 0.5) / 0.17)) * smoothstep(0.0, 0.3, gnoise(vec2(along / 13.0, 2.0)) + gSm * 0.3) * vis(0.15);
+  float bite = smoothstep(0.35, 0.1, abs(fract(along / 0.155 + gFine * 0.1) - 0.5)) * exp(-sq((lat - 1.18 + gnoise(vec2(along / 8.0, 5.0 + sign(y))) * 0.5) / 0.17)) * smoothstep(0.0, 0.3, gnoise(vec2(along / 13.0, 2.0)) + gSm * 0.3) * vis(0.15);
   c = mix(c, K(176.0, 166.0, 146.0), bite * 0.4);
   // Oil, puddles that have dried, and what horses leave.
   float stain = smoothstep(0.34, 0.6, gnoise(p / 1.3 + 90.0) * 0.8 + gnoise(p / 0.5) * 0.35);
@@ -534,24 +573,60 @@ Mat square(vec2 p, vec4 f) {
 }
 /** Lanes, yards and gardens of a shelled town: worn setts, trodden earth, plaster dust, and more broken stone the nearer to a heap. */
 Mat town(vec2 p, vec4 f) {
-  Mat m = yard(p, f), s = square(p + gMid * 2.0, f), d = debris(p, f);
-  float laid = smoothstep(-0.02, 0.22, gnoise(p / 15.0 + 33.0) + gMid * 0.4 + gSm * 0.12);
-  m = Mat(mix(m.c, s.c, laid * 0.85), mix(m.h, s.h, laid), mix(m.g, s.g, laid));
+  // Somebody owned every piece of it. The plots still show: each has its own ground, and stumps of walls and floors of rooms that are gone lie between them.
+  vec2 bent = gnoise2(p / 5.3 + 8.0) * 0.5 + gnoise2(p / 0.9 + 4.0) * 0.07, q = rot(f.y * 3.14159) * p + bent;
+  float deep1 = q.y / 12.7 + 0.31, row = floor(deep1), wide1 = q.x / 8.3 + hash1(vec2(row, 5.0)) * 7.0, col = floor(wide1 + 0.5);
+  float cut = col + (hash1(vec2(col, row)) - 0.5) * 0.62;
+  vec2 plot = vec2(wide1 < cut ? col - 1.0 : col, row);
+  float back = 0.5 + (hash1(plot + 17.0) - 0.5) * 0.5;
+  float part = step(back, deep1 - row);
+  vec3 r = hash3(plot * 3.0 + part + 7.0);
+  // Metres to the nearest line between two plots, and which line that is.
+  float dx = abs(wide1 - cut) * 8.3, dy = min(min(deep1 - row, row + 1.0 - deep1), abs(deep1 - row - back)) * 12.7;
+  // All of that only where houses have really fallen. A whole village has yards and lanes, and few stones.
+  float broke = smoothstep(0.24, 0.66, f.z + gSm * 0.12 + gMid * 0.1);
+  r = mix(vec3(0.5), r, 0.25 + 0.75 * broke);
+  Mat m = yard(p, f), d = debris(p, f);
+  // A village in the Ukraine has no stones: what lies about there is clay, ash and thatch.
+  if (uWinter > 0.0) {
+    float over = smoothstep(0.0, 0.3, gnoise(p / 6.5 + 90.0) * 0.6 + gnoise(p / 2.9 + 41.0) * 0.5 + gFine * 0.14 - 0.14) * broke;
+    m = Mat(mix(m.c, d.c, over * 0.8), mix(m.h, d.h * 0.6, over), mix(m.g, d.g, over));
+    m.c *= 1.0 - 0.45 * broke * smoothstep(-0.05, 0.4, gnoise(p / 9.0 + 150.0) + gSm * 0.2);
+    return m;
+  }
+  Mat s = square(p + gMid * 0.6, f);
+  float laid = smoothstep(-0.03, 0.09, (r.x - 0.58) * 0.6 + gnoise(p / 6.3 + 33.0) * 0.5 + gSm * 0.16 + gFine * 0.05 - 0.16 * (1.0 - broke));
+  m = Mat(mix(m.c, s.c, laid * 0.9), mix(m.h, s.h, laid), mix(m.g, s.g, laid));
+  // The floor of a kitchen: red clay tiles, swept bare by rain in places.
+  vec2 room = vec2(fract(r.y * 7.0) * 2.0 + 0.6, fract(r.z * 5.0) * 1.5 + 0.5);
+  float inside = step(0.6, r.y) * step(0.5, broke) * smoothstep(0.0, 0.05, min(dx - room.x * 0.35, dy - room.y * 0.5));
+  vec2 t = q / 0.17, t1 = abs(fract(t) - 0.5);
+  float left = inside * smoothstep(0.02, 0.16, gnoise(p / 2.6 + r.xy * 40.0) * 0.8 + gSm * 0.25 + gFine * 0.12 - 0.06);
+  vec3 clay1 = r.z > 0.35 ? mix(K(134.0, 98.0, 80.0), K(112.0, 84.0, 70.0), hash1(floor(t))) : mix(K(136.0, 130.0, 118.0), K(92.0, 88.0, 82.0), mod(floor(t.x * 0.6) + floor(t.y * 0.6), 2.0));
+  m.c = mix(m.c, clay1 * mix(1.0, 0.75 + 0.25 * smoothstep(0.5, 0.44, max(t1.x, t1.y)), vis(0.15)), left * 0.72);
+  m.h = mix(m.h, 0.06, left);
   // Dust of falling walls lies over everything, thickest where people do not walk.
-  float dust = smoothstep(-0.35, 0.4, gnoise(p / 6.0 + 12.0) + gSm * 0.3);
-  m.c = mix(m.c, K(166.0, 156.0, 136.0) * (1.0 + gFine * 0.08 + (noise(p * 13.0) - 0.5) * 0.14), dust * 0.26);
-  float heap = smoothstep(0.02, 0.38, gnoise(p / 8.5 + 90.0) * 0.8 + gnoise(p / 2.9 + 41.0) * 0.45 + gFine * 0.1 - 0.06);
+  float dust = smoothstep(-0.2, 0.3, gnoise(p / 6.0 + 12.0) * 0.8 + gSm * 0.3 + gFine * 0.12 + (r.z - 0.5) * 0.5);
+  m.c = mix(m.c, K(160.0, 151.0, 132.0) * (1.0 + gFine * 0.1 + (noise(p * 13.0) - 0.5) * 0.16), dust * 0.3);
+  float heap = smoothstep(0.0, 0.3, gnoise(p / 8.5 + 90.0) * 0.6 + gnoise(p / 2.9 + 41.0) * 0.5 + gFine * 0.14 + (r.y - 0.5) * 0.36 - 0.05);
+  // What stands of the walls between: a line of stones, here a foot high, there gone.
+  float on = min(dx, dy), stump = (1.0 - smoothstep(0.17, 0.24, on + gFine * 0.06)) * smoothstep(-0.02, 0.16, gnoise(p / 3.7 + 70.0) + gSm * 0.25 + (r.x - 0.5) * 0.3 - 0.02) * broke;
+  float fell = (1.0 - smoothstep(0.2, 1.5, on + gSm * 0.7 + gFine * 0.3)) * smoothstep(-0.2, 0.3, gnoise(p / 4.1 + 70.0) + gSm * 0.25);
+  heap = max(heap * mix(0.45, 1.0, broke), fell * 0.85 * broke);
   m = Mat(mix(m.c, d.c, heap * 0.95), mix(m.h, d.h, heap), mix(m.g, d.g, heap));
+  vec4 w = cells(q / vec2(0.36, 0.3), 0.8);
+  m.c = mix(m.c, mix(K(150.0, 141.0, 122.0), K(116.0, 110.0, 99.0), w.z) * mix(0.62, 1.0, smoothstep(0.02, 0.12, w.y - w.x)), stump * 0.9);
+  m.h += stump * (0.14 + 0.12 * w.w);
   // Single stones and slates that flew further.
   vec4 k = cells(p / 0.34 + vec2(gFine, gSm) * 0.3, 1.0);
-  float bit = step(0.86 - dust * 0.1, k.z) * smoothstep(0.05, 0.14, k.y - k.x) * vis(0.3);
+  float bit = step(mix(0.965, 0.86 - dust * 0.1, broke), k.z) * smoothstep(0.05, 0.14, k.y - k.x) * vis(0.3);
   m.c = mix(m.c, masonry(k.w) * (0.8 + 0.4 * fract(k.z * 9.0)), bit * 0.85);
   m.h += bit * 0.05;
-  // A town that has burnt for days: wide grey places, soot blown along by the wind, damp where water mains have broken, a path that is trodden pale.
-  float ash = smoothstep(-0.12, 0.42, gnoise(p / 23.0 + 9.0) * 0.8 + gnoise(p / 7.5 + 150.0) * 0.5 + gSm * 0.12);
-  m.c = mix(m.c, dot(m.c, vec3(0.3, 0.6, 0.1)) * vec3(0.98, 0.95, 0.90), ash * 0.75) * (1.0 - ash * 0.34);
-  float wetp = smoothstep(0.34, 0.5, gnoise(p / 11.0 + 61.0) + gnoise(p / 2.7 + 4.0) * 0.25);
-  m.c *= mix(vec3(1.0), vec3(0.60, 0.58, 0.55), wetp * 0.8);
+  // A town that has burnt for days: grey plots, soot blown along by the wind, damp where water mains have broken, a path that is trodden pale.
+  float ash = smoothstep(-0.1, 0.3, gnoise(p / 23.0 + 9.0) * 0.7 + gnoise(p / 4.5 + 150.0) * 0.4 + gSm * 0.16 + gFine * 0.1 + (r.x - 0.5) * 0.45);
+  m.c = mix(m.c, dot(m.c, vec3(0.3, 0.6, 0.1)) * vec3(1.02, 0.96, 0.84), ash * 0.7) * (1.0 - ash * 0.26 * mix(0.35, 1.0, broke));
+  float wetp = smoothstep(0.34, 0.46, gnoise(p / 11.0 + 61.0) + gnoise(p / 2.7 + 4.0) * 0.3 + gFine * 0.06);
+  m.c *= mix(vec3(1.0), vec3(0.62, 0.59, 0.55), wetp * 0.8);
   m.g = mix(m.g, 0.32, wetp);
   float way = 1.0 - smoothstep(0.02, 0.075, abs(gnoise(p / 26.0 + 77.0) + gnoise(p / 6.0) * 0.06));
   m.c = mix(m.c, K(158.0, 146.0, 122.0) * gravel_(p, uTexel).c, way * 0.5);

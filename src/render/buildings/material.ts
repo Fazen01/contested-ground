@@ -170,11 +170,23 @@ const CASES: [Name[], string][] = [
     c = mix(c, K(88.0, 95.0, 52.0) * (1.0 + straw * 0.2), smoothstep(0.02, 0.4, big + mid * 0.7 - n.z * 0.12) * 0.7);
     n = normalize(n + vec3(gnoise(vW.xz * 1.1), 0.0, gnoise(vW.xz * 1.1 + 30.0)) * 0.3 + vec3(straw, 0.0, straw) * 0.16);`],
   [['tin'], `
-    float wave = sin(p.x * 6.28318 / 0.09);
-    vec2 id = floor(vec2(p.x / 0.8, p.y / 1.9));
-    c = mix(K(100.0, 99.0, 95.0), K(102.0, 70.0, 52.0), clamp(hash1(id + 5.0) * 0.8 + mid * 0.5 + smoothstep(0.9, 1.0, fract(p.y / 1.9)) * 0.4, 0.0, 1.0));
-    c *= 1.0 + wave * 0.16 * vis(0.09);
-    gloss = 0.4;`],
+    // Zinc on iron, all of one age, row over row. Rust starts where water stands, under the laps and round the nails, and runs down from there.
+    float wave = sin(p.x * 6.28318 / 0.09), over = p.y / 1.85 + 0.1, side = p.x / 0.82 + hash1(vec2(floor(over), age * 70.0)) * 0.12;
+    vec2 id = vec2(floor(side), floor(over)), in1 = vec2(side, over) - id;
+    float r = hash1(id + age * 31.0), low = 1.0 - in1.y;
+    float run = gnoise(vec2(p.x * 4.6, p.y * 0.42) + age * 40.0) * 0.55 + gnoise(vec2(p.x * 13.0, p.y * 0.9)) * 0.3 * vis(0.08);
+    float lap = 1.0 - smoothstep(0.0, 0.5 + r * 0.4, low);
+    float rust = fract(age * 7.3) * 0.55 - 0.12 + (r - 0.5) * 0.24 + big * 0.5 + mid * 0.3 + run * 0.6 + lap * 0.26;
+    c = mix(K(92.0, 92.0, 89.0), K(112.0, 110.0, 104.0), r * 0.7 + fine * 0.3) * (1.0 + run * 0.16 + mid * 0.1);
+    c = mix(c, mix(K(112.0, 88.0, 70.0), K(82.0, 62.0, 50.0), clamp(rust * 1.1 + fine * 0.3 - 0.2, 0.0, 1.0)), smoothstep(0.12, 0.62, rust) * 0.9);
+    // A few sheets were nailed on last year.
+    c = mix(c, K(124.0, 124.0, 119.0) * (0.95 + 0.1 * fine), step(0.965, fract(r * 13.0)) * 0.6);
+    float edge = min(in1.x, 1.0 - in1.x) * 0.82;
+    c *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.03, edge)) * vis(0.05) - 0.34 * (1.0 - smoothstep(0.0, 0.035, in1.y * 1.85)) * vis(0.07);
+    vec2 nail = (fract(p / vec2(0.27, 0.925) + vec2(0.5, 0.15)) - 0.5) * vec2(0.27, 0.925);
+    c = mix(c, K(78.0, 56.0, 44.0), (1.0 - smoothstep(0.012, 0.03, length(nail * vec2(1.0, 0.45)))) * vis(0.03) * 0.7);
+    c *= 1.0 + wave * 0.15 * vis(0.09);
+    gloss = 0.3 * (1.0 - smoothstep(0.1, 0.6, rust));`],
   [['wood', 'rail'], `
     float grain = noise(vec2(p.x * 46.0, p.y * 6.0)) - 0.5;
     c = (s == 9 ? K(106.0, 92.0, 74.0) : K(138.0, 126.0, 106.0)) * (1.0 + grain * 0.45 + mid * 0.2 + big * 0.2);`],
@@ -408,8 +420,25 @@ void main() {
   ${g.rooms ? `bool indoor = vInfo.z > 0.5 && vInfo.z < 1.5 || s == ${STUFF.core};
   // Plaster dust and splinters on the floors.
   if (indoor && (s == ${STUFF.planks} || s == ${STUFF.flags})) c = mix(c, K(182.0, 173.0, 154.0) * (0.94 + 0.12 * fine), smoothstep(-0.1, 0.9, mid * 0.5 + big * 0.5 + vState.y * 1.1 + gnoise(vW.xz * 5.3) * 0.3 + gnoise(vW.xz * 23.0) * 0.16) * 0.5);
-  // In a ruin the floor lies under weeks of dirt, chips and rain.
-  if (indoor && (s == ${STUFF.planks} || s == ${STUFF.flags})) c = mix(c, mix(K(104.0, 95.0, 80.0), K(150.0, 138.0, 116.0), smoothstep(0.42, 0.72, noise(vW.xz * 5.1) * 0.6 + noise(vW.xz * 13.0) * 0.4)) * (0.72 + 0.5 * noise(vW.xz * 21.0)) * (1.0 + mid * 0.3), smoothstep(0.35, 0.7, vState.y) * 0.85);` : 'const bool indoor = false;'}
+  // In a ruin the floor lies under weeks of dirt and rain. Boards and flags look out where it is thin, and chips of the walls and the roof lie on top, most of them in drifts.
+  if (indoor && vState.y > 0.35 && (s == ${STUFF.planks} || s == ${STUFF.flags})) {
+    float ruin = smoothstep(0.35, 0.7, vState.y), drift = gnoise(vW.xz * 0.62 + age * 40.0) * 0.8 + gnoise(vW.xz * 2.3 + 7.0) * 0.35;
+    float thick = smoothstep(-0.42, 0.16, drift + gnoise(vW.xz * 7.1) * 0.2);
+    vec3 dirt = mix(K(102.0, 93.0, 78.0), K(136.0, 127.0, 109.0), clamp(0.5 + drift * 0.6 + (fine - 0.5) * 0.35, 0.0, 1.0)) * (0.84 + 0.32 * noise(vW.xz * 41.0));
+    c = mix(c * 0.8, dirt, ruin * (0.35 + 0.6 * thick));
+    float many = ruin * smoothstep(-0.25, 0.5, drift);
+    for (int i = 0; i < 2; i++) {
+      float size = i == 0 ? 0.11 : 0.27;
+      vec4 t = cells(vW.xz / size + float(i) * 17.0 + age * 9.0, 1.0);
+      float bit = step(1.0 - many * (i == 0 ? 0.6 : 0.34), t.z) * smoothstep(0.05, 0.13, t.y - t.x) * vis(size * 0.8);
+      float r = fract(t.z * 37.0);
+      vec3 piece = r < 0.12 ? K(120.0, 86.0, 72.0) : r < 0.3 ? K(80.0, 80.0, 80.0) : r < 0.4 ? K(104.0, 88.0, 68.0) : mix(K(172.0, 162.0, 140.0), K(126.0, 118.0, 104.0), t.w);
+      c = mix(c, piece * (0.85 + 0.25 * fine), bit * 0.9);
+      // A dark line on the side away from the light, so that they lie on the floor and not in it.
+      c *= 1.0 - 0.4 * step(1.0 - many * (i == 0 ? 0.6 : 0.34), t.z) * (1.0 - smoothstep(0.0, 0.08, t.y - t.x)) * vis(size * 0.8);
+      n = normalize(n + vec3(t.w - 0.5, 0.0, fract(t.w * 7.0) - 0.5) * 0.7 * bit);
+    }
+  }` : 'const bool indoor = false;'}
   ${has('bank') ? '' : `if (back && s != ${STUFF.wire} && s != ${STUFF.cloth} && s != ${STUFF.linen} && s != ${STUFF.hay} && s != ${STUFF.skin}) {
     // Looking into the cut wall.
     c = K(74.0, 66.0, 56.0) * (0.8 + 0.4 * fine);
@@ -439,6 +468,9 @@ void main() {
     ${g.patches ? `// On carts, crates and animals only patches stay: most on hay and canvas, hardly any on bars, wheels and hides.
     if (vInfo.y < 0.5 && s != ${STUFF.tomb} && s != ${STUFF.earth} && s != ${STUFF.dung} && s != ${STUFF.wattle} && s != ${STUFF.water})
       lies *= smoothstep(0.02, 0.22, gnoise(vW.xz * 1.6 + 3.0) * 0.7 + gnoise(vW.xz * 5.3) * 0.35 + (s == ${STUFF.hay} || s == ${STUFF.cloth} ? 0.16 : s == ${STUFF.planks} ? 0.02 : -0.12));` : ''}
+    // Dung is warm inside. It steams and stays bare but for a few old crusts.
+    ${has('dung') ? `if (s == ${STUFF.dung}) c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.12, 0.98, 0.82), 0.55) * 0.62;
+    if (s == ${STUFF.dung}) lies *= smoothstep(0.24, 0.42, gnoise(vW.xz * 1.3 + 3.0) * 0.8 + gnoise(vW.xz * 4.7) * 0.4);` : ''}
     ${g.heaps ? `// Heaps of stone: the snow fills the gaps and rounds everything off, only edges and beams look out.
     lies = uSnow * 0.93 * smoothstep(0.42, 0.66, plain.y * 0.95 + gnoise(vW.xz * 0.9) * 0.55 + gnoise(vW.xz * 4.1) * 0.22 - (s == ${STUFF.fallen} ? 0.42 : 0.12));` : ''}
     ${has('skin') ? `// None on what has burnt, and only a little on the paint.

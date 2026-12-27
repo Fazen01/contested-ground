@@ -81,8 +81,8 @@ void main() {
   vec2 g = clamp(p + wind + gnoise2(p / 1.9) * 0.6 + gnoise2(p / 0.6 + 9.0) * 0.2, vec2(0.51), uSize - 0.51);
   vec2 b = floor(g), f = g - b;
   vec2 w0 = 0.5 * (1.0 - f) * (1.0 - f), w2 = 0.5 * f * f, w1 = 1.0 - w0 - w2;
-  int code[3]; float wgt[3]; float top[3]; vec4 par[3]; int n = 0;
-  for (int k = 0; k < 3; k++) { code[k] = 31; wgt[k] = 0.0; top[k] = 0.0; par[k] = vec4(0.0); }
+  int code[5]; float wgt[5]; float top[5]; vec4 par[5]; int n = 0;
+  for (int k = 0; k < 5; k++) { code[k] = 31; wgt[k] = 0.0; top[k] = 0.0; par[k] = vec4(0.0); }
   float paved = 0.0;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     float w = (i < 0 ? w0.x : i > 0 ? w2.x : w1.x) * (j < 0 ? w0.y : j > 0 ? w2.y : w1.y);
@@ -90,12 +90,27 @@ void main() {
     int k = int(c.r * 255.0 + 0.5);
     // The road itself is a layer of its own. Below it goes on what lies beside it, below a field track always short turf.
     if (onRoad && k >= 2 && k <= 4) { if (road.w < 5.0) { paved += w; continue; } k = 0; c.r = 0.0; }
-    int at = code[0] == k ? 0 : code[1] == k ? 1 : code[2] == k ? 2 : -1;
-    if (at < 0 && n < 3) { at = n; n++; }
+    int at = code[0] == k ? 0 : code[1] == k ? 1 : code[2] == k ? 2 : code[3] == k ? 3 : code[4] == k ? 4 : -1;
+    if (at < 0 && n < 5) { at = n; n++; }
     // Written out: Windows is slow at writing to a place in a list that is only known while drawing.
     if (at == 0) { code[0] = k; wgt[0] += w; if (w > top[0]) { top[0] = w; par[0] = c; } }
     else if (at == 1) { code[1] = k; wgt[1] += w; if (w > top[1]) { top[1] = w; par[1] = c; } }
     else if (at == 2) { code[2] = k; wgt[2] += w; if (w > top[2]) { top[2] = w; par[2] = c; } }
+    else if (at == 3) { code[3] = k; wgt[3] += w; if (w > top[3]) { top[3] = w; par[3] = c; } }
+    else if (at == 4) { code[4] = k; wgt[4] += w; if (w > top[4]) { top[4] = w; par[4] = c; } }
+  }
+  // Three can be painted on one spot. Snow always stays, since even a little of it shows, then what lies most here: whoever is dropped must not be missed.
+  if (n > 3) {
+    for (int k = 3; k < 5; k++) {
+      float mine = wgt[k] + (code[k] == 15 || code[k] == 16 ? 2.0 : 0.0);
+      float a0 = wgt[0] + (code[0] == 15 || code[0] == 16 ? 2.0 : 0.0), a1 = wgt[1] + (code[1] == 15 || code[1] == 16 ? 2.0 : 0.0), a2 = wgt[2] + (code[2] == 15 || code[2] == 16 ? 2.0 : 0.0);
+      float least = min(a0, min(a1, a2));
+      if (mine <= least) continue;
+      if (a0 == least) { code[0] = code[k]; wgt[0] = wgt[k]; par[0] = par[k]; }
+      else if (a1 == least) { code[1] = code[k]; wgt[1] = wgt[k]; par[1] = par[k]; }
+      else { code[2] = code[k]; wgt[2] = wgt[k]; par[2] = par[k]; }
+    }
+    n = 3;
   }
   // More road than the street itself needs: a square or a wide crossing.
   if (road.x > road.z + 0.2 && paved > 0.62) { par[0] = texelFetch(uCells, ivec2(b), 0); code[0] = int(par[0].r * 255.0 + 0.5); wgt[0] = 1.0; n = 1; }
@@ -252,6 +267,7 @@ uniform sampler2D uCells;
 uniform vec2 uSize;
 void main() {${START}
   vec4 road = texelFetch(uRoad, px, 0);
+  vec2 near = road.xy;
   road.w -= 1.0;
   int kind = int(floor(road.w));
   float hw = road.z;
@@ -304,7 +320,11 @@ void main() {${START}
     mask = min(mask, 1.0 - smoothstep(-0.06, 0.02, out1));
   }` : ''}
   if (mask > 0.0) {
-    ${hard ? 'Mat r = paved(p, middle, road.x, road.y, hw);' : `Mat r = dirt(p, middle, road.x, road.y, hw, kind == 4 ? traffic * 0.4 : 0.35 + traffic * 0.65);
+    ${hard ? `// Which side of the middle this is.
+    ivec2 to = ivec2(px.x > 0 ? -1 : 1, px.y > 0 ? -1 : 1);
+    vec2 e1 = texelFetch(uRoad, px + ivec2(to.x, 0), 0).xy - near, e2 = texelFetch(uRoad, px + ivec2(0, to.y), 0).xy - near;
+    float hand = (e1.x * e2.y - e1.y * e2.x) * float(to.x * to.y) < 0.0 ? -1.0 : 1.0;
+    Mat r = paved(p, middle, road.x * hand, road.y, hw);` : `Mat r = dirt(p, middle, road.x, road.y, hw, kind == 4 ? traffic * 0.4 : 0.35 + traffic * 0.65);
     if (kind == 4) {
       // Only the ruts of a field track are bare.
       float rutAt = clamp(hw * 0.52, 0.72, 0.95);
@@ -317,7 +337,8 @@ void main() {${START}
       // Setts below the dust, and dirt in the gutter.
       vec4 sett = cells(p / 0.17, 0.35);
       r.c *= mix(1.0, 0.80 + 0.3 * smoothstep(0.03, 0.16, sett.y - sett.x) * (0.8 + 0.4 * sett.z), 0.7 * vis(0.17));
-      r.c = mix(r.c, K(160.0, 147.0, 124.0) * (1.0 + gFine * 0.14), smoothstep(0.0, 0.5, gMid * 0.8 + gSm * 0.5 + 0.1) * 0.55);
+      float full = 1.0 - smoothstep(0.02, 0.17, sett.y - sett.x);
+      r.c = mix(r.c, K(158.0, 146.0, 124.0) * (1.0 + gFine * 0.2), smoothstep(0.35, 0.95, gDust + (full - 0.35) * 0.4 * vis(0.17) + gFine * 0.12) * 0.55);
       r.c *= 1.0 - 0.22 * smoothstep(hw - 0.5, hw - 0.08, road.x);
     }` : ''}
     lay(r, mask);
