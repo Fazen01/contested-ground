@@ -67,6 +67,9 @@ own fire that is called own fire, the right nation in the closing words).
   times and loses 6 men; after 80 seconds of covering fire from two teams 18 of 24 and 3 men; after four minutes about the same; with a 60 mm mortar on the hedge as well 23 of 24 and 1 man
   (9 of 16 and 4 men against foxholes); around through a lane while two teams fire 20 of 24 and 2 men. With a Sherman in the gate firing first and then driving with them 12 of 12 and 0.4 men,
   10 of 12 and 3 men when a Panzerschreck waits in the hedge (4 of 12 tanks lost). So covering fire opens the way, and a mortar, a tank or the way around makes it cheap.
+  Smoke: a mortar that blinds the hedge itself gets them in 14 to 16 of 16 times for 2 men. Smoke thrown into the middle of the field helps nobody, because it hides the enemy from the covering
+  teams as well (the order says so). The `advance` order crosses 70 m of open field in a minute and a half with one or two men lost while others cover it. When its goal is an enemy they know
+  of, it ends in an assault by itself (`goIn`): 13 of 24 and 3 men.
   The first lesson (`lessonPlan`, 10 seeds): around 7 of 10, across 2 of 10, staying at the first hedge a stalemate.
 - The first volley of an ambush is aimed in peace (`Team.sprung`): everybody comes up together, and it hits about twice as well for four seconds.
 - On the last metres of an assault men shoot from the hip (`fromTheHip`). It hits nobody, but it keeps heads down.

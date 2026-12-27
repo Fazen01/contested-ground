@@ -124,3 +124,13 @@ it('rifles from hedge to hedge keep heads down, but they do not win the fight al
   expect(mean(hits)).toBeLessThan(2);
   expect(mean(pinned)).toBeGreaterThan(0.2);
 });
+
+it('smoke in the middle of the field comes with a warning when own men fire through there', () => {
+  const { battle } = duel(twoHedges(), 1, [['usRifle', { x: 150, y: 92 }], ['usBar', { x: 160, y: 98 }]], [['deGrenadier', { x: 150, y: 202 }]]);
+  battle.order('allied', { type: 'team', teams: ['us2'], order: 'fire', path: [{ x: 150, y: 201 }] });
+  run(battle, 20);
+  const r = battle.order('allied', { type: 'team', teams: ['us1'], order: 'smoke', path: [{ x: 156, y: 130 }] });
+  expect(r.ok && r.warnings.some((x) => /our own men who fire/.test(x))).toBe(true);
+  const side = battle.order('allied', { type: 'team', teams: ['us1'], order: 'smoke', path: [{ x: 120, y: 120 }] });
+  expect(side.ok && side.warnings.length === 0).toBe(true);
+});

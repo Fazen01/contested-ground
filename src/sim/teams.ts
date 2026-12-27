@@ -16,6 +16,7 @@ import { blowGap, mortarOrder } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 import { nightWatch, rouse, unseen } from './watch.ts';
 import { big, compass, lower, whoFires } from './words.ts';
+import { segDistance } from './world.ts';
 
 /** What a team does with an order: how it goes, when it stops, when it goes on, and what it says about it. */
 
@@ -137,6 +138,11 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     const id = smokeGrenade(t);
     if (!id) return no('No smoke left');
     if (dist(order.target!, t.centre) > 48) return no('Too far to throw smoke. 35 metres is the limit');
+    // Smoke in the middle of the field hides the enemy from those who keep his head down.
+    const p = order.target!;
+    if (b.teams.some((x) => x.side === t.side && x !== t && !x.gone && x.fireAt && x.order?.kind === 'fire' && dist(x.fireAt, p) > 30 && segDistance(p.x, p.y, x.centre.x, x.centre.y, x.fireAt.x, x.fireAt.y) < 11)) {
+      warnings.push('It will also hide them from our own men who fire there. Closer to the enemy is better');
+    }
   }
   t.queue = [];
   if (order.signal) {
@@ -901,6 +907,7 @@ const inHalf = (t: Team, m: Man, men: Man[]): 0 | 1 => {
 /** One half runs from cover to cover while the other half shoots, then they change. */
 function bound(b: State, t: Team, o: ActiveOrder, men: Man[], s: { pinned: number }): void {
   const end = t.track.length - 1;
+  if (o.kind === 'advance' && goIn(b, t, o, men)) return;
   const moving = men.filter((m) => men.length < 3 || inHalf(t, m, men) === t.half);
   const waiting = men.filter((m) => !moving.includes(m));
   const underway = moving.some((m) => m.way.length > 0 && !m.halted);
@@ -959,6 +966,22 @@ function bound(b: State, t: Team, o: ActiveOrder, men: Man[], s: { pinned: numbe
     m.halted = false;
     m.dash = contact;
   }
+}
+
+/** The way ends at an enemy they know of, and they are at throwing distance. Lying down in front of his hedge is the worst they could do. */
+function goIn(b: State, t: Team, o: ActiveOrder, men: Man[]): boolean {
+  if (men.length < 3 || men.some((m) => m.dash && m.way.length)) return false;
+  const end = t.track[t.track.length - 1]!;
+  const foe = closestKnown(b, t, end, 20);
+  if (!foe || Math.min(...men.map((m) => dist(m, foe))) > 34) return false;
+  o.kind = 'assault';
+  o.target = foe;
+  t.phase = 'assault';
+  t.phaseSince = b.tick;
+  t.tries = 1;
+  t.fireAt = { ...aimPoint(b, t, o), until: b.tick + 400 };
+  b.shout(t, 'Close enough. We go in!', 2, 60);
+  return true;
 }
 
 function coverNear(b: State, t: Team, p: TrackPoint): number {
