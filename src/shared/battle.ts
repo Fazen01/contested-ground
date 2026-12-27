@@ -114,6 +114,8 @@ export interface SoldierView {
   bleeding?: 'slow' | 'bad';
   /** Sleeps beside his weapon. Defenders at night, until something wakes them. Only for own men and those who are seen. */
   asleep?: true;
+  /** He carries mortar or gun shells on his back to the men at the tube. */
+  burden?: 'shells';
 }
 
 export interface TeamView {
