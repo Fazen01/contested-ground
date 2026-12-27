@@ -271,11 +271,17 @@ export function growFarms(plan: MapPlan, rng: Rng, written: number): MapPlan {
       const yard = [b, ...group].reduce((c, o) => ({ x: c.x + o.at[0] / (group.length + 1), y: c.y + o.at[1] / (group.length + 1) }), { x: 0, y: 0 });
       for (const [key, chance] of [['bake', 0.8], ['sty', 0.45]] as const) {
         if (!r.chance(chance)) continue;
-        for (let k = 0; k < 16; k++) {
-          const [a, far] = [r.range(0, Math.PI * 2), r.range(8, 21)];
-          const [x, y] = [yard.x + Math.sin(a) * far, yard.y + Math.cos(a) * far];
-          if (add(key, { kind: 'shed', at: p(x, y), size: [+r.range(3.6, 5.6).toFixed(1), +r.range(2.9, 3.8).toFixed(1)], front: +((a * 180) / Math.PI + 180 + r.range(-14, 14)).toFixed(1), storeys: 1, walls: 'stone' })) break;
+        // At the edge, close to a wall or behind another house, never in the middle of the yard where the carts turn.
+        let best: { score: number; shed: Omit<BuildingPlan, 'id' | 'damage'> } | null = null;
+        for (let k = 0; k < 30; k++) {
+          const [a, far] = [r.range(0, Math.PI * 2), r.range(9, 25)];
+          const spot = { x: yard.x + Math.sin(a) * far, y: yard.y + Math.cos(a) * far };
+          const shed = { kind: 'shed' as const, at: p(spot.x, spot.y), size: [+r.range(3.6, 5.6).toFixed(1), +r.range(2.9, 3.8).toFixed(1)] as [number, number], front: +((a * 180) / Math.PI + 180 + r.range(-14, 14)).toFixed(1), storeys: 1, walls: 'stone' as const };
+          if (!free(boxesOf(shed), -1)) continue;
+          const score = Math.min(...lines.map((l) => nearest(l.line, spot).d), ...taken.flat().map((o) => nearest([...o, o[0]!], spot).d)) - far * 0.12;
+          if (!best || score < best.score) best = { score, shed };
         }
+        if (best) add(key, best.shed);
       }
     }
   }
