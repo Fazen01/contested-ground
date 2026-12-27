@@ -354,6 +354,9 @@ function paintThings(map: BattleMap, ctx: CanvasRenderingContext2D, ppm: number,
   }
 }
 
+/** Where the names of a finished sheet stand, so that a pencil can go around them. The middle, in pixels of the sheet. */
+interface Lettered { x: number; y: number; w: number; h: number; at: Vec2 }
+const lettered = new WeakMap<HTMLCanvasElement, Lettered[]>();
 function paintLettering(map: BattleMap, ctx: CanvasRenderingContext2D, w: number, hgt: number, ppm: number, ground: { h: Float32Array; step: number }, letter: number, names: boolean): void {
   const halo = (text: string, x: number, y: number, width: number) => {
     ctx.strokeStyle = 'rgb(232 231 217 / .88)';
@@ -390,7 +393,7 @@ function paintLettering(map: BattleMap, ctx: CanvasRenderingContext2D, w: number
   }
   if (!names) return;
   // The important names first, each in the nearest free spot around its place.
-  const used: { x: number; y: number; w: number; h: number }[] = [];
+  const used: Lettered[] = [];
   for (const p of [...map.places].sort((a, b) => b.value - a.value)) {
     const size = letter * (1.02 + p.value * 0.14);
     ctx.font = `${p.value >= 2 ? '' : 'italic '}${size}px ${NAME}`;
@@ -399,9 +402,10 @@ function paintLettering(map: BattleMap, ctx: CanvasRenderingContext2D, w: number
     const spots = [[0, 0], [0, -1.15], [0, 1.15], [0, -2.2], [0, 2.2], [0.62, -0.6], [-0.62, 0.6], [0.62, 0.6], [-0.62, -0.6], [0, -3.3], [0, 3.3]].map(([sx, sy]) => ({
       x: clamp(p.at.x * ppm + sx! * wide, wide / 2 + 3, w - wide / 2 - 3), y: clamp((map.height - p.at.y) * ppm + sy! * size, size, hgt - size) }));
     const free = spots.find((q) => !used.some((u) => Math.abs(q.x - u.x) < (wide + u.w) / 2 && Math.abs(q.y - u.y) < (size + u.h) / 2)) ?? spots[0]!;
-    used.push({ x: free.x, y: free.y, w: wide, h: size });
+    used.push({ x: free.x, y: free.y, w: wide, h: size, at: p.at });
     halo(p.name, free.x, free.y, letter * 0.36);
   }
+  lettered.set(ctx.canvas, used);
 }
 
 export interface SheetOptions { ppm: number; scars?: MapScars | undefined; names?: boolean; grid?: boolean; letter?: number }
@@ -491,6 +495,11 @@ export class SheetView {
   }
   to(p: Vec2): Vec2 {
     return { x: this.off.x + p.x * this.scale, y: this.off.y + (this.map.height - p.y) * this.scale };
+  }
+  /** The name of the place there: its middle and its size on the page. */
+  nameAt(place: Vec2): { x: number; y: number; w: number; h: number } | null {
+    const n = this.base && lettered.get(this.base)?.find((q) => Math.hypot(q.at.x - place.x, q.at.y - place.y) < 1);
+    return n ? { x: this.off.x + n.x / this.dpr, y: this.off.y + n.y / this.dpr, w: n.w / this.dpr, h: n.h / this.dpr } : null;
   }
   from(e: { offsetX: number; offsetY: number }): Vec2 {
     return { x: (e.offsetX - this.off.x) / this.scale, y: this.map.height - (e.offsetY - this.off.y) / this.scale };

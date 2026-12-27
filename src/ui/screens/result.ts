@@ -97,10 +97,18 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     for (const d of all) by.set(d.text, [...(by.get(d.text) ?? []), `${shortRank(d.m.rank)} ${d.m.name}`]);
     return [...by].flatMap(([text, who]) => { const t = text.replace(/\.$/, ''); return who.length > 2 ? [{ who: who.join(', '), text: t === 'Took over the team' ? 'Took over their teams' : t }] : who.map((w) => ({ who: w, text: t })); });
   };
+  /** Several men who did the same are told of in one sentence. */
+  const sameDeeds = (l: typeof great): { all: typeof great; text: string; tick: number }[] => {
+    const by = new Map<string, typeof great>();
+    for (const d of l) by.set(d.text, [...(by.get(d.text) ?? []), d]);
+    return [...by].map(([text, all]) => ({ text, all, tick: all[0]!.tick }));
+  };
   const people = h('div.people.scroll', null,
-    great.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), great.slice(0, 8).map((d, i) => {
-      const line = h('p', null, h('button.his-name', { type: 'button', onclick: () => pageOf(d.m, d.t) }, h('b', null, `${shortRank(d.m.rank)} ${d.m.name}. `)), ' ',
-        h('button.his-deed', { type: 'button', tip: 'Look at it on the map.', onclick: () => { audio.ui('click'); look({ tick: d.tick, at: standing(d.m.id, d.tick) }); } }, whole(`${d.text}.`)));
+    great.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), sameDeeds(great).slice(0, 8).map(({ all, text, tick }, i) => {
+      const d = all[0]!;
+      const who = all.flatMap((x, k) => [k ? (k === all.length - 1 ? ' and ' : ', ') : null, h('button.his-name', { type: 'button', onclick: () => pageOf(x.m, x.t) }, h('b', null, `${shortRank(x.m.rank)} ${x.m.name}${k === all.length - 1 ? '. ' : ''}`))]);
+      const line = h('p', null, who, ' ', 'settled' in run ? h('span', null, whole(`${text}.`))
+        : h('button.his-deed', { type: 'button', tip: 'Look at it on the map.', onclick: () => { audio.ui('click'); look({ tick, at: standing(d.m.id, tick) }); } }, whole(`${text}.`)));
       // One face for the day: the man who did the most.
       return i || !hasCamera() ? line : h('div.first-deed', null, h('button', { type: 'button', 'aria-label': `The page of ${d.m.name}`, onclick: () => pageOf(d.m, d.t) }, photoOf({ man: d.m, team: d.t, season: setup.map.season }, (p) => p.closest('.first-deed')?.replaceWith(line))), line);
     })) :
@@ -263,8 +271,16 @@ function paintReport(ctx: CanvasRenderingContext2D, v: SheetView, map: BattleMap
   const size = Math.max(1, Math.min(1.7, v.scale * 0.8));
   const [us, them] = ours ? [BLUE, RED] : [RED, BLUE];
   ctx.lineJoin = ctx.lineCap = 'round';
+  const name = o.goal ? v.nameAt(o.goal) : null;
   for (const a of o.attack) {
-    const [from, to] = [v.to(a.from), v.to(a.to)];
+    const from = v.to(a.from);
+    let to = v.to(a.to);
+    // An attack that was stopped ends in front of the circle around the name, with room for the line across its way.
+    if (a.stopped && name) {
+      const back = { x: (from.x - to.x) * 0.04, y: (from.y - to.y) * 0.04 };
+      const inside = (p: Vec2) => ((p.x - name.x) / (name.w * 0.56 + 26 * size)) ** 2 + ((p.y - name.y) / (name.h * 1.05 + 34 * size)) ** 2 < 1;
+      for (let i = 0; i < 15 && inside(to); i++) to = { x: to.x + back.x, y: to.y + back.y };
+    }
     ctx.strokeStyle = ctx.fillStyle = us;
     ctx.beginPath();
     staffArrow(from, to, 12 * size).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -298,10 +314,14 @@ function paintReport(ctx: CanvasRenderingContext2D, v: SheetView, map: BattleMap
     ctx.beginPath(); ctx.moveTo(to.x - ux * k - uy * k * 0.7, to.y - uy * k + ux * k * 0.7); ctx.lineTo(to.x, to.y); ctx.lineTo(to.x - ux * k + uy * k * 0.7, to.y - uy * k - ux * k * 0.7); ctx.stroke();
   }
   if (o.goal) {
-    const p = v.to(o.goal);
     ctx.strokeStyle = won ? us : them;
     ctx.lineWidth = 2.6 * size;
-    ctx.beginPath(); ctx.ellipse(p.x, p.y, 24 * size, 20 * size, -0.3, 0.2, 6.6); ctx.stroke();
+    ctx.beginPath();
+    // Around the name, as one marks a place on a map, and not through it. The end of the line runs past its beginning.
+    const n = name;
+    if (n) ctx.ellipse(n.x, n.y - n.h * 0.06, n.w * 0.56, n.h * 1.05, -0.035, -0.5, Math.PI * 2 - 0.2);
+    else { const p = v.to(o.goal); ctx.ellipse(p.x, p.y, 24 * size, 20 * size, -0.3, 0.2, 6.6); }
+    ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
