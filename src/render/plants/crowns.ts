@@ -6,7 +6,7 @@ export type Plant = Tree['kind'] | 'hedge' | 'bramble' | 'weed' | 'reed';
 
 interface Lobe { x: number; y: number; z: number; r: number }
 interface Look {
-  /** Tiles in leaves.png and how often each is used. */
+  /** Tiles in leaves.png (4 x 3, counted from the bottom left) and how often each is used. Tiles 8 to 11 are 0 to 3 for the view from far away. */
   tiles: number[];
   /** Colours on a photo: in the shade side and in full light. */
   dark: [number, number, number];
@@ -29,16 +29,16 @@ const ring = (rng: Rng, n: number, at: number, r: [number, number], y: [number, 
 /** Crowns are described in a ball of radius 1. */
 export const LOOKS: Record<Plant, Look> = {
   oak: {
-    tiles: [0, 0, 1], dark: [42, 57, 26], light: [93, 105, 53], cards: 437, card: 1.08, trunk: 0.085, limbs: true,
+    tiles: [0, 0, 1], dark: [42, 57, 26], light: [93, 105, 53], cards: 437, card: 1.24, trunk: 0.085, limbs: true,
     lobes: (g) => [...ring(g, 6, 0.62, [0.34, 0.46], [-0.25, 0.1]), ...ring(g, 4, 0.33, [0.36, 0.46], [0.25, 0.5]), { x: g.range(-0.12, 0.12), z: g.range(-0.12, 0.12), y: 0.62, r: 0.36 }],
   },
   elm: {
-    tiles: [1, 1, 0], dark: [39, 55, 27], light: [82, 98, 48], cards: 437, card: 1.00, trunk: 0.075, limbs: true,
+    tiles: [1, 1, 0], dark: [39, 55, 27], light: [82, 98, 48], cards: 437, card: 1.16, trunk: 0.075, limbs: true,
     lobes: (g) => [...ring(g, 5, 0.52, [0.34, 0.48], [-0.4, 0]), ...ring(g, 4, 0.42, [0.3, 0.42], [0.2, 0.45]), ...ring(g, 2, 0.16, [0.32, 0.4], [0.6, 0.72])],
   },
   apple: {
     // Old, never pruned: crooked limbs, each with its own bundle of leaves, one or two sides thinner than the others.
-    tiles: [2, 2, 1], dark: [52, 66, 35], light: [106, 116, 70], cards: 400, card: 0.76, trunk: 0.07, limbs: true,
+    tiles: [2, 2, 1], dark: [52, 66, 35], light: [106, 116, 70], cards: 400, card: 0.86, trunk: 0.07, limbs: true,
     lobes: (g) => {
       const thin = g.range(0, 6.28), odd = g.range(0.1, 0.42);
       const lean = (l: Lobe): Lobe => { const k = 1 - odd * Math.max(0, Math.cos(Math.atan2(l.z, l.x) - thin)); return { x: l.x * k, z: l.z * k, y: l.y, r: l.r * (0.55 + 0.45 * k) }; };
@@ -46,7 +46,7 @@ export const LOOKS: Record<Plant, Look> = {
     },
   },
   poplar: {
-    tiles: [1, 2], dark: [45, 63, 28], light: [88, 108, 53], cards: 367, card: 0.80, trunk: 0.12,
+    tiles: [1, 2], dark: [45, 63, 28], light: [88, 108, 53], cards: 367, card: 0.92, trunk: 0.12,
     lobes: (g) => Array.from({ length: 9 }, (_, i) => ({ x: g.range(-0.22, 0.22), z: g.range(-0.22, 0.22), y: -0.85 + (i / 8) * 1.7, r: 0.62 - Math.abs(i - 3) * 0.055 })),
   },
   pine: {
@@ -54,19 +54,19 @@ export const LOOKS: Record<Plant, Look> = {
     lobes: (g) => [0, 1, 2, 3].flatMap((k) => ring(g, 8 - k, 0.72 - k * 0.19, [0.2, 0.27], [-0.5 + k * 0.35, -0.42 + k * 0.35])).concat({ x: 0, z: 0, y: 0.85, r: 0.2 }),
   },
   birch: {
-    tiles: [1, 2], dark: [60, 77, 34], light: [115, 126, 67], cards: 262, card: 0.80, trunk: 0.05,
+    tiles: [1, 2], dark: [60, 77, 34], light: [115, 126, 67], cards: 262, card: 0.90, trunk: 0.05,
     lobes: (g) => [...ring(g, 5, 0.48, [0.26, 0.38], [-0.45, 0]), ...ring(g, 4, 0.34, [0.26, 0.36], [0.1, 0.4]), { x: 0, z: 0, y: 0.7, r: 0.3 }],
   },
   willow: {
-    tiles: [3], dark: [54, 66, 42], light: [104, 112, 78], cards: 402, card: 1.08, trunk: 0.1, limbs: true,
+    tiles: [3], dark: [54, 66, 42], light: [104, 112, 78], cards: 402, card: 1.18, trunk: 0.1, limbs: true,
     lobes: (g) => [...ring(g, 8, 0.66, [0.28, 0.38], [-0.35, 0.05]), ...ring(g, 4, 0.3, [0.34, 0.42], [0.25, 0.5])],
   },
   bush: {
-    tiles: [1, 0, 2], dark: [44, 60, 29], light: [93, 105, 54], cards: 140, card: 1.20, trunk: 0,
+    tiles: [1, 0, 2], dark: [44, 60, 29], light: [93, 105, 54], cards: 140, card: 1.34, trunk: 0,
     lobes: (g) => [...ring(g, 4, 0.5, [0.38, 0.52], [-0.35, 0]), { x: g.range(-0.15, 0.15), z: g.range(-0.15, 0.15), y: 0.3, r: 0.55 }],
   },
   hedge: {
-    tiles: [1, 1, 0, 2, 5], dark: [39, 54, 26], light: [88, 101, 51], cards: 129, card: 1.20, trunk: 0,
+    tiles: [1, 1, 0, 2, 5], dark: [39, 54, 26], light: [88, 101, 51], cards: 129, card: 1.38, trunk: 0,
     lobes: (g) => Array.from({ length: 7 }, (_, i) => ({ x: -0.85 + i * 0.28 + g.range(-0.12, 0.12), z: g.range(-0.42, 0.42), y: g.range(-0.3, 0.5), r: g.range(0.38, 0.56) })),
   },
   bramble: {
@@ -102,6 +102,8 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
   const data: number[] = [];
   const index: number[] = [];
   const cards: { p: THREE.Vector3; n: THREE.Vector3; ao: number; rnd: number; tile: number; s: number }[] = [];
+  // Large cards for the view from far away show a piece of the crown with many small shoots, or one would see single leaves as large as a man.
+  const from = (tile: number) => (detail === 0 ? tile : tile < 4 ? tile + 8 : tile === 5 ? 9 : tile);
   const total = lobes.reduce((a, l) => a + l.r * l.r, 0);
   for (let i = 0; look.cards > 0 && i < count; i++) {
     let pick = ((i + 0.5) / count) * total;
@@ -126,7 +128,7 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
       hidden += Math.max(0, 1 - d / (l.r * 1.25)) * (l.y > p.y ? 1.2 : 0.5);
     }
     const ao = Math.max(0.12, Math.min(1, 1.02 - hidden * 1.25)) * (0.62 + 0.38 * Math.min(1, Math.max(0, p.y + 0.75)));
-    cards.push({ p, n, ao, rnd: rng.next(), tile: bare ? 6 : rng.pick(look.tiles), s: rng.range(0.78, 1.25) * (bare ? 1.35 : 1) });
+    cards.push({ p, n, ao, rnd: rng.next(), tile: bare ? 6 : from(rng.pick(look.tiles)), s: rng.range(0.78, 1.25) * (bare ? 1.35 : 1) });
   }
   // Top cards first: they hide the lower ones and save work.
   cards.sort((a, b) => b.p.y - a.p.y);
@@ -148,14 +150,14 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
       c.n.set(Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4).normalize();
     }
     const tx = (c.tile % 4) / 4;
-    const ty = Math.floor(c.tile / 4) / 2;
+    const ty = Math.floor(c.tile / 4) / 3;
     const first = pos.length / 3;
     const n = c.n.clone().multiplyScalar(0.7).add(c.p.clone().multiplyScalar(0.5)).normalize();
     for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
       pos.push(c.p.x, c.p.y, c.p.z);
       off.push((right.x * u + fwd.x * v) * 0.5 * c.s * size, (right.y * u + fwd.y * v) * 0.5 * c.s * size, (right.z * u + fwd.z * v) * 0.5 * c.s * size);
       nor.push(n.x, n.y, n.z);
-      uv.push(tx + ((u + 1) / 2) * 0.25, ty + ((v + 1) / 2) * 0.5);
+      uv.push(tx + ((u + 1) / 2) * 0.25, ty + ((v + 1) / 2) / 3);
       data.push(c.ao, c.rnd, 0.35 + 0.65 * Math.min(1, Math.hypot(c.p.x, c.p.z)), 0);
     }
     index.push(first, first + 1, first + 2, first, first + 2, first + 3);
@@ -173,7 +175,7 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
           pos.push(end.x, end.y, end.z);
           off.push(n.x * r, n.y * r, n.z * r);
           nor.push(n.x, n.y, n.z);
-          uv.push(0.75 + 0.02 + (k / sides) * 0.21, 0.52 + (end === to ? 0.44 : 0));
+          uv.push(0.75 + 0.02 + (k / sides) * 0.21, 0.347 + (end === to ? 0.293 : 0));
           data.push(end === from ? 0.85 : 0.65, 0.5, 0, crown);
         }
       }
@@ -183,7 +185,7 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
         pos.push(to.x, to.y, to.z);
         off.push(0, 0, 0);
         nor.push(0, 1, 0);
-        uv.push(0.87, 0.75);
+        uv.push(0.87, 0.5);
         data.push(1, 1, 0, crown);
         for (let k = 0; k < sides; k++) index.push(mid, first + sides + 1 + k + 1, first + sides + 1 + k);
       }

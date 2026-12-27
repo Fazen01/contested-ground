@@ -82,7 +82,7 @@ export function buildBare(plant: Plant, variant: number, level: 0 | 1 | 2 | 3 | 
         const a = (k / sides) * Math.PI * 2;
         const n: V = [u[0] * Math.cos(a) + w[0] * Math.sin(a), u[1] * Math.cos(a) + w[1] * Math.sin(a), u[2] * Math.cos(a) + w[2] * Math.sin(a)];
         pos.push(...p); off.push(n[0] * r, n[1] * r, n[2] * r); nor.push(...n);
-        uv.push(0.77 + (k / sides) * 0.21, 0.52 + (i / (points.length - 1)) * 0.44);
+        uv.push(0.77 + (k / sides) * 0.21, 0.347 + (i / (points.length - 1)) * 0.293);
         data.push(ao, 0.5, 0, kind);
         if (i && k < sides) { const b = first + (i - 1) * (sides + 1) + k; index.push(b, b + 1, b + sides + 2, b, b + sides + 2, b + sides + 1); }
       }

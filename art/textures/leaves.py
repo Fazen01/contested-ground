@@ -1,5 +1,5 @@
 """Leaf clusters for trees and hedges. Run: python art/textures/leaves.py  ->  public/textures/leaves.png
-One picture, 4 x 2 tiles. Red = brightness, green and blue = direction the leaf faces, alpha = shape.
+One picture, 4 x 3 tiles, from the bottom: ends of branches for close by, other plants and bark, pieces of crown for the view from far away. Red = brightness, green and blue = direction the leaf faces, alpha = shape.
 Colour comes later from the kind of tree, so one picture serves them all."""
 import numpy as np
 from PIL import Image
@@ -95,6 +95,62 @@ def sprays(kind, count, length, reach, stem, leaves, angle=0.85):
     return img
 
 
+def bough(kind, stems, shoots, length, leaves, loose=1.0, angle=0.85):
+    """The end of a branch from above: a few stems that fan out unevenly, side shoots on them, leaves on both sides of each shoot. Close together in the
+    middle, single shoots with sky between them at the rim. length = one leaf."""
+    img = blank()
+    todo = []
+    turn = rng.uniform(0, 2 * np.pi)
+    for k in range(stems):
+        a = turn + 2 * np.pi * (k + rng.uniform(-0.36, 0.36)) / stems
+        far = S * 0.5 * rng.uniform(0.52, 0.86)
+        bend = rng.normal(0, 0.45)
+        high = rng.uniform(0, 1)
+        for j in range(shoots):
+            t = (j + rng.uniform(0.1, 0.9)) / shoots
+            w = a + bend * t
+            x, y = S / 2 + np.cos(a + bend * t * 0.5) * far * t, S / 2 + np.sin(a + bend * t * 0.5) * far * t
+            side = (1 if j % 2 else -1) * rng.uniform(0.35, 1.25) * (1.0 - 0.75 * t)
+            todo.append((high * 0.55 + (1 - t) * 0.35 + rng.uniform(0, 0.25), x, y, w + side, S * rng.uniform(0.09, 0.19) * (1.15 - 0.45 * t)))
+    # Low ones first, dark: the high ones in the middle lie over them.
+    for high, x, y, way, l in sorted(todo):
+        base = 0.20 + 0.50 * min(high, 1.0) + rng.normal(0, 0.06)
+        bend = rng.normal(0, 0.5)
+        for k in range(leaves):
+            t = (k + 0.5) / leaves
+            w = way + bend * (t - 0.5)
+            px, py = x + np.cos(w) * l * t, y + np.sin(w) * l * t
+            q = 1 if k % 2 else -1
+            grown = length * S * rng.uniform(0.7, 1.15) * (1.0 - 0.3 * abs(t - 0.45))
+            if rng.uniform() < 0.10 * loose:
+                continue
+            leaf(img, kind, px + np.cos(w + q * angle) * grown * 0.4, py + np.sin(w + q * angle) * grown * 0.4, w + q * angle * rng.uniform(0.7, 1.2), grown, base + 0.16 * t)
+        leaf(img, kind, x + np.cos(way) * l, y + np.sin(way) * l, way, length * S * 0.9, base + 0.18)
+    return img
+
+
+def crown(kind, count, length, stem, leaves):
+    """A larger piece of a crown, for cards that are two or three times as large: many small shoots in loose heaps, ragged at the rim, with holes."""
+    img = blank()
+    heaps = [(rng.uniform(0, 2 * np.pi), np.sqrt(rng.uniform(0, 1)) * 0.60, rng.uniform(0.20, 0.36), rng.uniform(0, 1)) for _ in range(13)]
+    todo = []
+    for k in range(count):
+        a, d, size, high = heaps[k % len(heaps)]
+        q, r = rng.uniform(0, 2 * np.pi), size * np.sqrt(rng.uniform(0, 1))
+        x, y = np.cos(a) * d + np.cos(q) * r, np.sin(a) * d + np.sin(q) * r
+        if np.hypot(x, y) < 0.93:
+            todo.append((high * 0.6 + (1 - r / size) * 0.4 + rng.normal(0, 0.06), x, y, q + rng.normal(0, 0.6)))
+    for high, x, y, way in sorted(todo):
+        px, py, l = S * (0.5 + x * 0.5), S * (0.5 + y * 0.5), stem * S * rng.uniform(0.7, 1.3)
+        base = 0.22 + 0.52 * min(max(high, 0), 1) + rng.normal(0, 0.07)
+        for j in range(leaves):
+            t = (j + 0.5) / leaves
+            q = 1 if j % 2 else -1
+            g = length * S * rng.uniform(0.7, 1.2)
+            leaf(img, kind, px + np.cos(way) * l * t + np.cos(way + q * 0.9) * g * 0.4, py + np.sin(way) * l * t + np.sin(way + q * 0.9) * g * 0.4, way + q * rng.uniform(0.6, 1.1), g, base + 0.14 * t)
+    return img
+
+
 def twigs(stems, spread):
     """Bare wood: stems from the middle that fork again and again, thinner every time."""
     img = blank()
@@ -161,15 +217,17 @@ def grow(img, steps=24):
 
 
 tiles = [
-    sprays('oak', 74, 0.088, 0.80, 0.21, 9), sprays('round', 96, 0.060, 0.84, 0.19, 10), sprays('apple', 84, 0.080, 0.80, 0.19, 9), sprays('narrow', 74, 0.125, 0.78, 0.25, 13, 0.6),
+    bough('oak', 7, 11, 0.074, 7), bough('round', 8, 12, 0.052, 8), bough('apple', 7, 11, 0.070, 7), bough('narrow', 8, 11, 0.105, 9, 1.0, 0.6),
     cluster('needle', 900, 0.125, 0.78, 13), cluster('fern', 60, 0.36, 0.56, 0), twigs(9, 0.84), bark(),
+    crown('oak', 330, 0.040, 0.075, 6), crown('round', 400, 0.032, 0.070, 6), crown('apple', 330, 0.038, 0.072, 6), crown('narrow', 330, 0.056, 0.090, 8),
 ]
-sheet = np.zeros((OUT * 2, OUT * 4, 4), np.float32)
+ROWS = 3
+sheet = np.zeros((OUT * ROWS, OUT * 4, 4), np.float32)
 for i, t in enumerate(tiles):
     t = grow(t)
     small = t.reshape(OUT, S // OUT, OUT, S // OUT, 4).mean((1, 3))
     # Row 0 is at the bottom, as the graphics card counts.
-    y, x = 1 - i // 4, i % 4
+    y, x = ROWS - 1 - i // 4, i % 4
     sheet[y * OUT:(y + 1) * OUT, x * OUT:(x + 1) * OUT] = small[::-1]
 # Direction up in the picture is up on the card.
 sheet[..., 2] = 1 - sheet[..., 2]

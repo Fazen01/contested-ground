@@ -93,7 +93,7 @@ void main() {
   if (data.w > 2.5) {
     vec3 eye = cameraPosition - vW;
     vW += widen(vW, eye, 2.0 * length(eye) / (projectionMatrix[1][1] * uScreen.y), open, vFaint);
-    vUv = vec2(0.87, 0.6 + rnd * 0.3);
+    vUv = vec2(0.87, 0.4 + rnd * 0.2);
   }
   vData = vec4(ao, rnd, data.w, clamp(p.y / max(aBall.w + aBall.y, 0.1), 0.0, 1.0));
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
