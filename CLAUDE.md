@@ -3,7 +3,7 @@
 Slow, realistic WW2 tactical game in the browser. Three.js + TypeScript + Vite. 2.5D: real 3D world, camera almost straight down.
 
 Read in this order: `docs/PLAN.md` (what the game is), `docs/REALISM.md` (how it must play and how the enemy thinks),
-`docs/SESSIONS.md` (who does what and how to push), then `docs/status/<your area>.md` (where the work stands).
+`docs/SESSIONS.md` (who does what and how to push), `docs/LEFT.md` (what is left, nothing of it begins before the player says so), then `docs/status/<your area>.md` (where the work stands).
 
 ## Commands
 

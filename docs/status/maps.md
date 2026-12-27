@@ -75,7 +75,6 @@ Active run: none
   fromond 7, georges 8, khilki 3, novobuda 3, tikich 1, hill239 7, shanderovka 5. Together 80 of 226, 35%. Attacks have become harder everywhere since the morning, on old and new versions of the maps alike, so it is not the ground. Enemy knows
 - **A map that is too hard for the attacker: count its prepared trenches first** (`dugIn`, `kind: 'trench'`). With the rules of 27 December a man in a trench is hardly ever hit from afar. Taking away those that nobody had time to dig in reality moved `tikich` from 0 to 13 of 24, `dezert` from 0 to 3 of 12, `villiers` from 2 to 5 of 12.
   On `hill192` it changed nothing (2 of 12 with nine or sixteen), nor did a third fire mission. The attack reaches the last hedge on four different ways and stops there. The trenches stay, because they are in all accounts
-- Props are only names until Look has models for them
 
 ## When the player starts this area again
 
