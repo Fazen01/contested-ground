@@ -5,6 +5,7 @@ import { DANGER_CELL } from './nav.ts';
 import type { Known, Man, State, Team } from './state.ts';
 import { SIDES, bodyArea, enemyOf, eyeOf, fit, teamCentre, topOf } from './state.ts';
 import { noise, stir } from './watch.ts';
+import { compass } from './words.ts';
 
 /**
  * Finding the enemy. Every man looks around once a second. What he notices adds up slowly for a man lying still behind a hedge
@@ -269,6 +270,29 @@ export function hearShot(b: State, m: Man | null, t: Team, x: number, y: number,
     else if (k.guess === 'unknown') k.guess = 'infantry';
   }
   if (m && flash) m.known = Math.min(3, m.known + 0.12);
+}
+
+const MEDIC = { us: 'Medic!', de: 'Sanitäter!', su: 'Sanitar!' };
+
+/** Somebody is hit behind a hedge where nobody can see him. Men lying close by hear it, and that is often the only way to know what one's own fire has done. */
+export function hearCry(b: State, hit: Man, byEnemy: boolean): void {
+  if (hit.inside || (hit.known >= SEEN && b.tick - hit.knownAt < 60) || !b.rngSee.chance(0.55)) return;
+  const side = enemyOf(hit.side);
+  let reach = b.setup.weather === 'rain' || b.vehicles.some((v) => v.state === 'ok' && Math.abs(v.speed) > 0.3 && Math.hypot(v.x - hit.x, v.y - hit.y) < 80) ? 45 : b.light < 0.3 ? 100 : 75;
+  let ear: Man | null = null;
+  for (const o of b.men) {
+    if (o.side !== side || o.inside || !fit(o) || o.rests || o.pinned > 0.7) continue;
+    const d = Math.hypot(o.x - hit.x, o.y - hit.y);
+    if (d < reach) {
+      reach = d;
+      ear = o;
+    }
+  }
+  if (!ear) return;
+  const k = note(b, side, hit.team, hit.x, hit.y, clamp(reach * 0.2, 6, 16), 'sound', false);
+  if (k && k.guess === 'unknown') k.guess = 'infantry';
+  const way = compass(Math.atan2(hit.x - ear.x, hit.y - ear.y));
+  b.shout(ear.team, `"${MEDIC[hit.team.tpl.nation]}" Somebody to the ${way} calls for help${byEnemy ? '. We have hit one' : ''}`, 1, 60, 'cry');
 }
 
 /** What the enemy of this man notices of an event: nothing, a noise from somewhere, or all of it. */

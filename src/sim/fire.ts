@@ -2,7 +2,7 @@ import type { WeaponDef } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { sparks } from './burning.ts';
 import { spreadMils, weapons } from './data/weapons.ts';
-import { hearShot } from './see.ts';
+import { hearCry, hearShot } from './see.ts';
 import type { Man, Shell, State, Team } from './state.ts';
 import { bodyArea, eyeOf, fit, topOf } from './state.ts';
 import { shockFriends, shake } from './nerve.ts';
@@ -209,6 +209,7 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
   }
   b.tell({ type: 'casualty', at: { x: m.x, y: m.y }, soldier: m.rec.id, team: m.team.id, side: m.side, health: m.health }, undefined, m);
   shockFriends(b, m);
+  if (m.health === 'down') hearCry(b, m, by !== null && by.side !== m.side);
 }
 
 /** Back from the bank or the window, half a step, and not onto the man who fell there before him. */

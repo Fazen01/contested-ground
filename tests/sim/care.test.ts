@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Man } from '../../src/sim/state.ts';
 import { fall } from '../../src/sim/fire.ts';
+import { hearCry } from '../../src/sim/see.ts';
 import { duel, run } from './duel.ts';
 import { bocage, field, house } from './ground.ts';
 
@@ -128,4 +129,26 @@ describe('men who cannot take any more', () => {
     }
     expect(stopped).toBeGreaterThanOrEqual(3);
   });
+});
+
+it('a man hit behind a hedge calls for help, and the other side hears it when it lies close', () => {
+  const heard = (y: number) => {
+    let n = 0;
+    for (let s = 1; s <= 12; s++) {
+      const { battle, b, team } = duel(field({ lines: [bocage('h', 200)] }), s, [['usRifle', { x: 150, y: y }]], [['deRifle', { x: 150, y: 206 }]]);
+      for (const t of b.teams) t.holdFire = true;
+      battle.order('allied', { type: 'team', teams: ['us1'], order: 'ambush', path: [], openFireAt: 5 });
+      battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 5 });
+      run(battle, 3);
+      const m = team('de1').men[1]!;
+      m.known = 0;
+      hurt(b, m);
+      hearCry(b, m, true);
+      battle.step();
+      if (battle.events('allied').some((e) => e.type === 'shout' && /"Sanitäter!".*north.*We have hit one/.test(e.text))) n++;
+    }
+    return n;
+  };
+  expect(heard(150)).toBeGreaterThanOrEqual(3);
+  expect(heard(60)).toBe(0);
 });
