@@ -19,12 +19,13 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Cavigny** (`cavigny`): full version. Low orchards where kneeling men see more. No fight is known here, the notes say so
 - **Saint-Jean-de-Daye** (`daye`): full version. The bait: an open plain for tanks, and a trap beside it
 - **Hill 122** (`hill122`): full version. False crests, the enemy behind every edge
+- **The Dollée valley** (`dollee`): full version. The stream is the only trench on two bare slopes. No fight is known here, the notes say so
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`. Then
-`dollee`, `stlo`.
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`. Then
+`stlo`.
 
 ## Weak right now
 
@@ -41,6 +42,8 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `martinville` | American | 0 to 4 | 34 | Few losses, out of time: the main objective was too far. Moved to the crest farm, not played again yet |
   | `villiers` | American | 4 to 0 | 17 | Too easy for the attacker. Look at the pictures |
   | `cavigny` | American | 3 to 1 | 25 | |
+  | `daye` | American | 1 to 3 | 31 | Without tanks the bait has no hook |
+  | `hill122` | American | 0 to 4 | 36 | Out of time on the second edge |
   | `madeleine` | German | 0 to 4 | 32 | The attacker only comes from the west. Three sides are possible |
 
 - Props are only names until Look has models for them
@@ -60,6 +63,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
 | `node maps/tools/preview.ts <map> out.png --plan` | Drawing from above in two seconds, with zones and places |
 | `node maps/tools/preview.ts <map> out.png 150 390 170` | The same, zoomed: middle x, y and width |
 | `node maps/tools/posts.ts <map> 640,350,90` | Where would you put the machine gun? The ten spots that see most of the 90 m around (640, 350) |
+| `node maps/tools/real.ts <map> "330,62,1.5" dollee "318,340>318,240"` | What the real battle rules let a post see of men along a line or way, standing, kneeling, lying |
 | `node maps/tools/preview.ts <map> out.png --seen 552,452,6.6` | What can be seen from x, y with the eyes at this height |
 
 The ways in `approaches` are true by construction: where one meets a closed hedge, the tools open it (not with `closed: true`).

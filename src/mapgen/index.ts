@@ -14,6 +14,7 @@ const MAPS: Record<string, () => Promise<{ build(): BattleMap | Promise<BattleMa
   cavigny: () => import('../../maps/cavigny/map.ts'),
   daye: () => import('../../maps/daye/map.ts'),
   hill122: () => import('../../maps/hill122/map.ts'),
+  dollee: () => import('../../maps/dollee/map.ts'),
   testfield: () => import('../../maps/testfield/map.ts'),
 };
 
