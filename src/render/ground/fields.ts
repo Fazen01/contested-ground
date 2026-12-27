@@ -104,8 +104,10 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
   const shore = (i: number) => {
     const x = i % w;
     const y = (i - x) / w;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-      if (x + dx < 0 || y + dy < 0 || x + dx >= w || y + dy >= h) continue;
+    // Round, further here than there, or a puddle would lie in a square.
+    const far = 0.8 + 3.4 * noise01(x / 3.7, y / 3.7, 57);
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      if (x + dx < 0 || y + dy < 0 || x + dx >= w || y + dy >= h || dx * dx + dy * dy > far * far) continue;
       const s = surface[(y + dy) * w + x + dx]!;
       if (s === deep || s === shallow) return true;
     }

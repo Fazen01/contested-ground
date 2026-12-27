@@ -2,6 +2,7 @@ import type { BattleMap, Prop } from '../../shared/index.ts';
 import { SURFACES, createRng } from '../../shared/index.ts';
 import { fallenTrunk, groundHeight } from '../core/height.ts';
 import { noise01 } from '../core/noise.ts';
+import { buildJunkers } from './planes.ts';
 import { rock } from './ruins.ts';
 import type { P } from './shape.ts';
 import { STUFF, Shape } from './shape.ts';
@@ -152,6 +153,9 @@ class Tool {
     const [a, b, c] = ([[-wide / 2, 0], [wide / 2, 0], [0, long]] as const).map(([x, y]) => this.fine.point(put(x, y), up, stuff, x, 100 + y)) as [number, number, number];
     this.fine.face(a, b, c);
   }
+  junkers(burnt: boolean, r: (a: number, b: number) => number): void {
+    buildJunkers(this.shape, this.at, (x, z) => { const p = this.at(x, 0, z); return groundHeight(this.map, p[0], -p[2]) - p[1]; }, burnt, r);
+  }
   /** A load with steep sides and a round top. */
   load(y: number, w: number, d: number, h: number, stuff: number): P[][] {
     const n = 12;
@@ -268,6 +272,8 @@ const MAKERS: Record<string, Maker> = {
     t.shag(t.load(0.95, 2.4, 4.1, 1.45, STUFF.hay), 420 * t.share, [0.2, 0.5], [0.06, 0.15], STUFF.hay, r);
     t.bar([0, 0.8, 2], [0, 0.45, 4.2], 0.05, STUFF.wood);
   },
+  ju52: (t, r) => t.junkers(false, r),
+  ju52Burnt: (t, r) => t.junkers(true, r),
   haystack: (t, r) => {
     // Stacked around a pole and combed downwards, so that the rain runs off. No two are alike, and all of them have settled a little.
     const [tall, broad] = [r(0.84, 1.08), r(0.92, 1.06)];

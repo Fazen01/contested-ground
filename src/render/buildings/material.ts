@@ -264,6 +264,33 @@ const CASES: [Name[], string][] = [
     c *= mix(vec3(1.0), b.c, 0.9);
     n = normalize(n + vec3(b.n.x, 0.0, -b.n.y) * 0.5 + vec3(strand, 0.0, -strand) * 0.25);
     ao = mix(0.74, 1.0, smoothstep(0.0, 0.9, vInfo.w)) * (lock ? 1.0 : 0.86);`],
+  [['skin'], `
+    // An aircraft: dark green, corrugated along the way it flies, under whitewash that rain and boots have half taken off again. The hue tells what it is.
+    float own = fract(vInfo.x + 0.001), ripple = sin(p.x * 125.0) * vis(0.05), rib = smoothstep(0.46, 0.495, abs(fract(p.x / 1.05) - 0.5)) + smoothstep(0.47, 0.495, abs(fract(p.y / 1.3) - 0.5));
+    float worn = gnoise(vW.xz * 0.9 + 5.0) * 0.55 + gnoise(vW.xz * 3.1) * 0.35 + gnoise(vec2(p.x * 2.1, p.y * 0.5) * 3.0) * 0.35;
+    if (own < 0.19) {
+      c = mix(K(47.0, 52.0, 46.0), K(60.0, 64.0, 51.0), smoothstep(-0.04, 0.04, gnoise(vW.xz * 0.42 + 21.0)));
+      // Put on with brooms along the metal, thin in the middle of each stroke. It goes first on the front edges, along the seams and where people climb.
+      float broom = gnoise(vec2(p.x * 9.0, p.y * 0.9 + vW.x * 0.2)) * 0.30 + gnoise(vec2(p.x * 23.0, p.y * 2.0)) * 0.16;
+      float lime = smoothstep(-0.10, 0.34, worn + broom + (own - 0.115) * 4.2 - min(rib, 1.0) * 0.22 - smoothstep(0.35, 0.0, p.y) * step(0.0, p.y) * 0.3);
+      c = mix(c, mix(K(134.0, 135.0, 124.0), K(172.0, 172.0, 162.0), lime) * (0.90 + 0.14 * fine), lime * 0.88);
+      // Oil, mud and rain, drawn out along the flow of the air.
+      c = mix(c, c * vec3(0.66, 0.60, 0.52), smoothstep(0.0, 0.6, gnoise(vec2(p.x * 6.0, p.y * 0.8)) + mid * 0.5) * 0.6);
+      c *= 1.0 - min(rib, 1.0) * 0.16;
+      gloss = 0.12;
+    } else if (own < 0.22) { c = K(112.0, 112.0, 108.0) * (0.8 + 0.4 * fine); gloss = 0.5; }
+    else if (own < 0.255) c = K(38.0, 38.0, 37.0) * (0.8 + 0.4 * fine);
+    else if (own < 0.29) c = K(190.0, 189.0, 180.0) * (0.86 + 0.2 * fine);
+    else if (own < 0.325) { c = K(46.0, 54.0, 58.0); gloss = 1.0; }
+    else if (own < 0.36) c = mix(K(152.0, 124.0, 54.0), K(84.0, 80.0, 54.0), smoothstep(-0.15, 0.4, worn + fine * 0.2 - 0.1)) * (1.0 - min(rib, 1.0) * 0.12);
+    else if (own < 0.40) { c = mix(K(120.0, 118.0, 112.0), K(44.0, 40.0, 37.0), smoothstep(-0.25, 0.25, worn + mid * 0.3)); c = mix(c, K(150.0, 146.0, 138.0), smoothstep(0.35, 0.6, gnoise(vW.xz * 5.0))); }
+    else if (p.y > 50.0) {
+      if (p.x * 1.0 + gnoise(vW.xz * 0.7) * 0.22 + gnoise(vW.xz * 2.6) * 0.14 + gnoise(vW.xz * 8.0) * 0.08 > 0.92) discard;
+      c = mix(K(40.0, 36.0, 33.0), K(96.0, 90.0, 82.0), smoothstep(0.05, 0.6, gnoise(vW.xz * 1.9) + gnoise(vW.xz * 7.0) * 0.5) * 0.8) * (0.8 + 0.4 * fine);
+      // Outwards the soot is only a stain on the mud.
+      c = mix(c, K(92.0, 78.0, 61.0) * (0.85 + 0.3 * fine), smoothstep(0.42, 0.95, p.x + gnoise(vW.xz * 0.9 + 30.0) * 0.30 + gnoise(vW.xz * 3.7) * 0.22) * 0.9);
+    } else c = mix(K(78.0, 58.0, 45.0), K(44.0, 39.0, 36.0), smoothstep(-0.3, 0.2, worn)) * (0.8 + 0.4 * fine);
+    if (own < 0.19 || own > 0.325 && own < 0.36) { c *= 1.0 + ripple * 0.16; }`],
   [['linen'], `
     // Sheets, shirts and towels: white, cream, blue, some with stripes.
     float own = fract(vInfo.x + 0.001) * 2.3;
@@ -332,7 +359,7 @@ const GROUPS: Group[] = [
   { stuffs: ['wood', 'rail', 'paint', 'planks', 'wattle', 'rug', 'dark', 'wire', 'iron', 'boat', 'cloth', 'sack', 'linen', 'water'], house: true, rooms: true, wet: true, patches: true },
   { stuffs: ['rubble', 'block', 'fallen'], heaps: true, looks: ['rubble'] },
   { stuffs: ['bank', 'coping'] },
-  { stuffs: ['hay', 'tomb', 'earth', 'bark', 'dung', 'hide'], wet: true, patches: true, looks: ['straw'] },
+  { stuffs: ['hay', 'tomb', 'earth', 'bark', 'dung', 'hide', 'skin'], wet: true, patches: true, looks: ['straw'] },
 ];
 const LOOKUP = new Map<number, number>(GROUPS.flatMap((g, i) => g.stuffs.map((n): [number, number] => [STUFF[n], i])));
 export const PROGRAMS = GROUPS.length;
@@ -383,7 +410,7 @@ void main() {
   if (indoor && (s == ${STUFF.planks} || s == ${STUFF.flags})) c = mix(c, K(182.0, 173.0, 154.0) * (0.94 + 0.12 * fine), smoothstep(-0.1, 0.9, mid * 0.5 + big * 0.5 + vState.y * 1.1 + gnoise(vW.xz * 5.3) * 0.3 + gnoise(vW.xz * 23.0) * 0.16) * 0.5);
   // In a ruin the floor lies under weeks of dirt, chips and rain.
   if (indoor && (s == ${STUFF.planks} || s == ${STUFF.flags})) c = mix(c, mix(K(104.0, 95.0, 80.0), K(150.0, 138.0, 116.0), smoothstep(0.42, 0.72, noise(vW.xz * 5.1) * 0.6 + noise(vW.xz * 13.0) * 0.4)) * (0.72 + 0.5 * noise(vW.xz * 21.0)) * (1.0 + mid * 0.3), smoothstep(0.35, 0.7, vState.y) * 0.85);` : 'const bool indoor = false;'}
-  ${has('bank') ? '' : `if (back && s != ${STUFF.wire} && s != ${STUFF.cloth} && s != ${STUFF.linen} && s != ${STUFF.hay}) {
+  ${has('bank') ? '' : `if (back && s != ${STUFF.wire} && s != ${STUFF.cloth} && s != ${STUFF.linen} && s != ${STUFF.hay} && s != ${STUFF.skin}) {
     // Looking into the cut wall.
     c = K(74.0, 66.0, 56.0) * (0.8 + 0.4 * fine);
     n = vec3(0.0, 1.0, 0.0);
@@ -414,6 +441,8 @@ void main() {
       lies *= smoothstep(0.02, 0.22, gnoise(vW.xz * 1.6 + 3.0) * 0.7 + gnoise(vW.xz * 5.3) * 0.35 + (s == ${STUFF.hay} || s == ${STUFF.cloth} ? 0.16 : s == ${STUFF.planks} ? 0.02 : -0.12));` : ''}
     ${g.heaps ? `// Heaps of stone: the snow fills the gaps and rounds everything off, only edges and beams look out.
     lies = uSnow * 0.93 * smoothstep(0.42, 0.66, plain.y * 0.95 + gnoise(vW.xz * 0.9) * 0.55 + gnoise(vW.xz * 4.1) * 0.22 - (s == ${STUFF.fallen} ? 0.42 : 0.12));` : ''}
+    ${has('skin') ? `// None on what has burnt, and only a little on the paint.
+    if (s == ${STUFF.skin}) lies *= fract(vInfo.x + 0.001) > 0.36 ? 0.0 : 0.8;` : ''}
     n = normalize(mix(n, plain, lies * 0.8));
     c = mix(c, vec3(0.80, 0.84, 0.90), lies);
   }` : ''}

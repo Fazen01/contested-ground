@@ -289,14 +289,22 @@ Mat water(vec2 p, vec4 f, float deep) {
   return Mat(c, -0.12 - deep * 0.3, 1.0 - lily * 0.75);
 }
 Mat mud(vec2 p, vec4 f) {
-  Mat m = soil(p, 0.85 + gMid * 0.4);
-  float low = gnoise(p / 1.9) * 0.6 + gnoise(p / 0.7) * 0.3 + gMid * 0.4;
-  float pool = smoothstep(0.16, 0.3, low);
-  vec4 t = cells(p * 3.4, 1.0);
-  float step1 = (1.0 - smoothstep(0.1, 0.36, t.x)) * step(0.3, t.z) * vis(0.25);
-  m.c *= 1.0 - step1 * 0.28;
-  m.h = m.h - low * 0.08 - step1 * 0.06;
-  m.g = 0.45;
+  // It has wet hollows and drier backs, many metres across. Water stands in the low places, and only there have boots left deep holes.
+  float lie = gnoise(p / 27.0 + 13.0) * 0.6 + gnoise(p / 9.5 + 41.0) * 0.45 + gMid * 0.25, damp = smoothstep(-0.35, 0.40, lie);
+  Mat m = soil(p, 0.42 + damp * 0.62 + gMid * 0.2);
+  float low = gnoise(p / 1.9) * 0.5 + gnoise(p / 0.7) * 0.28 + gMid * 0.35 + (damp - 0.5) * 0.55;
+  float pool = smoothstep(0.30, 0.42, low), rim = smoothstep(0.02, 0.32, low);
+  // Last year's grass, trodden flat into the earth on the drier parts.
+  Look mat1 = straw_(p, uTexel);
+  float old = smoothstep(0.10, 0.55, gnoise(p / 3.3 + 23.0) * 0.7 + gSm * 0.35 + (0.5 - damp) * 0.9 + mat1.h * 2.5);
+  m.c = mix(m.c, mix(K(112.0, 98.0, 68.0), K(138.0, 124.0, 88.0), 0.5 + gSm * 0.5) * mix(vec3(1.0), mat1.c, 0.9), old * 0.62);
+  m.c *= mix(1.0, 0.70, rim * (1.0 - old * 0.5));
+  vec4 t = cells(p * 2.6 + gnoise2(p * 0.7) * 0.5, 1.0);
+  float trod = smoothstep(-0.05, 0.40, gnoise(p / 6.1 + 77.0) + gnoise(p / 2.3 + 5.0) * 0.5 + (damp - 0.6) * 0.5);
+  float step1 = (1.0 - smoothstep(0.1, 0.36, t.x)) * step(0.45, t.z) * vis(0.3) * trod;
+  m.c *= 1.0 - step1 * 0.30;
+  m.h = m.h - low * 0.10 - step1 * 0.07 + mat1.h * old * 0.6;
+  m.g = 0.12 + 0.38 * rim * (1.0 - old * 0.6);
   Mat w = water(p, f, 0.35);
   w.h = -0.05;
   return Mat(mix(m.c, w.c, pool), mix(m.h, w.h, pool), mix(m.g, 1.0, pool));
