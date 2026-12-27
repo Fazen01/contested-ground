@@ -163,6 +163,7 @@ class App {
     const plan = await quickPlan(c, teams);
     if (platoons) plan.platoons = platoons;
     plan.keep = (battle) => ({ kind: 'quick', choice: c, teams: start, platoons, battle });
+    plan.again = () => this.quickPlan({ ...c, seed: c.seed + 1 }, structuredClone(start), platoons);
     return plan;
   }
   private async quickBattle(finish = false, company?: ArmyChoice[]): Promise<void> {
@@ -196,7 +197,7 @@ class App {
     if (!plan.finish) void removeSave(AUTO).catch(() => undefined);
     const change = plan.finish?.('settled' in run ? run.settled : run.battle.result()!) ?? null;
     const report = () => this.show(resultScreen(run, change, {
-      menu: () => void this.menu(), again: () => void this.battle({ ...plan, setup: { ...plan.setup, seed: plan.setup.seed + 1 } }),
+      menu: () => void this.menu(), again: () => void (plan.again?.() ?? Promise.resolve({ ...plan, setup: { ...plan.setup, seed: plan.setup.seed + 1 } })).then((p) => this.battle(p)),
       watch: (m) => { if ('settled' in run) return; this.show(loadingScreen(plan)); setTimeout(() => void replayScreen(run, m, report).then((s) => this.show(s)), 60); },
     }));
     report();

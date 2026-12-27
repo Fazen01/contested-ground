@@ -12,6 +12,7 @@ import { expected, inside } from '../../src/ui/game/expected.ts';
 import { placeText } from '../../src/ui/game/places.ts';
 import { startZones } from '../../src/shared/index.ts';
 import { BattleRun } from '../../src/ui/game/run.ts';
+import { quickPlan } from '../../src/ui/game/quick.ts';
 import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
 
 const plan = async (seed: number) => {
@@ -31,6 +32,18 @@ describe('a battle on the screen', () => {
     const b = new BattleRun(await plan(4));
     expect(await b.resume(saved, () => undefined)).toBe(true);
     expect(b.battle.tick).toBe(300);
+  });
+
+  it('has the enemy somewhere else when it is fought again', async () => {
+    const choice = { map: 'testfield', player: 'allied' as const, attack: true, hour: 6, weather: 'clear' as const, points: 200, odds: 1, style: 'steady', seed: 9 };
+    const where = async (seed: number) => {
+      const p = await quickPlan({ ...choice, seed }, raise(suggestForce(NATION.allied, true, 200), 'o', 9));
+      new BattleRun(p);
+      return Object.values(p.setup.forces.axis.placement!).map((x) => x.at);
+    };
+    const first = await where(9);
+    expect(await where(9)).toEqual(first);
+    expect(await where(10)).not.toEqual(first);
   });
 
   it('is remembered for the review, with everybody where they were', async () => {

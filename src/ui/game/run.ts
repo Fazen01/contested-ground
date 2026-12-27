@@ -23,6 +23,8 @@ export interface BattlePlan {
   platoons?: Record<string, number>;
   /** What a saved game needs to start this battle again. Without it the battle cannot be saved. */
   keep?: (battle: SavedBattle) => SaveData;
+  /** The same battle again with new chances: the enemy lies somewhere else. Without it the battle is repeated as it is. */
+  again?: () => Promise<BattlePlan>;
   /** What the result changed, shown last on the result screen. Runs once. */
   finish?: (result: BattleResult) => { lines: string[]; label: string; next: () => void } | null;
 }

@@ -89,6 +89,21 @@ const step = (page: Page, ticks: number) => page.evaluate((n) => {
 }, ticks);
 const forget = (page: Page) => page.evaluate(() => { (globalThis as { battleScreen?: unknown }).battleScreen = undefined; });
 
+/** Plays a minute, saves, leaves, and goes on. It must be the very same battle. */
+async function leaveAndContinue(page: Page): Promise<void> {
+  await page.click('.brief .btn');
+  await page.keyboard.press('Space');
+  const before = await step(page, 600);
+  for (let i = 0; i < 4 && !(await page.$('.pause')); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); }
+  await page.click('text=Save and leave');
+  await page.waitForSelector('.big-menu');
+  await forget(page);
+  await page.click('text=Continue');
+  await battle(page);
+  const after = await step(page, 0);
+  if (after.sum !== before.sum || after.tick !== before.tick) throw new Error(`A saved battle went on differently: ${JSON.stringify({ before, after })}`);
+}
+
 const parts: Record<string, () => Promise<void>> = {
   async menu() {
     const { page, see } = await open('menu');
@@ -140,18 +155,18 @@ const parts: Record<string, () => Promise<void>> = {
     await page.click('text=Choose your men');
     await page.click('text=To the ground');
     await battle(page);
-    await page.click('.brief .btn');
-    await page.keyboard.press('Space');
-    const before = await step(page, 600);
-    for (let i = 0; i < 4 && !(await page.$('.pause')); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); }
-    await page.click('text=Save and leave');
-    await page.waitForSelector('.big-menu');
-    await forget(page);
-    await page.click('text=Continue');
-    await battle(page);
-    const after = await step(page, 0);
-    if (after.sum !== before.sum || after.tick !== before.tick) throw new Error(`A saved battle went on differently: ${JSON.stringify({ before, after })}`);
+    await leaveAndContinue(page);
     await see('continued exactly where it was');
+    // The same battle again has other chances, and can be kept as well.
+    await page.evaluate(() => { (globalThis as unknown as Handle).battleScreen.run.order({ type: 'withdraw' }); });
+    let end = await step(page, 500);
+    for (let i = 0; i < 60 && !end.over; i++) end = await step(page, 500);
+    await page.click('.ending .btn');
+    await forget(page);
+    await page.click('text=Fight it again');
+    await battle(page);
+    await leaveAndContinue(page);
+    await see('fought again, and continued');
   },
   async campaign() {
     const { page, see } = await open('campaign');
