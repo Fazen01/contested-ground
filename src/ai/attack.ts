@@ -62,6 +62,7 @@ export class Attack {
     const all = [...m.units.values()].filter((u) => u.men > 0 && !u.broken);
     const roles = shareOut(all.map((u) => ({ id: u.id, kind: u.kind, at: u.at })), m, best, second);
     this.main.teams = roles.main;
+    this.main.softens = true;
     this.pin.teams = roles.pin;
     this.reserve.teams = roles.reserve;
     this.scouts.teams = roles.scouts;
@@ -354,6 +355,7 @@ export class Attack {
       const next = fresh.filter((u) => dist(u.at, seed.at) < 130).sort((a, b) => dist(a.at, seed.at) - dist(b.at, seed.at));
       const spare = next.length >= 5 ? next.splice(next.length - 1) : [];
       this.main = new Mover('Main body', next.map((u) => u.id));
+      this.main.softens = true;
       this.reserve = new Mover('Reserve', spare.map((u) => u.id));
       this.pin = new Mover('Pinning group', all.filter((u) => !next.includes(u) && !spare.includes(u)).map((u) => u.id));
       this.scouts = new Mover('Scouts', []);
@@ -446,17 +448,21 @@ export class Attack {
     const tanks = this.base.map((id) => m.units.get(id)).filter((u): u is Unit => u?.kind === 'vehicle');
     if (tanks.length > 0 && this.stage === 'advance') this.support.breach(m, course.way.slice(0, main.at + 1), tanks);
     if (m.silent) return;
-    const targets = threats.map((x) => ({ at: x.at, cell: x.cell, w: x.weight + (x.track ? 0.3 : 0), sure: !!x.track, ...(x.track ? { id: x.track.id } : {}) }));
+    const marks = main.firing;
+    const targets: { at: Vec2; cell: number; w: number; sure: boolean; id?: string }[] = threats.map((x) => ({ at: x.at, cell: x.cell, w: x.weight + (x.track ? 0.3 : 0), sure: !!x.track, ...(x.track ? { id: x.track.id } : {}) }));
     for (const tr of m.beliefs.tracks) {
       if (!tr.beaten && tr.sure > 0.5 && tr.loose < 25 && !threats.some((x) => x.track === tr)) targets.push({ at: tr.at, cell: m.t.index(tr.at), w: 0.25, sure: true, id: tr.id });
     }
+    // The hedge that is being softened: spread over all the places in it, and more important than what is only suspected elsewhere.
+    for (const x of marks) if (!x.id || !targets.some((q) => q.id === x.id)) targets.push({ at: x.at, cell: x.cell, w: Math.max(0.6, x.w), sure: false, ...(x.id ? { id: x.id } : {}) });
     const shooters = [...this.base.map((id) => m.units.get(id)), ...this.pin.units(m), ...this.scouts.units(m), ...main.units(m), ...this.sides.flatMap((g) => g.units(m))]
       .filter((u): u is Unit => !!u && u.men > 0 && !u.broken && !busy.has(u.id));
     // Fire at mere suspicions only pays while someone is about to cross.
     this.support.shootAt(m, shooters, crossing ? targets : targets.filter((x) => x.sure), crossing);
     // Two minutes of mortar on one post do more than an hour of rifles. The post that is about to be stormed comes first.
     const focus = [main, this.pin, ...this.sides].map((g) => g.flank).find((f) => f && f.wantsShells);
-    this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track), undefined, focus ? { at: focus.at, id: focus.target } : undefined);
+    const mark = main.phase === 'look' && main.softening >= 0 ? main.marks[0] : undefined;
+    this.support.mortars(m, crossing ? threats : threats.filter((x) => x.track), undefined, focus ? { at: focus.at, id: focus.target } : mark ? { at: mark.at, ...(mark.id ? { id: mark.id } : {}) } : undefined);
     // The last mission belongs to the fire plan, until the day is nearly over.
     const missions = m.view.support.reduce((n, a) => n + (a.asset.kind === 'howitzerBattery' || a.asset.kind === 'mortarBattery' ? a.asset.missions : 0), 0);
     if (!this.shells.active && (missions > 1 || minutes(m) > m.setup.minutes * 0.7)) this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w })));

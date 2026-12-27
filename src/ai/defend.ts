@@ -212,7 +212,9 @@ export class Defence {
     const now = seconds(m);
     // Two or three men alone are scouts. Shooting them tells the main body where we are. Let them pass, unless they step on us.
     const range = Math.min(p.openFireAt, this.quietly(near) ? 32 : Infinity);
-    if (u.pinned > 0.35 || near.some((x) => dist(x.at, u.at) < range && m.t.sees(u.at, x.at) > 0.2)) {
+    // Fire at a hedge is no reason to answer: often they only want to know whether anybody is there. But who is hit and sees them coming fires.
+    const aimed = u.pinned > 0.35 && near.some((x) => dist(x.at, u.at) < p.openFireAt * 1.5 && m.t.sees(u.at, x.at) > 0.2);
+    if (aimed || u.strength < 0.7 || near.some((x) => dist(x.at, u.at) < range && m.t.sees(u.at, x.at) > 0.2)) {
       if (!this.open) this.opened = now;
       this.open = true;
       if (!this.firstFire.has(u.id)) this.firstFire.set(u.id, now);

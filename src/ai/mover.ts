@@ -58,6 +58,15 @@ export class Mover {
   led = false;
   /** Machine guns that watch over this group. Nobody crosses a dangerous field before one of them is in place. */
   guns: string[] = [];
+  /** Fires at the next hedge before anybody crosses, also when nobody has been seen there. For those who really want to get across. */
+  softens = false;
+  /** The stop from which that has been done, and since when. */
+  private softened = -1;
+  softening = -1;
+  private firingSince = -1;
+  marks: { at: Vec2; cell: number; w: number; id?: string }[] = [];
+  /** Who has looked for a place with a view already, and at which stop. */
+  private lined = new Map<string, number>();
   /** Shells are on their way to somewhere in front: nobody goes in before they lift. */
   shells = false;
   private since = 0;
@@ -75,6 +84,8 @@ export class Mover {
   private probe = false;
   private probes = 0;
   private spots = new Map<string, number>();
+  /** The stop that a spot belongs to. */
+  private stopOf = new Map<string, number>();
 
   constructor(name: string, teams: string[]) {
     this.name = name;
@@ -132,9 +143,11 @@ export class Mover {
     this.spots.clear();
     this.forced = false;
     this.haltAt = Infinity;
+    this.softened = this.softening = -1;
   }
 
   private enter(m: Mind, phase: Mover['phase']): void {
+    if (phase !== this.phase) this.softening = -1;
     this.phase = phase;
     this.since = seconds(m);
     if (phase !== 'look' && phase !== 'stuck') this.want = 'nothing';
@@ -182,6 +195,93 @@ export class Mover {
       case 'arrived':
       case 'closed': return;
     }
+  }
+
+  /**
+   * Fire first, then cross. Everybody who sees the next hedge shoots at it for a minute, with the mortars, and only then somebody gets up.
+   * Measured by the Battle session: straight over the field nobody arrives, after eighty seconds of fire from two teams every second squad does.
+   */
+  private soften(m: Mind, us: Unit[]): boolean {
+    if (!this.softens || m.silent || this.softened === this.at || us.length < 2) return false;
+    if (this.softening < 0) {
+      if (this.threats.length === 0 || (this.risk < 0.5 && this.lurking(m) < 0.8)) return false;
+      this.marks = this.marksOn(m);
+      if (this.marks.length === 0) return false;
+      this.softening = seconds(m);
+      this.firingSince = -1;
+    }
+    const now = seconds(m);
+    const waited = now - this.softening;
+    // A place with a view first. The machine guns carry their load slower than the others walk, so they get two minutes.
+    const guns = this.guns.map((id) => m.units.get(id)).filter((u): u is Unit => !!u && u.men > 1 && !u.broken && dist(u.at, m.t.centre(this.course!.way[this.at]!)) < 260);
+    const set = [...us, ...guns].filter((u) => !u.moving && this.sees(m, u));
+    if (waited < 45) this.line(m, us);
+    if (this.firingSince < 0 && (set.length >= Math.max(2, (us.length + guns.length) * 0.6) || (waited > 110 * (1 - 0.6 * m.hurry)))) this.firingSince = now;
+    if (this.firingSince < 0 || (set.length > 0 && now - this.firingSince < 60 * (1 - 0.6 * m.hurry))) {
+      this.want = this.firingSince < 0 ? 'nothing' : 'fire';
+      return true;
+    }
+    this.softened = this.at;
+    this.softening = -1;
+    return false;
+  }
+  /** Does this team see one of the places that are to be shot at? */
+  sees(m: Mind, u: Unit): boolean {
+    const v = m.t.viewFrom(m.t.index(u.at));
+    return this.marks.some((x) => v[x.cell]! > 60);
+  }
+  /** Where somebody would lie who waits for us on the next stretch: those we know, then the best places in the hedges that look at it. */
+  private marksOn(m: Mind): { at: Vec2; cell: number; w: number; id?: string }[] {
+    const c = this.course!;
+    const open = this.leg.filter((x, k) => k % 2 === 0 && m.t.cover[x]! < 0.5);
+    if (open.length === 0) return [];
+    const mid = this.leg[this.leg.length >> 1]!;
+    const front = c.ahead[c.way[this.at]!]! - 6;
+    const share = (cell: number): number => {
+      const v = m.t.viewFrom(cell);
+      return open.filter((x) => v[x]! > 70).length / open.length;
+    };
+    const all: { at: Vec2; cell: number; w: number; id?: string }[] = [];
+    for (const x of this.threats) if (x.track && x.track.sure > 0.35 && x.kind !== 'tank') all.push({ at: x.at, cell: x.cell, w: 1.5 + x.weight, id: x.track.id });
+    const maybe = m.beliefs.suspects(20, 0.04);
+    for (const s of m.ground.sites) {
+      if (s.score < 0.25 || m.t.gap(s.cell, mid) > 180 || c.ahead[s.cell]! > front) continue;
+      const near = maybe.reduce((a, q) => a + (dist(q.at, s.at) < 25 ? q.p : 0), 0);
+      const w = (0.4 * s.score + Math.min(1, near)) * share(s.cell);
+      if (w > 0.12) all.push({ at: s.at, cell: s.cell, w });
+    }
+    for (const q of maybe) {
+      const cell = m.t.index(q.at);
+      if (c.ahead[cell]! > front || m.t.gap(cell, mid) > 180) continue;
+      const w = Math.min(1, q.p) * share(cell);
+      if (w > 0.08) all.push({ at: q.at, cell, w });
+    }
+    const out: typeof all = [];
+    for (const x of all.sort((a, b) => b.w - a.w || a.cell - b.cell)) if (out.length < 5 && out.every((o) => dist(o.at, x.at) > 16)) out.push(x);
+    return out;
+  }
+  /** Whoever cannot see any of these places from where he lies looks for a better one behind the same hedge. Once at every stop. */
+  private line(m: Mind, us: Unit[]): void {
+    const stop = m.t.centre(this.course!.way[this.at]!);
+    const views = this.marks.map((x) => ({ w: x.w, v: m.t.viewFrom(x.cell) }));
+    const taken = us.map((u) => u.at);
+    for (const u of us) {
+      if (u.moving || u.pinned > 0.5 || this.lined.get(u.id) === this.at || this.sees(m, u)) continue;
+      this.lined.set(u.id, this.at);
+      const cell = pickSpots(m.t, stop, 48, 1, (i, d) => {
+        if (m.t.cover[i]! < 0.35) return -Infinity;
+        let s = 0;
+        for (const x of views) if (x.v[i]! > 80) s += x.w;
+        return s === 0 ? -Infinity : m.t.cover[i]! + 0.3 * m.t.hide[i]! + Math.min(1.2, s) * 0.5 - d * 0.008 - m.beliefs.known[i]! * 0.7 - m.beliefs.killingAt(i) * 0.5 - m.t.gap(i, m.t.index(u.at)) * 0.004;
+      }, 12, taken.filter((p) => p !== u.at))[0];
+      if (cell === undefined) continue;
+      taken.push(m.t.centre(cell));
+      m.desk.go(u, cell, 'move', carefully(m), headingTo(m.t.centre(cell), this.marks[0]!.at));
+    }
+  }
+  /** Places to shoot at while the others get ready and while they cross. */
+  get firing(): { at: Vec2; cell: number; w: number; id?: string }[] {
+    return (this.softening >= 0 && this.firingSince >= 0) || (this.softened === this.at && (this.phase === 'lead' || this.phase === 'trail')) ? this.marks : [];
   }
 
   /** How many good hiding places for a post look at the open part of the next stretch. */
@@ -237,6 +337,7 @@ export class Mover {
       this.want = 'nothing';
       return;
     }
+    if (this.soften(m, us)) return;
     if (this.risk <= limit) return this.go(m, us, c, false);
     // Too dangerous at a walk. Running behind smoke or covering fire may do.
     const dash = legRisk(m, this.leg, 2.4);
@@ -306,7 +407,9 @@ export class Mover {
     // All together only where nobody can be waiting. Where a post might look across the field one half goes and the other watches,
     // even when nobody has been seen: a quiet hedge has killed more men than a noisy one.
     const calm = this.risk < 0.4 + 3 * m.hurry && !run && this.lurking(m) < 0.8;
-    this.lead = (calm || us.length === 1 ? order : order.slice(0, probe ? 1 : Math.ceil(us.length / 2))).map((u) => u.id);
+    // Where the hedge had to be shot at first, one squad crosses and everybody else goes on firing until it is there.
+    const first = probe || (this.softened === this.at && us.length < 6) ? 1 : Math.ceil(us.length / 2);
+    this.lead = (calm || us.length === 1 ? order : order.slice(0, first)).map((u) => u.id);
     this.probe = probe;
     if (probe) {
       this.probes++;
@@ -391,6 +494,7 @@ export class Mover {
       if (cell !== undefined) m.desk.go(u, cell, 'fallBack', carefully(m));
     }
     this.enter(m, 'stuck');
+    this.softened = -1;
     this.want = 'smoke';
   }
 
@@ -479,14 +583,15 @@ export class Mover {
     const ahead = m.t.centre(c.way[Math.min(c.way.length - 1, index + 12)]!);
     const p = m.t.centre(stop);
     const facing = headingTo(p, dist(p, ahead) > 4 ? ahead : m.t.centre(c.way[c.way.length - 1]!));
-    const mine = [...this.spots.values()];
     const missing = us.filter((u) => {
       const s = this.spots.get(u.id);
-      return s === undefined || dist(m.t.centre(s), p) > 75;
+      // A place at the last stop is no place at this one, however near it is. Otherwise the plan walks on and the men stay behind.
+      return s === undefined || this.stopOf.get(u.id) !== index || dist(m.t.centre(s), p) > 75;
     });
+    for (const u of missing) this.stopOf.set(u.id, index);
     if (missing.length > 0) {
       const base = c.ahead[stop]!;
-      const taken = mine.filter((s) => dist(m.t.centre(s), p) < 75).map((s) => m.t.centre(s));
+      const taken = [...this.spots].filter(([id, s]) => !missing.some((u) => u.id === id) && dist(m.t.centre(s), p) < 75).map(([, s]) => m.t.centre(s));
       const found = pickSpots(m.t, p, 48 + (seconds(m) - this.dodged < 30 ? 25 : 0), missing.length, (i, d) => {
         const front = base - c.ahead[i]!;
         return this.refuge(m, i) - m.beliefs.killingAt(i) * 0.5 - d * 0.01 - m.beliefs.shelling(m.t.centre(i)) * 1.6

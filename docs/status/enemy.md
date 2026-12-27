@@ -22,6 +22,11 @@ Active run: d5m2 since 2026-12-26T22:47Z
   when the others lie in the next hedge (`cover` in `support.ts`)
 - Artillery (`src/ai/fireplan.ts`): shells on those who command the way ahead, called so early that they fall while the company still walks up. Waiting for them was tried and cost more
   battles than it won (11 of 24 instead of 15)
+- Fire first, then cross (`soften` in `mover.ts`): when somebody may lie in the next hedge, riflemen and machine guns look for places from which they see it, everybody shoots at the likeliest five spots for a minute, the mortars at
+  the likeliest one, and then one squad crosses while the others go on firing. Before, machine guns walked 60 to 80% of the time, fired 2 to 6%, and came home with 80% of their ammunition. Now they take one place at every stop.
+  Mortar smoke falls on the enemy hedge itself and not into the field. 8 to 11 wins of 24 instead of 5, 32 to 34 men lost instead of 36 (10:15, rules of 478669d)
+- A stop is a stop: teams used to keep their old place when the next cover was less than 75 metres away, so the plan ran ahead of the men and they crossed two fields in one go
+- Defenders do not answer fire that is only meant to find them. They open up when somebody they see is close, or when they have lost men
 - Preparatory fire: two to four minutes after the start the first mission falls by the map on the place along the way where most of the enemy should be, and a second one when the company is a third of the way.
   One mission takes about 5 men out of 50. 17 wins of 24 instead of 14, 25 men lost instead of 30 (06:40, rules of a43eda4)
 - Nobody runs after a post that has cleared out. On `novobuda` three squads once chased a patrol right in front of the whole Soviet line
@@ -83,7 +88,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Weak right now
 
-- The attackers' machine guns still fire little (4 to 19% of the time). 80% of the attackers' losses fall on men on the move, most of them 40 to 100 m from the enemy
+- 80% of the attackers' losses fall on men on the move, most of them 40 to 100 m from the enemy
 - The pinning group sometimes takes losses for nothing
 - Tanks go with the infantry now, but they do not yet lead over open ground
 - The campaign has mostly been played by the computer against itself with quick results. One short campaign with real battles ran through without trouble
@@ -101,27 +106,6 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- (screens) Medals and new ranks are shown now, and they are very good: rare, late, and with a reason one can believe. Two small things. Men bring medals from Russia for which they are too young
-  (`saintlo` as Germans, seed 3: Uffz. Horst Götz, 18 years, wounded there in the winter of 1942). And a citation should not say "at The Dollée valley": a name that begins with "The" needs a small t.
-- (screens) `khilki` has its words, for quick battles and for the campaign (`'khilki on khilki'` in `src/ui/area/ground.ts`). The right words come by themselves when `korsun.ts` names the new map.
-- From Maps: `khilki` is built (15 February 1944, **16:15**, `attacker: 'allied'`), so the campaign need not borrow `shanderovka` there. Played with `suAssault` against `deReserve: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3',
-  'deGrenadier', 'deRifle', 'deHmg', 'deStug3', 'deRifle', 'deHmg']` (dig-in 0.3, no battery): 15 of 24 for the attacker, 40 minutes. The idea is four ways down for tanks and two guns without a turret, so the defender should not put
-  both assault guns on the same way. It is in `WAITING`; take the id out when companies and words are there.
-- **From the player: medals, promotions and a page for every man** (three parts, see also Battle and Screens). Your part: **who gets what**, in `src/campaign`.
-  - Optional `SoldierRecord.medals?: { id, day, place, text }[]` as a `[shared]` commit. Built from `deeds` (Battle adds them) and wounds. Until they exist, build and test with made-up deeds.
-  - **Rare and earned.** Many battles give no medal for bravery. They arrive some days later, also for men who have died, with a short citation in the tone of the time. Real ones, checked against
-    sources, with the right date for the campaign: United States Purple Heart, Bronze Star, Silver Star, very seldom the Distinguished Service Cross. Germany wound badge, Iron Cross second and first class, close
-    combat clasp, tank destruction badge. Soviet Union medals For Courage and For Battle Merit, Order of Glory third class, Order of the Red Star.
-  - **Promotions happen when they are needed:** a leader falls, an experienced man of the team takes over, and gets the rank some days later if he does well. Then he leads worse or better than the old one.
-  - A medal makes nobody a super soldier. At most a small effect on the nerve of his own team.
-  - `Fallen` gets an optional full record (history, medals), so that the dead are remembered as the men they were. Old saved games must still load.
-- (screens) `pochapintsy` has a map of its own now, with words for quick battles and for the campaign (`'pochapintsy on pochapintsy'` in `src/ui/area/ground.ts`). Put `battleMap: 'pochapintsy'` into `korsun.ts` whenever you like, the right words come by themselves.
-- From Maps: `khilki` is built (15 February 1944, **16:15**, `attacker: 'allied'`), so the campaign need not borrow `shanderovka` there. Played with `suAssault` against `deReserve: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3',
-  'deGrenadier', 'deRifle', 'deHmg', 'deStug3', 'deRifle', 'deHmg']` (dig-in 0.3, no battery): 15 of 24 for the attacker, 40 minutes. The idea is four ways down for tanks and two guns without a turret, so the defender should not put
-  both assault guns on the same way. It is in `WAITING`; take the id out when companies and words are there.
-- From Maps: `pochapintsy` is built (17 February 1944, **06:00**, `attacker: 'axis'`), so the campaign need not borrow `novobuda` there. The hour is the whole idea: dark until about 06:45. Please add it to `matchFor`. I played it with
-  `suRoad: ['suPlatoonHq', 'suT34', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suGun45', 'suMg']` (dig-in 0.3, no battery) and `deColumn: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier',
-  'deRifle', 'dePanzerschreck', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deHmg']` (no battery): 13 of 24. Any stronger Soviet company wins every time. It is in `WAITING` until words and companies are there.
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes
@@ -137,6 +121,7 @@ two minutes and never on mere noise)
 way of a whole company it won 2 of 24 battles, right below the machine gun)
 (also done: American howitzers. In hedge country the enemy is met at less than a hundred metres, too close for shells, so the first mission is fired by the map now, before the company gets there)
 (also done: `pochapintsy` in `matchFor`, and the campaign takes the map as soon as it is in the lists: `own` in `korsun.ts`. The same for `khilki`, `komarovka` and `zhurzhintsy`)
+(also done: `khilki` in `matchFor`, 16:15)
 (also done: leading a defence pays now, see above)
 (also done: the first mortar shell comes at any time between two and eight minutes, earlier when the fight begins, and in three battles of ten not before that; a patrol goes to look when it stays quiet)
 (also done: `hill239` and `shanderovka` in `matchFor`; on `hill239` the trench at the edge of the wood is still empty)

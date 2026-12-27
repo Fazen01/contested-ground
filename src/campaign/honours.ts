@@ -75,12 +75,14 @@ export function recommend(s: CampaignState, g: Battlegroup, nation: Nation, m: S
 // ---------------------------------------------------------------- words
 
 const full = (text: string): string => `${text.replace(/\.$/, '')}.`;
+/** "at the Dollée valley", not "at The Dollée valley". */
+const small = (place: string): string => place.replace(/^The /, 'the ');
 /** The deed is told without a subject: "carried Pvt. Harris out of the open". */
 const he = (d: Deed): string => full(`he ${d.text[0]!.toLowerCase()}${d.text.slice(1)}`);
 const upper = (t: string): string => t[0]!.toUpperCase() + t.slice(1);
 
 function citation(id: MedalId, m: SoldierRecord, d: Deed, date: string, rng: Rng): string {
-  const at = `at ${d.place} on ${date}`;
+  const at = `at ${small(d.place)} on ${date}`;
   const who = `${m.rank} ${last(m.name)}`;
   const dead = m.health === 'dead';
   if (id === 'tankDestruction') return `For the destruction of an enemy tank by one man alone, ${at}.`;
@@ -152,7 +154,7 @@ export function morning(s: CampaignState, say: (text: string) => void, rng: Rng)
   }
   // Wounds need no recommendation, only a doctor and a list.
   for (const f of all.values()) if (rng.chance(over ? 1 : 0.5)) wounded(s, f);
-  for (const h of news.filter((x) => x.medal).slice(0, 3)) say(`${h.rank} ${h.name}${h.posthumous ? ', who fell' : ''} at ${h.medal!.place}: ${MEDALS[h.medal!.id].name}.`);
+  for (const h of news.filter((x) => x.medal).slice(0, 3)) say(`${h.rank} ${h.name}${h.posthumous ? ', who fell' : ''} at ${small(h.medal!.place)}: ${MEDALS[h.medal!.id].name}.`);
   // Those who have taken over a team in the last days. One line for all of them.
   const up = news.filter((h) => h.promoted).sort((a, b) => height(b.promoted!) - height(a.promoted!));
   const first = up[0];
@@ -164,7 +166,7 @@ function wounded(s: CampaignState, f: Found): void {
   const m = f.man;
   const n = m.wounds ?? 0;
   if (n === 0) return;
-  const where = m.history.findLast((e) => e.place)?.place ?? '';
+  const where = small(m.history.findLast((e) => e.place)?.place ?? '');
   const nation = f.team ? nationOf(f.team) : nationById(m);
   if (nation === 'us' && has(m, 'purpleHeart') < n) wear(m, { id: 'purpleHeart', day: `${s.day}`, place: where, text: f.dead && has(m, 'purpleHeart') === n - 1 ? `For wounds received in action at ${where}, which cost him his life.` : `For wounds received in action at ${where}.` });
   if (nation !== 'de' || f.dead) return;
@@ -257,13 +259,14 @@ export function past(teams: TeamRecord[], rng: Rng): void {
     if (nation === 'us') continue;
     for (const m of t.soldiers) {
       const old = m.experience === 'elite' ? 2 : m.experience === 'veteran' ? 1 : 0;
-      if (!old || m.battles < 3) continue;
+      // Who is nineteen now was a schoolboy when it began.
+      if (!old || m.battles < 3 || m.age < 20) continue;
       if (nation === 'de') {
         if (rng.chance(0.25 * old)) {
           m.wounds = 1;
-          wear(m, { id: 'woundBadge', day: '0', place: 'Russia', text: 'For a wound received in Russia, in the winter of 1942.' });
+          wear(m, { id: 'woundBadge', day: '0', place: 'Russia', text: `For a wound received in Russia, in the ${m.age > 20 ? 'winter of 1942' : 'summer of 1943'}.` });
         }
-        if (rng.chance(0.3 * old)) wear(m, { id: 'ironCross2', day: '0', place: 'Russia', text: `For bravery before the enemy in Russia, in ${rng.pick(['the summer of 1942', 'the spring of 1943', 'the summer of 1943'])}.` });
+        if (rng.chance(0.3 * old)) wear(m, { id: 'ironCross2', day: '0', place: 'Russia', text: `For bravery before the enemy in Russia, in ${rng.pick(m.age > 21 ? ['the summer of 1942', 'the spring of 1943', 'the summer of 1943'] : ['the spring of 1943', 'the summer of 1943'])}.` });
       } else if (rng.chance(0.25 * old)) wear(m, { id: 'courage', day: '0', place: 'the Dnieper', text: 'For the crossing of the Dnieper, in the autumn of 1943.' });
     }
   }

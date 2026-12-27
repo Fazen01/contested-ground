@@ -78,6 +78,8 @@ export class Ride {
       }
       return;
     }
+    // The first shot of his own gun throws everybody off his back.
+    if (this.phase === 'mount' || this.phase === 'ready') for (const p of live) m.desk.hold(m.units.get(p.tank)!, headingTo(m.units.get(p.tank)!.at, goal), 90, 'ambush');
     if (this.phase === 'mount') {
       for (const p of live) if (!on.includes(p)) m.desk.mount(m.units.get(p.team)!, p.tank);
       if (on.length === live.length || (waited > 70 && on.length > 0)) this.next(m, 'ready');

@@ -20,6 +20,8 @@ export class Support {
   /** Places a driver could not reach. */
   private noWay = new Map<string, Vec2[]>();
   private asked = new Map<string, number>();
+  /** The place a machine gun has taken for this stop of the group it goes with. */
+  private gunAt = new Map<string, { group: Mover; at: number; sec: number; marked: boolean }>();
   /** When the tubes speak for the first time. Nobody should be able to set his watch by it. */
   private first: { at: number; patient: boolean } | null = null;
   private smokeAt: { at: Vec2; sec: number; by: string }[] = [];
@@ -98,6 +100,11 @@ export class Support {
   cover(m: Mind, u: Unit, g: Mover): void {
     const c = g.course;
     if (!c || u.moving || u.pinned > 0.6) return;
+    const marked = g.phase === 'look' && g.softening >= 0;
+    if (marked && g.sees(m, u)) return;
+    // One place for every stop of the others. A gun that always looks for a better one never fires.
+    const done = this.gunAt.get(u.id);
+    if (done && done.group === g && done.at === g.at && done.marked === marked && seconds(m) - done.sec < 150) return;
     const { t, beliefs: b } = m;
     const { way } = c;
     const crossing = g.phase === 'lead' || g.phase === 'trail' || g.phase === 'flank' || g.phase === 'stuck';
@@ -105,7 +112,8 @@ export class Support {
     const next = crossing && g.next > g.at ? g.next : Math.min(way.length - 1, g.at + 18);
     // What they are there for: whoever can shoot at the next stretch, and the hedge in front.
     const goals: { cell: number; at: Vec2; w: number }[] = [next, Math.min(way.length - 1, next + 7), Math.floor((g.at + next) / 2)].map((k) => ({ cell: way[k]!, at: t.centre(way[k]!), w: 0.3 }));
-    for (const x of threatsTo(m, way.slice(g.at, next + 12)).slice(0, 5)) goals.push({ cell: x.cell, at: x.at, w: x.track ? 1 : 0.4 });
+    if (marked) for (const x of g.marks) goals.push({ cell: x.cell, at: x.at, w: 0.6 + x.w });
+    else for (const x of threatsTo(m, way.slice(g.at, next + 12)).slice(0, 5)) goals.push({ cell: x.cell, at: x.at, w: x.track ? 1 : 0.4 });
     const views = goals.map((x) => ({ ...x, v: t.viewFrom(x.cell) }));
     const all = goals.reduce((a, x) => a + x.w, 0);
     const sees = (i: number): number => {
@@ -119,10 +127,11 @@ export class Support {
     const far = dist(u.at, stop);
     const here = sees(t.index(u.at));
     // Set up and useful: that is where they stay, whatever else would be a little better.
-    if (here > 0.28 && far < 190) return;
+    if (!marked && here > 0.28 && far < 190) return;
     if (crossing && far < 110 && here > 0.08) return;
-    if (seconds(m) - (this.moved.get(u.id) ?? -1e9) < 25) return;
+    if (!marked && seconds(m) - (this.moved.get(u.id) ?? -1e9) < 25) return;
     this.moved.set(u.id, seconds(m));
+    this.gunAt.set(u.id, { group: g, at: g.at, sec: seconds(m), marked });
     const alone = ![...m.units.values()].some((o) => o.id !== u.id && o.men > 0 && o.view.order === 'fire' && o.pinned < 0.5);
     const taken = [...m.units.values()].filter((o) => o.id !== u.id).map((o) => m.desk.job(o.id)?.to ?? o.at);
     const cell = pickSpots(t, stop, 58, 1, (i, d) => {
@@ -130,7 +139,7 @@ export class Support {
       const level = c.ahead[way[Math.min(g.at, way.length - 1)]!]! - c.ahead[i]!;
       return t.cover[i]! * 0.7 + t.hide[i]! * 0.3 + 1.6 * sees(i) - Math.min(1, b.known[i]!) * (alone ? 0.7 : 0.25) - b.killingAt(i) * 0.6 - d * 0.004 - t.gap(i, t.index(u.at)) * 0.0015 - (level > 8 ? (level - 8) * 0.04 : 0);
     }, 11, taken)[0];
-    if (cell === undefined || t.gap(cell, t.index(u.at)) < 10) return;
+    if (cell === undefined || t.gap(cell, t.index(u.at)) < 10 || (far < 80 && sees(cell) < here + 0.1)) return;
     m.desk.go(u, cell, far > 70 && u.tired < 0.4 && b.danger(t.index(u.at)) > 0.2 ? 'fast' : 'move', carefully(m, 0.7), headingTo(t.centre(cell), t.centre(way[next]!)));
   }
 
@@ -246,7 +255,7 @@ export class Support {
   }
 
   /** Mortars: known machine guns and guns first, then where the enemy has stayed too long, then suspicion. */
-  mortars(m: Mind, threats: Threat[], moved?: (u: Unit, cell: number) => void, focus?: { at: Vec2; id: string }): void {
+  mortars(m: Mind, threats: Threat[], moved?: (u: Unit, cell: number) => void, focus?: { at: Vec2; id?: string }): void {
     this.displace(m, moved);
     const tubes = [...m.units.values()].filter((u) => u.kind === 'mortar' && u.men > 0 && !u.broken && !u.moving);
     if (tubes.length === 0) return;

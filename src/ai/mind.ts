@@ -140,7 +140,7 @@ export function smokePoints(m: Mind, leg: number[], threats: Threat[], count: nu
     let best: Vec2 | null = null;
     let top = 0;
     for (const p of pairs) {
-      for (const f of [0.25, 0.4, 0.55, 0.7, 0.85]) {
+      for (const f of thrower ? [0.12, 0.25, 0.4, 0.55, 0.7, 0.85] : [0.04, 0.12, 0.2]) {
         const at = { x: p.a.x + (p.b.x - p.a.x) * f, y: p.a.y + (p.b.y - p.a.y) * f };
         if (thrower && dist(at, thrower.at) > thrower.reach) continue;
         let s = 0;

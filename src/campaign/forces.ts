@@ -33,6 +33,8 @@ export const COMPANIES = {
   deRelief: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier', 'deRifle', 'dePzGrenadier', 'dePanther', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle'],
   /** Shanderovka, the last village of the pocket. */
   deVillage: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3', 'deGrenadier', 'deHmg', 'dePanzerschreck', 'deRifle'],
+  /** Khilki, 15 February: the last reserves of a regiment and two assault guns. */
+  deReserve: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3', 'deGrenadier', 'deRifle', 'deHmg', 'deStug3', 'deRifle', 'deHmg'],
   /** Pochapintsy, 17 February, before it is light: two tanks beside the road, and the column that runs into them. */
   suRoad: ['suPlatoonHq', 'suT34', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suGun45', 'suMg'],
   deColumn: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deHmg'],
@@ -63,6 +65,7 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   dePocket: [],
   suHill: [],
   deVillage: [],
+  deReserve: [],
   dePocketGuns: [],
   deHalftracks: [{ kind: 'mortarBattery', missions: 1, delaySeconds: 90 }],
   deHeavy: [],
@@ -96,6 +99,7 @@ export function matchFor(map: string, rng: Rng, armour = false): { attacker: Sid
   if (map === 'tikich') return { attacker: 'axis', forces: { allied: company('suRiver', 'su', rng, 0.8, 0.3), axis: company('dePocket', 'de', rng) }, hour: 7 };
   // The Red Army goes for the village at dusk, on the evening of the breakout.
   if (map === 'shanderovka') return { attacker: 'allied', forces: { allied: company('suAssault', 'su', rng), axis: company('deVillage', 'de', rng, 0.8, 0.3) }, hour: 17.5 };
+  if (map === 'khilki') return { attacker: 'allied', forces: { allied: company('suAssault', 'su', rng), axis: company('deReserve', 'de', rng, 0.8, 0.3) }, hour: 16.25 };
   if (map === 'pochapintsy') return { attacker: 'axis', forces: { allied: company('suRoad', 'su', rng, 0.8, 0.3), axis: company('deColumn', 'de', rng) }, hour: 6 };
   // Fifteen kilometres short of the pocket, in the morning before the breakout.
   if (map === 'hill239') return { attacker: 'axis', forces: { allied: company('suHill', 'su', rng, 0.8, 0.3), axis: company('deRelief', 'de', rng) }, hour: 10 };
