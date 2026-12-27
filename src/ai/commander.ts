@@ -173,14 +173,15 @@ export function deploy(side: Side, setup: Setup, teams: TeamRecord[], templates:
   t.light(setup.startHour, setup.weather);
   const ground = appraise(t);
   const list = teams.map((x) => ({ id: x.id, kind: templates[x.template]?.kind ?? ('rifle' as const) }));
+  const nation = teams.map((x) => templates[x.template]?.nation).find((n) => n) ?? 'us';
   const out: Record<string, Placement> = {};
   if (setup.attacker !== side) {
-    const s = pickStyle(head(setup, side, 'style'), style);
+    const s = habits(pickStyle(head(setup, side, 'style'), style), nation);
     for (const p of layOut(t, ground, list, s, rng.fork('posts'))) out[p.id] = { at: p.at, facing: p.facing };
     return out;
   }
   // Plan first, then line up for the plan: the main body where its way begins, the others where theirs do.
-  const officer = pickStyle(head(setup, side, 'style'), style);
+  const officer = habits(pickStyle(head(setup, side, 'style'), style), nation);
   const beliefs = new Beliefs(t, ground, false, teams.length * 0.7, head(setup, side, 'hunches'));
   beliefs.assess(true);
   const m: Mind = { t, ground, beliefs, desk: new Desk(t), style: officer, rng: head(setup, side, 'plan'), setup, view: null as unknown as SideView, units: new Map(), notes: [], hurry: 0 };

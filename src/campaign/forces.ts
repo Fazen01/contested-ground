@@ -22,7 +22,7 @@ export const COMPANIES = {
   /** Red Army, February 1944: rifles and submachine guns mixed, anti-tank rifles, hardly any trenches in the frozen mud. */
   suDefence: ['suPlatoonHq', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suMg', 'suMg', 'suAtr', 'suMortar50', 'suMortar82'],
   /** On the bank of the Gniloy Tikich, 17 February 1944. */
-  suRiver: ['suPlatoonHq', 'suRifle', 'suMg', 'suRifle', 'suMg', 'suRifle', 'suGun45', 'suAtr', 'suMortar82'],
+  suRiver: ['suPlatoonHq', 'suRifle', 'suMg', 'suRifle', 'suMg', 'suRifle', 'suGun45', 'suAtr', 'suMortar82', 'suMortar82'],
   /** Out of the pocket: many men, no shells. */
   dePocket: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'deRifle', 'deHmg'],
   suAssault: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suT34', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suRifle'],

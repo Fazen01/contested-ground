@@ -244,11 +244,12 @@ export class Attack {
     }
     if (scouts.units(m).length > 0 && scouts.course) {
       // Scouts stay ahead of the main body, never far behind it and never alone at the goal.
-      scouts.haltAt = Math.min(scouts.course.way.length - 14, main.at + 40, this.shells.limit(m, scouts));
+      scouts.haltAt = Math.min(scouts.course.way.length - 14, main.at + (m.silent ? 12 : 40), this.shells.limit(m, scouts));
       if (scouts.phase !== 'closed' && scouts.phase !== 'stuck') scouts.think(m);
     }
     if (reserve.course && reserve.units(m).length > 0) {
-      reserve.haltAt = Math.min(near ? main.at : Math.max(0, main.at - 14), this.shells.limit(m, reserve));
+      // In the dark the reserve goes in with the others.
+      reserve.haltAt = Math.min(near || m.silent ? main.at : Math.max(0, main.at - 14), this.shells.limit(m, reserve));
       if (reserve.phase === 'closed') reserve.follow(m, reserve.course);
       reserve.think(m);
     }
@@ -447,7 +448,7 @@ export function shareOut(teams: { id: string; kind: Unit['kind']; at?: Vec2 }[],
   if (scouts.length === 0 && rifles.length >= 4) scouts.push(rifles.shift()!);
   const n = rifles.length;
   const back = n >= 4 ? Math.max(1, Math.round(n * m.style.reserve)) : 0;
-  const hold = n - back >= 4 ? Math.max(1, Math.round(n * 0.25)) : 0;
+  const hold = n - back >= 4 ? Math.max(1, Math.round(n * m.style.pinning)) : 0;
   const pin = [...rifles].sort((a, b) => off(a, second) - off(a, best) - (off(b, second) - off(b, best)) || b.id.localeCompare(a.id)).slice(0, hold);
   const rest = rifles.filter((u) => !pin.includes(u));
   const reserve = back > 0 ? rest.splice(rest.length - back) : [];

@@ -78,6 +78,21 @@ describe('attack', () => {
     }
   }, LIMIT);
 
+  it('does not take slow teams for dead ones', () => {
+    // Nobody shoots. Two of six teams sink into the mud far behind while the others are on their way.
+    const map = ground({ id: 'mud', width: 400, height: 760, lines: [['hedge', [{ x: 0, y: 250 }, { x: 400, y: 250 }]], ['hedge', [{ x: 0, y: 690 }, { x: 400, y: 690 }]]], places: [['farm', 200, 715]], attacker: [0, 0, 400, 50], defender: [0, 560, 400, 760] });
+    const teams = Array.from({ length: 6 }, (_, i): DrillTeam => ({ id: `r${i}`, side: 'allied', kind: 'rifle', at: { x: 150 + i * 20, y: 40 } }));
+    let mud: string[] = [];
+    play({ map, seed: 3, teams: [...teams, gunAt(20, 745)] }, { allied: 'steady' }, 5, (b, o) => {
+      const main = o.allied!.attack!.main;
+      if (mud.length === 0 && main.phase === 'lead') mud = main.teams.slice(0, 2);
+      for (const p of b.pieces) if (mud.includes(p.id)) p.at = { x: 390, y: 10 };
+      expect(main.phase, `${Math.round(b.tick / 10)} s`).not.toBe('stuck');
+      expect(main.phase).not.toBe('closed');
+    });
+    expect(mud.length).toBe(2);
+  }, LIMIT);
+
   it('gives up before the company is destroyed', () => {
     often(10, 9, (seed) => {
       const few: DrillTeam[] = [riflesAt(180, 175, 'r1', 'allied'), riflesAt(220, 175, 'r2', 'allied')];

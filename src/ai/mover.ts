@@ -63,6 +63,8 @@ export class Mover {
   private since = 0;
   private lead: string[] = [];
   private menAtStart = 0;
+  /** Who was there with how many men when this bound began. Teams that are only slow have lost nobody. */
+  private roll = new Map<string, number>();
   private trouble = 0;
   private last = 0;
   private dodged = -1e9;
@@ -79,6 +81,17 @@ export class Mover {
     this.teams = teams;
   }
 
+  private count(us: Unit[]): void {
+    this.roll = new Map(us.map((u) => [u.id, u.men]));
+    this.menAtStart = us.reduce((a, u) => a + u.men, 0);
+  }
+  /** Men lost since then. */
+  private lost(m: Mind): number {
+    let n = 0;
+    for (const [id, men] of this.roll) n += Math.max(0, men - (m.units.get(id)?.men ?? 0));
+    return n;
+  }
+
   units(m: Mind): Unit[] {
     return this.teams.map((id) => m.units.get(id)).filter((u): u is Unit => !!u && u.men > 0 && !u.broken);
   }
@@ -93,6 +106,7 @@ export class Mover {
   /** More teams join in the middle of the fight. */
   reinforce(m: Mind, teams: string[]): void {
     this.teams.push(...teams);
+    for (const id of teams) this.roll.set(id, m.units.get(id)?.men ?? 0);
     this.menAtStart += teams.reduce((a, id) => a + (m.units.get(id)?.men ?? 0), 0);
     if (this.phase === 'stuck' || this.phase === 'closed') this.enter(m, 'stuck');
   }
@@ -203,6 +217,7 @@ export class Mover {
     if (this.at >= c.way.length - 3) return this.enter(m, 'arrived');
     if (this.clearTheWay(m, us, c)) return;
     this.next = this.nextStop(m, c);
+    if (m.silent && this.nightRush(m, us, c)) return;
     // Those who follow close up as far as they may, instead of waiting for a whole stride of room.
     if (this.next > this.haltAt && this.haltAt - this.at >= 7) this.next = this.haltAt;
     if (this.at >= this.haltAt || this.next > this.haltAt) {
@@ -234,6 +249,33 @@ export class Mover {
     if (this.waited(m) > patience * 2) this.enter(m, 'closed');
   }
 
+  /**
+   * A night attack is decided in one minute. The last quiet place is where everybody comes together, and from there they all go
+   * in at once: who comes one after the other wakes them one after the other.
+   */
+  private nightRush(m: Mind, us: Unit[], c: Course): boolean {
+    const here = m.t.centre(c.way[this.at]!);
+    const goal = m.t.centre(c.way[c.way.length - 1]!);
+    // Not further than from where a sentry would hear them: known posts, and those we reckon with.
+    const then = m.t.centre(c.way[this.next]!);
+    const near = m.beliefs.tracks.some((x) => !x.beaten && x.sure > 0.4 && dist(x.at, here) < 95)
+      || (dist(here, goal) < 230 && m.beliefs.suspects(12, 0.18).some((x) => dist(x.at, then) < 62));
+    if (dist(here, goal) > 125 && !near) return false;
+    const all = this.units(m);
+    const close = all.filter((u) => dist(u.at, here) < 45).length;
+    if (close < all.length * 0.9 && this.waited(m) < 75) return true;
+    this.next = c.way.length - 1;
+    this.leg = c.way.slice(this.at, this.next + 1);
+    this.lead = us.map((u) => u.id);
+    this.count(us);
+    this.trouble = 0;
+    this.probe = false;
+    m.notes.push('All together now');
+    this.enter(m, 'lead');
+    this.settle(m, us, this.next, 'assault');
+    return true;
+  }
+
   private go(m: Mind, us: Unit[], c: Course, run: boolean, probe = false): void {
     // The platoon leader follows, he does not go first.
     const fit = (u: Unit) => u.strength - u.pinned - 0.4 * u.tired - (u.kind === 'platoonHq' ? 1 : 0) + (u.kind === 'scout' ? 0.4 : 0) - (probe && u.kind === 'machineGun' ? 1 : 0)
@@ -249,7 +291,7 @@ export class Mover {
       this.probes++;
       m.notes.push('One team goes to see whether anybody is there');
     }
-    this.menAtStart = us.reduce((a, u) => a + u.men, 0);
+    this.count(us);
     this.trouble = 0;
     this.rushed = false;
     this.enter(m, 'lead');
@@ -273,12 +315,13 @@ export class Mover {
 
   private bound(m: Mind, us: Unit[], dt: number): void {
     const c = this.course!;
-    const moving = us.filter((u) => this.lead.includes(u.id));
-    const men = us.reduce((a, u) => a + u.men, 0);
+    const sent = this.units(m).filter((u) => this.lead.includes(u.id));
+    const close = us.filter((u) => this.lead.includes(u.id));
+    const moving = close.length > 0 ? close : sent;
     const pinned = moving.reduce((a, u) => a + u.pinned, 0) / Math.max(1, moving.length);
     if (pinned > 0.5) this.trouble += dt * (pinned > 0.75 ? 1.6 : 1);
     else this.trouble = Math.max(0, this.trouble - dt);
-    const lost = this.menAtStart - men;
+    const lost = this.lost(m);
     let pace = m.desk.job(moving[0]?.id ?? '')?.kind ?? 'move';
     // Discovered while they were still creeping: up, and at them.
     if (pace === 'sneak' && !m.silent && !this.sneaking) pace = 'assault';
@@ -292,7 +335,7 @@ export class Mover {
         if (shelled && !this.rushed && !threatsTo(m, moving.map((u) => m.t.index(u.at))).some((x) => x.track && x.weight > 0.1)) {
           this.rushed = true;
           this.trouble = 0;
-          this.menAtStart = men;
+          this.count(us);
           this.settle(m, moving, this.next, 'fast');
           return;
         }
@@ -342,8 +385,7 @@ export class Mover {
     if (this.waited(m) < 18) return;
     const calm = us.filter((u) => u.pinned < 0.35).length >= us.length * 0.6;
     this.edge = this.balance(m, us);
-    const men = us.reduce((a, u) => a + u.men, 0);
-    if (men < this.menAtStart * 0.6 || (this.edge < 0.9 && this.waited(m) > 30)) return this.enter(m, 'closed');
+    if (this.lost(m) > this.menAtStart * 0.4 || (this.edge < 0.9 && this.waited(m) > 30)) return this.enter(m, 'closed');
     const quiet = this.threats.reduce((a, x) => a + (x.track ? x.weight : 0), 0) < 0.12;
     if (calm && (quiet || this.edge > 1.8)) return this.enter(m, 'look');
     if (this.waited(m) > m.style.patience * 2.6 * (1 - 0.4 * m.hurry)) this.enter(m, calm ? 'look' : 'closed');
@@ -374,7 +416,7 @@ export class Mover {
     this.flank = Flank.plan(m, [...us, ...near], here);
     if (!this.flank) return false;
     this.flanks++;
-    this.menAtStart = us.reduce((a, u) => a + u.men, 0);
+    this.count(us);
     this.enter(m, 'flank');
     this.want = 'nothing';
     return true;
@@ -386,7 +428,6 @@ export class Mover {
     if (f.phase !== 'won' && f.phase !== 'lost') return;
     this.flank = null;
     this.spots.clear();
-    const men = us.reduce((a, u) => a + u.men, 0);
     if (f.phase === 'won') {
       m.notes.push('The post is taken');
       // Go on from where they stand now.
@@ -396,7 +437,7 @@ export class Mover {
     }
     // The same thing again half a minute later would end the same way.
     this.tried = seconds(m) + 40;
-    this.enter(m, men < this.menAtStart * 0.6 ? 'closed' : 'stuck');
+    this.enter(m, this.lost(m) > this.menAtStart * 0.4 ? 'closed' : 'stuck');
   }
 
   /** Own guns that can fight here, compared with the enemies who fire at this group. Above 1 we are the stronger side. */
@@ -456,6 +497,7 @@ export class Mover {
     if (last - this.at <= 12) return last;
     let best = -1;
     let top = -Infinity;
+    let shelter = 0;
     // Where nobody can see them yet they take longer strides.
     let quiet = 0;
     while (quiet < 42 && this.at + quiet < last && m.beliefs.known[c.way[this.at + quiet]!]! + m.beliefs.guess[c.way[this.at + quiet]!]! < 0.05) quiet++;
@@ -464,6 +506,7 @@ export class Mover {
     for (let k = this.at + 5; k <= Math.min(last, this.at + 52); k++) {
       const q = this.shelter(m, c.way[k]!);
       const ahead = k - this.at;
+      shelter = Math.max(shelter, q);
       const v = q + Math.min(ahead, stride) * 0.035 - Math.max(0, ahead - stride - 2) * 0.05;
       if (v > top) {
         top = v;
@@ -471,6 +514,8 @@ export class Mover {
       }
       if (ahead >= stride + 9 && top > 0.75) break;
     }
+    // A bare slope has no good places to stop. Every halt on it is one more salvo, so they cross it in one go.
+    if (shelter < 0.3) return Math.min(last, this.at + 50);
     return last - best < 6 ? last : best;
   }
   /** Good cover, or simply out of everybody's sight. Who only waits has no business in a hedge that somebody watches. */

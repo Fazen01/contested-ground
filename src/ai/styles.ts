@@ -14,6 +14,8 @@ export interface Style {
   whim: number;
   /** Share of the infantry kept back. */
   reserve: number;
+  /** Share of the riflemen who attack somewhere else to hold the enemy there. */
+  pinning: number;
   /** Share of men left at which he gives up. */
   giveUp: number;
   /** Seconds the scouts get before the main body follows. */
@@ -29,7 +31,7 @@ export interface Style {
 }
 
 const base: Style = {
-  id: 'steady', name: 'Steady', words: 'Does what the book says, and does it well.', risk: 1, patience: 45, whim: 0.25, reserve: 0.25, giveUp: 0.52, scouting: 90, openFire: 130, counter: 0.6,
+  id: 'steady', name: 'Steady', words: 'Does what the book says, and does it well.', risk: 1, patience: 45, whim: 0.25, reserve: 0.25, pinning: 0.25, giveUp: 0.52, scouting: 90, openFire: 130, counter: 0.6,
   outposts: 0.15, shelling: 0.5,
 };
 export const STYLES: Record<string, Style> = {
@@ -42,7 +44,7 @@ export const STYLES: Record<string, Style> = {
 /** Germans hold thinly and hit back at once. Americans prepare with fire. Soviet attackers of 1944 mass on a narrow front. */
 export function habits(style: Style, nation: Nation): Style {
   if (nation === 'de') return { ...style, counter: Math.min(1, style.counter + 0.2), reserve: Math.min(0.4, style.reserve + 0.05), openFire: style.openFire - 15 };
-  if (nation === 'su') return { ...style, risk: style.risk * 1.15, reserve: Math.max(0.15, style.reserve - 0.07), giveUp: style.giveUp - 0.05 };
+  if (nation === 'su') return { ...style, risk: style.risk * 1.15, reserve: Math.max(0.15, style.reserve - 0.07), pinning: 0.1, shelling: Math.min(1, style.shelling + 0.15), giveUp: style.giveUp - 0.05 };
   return { ...style, shelling: Math.min(1, style.shelling + 0.25), patience: style.patience + 10 };
 }
 

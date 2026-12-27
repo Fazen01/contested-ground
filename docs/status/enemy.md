@@ -14,7 +14,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Orders stand: a team that fires keeps firing for a while, nobody goes back into hiding in the middle of a fight, a few metres beside the place are good enough. Measured: this alone won
   more battles than any clever plan (14 to 19 of 24)
 - A post that is to be stormed gets all mortars first
-- At night the attacker sends one silent column and holds everybody else back until the first shot. Defenders let their men sleep
+- At night the attacker sends one silent column and holds everybody else back until the first shot. At the last quiet place everybody comes together, and they go in at once.
+  Defenders let their men sleep
+- Bare slopes are crossed in one go. Slow teams no longer count as casualties (that stopped many attacks without a shot)
 - Over a field that good hiding places look at, one half goes and the other watches, even when nobody has been seen. Machine guns stand and watch while the riflemen cross, and come up
   when the others lie in the next hedge (`cover` in `support.ts`)
 - Artillery (`src/ai/fireplan.ts`): shells on those who command the way ahead, called so early that they fall while the company still walks up. Waiting for them was tried and cost more
@@ -47,7 +49,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 ## Measured
 
 - Attack against defence, 24 battles on six maps, rules of commit f97282e, always against the same defender (27 December, 03:35): the attacker of 03:16 wins 12, with mortars before the assault 14,
-  with orders that stand 19. Losses 29 against 26 men, 27 minutes, one ran out of time.
+  with orders that stand 19. Losses 29 against 26 men, 27 minutes, one ran out of time. Under the rules of e52740f (ambushes hit harder) 04:20 against 04:11: 14 and 12 of 24.
 - Way to the goal with nobody defending, until half the company is there: Martinville 12 minutes, Hill 122 13, Villiers 16, Saint-Jean-de-Daye 28 (a wide way round). Before: 19, 19, 17, 27.
 - Attack with fewer men, 16 battles each on four maps, against 10 teams dug in: 16 teams win 11 (10 without any artillery, so the guns are used badly), 12 teams win 7, 9 teams win 1.
 - At night (18 battles, 23:00) the attacker wins 11, losses 33 against 26 men, 31 minutes.
