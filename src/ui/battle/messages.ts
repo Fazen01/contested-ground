@@ -1,5 +1,6 @@
 import type { BattleEvent, BattleMap, BattleScene, Order, Side, SideView, Vec2 } from '../../shared/index.ts';
 import { h } from '../parts/dom.ts';
+import { keyCap } from '../parts/keys.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
 import { blowOf, struckBy } from '../game/causes.ts';
 import type { Blow } from '../game/causes.ts';
@@ -141,7 +142,7 @@ export class Messages {
     const { offer } = n;
     const el: HTMLElement = h(offer ? 'div.slip.offer' : 'button.slip', { type: offer ? undefined : 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', 'data-weight': String(n.weight), onclick: () => { this.go(n.at, n.team); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text));
     this.layer.append(el);
-    if (offer) el.append(h('button.yes', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); this.drop(el); this.agree(offer); } }, yes(offer)));
+    if (offer) el.append(h('button.yes', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); this.drop(el); this.agree(offer); } }, yes(offer), keyCap('Y')));
     this.live.push({ note: n, el, left: offer ? OFFER : SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
     if (n.key.startsWith('c-')) this.met = true;
     if (this.live.length > SHOWN) {
@@ -164,6 +165,12 @@ export class Messages {
     }
     this.log.prepend(h('li', { 'data-tone': n.tone, 'data-same': same }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at, n.team) }, h('b', null, n.title), ' ', n.text)));
     while (this.log.children.length > 60) this.log.lastElementChild!.remove();
+  }
+  /** Yes to what was offered last. */
+  accept(): boolean {
+    const last = this.live.findLast((l) => l.note.offer);
+    last?.el.querySelector<HTMLElement>('.yes')?.click();
+    return Boolean(last);
   }
   /** Somebody has an order now. What was offered for the same team or the same battery is settled. */
   settled(by: Order): void {

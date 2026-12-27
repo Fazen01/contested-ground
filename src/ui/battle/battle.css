@@ -190,7 +190,7 @@
 @keyframes slip { from { opacity: 0; margin-top: .6rem; } }
 .slip b { font-weight: 700; } .slip[data-weight='1'] { font-size: .88rem; padding: .3rem .6rem .2rem; border-left-width: .16rem; box-shadow: 0 .1rem .5rem rgb(0 0 0 / .35); }
 .slip[data-tone=enemy], .slip[data-tone=loss] { border-color: var(--red); } .slip[data-tone=loss] b { color: var(--red); } .slip[data-tone=own] { border-color: var(--blue); }
-.slip.offer { cursor: pointer; } .slip .yes { justify-self: start; margin: .3rem 0 .22rem; padding: .3rem .7rem .16rem; font-weight: 700; color: var(--chalk); background: var(--blue); } .slip .yes:hover { background: var(--ink); }
+.slip .yes kbd { color: inherit; box-shadow: inset 0 0 0 .07rem rgb(255 255 255 / .55); } .slip.offer { cursor: pointer; } .slip .yes { justify-self: start; display: flex; align-items: center; gap: .55rem; margin: .3rem 0 .22rem; padding: .3rem .7rem .16rem; font-weight: 700; color: var(--chalk); background: var(--blue); } .slip .yes:hover { background: var(--ink); }
 .slip::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0; }
 .slip.off { padding-right: 2.1rem; }
 .slip.off::after { left: auto; right: .55rem; top: calc(50% - .5rem); width: 1rem; height: 1rem; background: var(--ink); clip-path: polygon(0 38%, 55% 38%, 55% 8%, 100% 50%, 55% 92%, 55% 62%, 0 62%); transform: rotate(var(--turn)); }

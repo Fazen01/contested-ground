@@ -1223,6 +1223,7 @@ class BattleScreen {
     }
     if (e.code === 'KeyI') { this.toggleMen(); return; }
     if (e.code === 'KeyK') { this.askJoin(); return; }
+    if (e.code === 'KeyY') { if (!this.messages.accept()) audio.ui('refuse'); return; }
     if (e.code === 'KeyJ') { this.toggleLog(); return; }
     if (e.code === 'KeyN') { this.turnMap(); return; }
     if (e.code === 'KeyU') { this.el.classList.toggle('no-panels'); return; }
@@ -1267,7 +1268,7 @@ class BattleScreen {
     this.parts.veil = h('div.veil', { onpointerdown: (e: Event) => { if (e.target === this.parts.veil) close(); } }, h('section.pause.paper', { role: 'dialog', 'aria-label': 'Menu' },
       h('h2.map-title', null, 'Pause'), leave,
       h('div.pause-settings.scroll', null, settingsPage(true)),
-      h('dl.keys', null, KEYS.map(([k, t]) => [h('dt', null, k.map((x) => keyCap(x))), h('dd', null, t)]))));
+      h('dl.keys.scroll', null, KEYS.map(([k, t]) => [h('dt', null, k.map((x) => keyCap(x))), h('dd', null, t)]))));
     this.el.append(this.parts.veil);
   }
 
@@ -1287,5 +1288,5 @@ class BattleScreen {
 const KEYS: [string[], string][] = [
   [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['4'], 'Wait until something happens'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
   [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy. Hold it to see the way first'], [['Rest on an enemy'], 'What we know, and who can hit him'], [['Pull right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
-  [['Tab'], 'Next team'], [['Shift', '1'], 'The 1st platoon, and so on. 4 is support'], [['E'], 'Where something has happened. Again: before that'], [['L'], 'What can be seen'], [['I'], 'Every man of the chosen team'], [['K'], 'A small team joins another one'], [['J'], 'All reports'], [['N'], 'The small map: large, hidden, small'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
+  [['Tab'], 'Next team'], [['Shift', '1'], 'The 1st platoon, and so on. 4 is support'], [['E'], 'Where something has happened. Again: before that'], [['L'], 'What can be seen'], [['I'], 'Every man of the chosen team'], [['K'], 'A small team joins another one'], [['Y'], 'Yes to what a team offers'], [['J'], 'All reports'], [['N'], 'The small map: large, hidden, small'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
 ];
