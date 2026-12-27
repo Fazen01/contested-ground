@@ -77,7 +77,7 @@ void main() {
   bool onRoad = road.w > 1.5 && road.x < road.z + 2.6 && int(texelFetch(uCells, clamp(ivec2(floor(p)), ivec2(0), ivec2(uSize) - 1), 0).r * 255.0 + 0.5) != ${STRIP};
   // Borders are bent by noise so that no straight squares show.
   // Snow has no straight borders at all: the wind has laid it.
-  vec2 wind = uWinter > 0.0 && road.x > road.z + 0.6 ? (gnoise2(p / 6.1 + 60.0) + gnoise2(p / 2.6 + 33.0) * 0.6) * 1.9 : vec2(0.0);
+  vec2 wind = uWinter > 0.0 ? (gnoise2(p / 6.1 + 60.0) + gnoise2(p / 2.6 + 33.0) * 0.6) * 1.9 * smoothstep(-0.2, 2.6, road.w > 0.5 ? road.x - road.z : 9.0) : vec2(0.0);
   vec2 g = clamp(p + wind + gnoise2(p / 1.9) * 0.6 + gnoise2(p / 0.6 + 9.0) * 0.2, vec2(0.51), uSize - 0.51);
   vec2 b = floor(g), f = g - b;
   vec2 w0 = 0.5 * (1.0 - f) * (1.0 - f), w2 = 0.5 * f * f, w1 = 1.0 - w0 - w2;

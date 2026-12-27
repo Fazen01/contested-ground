@@ -439,8 +439,11 @@ Mat snow(vec2 p, float deep) {
   float roll = w.y / 7.5 + gnoise(w / vec2(17.0, 9.0)) * 1.3, at = fract(roll);
   float crest = at < 0.72 ? smoothstep(0.0, 0.72, at) : 1.0 - smoothstep(0.72, 1.0, at);
   float drift = crest * deep * (0.6 + 0.4 * gnoise(p / 13.0 + 3.0));
-  float h = 0.1 + swell * 0.16 + ridge * 0.06 * (1.0 - deep) + drift * 0.55 + deep * 0.22;
-  vec3 c = mix(K(206.0, 216.0, 230.0), K(241.0, 243.0, 246.0), clamp(0.45 + swell * 0.8 + ridge * 0.3 + drift * 0.35, 0.0, 1.0));
+  // Long drifts across the wind, steep on the side away from it. In low sun they are what one sees of a snowfield from the air.
+  float run = w.x / 14.0 + gnoise(w / vec2(34.0, 17.0) + 14.0) * 1.1 + gnoise(w / vec2(7.0, 3.4) + 41.0) * 0.16, at1 = fract(run);
+  float dune = (at1 < 0.66 ? smoothstep(0.0, 0.66, at1) : 1.0 - smoothstep(0.66, 1.0, at1)) * smoothstep(-0.22, 0.4, gnoise(w / vec2(30.0, 12.0) + 70.0) + gSm * 0.1) * (1.0 - deep);
+  float h = 0.1 + swell * 0.2 + dune * 0.24 + ridge * 0.06 * (1.0 - deep) + drift * 0.55 + deep * 0.22;
+  vec3 c = mix(K(196.0, 209.0, 228.0), K(241.0, 243.0, 246.0), clamp(0.42 + swell * 1.0 + dune * 0.4 + ridge * 0.3 + drift * 0.35, 0.0, 1.0));
   // A deep drift is smooth and cold blue, with fine ripples across the wind and a white crest.
   float ripple = sin(w.x * 7.0 + gnoise(w / 1.4) * 3.5) * vis(0.45);
   c = mix(c, mix(K(176.0, 197.0, 226.0), K(240.0, 244.0, 250.0), clamp(crest * 1.15 - 0.18 + ripple * 0.10 + swell * 0.2, 0.0, 1.0)), deep * 0.85);
