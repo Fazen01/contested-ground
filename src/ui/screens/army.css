@@ -10,6 +10,7 @@
 
 .company { grid-area: company; display: flex; flex-direction: column; min-height: 0; padding: 1rem 0 0; }
 .company > header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 1.1rem .5rem; }
+.sets { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; padding: 0 1.1rem .7rem; font-size: .88rem; }
 .company-list { flex: 1; min-height: 0; }
 .platoon { padding: .1rem 0 .55rem; border-top: .07rem solid var(--ink); }
 .platoon h3 { display: flex; justify-content: space-between; padding: .4rem 1.1rem .2rem; font: italic 400 1.1rem/1.2 var(--map); color: var(--ink-2); }
@@ -105,6 +106,7 @@
 .arms button:hover { background: var(--paper-2); }
 .arms button[aria-pressed=true] { font-weight: 650; box-shadow: inset .3rem 0 0 var(--ink); }
 .beside { margin-top: auto; border-top: .09rem solid var(--ink); padding: .6rem 0 0; }
+.beside:only-child { margin-top: 0; border-top: 0; }
 .beside .sheet { height: 15.5rem; }
 
 .pool { grid-area: pool; display: flex; gap: 1.6rem; overflow-x: auto; overflow-y: hidden; padding: .7rem 0 .4rem; scrollbar-color: var(--line-2) transparent; }

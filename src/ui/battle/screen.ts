@@ -20,6 +20,7 @@ import { settingsPage } from '../screens/settings.ts';
 import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict, SUPPORT_NAME, smokeLeft, tellApart } from '../game/words.ts';
 import { nationOn } from '../game/places.ts';
 import { Guide } from './guide.ts';
+import { Sergeant } from './sergeant.ts';
 import { settle } from './settle.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
@@ -113,6 +114,9 @@ class BattleScreen {
   private names = new Map<string, { rank: string }>();
   private sheet: SheetView;
   private lastPanel = -1;
+  /** Not in the lesson, which has its own notes, and not when the computer plays. */
+  private sergeant: Sergeant | null = null;
+  private adviceAt = 0;
   private parts: {
     time: HTMLElement; left: HTMLElement; speeds: HTMLElement[]; why: HTMLElement; places: HTMLElement; own: HTMLElement; foe: HTMLElement; hint: HTMLElement; box: HTMLElement;
     wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement; corner: HTMLElement; fps: HTMLElement; coming: HTMLElement;
@@ -137,6 +141,7 @@ class BattleScreen {
     const start = map.views.find((v) => v.name === (o.view ?? 'normal')) ?? map.views[0];
     this.camera = { centre: start ? { ...start.at } : { x: map.width / 2, y: map.height / 2 }, width: start?.width ?? 160, tilt: 15 };
     this.sheet = new SheetView(map, { scars: run.plan.setup.scars ?? map.before, names: false });
+    if (!run.plan.lesson && !run.auto) this.sergeant = new Sergeant(run.player);
     this.parts = this.build();
     for (let i = 0; i < (o.ticks ?? 0); i++) run.step();
     if (o.resume && run.battle.tick > 0) { this.fight(0); this.met = true; } else if (o.ticks !== undefined || o.auto) this.fight(o.still ? 0 : 1);
@@ -184,6 +189,7 @@ class BattleScreen {
     const corner = h('div.corner', null, this.messages.log, mini);
     const bottom = h('div.bottom', null, this.page.el, h('div.command-row', null, h('div.notes', null, h('div.signals.slate', null, signals), hint), this.bar.el));
     this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, corner, refuse, box, wheel);
+    if (this.sergeant) this.el.append(this.sergeant.el);
     return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, corner, fps, coming };
   }
 
@@ -261,6 +267,7 @@ class BattleScreen {
       this.scene.play(events);
       audio.play(events, { at: this.camera.centre, width: this.camera.width });
       top = this.messages.read(events, view);
+      this.sergeant?.hear(events, view);
       if (this.speed && !run.auto) {
         const met = settings.pauseOnContact && events.some((e) => e.type === 'contact' && e.side === run.player && e.level !== 'sound') && !this.met;
         if (met) { this.met = true; this.setSpeed(0, 'First contact'); }
@@ -284,8 +291,9 @@ class BattleScreen {
     if (now !== this.lastPanel) {
       this.lastPanel = now;
       this.refresh();
+      this.advise(view);
       const rects = (what: string) => [...this.el.querySelectorAll(what)].map((x) => x.getBoundingClientRect()).filter((b) => b.width > 0);
-      this.pages = this.tool ? [] : rects('.team-page, .brief');
+      this.pages = this.tool ? [] : rects('.team-page, .brief, .advice');
       this.marks.panels = [...this.pages, ...rects('.strip, .roster, .order-bar, .signals, .hint, .corner')];
       audio.follow(view, { at: this.camera.centre, width: this.camera.width }, this.speed === 0 || Boolean(this.parts.veil));
       document.body.dataset['ready'] = 'yes';
@@ -374,6 +382,20 @@ class BattleScreen {
       h('button.btn.main.big', { type: 'button', onclick: () => { audio.ui('page'); this.o.over(this.run); } }, 'Count the men')));
   }
 
+  /** The sergeant only speaks while time runs, and never over a page that waits for an answer. */
+  private advise(view: SideView): void {
+    const at = performance.now();
+    const dt = Math.min(1, (at - this.adviceAt) / 1000);
+    this.adviceAt = at;
+    if (!this.sergeant || this.phase !== 'fighting' || this.parts.veil || this.parts.side.childElementCount) return;
+    const { log } = this.run;
+    const mine = log.filter((l) => l.side === this.run.player);
+    this.sergeant.update({
+      view, speed: this.speed, quiet: (view.tick - (this.messages.notes.findLast((n) => n.weight > 1)?.tick ?? 0)) / 10, selected: view.own.filter((t) => this.selected.has(t.id)), morale: view.ownMorale,
+      orders: mine.filter((l) => l.order.type === 'team').length, signals: mine.some((l) => l.order.type === 'signal' || (l.order.type === 'team' && l.order.signal)),
+      guns: { waiting: view.support.some((s) => s.state === 'ready' && s.asset.missions > 0 && s.asset.kind !== 'smokeBarrage'), used: mine.some((l) => l.order.type === 'support') },
+    }, this.speed || !this.sergeant.el.hidden ? dt : 0);
+  }
   private refresh(): void {
     const { run, parts } = this;
     const view = run.view();

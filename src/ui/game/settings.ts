@@ -17,11 +17,14 @@ export interface Settings {
   fps: boolean;
   /** Army screen: the team in the field, instead of drawings of their weapons. */
   stage: boolean;
+  /** Notes for new players during a battle, and which have been given. */
+  advice: boolean;
+  told: string[];
 }
 const KEY = 'contested-ground.settings';
 const DEFAULTS: Settings = {
   quality: 'medium', scale: 1, volume: { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.55, ui: 0.5 },
-  slowDown: true, pauseOnContact: true, edgeScroll: false, names: true, lessonDone: false, fps: false, stage: true,
+  slowDown: true, pauseOnContact: true, edgeScroll: false, names: true, lessonDone: false, fps: false, stage: true, advice: true, told: [],
 };
 
 function read(): Settings {

@@ -5,6 +5,7 @@ import { quickSetup, sim } from '../../src/sim/index.ts';
 import { remembered, tellAgain } from '../../src/ui/area/retell.ts';
 import { shortGroup } from '../../src/ui/area/names.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
+import { fits } from '../../src/ui/game/kept.ts';
 import { pointsFor, raise, suggestForce } from '../../src/ui/game/forces.ts';
 import { lessonPlan } from '../../src/ui/game/lesson.ts';
 import { countCauses } from '../../src/ui/game/causes.ts';
@@ -13,7 +14,9 @@ import { placeText } from '../../src/ui/game/places.ts';
 import { startZones } from '../../src/shared/index.ts';
 import { BattleRun } from '../../src/ui/game/run.ts';
 import { teamLabel, tellApart } from '../../src/ui/game/words.ts';
-import type { TeamView } from '../../src/shared/index.ts';
+import { ADVICE, nextAdvice } from '../../src/ui/battle/sergeant.ts';
+import type { Watch } from '../../src/ui/battle/sergeant.ts';
+import type { SideView, TeamView } from '../../src/shared/index.ts';
 import { quickPlan } from '../../src/ui/game/quick.ts';
 import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
 
@@ -88,6 +91,16 @@ describe('forces', () => {
       const leaders = raise(ids, 'x', 5).map((t) => t.soldiers[0]!.name.split(' ').at(-1));
       expect(new Set(leaders).size).toBe(leaders.length);
     }
+  });
+});
+
+describe('a force that is remembered', () => {
+  it('is only offered as long as it fits', () => {
+    expect(fits([['usRifle', 0], ['usMg', 3]], 25)).toBe(true);
+    expect(fits([['usRifle', 0], ['usMg', 3]], 24)).toBe(false);
+    expect(fits([['notThereAnyMore', 0]], 100)).toBe(false);
+    expect(fits([], 100)).toBe(false);
+    expect(fits(Array.from({ length: 17 }, () => ['usScout', 0] as [string, number]), 1000)).toBe(false);
   });
 });
 
@@ -198,5 +211,24 @@ describe('names of teams', () => {
     expect(teamLabel(team('a', 'Carl Romano'))).toBe('Rifles Tobin');
     tellApart([]);
     expect(teamLabel(team('b', 'Earl Hughes'))).toBe('Rifles Hughes');
+  });
+});
+
+describe('the sergeant', () => {
+  const team = (o: object) => ({ id: 'a', at: { x: 0, y: 0 }, ammo: 1, inCommand: true, soldiers: [{ health: 'fit', nerve: 'steady', pinned: 0 }], ...o }) as unknown as TeamView;
+  const watch = (own: TeamView[], o: object = {}): Watch => ({ view: { own, contacts: [], tick: 100 } as unknown as SideView, speed: 1, quiet: 0, selected: [], orders: 0, signals: false, guns: { waiting: false, used: false }, morale: 0.9, ...o });
+  const calm = { shells: 0, down: false };
+  it('is silent as long as nothing is new', () => {
+    expect(nextAdvice(watch([team({})]), calm, [])).toBeUndefined();
+  });
+  it('says the pressing thing first, and nothing twice', () => {
+    const w = watch([team({ soldiers: [{ health: 'fit', nerve: 'steady', pinned: 0.9 }], ammo: 0.1 })]);
+    expect(nextAdvice(w, { shells: 2, down: false }, [])?.id).toBe('shells');
+    expect(nextAdvice(w, { shells: 2, down: false }, ['shells'])?.id).toBe('pinned');
+    expect(nextAdvice(w, calm, ['pinned'])?.id).toBe('ammo');
+    expect(nextAdvice(w, calm, ADVICE.map((a) => a.id))).toBeUndefined();
+  });
+  it('has names that do not repeat', () => {
+    expect(new Set(ADVICE.map((a) => a.id)).size).toBe(ADVICE.length);
   });
 });

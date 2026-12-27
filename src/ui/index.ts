@@ -10,6 +10,7 @@ import type { BattleOptions } from './battle/screen.ts';
 import { introScreen } from './area/intro.ts';
 import { CampaignFlow } from './area/flow.ts';
 import type { Host } from './area/flow.ts';
+import { keepForce, keptForce } from './game/kept.ts';
 import { pointsFor, raise, suggestForce } from './game/forces.ts';
 import { armyScreen, arrange } from './screens/army.ts';
 import type { ArmyChoice } from './screens/army.ts';
@@ -145,10 +146,15 @@ class App {
   private async army(): Promise<void> {
     const c = this.choice();
     const map = await this.map(c.map);
+    const nation = nationOn(c.map, c.player);
+    const officers = () => arrange(raise(suggestForce(nation, c.attack, pointsFor(c.points, c.attack)), 'o', c.seed));
+    const slip = keptForce(nation, c.attack, c.points);
+    const mine = slip && (() => raise(slip.map(([id]) => id), 'o', c.seed).map((team, i) => ({ team, platoon: slip[i]![1] })));
     this.show(armyScreen({
-      title: placeText(c.map, map.name).title, nation: nationOn(c.map, c.player), map, attack: c.attack, budget: pointsFor(c.points, c.attack), pool: 'free', money: 'points', seed: c.seed,
-      start: arrange(raise(suggestForce(nationOn(c.map, c.player), c.attack, pointsFor(c.points, c.attack)), 'o', c.seed)),
-      back: () => this.quick(), next: (company) => void this.quickBattle(false, company),
+      title: placeText(c.map, map.name).title, nation, map, attack: c.attack, budget: pointsFor(c.points, c.attack), pool: 'free', money: 'points', seed: c.seed,
+      start: mine ? mine() : officers(), sets: [...(mine ? [{ label: 'My last force', make: mine }] : []), { label: 'The officers\' choice', make: officers }, { label: 'Nobody', make: () => [] }],
+      back: () => this.quick(),
+      next: (company) => { keepForce(nation, c.attack, c.points, company.map((x) => [x.team.template, x.platoon])); void this.quickBattle(false, company); },
     }));
   }
   private choice(): ReturnType<typeof lastChoice> {

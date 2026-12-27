@@ -239,3 +239,9 @@
 .coming-up { padding: .55rem .9rem .4rem; font-size: .9rem; line-height: 1.35; color: var(--chalk-2); border-top: .06rem solid var(--line); }
 .coming-up b { color: var(--chalk); font-weight: 600; }
 .coming-up[hidden] { display: none; }
+
+/* Notes for new players */
+.advice { position: absolute; left: 50%; top: 4.2rem; width: 28rem; margin-left: -12rem; padding: .7rem 1.2rem .75rem; display: grid; gap: .3rem; border-left: .32rem solid var(--yellow-d); box-shadow: 0 .4rem 1.8rem rgb(0 0 0 / .45); animation: slip .25s ease-out; line-height: 1.45; }
+.advice[hidden] { display: none; }
+.advice .hand { font-size: 1.5rem; line-height: 1.1; }
+.advice div { display: flex; gap: 1.4rem; font-size: .9rem; padding-top: .2rem; } .advice .quiet { font-weight: 400; }

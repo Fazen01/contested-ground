@@ -29,6 +29,8 @@ export interface ArmyOptions {
   /** Quick battle: anything can be raised. Campaign: only these real teams. */
   pool: 'free' | TeamRecord[];
   start: ArmyChoice[];
+  /** Whole forces to begin with. */
+  sets?: { label: string; make: () => ArmyChoice[] }[];
   seed: number;
   /** What a point is called: points in a quick battle, supply in the campaign. */
   money: string;
@@ -187,7 +189,8 @@ export function armyScreen(o: ArmyOptions): Screen {
 
   const el = h('main.screen.table.army', null,
     h('header.army-head', null, h('button.icon-btn', { type: 'button', 'aria-label': 'Back', tip: 'Back', onclick: () => { audio.ui('page'); o.back(); } }, icon('back')), h('h1.map-title', null, 'Your men'), h('p.quiet', null, `for ${o.title}`), word, h('div.budget', null, h('span', null, spare, ` of ${o.budget} ${o.money} left`), money), go),
-    h('section.company.paper', null, h('header', null, h('h2.head', null, 'The company'), h('span.quiet.teams')), list, gaps),
+    h('section.company.paper', null, h('header', null, h('h2.head', null, 'The company'), h('span.quiet.teams')),
+      o.sets ? h('div.sets', { role: 'group', 'aria-label': 'Begin with' }, o.sets.map((s) => h('button.link', { type: 'button', onclick: () => { company = s.make(); tellApart(company.map((c) => c.team)); shown = company[0]?.team ?? null; man = 0; gun = null; audio.ui('page'); draw(); } }, s.label))) : null, list, gaps),
     center, side, pool);
 
   // ---------------------------------------------------------------- drawing
