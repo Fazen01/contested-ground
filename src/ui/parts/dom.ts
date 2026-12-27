@@ -123,3 +123,6 @@ export function wheelTurn(e: WheelEvent): number {
   const steps = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey && Math.abs(e.deltaY) < 50 ? 7 : 1);
   return Math.max(-240, Math.min(240, steps));
 }
+
+/** Gives back at once what a picture holds on the graphics card. Otherwise it stays until the browser tidies up, and the pictures of several battles lie there together. */
+export const letGo = (canvas: HTMLCanvasElement): void => canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();

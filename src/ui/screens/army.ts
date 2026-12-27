@@ -3,7 +3,7 @@ import { createRng } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
-import { everyFrame, h, hideTip, setText } from '../parts/dom.ts';
+import { everyFrame, h, hideTip, letGo, setText } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { icon, teamSymbol } from '../parts/icons.ts';
 import { plate } from '../parts/plates.ts';
@@ -150,7 +150,7 @@ export function armyScreen(o: ArmyOptions): Screen {
     canvas.dataset['asked'] = '1';
     // One picture of the page first, so that nothing seems to hang.
     setTimeout(() => void render.createTeamStage(canvas).then((s) => {
-      if (gone) { s.dispose(); return; }
+      if (gone) { s.dispose(); letGo(canvas); return; }
       stage = s;
       canvas.classList.add('ready');
       showTeam();
@@ -376,7 +376,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   // The row scrolls sideways with an ordinary wheel.
   pool.addEventListener('wheel', (e) => { if (!e.deltaX) { pool.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   draw();
-  return { el, dispose: () => { gone = true; stopTag(); stage?.dispose(); sheet.dispose(); off.forEach((f) => f()); ghost?.remove(); } };
+  return { el, dispose: () => { gone = true; stopTag(); if (stage) { stage.dispose(); letGo(canvas); } sheet.dispose(); off.forEach((f) => f()); ghost?.remove(); } };
 }
 
 /** Long weapons stand upright beside each other at their true size. */

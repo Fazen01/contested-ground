@@ -4,7 +4,7 @@ import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
 import type { Screen } from '../app.ts';
 import { Marks } from '../battle/marks.ts';
-import { everyFrame, h, setText, wheelTurn } from '../parts/dom.ts';
+import { everyFrame, h, letGo, setText, wheelTurn } from '../parts/dom.ts';
 import { icon } from '../parts/icons.ts';
 import type { BattleRun } from '../game/run.ts';
 import { settings } from '../game/settings.ts';
@@ -79,5 +79,5 @@ export async function replayScreen(run: BattleRun, m: Moment, back: () => void):
   playing = true;
   show();
   el.style.visibility = '';
-  return { el, mood: null, dispose: () => { stop(); audio.leave(); window.removeEventListener('resize', resize); window.removeEventListener('keydown', key); scene.dispose(); el.remove(); } };
+  return { el, mood: null, dispose: () => { stop(); audio.leave(); window.removeEventListener('resize', resize); window.removeEventListener('keydown', key); scene.dispose(); letGo(canvas); el.remove(); } };
 }

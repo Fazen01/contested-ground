@@ -4,7 +4,7 @@ import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
-import { everyFrame, h, hideTip, setClass, setText, svg, wheelTurn } from '../parts/dom.ts';
+import { everyFrame, h, hideTip, letGo, setClass, setText, svg, wheelTurn } from '../parts/dom.ts';
 import { keyCap } from '../parts/keys.ts';
 import { icon, orderIcon } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
@@ -383,9 +383,11 @@ class BattleScreen {
       this.quality = quality;
       this.guard(canvas);
       old.scene.dispose();
+      letGo(old.canvas);
       old.canvas.remove();
     } catch (e) {
       console.error(e);
+      letGo(canvas);
       canvas.remove();
       if (!lost) this.tell('The picture could not be changed.');
     } finally {
@@ -1145,6 +1147,7 @@ class BattleScreen {
     this.off.forEach((f) => f());
     this.sheet.dispose();
     this.scene.dispose();
+    letGo(this.canvas);
     hideTip();
     this.el.remove();
   }
