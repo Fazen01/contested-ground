@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-195 sounds, 464 files with all variants. Start with the 43 sounds marked **1** (137 files): they carry most of a battle.
+195 sounds, 464 files with all variants. Start with the 32 sounds marked **1** (108 files): they carry most of a battle.
 
 ## How to add a sound
 
@@ -37,21 +37,21 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
 | **1** | `m1-near` | M1 Garand rifle. A sharp crack with a solid punch, and a hint of the action cycling. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 4 |  |
-| **1** | `m1-far` | The same rifle from 300 m across fields. A flat pop, then a soft rolling echo between hedges. | far | 1 to 2.5 |  | 3 |  |
+| 2 | `m1-far` | The same rifle from 300 m across fields. A flat pop, then a soft rolling echo between hedges. | far | 1 to 2.5 |  | 3 |  |
 | 2 | `carbine-near` | M1 carbine. Lighter and snappier than the Garand, almost a slap. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 2 | `carbine-far` | The carbine from far away. A thin pop. | far | 1 to 2.5 |  | 2 |  |
 | **1** | `kar98k-near` | Karabiner 98k rifle. One hard, heavy crack, a little deeper than the Garand. No action noise. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 4 |  |
-| **1** | `kar98k-far` | The Karabiner from 300 m. A deep flat crack with an echo. | far | 1 to 2.5 |  | 3 |  |
+| 2 | `kar98k-far` | The Karabiner from 300 m. A deep flat crack with an echo. | far | 1 to 2.5 |  | 3 |  |
 | **1** | `thompson-near` | Thompson submachine gun, .45. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Dull and round, like a fist on a door. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 3 |  |
-| **1** | `thompson-far` | The Thompson from 200 m. Soft, low knocks. | far | 1 to 2.5 |  | 2 |  |
+| 2 | `thompson-far` | The Thompson from 200 m. Soft, low knocks. | far | 1 to 2.5 |  | 2 |  |
 | **1** | `mp40-near` | MP 40 submachine gun, 9 mm. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Hard and rattling, slower than most. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 3 |  |
-| **1** | `mp40-far` | The MP 40 from 200 m. Hollow taps. | far | 1 to 2.5 |  | 2 |  |
+| 2 | `mp40-far` | The MP 40 from 200 m. Hollow taps. | far | 1 to 2.5 |  | 2 |  |
 | **1** | `bar-near` | Browning Automatic Rifle. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Like the Garand but heavier, with a mechanical clack. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 3 |  |
-| **1** | `bar-far` | The BAR from 300 m. Steady heavy pops. | far | 1 to 2.5 |  | 2 |  |
+| 2 | `bar-far` | The BAR from 300 m. Steady heavy pops. | far | 1 to 2.5 |  | 2 |  |
 | **1** | `browning-near` | Browning .30 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Solid, even, workmanlike. About 8 shots a second. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 4 |  |
-| **1** | `browning-far` | The Browning from 400 m. A calm, slow tapping. | far | 1 to 2.5 |  | 3 |  |
+| 2 | `browning-far` | The Browning from 400 m. A calm, slow tapping. | far | 1 to 2.5 |  | 3 |  |
 | **1** | `mg42-near` | MG 42 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. The game plays it 20 times a second, which must become the famous tearing sound, like ripping canvas. Very short, very sharp. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 4 | 4 |
-| **1** | `mg42-far` | The MG 42 from 400 m. One shot of the distant tearing sound, dull and dry. | far | 1 to 2.5 |  | 3 |  |
+| 2 | `mg42-far` | The MG 42 from 400 m. One shot of the distant tearing sound, dull and dry. | far | 1 to 2.5 |  | 3 |  |
 | 3 | `mg34-near` | MG 34 in a tank. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Slower and rounder than the MG 42, 14 shots a second, muffled by the vehicle. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.05 to 0.1 seconds. | near | 0.4 to 1 |  | 3 |  |
 | 3 | `mg34-far` | The MG 34 from far away. | far | 1 to 2.5 |  | 2 |  |
 | 2 | `fifty-near` | Browning .50 machine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Deep, slow and frightening, felt in the chest. 8 shots a second. Close and without any room around it, but not a click: behind the crack comes a short, low body that dies away within 0.1 to 0.2 seconds. | near | 0.4 to 1 |  | 3 |  |
@@ -101,7 +101,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 2 | `rocket-near` | Bazooka or Panzerschreck. A bang mixed with a rushing roar as the rocket leaves. | near | 1 to 2 |  | 2 |  |
 | 2 | `rocket-far` | A rocket launched far away. A cough and a hiss. | far | 1 to 2.5 |  | 2 |  |
 | **1** | `mortar-launch-near` | A mortar bomb dropped in the tube and thrown out. A hollow metallic thump. | near | 0.4 to 1 |  | 3 |  |
-| **1** | `mortar-launch-far` | A mortar firing somewhere out of sight. A soft, hollow plop. The player should learn to fear it. | far | 1 to 2.5 |  | 2 |  |
+| 2 | `mortar-launch-far` | A mortar firing somewhere out of sight. A soft, hollow plop. The player should learn to fear it. | far | 1 to 2.5 |  | 2 |  |
 | 3 | `rifle-grenade` | A grenade fired from a rifle. A dull bark, softer than a normal shot. | near | 0.6 |  | 2 |  |
 | 3 | `grenade-throw` | A pin pulled and an arm swung. Metal click and cloth. | near | 0.7 |  | 2 |  |
 | 2 | `smoke-pop` | A smoke grenade or shell: a small pop, then a long hiss that fades. | near | 4 to 6 |  | 2 |  |
@@ -112,11 +112,11 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
 | **1** | `blast-grenade-near` | Hand grenade in a field. A short hard thud, splinters singing, clods falling. | near | 1 to 2 |  | 4 |  |
-| **1** | `blast-grenade-far` | A grenade beyond the next hedge. A flat thud. | far | 1 to 2 |  | 3 |  |
+| 2 | `blast-grenade-far` | A grenade beyond the next hedge. A flat thud. | far | 1 to 2 |  | 3 |  |
 | **1** | `blast-mortar-near` | Mortar bomb landing. A sudden hard crash with fragments, no warning. Earth and stones rain down. | near | 1.5 to 3 |  | 4 | 4 |
-| **1** | `blast-mortar-far` | A mortar bomb 300 m away. A dull crump. | far | 1.5 to 3 |  | 3 |  |
+| 2 | `blast-mortar-far` | A mortar bomb 300 m away. A dull crump. | far | 1.5 to 3 |  | 3 |  |
 | **1** | `blast-shell-near` | Shell of 75 to 105 mm. A heavy crash that shakes the ground, long rain of earth. | near | 2 to 4 |  | 4 |  |
-| **1** | `blast-shell-far` | An artillery shell half a kilometre away. A deep crump and a rolling echo. | far | 2 to 4 |  | 3 |  |
+| 2 | `blast-shell-far` | An artillery shell half a kilometre away. A deep crump and a rolling echo. | far | 2 to 4 |  | 3 |  |
 | 2 | `blast-heavy-near` | Shell of 155 mm or a bomb. The air itself breaks. Long, deep, terrible. | near | 3 to 5 |  | 4 |  |
 | 2 | `blast-heavy-far` | Heavy shells beyond the horizon. Felt more than heard. | far | 3 to 5 |  | 3 |  |
 | 2 | `blast-charge-near` | Explosives set against a wall or hedge bank. A thick thump, then falling stones and earth. | near | 2 to 4 |  | 4 |  |

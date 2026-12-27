@@ -53,11 +53,14 @@ const body = (t: Extract<Recipe, { of: 'shot' }>): string =>
 /** The same without that sentence, for a list in which it would stand twenty times. */
 export const inShort = (d: SoundDef): string => d.like.replace(/ Close and without any room around it.*? seconds\./, '');
 
+/** The far ones can wait: until they are recorded the game makes them from the near ones (far.ts). */
+const later = (first: 1 | 2 | 3): 2 | 3 => (first === 3 ? 3 : 2);
+
 /** A weapon has a near and a far sound. The game mixes them by distance and adds echo and air by itself. */
 function gun(name: string, near: string, far: string, o: { first: 1 | 2 | 3; level: number; group?: string; variants?: number; temp: Extract<Recipe, { of: 'shot' }>; length?: string }): void {
   const group = o.group ?? 'Small arms';
   add({ name: `${name}-near`, group, channel: 'battle', like: near + body(o.temp), heard: 'near', seconds: o.length ?? '0.4 to 1', variants: o.variants ?? 4, first: o.first, level: o.level, drift: 0.03, temp: o.temp });
-  add({ name: `${name}-far`, group, channel: 'battle', like: far, heard: 'far', seconds: '1 to 2.5', variants: Math.max(2, (o.variants ?? 4) - 1), first: o.first, level: o.level * 0.75, drift: 0.03,
+  add({ name: `${name}-far`, group, channel: 'battle', like: far, heard: 'far', seconds: '1 to 2.5', variants: Math.max(2, (o.variants ?? 4) - 1), first: later(o.first), level: o.level * 0.75, drift: 0.03,
     temp: { ...o.temp, crack: o.temp.crack * 0.15, length: o.temp.length * 2.2, body: o.temp.body * 0.6 } });
 }
 const one = 'One single shot. The game repeats it at the real rate, so it must start at once and end quickly. ';
@@ -99,7 +102,7 @@ add({ name: 'flare', group: 'Guns and rockets', channel: 'battle', like: 'A flar
 
 function bang(name: string, near: string, far: string, first: 1 | 2 | 3, level: number, temp: Extract<Recipe, { of: 'boom' }>, seconds: string): void {
   add({ name: `${name}-near`, group: 'Explosions', channel: 'battle', like: near, heard: 'near', seconds, variants: 4, first, level, drift: 0.05, temp });
-  add({ name: `${name}-far`, group: 'Explosions', channel: 'battle', like: far, heard: 'far', seconds, variants: 3, first, level: level * 0.8, drift: 0.05, temp: { ...temp, crack: 0, debris: 0, length: temp.length * 1.5, low: temp.low * 0.8 } });
+  add({ name: `${name}-far`, group: 'Explosions', channel: 'battle', like: far, heard: 'far', seconds, variants: 3, first: later(first), level: level * 0.8, drift: 0.05, temp: { ...temp, crack: 0, debris: 0, length: temp.length * 1.5, low: temp.low * 0.8 } });
 }
 bang('blast-grenade', 'Hand grenade in a field. A short hard thud, splinters singing, clods falling.', 'A grenade beyond the next hedge. A flat thud.', 1, 0.8, { of: 'boom', low: 90, length: 0.7, debris: 0.5, crack: 0.8 }, '1 to 2');
 bang('blast-mortar', 'Mortar bomb landing. A sudden hard crash with fragments, no warning. Earth and stones rain down.', 'A mortar bomb 300 m away. A dull crump.', 1, 0.95, { of: 'boom', low: 70, length: 1, debris: 0.8, crack: 0.9 }, '1.5 to 3');
