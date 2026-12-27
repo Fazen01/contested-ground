@@ -1,5 +1,6 @@
-/** Writes docs/SOUNDS.md from the list in src/audio/sounds.ts, and says which files already exist. Usage: npm run sounds */
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+/** Writes docs/SOUNDS.md from the list in src/audio/sounds.ts, and says which files already exist. Also names every shout of the rules that has no voice yet. Usage: npm run sounds */
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { ruleFor } from '../src/audio/lines.ts';
 import { SOUNDS } from '../src/audio/sounds.ts';
 
 const dir = 'public/sounds';
@@ -45,3 +46,23 @@ ${SOUNDS.filter((s) => s.group === g).map((s) => `| ${s.first === 1 ? '**1**' : 
 `).join('\n')}`;
 writeFileSync('docs/SOUNDS.md', text);
 console.log(`docs/SOUNDS.md: ${SOUNDS.length} sounds, ${total} files, ${files.length} files exist`);
+
+/** Every text in a call of shout(), with X where a name or a weapon is put in. */
+function shouts(): string[] {
+  const out: string[] = [];
+  for (const file of readdirSync('src/sim').filter((f) => f.endsWith('.ts'))) {
+    const code = readFileSync(`src/sim/${file}`, 'utf8');
+    for (const m of code.matchAll(/shout\(\w[\w.]*, /g)) {
+      const from = m.index + m[0].length;
+      const call = code.slice(from, code.indexOf(';', from));
+      for (const t of call.matchAll(/'((?:[^'\\]|\\.)*)'|`((?:[^`$]|\$\{(?:[^{}`]|`[^`]*`)*\})*)`/g)) {
+        const text = (t[1] ?? t[2] ?? '').replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, 'X').replace(/\\'/g, "'");
+        // Longer texts only: the short ones are keys and names of kinds.
+        if (/ |!/.test(text) && /^[A-Z]/.test(text)) out.push(text);
+      }
+    }
+  }
+  return out;
+}
+const silent = shouts().filter((t) => ruleFor(t) === undefined);
+console.log(silent.length ? `No voice yet, add a rule in src/audio/lines.ts (null = nobody shouts it):\n  ${silent.join('\n  ')}` : 'Every shout of the rules has a voice, or is silent on purpose');

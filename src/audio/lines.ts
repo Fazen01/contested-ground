@@ -1,0 +1,16 @@
+/** Which of the recorded shouts (VOICE_LINES in sounds.ts) fits what the rules let a team say. The first rule that fits wins. null = said quietly, or by nobody. */
+const RULES: [RegExp, string | null][] = [
+  [/^halt!/i, 'halt'], [/^alarm!/i, 'alarm'], [/our own (fire|shells|men are)/i, 'ownfire'], [/burning/i, 'burning'], [/^mines/i, 'mines'],
+  // Things a leader says to the man beside him, or that are plain to see.
+  [/holding fire|saving|mission done|smoke is down|smoke on the way|asleep|on watch|not a sound|laying|first light|it is (now )?(dark|getting)|it is getting|joins us|fired at a|walk from here|found more|stays behind|stay on foot|flare up/i, null],
+  [/called(, by the map)?$|blind\. nobody|where they land|too many of us in one place|less than half our shells|could not get|cannot get at them|coming back|may be mined|track broken/i, null],
+  [/who was running away|going again|back in position|back to our places/i, 'steady'],
+  [/ runs$/i, 'panic'], [/gives up|surrender/i, 'surrender'], [/takes a prisoner|^we are in$|the way is open|has got /i, 'won'],
+  [/ is hit\. |along$/i, 'hit'], [/the range!|out of here|everybody (out|off)|off the tank|bails out|backs away|seen us! run|changing place/i, 'back'],
+  [/ammunition|no shells/i, 'ammo'], [/go(es)? in!|going in|goes (forward|after)|we go in/i, 'assault'], [/^a tank/i, 'tank'], [/^a machine gun/i, 'mg'],
+  [/pinned|taking cover|cannot cross/i, 'pinned'], [/for effect|open fire|in front of us/i, 'cover'], [/takes over the|have arrived|^all on/i, 'yes'],
+  [/cannot|can't|need|exposed|no way|will not|blocked|too (few|far|close|heavy)|without us|nobody|no smoke|nothing|not (there|enough)|already|have had enough/i, 'no'],
+];
+/** undefined = nobody has thought about this text yet. It stays silent, because a wrong word is worse than none. */
+export const ruleFor = (text: string): string | null | undefined => RULES.find(([re]) => re.test(text))?.[1];
+export const lineFor = (text: string): string | null => ruleFor(text) ?? null;

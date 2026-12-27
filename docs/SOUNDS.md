@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-166 sounds, 402 files with all variants. Start with the 42 sounds marked **1** (131 files): they carry most of a battle.
+184 sounds, 438 files with all variants. Start with the 42 sounds marked **1** (131 files): they carry most of a battle.
 
 ## How to add a sound
 
@@ -193,6 +193,18 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `voice-de-panic` | Nerve is gone. "Ich kann nicht mehr!" / "Weg hier!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-surrender` | They give up. "Don't shoot!" / "We give up!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-surrender` | They give up. "Nicht schießen!" / "Kamerad!" | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `voice-us-halt` | A sentry at night has heard something. Loud, sharp, afraid to be right. "Halt! Who goes there?" / "Halt! Password!" | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `voice-de-halt` | A sentry at night has heard something. Loud, sharp, afraid to be right. "Halt! Wer da?" / "Halt! Parole!" | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `voice-us-alarm` | He wakes the others. "Everybody up! They're here!" / "On your feet!" | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `voice-de-alarm` | He wakes the others. "Alarm! Alles raus!" / "Aufstehen! Sie sind da!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-ownfire` | Their own side shoots at them, or past their ears. "Cease fire! That's us!" / "Those are ours!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-ownfire` | Their own side shoots at them, or past their ears. "Feuer einstellen! Das sind wir!" / "Das sind unsere!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-mines` | Somebody has found one, or trodden on one. Everybody stands still. "Mines! Nobody move!" / "Hold it! Mines!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-mines` | Somebody has found one, or trodden on one. Everybody stands still. "Minen! Stehen bleiben!" / "Halt! Minen!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-burning` | The house or the field around them burns. "It's on fire! Get out!" / "Out, out, out!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-burning` | The house or the field around them burns. "Es brennt! Raus hier!" / "Alles raus!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-us-steady` | A leader brings a frightened man back. Firm and close, not a parade ground. "Stay with me!" / "Come on, you're all right." | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-de-steady` | A leader brings a frightened man back. Firm and close, not a parade ground. "Ruhig, Junge!" / "Bleib bei mir!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-won` | The enemy runs. Relief, not triumph. "They're pulling out!" / "We got it." | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-won` | The enemy runs. Relief, not triumph. "Sie gehen zurück!" / "Geschafft." | near | 0.5 to 1.5 |  | 2 |  |
 
@@ -215,6 +227,12 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `voice-su-back` | They leave. "Отходим!" / "Назад!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-su-panic` | Nerve is gone. "Не могу больше!" / "Уходим отсюда!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-su-surrender` | They give up. "Не стреляйте!" / "Сдаюсь!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-halt` | A sentry at night has heard something. Loud, sharp, afraid to be right. "Стой! Кто идёт?" / "Стой! Пароль!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-alarm` | He wakes the others. "Тревога! Подъём!" / "Вставай! Немцы!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-ownfire` | Their own side shoots at them, or past their ears. "Не стреляй! Свои!" / "Это наши бьют!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-mines` | Somebody has found one, or trodden on one. Everybody stands still. "Мины! Стоять!" / "Осторожно, мины!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-burning` | The house or the field around them burns. "Горим! Выходи!" / "Огонь! Все наружу!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-steady` | A leader brings a frightened man back. Firm and close, not a parade ground. "Держись!" / "Спокойно, я рядом." | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-su-won` | The enemy runs. Relief, not triumph. "Отходят!" / "Взяли." | near | 0.5 to 1.5 |  | 2 |  |
 
 ## The place itself

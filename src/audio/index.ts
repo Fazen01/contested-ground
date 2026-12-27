@@ -2,6 +2,7 @@ import type { AudioModule, BattleEvent, BattleMap, Nation, Side, SideView, Vec2 
 import { SURFACES, clamp } from '../shared/index.ts';
 import { SOUNDS, WEAPON_SOUND, variantsOf } from './sounds.ts';
 import type { Channel, SoundDef } from './sounds.ts';
+import { lineFor } from './lines.ts';
 import { countryEcho, synth, toBuffer } from './synth.ts';
 
 export { SOUNDS, VOICE_LINES } from './sounds.ts';
@@ -382,20 +383,6 @@ function air(m: Mood, quiet: number, high: number): Wanted {
   if (wet) want.set('rain', { name: 'amb-rain', gain: 1 });
   want.set('front', { name: 'amb-front', gain: 0.7 });
   return want;
-}
-
-/** Which shout fits a line of text from the battle. Orders of the checks matter: the first that fits wins. null = nobody shouts that. */
-function lineFor(text: string): string | null {
-  const pairs: [RegExp, string | null][] = [
-    [/nothing moves|saving|holding fire|mission done|smoke is down|smoke on the way|called$/i, null],
-    [/is hit|takes over|wounded|medic/i, 'hit'], [/ runs$|running away/i, 'panic'], [/surrender|give up|hands up/i, 'surrender'],
-    [/no shells|out of ammunition|ammo|ammunition/i, 'ammo'], [/tank|armou?r|panzer/i, 'tank'], [/grenade/i, 'grenade'],
-    [/burning|have the range|out of here/i, 'back'], [/pinned|under fire|taking cover|heads down/i, 'pinned'], [/cannot|can't|need|exposed|no way|will not|refus/i, 'no'],
-    [/machine gun|\bmg\b/i, 'mg'], [/open fire|for effect|covering/i, 'cover'], [/going in|assault|charge/i, 'assault'],
-    [/fall(ing)? back|pull(ing)? (back|out)|withdraw/i, 'back'], [/see|enemy|movement/i, 'contact'], [/we are in|we have it/i, 'won'],
-  ];
-  const hit = pairs.find(([re]) => re.test(text));
-  return hit ? hit[1] : 'yes';
 }
 
 export const audio: Sound = new Sound();

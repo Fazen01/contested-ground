@@ -147,13 +147,19 @@ export const VOICE_LINES: Record<string, { when: string; us: string[]; de: strin
   back: { when: 'They leave.', us: ['Fall back!', 'Get out of here!'], de: ['Zurück!', 'Absetzen!'], su: ['Отходим!', 'Назад!'] },
   panic: { when: 'Nerve is gone.', us: ["I can't, I can't!", 'Let me out of here!'], de: ['Ich kann nicht mehr!', 'Weg hier!'], su: ['Не могу больше!', 'Уходим отсюда!'] },
   surrender: { when: 'They give up.', us: ["Don't shoot!", 'We give up!'], de: ['Nicht schießen!', 'Kamerad!'], su: ['Не стреляйте!', 'Сдаюсь!'] },
+  halt: { when: 'A sentry at night has heard something. Loud, sharp, afraid to be right.', us: ['Halt! Who goes there?', 'Halt! Password!'], de: ['Halt! Wer da?', 'Halt! Parole!'], su: ['Стой! Кто идёт?', 'Стой! Пароль!'] },
+  alarm: { when: 'He wakes the others.', us: ["Everybody up! They're here!", 'On your feet!'], de: ['Alarm! Alles raus!', 'Aufstehen! Sie sind da!'], su: ['Тревога! Подъём!', 'Вставай! Немцы!'] },
+  ownfire: { when: 'Their own side shoots at them, or past their ears.', us: ["Cease fire! That's us!", 'Those are ours!'], de: ['Feuer einstellen! Das sind wir!', 'Das sind unsere!'], su: ['Не стреляй! Свои!', 'Это наши бьют!'] },
+  mines: { when: 'Somebody has found one, or trodden on one. Everybody stands still.', us: ['Mines! Nobody move!', 'Hold it! Mines!'], de: ['Minen! Stehen bleiben!', 'Halt! Minen!'], su: ['Мины! Стоять!', 'Осторожно, мины!'] },
+  burning: { when: 'The house or the field around them burns.', us: ["It's on fire! Get out!", 'Out, out, out!'], de: ['Es brennt! Raus hier!', 'Alles raus!'], su: ['Горим! Выходи!', 'Огонь! Все наружу!'] },
+  steady: { when: 'A leader brings a frightened man back. Firm and close, not a parade ground.', us: ['Stay with me!', "Come on, you're all right."], de: ['Ruhig, Junge!', 'Bleib bei mir!'], su: ['Держись!', 'Спокойно, я рядом.'] },
   won: { when: 'The enemy runs. Relief, not triumph.', us: ["They're pulling out!", 'We got it.'], de: ['Sie gehen zurück!', 'Geschafft.'], su: ['Отходят!', 'Взяли.'] },
 };
 for (const [id, v] of Object.entries(VOICE_LINES)) {
   for (const n of ['us', 'de', 'su'] as const) {
-    const first = n === 'su' ? 3 : ['yes', 'contact', 'pinned', 'hit', 'pain'].includes(id) ? 1 : ['mg', 'tank', 'no', 'back', 'cover'].includes(id) ? 2 : 3;
+    const first = n === 'su' ? 3 : ['yes', 'contact', 'pinned', 'hit', 'pain'].includes(id) ? 1 : ['mg', 'tank', 'no', 'back', 'cover', 'halt', 'alarm'].includes(id) ? 2 : 3;
     add({ name: `voice-${n}-${id}`, group: n === 'su' ? 'Second campaign: Red Army voices' : 'Voices', channel: 'voices', like: `${v.when} ${v[n].map((t) => (t.startsWith('(') ? t : `"${t}"`)).join(' / ')}`, heard: 'near', seconds: '0.5 to 1.5', variants: v[n].length, first, level: id === 'pain' ? 0.4 : 0.5, drift: 0.05,
-      temp: { of: 'voice', pitch: { us: 128, de: 112, su: 120 }[n], syllables: id === 'pain' ? 1 : 3, urgency: ['yes', 'won', 'no'].includes(id) ? 0.4 : 1 } });
+      temp: { of: 'voice', pitch: { us: 128, de: 112, su: 120 }[n], syllables: id === 'pain' ? 1 : 3, urgency: ['yes', 'won', 'no', 'steady'].includes(id) ? 0.4 : 1 } });
   }
 }
 
