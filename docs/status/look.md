@@ -100,7 +100,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   array at a place that is only known while drawing, and read pictures inside loops with `textureLod`
 - When pictures take longer than 1/45 s for a while, `keepUp` in `scene.ts` lowers the sharpness by itself. It measures real time
 - The tanks were set against published measurements, never against photographs from above: `commons.wikimedia.org` and `upload.wikimedia.org` are blocked in the cloud environment. Only the player can allow them (Network access, Allowed domains)
-- Counted at 1920x1200, medium, 27 December 20:50 UTC, before the first shot: Hill 192 (160 m wide) 95 draws and 382,000 triangles, Saint-Lô (160 m) 126 and 636,000, the densest winter wood (Khilki, 110 m) about 710,000.
+- Counted at 1920x1200, medium, 27 December 20:45 UTC, before the first shot: Hill 192 (160 m wide) 95 draws and 382,000 triangles, Saint-Lô (160 m) 126 and 636,000. The densest winter wood (Khilki 180, 250, 115 m wide) had 711,000 at 18:25.
   All programs together 33,000 operations (29,400 at 15:20), the largest 2,041 (ditches and brooks in winter): the first start on Windows may be a little slower than the 5.8 s measured on `50be6d6`. A heavy fight with smoke and burning houses has not been measured on real graphics yet
 
 ## Next, in this order

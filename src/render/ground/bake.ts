@@ -303,11 +303,12 @@ void main() {
       vec2 lie = vec2(cos(way), sin(way)), e = vec2(dot(d, lie), dot(d, vec2(-lie.y, lie.x)));
       float turn = atan(e.y, e.x), ahead = 0.5 + 0.5 * cos(turn);
       vec2 round1 = vec2(cos(turn), sin(turn));
-      float ragged = gnoise(round1 * 1.1 + seed * 31.0) * 0.30 + gnoise(round1 * 2.9 + seed * 17.0) * 0.15 + gnoise(vP * 2.3 / max(size * 0.5, 0.6)) * 0.10;
+      float ragged = gnoise(round1 * 1.1 + seed * 31.0) * 0.26 + gnoise(round1 * 2.9 + seed * 17.0) * 0.06 + gnoise(vP * 2.3 / max(size * 0.5, 0.6)) * 0.05;
       float bowl = length(e * vec2(0.90 - 0.1 * fract(seed * 5.0), 1.08)) / size * (1.0 + ragged) + wob * 0.05;
       // Steep sides and a flat, crumbled floor.
-      float slump = 0.75 + 0.35 * gnoise(round1 * 1.7 + seed * 53.0);
-      o0.r = max(0.0, 1.0 - pow(min(bowl, 1.0), 2.6 * slump + 0.4)) * size * 0.46 * (0.62 + 0.38 * fresh);
+      // Even enough all round for one crescent of shadow: with rougher walls the sun leaves black spots like holes.
+      float slump = 0.96 + 0.20 * gnoise(round1 * 1.3 + seed * 53.0);
+      o0.r = max(0.0, 1.0 - pow(min(bowl, 1.0), 2.6 * slump + 0.4)) * size * 0.50 * (0.66 + 0.34 * fresh);
       // Thrown out in tongues and single streaks, thick at the rim, then clod by clod.
       float streak = clamp(0.42 + gnoise(round1 * 1.7 + seed * 23.0) * 0.6 + gnoise(round1 * 4.7 + seed * 41.0 + bowl * 0.3) * 0.36 + gnoise(round1 * 11.0 + seed * 7.0 + bowl * 0.8) * 0.2, 0.0, 1.2);
       float clods = 0.5 + gnoise(vP * 2.7 + seed * 20.0) * 0.36 + gnoise(vP * 6.9 + seed * 9.0) * 0.46 + gnoise(vP * 15.0) * 0.4;

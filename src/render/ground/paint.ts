@@ -135,7 +135,8 @@ void main() {
   }
   for (int k = 0; k < 3; k++) {
     float w = drifts && code[k] >= 15 && code[k] <= 16 ? wgt[k] : smoothstep(best * (code[k] == 16 ? 0.02 : code[k] == 15 ? 0.03 : soft(code[k]) ? 0.34 : 0.55), best, wgt[k]);
-    sharp[k] = w <= 0.01 ? 0.0 : w;
+    // Down to nothing without a jump: the smallest step in height shows as a line in low sun.
+    sharp[k] = max(w - 0.01, 0.0) * 1.0101;
   }
   oWho = vec4(packUp(code[0], par[0]), sharp[0], packUp(code[1], par[1]), sharp[1]);
   // How clearly one surface rules here: 0 on the border between two, 1 well inside. Snow and deep snow are one and the same blanket.
@@ -491,7 +492,7 @@ void main() {${START}
   }
   // Thrown-up subsoil is paler than the turf and dries in the sun, the hole itself stays dark and damp. Every place has its own earth.
   float deep = clamp(m0.r * 1.5, 0.0, 1.0), here = gBig * 0.5 + gMid * 0.4;
-  Mat e = soil(p, clamp(0.22 + deep * 0.75 + here * 0.6, 0.0, 1.0));
+  Mat e = soil(p, clamp(0.22 + deep * 0.42 + here * 0.6, 0.0, 1.0));
   e.c = mix(e.c, mix(K(134.0, 114.0, 84.0), K(152.0, 136.0, 108.0), clamp(0.5 + here, 0.0, 1.0)) * soil_(p, uTexel).c, 0.45 * (1.0 - deep));
   e.h *= 1.5;
   lay(e, clamp(m0.g * 1.25 + gFine * 0.3 * step(0.05, m0.g), 0.0, 1.0));
