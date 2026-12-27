@@ -5,7 +5,7 @@ import { weapons } from './data/weapons.ts';
 import { throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
 import { dare } from './daring.ts';
-import { canSee, claim, dangerAt, drop, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
+import { canSee, claim, dangerAt, drop, GUN_PUSH, gunPace, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
 import { board, boarding, getOff, ride } from './riding.ts';
@@ -103,7 +103,7 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     }
     return reply;
   }
-  const gun = t.men.some((m) => able(m) && m.weapon.kind === 'atGun');
+  const gun = t.men.find((m) => able(m) && m.weapon.kind === 'atGun');
 
   const warnings: string[] = [];
   if (o.order === 'fallBack' && !target) order.path = [retreatPoint(b, t)];
@@ -121,8 +121,9 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     order.wayAt = { ...b.stamp(), x: t.centre.x, y: t.centre.y };
     if (gun) {
       const hurry = o.order === 'fast' || o.order === 'fallBack' || o.order === 'assault' || o.order === 'sneak';
-      if (hurry || s.able < 4 || way.seconds > 130) warnings.push('They have to leave the gun behind');
-      else warnings.push(`They push the gun. That takes about ${Math.max(1, Math.round(way.seconds / 35))} minutes`);
+      const seconds = way.seconds / gunPace(gun.weapon.weightKg);
+      if (hurry || s.able < 4 || seconds > GUN_PUSH) warnings.push('They have to leave the gun behind');
+      else warnings.push(seconds < 90 ? 'They push the gun. That takes about a minute' : `They push the gun. That takes about ${Math.round(seconds / 60)} minutes`);
     }
     const refusal = refuses(b, t, order, way, warnings);
     if (refusal) return no(refusal);
@@ -738,7 +739,7 @@ function leaveGun(b: State, t: Team, o: ActiveOrder, way: Way): void {
   if (!m) return;
   const hands = t.men.filter((x) => x !== m && able(x)).length;
   const hurry = o.kind === 'fast' || o.kind === 'fallBack' || o.kind === 'assault' || o.kind === 'sneak';
-  if (hands >= 3 && !hurry && way.seconds < 130) return;
+  if (hands >= 3 && !hurry && way.seconds / gunPace(m.weapon.weightKg) < GUN_PUSH) return;
   const id = m.rec.sidearm && weapons[m.rec.sidearm] ? m.rec.sidearm : kits[t.tpl.nation].gunner;
   m.weapon = weapons[id]!;
   m.mag = Math.min(m.weapon.magazine, t.ammo[id] ?? m.weapon.magazine);

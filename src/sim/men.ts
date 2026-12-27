@@ -14,6 +14,10 @@ import { able, enemyOf, eyeOf, fit, topOf } from './state.ts';
 
 /** What one man does with his body, his eyes and his weapon. The team decides where to go, he decides how to survive it. */
 
+/** Metres a second for a crew that pushes its gun over firm ground: a German gun of a ton and a half a third of a metre, the light Soviet one almost at a walk. */
+export const gunPace = (weightKg: number): number => clamp(520 / weightKg, 0.3, 0.85);
+/** Further than this many seconds nobody pushes a gun. */
+export const GUN_PUSH = 330;
 const SPEED: Record<Gait, number> = { walk: 1.25, run: 3.5, sneak: 0.8, crawl: 0.38 };
 
 // ---------------------------------------------------------------- going somewhere
@@ -129,10 +133,10 @@ export function moveMan(b: State, m: Man): void {
   const cost = Math.max(0.8, w.walk[w.index(m.x, m.y)]! || 1.5);
   const load = 1 - Math.min(0.35, m.weapon.weightKg / 110);
   // Pushing through a hedge takes the same time whether he came running or crawling.
-  // A gun of over a ton is pushed by the whole crew, a third of a metre a second. Two men hardly move it at all.
+  // A gun is pushed by the whole crew. Two men hardly move it at all.
   const gun = m.weapon.weightKg > 300;
   const hands = gun ? m.team.men.filter((o) => o !== m && able(o) && Math.hypot(o.x - m.x, o.y - m.y) < 15).length : 0;
-  const pace = gun ? (hands >= 3 ? 0.6 : hands ? 0.25 : 0.08) : cost > 3 ? SPEED.walk : SPEED[gait];
+  const pace = gun ? (gunPace(m.weapon.weightKg) / 0.65) * (hands >= 3 ? 1 : hands ? 0.4 : 0.13) : cost > 3 ? SPEED.walk : SPEED[gait];
   const speed = (pace * (0.82 + 0.36 * m.rec.traits.fitness) * (1 - 0.35 * m.tired) * (m.hurt ? 0.75 : 1) * (m.carries ? 0.5 : 1) * load) / cost / 10;
   const dx = step.x - m.x;
   const dy = step.y - m.y;

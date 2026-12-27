@@ -124,6 +124,8 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
   What cost most when I looked: teams that are walked out of dug-in posts under fire. Holding still in good holes, one reserve for the counter-attack and mortar fire on known places would already be better
 - [battle] Played by hand on `novobuda` (seed 5, German attack at 4:30): nobody at all was in the eastern street, so I had two places after five minutes without a shot. One outpost there, two men with a flare
   pistol who shoot and run back, would make the first ten minutes tense. Your patrol in the valley and the flares over the ravine were excellent
+- [battle] `tikich` played as the Soviet defender (seed 6): your company shot across the river for 25 minutes and never tried to cross, so I won by sitting still. Self-play says the same: 0 of 3 for the
+  attacker, with 35 to 37 lost. Smoke on the near bank and three teams through the carts at once, or the willow at night, would be a fight. The night march around `novobuda` (seed 1) was superb
 - [battle] A contact now stays in `view.contacts` for up to ten minutes (machine guns, guns, tanks), also when all of them are dead and nobody saw it. `lastSeenTick` tells how old it is
 
 ## Notes for whoever continues

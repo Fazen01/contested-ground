@@ -86,3 +86,17 @@ it('a side does not hear of an enemy in an empty place at night, only of what it
   expect(taken(1, { x: 20, y: 40 })).toBe(0);
   expect(taken(12, { x: 150, y: 150 })).toBe(1);
 });
+
+it('nobody looks at the clock while an attack is still going in', () => {
+  const last = (order: boolean): number => {
+    const { battle } = duel(field({}), 4, [['usRifle', { x: 100, y: 180 }], ['usRifle', { x: 150, y: 180 }], ['usRifle', { x: 200, y: 180 }]], [['deRifle', { x: 20, y: 10 }], ['deRifle', { x: 285, y: 10 }]], { minutes: 2, weather: 'fog' });
+    run(battle, 100);
+    // The goal of this field is at (150, 260).
+    if (order) battle.order('allied', { type: 'team', teams: ['us1', 'us2', 'us3'], order: 'sneak', path: [{ x: 150, y: 250 }] });
+    run(battle, 150);
+    return battle.tick;
+  };
+  const quiet = last(false);
+  expect(quiet).toBeLessThan(1230);
+  expect(last(true)).toBeGreaterThan(quiet + 200);
+});

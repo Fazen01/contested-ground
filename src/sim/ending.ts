@@ -122,8 +122,9 @@ export function checkEnd(b: State, force?: 'truce'): void {
     return;
   }
   if (minutes >= b.setup.minutes) {
-    const contested = b.tick - b.lastShotTick < 450;
-    if (contested && minutes < b.setup.minutes * 1.25) return;
+    // Nobody looks at the clock while they are still at it, or when three teams are on their way in.
+    const going = b.teams.filter((t) => t.side === att && !t.gone && t.order && t.phase !== 'rest' && ['assault', 'advance', 'sneak', 'fast', 'move'].includes(t.order.kind) && key.some((p) => Math.hypot(p.at.x - t.centre.x, p.at.y - t.centre.y) < 160)).length;
+    if ((b.tick - b.lastShotTick < 900 || going >= 3) && minutes < b.setup.minutes + Math.min(10, b.setup.minutes * 0.35)) return;
     if (held) finish(b, att, 'groundTaken', `The ${nationOf(b, att)} side holds ${key.map((p) => inText(p.name)).join(' and ')} as the day ends.`);
     else finish(b, def, 'exhausted', `${b.morale[att] > 0.75 ? 'Time ran out before the attack reached' : 'The attack ran out of strength before it reached'} ${key.map((p) => inText(p.name)).join(' and ') || 'its goal'}.`);
   }

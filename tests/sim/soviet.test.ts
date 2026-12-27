@@ -64,3 +64,16 @@ it('no two men of a company have the same name', () => {
     expect(same / 30, template).toBeLessThan(0.15);
   }
 });
+
+it('a crew pushes the light 45 mm gun a long way, and a PaK 40 only to the next bush', () => {
+  const said = (tpl: string, metres: number): string => {
+    const de = tpl.startsWith('de');
+    const { battle } = duel(field({}), 3, [de ? ['suRifle', { x: 290, y: 10 }] : [tpl, { x: 60, y: 40 }]], [de ? [tpl, { x: 60, y: 40 }] : ['deRifle', { x: 290, y: 290 }]], { weather: 'fog' });
+    run(battle, 3);
+    const r = battle.order(de ? 'axis' : 'allied', { type: 'team', teams: [de ? 'de1' : 'us1'], order: 'move', path: [{ x: 60, y: 40 + metres }] });
+    return r.ok ? r.warnings.join() : r.reason;
+  };
+  expect(said('suGun45', 150)).toContain('They push the gun');
+  expect(said('dePak40', 40)).toContain('They push the gun');
+  expect(said('dePak40', 150)).toContain('leave the gun behind');
+});
