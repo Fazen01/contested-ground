@@ -327,9 +327,15 @@ void main() {${START}
     vec3 tone1 = mix(K(134.0, 127.0, 112.0), K(156.0, 147.0, 129.0), hash1(floor(slab))) * mix(1.0, 0.72 + 0.28 * seam, vis(0.09)) * (1.0 + gFine * 0.12);
     tone1 = mix(tone1, K(170.0, 162.0, 144.0), 1.0 - smoothstep(0.14, 0.18, out1));
     // Broken and buried in places.
-    walk *= smoothstep(-0.34, -0.08, gMid * 0.8 + gSm * 0.5 + (hash1(floor(slab) + 3.0) - 0.5) * 0.5 + 0.08);
+    tone1 = mix(tone1 * 0.94, K(147.0, 135.0, 111.0) * (1.0 + gFine * 0.15), 0.10 + 0.42 * smoothstep(-0.25, 0.45, gSm * 0.8 + gnoise(p / 0.8 + 61.0) * 0.6));
+    // Whole slabs are gone, not scraps of them. Every third is broken, along a straight crack.
+    vec2 id = floor(slab), split = vec2(hash1(id + 9.0), hash1(id + 21.0));
+    float crack = dot(fract(slab) - 0.5, vec2(cos(split.x * 40.0), sin(split.x * 40.0))) + gnoise(p * 5.0) * 0.035 + (split.y - 0.5) * 0.5;
+    float gone = gMid * 0.75 + (hash1(id + 3.0) - 0.5) * 0.75 + 0.20;
+    gone = min(gone, split.x > 0.66 ? crack : 1.0);
+    walk *= smoothstep(-0.02, 0.02, gone);
     walk *= (1.0 - square) * built;
-    lay(Mat(tone1, 0.12 + 0.01 * hash1(floor(slab)), 0.1), walk);
+    lay(Mat(tone1, 0.045 + 0.02 * hash1(floor(slab)), 0.1), walk);
     mask = min(mask, 1.0 - smoothstep(-0.06, 0.02, out1));
   }` : ''}
   if (mask > 0.0) {

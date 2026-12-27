@@ -232,11 +232,24 @@ const CASES: [Name[], string][] = [
     c *= mix(0.72, (0.35 + 0.65 * round1) * (0.72 + 0.28 * over), v);
     n = normalize(n + vec3(n.z, 0.0, -n.x) * cos(stick * 3.14159) * 0.35 * v);`],
   [['rug'], `
-    // Woven: stripes, a border, faded in the middle.
-    vec2 q = p * vec2(1.0, 1.0);
-    float stripe = step(0.5, fract(q.y * 5.0 + age * 3.0)), hue = fract(vInfo.x) * 2.2;
-    vec3 base1 = hue < 0.35 ? K(122.0, 62.0, 50.0) : hue < 0.65 ? K(82.0, 92.0, 106.0) : K(116.0, 108.0, 74.0);
-    c = mix(base1, base1 * 0.62 + K(150.0, 138.0, 112.0) * 0.3, stripe * 0.7) * (0.85 + 0.3 * noise(q * vec2(60.0, 90.0)) * vis(0.03));`],
+    float hue = fract(vInfo.x) * 2.2;
+    vec3 base1 = hue < 0.35 ? K(116.0, 64.0, 53.0) : hue < 0.65 ? K(80.0, 88.0, 99.0) : K(112.0, 100.0, 72.0);
+    if (p.x > 40.0) {
+      // A carpet: two borders around a field of lozenges, fringes at the ends, worn where people walk. (Counted from its middle, which lies at 50.)
+      vec2 q = p - 50.0, e = vec2(1.1, 0.75) - abs(q);
+      if (e.x < 0.055 && noise(vec2(q.y * 95.0, 3.0 + sign(q.x))) < 0.5 || min(e.x, e.y) + gnoise(q * 7.0) * 0.012 < 0.004) discard;
+      float d = min(e.x - 0.055, e.y), loz = abs(fract(q.x / 0.37 + 0.5) - 0.5) * 2.0 + abs(fract(q.y / 0.31 + 0.5) - 0.5) * 2.0;
+      vec3 deep = base1 * vec3(0.46, 0.44, 0.48), pale = mix(K(168.0, 154.0, 124.0), base1, 0.25);
+      vec3 field = mix(mix(base1, deep, step(loz, 0.62)), pale, step(abs(loz - 0.70), 0.09) + step(loz, 0.2));
+      vec3 rim = mix(deep, pale, step(0.55, fract((q.x + q.y) / 0.085)) * step(0.045, d) * step(d, 0.105));
+      c = mix(mix(base1, deep, 0.35), d < 0.0 ? pale : d < 0.15 ? rim : field, d < 0.0 ? 1.0 : vis(0.09));
+      float worn = smoothstep(-0.2, 0.45, gnoise(q * 1.7 + age * 30.0) + gnoise(q * 5.1) * 0.35);
+      c = mix(c, mix(base1, pale, 0.45), worn * 0.5) * (0.80 + 0.36 * noise(q * vec2(75.0, 150.0)) * vis(0.02) + 0.18 * (1.0 - vis(0.02)));
+    } else {
+      // A blanket of wool: broad soft stripes near the ends.
+      float stripe = smoothstep(0.40, 0.46, abs(fract(p.y * 1.3 + age * 3.0) - 0.5));
+      c = mix(base1, base1 * 0.55 + K(150.0, 138.0, 112.0) * 0.35, stripe * 0.7) * (0.84 + 0.3 * noise(p * vec2(60.0, 90.0)) * vis(0.03) + mid * 0.1);
+    }`],
   [['block'], `
     // Single stones, some with mortar still on them, dust on top.
     float own = fract(vInfo.x + 0.001) * 2.27;

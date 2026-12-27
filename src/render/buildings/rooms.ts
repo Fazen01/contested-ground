@@ -144,7 +144,13 @@ export function furnish(shape: Shape, b: Building, rects: Rect[], angle: number,
       const y = r.y0 + (r.y1 - r.y0) * rng.range(0.4, 0.6);
       const o = world(x, k * H + 0.036, y);
       shape.hue = rng.range(0, 0.44);
-      if (free(o[0], -o[2], 0.9, k, 0) && [[-1, -0.7], [1, -0.7], [1, 0.7], [-1, 0.7], [0, 0]].every(([u, v]) => holds(x + u!, y + v!, k))) shape.box(o[0], o[1], o[2], 1.1, 0.012, 0.75, angle + rng.range(-0.15, 0.15), STUFF.rug);
+      if (free(o[0], -o[2], 0.9, k, 0) && [[-1, -0.7], [1, -0.7], [1, 0.7], [-1, 0.7], [0, 0]].every(([u, v]) => holds(x + u!, y + v!, k))) {
+        // It has slipped, and lies in a fold or two.
+        const [turn, fold, slant] = [angle + rng.range(-0.22, 0.22), rng.range(-0.7, 0.7), rng.range(-0.5, 0.5)];
+        const [ct, st] = [Math.cos(turn), Math.sin(turn)];
+        const spots = Array.from({ length: 6 }, (_, j) => Array.from({ length: 23 }, (_, i): [number, number] => [-1.1 + i * 0.1, -0.75 + j * 0.3]));
+        shape.sheet(spots.map((l) => l.map(([u, v]): P => [o[0] + u * ct - v * st, o[1] + 0.012 + 0.045 * Math.exp(-(((u - fold - v * slant) / 0.075) ** 2)), o[2] - (u * st + v * ct)])), STUFF.rug, (j, i) => [50 + spots[j]![i]![0], 50 + spots[j]![i]![1]]);
+      }
     }
   }
   shape.inside = 0;
