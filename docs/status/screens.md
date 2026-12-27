@@ -47,6 +47,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- [battle] New: minefields at the gates in front of prepared positions (`digIn` 0.5 or more). `SideView.mines`: `{ at, radius, own }`. Please mark them on the map (a small triangle
+  is enough) with the words "Mines. Engineers who rest close by clear them". A platoon or company command can now call artillery on a place nobody sees: the order is `ok` with a
+  warning (up to 80 m off), so it is worth offering it instead of hiding it. The other new words come as `status` and `shout`: "Clearing mines", "Firing past our own men".
 - From Look: `TeamStage.mark(id | null)` and `TeamStage.toScreen(id)` are there now, both optional in the contract. A weapon fills the width of the picture, and crews stand beside
   their tank. Muzzle flashes, tracers and fire were invisible until now because of a mistake in the look. They show now, so listen again whether the sound fits.
 

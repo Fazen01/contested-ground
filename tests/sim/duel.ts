@@ -12,11 +12,11 @@ if (process.env['VITEST']) vi.setConfig({ testTimeout: 40000 });
 export type Who = [template: string, at: Vec2, facing?: number];
 
 /** A small fight with teams exactly where the test wants them. Allied teams are us1, us2..., German teams de1, de2... */
-export function duel(map: BattleMap, seed: number, us: Who[], de: Who[], more: Partial<BattleSetup> & { support?: SupportAsset[]; digIn?: number } = {}): { battle: RealBattle; b: State; team: (id: string) => Team } {
+export function duel(map: BattleMap, seed: number, us: Who[], de: Who[], more: Partial<BattleSetup> & { support?: SupportAsset[]; digIn?: number; ownZones?: boolean } = {}): { battle: RealBattle; b: State; team: (id: string) => Team } {
   const all = box(0, 0, map.width, map.height);
-  map.zones = [{ role: 'attacker', name: 'all', outline: all }, { role: 'defender', name: 'all', outline: all }];
+  if (!more.ownZones) map.zones = [{ role: 'attacker', name: 'all', outline: all }, { role: 'defender', name: 'all', outline: all }];
   const rng = createRng(seed);
-  const { support, digIn, ...rest } = more;
+  const { support, digIn, ownZones: _, ...rest } = more;
   const force = (list: Who[], p: string): ForceSetup => ({
     teams: list.map((x, i) => sim.raiseTeam(x[0], `${p}${i + 1}`, rng.fork(`${p}${i}`))), reserves: [], support: p === 'us' ? support ?? [] : [], morale: 0.8,
     placement: Object.fromEntries(list.map((x, i) => [`${p}${i + 1}`, { at: x[1], facing: x[2] ?? (p === 'us' ? 0 : Math.PI) }])), digIn: p === 'de' ? digIn ?? 0 : 0,

@@ -98,6 +98,8 @@ export class World {
   readonly lee: Uint8Array;
   houses: House[] = [];
   segs: Seg[] = [];
+  /** Known minefields: a man can still go through, very slowly, but only if there is no other way. */
+  readonly mined: { x: number; y: number; r: number }[] = [];
   /** Extra gaps made during this and earlier battles. */
   readonly newGaps: { line: number; from: number; to: number }[] = [];
   readonly smoke: Float32Array;
@@ -231,6 +233,8 @@ export class World {
     own.smoke = new Float32Array(clean.smoke.length);
     own.newGaps = [...clean.newGaps];
     own.changes = [];
+    own.mined = [];
+    own.smokeBox = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
     own.houses = clean.houses.map((h) => ({ ...h }));
     w.seen = new Int32Array(clean.seen.length);
     return w;
@@ -509,6 +513,14 @@ export class World {
       for (let y = Math.floor(this.ty[i]! - r); y <= this.ty[i]! + r; y++) {
         for (let x = Math.floor(this.tx[i]! - r); x <= this.tx[i]! + r; x++) {
           if (this.inside(x, y) && Math.hypot(x + 0.5 - this.tx[i]!, y + 0.5 - this.ty[i]!) < r) walk[y * W + x] = this.tTop[i]! < 1.3 ? 5 : 0;
+        }
+      }
+    }
+    for (const q of this.mined) {
+      for (let y = Math.max(y0, Math.floor(q.y - q.r)); y <= Math.min(y1, q.y + q.r); y++) {
+        for (let x = Math.max(x0, Math.floor(q.x - q.r)); x <= Math.min(x1, q.x + q.r); x++) {
+          const i = y * W + x;
+          if (walk[i]! > 0 && Math.hypot(x + 0.5 - q.x, y + 0.5 - q.y) < q.r) walk[i] = Math.max(walk[i]!, 25);
         }
       }
     }

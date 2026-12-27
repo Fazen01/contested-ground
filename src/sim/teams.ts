@@ -1450,6 +1450,7 @@ function describe(b: State, t: Team, s: { able: number; left: number; nerve: num
     }
     if (o.kind === 'ambush') return say(t, t.holdFire ? `In ambush, waiting until ${Math.round(t.openFireAt)} m` : 'Ambush sprung', t.holdFire ? 'calm' : 'busy');
   }
+  if (b.tick - (t.told['mines'] ?? -999) < 40) return say(t, 'Clearing mines', 'busy');
   if (b.tick - t.lastFired < 60) return say(t, 'In a firefight', 'busy');
   if (b.tick - t.lastFire < 60) return say(t, 'Under fire', 'trouble');
   if (t.queue[0]?.signal) return say(t, `Ready, waiting for signal ${t.queue[0].signal}`, 'calm');

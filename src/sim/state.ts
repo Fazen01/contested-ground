@@ -1,3 +1,4 @@
+import type { Minefield } from './mines.ts';
 import type {
   BattleEvent, BattleMap, BattleResult, BattleSetup, Contact, Health, MapScars, Nerve, OrderKind, Posture, Rng, Side, SoldierRecord, SupportAsset,
   TeamRecord, TeamTemplate, Vec2, VehicleDef, WeaponDef,
@@ -322,6 +323,8 @@ export class State {
   flares: { x: number; y: number; radius: number; until: number }[] = [];
   log: LoggedEvent[] = [];
   nextContact: Record<Side, number> = { allied: 1, axis: 1 };
+  /** Mines in front of prepared positions. See mines.ts. */
+  mines: Minefield[] = [];
   scars: MapScars;
   support: Record<Side, { asset: SupportAsset; state: 'ready' | 'coming' | 'used'; missions: number }[]>;
   morale: Record<Side, number> = { allied: 1, axis: 1 };

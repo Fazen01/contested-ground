@@ -7,6 +7,7 @@ import { care } from './care.ts';
 import { checkEnd, tally } from './ending.ts';
 import { drift, land, smokeSources } from './fire.ts';
 import { dangerAt, homeOf, moveMan, think } from './men.ts';
+import { layMines, minesOf, runMines } from './mines.ts';
 import { calmDown, feel } from './nerve.ts';
 import { forget, hearEngines, lookAround, updateDanger, visibleNow } from './see.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
@@ -28,6 +29,7 @@ export class RealBattle implements Battle {
   constructor(setup: BattleSetup) {
     this.state = new State(setup);
     raiseSides(this.state);
+    layMines(this.state);
     tally(this.state);
   }
 
@@ -57,6 +59,7 @@ export class RealBattle implements Battle {
     if (n % 50 === 1) bringReserves(b);
     if (n % 300 === 0) passTime(b);
     burnOn(b);
+    runMines(b);
     if (n % 5 === 0) {
       drift(b);
       burn(b);
@@ -124,7 +127,7 @@ export class RealBattle implements Battle {
       scars: b.scars,
       smoke: smokeView(b),
       wind: b.wind,
-      fires: fireView(b),
+      fires: fireView(b), mines: minesOf(b, side),
       flares: b.flares.map((f) => ({ at: { x: f.x, y: f.y }, radius: f.radius, secondsLeft: (f.until - b.tick) / 10 })),
     };
     this.cache[side] = view;

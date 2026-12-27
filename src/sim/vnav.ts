@@ -193,6 +193,7 @@ export class VehicleNav {
       else post(t.at.x, t.at.y, 0.25, heavy && t.height < 7 && t.kind !== 'oak' ? 6 : 0);
     }
     for (const p of map.props) if (p.solid && p.solid.height > 0.4) post(p.at.x, p.at.y, p.solid.radius, heavy && p.solid.height < 1.2 ? 4 : 0);
+    for (const q of w.mined) post(q.x, q.y, q.r, 40);
     // Steep steps: the sides of a sunken lane, a deep ditch, a quarry. And water that is too deep.
     const climb = heavy ? 1.0 : 0.6;
     for (let y = Math.max(1, y0 - FAR); y <= Math.min(H - 2, y1 + FAR); y++) {

@@ -179,6 +179,8 @@ export interface SideView {
   smoke: { at: Vec2; radius: number; density: number }[];
   /** Metres per second that smoke drifts. */
   wind?: Vec2;
+  /** Minefields this side knows about: its own, and those of the enemy that were found. */
+  mines?: { at: Vec2; radius: number; own: boolean }[];
   /** Burning flares over the field right now. */
   flares?: { at: Vec2; radius: number; secondsLeft: number }[];
   /** Burning grain and burning houses right now. */

@@ -49,6 +49,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- [battle] New: minefields. `SideView.mines` holds what the player knows, `{ at, radius (2.7 m), own }`. Found ones could show as a few patches of dug earth with lids, a strand
+  of wire and a small board with a skull or white tape around it. Own ones a little fainter. They go away when engineers have cleared them.
 - From Maps: after campaign 1 comes Korsun (step 4 of the plan): February 1944, wet snow and mud. For that we would need Soviet soldiers, T-34, clay houses with thatched roofs (`walls: 'clay'`,
   `roof: 'thatch'`), wattle fences and straw stacks. No hurry, only so that you can plan it.
 None open right now.

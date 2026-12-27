@@ -65,6 +65,8 @@ two minutes and never on mere noise)
 
 - [battle] Orders that change every six seconds: `hill122`, seed 206, 9:00, fog, forces with tanks. From about minute 14 `de9` gets `move` to (418, 358), then `ambush`,
   then `move` again, all the time. They never arrive anywhere, and men who get up in an ambush are seen. An order should stand for at least half a minute unless something happened.
+- [battle] Minefields (`SideView.mines`, `src/sim/mines.ts`): a defender with `digIn` of 0.5 or more has 2 to 6 of them at gates and lanes in front of his line, chosen from the likely ways in.
+  Ways go around found ones by themselves. For the attacker: send engineers ahead of everybody else through a gate, or blow a gap. For the campaign: nothing to do, `digIn` decides.
 - [battle] New for you: a platoon or company command may call artillery and mortars on a place nobody sees (a mortar that is only heard): `ok` with a warning, up to 80 m off.
   An assault now gathers, rushes to where the enemy was last seen near the goal and clears the place, so it is worth using after covering fire (numbers in `battle.md`).
   Men in an ambush are not found beyond about 120 m as long as they hold fire.

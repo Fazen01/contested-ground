@@ -834,7 +834,7 @@ export function strikeVehicle(b: State, v: Vehicle, by: Man | null, w: WeaponDef
   for (const m of crew(v)) shake(b, m, 0.07, 'hit');
 }
 
-function stopTrack(b: State, v: Vehicle): void {
+export function stopTrack(b: State, v: Vehicle): void {
   if (v.state === 'immobilised') return;
   v.state = 'immobilised';
   v.way = [];
