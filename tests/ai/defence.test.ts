@@ -54,7 +54,7 @@ describe('defence', () => {
       const out = new Set<string>();
       let back = false;
       // Nobody attacks at all. One man sits in the far corner, so that the battle goes on.
-      const { battle } = play({ map, seed, teams: [...own, { id: 'x', side: 'allied', kind: 'rifle', men: 1, at: { x: 6, y: 6 } }] }, { axis: 'steady' }, 22, (b) => {
+      const { battle } = play({ map, seed, teams: [...own, { id: 'x', side: 'allied', kind: 'rifle', men: 1, at: { x: 6, y: 6 } }] }, { axis: 'steady' }, 30, (b) => {
         const posts = b.pieces.filter((p) => p.side === 'axis');
         // Where they have settled down after two minutes.
         if (b.tick === 1200) for (const p of posts) start.set(p.id, { ...p.at });

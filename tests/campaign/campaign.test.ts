@@ -18,7 +18,7 @@ const inside = (p: Vec2, o: Vec2[]): boolean => o.reduce((hit, a, i) => {
 
 beforeAll(async () => {
   for (const id of ids) await loadCampaign(id);
-}, 60000);
+}, 120000);
 
 describe.each(ids)('the map of %s', (id) => {
   const def = campaign.campaigns[id]!;

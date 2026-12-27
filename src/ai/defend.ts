@@ -153,8 +153,8 @@ export class Defence {
     const line = this.posts.filter((q) => q.duty === 'line').reduce((a, q) => Math.max(a, cost[q.cell]!), 40);
     const to = m.ground.sites.filter((s) => s.depth > line + 15 && s.depth < line + 230 && m.ground.fromStart.cost[s.cell]! > 70 && !this.lookedAt.some((q) => dist(q, s.at) < 60))
       .map((s) => ({ s, v: s.covers.reduce((a, c) => a + (watched.has(c.cell) ? 0 : c.w), 0) * (0.3 + s.cover) * this.rng.range(0.7, 1.3) - m.t.gap(s.cell, p.cell) * 0.002 }))
-      .sort((a, b) => b.v - a.v)[0];
-    if (!to || !this.safeWay(m, u, to.s.cell)) return;
+      .sort((a, b) => b.v - a.v).slice(0, 5).find((x) => this.safeWay(m, u, x.s.cell));
+    if (!to) return;
     this.lookedAt.push(to.s.at);
     this.away = { id: p.id, until: now + dist(u.at, to.s.at) * 1.7 + this.rng.range(90, 200), home: { cell: p.cell, at: p.at, facing: p.facing, duty: p.duty, openFireAt: p.openFireAt } };
     Object.assign(p, { cell: to.s.cell, at: to.s.at, facing: to.s.facing, duty: 'outpost', openFireAt: 35 });

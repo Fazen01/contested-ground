@@ -112,6 +112,17 @@ Active run: e7k4 since 2026-12-27T11:20Z
 
 ## Next, in this order
 
+In work right now (run e7k4, 27 December, 13:00), so that nobody has to find it out again:
+
+- **The commander's eyes were wrong.** Compared with the battle rules on seven real maps he knew only 65% of the lines of sight that exist (46 to 55% for a man behind a bank), and 41% of those he believed in did not exist. In his ground model a man behind a
+  hedge could not see along it. That is why so many men walked past machine guns "without danger". A new model with hedges as thin lines and the side on which somebody lies knows 89%. It is being tuned together with the limits that were set for the old one
+- Half of all men who fall, fall to guns that have been known for more than a minute, two thirds of them on the move
+- He plans to go around a post about seven times in a battle and rejects nearly all of these plans. An assault from the side comes about once in eight battles
+- One order to a 60 mm mortar costs 12 of its 40 shells. It used to be empty after 15 minutes, half of it fired at mere suspicions
+- `npm run selfplay -- net 100 1`: small battles on made-up hedge ground, ten times as fast as those on the maps. A hundred of them still move by 5 wins from chance alone
+- Tried and thrown away: men who throw themselves down when they walk into fire (42 of 100 instead of 42 to 51), nobody hurried on in the open (38), 110 or 0 seconds of fire before crossing instead of 60 (no difference), a squad over the willow at `tikich` by day
+  (it is seen 60 metres before the trunk every time)
+
 To measure first (left over from the run before, 27 December, 11:22):
 
 - The newest version in clear weather against 9d0d356 with 48 battles and fresh seeds (921 and up). If it is worse, look at `dares` and at `met` in `mover.ts` first.

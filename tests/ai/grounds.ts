@@ -1,5 +1,5 @@
 import type { BattleMap, Building, LineFeature, LineKind, Surface, Vec2 } from '../../src/shared/index.ts';
-import { SURFACES } from '../../src/shared/index.ts';
+import { SURFACES, createRng } from '../../src/shared/index.ts';
 
 /** Small made-up grounds with one clear idea each, for asking the commander questions that have a right answer. */
 export interface GroundPlan {
@@ -113,3 +113,32 @@ export const ridgeGround = (): BattleMap => ground({
   houses: [[195, 330, 14, 9]],
   places: [['crossroads', 200, 335]],
 });
+
+/**
+ * A net of hedge banks with gates and a farm at the far end, another one for every seed. For measuring: a battle of half companies here takes a tenth of the time of one
+ * on a real map, and nobody can get used to it.
+ */
+export function hedgeNet(seed: number): BattleMap {
+  const rng = createRng(seed * 7919);
+  const [W, H] = [420, 440];
+  const rows = [55];
+  while (rows[rows.length - 1]! < 350) rows.push(rows[rows.length - 1]! + Math.round(rng.range(62, 98)));
+  const gate = (from: number, to: number): LineFeature['gaps'][number] => {
+    const at = rng.range(from + 12, to - 12);
+    return { from: at - 2.5, to: at + 2.5, kind: 'gate' };
+  };
+  const lines: NonNullable<GroundPlan['lines']> = rows.map((y) => [rng.chance(0.8) ? 'bocage' : 'hedge', [{ x: 0, y }, { x: W, y }], [gate(0, W / 3), gate(W / 3, (2 * W) / 3), gate((2 * W) / 3, W)]]);
+  for (let k = 0; k + 1 < rows.length; k++) {
+    const [y0, y1] = [rows[k]!, rows[k + 1]!];
+    for (let x = rng.range(50, 110); x < W - 30; x += rng.range(75, 135)) lines.push([rng.chance(0.75) ? 'bocage' : 'hedge', [{ x, y: y0 }, { x, y: y1 }], rng.chance(0.6) ? [gate(0, y1 - y0)] : []]);
+  }
+  if (rng.chance(0.5)) {
+    const x = rng.range(30, W - 30);
+    lines.push(['sunkenLane', [{ x, y: 30 }, { x: x + rng.range(-20, 20), y: 200 }, { x: x + rng.range(-30, 30), y: 380 }], [], 5]);
+  }
+  const farm = Math.round(rng.range(150, 270));
+  return ground({
+    id: `net${seed}`, width: W, height: H, lines, houses: [[farm - 14, 385, 14, 9], [farm + 10, 395, 9, 12, 1]], places: [['farm', farm, 392]], attacker: [0, 0, W, 45], defender: [0, rows[2]! + 8, W, H],
+    fields: rng.chance(0.5) ? [['wheat', 40, rows[1]! + 2, 160, rows[2]! - 2], ['orchardFloor', 220, rows[2]! + 2, 340, rows[3]! - 2]] : [['orchardFloor', 60, rows[2]! + 2, 200, rows[3]! - 2]],
+  });
+}

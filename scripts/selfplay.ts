@@ -6,6 +6,8 @@
  * npm run selfplay -- all 8 --report docs/BALANCE.md [--armour]   A table for every map (or some: hill192,daye), with the causes of the losses.
  *   --attack-from <commit>, --defend-from <commit>   One side thinks as it did in an earlier commit. Same seeds, one side changed: the honest way to see
  *   whether a change helps.
+ * npm run selfplay -- net 100 1   Half companies on a net of hedges, another one for every seed. A tenth of the time, so a hundred battles in three minutes: for finding out
+ *   quickly whether a change does anything. Even so a hundred battles are only good for differences of more than ten wins.
  * npm run selfplay -- <campaign> <seed> --campaign [--quick]   A whole campaign, every battle with the real rules (about 5 minutes).
  */
 import { execSync, spawn } from 'node:child_process';
@@ -19,6 +21,7 @@ import { mapgen } from '../src/mapgen/index.ts';
 import { createRng } from '../src/shared/index.ts';
 import type { Battle, BattleResult, BattleSetup, Commander, Side } from '../src/shared/index.ts';
 import { quickSetup, sim } from '../src/sim/index.ts';
+import { hedgeNet } from '../tests/ai/grounds.ts';
 import { Sheet } from '../tests/ai/picture.ts';
 
 const args = process.argv.slice(2);
@@ -88,11 +91,22 @@ async function playCampaign(): Promise<void> {
   }
 }
 
+/** A platoon and its heavy weapons against two squads and a machine gun in foxholes. */
+function halves(seed: number): BattleSetup['forces'] {
+  const rng = createRng(seed);
+  const raise = (list: string[], prefix: string) => list.map((t, i) => sim.raiseTeam(t, `${prefix}${i + 1}`, rng.fork(`${prefix}${i}`)));
+  return {
+    allied: { teams: raise(['usPlatoonHq', 'usRifle', 'usBar', 'usRifle', 'usBar', 'usScout', 'usMg', 'usMg', 'usMortar60'], 'us'), reserves: [], support: [{ id: 'guns', kind: 'howitzerBattery', missions: 1, delaySeconds: 90 }], morale: 0.8, digIn: 0 },
+    axis: { teams: raise(['dePlatoonHq', 'deGrenadier', 'deRifle', 'deHmg', 'deGrenadier'], 'de'), reserves: [], support: [], morale: 0.8, digIn: 0.5 },
+  };
+}
+
 async function fight(seed: number, id: string): Promise<Line> {
   const began = performance.now();
-  const map = await mapgen.loadMap(id);
+  const map = id === 'net' ? hedgeNet(seed) : await mapgen.loadMap(id);
   const setup = quickSetup(map, seed, Number(option('teams', '4')));
-  if (!args.includes('--teams') && map.width > 300) {
+  if (id === 'net') Object.assign(setup, { attacker: 'allied', startHour: 11, weather: 'clear', minutes: 28, forces: halves(seed) });
+  else if (!args.includes('--teams') && map.width > 300) {
     setup.minutes = minutesFor(map);
     const match = matchFor(id, createRng(seed), args.includes('--armour'));
     setup.startHour = Number(option('hour', String(match.hour ?? setup.startHour)));

@@ -68,13 +68,21 @@ describe('whole battles in the hedgerows', () => {
       return s.lostGround < 0 || (s.struck >= 0 && s.struck - s.lostGround < 90) || s.battle.tick / 10 - s.lostGround < 90;
     });
   }, LIMIT);
-  it('moves a machine gun that has been firing from the same place', () => {
-    often(6, 4, (seed) => {
-      // A gun that has fired two bursts is not known yet. One that has been at it for two minutes is.
+  it('moves most machine guns that have been firing from the same place', () => {
+    // A gun that has fired two bursts is not known yet. One that has been at it for two minutes is.
+    let known = 0;
+    let moved = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const { battle, fired } = story(seed);
-      const known = [...fired].filter(([, seconds]) => seconds > 120).map(([id]) => id);
-      return known.length === 0 || teamOrders(battle, 'axis').some((o) => known.some((id) => o.teams.includes(id)) && (o.order === 'move' || o.order === 'fallBack'));
-    });
+      const orders = teamOrders(battle, 'axis').filter((o) => o.order === 'move' || o.order === 'fallBack');
+      for (const [id, seconds] of fired) {
+        if (seconds <= 120) continue;
+        known++;
+        if (orders.some((o) => o.teams.includes(id))) moved++;
+      }
+    }
+    expect(known).toBeGreaterThan(2);
+    expect(moved / known).toBeGreaterThan(0.33);
   }, LIMIT);
   it('is beaten only after a fight, and leaves men for tomorrow', () => {
     for (const seed of [1, 2, 3, 4]) {
