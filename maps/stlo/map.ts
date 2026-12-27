@@ -18,13 +18,6 @@ const heaps: [number, number, number, number, number][] = [
   [377.6, 274, 7, 8, 2], [372.4, 296, 7, 9, 0], [297.6, 276, 6.4, 8, 0], [292.6, 297, 6.4, 9, 2], [274.6, 216, 7, 8, 0], [279.4, 236, 7, 8, 3], [188.4, 274, 7, 8, 0], [193, 296, 7, 9, 2], [191, 212, 7, 8, 0], [195.4, 234, 7, 9, 0], [421, 217, 6.6, 7, 0], [425.4, 236, 6.6, 8, 0],
 ];
 
-/** The rows behind the rows. */
-const backs: [string, P[], 'left' | 'right'][] = [
-  ['backA', [[112, 276], [184, 277]], 'left'], ['backB', [[202, 276], [286, 275]], 'left'], ['backC', [[306, 274], [366, 274]], 'left'], ['backD', [[386, 273], [434, 273]], 'left'],
-  ['backE', [[116, 293], [182, 294]], 'left'], ['backF', [[204, 291], [284, 291]], 'left'], ['backG', [[308, 291], [364, 292]], 'left'],
-  ['backH', [[112, 222], [180, 225.5]], 'left'], ['backI', [[208, 229.5], [266, 229.5]], 'left'], ['backJ', [[290, 230], [350, 232.5], [410, 233.5]], 'left'], ['backK', [[436, 226.5], [500, 228.5]], 'right'], ['backL', [[290, 222], [350, 225], [410, 226]], 'right'], ['backM', [[208, 222], [266, 222]], 'right'], ['backN', [[112, 214.5], [180, 218]], 'right'],
-];
-
 /** Stone that has spread over yards and lanes: middle and half axes. */
 const rubble: [number, number, number, number][] = [
   [126, 206, 22, 9], [166, 214, 20, 9], [150, 238, 38, 8], [222, 212, 18, 10], [254, 232, 16, 12], [224, 242, 24, 7], [308, 214, 22, 9], [352, 236, 34, 8], [388, 220, 26, 10], [302, 240, 18, 9], [450, 222, 20, 8], [500, 236, 34, 8], [462, 240, 24, 7],
@@ -38,17 +31,16 @@ const rubble: [number, number, number, number][] = [
  * the battle rules, see `tests/maps/stlo.test.ts`).
  */
 const fronts: P[] = [
-  [108.5, 250.5], [108.5, 255.5], [108.5, 259.5], [127.5, 244.5], [130.5, 244.5], [134.5, 246.5], [138.5, 248.5], [153.5, 245.5], [158.5, 245.5], [162.5, 246.5],
-  [165.5, 246.5], [170.5, 246.5], [175.5, 246.5], [179.5, 248.5], [181.5, 260.5], [183.5, 250.5], [185.5, 246.5], [185.5, 256.5], [185.5, 261.5], [187.5, 252.5],
-  [189.5, 258.5], [191.5, 250.5], [193.5, 260.5], [195.5, 248.5], [196.5, 260.5], [199.5, 246.5], [204.5, 246.5], [237.5, 246.5], [241.5, 246.5], [244.5, 246.5],
-  [266.5, 250.5], [270.5, 250.5], [271.5, 261.5], [274.5, 252.5], [275.5, 259.5], [276.5, 246.5], [278.5, 250.5], [279.5, 257.5], [282.5, 248.5], [283.5, 255.5],
-  [285.5, 252.5], [288.5, 252.5], [288.5, 255.5], [288.5, 260.5], [292.5, 252.5], [292.5, 255.5], [295.5, 255.5], [297.5, 251.5], [299.5, 256.5], [301.5, 249.5],
-  [320.5, 261.5], [324.5, 259.5], [331.5, 247.5], [335.5, 249.5], [338.5, 251.5], [341.5, 249.5], [344.5, 249.5], [368.5, 260.5], [373.5, 260.5], [378.5, 260.5],
-  [381.5, 259.5], [384.5, 259.5], [388.5, 259.5], [400.5, 259.5], [404.5, 258.5], [410.5, 248.5], [413.5, 248.5], [417.5, 250.5], [421.5, 248.5], [425.5, 246.5],
-  [428.5, 259.5], [429.5, 246.5], [432.5, 259.5], [451.5, 245.5], [453.5, 259.5], [454.5, 244.5], [457.5, 259.5], [460.5, 256.5], [463.5, 256.5], [467.5, 255.5],
-  [471.5, 253.5], [473.5, 259.5], [475.5, 255.5], [478.5, 245.5], [479.5, 257.5], [482.5, 243.5], [483.5, 259.5], [488.5, 259.5], [493.5, 258.5], [496.5, 258.5],
-  [499.5, 258.5], [504.5, 258.5], [509.5, 258.5], [512.5, 254.5], [515.5, 251.5], [520.5, 251.5], [520.5, 256.5], [521.5, 245.5], [524.5, 243.5], [525.5, 252.5],
-  [529.5, 253.5], [532.5, 257.5], [533.5, 251.5], [537.5, 249.5], [539.5, 245.5],
+  [108.5, 250.5], [108.5, 255.5], [108.5, 259.5], [128.5, 244.5], [133.5, 244.5], [138.5, 248.5], [153.5, 246.5], [157.5, 246.5], [161.5, 246.5], [165.5, 246.5],
+  [170.5, 246.5], [175.5, 246.5], [179.5, 248.5], [181.5, 257.5], [183.5, 250.5], [185.5, 256.5], [187.5, 252.5], [188.5, 246.5], [189.5, 258.5], [191.5, 250.5],
+  [193.5, 260.5], [195.5, 248.5], [196.5, 260.5], [199.5, 246.5], [204.5, 246.5], [236.5, 249.5], [239.5, 247.5], [243.5, 247.5], [266.5, 246.5], [270.5, 246.5],
+  [270.5, 259.5], [274.5, 248.5], [274.5, 259.5], [277.5, 259.5], [278.5, 250.5], [280.5, 259.5], [282.5, 252.5], [284.5, 257.5], [286.5, 252.5], [286.5, 261.5],
+  [288.5, 255.5], [290.5, 251.5], [293.5, 257.5], [294.5, 249.5], [297.5, 259.5], [298.5, 247.5], [300.5, 259.5], [320.5, 261.5], [324.5, 259.5], [368.5, 260.5],
+  [373.5, 260.5], [377.5, 259.5], [382.5, 258.5], [387.5, 258.5], [409.5, 244.5], [412.5, 244.5], [416.5, 246.5], [420.5, 248.5], [424.5, 250.5], [428.5, 248.5],
+  [451.5, 245.5], [453.5, 259.5], [455.5, 245.5], [457.5, 259.5], [460.5, 256.5], [463.5, 256.5], [467.5, 255.5], [471.5, 253.5], [473.5, 259.5], [475.5, 255.5],
+  [479.5, 257.5], [483.5, 259.5], [488.5, 259.5], [493.5, 258.5], [496.5, 258.5], [499.5, 258.5], [504.5, 258.5], [509.5, 258.5], [512.5, 254.5], [515.5, 251.5],
+  [520.5, 251.5], [520.5, 256.5], [522.5, 245.5], [524.5, 253.5], [525.5, 245.5], [527.5, 253.5], [530.5, 254.5], [534.5, 252.5], [536.5, 256.5], [538.5, 245.5],
+  [538.5, 250.5],
 ];
 
 export const plan: MapPlan = {
@@ -120,14 +112,10 @@ export const plan: MapPlan = {
     { id: 'studSouth', kind: 'stoneWall', straight: true, points: [[382, 334], [452, 326], [541, 328]], height: 2.6 },
     { id: 'studEast', kind: 'stoneWall', straight: true, points: [[541, 328], [538, 440]], height: 2.6 },
     { id: 'studNorth', kind: 'stoneWall', straight: true, points: [[379, 436], [450, 442], [538, 440]], height: 2.6 },
+    { id: 'studCorner', kind: 'stoneWall', straight: true, points: [[370, 447], [379, 436]], height: 2 }, { id: 'studCorner2', kind: 'stoneWall', straight: true, points: [[538, 440], [549, 442]], height: 2 },
     { id: 'churchyard', kind: 'stoneWall', straight: true, points: [[462, 262], [460, 300], [530, 304], [532, 266]], height: 1.2 },
     { id: 'prisonWall', kind: 'stoneWall', straight: true, points: [[27, 279], [26, 326], [60, 328], [62, 279]], height: 3.2 },
     { id: 'gardenEnd', kind: 'hedge', points: [[0, 296], [24, 298]], height: 2 },
-    // Behind the houses of the main street: long garden walls from end to end.
-    { id: 'longWall1', kind: 'stoneWall', straight: true, points: [[206, 226], [268, 226]], height: 1.9 },
-    { id: 'longWall2', kind: 'stoneWall', straight: true, points: [[288, 226], [350, 229], [412, 230]], height: 1.9 },
-    { id: 'longWall3', kind: 'stoneWall', straight: true, points: [[434, 230], [500, 232], [536, 236]], height: 1.9 },
-    { id: 'longWall4', kind: 'stoneWall', straight: true, points: [[110, 218], [182, 222]], height: 1.9 },
     // The southern slope: gardens in steps, each held up by a wall.
     { id: 'step1', kind: 'stoneWall', straight: true, points: [[206, 146], [260, 142], [330, 140], [372, 136]], height: 1.3 },
     { id: 'step2', kind: 'stoneWall', straight: true, points: [[208, 112], [280, 108], [340, 110], [374, 112]], height: 1.3 },
@@ -153,22 +141,20 @@ export const plan: MapPlan = {
   ],
   streets: [
     // Rue du Neufbourg: the old main street, house against house.
-    { id: 'neufN1', line: [[110, 258], [186, 260.5]], side: 'left', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0 },
-    { id: 'neufN2', line: [[198, 260.5], [272, 260]], side: 'left', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0 },
-    { id: 'neufN3', line: [[302, 259], [370, 258.5]], side: 'left', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0 },
-    { id: 'neufN4', line: [[382, 258], [456, 257.5]], side: 'left', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0 },
-    { id: 'neufN5', line: [[536, 258], [552, 252]], side: 'left', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], damage: [0.6, 0.9], plot: 0 },
-    { id: 'neufS1', line: [[108, 248], [184, 250.5]], side: 'right', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0 },
-    { id: 'neufS2', line: [[200, 250.5], [270, 249.5]], side: 'right', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0 },
-    { id: 'neufS3', line: [[284, 249], [416, 247]], side: 'right', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0 },
-    { id: 'neufS4', line: [[432, 246.5], [484, 246.5], [540, 246]], side: 'right', front: [7, 10], deep: [8, 9], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0 },
-    // What stood in the courts behind: workshops, stables, wash-houses, wood sheds.
-    ...backs.map(([id, line, side]) => ({ id, line, side, front: [5, 9] as [number, number], deep: [4.5, 6.5] as [number, number], between: [1.5, 7] as [number, number], empty: 0.3, damage: [0.4, 0.97] as [number, number], plot: 0, kinds: ['shed', 'shed', 'house', 'barn'] as ('shed' | 'house' | 'barn')[] })),
+    { id: 'neufN1', line: [[110, 258], [186, 260.5]], side: 'left', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0, courts: 22 },
+    { id: 'neufN2', line: [[198, 260.5], [272, 260]], side: 'left', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0, courts: 22 },
+    { id: 'neufN3', line: [[302, 259], [370, 258.5]], side: 'left', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0, courts: 22 },
+    { id: 'neufN4', line: [[382, 258], [456, 257.5]], side: 'left', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0, courts: 22 },
+    { id: 'neufN5', line: [[536, 258], [552, 252]], side: 'left', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], damage: [0.6, 0.9], plot: 0, courts: 22 },
+    { id: 'neufS1', line: [[108, 248], [184, 250.5]], side: 'right', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0, courts: 15 },
+    { id: 'neufS2', line: [[200, 250.5], [270, 249.5]], side: 'right', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0, courts: 15 },
+    { id: 'neufS3', line: [[284, 249], [416, 247]], side: 'right', front: [7, 10], deep: [8, 10], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0, courts: 15 },
+    { id: 'neufS4', line: [[432, 246.5], [484, 246.5], [540, 246]], side: 'right', front: [7, 10], deep: [8, 9], between: [0.15, 0.8], empty: 0.2, damage: [0.55, 0.97], plot: 0, courts: 15 },
     // The street to Torigni: wider, newer, half its fronts still stand.
-    { id: 'torN1', line: [[110, 190.5], [188, 195.5]], side: 'left', front: [8, 12], deep: [8, 10], between: [0.2, 2], empty: 0.22, damage: [0.45, 0.95], plot: 0 },
-    { id: 'torN2', line: [[203, 196.5], [272, 200]], side: 'left', front: [8, 12], deep: [8, 10], between: [0.2, 2], empty: 0.22, damage: [0.45, 0.95], plot: 0 },
-    { id: 'torN3', line: [[286, 200.5], [414, 207.5]], side: 'left', front: [8, 12], deep: [8, 10], between: [0, 2], empty: 0.22, damage: [0.45, 0.95], plot: 0 },
-    { id: 'torN4', line: [[430, 209], [484, 212], [518, 222]], side: 'left', front: [8, 12], deep: [7, 8], between: [0, 2], empty: 0.22, damage: [0.45, 0.95], plot: 0 },
+    { id: 'torN1', line: [[110, 190.5], [188, 195.5]], side: 'left', front: [8, 12], deep: [8, 10], between: [0.2, 2], empty: 0.22, damage: [0.45, 0.95], plot: 0, courts: 13 },
+    { id: 'torN2', line: [[203, 196.5], [272, 200]], side: 'left', front: [8, 12], deep: [8, 10], between: [0.2, 2], empty: 0.22, damage: [0.45, 0.95], plot: 0, courts: 13 },
+    { id: 'torN3', line: [[286, 200.5], [414, 207.5]], side: 'left', front: [8, 12], deep: [8, 10], between: [0, 2], empty: 0.22, damage: [0.45, 0.95], plot: 0, courts: 13 },
+    { id: 'torN4', line: [[430, 209], [484, 212], [518, 222]], side: 'left', front: [8, 12], deep: [7, 8], between: [0, 2], empty: 0.22, damage: [0.45, 0.95], plot: 0, courts: 13 },
     { id: 'torS1', line: [[108, 177.5], [186, 183]], side: 'right', front: [8, 12], deep: [8, 10], between: [0, 3], empty: 0.22, damage: [0.45, 0.95], plot: 24 },
     { id: 'torS2', line: [[204, 184], [278, 188], [410, 195]], side: 'right', front: [8, 12], deep: [8, 10], between: [0, 3], empty: 0.22, damage: [0.45, 0.95], plot: 26 },
     { id: 'torS3', line: [[430, 196.5], [486, 200], [526, 212], [552, 224]], side: 'right', front: [8, 12], deep: [8, 10], between: [0, 4], empty: 0.22, damage: [0.45, 0.95], plot: 26 },
@@ -178,8 +164,8 @@ export const plan: MapPlan = {
     { id: 'bayeuxN', line: [[590, 253], [647, 257.5], [716, 260.5]], side: 'left', front: [9, 12], deep: [7, 9], between: [1, 9], empty: 0.2, damage: [0.35, 0.9], plot: 0 },
     { id: 'bayeuxS', line: [[600, 243.5], [647, 246.5], [716, 249.5]], side: 'right', front: [9, 12], deep: [7, 9], between: [1, 9], empty: 0.2, damage: [0.35, 0.9], plot: 26 },
     // Around the Champ de Mars.
-    { id: 'marsS1', line: [[194, 314], [214, 312.5], [288, 316]], side: 'right', front: [8, 12], deep: [8, 9], between: [0, 2], empty: 0.2, damage: [0.4, 0.95], plot: 0 },
-    { id: 'marsS2', line: [[300, 317], [366, 321]], side: 'right', front: [8, 12], deep: [8, 9], between: [0, 2], empty: 0.2, damage: [0.4, 0.95], plot: 0 },
+    { id: 'marsS1', line: [[194, 314], [214, 312.5], [288, 316]], side: 'right', front: [8, 12], deep: [8, 9], between: [0, 2], empty: 0.2, damage: [0.4, 0.95], plot: 0, courts: 19 },
+    { id: 'marsS2', line: [[300, 317], [366, 321]], side: 'right', front: [8, 12], deep: [8, 9], between: [0, 2], empty: 0.2, damage: [0.4, 0.95], plot: 0, courts: 19 },
     { id: 'marsW', line: [[178, 408], [180, 373], [183, 332]], side: 'right', front: [8, 12], deep: [8, 9], between: [0, 2], empty: 0.15, damage: [0.4, 0.95], plot: 26 },
     { id: 'marsN', line: [[208, 423], [300, 422.5], [360, 420.5]], side: 'left', front: [8, 12], deep: [8, 9], between: [0, 5], empty: 0.25, damage: [0.4, 0.95], plot: 26 },
     { id: 'laitiereE', line: [[101, 262], [101, 300], [98, 336]], side: 'right', front: [8, 12], deep: [8, 9], between: [0, 2], empty: 0.2, damage: [0.5, 0.95], plot: 0 },
@@ -205,7 +191,8 @@ export const plan: MapPlan = {
   mix: { pasture: 4.4, meadow: 2.4, orchard: 2.6, oldOrchard: 2, garden: 0.5, crops: 0.8 },
   fields: [
     { at: [500, 262], use: 'pasture', whole: true }, { at: [600, 340], use: 'pasture', whole: true }, { at: [680, 440], use: 'pasture', whole: true }, { at: [600, 460], use: 'pasture', whole: true }, { at: [600, 420], use: 'pasture', whole: true }, { at: [680, 360], use: 'pasture', whole: true }, { at: [590, 340], use: 'pasture', whole: true },
-    { at: [40, 215], use: 'yard', whole: true }, { at: [12, 315], use: 'oldOrchard' }, { at: [12, 280], use: 'garden' }, { at: [460, 320], use: 'yard', whole: true }, { at: [230, 562], use: 'meadow', whole: true }, { at: [380, 612], use: 'meadow', whole: true }, { at: [560, 624], use: 'meadow', whole: true }, { at: [660, 596], use: 'meadow' }, { at: [70, 510], use: 'meadow' }, { at: [640, 272], use: 'pasture' }, { at: [500, 480], use: 'oldOrchard' }, { at: [130, 420], use: 'oldOrchard' },
+    { at: [400, 480], use: 'oldOrchard' },
+    { at: [40, 215], use: 'yard', whole: true }, { at: [12, 315], use: 'oldOrchard' }, { at: [12, 280], use: 'garden' }, { at: [460, 320], use: 'yard', whole: true }, { at: [230, 562], use: 'meadow', whole: true }, { at: [380, 612], use: 'meadow', whole: true }, { at: [560, 624], use: 'meadow', whole: true }, { at: [660, 596], use: 'meadow' }, { at: [70, 510], use: 'meadow' }, { at: [640, 272], use: 'pasture' }, { at: [500, 480], use: 'oldOrchard' },
     { at: [60, 460], use: 'waste' }, { at: [640, 540], use: 'pasture' }, { at: [620, 520], use: 'pasture' },
     { at: [280, 125], use: 'garden' }, { at: [230, 125], use: 'lowOrchard' }, { at: [340, 125], use: 'lowOrchard' }, { at: [500, 112], use: 'lowOrchard' },
   ],
@@ -242,6 +229,13 @@ export const plan: MapPlan = {
     { id: 'studHouse', kind: 'manor', at: [458, 344], size: [24, 10], front: 0, storeys: 3, damage: 0.55 },
     // The prison: thick walls, small windows. Its gate still stands today.
     { id: 'prison', kind: 'factory', at: [46, 270], size: [38, 13], front: 180, storeys: 3, walls: 'stone', roof: 'slate', damage: 0.5 },
+    // Larger things in the courts between the streets: a printing works, a convent school, a covered yard for carts, a dance hall, a store for cider.
+    { id: 'printer', kind: 'factory', at: [150, 290], size: [22, 11], front: 97, storeys: 2, walls: 'brick', roof: 'slate', damage: 0.7 },
+    { id: 'convent', kind: 'manor', alone: true, at: [246, 287], size: [25, 9], front: 172, storeys: 2, damage: 0.6, wing: { end: 'left', long: 7, deep: 6 } },
+    { id: 'coach', kind: 'factory', at: [336, 288], size: [19, 12], front: 84, storeys: 1, walls: 'brick', roof: 'tin', damage: 0.8 },
+    { id: 'danceHall', kind: 'factory', at: [406, 283], size: [17, 10], front: 78, storeys: 1, walls: 'brick', roof: 'tin', damage: 0.65 },
+    { id: 'cider', kind: 'barn', at: [330, 229], size: [21, 8], front: 14, walls: 'stone', roof: 'slate', damage: 0.6 },
+    { id: 'bakery', kind: 'factory', at: [150, 229], size: [15, 9], front: 100, storeys: 1, walls: 'brick', roof: 'slate', damage: 0.7 },
     { id: 'school', kind: 'manor', alone: true, at: [238, 152], size: [26, 10], front: 180, storeys: 3, damage: 0.6 },
     { id: 'marketHall', kind: 'factory', at: [34, 160], size: [30, 14], front: 0, storeys: 1, walls: 'brick', roof: 'tin', damage: 0.7 },
     { id: 'garage', kind: 'factory', at: [606, 296], size: [18, 11], front: 340, storeys: 1, walls: 'brick', roof: 'tin', damage: 0.4 },
@@ -260,8 +254,6 @@ export const plan: MapPlan = {
     { at: [380, 384], width: 4 }, { at: [500, 327], width: 4 }, { at: [420, 330], kind: 'hole' }, { at: [539, 400], kind: 'hole' }, { at: [460, 441], kind: 'hole' }, { at: [382, 350], kind: 'hole' },
     { at: [43, 327], width: 4 }, { at: [26, 300], kind: 'hole' }, { at: [61, 300], kind: 'hole' }, { at: [12, 297] },
     { at: [461, 280], width: 4 }, { at: [496, 303], kind: 'hole' }, { at: [531, 284] },
-    // Mouse-holes in the long garden walls.
-    { at: [220, 226], kind: 'hole' }, { at: [254, 226], kind: 'hole' }, { at: [306, 227], kind: 'hole' }, { at: [340, 229], kind: 'hole' }, { at: [372, 229], kind: 'hole' }, { at: [402, 230], kind: 'hole' }, { at: [450, 231], kind: 'hole' }, { at: [484, 232], kind: 'hole' }, { at: [520, 234], kind: 'hole' }, { at: [130, 219], kind: 'hole' }, { at: [166, 221], kind: 'hole' },
     { at: [230, 144] }, { at: [310, 141], kind: 'hole' }, { at: [350, 138] }, { at: [240, 110] }, { at: [324, 109], kind: 'hole' }, { at: [420, 128] }, { at: [490, 132], kind: 'hole' }, { at: [560, 132] }, { at: [480, 93] }, { at: [560, 97], kind: 'hole' }, { at: [620, 95] }, { at: [120, 86] }, { at: [170, 82], kind: 'hole' },
     { at: [303, 96] }, { at: [303, 124], kind: 'hole' }, { at: [458, 112] }, { at: [454, 160], kind: 'hole' }, { at: [542, 116] }, { at: [548, 160], kind: 'hole' }, { at: [252, 90] }, { at: [252, 128], kind: 'hole' },
     { at: [180, 493], kind: 'hole' }, { at: [330, 497], kind: 'hole' }, { at: [400, 525], kind: 'hole' }, { at: [500, 543], kind: 'hole' },
@@ -277,7 +269,7 @@ export const plan: MapPlan = {
     { line: [[130, 560], [240, 574], [330, 596]], kind: 'willow', every: 12 }, { line: [[610, 636], [710, 634]], kind: 'willow', every: 11 },
   ],
   trees: [
-    { at: [468, 304], kind: 'elm', crown: 4.4, height: 13 }, { at: [458, 388], kind: 'elm', crown: 6, height: 16 }, { at: [446, 382], kind: 'elm', crown: 5, height: 15 }, { at: [270, 154], kind: 'elm', crown: 4.6, height: 14 },
+    { at: [468, 304], kind: 'elm', crown: 4.4, height: 13 }, { at: [262, 298], kind: 'elm', crown: 4.2, height: 12 }, { at: [128, 306], kind: 'apple', crown: 2.4, height: 5 }, { at: [118, 300], kind: 'apple', crown: 2.2, height: 4.6 }, { at: [208, 300], kind: 'elm', crown: 3.4, height: 10 }, { at: [458, 388], kind: 'elm', crown: 6, height: 16 }, { at: [446, 382], kind: 'elm', crown: 5, height: 15 }, { at: [270, 154], kind: 'elm', crown: 4.6, height: 14 },
   ],
   props: [
     ...Array.from({ length: 12 }, (_, r) => Array.from({ length: 26 }, (_, c): [string, number, number, number] => ['grave', 572 + c * 5.4 + (r % 2) * 1.3, 316 + r * 14 + c * 1.1 + (r % 3), 0]))

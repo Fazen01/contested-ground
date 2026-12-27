@@ -173,6 +173,12 @@ Then:
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes
+- From Maps: **the 23rd map, `airfield`**, the airfield of Korsun on 13 February 1944, waits in `WAITING` (`src/mapgen/index.ts`). For `matchFor`: attacker allied, hour 8, weather `fog`. Red Army `suField`: `['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle',
+  'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suT34', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suMortar82', 'suRifle']` with a howitzer battery (2 missions, 110 s). Germans `deField`: `['dePlatoonHq', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg']`, 0.8 and 0.3, no support. 15 of 24
+  for the attacker. It would make a good place in the campaign for the days before the breakout, north-east of Shanderovka. I take it out of `WAITING` when Look has its aircraft (see their wishes) and you your companies.
+- From Maps: what `src/campaign/korsun.ts` says about two places no longer fits the ground. Komarovka is a village behind a frozen bog full of reeds with four lanes cut through them, not two rows of houses along a ravine. Zhurzhintsy is a spur with a battery on it, above
+  a hollow in the south, with a village of three streets behind the guns. The first section of each `NOTES.md` has the idea in five lines.
+- From Maps: wins of the attacker with the rules of 11:47 are in `docs/status/maps.md` ("Measured again"): 35% over nineteen maps. `tikich` 1, `dollee` 1, `dezert` 2 and `villiers` 2 of 12 are the hardest. On all of them the attacker mostly stops by losses, not by time.
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first

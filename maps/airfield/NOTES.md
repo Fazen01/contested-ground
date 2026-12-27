@@ -81,3 +81,18 @@ machine gun upstairs in the hut. Whoever moves in time wins, whoever moves too e
 
 ## Played
 
+At eight in the morning, in fog, by computer, 24 battles: the attacker won 15, the defender 9, in 41 minutes on average, with 29 Soviet and 19 German men lost. The tanks go down the runway, and stop in front of the bank when the gun has seen them. The infantry
+goes now through the gully, now along the drain, now right around the south.
+
+What was tried before, twelve battles each:
+
+| What | Attacker wins | What happened |
+|---|---|---|
+| Clear weather | 0 | Everybody was shot on the way, four hundred metres before the first trench |
+| Fog, start at the road in the east | 1 to 4 | A kilometre in the mud. When the fog went, they stood in the middle of the field |
+| Fog, start at the eastern third of the runway | 3 | Better, but wherever they went, the last two hundred metres were bare |
+| The same with reeds in the saucers and the old ditch, one German team less | 3 to 7 | All ways are used now |
+| One more fire mission and a second mortar, the German team back | 6 and 9 | This is what we have now |
+
+The companies: for the Red Army `['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suT34', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suMortar82', 'suRifle']` with a howitzer battery (2 missions, 110
+seconds). For the Germans `['dePlatoonHq', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg']`, dig-in 0.3, no support. Hour 8, weather `fog`.

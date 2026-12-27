@@ -37,7 +37,8 @@ The full texts could not be opened from the machine this was written on. The fac
 - **A real defence.** On 18 July the town was held by a rearguard. The map shows what the same streets could have cost if a battalion had been told to stay.
 - The town was rebuilt after the war with new streets. We took today's streets where old names or the shape of the ground speak for them. The street of the tanks
   is today's rue du Maréchal Leclerc.
-- Each single house, court, garden wall and heap. The stables of the stud farm: that there was one is certain, how it stood is a guess. The place of the prison: its gate stands by that square today.
+- Each single house, court, garden wall and heap. Between the streets stand the things a town of this size had in its courts: a printing works, a convent school, a yard for carts, a dance hall, a store for cider, a bakery.
+  That there were such things is likely, where they stood is a guess. The houses themselves are built as in any old street of the region: wall to wall at the front, long wings behind them, a wall between neighbours. The stables of the stud farm: that there was one is certain, how it stood is a guess. The place of the prison: its gate stands by that square today.
 - The gun by the prison. A gun and a road block were met just outside the town, on the Isigny road.
 - The five ways in, as ways. Task Force C used the Isigny road and La Bascule.
 
@@ -61,14 +62,14 @@ the crossroads: their guns have it measured to the metre.
 
 | From | Of this way | Seen |
 |---|---|---|
-| La Bascule | the old main street, behind its first houses | 6% standing |
+| La Bascule | the old main street, behind its first houses | 10% standing |
 | The end of the tank street (96, 186) | the tank street | 83% standing, 81% kneeling, 17% lying |
 | A first-floor window in the south of the Champ de Mars | the square | 83% |
 | A first-floor window in the west of it | the square | 100% |
 | The stud farm wall at (384, 370) | the square | nothing: one must stand at the wall itself or in a hole |
 | The wall at the top of the lane from the valley | the lane | 73 to 98% |
 
-**No tank gets into the old street**, not even a Stuart. A hundred heaps of stone lie in the gaps between its houses, 1.25 m high: men climb over them slowly. `tests/maps/stlo.test.ts` keeps watch over this. For a
+**No tank gets into the old street**, not even a Stuart. Ninety heaps of stone lie in the gaps between its houses, 1.25 m high: men climb over them slowly. `tests/maps/stlo.test.ts` keeps watch over this. For a
 while it was only written here and not true: in self-play Shermans stood in the middle of the ruins.
 
 **The attacker's hard decision:** the two streets are only forty-five metres apart, and the courts between them are full of holes. Every squad that walks beside the tanks is missing in the ruins, and without men in

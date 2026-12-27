@@ -167,6 +167,8 @@ export interface StreetPlan {
   damage: [number, number];
   /** Depth of the plots behind. 0 = none. */
   plot?: number;
+  /** In a town: how far the courts behind the houses reach. Long wings run into them from the street houses, some end in a building across, and walls stand between neighbours. */
+  courts?: number;
   kinds?: Building['kind'][];
 }
 

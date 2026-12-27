@@ -1,6 +1,6 @@
 # Material for campaign 2: the Korsun pocket, February 1944
 
-All eight maps are built: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki`, `komarovka` and `zhurzhintsy`. New ones wait in `src/mapgen/index.ts` (`WAITING`) until they have companies and words. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
+All eight maps are built: `novobuda`, `tikich`, `hill239`, `shanderovka`, `pochapintsy`, `khilki`, `komarovka` and `zhurzhintsy`. A ninth, `airfield`, the airfield of Korsun, is not a place of the campaign yet. New ones wait in `src/mapgen/index.ts` (`WAITING`) until they have companies and words. This file keeps what was found, so that nobody has to look twice. Every fact comes from search extracts, not from full
 texts, because the machine cannot open web pages. **Check each one again before a map is built on it.**
 
 ## Known, and from where
