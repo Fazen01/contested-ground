@@ -29,30 +29,31 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 ## Weak right now
 
-- Balance is only roughly known, because the battle rules still change. Rounds of 8 battles in the night of 27 December, wins attacker to defender (`hill192` by Enemy). All maps together about even:
+- Balance, 12 battles each (`hill192`: 20) with the rules and officers of 27 December, 02:00. Wins attacker to defender. The rules still change every hour, so a map may swing by itself. Look at the
+  pictures before touching a map: the question is not only who wins, but whether the idea of the map happens.
 
-  | Map | Attacker | Wins | Average minutes | Remark |
-  |---|---|---|---|---|
-  | `hill192` | American | 4 to 5 | 33 | Measured by Enemy |
-  | `georges` | American | 6 to 2 | 14 | Short and bloody around the church |
-  | `ponthebert` | American | 6 to 2 | 25 |  |
-  | `fromond` | American | 4 to 4 | 14 | Since the crossroads behind the first row of houses decides. At the bridge itself it was 8 to 0 |
-  | `dezert` | German | 4 to 4 | 29 | With tanks (`--armour`). Without them 1 to 7: the place needs them |
-  | `hautsvents` | American | 2 to 6 | 31 | Four different plans in four pictures, good |
-  | `martinville` | American | 2 to 6 | 30 |  |
-  | `villiers` | American | 2 to 6 | 25 |  |
-  | `cavigny` | American | 5 to 3 | 25 |  |
-  | `stlo` | American | 3 to 5 | 31 | Start at La Bascule, main objective the Champ de Mars |
-  | `daye` | American | 3 to 5 | 35 | Without tanks |
-  | `hill122` | American | 4 to 4 | 30 | After a second start area north of la Valette |
-  | `dollee` | American | 5 to 3 | 27 |  |
-  | `madeleine` | German | 1 to 7 | 14 | Eight battles. The attack breaks down after a few minutes |
+  | Map | Attacker | Wins | Minutes | Men lost, attacker and defender | Remark |
+  |---|---|---|---|---|---|
+  | `hill192` | American | 13 to 7 | 31 | 29, 23 | |
+  | `ponthebert` | American | 9 to 3 | 23 | 22, 26 | All four ways are used. Very varied |
+  | `fromond` | American | 6 to 6 | 13 | 30, 20 | Decided at the crossroads. At the bridge itself it was 8 to 0 |
+  | `martinville` | American | 5 to 7 | 25 | 34, 23 | |
+  | `villiers` | American | 8 to 4 | 22 | 28, 24 | |
+  | `stlo` | American | 5 to 7 | 25 | 31, 24 | |
+  | `hautsvents` | American | 5 to 7 | 27 | 27, 22 | |
+  | `hill122` | American | 5 to 7 | 32 | 36, 24 | A second start area in the west made it 10 to 2, and nobody crossed the edges any more |
+  | `cavigny` | American | 9 to 3 | 18 | 29, 25 | |
+  | `georges` | American | 8 to 4 | 27 | 28, 26 | Decided at the farm above the gully. At the southern houses it was 19 to 1 |
+  | `dezert` | German | 4 to 8 | 24 | 34, 25 | With tanks (`--armour`). Without them 1 to 7 |
+  | `madeleine` | German | 4 to 8 | 14 | 33, 19 | With tanks |
+  | `daye` | American | 10 to 2 | 29 | 22, 29 | With tanks, but the Germans only have a gun. The trap needs German tanks |
+  | `dollee` | American | | | | Being changed. See "What playing it has changed" in its notes |
 
 - Props are only names until Look has models for them
 
 ## Next, in this order
 
-1. The two German attacks (`dezert`, `madeleine`) fail 7 times out of 8. Played with `--armour` next.
+1. `dollee` and `daye`: too easy.
 2. Look at every map in the real game, far, normal and close, and repair the weakest.
 3. Campaign 2 (Korsun) only when campaign 1 is good.
 
