@@ -205,6 +205,18 @@ export class Marks {
     const wing = (d: number) => ({ x: to.x - Math.cos(a + d) * size, y: to.y - Math.sin(a + d) * size });
     this.line([wing(0.5), to, wing(-0.5)], colour, width);
   }
+  /** How wide a text is in the letters that are set now. The same few words come sixty times a second, so each is measured once. */
+  private widths = new Map<string, number>();
+  private widthOf(text: string): number {
+    const key = `${this.ctx.font}|${text}`;
+    let w = this.widths.get(key);
+    if (w === undefined) {
+      // "3 min ago" and the like come and go.
+      if (this.widths.size > 600) this.widths.clear();
+      this.widths.set(key, (w = this.ctx.measureText(text).width));
+    }
+    return w;
+  }
   private text(text: string, x: number, y: number, o: { size?: number; weight?: number; colour?: string; align?: CanvasTextAlign; font?: string; italic?: boolean } = {}): number {
     const { ctx } = this;
     const size = (o.size ?? 0.88) * this.rem;
@@ -216,7 +228,7 @@ export class Marks {
     ctx.strokeText(text, x, y);
     ctx.fillStyle = o.colour ?? INKS.chalk;
     ctx.fillText(text, x, y);
-    return ctx.measureText(text).width;
+    return this.widthOf(text);
   }
   private ring(at: Vec2, radius: number, colour: string, width: number, dash: number[] = [], from = 0, to = Math.PI * 2, alpha = 1): void {
     const n = Math.max(12, Math.ceil(((to - from) / (Math.PI * 2)) * 64));
@@ -269,7 +281,7 @@ export class Marks {
       if (at.x < -200 || at.y < -60 || at.x > this.canvas.clientWidth + 200 || at.y > this.canvas.clientHeight + 60) continue;
       const size = (1.15 + p.value * 0.16) * this.rem;
       ctx.font = `italic 400 ${size}px 'Old Standard', serif`;
-      const wide = ctx.measureText(p.name).width + this.rem * 1.6;
+      const wide = this.widthOf(p.name) + this.rem * 1.6;
       // Whole as long as the place itself is in the picture, and not half beyond the edge.
       const [W, H] = [this.canvas.clientWidth, this.canvas.clientHeight];
       const seen = at.x > 0 && at.y > 0 && at.x < W && at.y < H && wide < W * 0.8;
@@ -657,7 +669,7 @@ export class Marks {
     const name = shown ? [teamLabel(t), leaderOf(t)] as const : ['', ''] as const;
     ctx.font = `600 ${NAME * this.rem}px Overpass, sans-serif`;
     this.named.push({ id: t.id, sign: { x, y: y + 5, w: w + 4, h: h + 12 }, above: -h / 2 - 5 - this.rem * (t.acting ? 1.35 : 0.72), right: this.rem * (badge ? 2.2 : t.status.tone === 'trouble' ? 0.6 : 0.35),
-      wide: shown ? ctx.measureText(name[0]).width : 0, short: shown ? ctx.measureText(name[1]).width : 0, must: near || (chosen && s.selected.size === 1), name, chosen });
+      wide: shown ? this.widthOf(name[0]) : 0, short: shown ? this.widthOf(name[1]) : 0, must: near || (chosen && s.selected.size === 1), name, chosen });
   }
   private named: (Naming & { name: readonly [string, string]; chosen: boolean })[] = [];
   private spots = new Map<string, Spot>();
