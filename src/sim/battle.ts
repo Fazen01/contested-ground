@@ -5,7 +5,7 @@ import { TICKS_PER_SECOND, clamp } from '../shared/index.ts';
 import { burn, fireView } from './burning.ts';
 import { care } from './care.ts';
 import { quietWords } from './quiet.ts';
-import { checkEnd, tally } from './ending.ts';
+import { checkEnd, firstHolders, tally } from './ending.ts';
 import { drift, land, smokeSources } from './fire.ts';
 import { dangerAt, homeOf, moveMan, think } from './men.ts';
 import { layMines, minesOf, runMines } from './mines.ts';
@@ -36,6 +36,7 @@ export class RealBattle implements Battle {
   constructor(setup: BattleSetup) {
     this.state = new State(setup);
     raiseSides(this.state);
+    firstHolders(this.state);
     layMines(this.state);
     tally(this.state);
   }
@@ -109,6 +110,7 @@ export class RealBattle implements Battle {
         if (!t) return { ok: false, reason: 'No such team' };
         const inside = insideZone(b, side, o.at);
         putDown(b, t, pullIntoZone(b, side, o.at), o.facing ?? t.facing);
+        firstHolders(b);
         return { ok: true, warnings: inside ? [] : ['Outside your zone. Moved to the nearest place inside it'] };
       }
       case 'withdraw':

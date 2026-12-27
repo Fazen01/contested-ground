@@ -925,7 +925,8 @@ export function shutHatch(b: State, v: Vehicle, by: Man | null, out: Man, chance
     b.shout(v.team, `${out.rec.name} is hit${roof ? ' in the hatch' : ''}!`, 3, 5);
     for (const m of crew(v)) m.pinned = Math.min(1, m.pinned + 0.3);
   } else b.shout(v.team, roof ? 'Bullets on the armour. Hatches shut! We hardly see anything' : 'Bullets on the armour. Heads down!', 1, 90, 'shut');
-  if (by) b.shout(by.team, fit(out) ? (roof ? 'They have shut the hatches. Now they hardly see anything' : 'They have their heads down in there. Now they hardly see anything') : 'We have hit the one who looked out!', 2, 60, 'shut');
+  if (by && by.side === v.team.side) b.shout(by.team, 'Careful! That one is ours', 2, 60, 'shut');
+  else if (by) b.shout(by.team, fit(out) ? (roof ? 'They have shut the hatches. Now they hardly see anything' : 'They have their heads down in there. Now they hardly see anything') : 'We have hit the one who looked out!', 2, 60, 'shut');
 }
 
 export function strikeVehicle(b: State, v: Vehicle, by: Man | null, w: WeaponDef | null, heading: number, d: number, high: number, shell?: Shell): void {

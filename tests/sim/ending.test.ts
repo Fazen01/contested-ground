@@ -76,6 +76,9 @@ it('a side does not hear of an enemy in an empty place at night, only of what it
   const taken = (hour: number, guard: { x: number; y: number }): number => {
     // The only place of the made-up ground lies at 150, 260.
     const { battle } = duel(map(), 1, [['usRifle', { x: 150, y: 262 }], ['usRifle', { x: 30, y: 20 }]], [['deRifle', guard], ['deRifle', { x: 280, y: 20 }]], { startHour: hour });
+    // Before the first shot he knows where his own men stand, and the others know nothing of it.
+    expect(battle.view('allied').places[0]!.holder).toBe('allied');
+    expect(battle.view('axis').places[0]!.holder).toBe('axis');
     let told = 0;
     run(battle, 20, () => {
       told += battle.events('axis').filter((e) => e.type === 'placeTaken').length;

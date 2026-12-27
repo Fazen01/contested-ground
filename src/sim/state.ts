@@ -470,7 +470,6 @@ export class State {
     this.sightRange = sightRange(this.light, setup.weather, this.mist);
     this.support = { allied: [], axis: [] };
     for (const side of SIDES) this.support[side] = setup.forces[side].support.map((asset) => ({ asset, state: 'ready', missions: asset.missions }));
-    for (const p of setup.map.places) this.holders[p.id] = this.believed.allied[p.id] = this.believed.axis[p.id] = setup.attacker === 'allied' ? 'axis' : 'allied';
   }
 
   /** Remember an event. only: just this side hears of it. who: the man it is about, so that his enemy learns no more than he could see. */

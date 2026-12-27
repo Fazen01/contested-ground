@@ -43,6 +43,19 @@ function notices(b: State, side: Side, p: State['map']['places'][number]): boole
 const knownThere = (b: State, side: Side, p: State['map']['places'][number]): boolean =>
   b.known[side].some((k) => k.lastSign >= 0 && b.tick - k.lastSign < 600 && k.unc < 25 && Math.hypot(k.x - p.at.x, k.y - p.at.y) < p.radius + 15);
 
+/** Before the first shot. Everything belongs to the defender, except a place where the attacker already stands. He knows that, the others hear of it when they notice. */
+export function firstHolders(b: State): void {
+  const att = b.setup.attacker;
+  const def = enemyOf(att);
+  for (const p of b.map.places) {
+    const there = (s: Side): number => b.men.filter((m) => m.side === s && fit(m) && Math.hypot(m.x - p.at.x, m.y - p.at.y) < p.radius).length;
+    const his = there(att) >= 2;
+    b.holders[p.id] = !his ? def : there(def) ? 'disputed' : att;
+    b.believed[att][p.id] = his ? att : def;
+    b.believed[def][p.id] = def;
+  }
+}
+
 function holdPlaces(b: State): void {
   for (const p of b.map.places) {
     const near: Record<Side, number> = { allied: 0, axis: 0 };
