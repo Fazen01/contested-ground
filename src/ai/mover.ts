@@ -151,8 +151,9 @@ export class Mover {
     switch (this.phase) {
       case 'gather': {
         this.settle(m, us, this.at, seconds(m) - this.dodged < 25 ? 'fast' : 'move');
-        const ready = us.filter((u) => m.desk.there(u)).length;
-        if (ready >= us.length * 0.7 || this.waited(m) > (shelled ? 14 : 90)) this.enter(m, 'look');
+        const calm = !shelled && this.quiet(m);
+        const ready = us.filter((u) => m.desk.there(u, calm ? 18 : 9)).length;
+        if (ready >= us.length * (calm ? 0.5 : 0.7) || this.waited(m) > (shelled ? 14 : 90)) this.enter(m, 'look');
         return;
       }
       case 'look': return this.look(m, us, c);
@@ -163,6 +164,12 @@ export class Mover {
       case 'arrived':
       case 'closed': return;
     }
+  }
+
+  /** Nobody of them known anywhere near. */
+  private quiet(m: Mind): boolean {
+    const here = this.where(m);
+    return !!here && !m.beliefs.tracks.some((x) => !x.beaten && x.sure > 0.35 && dist(x.at, here) < 240);
   }
 
   /** Everyone is at the last cover. Choose the next one and decide whether the way there is good enough. */
@@ -239,7 +246,9 @@ export class Mover {
     else this.trouble = Math.max(0, this.trouble - dt);
     const lost = this.menAtStart - men;
     const pace = m.desk.job(moving[0]?.id ?? '')?.kind ?? 'move';
-    const there = moving.filter((u) => m.desk.there(u, 12)).length;
+    // On quiet ground nobody waits for the last man: the front goes on, the others follow.
+    const calm = this.risk < 1.2 && pinned < 0.1 && this.quiet(m);
+    const there = moving.filter((u) => m.desk.there(u, calm ? 20 : 12)).length;
     if (moving.length === 0 || lost >= (this.probe ? 2 : Math.max(2, this.menAtStart * 0.22)) || this.trouble > 14) {
       if (there < moving.length * 0.7) {
         // Shells, but nobody who shoots at them directly: lying down there is the worst they can do. Run on, once.
@@ -254,7 +263,7 @@ export class Mover {
         return this.goToGround(m, moving, lost);
       }
     }
-    if (there < moving.length * 0.75 && this.waited(m) < 60 + this.leg.length * CELL * 2.2) {
+    if (there < moving.length * (calm ? 0.45 : 0.75) && this.waited(m) < 60 + this.leg.length * CELL * 2.2) {
       this.settle(m, moving, this.next, pace === 'hold' ? 'move' : pace);
       return;
     }
@@ -349,6 +358,8 @@ export class Mover {
       if (here && this.course) this.at = Math.max(this.at, this.course.way.reduce((a, c, k) => (dist(m.t.centre(c), here) < dist(m.t.centre(this.course!.way[a]!), here) ? k : a), 0));
       return this.enter(m, 'gather');
     }
+    // The same thing again half a minute later would end the same way.
+    this.tried = seconds(m) + 40;
     this.enter(m, men < this.menAtStart * 0.6 ? 'closed' : 'stuck');
   }
 

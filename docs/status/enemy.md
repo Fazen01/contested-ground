@@ -30,7 +30,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
   wounded who come back, replacements, damage that stays, artillery that must be assigned, reasons for refused orders, a diary, an ending
 - Two campaigns: `firstfive` (4 maps, 6 days) and `saintlo` (14 regions, 13 days). Sources and doubts in `src/campaign/NOTES.md`
 - Battles last as long as the way to the goal is (`minutesFor` in `src/campaign/field.ts`): 26 minutes for Saint-Georges, 41 for Saint-Jean-de-Daye
-- Quick results lose as many men as the real battles between two officers, and are won as often
+- Quick results lose as many men as the real battles between two officers, and are won as often. Superiority decides: measured with 64 battles, see `chance` in `src/campaign/board.ts`.
+  The commander above the companies asks himself once more whether an attack has any hope before the order goes out
+- Real units: paratroop squads on Hill 192, armoured infantry in Panzer Lehr
 - One attack a day for each group, and only with ammunition for it
 - An opponent on the area map who tries 26 plans in 5 imagined situations, 9 phases ahead, and knows only what patrols reported
 
@@ -38,7 +40,10 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 - Attack against defence, 24 battles on six hard maps (27 December, 02:15): the newest attacker wins 17 against the defender of 02:05, the attacker of 02:05 won 13.
   Losses 28 against 24 men, 26 minutes, one battle ran out of time.
-- Way to the goal with nobody defending, until half the company is there: 17 to 27 minutes, of which about a third is waiting. This is still too slow.
+- Way to the goal with nobody defending, until half the company is there: Martinville 12 minutes, Hill 122 13, Villiers 16, Saint-Jean-de-Daye 28 (a wide way round). Before: 19, 19, 17, 27.
+- Attack with fewer men, 16 battles each on four maps, against 10 teams dug in: 16 teams win 11 (10 without any artillery, so the guns are used badly), 12 teams win 7, 9 teams win 1.
+- At night (18 battles, 23:00) the attacker wins 6, against 8 for a commander who does not know that it is dark, but in 26 instead of 34 minutes. Nights need more work.
+- One short campaign with every battle fought by the real rules: the Americans take both goals on day 7, 13 battles, no faults.
 - 24 battles move the wins by about 20% from one set of seeds to the next. Only compare versions with the same seeds, and change one side at a time.
 
 ## Weak right now

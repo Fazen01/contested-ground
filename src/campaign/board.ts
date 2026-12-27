@@ -330,5 +330,9 @@ export function odds(b: Board, f: Fight): number {
   const night = b.phase === 'night' ? 1.1 : 1;
   return sum(f.attacker) / Math.max(0.05, sum(other(f.attacker)) * (GROUND[r.terrain] ?? 1.3) * night * 0.85);
 }
-export const chance = (ratio: number): number => 1 / (1 + Math.exp(-2.6 * Math.log(Math.max(0.05, ratio))));
+/**
+ * Measured with real battles between two officers: 16 teams with guns against 10 dug in win six times out of ten, 12 teams four or
+ * five times, 9 teams hardly ever. Superiority decides, and even strength is not enough.
+ */
+export const chance = (ratio: number): number => 1 / (1 + Math.exp(-4.6 * (Math.log(Math.max(0.05, ratio)) - 0.02)));
 export const place = (def: CampaignDef, id: string): string => def.regions.find((r) => r.id === id)?.name ?? id;

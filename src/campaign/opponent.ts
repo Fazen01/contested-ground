@@ -33,8 +33,30 @@ export function plan(s: CampaignState, side: Side): CampaignOrder[] {
       best = orders;
     }
   });
-  const kept = best.filter((o) => refuse(guesses[0]!, side, o) === null);
+  // Last question before the order goes out: is there any hope in this attack? If not, they hold instead.
+  const least = side === 'allied' && s.day >= days - 1 ? 0.2 : 0.32;
+  const kept = best.filter((o) => refuse(guesses[0]!, side, o) === null)
+    .map((o): CampaignOrder => (o.type === 'move' && hope(guesses, side, best, o.to) < least ? { type: 'stance', group: o.group, stance: 'hold' } : o));
   return [...kept, ...shells(s, guesses[0]!, side, kept)];
+}
+
+/** Chance of an attack, as the average over everything he thinks possible. 1 = nobody is expected there. */
+function hope(guesses: Board[], side: Side, orders: CampaignOrder[], region: string): number {
+  const own = orders.flatMap((o) => (o.type === 'move' && o.to === region ? [o.group] : []));
+  const help = orders.flatMap((o) => (o.type === 'stance' && o.stance === 'support' && o.target === region ? [o.group] : []));
+  let sum = 0;
+  for (const g of guesses) {
+    const foes = at(g, region, other(side));
+    if (foes.length === 0) sum += 1;
+    else {
+      const f = { region, attacker: side, groups: { allied: [] as string[], axis: [] as string[] }, helpers: { allied: [] as string[], axis: [] as string[] } };
+      f.groups[side] = own.slice(0, 2);
+      f.groups[other(side)] = foes.map((q) => q.id);
+      f.helpers[side] = help;
+      sum += chance(odds(g, f));
+    }
+  }
+  return sum / guesses.length;
 }
 
 /** The board as this side imagines it: enemies that were seen, and a guess about those that were not. */
