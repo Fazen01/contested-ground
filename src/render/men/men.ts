@@ -435,7 +435,7 @@ export const armyOf = (weapon: string): Nation => (/k98|kar98|g43|mp40|mg42|fg42
 
 export const palette = (nation: Nation) => ({ value: COLOURS[nation].map((c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))) });
 
-export interface Seen { id: string; team: string; own: boolean; x: number; y: number; h: number }
+export interface Seen { id: string; team: string; own: boolean; x: number; y: number; h: number; /** On a floor or on a tank: what lies round about does not count. */ level: boolean }
 
 /** Where a man has walked through corn, long grass or snow. */
 export interface Trail { points: Vec2[]; snow: boolean; crawl: boolean }
@@ -462,7 +462,7 @@ export class Men {
   private now = 0;
   private frame = 0;
   private near: boolean;
-  private banks: Banks;
+  readonly banks: Banks;
   /** Height of the ground floor of every house. */
   private floors = new Map<string, number>();
   private boost = { value: 1 };
@@ -594,7 +594,7 @@ export class Men {
         const x = hatch ? hatch.at[0] : mind.x0 + (mind.x1 - mind.x0) * blend;
         const y = hatch ? -hatch.at[2] : mind.y0 + (mind.y1 - mind.y0) * blend;
         const h = hatch ? hatch.at[1] - (hatch.open ? (s.pinned < 0.15 ? 0 : 0.4) : (1 - mind.up) * 0.62) : (this.floors.get(s.inBuilding ?? '') ?? this.banks.at(x, y)) + s.lift;
-        if (!hatch) this.seen.push({ id: s.id, team: t.id, own, x, y, h });
+        if (!hatch) this.seen.push({ id: s.id, team: t.id, own, x, y, h, level: s.lift > 0.05 || !!s.inBuilding });
         mind.person.hands = hatch?.hands;
         this.advance(mind, hatch ? { ...s, posture: 'stand', action: 'idle', heading: hatch.heading, weapon: '', inBuilding: 'hatch' } : loads.has(s.id) ? { ...s, heading: loads.get(s.id)!.heading } : s, dt, loads.has(s.id) ? 'load' : bearers.has(s.id) ? 'bearer' : null);
         if (!hatch && s.health !== 'fit') this.blood.man(s, mind.person.luck, x, y, h, loads.has(s.id), dt);

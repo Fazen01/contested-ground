@@ -266,7 +266,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       plants.update(box, perPixel, [...men.spots(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, reach: v.length * 0.5 + 0.9 }))],
         [...men.casters(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, up: 0, tall: 3.2, reach: v.length * 0.5 + 2.6 })), ...crows.casters(), ...aircraft.casters()], first ? 0 : dt);
       meter?.cpu('marks');
-      overlay.update(wishes, men.seen, vehicles.seen, perPixel, dt);
+      overlay.update((x, y) => men.banks.at(x, y), wishes, men.seen, vehicles.seen, perPixel, dt);
       const painted = paintCalls;
       const h = groundHeight(map, cam.centre.x, cam.centre.y);
       const centre = new THREE.Vector3((box.x0 + box.x1) / 2, h, -(box.y0 + box.y1) / 2);

@@ -8,12 +8,16 @@ import type { Seen } from './men/men.ts';
 
 const SPOT_VERTEX = /* glsl */ `
 in vec4 aSpot;  // x, height, z, size
-in vec4 aLook;  // 0 = shade, 1 = chosen; strength; slope east, slope north
+in vec2 aLook;  // 0 = shade, 1 = chosen; strength
+in vec4 aRiseA, aRiseB; // how much higher the ground is at the rim: east, north-east, north ... round to south-east
+in vec4 aWay;   // for this corner of the disc: which two of the eight, and how much of the second; how far out
 out vec2 vQ; out vec3 vW; flat out vec2 vLook;
 void main() {
   vec2 q = position.xy * aSpot.w;
-  vQ = position.xy; vLook = aLook.xy;
-  vW = vec3(aSpot.x + q.x, aSpot.y + 0.05 + q.x * aLook.z + q.y * aLook.w, aSpot.z - q.y);
+  vQ = position.xy; vLook = aLook;
+  int a = int(aWay.x), b = int(aWay.y);
+  float rise = mix(a < 4 ? aRiseA[a] : aRiseB[a - 4], b < 4 ? aRiseA[b] : aRiseB[b - 4], aWay.z) * aWay.w;
+  vW = vec3(aSpot.x + q.x, aSpot.y + 0.05 + rise, aSpot.z - q.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 const SPOT_FRAGMENT = /* glsl */ `
@@ -48,6 +52,7 @@ void main() {
 
 const TONES = { own: [0.62, 0.78, 0.94], enemy: [0.92, 0.42, 0.30], neutral: [0.93, 0.87, 0.66] } as const;
 const SIDE = 160;
+const AROUND = Array.from({ length: 8 }, (_, k): [number, number] => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)]);
 
 /** Marks that lie on the ground: shade below men, who is chosen, zones, and what can be seen from a spot. */
 export class Overlay {
@@ -55,6 +60,7 @@ export class Overlay {
   private env: Env;
   private spot: THREE.InstancedBufferAttribute;
   private look: THREE.InstancedBufferAttribute;
+  private rises: [THREE.InstancedBufferAttribute, THREE.InstancedBufferAttribute];
   private spots = new THREE.InstancedBufferGeometry();
   private zones: THREE.Mesh;
   private zoneKey = '';
@@ -69,11 +75,23 @@ export class Overlay {
   constructor(map: BattleMap, env: Env, scene: THREE.Scene) {
     this.map = map;
     this.env = env;
-    const quad = new THREE.PlaneGeometry(2, 2);
-    this.spots.index = quad.index;
-    this.spots.setAttribute('position', quad.getAttribute('position'));
+    // A disc of sixteen slices that can bend over a bank.
+    const [pos, way, index]: [number[], number[], number[]] = [[0, 0, 0], [0, 0, 0, 0], []];
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const out = 1 / Math.cos(Math.PI / 16);
+      pos.push(Math.cos(a) * out, Math.sin(a) * out, 0);
+      way.push(k >> 1, ((k >> 1) + 1) % 8, (k % 2) / 2, out);
+      index.push(0, k + 1, ((k + 1) % 16) + 1);
+    }
+    this.spots.setIndex(index);
+    this.spots.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    this.spots.setAttribute('aWay', new THREE.Float32BufferAttribute(way, 4));
     this.spot = new THREE.InstancedBufferAttribute(new Float32Array(1024 * 4), 4);
-    this.look = new THREE.InstancedBufferAttribute(new Float32Array(1024 * 4), 4);
+    this.look = new THREE.InstancedBufferAttribute(new Float32Array(1024 * 2), 2);
+    this.rises = [new THREE.InstancedBufferAttribute(new Float32Array(1024 * 4), 4), new THREE.InstancedBufferAttribute(new Float32Array(1024 * 4), 4)];
+    this.spots.setAttribute('aRiseA', this.rises[0]);
+    this.spots.setAttribute('aRiseB', this.rises[1]);
     this.spots.setAttribute('aSpot', this.spot);
     this.spots.setAttribute('aLook', this.look);
     const flat = { transparent: true, depthWrite: false, polygonOffset: -4 };
@@ -90,14 +108,16 @@ export class Overlay {
     env.uSightTex.value = this.texture;
   }
 
-  update(want: BattleScene['overlay'], men: Seen[], vehicles: { team: string; own: boolean; x: number; y: number; h: number; length: number }[], metresPerPixel: number, dt: number): void {
+  /** foot: how high a man stands at a place, on the ground or on a bank. */
+  update(foot: (x: number, y: number) => number, want: BattleScene['overlay'], men: Seen[], vehicles: { team: string; own: boolean; x: number; y: number; h: number; length: number }[], metresPerPixel: number, dt: number): void {
     const chosen = new Set(want.selected);
     let n = 0;
-    const put = (m: { x: number; y: number; h: number }, kind: number, size: number, strength: number) => {
+    const put = (m: { x: number; y: number; h: number; level?: boolean }, kind: number, size: number, strength: number) => {
       if (n >= 1024) return;
-      const g = (dx: number, dy: number) => groundHeight(this.map, m.x + dx, m.y + dy);
       this.spot.setXYZW(n, m.x, m.h, -m.y, size);
-      this.look.setXYZW(n, kind, strength, (g(1, 0) - g(-1, 0)) / 2, (g(0, 1) - g(0, -1)) / 2);
+      this.look.setXY(n, kind, strength);
+      const here = m.level ? 0 : foot(m.x, m.y);
+      for (let k = 0; k < 8; k++) this.rises[k >> 2]!.setComponent(n, k & 3, m.level ? 0 : foot(m.x + AROUND[k]![0] * size, m.y + AROUND[k]![1] * size) - here);
       n++;
     };
     for (const m of men) put(m, 0, Math.min(0.62 + metresPerPixel * 6.5, 2.3), 0.42 + clamp((metresPerPixel - 0.04) * 3, 0, 0.14));
@@ -107,7 +127,7 @@ export class Overlay {
       if (v.own && chosen.has(v.team)) put(v, 1, v.length * 0.66, 0.9);
     }
     this.spots.instanceCount = n;
-    this.spot.needsUpdate = this.look.needsUpdate = true;
+    this.spot.needsUpdate = this.look.needsUpdate = this.rises[0].needsUpdate = this.rises[1].needsUpdate = true;
     this.zone(want.zones);
     this.sight(want.sight, dt);
   }
