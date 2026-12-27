@@ -20,7 +20,7 @@ import { lessonPlan } from '../../src/ui/game/lesson.ts';
 import { causeIn, countCauses } from '../../src/ui/game/causes.ts';
 import { expected, inside } from '../../src/ui/game/expected.ts';
 import { placeText } from '../../src/ui/game/places.ts';
-import { startZones } from '../../src/shared/index.ts';
+import { SURFACES, startZones } from '../../src/shared/index.ts';
 import { BattleRun } from '../../src/ui/game/run.ts';
 import { teamLabel, tellApart } from '../../src/ui/game/words.ts';
 import { ADVICE, nextAdvice } from '../../src/ui/battle/sergeant.ts';
@@ -385,5 +385,15 @@ describe('the sergeant', () => {
   });
   it('has names that do not repeat', () => {
     expect(new Set(ADVICE.map((a) => a.id)).size).toBe(ADVICE.length);
+  });
+});
+
+describe('maps on paper', () => {
+  it('draw every kind of ground there is', () => {
+    const sheet = readFileSync('src/ui/parts/sheet.ts', 'utf8');
+    const pocket = readFileSync('src/ui/parts/pocket.ts', 'utf8');
+    expect(SURFACES.filter((s) => s !== 'grass' && !sheet.includes(`'${s}'`))).toEqual([]);
+    // The small map leaves out what is no different from its surroundings, but never what hides somebody.
+    expect(['wheat', 'tallGrass', 'orchardFloor', 'reeds'].filter((s) => (pocket.match(new RegExp(`${s}: \\[`, 'g')) ?? []).length !== 2)).toEqual([]);
   });
 });

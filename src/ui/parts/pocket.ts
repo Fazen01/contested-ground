@@ -13,14 +13,14 @@ const SUMMER: Tones = {
   ground: [201, 209, 168], wood: [118, 146, 92], hedge: 'rgb(74 99 52 / .5)', water: '#5f9dbd', road: '#fdf8e8', casing: 'rgb(92 84 62 / .75)', house: '#33362f',
   of: {
     wheat: [226, 211, 150], stubble: [222, 210, 160], ploughed: [208, 190, 152], tallGrass: [191, 203, 150], crops: [194, 206, 146], garden: [190, 202, 148], orchardFloor: [176, 194, 132],
-    marsh: [170, 190, 164], mud: [190, 182, 152], courtyard: [220, 212, 188], rubble: [206, 198, 180],
+    marsh: [170, 190, 164], mud: [190, 182, 152], courtyard: [220, 212, 188], rubble: [206, 198, 180], reeds: [152, 168, 116],
   },
 };
 const WINTER: Tones = {
   ground: [231, 234, 232], wood: [150, 146, 130], hedge: 'rgb(96 88 72 / .45)', water: '#7fb0c6', road: '#a8987c', casing: 'rgb(84 74 58 / .7)', house: '#33332f',
   of: {
     wheat: [226, 222, 206], stubble: [225, 221, 205], ploughed: [214, 208, 196], tallGrass: [223, 222, 210], crops: [224, 223, 212], garden: [221, 219, 207], orchardFloor: [212, 209, 197],
-    marsh: [198, 208, 208], mud: [202, 194, 178], courtyard: [217, 213, 203], rubble: [206, 201, 190], ice: [178, 204, 216],
+    marsh: [198, 208, 208], mud: [202, 194, 178], courtyard: [217, 213, 203], rubble: [206, 201, 190], ice: [178, 204, 216], reeds: [194, 174, 130],
   },
 };
 /** Drawn larger and made smaller again, so that thin things stay soft instead of breaking up. */

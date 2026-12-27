@@ -25,6 +25,7 @@ const GROUPS: { of: Surface[]; fill: Rgb; cold?: Rgb; coldEdge?: Rgb; alpha: num
   { of: ['orchardFloor'], fill: [207, 217, 176], cold: [222, 218, 204], alpha: 0.6 },
   { of: ['forestFloor'], fill: [176, 197, 147], cold: [208, 203, 188], coldEdge: [128, 118, 98], alpha: 0.92, edge: [104, 132, 76], edgeWidth: 0.8 },
   { of: ['marsh', 'mud'], fill: [201, 212, 196], cold: [206, 200, 184], alpha: 0.6, hatch: { rgb: [92, 134, 148], every: 6.5, angle: 0, alpha: 0.42 } },
+  { of: ['reeds'], fill: [194, 204, 152], cold: [208, 190, 146], alpha: 0.85, edge: [112, 124, 72], coldEdge: [136, 114, 72], edgeWidth: 0.6, hatch: { rgb: [96, 98, 56], every: 3.6, angle: Math.PI / 2, alpha: 0.4 } },
   { of: ['snow', 'deepSnow', 'ice', 'sand'], fill: [240, 242, 240], alpha: 0.7 },
   { of: ['shallowWater', 'deepWater'], fill: [158, 196, 206], alpha: 1, edge: [56, 104, 128], edgeWidth: 1.1 },
   { of: ['courtyard', 'rubble'], fill: [212, 206, 186], alpha: 0.85, edge: [120, 114, 98], edgeWidth: 0.6 },
