@@ -1,7 +1,7 @@
 import type { Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { weapons } from './data/weapons.ts';
-import { friendInWay, gauss, hitChance, shoot, throwGrenade } from './fire.ts';
+import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
 import { fireShell } from './vehicles.ts';
 import { DANGER_CELL } from './nav.ts';
 import { turnBetween, visibleNow } from './see.ts';
@@ -404,6 +404,7 @@ const INFANTRY = new Set(['rifle', 'semiRifle', 'smg', 'autoRifle', 'lmg', 'mmg'
 
 function fight(b: State, m: Man): void {
   const t = m.team;
+  if (rifleGrenade(b, m)) return;
   if (b.vehicles.length && antiTank(b, m)) return;
   if (m.weapon.kind === 'rocket' || m.weapon.kind === 'atGun') {
     heavyFire(b, m);
@@ -607,6 +608,30 @@ function tryGrenade(b: State, m: Man, x: number, y: number, d: number, house: nu
   m.act = 'throw';
   m.busy = 14;
   m.then = () => throwGrenade(b, m, id, tx, ty);
+  return true;
+}
+
+/** One rifleman of the team has the launcher. Lobbed over a hedge it reaches where bullets do not. */
+function rifleGrenade(b: State, m: Man): boolean {
+  const t = m.team;
+  const id = (t.ammo['m9a1'] ?? 0) > 0 ? 'm9a1' : (t.ammo['gewehrgranate'] ?? 0) > 0 ? 'gewehrgranate' : '';
+  if (!id || t.holdFire || m.leads || m.house >= 0 || !m.up || m.pinned > 0.4 || m.mag <= 0 || (m.weapon.kind !== 'semiRifle' && m.weapon.kind !== 'rifle')) return false;
+  if (b.tick - (t.told['launcher'] ?? -9999) < 130) return false;
+  // Always the same man, as long as he can.
+  if (t.men.find((x) => able(x) && !x.leads && (x.weapon.kind === 'semiRifle' || x.weapon.kind === 'rifle') && x.rec.role === 'rifleman') !== m) return false;
+  const w = weapons[id]!;
+  // A place we shoot at anyway, or somebody behind cover.
+  const at = t.fireAt ?? (m.target?.inSlot ? m.target : null);
+  if (!at) return false;
+  const d = Math.hypot(at.x - m.x, at.y - m.y);
+  if (d < 35 || d > w.range.max * 0.75 || b.world.houseAt(at.x, at.y) >= 0) return false;
+  if (b.men.some((f) => f.side === m.side && fit(f) && Math.hypot(f.x - at.x, f.y - at.y) < 14)) return false;
+  t.told['launcher'] = b.tick;
+  t.ammo[id]!--;
+  m.act = 'aim';
+  m.busy = 22;
+  const goal = { x: at.x, y: at.y };
+  m.then = () => launchGrenade(b, m, id, goal.x, goal.y);
   return true;
 }
 

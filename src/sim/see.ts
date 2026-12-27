@@ -68,7 +68,9 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     // Dark corners: inside a room, under a hedge.
     const shade = e.house >= 0 ? 0.35 : e.inSlot && e.slot!.kind === 'bank' ? 0.5 : 1;
     const known = e.known >= SEEN ? 4 : 1;
-    const gain = 2.4 * bodyArea(e) * (100 / dist) ** 2 * clear * looking * move * shade * attention * (0.25 + 0.75 * b.lightAt(e.x, e.y)) * known * alive.length * (1 + 0.3 * steady);
+    // A muzzle flash needs no daylight.
+    const light = b.tick - e.lastShot < 12 ? 1 : 0.25 + 0.75 * b.lightAt(e.x, e.y);
+    const gain = 2.4 * bodyArea(e) * (100 / dist) ** 2 * clear * looking * move * shade * attention * light * known * alive.length * (1 + 0.3 * steady);
     if (gain < 0.004) continue;
     const before = e.known;
     e.known = Math.min(3, e.known + Math.min(1.2, gain) * b.rngSee.range(0.5, 1.5));
@@ -173,7 +175,8 @@ export function hearShot(b: State, m: Man | null, t: Team, x: number, y: number,
     const d = Math.hypot(o.centre.x - x, o.centre.y - y);
     if (d > reach || d > best + 60) continue;
     if (d < best) best = d;
-    if (!flash && d < b.sightRange) {
+    // By day the flash is lost in the light, at night it is seen across the whole valley. Fog swallows it.
+    if (!flash && d < (b.setup.weather === 'fog' ? b.sightRange : Math.max(b.sightRange, 650))) {
       const eye = o.men.find((q) => fit(q) && q.up && !q.inside && q.pinned < 0.7 && (q.id + b.tick) % 3 === 0);
       if (eye && b.world.clear(eye.x, eye.y, eye.z + eyeOf(b, eye), x, y, z, eye.house, house) > 0.06) flash = true;
     }

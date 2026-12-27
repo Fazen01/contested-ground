@@ -16,17 +16,21 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Wounded men bleed, friends and medics help, a team that falls back carries them. Prisoners are guarded and led away. Teams share ammunition.
   Reserves arrive at their zone
 - Anti-tank guns, bazooka, Panzerschreck, Panzerfaust
+- Fire: ripe wheat and thatched houses burn, run with the wind and drive men out. Charges and tank shells open house walls
+- Rifle grenades over hedges, night patrol reports (`scouted`), a book line for every man, turning points for the result screen
 - Contacts: sound, suspected, seen, identified. Uncertainty shrinks with every burst they hear
 
 ## Weak right now
 
-- Highlights only know lost tanks and prisoners
+- Half-tracks carry nobody yet
+- Tanks have only been tried in small fights and by the driving tests, not yet in whole battles led by the computer
 
 ## Next, in this order
 
-1. Play whole battles on the real maps, find what feels wrong, tune.
-2. Highlights, better endings, history lines for the men.
-3. Fire that spreads, holes in walls to go through, speed.
+1. Whole battles with tanks on the real maps. Find what feels wrong, tune.
+2. Speed: about 0.5 ms for one tick with 100 men on Hill 192. Half of that is possible.
+3. Night, fog and rain battles: play them and look.
+4. Riding on half-tracks and tanks.
 
 ## Wishes from others
 

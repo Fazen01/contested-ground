@@ -8,7 +8,7 @@ import type { Man, State } from './state.ts';
 const minute = (ticks: number): string => `${Math.floor(ticks / 600)}:${String(Math.floor(ticks / 10) % 60).padStart(2, '0')}`;
 const word = (cause: string): string => {
   const w = weapons[cause];
-  if (!w) return cause === 'heavy' ? 'artillery' : cause === 'charge' ? 'an explosion' : 'shell fire';
+  if (!w) return cause === 'heavy' ? 'artillery' : cause === 'charge' ? 'an explosion' : cause === 'fire' ? 'the fire' : 'shell fire';
   if (w.kind === 'mortar') return 'mortar fire';
   if (w.kind === 'lmg' || w.kind === 'mmg') return 'machine-gun fire';
   if (w.kind === 'grenade') return 'a hand grenade';

@@ -177,6 +177,8 @@ export interface SideView {
   wind?: Vec2;
   /** Burning flares over the field right now. */
   flares?: { at: Vec2; radius: number; secondsLeft: number }[];
+  /** Burning grain and burning houses right now. */
+  fires?: { at: Vec2; radius: number; kind: 'field' | 'house'; building?: string }[];
 }
 
 // ---------------------------------------------------------------- events and result

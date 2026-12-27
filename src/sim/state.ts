@@ -3,6 +3,7 @@ import type {
   TeamRecord, TeamTemplate, Vec2, VehicleDef, WeaponDef,
 } from '../shared/index.ts';
 import { createRng } from '../shared/index.ts';
+import type { Blaze } from './burning.ts';
 import type { Way } from './nav.ts';
 import { DANGER_CELL, Nav } from './nav.ts';
 import type { Slot } from './slots.ts';
@@ -127,6 +128,9 @@ export interface ActiveOrder {
   signal?: 1 | 2 | 3;
   /** The team gave itself this order. */
   own?: boolean;
+  /** The way that was found when the order was given, and what was true then. */
+  way?: Way;
+  wayAt?: { tick: number; version: number; x: number; y: number };
 }
 
 export interface TrackPoint {
@@ -302,6 +306,9 @@ export class State {
   shells: Shell[] = [];
   charges: Charge[] = [];
   fires: { x: number; y: number; until: number }[] = [];
+  /** Burning fields and houses, and what is burnt already. */
+  readonly blaze: Blaze = { field: new Map(), houses: new Map() };
+  readonly burnt = new Set<number>();
   flares: { x: number; y: number; radius: number; until: number }[] = [];
   log: LoggedEvent[] = [];
   nextContact: Record<Side, number> = { allied: 1, axis: 1 };
@@ -391,6 +398,11 @@ export class State {
       m.slot = s;
       if (!s) m.inSlot = false;
     }
+  }
+
+  /** To find out later if something is still true. */
+  stamp(): { tick: number; version: number } {
+    return { tick: this.tick, version: this.world.version };
   }
 
   /** Daylight, or the light of a flare. */

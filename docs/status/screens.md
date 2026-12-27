@@ -56,6 +56,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
   4. `battle.pool` and `battle.points` are for the army screen: replace `battle.setup.forces[side].teams` with the player's choice. The computer's side needs `ai.deploy` as usual.
   5. Worth showing: `state.diary` (new lines after every step), `state.fallen`, `state.hospital`, `campaign.supplyLine(state, group)` as a line on the map, `goalsOf(id)` for the aim,
      `story` of each group, `outcome` at the end. A battle map returns with its old damage: `setup.scars`.
+- From Battle: new sounds would fit `SideView.fires` (a field or house on fire crackles and roars). Shouts to know: "The field is burning! Out of here",
+  "The house is burning! Everybody out", "They have the range! Out of here". Events for one side no longer contain the exact place or the id of enemies nobody has
+  seen: `shooter` is then empty and `from` is only where they are believed to be.
 
 ## Notes for whoever continues
 

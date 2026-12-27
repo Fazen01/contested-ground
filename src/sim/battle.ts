@@ -2,6 +2,7 @@ import type {
   Battle, BattleEvent, BattleResult, BattleSetup, Contact, Order, OrderKind, OrderReply, Side, SideView, SoldierView, TeamView, Vec2,
 } from '../shared/index.ts';
 import { TICKS_PER_SECOND, clamp } from '../shared/index.ts';
+import { burn, fireView } from './burning.ts';
 import { care } from './care.ts';
 import { checkEnd, tally } from './ending.ts';
 import { drift, land, smokeSources } from './fire.ts';
@@ -55,7 +56,10 @@ export class RealBattle implements Battle {
     if (n % 10 === 5) command(b);
     if (n % 50 === 1) bringReserves(b);
     burnOn(b);
-    if (n % 5 === 0) drift(b);
+    if (n % 5 === 0) {
+      drift(b);
+      burn(b);
+    }
     updateDanger(b, n % 2 ? 'allied' : 'axis');
     runSupport(b);
     if (b.charges.length) runCharges(b);
@@ -118,6 +122,7 @@ export class RealBattle implements Battle {
       scars: b.scars,
       smoke: smokeView(b),
       wind: b.wind,
+      fires: fireView(b),
       flares: b.flares.map((f) => ({ at: { x: f.x, y: f.y }, radius: f.radius, secondsLeft: (f.until - b.tick) / 10 })),
     };
     this.cache[side] = view;

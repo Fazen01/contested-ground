@@ -90,6 +90,8 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
   if (MOVES.has(o.order) || ((o.order === 'hold' || o.order === 'ambush') && target)) {
     const way = findWay(b, t, order);
     if (!way) return no('There is no way to get there');
+    order.way = way;
+    order.wayAt = { ...b.stamp(), x: t.centre.x, y: t.centre.y };
     const refusal = refuses(b, t, order, way, warnings);
     if (refusal) return no(refusal);
   } else if (o.order === 'fire') {
@@ -499,7 +501,9 @@ function start(b: State, t: Team): void {
     settle(b, t, t.centre, facingFor(b, t, t.centre), b.tick - t.lastFire < 100 ? 'crawl' : 'walk');
     return;
   }
-  const way = findWay(b, t, o);
+  // Worked out a moment ago when the order was given. Only look again if they or the ground have moved.
+  const fresh = o.way && o.wayAt && o.wayAt.version === b.world.version && b.tick - o.wayAt.tick < 60 && dist(o.wayAt, t.centre) < 5;
+  const way = fresh ? o.way! : findWay(b, t, o);
   if (!way) {
     b.shout(t, 'There is no way to get there', 2);
     t.order = null;
@@ -555,6 +559,12 @@ export function guide(b: State, t: Team): void {
     if (m.track < 0 || m.halted || m.busy > 0 || m.way.length || m.dash) continue;
     if (m.track > slowest + 6) {
       m.pose = 'crouch';
+      continue;
+    }
+    // Caught in the light of a flare: whoever moves is seen, so they lie still until it is dark again.
+    if (t.order.kind === 'sneak' && b.flares.some((f) => Math.hypot(f.x - m.x, f.y - m.y) < f.radius)) {
+      m.pose = 'prone';
+      m.up = false;
       continue;
     }
     // A loose wedge: two files with four or five metres between men, narrower where the ground is narrow.

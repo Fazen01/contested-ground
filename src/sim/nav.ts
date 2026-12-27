@@ -21,7 +21,10 @@ export interface Way {
   seconds: number;
 }
 
+/** Must stay 8: the search below divides by it with a shift. */
 export const DANGER_CELL = 8;
+const DX = Int8Array.from(DIRS, (d) => d[0]);
+const DY = Int8Array.from(DIRS, (d) => d[1]);
 
 export class Nav {
   private readonly w: World;
@@ -82,6 +85,41 @@ export class Nav {
     return out;
   }
 
+  /** Which squares can be reached from each other at all. An island is noticed at once, not after searching the whole map. */
+  private parts(): Int32Array {
+    const w = this.w;
+    const key = 'parts on foot';
+    const old = w.shared.get(key) as Int32Array | undefined;
+    if (old) return old;
+    const { W, H, walk, walls } = w;
+    const part = new Int32Array(W * H);
+    const stack = new Int32Array(W * H);
+    let id = 0;
+    for (let first = 0; first < part.length; first++) {
+      if (part[first] || walk[first]! <= 0) continue;
+      part[first] = ++id;
+      let n = 0;
+      stack[n++] = first;
+      while (n) {
+        const i = stack[--n]!;
+        const x = i % W;
+        const y = (i / W) | 0;
+        for (let k = 0; k < 8; k += 2) {
+          if (walls[i]! & (1 << k)) continue;
+          const nx = x + DX[k]!;
+          const ny = y + DY[k]!;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const j = ny * W + nx;
+          if (part[j] || walk[j]! <= 0) continue;
+          part[j] = id;
+          stack[n++] = j;
+        }
+      }
+    }
+    w.shared.set(key, part);
+    return part;
+  }
+
   /** The nearest square one can stand on. */
   free(p: Vec2, reach = 12): Vec2 | null {
     const w = this.w;
@@ -140,6 +178,11 @@ export class Nav {
     const s = w.index(a.x, a.y);
     const g = w.index(b.x, b.y);
     if (s === g) return { points: [{ ...start }, b], seconds: 0 };
+    // Broken walls only ever join pieces, so after the first hole the old answer is no longer safe to use.
+    if (w.version === w.cleanVersion) {
+      const part = this.parts();
+      if (part[s] !== part[g]) return null;
+    }
     const gx = g % W;
     const gy = (g / W) | 0;
     const round = ++this.round;
@@ -153,6 +196,13 @@ export class Nav {
     const guess = 0.92 * (1 + 0.8 * (wishes.open ?? 0)) * (wishes.haste ?? 1);
     let looked = 0;
     let found = false;
+    // Written out in full, because this loop runs millions of times.
+    const { cost, mark, from } = this;
+    const lee = w.lee;
+    const open = wishes.open ?? 0;
+    const grid = wishes.danger?.grid ?? null;
+    const cols = wishes.danger?.cols ?? 0;
+    const weight = wishes.danger?.weight ?? 0;
     while (this.size > 0) {
       const i = this.pop();
       if (i === g) {
@@ -162,29 +212,36 @@ export class Nav {
       if (++looked > limit) break;
       const x = i % W;
       const y = (i / W) | 0;
-      const base = this.cost[i]!;
+      const base = cost[i]!;
       const here = walk[i]!;
       const closed = walls[i]!;
       for (let k = 0; k < 8; k++) {
         if (closed & (1 << k)) continue;
-        const dir = DIRS[k]!;
-        const nx = x + dir[0];
-        const ny = y + dir[1];
+        const dx = DX[k]!;
+        const dy = DY[k]!;
+        const nx = x + dx;
+        const ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const j = ny * W + nx;
         const there = walk[j]!;
         if (there <= 0) continue;
-        const diagonal = dir[0] !== 0 && dir[1] !== 0;
+        const diagonal = dx !== 0 && dy !== 0;
+        const known = mark[j] === round;
+        const step = (diagonal ? 0.7071 : 0.5) * (here + there);
+        // Even without any fear it is no improvement: do not look further.
+        if (known && cost[j]! <= base + step) continue;
         if (diagonal && (walk[y * W + nx]! <= 0 || walk[ny * W + x]! <= 0)) continue;
+        let fear = lee[j] ? 0 : open;
+        if (grid) fear += weight * grid[(ny >> 3) * cols + (nx >> 3)]!;
         // Rounded like the stored value, otherwise the same way looks a tiny bit better every time it is found.
-        const c = Math.fround(base + (diagonal ? 0.7071 : 0.5) * (here + there) * (1 + this.fear(j, nx, ny, wishes)));
-        if (this.mark[j] === round && this.cost[j]! <= c) continue;
-        this.mark[j] = round;
-        this.cost[j] = c;
-        this.from[j] = i;
-        const dx = Math.abs(nx - gx);
-        const dy = Math.abs(ny - gy);
-        this.push(j, c + guess * (dx > dy ? dx + 0.4142 * dy : dy + 0.4142 * dx));
+        const c = Math.fround(base + step * (1 + fear));
+        if (known && cost[j]! <= c) continue;
+        mark[j] = round;
+        cost[j] = c;
+        from[j] = i;
+        const ax = nx > gx ? nx - gx : gx - nx;
+        const ay = ny > gy ? ny - gy : gy - ny;
+        this.push(j, c + guess * (ax > ay ? ax + 0.4142 * ay : ay + 0.4142 * ax));
       }
     }
     if (!found) return null;

@@ -1,5 +1,6 @@
 import type { WeaponDef } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
+import { sparks } from './burning.ts';
 import { spreadMils, weapons } from './data/weapons.ts';
 import { hearShot } from './see.ts';
 import type { Man, Shell, State, Team } from './state.ts';
@@ -224,6 +225,27 @@ export function throwGrenade(b: State, m: Man, id: string, x: number, y: number)
   m.shots++;
 }
 
+/** From the muzzle of a rifle, in a high arc. */
+export function launchGrenade(b: State, m: Man, id: string, x: number, y: number): void {
+  const w = weapons[id]!;
+  const d = Math.max(1, Math.hypot(x - m.x, y - m.y));
+  const rng = b.rngFire;
+  const error = 1.5 + d * 0.055 * (1 + m.pinned) * (1.35 - 0.6 * m.rec.traits.aim);
+  const eye = m.z + eyeOf(b, m);
+  b.shells.push({
+    tick: b.tick + 18 + Math.floor(d / 5), x: x + gauss(rng.next(), rng.next()) * error, y: y + gauss(rng.next(), rng.next()) * error, up: 0.2,
+    radius: w.blast!.radius, fragments: w.blast!.fragments, size: 'grenade', smoke: 0, by: m, side: m.side, weapon: id, pen: 0,
+  });
+  m.shots++;
+  m.lastShot = b.tick;
+  m.team.lastFired = b.tick;
+  hearShot(b, m, m.team, m.x, m.y, eye, 'rifleGrenade', m.house);
+  b.tell({
+    type: 'shot', at: { x: m.x, y: m.y }, weapon: id, from: { x: m.x, y: m.y }, to: { x: m.x + ((x - m.x) / d) * 12, y: m.y + ((y - m.y) / d) * 12 }, fromLift: eye - b.world.ground(m.x, m.y),
+    toLift: 9, hit: false, shooter: m.rec.id,
+  }, undefined, m);
+}
+
 /** Shells and grenades that arrive this tick. */
 export function land(b: State): void {
   if (!b.shells.length) return;
@@ -256,6 +278,7 @@ export function burst(b: State, s: Shell): void {
   const h = house >= 0 ? w.houses[house]! : null;
   const z = roof ? h!.base + h!.src.storeys * h!.src.storeyHeight - 0.5 : w.ground(x, y) + Math.max(0.25, s.up);
   b.tell({ type: 'explosion', at: { x, y }, size: s.size });
+  sparks(b, x, y, s.weapon === 'm15wp' ? 1 : s.size === 'grenade' ? 0.06 : s.size === 'mortar' ? 0.12 : 0.22);
   const reach = s.radius * 1.7;
   for (const m of b.men) {
     if (m.gone || m.inside || m.health === 'dead') continue;
