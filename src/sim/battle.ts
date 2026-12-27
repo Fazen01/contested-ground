@@ -15,6 +15,7 @@ import { carryRiders } from './riding.ts';
 import { afterwards } from './aftermath.ts';
 import { watchFlanks } from './warn.ts';
 import { askLocals, hearths } from './locals.ts';
+import { hearWhispers } from './whisper.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
 import { SIDES, State, able, drives, enemyOf, fit, manned, passTime } from './state.ts';
@@ -59,6 +60,7 @@ export class RealBattle implements Battle {
     lookAround(b);
     hearEngines(b);
     hearMen(b);
+    hearWhispers(b);
     b.teams.forEach((t, i) => {
       if ((i + n) % 5 === 0) guide(b, t);
       if ((i * 3 + n) % 10 === 0) runTeam(b, t);

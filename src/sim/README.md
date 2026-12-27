@@ -64,6 +64,9 @@ What men, guns and tanks do, why, and what has been measured. The state of the w
 - A squad that is shot to pieces in its place asks if it may go back (`plea.ts`): "Three of nine are hit. We cannot hold this much longer. May we go back?", with the order as an offer. Told to hold, they
   answer "Understood. We stay", and that steadies them. Without an answer they stay until they break by themselves
 - Men who may go back and lie behind a bank crawl away along its foot although bullets crack over them (`sheltered`, `creepsAway`). Before, a pinned squad stayed until the last man, however good its bank was
+- Two teams that lie still on both sides of a bank or a wall hear each other whisper after some minutes (`whisper.ts`, 16 m by day, 24 at night, nothing in rain; those who lie in wait under a good leader are
+  quieter): "Leonard Trent raises his hand. Somebody is whispering in German on the other side of the hedge, to the north. Ten metres. Grenades?" Fire at men close by whom nobody can see is a volley of hand
+  grenades (`volley`), three or four at the same moment. Those over there know from the first one where it came from and throw back (`cameFrom`, `throwBack`)
 - A beaten team runs to where others still hold, and never past a place where the enemy was seen (`retreatPoint`)
 - Crews push their gun as far as its weight allows (`gunPace`): the Soviet 45 mm up to 280 m, a PaK 40 about 120 m in five minutes. Before, every gun was left behind after 100 m
 - The clock does not end a battle while shots fall or while three teams are on their way in, for ten more minutes at most

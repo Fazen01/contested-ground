@@ -24,6 +24,7 @@ import { able, commands, daringOf, fit, leaderOf, manned, teamCentre } from './s
 import { blowGap, mortarOrder, mortarStatus, offerFire, offerGuns } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 import { nightWatch, rouse, unseen } from './watch.ts';
+import { throwBack, volley } from './whisper.ts';
 import { big, compass, gunName, lower, pinnedBy, whoFires } from './words.ts';
 import { segDistance } from './world.ts';
 
@@ -817,6 +818,7 @@ export function runTeam(b: State, t: Team): void {
   if (t.shelled.length && leaveBarrage(b, t)) return;
   if (hadEnough(b, t, s)) return;
   askLeave(b, t, s);
+  if (!t.vehicle) throwBack(b, t);
   if (joinOthers(b, t)) return;
   if (t.back && goBack(b, t)) return;
   const o = t.order;
@@ -1660,6 +1662,7 @@ function keepFiring(b: State, t: Team, o: ActiveOrder): void {
     }
     const p = aimPoint(b, t, o);
     if (t.fireAt) Object.assign(t.fireAt, p);
+    volley(b, t, k);
     return;
   }
   // As long as somebody stirs there they keep at it. Otherwise two minutes are enough, and the last quarter of the ammunition is not for hedges.
