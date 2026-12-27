@@ -87,7 +87,7 @@ What was tried before:
 
 - With the bottom of the ravine as the place that decides, the defenders sat down there, the road was crossed without a shot, and then it was light: 0 to 12.
 - With three tanks, submachine gunners and a mortar the attacker won none of 48.
-- Without a post of its own on the road to Zhurzhintsy, the whole company walked around the west every time.
+- Without a post of its own on the road to Zhurzhintsy, the whole company walked around the west in 10 of 12 battles.
 
 ## Still wrong, or needed from others
 
