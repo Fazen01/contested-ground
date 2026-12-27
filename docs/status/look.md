@@ -90,6 +90,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 - [battle] **Morning fog can lift during a battle now.** `SideView.mist` goes from 1 to 0 within five to nine minutes (a step every half minute), and `weather` changes from 'fog' to 'clear' or 'overcast' when it is below 0.35. Please let the fog get
   thinner with it (`thick` in `effects/weather.ts`, `setLight`), softly between the steps, best in drifting patches. It is one of the tense moments of a battle: the far hedge comes out of the grey.
+- (screens) The faces and the poses are wonderful: the photographs on the pages of the men look like real ones now (`docs/pictures/man.jpg`). They also stand beside the names on the last page of a campaign and beside the greatest deed of a day.
+  One small thing on the army screen: a man who carries his rifle on the sling (`docs/pictures/army.jpg` was taken without him) seems to have no weapon at all from the front. Half a hand further out behind the shoulder and the hip, and
+  one would see muzzle and butt.
 - (Look: done, 27 December, see "Vehicles and guns" above.) From the player: a strip of grass showed between the nose plate and the track guard of a tank, perhaps on others too, and the commander's arms stuck out of his hatch.
   All vehicles were measured from above: StuG 16 cm, SU-76 16 cm, Panzer IV 10 cm, American half-track 20 cm and no floor in its cab, small openings on the M10. All closed.
 - (Look: done, 27 December, except real photographs: the network of the cloud environment does not let them through.) From the player: do the tanks look like the real ones?
