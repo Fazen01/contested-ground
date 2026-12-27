@@ -10,6 +10,7 @@ import { dangerAt, homeOf, moveMan, think } from './men.ts';
 import { layMines, minesOf, runMines } from './mines.ts';
 import { calmDown, feel } from './nerve.ts';
 import { forget, hearEngines, lookAround, updateDanger, visibleNow } from './see.ts';
+import { carryRiders } from './riding.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
 import { SIDES, State, able, enemyOf, fit, passTime } from './state.ts';
@@ -46,6 +47,7 @@ export class RealBattle implements Battle {
     for (const m of b.men) if ((m.id + n) % 4 === 0) think(b, m);
     calmDown(b);
     runVehicles(b);
+    carryRiders(b);
     land(b);
     lookAround(b);
     hearEngines(b);
@@ -247,7 +249,7 @@ function soldierView(b: State, m: Man, own: boolean): SoldierView {
   const lost = m.health === 'down' || m.health === 'dead';
   const v: SoldierView = {
     id: m.rec.id, name: own ? m.rec.name : '', role: m.leads ? 'leader' : m.rec.role, weapon: m.weapon.id, at: { x: m.x, y: m.y },
-    lift: m.house >= 0 ? m.floor * b.world.houses[m.house]!.src.storeyHeight : 0, heading: m.heading,
+    lift: m.rides ? m.z - b.world.ground(m.x, m.y) : m.house >= 0 ? m.floor * b.world.houses[m.house]!.src.storeyHeight : 0, heading: m.heading,
     posture: lost ? 'prone' : m.pose, action: lost ? 'fall' : m.act, health: m.health, nerve: m.mood,
     pinned: own ? m.pinned : 0, tired: own ? m.tired : 0, rounds: own ? m.mag : 0,
   };
@@ -266,6 +268,7 @@ function ownView(b: State, t: Team): TeamView {
     v.vehicle = { type: c.def.id, at: { x: c.x, y: c.y }, heading: c.heading, turretHeading: c.turret, speed: c.speed, state: c.state };
     v.soldiers = t.men.filter((m) => !m.gone).map((m) => soldierView(b, m, true));
   }
+  if (t.riding) v.rides = t.riding.team.id;
   const waits = t.queue[0]?.signal;
   if (waits) v.waitsFor = waits;
   if (t.queue.length) {

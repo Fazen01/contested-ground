@@ -121,7 +121,7 @@ export function runMines(b: State): void {
   }
   for (const f of [...b.mines]) {
     for (const m of b.men) {
-      if (m.side === f.side || m.gone || m.inside || m.floor > 0 || m.health === 'dead' || b.tick - m.lastMoved > 1) continue;
+      if (m.side === f.side || m.gone || m.inside || m.rides || m.floor > 0 || m.health === 'dead' || b.tick - m.lastMoved > 1) continue;
       if (Math.abs(m.x - f.x) > f.r || Math.abs(m.y - f.y) > f.r || Math.hypot(m.x - f.x, m.y - f.y) > f.r) continue;
       // Metres in this tick. Whoever knows where they lie puts his feet down with care.
       const step = m.gait === 'run' ? 0.33 : m.gait === 'walk' ? 0.12 : 0.06;

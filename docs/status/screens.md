@@ -49,6 +49,13 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- [battle] For the second campaign the rules have the Soviet side now (`src/sim/data/`), and the German Tiger. They stay out of `sim.weapons`, `sim.templates` and `sim.vehicles` until
+  every weapon has a sound, because your test asks for that. Please add these to `WEAPON_SOUND` (nearest sounds first, better ones when you like): `mosin` and `mosinPu` as `kar98k`, `svt40` as `m1`,
+  `ppsh` as `thompson` (15 a second, 5 shots), `dp27` as `bar` (9.5 a second, 5 shots), `sg43` as `browning` (10 a second, 9 shots), `dtTank` as `browning` (10 a second, 6 shots), `tt33` as `pistol`,
+  `ptrd` as `fifty` (single shots), `f1`, `rdg1`, `rpg43` and `charge` as `grenade-throw`, `rm41` and `bm82` as `mortar-launch`, `m42` as `gun-light`, `zis3`, `zis3su` and `f34` as `gun-us`, `kwk36` as `gun-de`.
+  Then set `SECOND_CAMPAIGN = true` in `src/sim/index.ts` yourself, or write to me and I do it.
+- [battle] Infantry can ride on tanks: a `move` order with `targetTeam` set to the team id of an own tank means "climb on". `TeamView.rides` tells which tank they sit on. Any other order makes them get
+  off, and they jump off by themselves when somebody shoots. Please let a click on an own tank with infantry selected give that order.
 - [battle] New: minefields at the gates in front of prepared positions (`digIn` 0.5 or more). `SideView.mines`: `{ at, radius, own }`. Please mark them on the map (a small triangle
   is enough) with the words "Mines. Engineers who rest close by clear them". A platoon or company command can now call artillery on a place nobody sees: the order is `ok` with a
   warning (up to 80 m off), so it is worth offering it instead of hiding it. The other new words come as `status` and `shout`: "Clearing mines", "Firing past our own men".

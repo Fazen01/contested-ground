@@ -47,7 +47,7 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
   const t: Team = {
     rec, id: rec.id, side, tpl, men: [], order: null, queue: [], delay: 0, phase: 'rest', phaseSince: 0, track: [], way: null, facing: 0, centre: { x: 0, y: 0 },
     openFireAt: 30, holdFire: false, fireAt: null, ammo: { ...rec.ammo }, start, status: { text: 'Ready', tone: 'calm' }, inCommand: true, lastFired: -9999, lastFire: -9999,
-    fireFrom: null, broken: false, dig: 0, half: 0, halfSince: 0, told: {}, settledAt: 0, vehicle: null, gone: false, tries: 0, boundTo: 0, asked: 0, gunLeft: null, shelled: [], inFight: false, rapid: false, lastHit: -9999, shifted: -9999,
+    fireFrom: null, broken: false, dig: 0, half: 0, halfSince: 0, told: {}, settledAt: 0, vehicle: null, gone: false, tries: 0, boundTo: 0, asked: 0, gunLeft: null, shelled: [], inFight: false, rapid: false, riding: null, lastHit: -9999, shifted: -9999,
   };
   const morale = b.setup.forces[side].morale;
   rec.soldiers.forEach((s, i) => {
@@ -60,7 +60,7 @@ export function addTeam(b: State, side: Side, record: TeamRecord): Team {
       inSlot: false, hole: 0, health: 'fit', hurt: s.health === 'lightWound', bleedOut: 0, pinned: 0, nerve: base, base, mood: 'steady', moodSince: 0, tired: clamp(rec.fatigue * 0.7, 0, 0.8),
       weapon, mag: 0, ready: weapon.setupSeconds === 0, act: 'idle', busy: 0, then: null, way: [], gait: 'walk', track: -1, dash: false, target: null, spot: null, aimed: 0, sees: 0, nextShot: b.rngMen.int(0, 30),
       lastShot: -9999, lastMoved: -9999, lastNearMiss: -9999, fireFrom: null, known: 0, knownAt: -9999, kills: 0, shots: 0, helped: 0, brave: 0, halted: false, fetch: null, taken: false,
-      helps: null, carries: null, carriedBy: null, guards: null, guard: null, captured: false, safe: false, lastCause: '', lastHitTick: 0, notes: [],
+      helps: null, rides: null, carries: null, carriedBy: null, guards: null, guard: null, captured: false, safe: false, lastCause: '', lastHitTick: 0, notes: [],
       lastCover: -9999, waited: 0, inside: false, gone: false,
     };
     const load = Math.min(weapon.magazine, t.ammo[weapon.id] ?? 0);

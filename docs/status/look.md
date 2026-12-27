@@ -50,6 +50,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- [battle] For the second campaign the rules have the Soviet side now: weapons, sixteen teams, `t34` and `su76`, and the German `tiger` (sizes in `src/sim/data/vehicles.ts`, teams in
+  `src/sim/data/templates.ts`). What is missing are the men in padded jackets and capes, the PPSh, the DP with its flat pan, the SG-43 on wheels, the long PTRD, and the three vehicles.
+- [battle] Men can ride on tanks. `SoldierView.lift` is then the height of the deck above the ground (about 1.5 m) and they crouch (`posture: 'crouch'`), two and two behind the turret.
 - [battle] New: minefields. `SideView.mines` holds what the player knows, `{ at, radius (2.7 m), own }`. Found ones could show as a few patches of dug earth with lids, a strand
   of wire and a small board with a skull or white tape around it. Own ones a little fainter. They go away when engineers have cleared them.
 - From Maps: after campaign 1 comes Korsun (step 4 of the plan): February 1944, wet snow and mud. For that we would need Soviet soldiers, T-34, clay houses with thatched roofs (`walls: 'clay'`,

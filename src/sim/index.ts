@@ -6,7 +6,15 @@ import { vehicles } from './data/vehicles.ts';
 import { weapons } from './data/weapons.ts';
 import { raiseTeam } from './raise.ts';
 
-export const sim: SimModule = { createBattle: (setup) => new RealBattle(setup), weapons, vehicles, templates, raiseTeam };
+/**
+ * The Soviet side and the Tiger are for the second campaign. The rules know them, `raiseTeam` makes them and battles run with them, but they are
+ * not in the lists yet: every weapon in the lists needs a sound, and every team a picture. Set this to true when they are there.
+ */
+const SECOND_CAMPAIGN = false;
+const known = <T extends { id: string; nation: string }>(all: Record<string, T>): Record<string, T> =>
+  Object.fromEntries(Object.entries(all).filter(([, x]) => SECOND_CAMPAIGN || (x.nation !== 'su' && !['kwk36', 'tiger', 'deTiger'].includes(x.id))));
+
+export const sim: SimModule = { createBattle: (setup) => new RealBattle(setup), weapons: known(weapons), vehicles: known(vehicles), templates: known(templates), raiseTeam };
 
 /** What a company brings when nobody has chosen. The first few give a sensible small force. */
 const US = ['usRifle', 'usBar', 'usMg', 'usPlatoonHq', 'usRifle', 'usBar', 'usMortar60', 'usRifle', 'usBazooka', 'usBar', 'usMg', 'usEngineer', 'usRifle', 'usCompanyHq'];

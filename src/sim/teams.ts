@@ -7,6 +7,7 @@ import { takeWounded } from './care.ts';
 import { canSee, claim, dangerAt, drop, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
+import { board, boarding, getOff, ride } from './riding.ts';
 import { likelySpot, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
@@ -53,6 +54,7 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
   if (o.order === 'cancel') {
     t.queue = [];
     if (manned(t)) stopVehicle(b, t);
+    else if (t.riding) getOff(b, t);
     else stopHere(b, t);
     return { ok: true, warnings: [] };
   }
@@ -65,6 +67,10 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     const a = headingTo(from, end);
     const shift = (place - (of - 1) / 2) * 16;
     path = path.map((p) => ({ x: clamp(p.x + Math.cos(a) * shift, 1, b.world.W - 1), y: clamp(p.y - Math.sin(a) * shift, 1, b.world.H - 1) }));
+  }
+  if (o.order === 'move' && o.targetTeam && !t.vehicle) {
+    const reply = board(b, t, o.targetTeam);
+    if (reply) return reply;
   }
   const order: ActiveOrder = { kind: o.order, path };
   if (o.targetTeam) order.contact = o.targetTeam;
@@ -269,6 +275,7 @@ function makeTrack(b: State, way: Way): TrackPoint[] {
 
 /** The team has heard the order. */
 export function begin(b: State, t: Team, order: ActiveOrder): void {
+  if (t.riding) getOff(b, t);
   t.order = order;
   t.fireAt = null;
   t.asked = 0;
@@ -437,7 +444,7 @@ function aimPoint(b: State, t: Team, order: ActiveOrder): { x: number; y: number
 
 // ---------------------------------------------------------------- once a second
 
-const say = (t: Team, text: string, tone: Team['status']['tone']): void => {
+export const say = (t: Team, text: string, tone: Team['status']['tone']): void => {
   t.status = { text, tone };
 };
 
@@ -463,6 +470,12 @@ export function runTeam(b: State, t: Team): void {
     return;
   }
   t.broken = false;
+  if (t.riding) {
+    t.delay = 0;
+    ride(b, t);
+    return;
+  }
+  if (t.order?.board && t.delay <= 0 && boarding(b, t, t.order)) return;
   dig(b, t);
   if (b.light < 0.35) flarePistol(b, t);
   mind(b, t, s.pinned);

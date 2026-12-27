@@ -69,6 +69,9 @@ two minutes and never on mere noise)
 
 - [battle] Orders that change every six seconds: `hill122`, seed 206, 9:00, fog, forces with tanks. From about minute 14 `de9` gets `move` to (418, 358), then `ambush`,
   then `move` again, all the time. They never arrive anywhere, and men who get up in an ambush are seen. An order should stand for at least half a minute unless something happened.
+- [battle] For the second campaign: Soviet teams are ready (`raiseTeam('suRifle', ...)`: `suCompanyHq`, `suPlatoonHq`, `suRifle`, `suSmg`, `suMg`, `suMortar50`, `suMortar82`, `suAtr`, `suSapper`, `suScout`,
+  `suSniper`, `suGun45`, `suZis3`, `suT34`, `suSu76`) and `deTiger`. They fight whole battles against your Germans already. Infantry can ride on tanks: a `move` order with `targetTeam` set to the
+  tank's team. Submachine gunners on T-34 were the way the Soviet side broke through at Korsun: ride to the last covered place, get off, assault together.
 - [battle] Minefields (`SideView.mines`, `src/sim/mines.ts`): a defender with `digIn` of 0.5 or more has 2 to 6 of them at gates and lanes in front of his line, chosen from the likely ways in.
   Ways go around found ones by themselves. For the attacker: send engineers ahead of everybody else through a gate, or blow a gap. For the campaign: nothing to do, `digIn` decides.
 - [battle] New for you: a platoon or company command may call artillery and mortars on a place nobody sees (a mortar that is only heard): `ok` with a warning, up to 80 m off.

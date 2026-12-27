@@ -102,6 +102,7 @@ export function moveMan(b: State, m: Man): void {
     }
     return;
   }
+  if (m.rides) return;
   const step = m.way[0];
   if (!step) return;
   if (step.floor !== m.floor && Math.hypot(step.x - m.x, step.y - m.y) < 0.6) {
@@ -239,7 +240,7 @@ export function drop(b: State, m: Man): void {
 
 /** Two or three times a second. */
 export function think(b: State, m: Man): void {
-  if (!fit(m) || m.inside) return;
+  if (!fit(m) || m.inside || m.rides) return;
   if (m.mood === 'surrendered') {
     m.act = 'idle';
     m.pose = m.guard ? 'stand' : 'crouch';

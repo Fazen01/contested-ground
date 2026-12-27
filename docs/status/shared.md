@@ -2,6 +2,7 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [battle] `TeamView.rides` (optional): the own vehicle a team sits on. A `move` order whose `targetTeam` is an own vehicle's team means: climb on.
 - 2026-12-27 [battle] `SideView.mines` (optional): minefields a side knows about, its own (`own: true`) and those of the enemy that were found. Laid by the rules when
   `ForceSetup.digIn` of the defender is 0.5 or more. No new event: finding one is a `shout`, stepping on one an `explosion` and a `casualty`.
 - 2026-12-27 [screens] Optional `TeamView.stock`: what a team has left by weapon id (rounds, shells, grenades), only for own teams. The page of a team shows it as soon as the rules fill it in.

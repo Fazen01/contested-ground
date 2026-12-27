@@ -393,7 +393,7 @@ function makeRoom(b: State, v: Vehicle): void {
   const half = v.def.size.width / 2 + 0.7;
   const long = v.def.size.length / 2 + 1.2;
   for (const m of b.men) {
-    if (m.inside || m.gone || Math.abs(m.x - v.x) > 6 || Math.abs(m.y - v.y) > 6) continue;
+    if (m.inside || m.gone || m.rides || Math.abs(m.x - v.x) > 6 || Math.abs(m.y - v.y) > 6) continue;
     const px = m.x - v.x;
     const py = m.y - v.y;
     const along = px * ux + py * uy;

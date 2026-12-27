@@ -116,6 +116,8 @@ export interface Man {
   waited: number;
   /** Inside a vehicle. */
   inside: boolean;
+  /** On the back of one. */
+  rides: Vehicle | null;
   gone: boolean;
 }
 
@@ -129,6 +131,8 @@ export interface ActiveOrder {
   signal?: 1 | 2 | 3;
   /** The team gave itself this order. */
   own?: boolean;
+  /** Climb on this vehicle, by team id. */
+  board?: string;
   /** Out from under the shells: nobody stops for a near miss. */
   escape?: boolean;
   /** The way that was found when the order was given, and what was true then. */
@@ -192,6 +196,8 @@ export interface Team {
   shelled: number[];
   /** Contact with the enemy has begun for this team. */
   inFight: boolean;
+  /** They sit on this vehicle. */
+  riding: Vehicle | null;
   /** Friends cross in front of the target: shoot fast, that is what the ammunition is for. */
   rapid: boolean;
   /** Last time somebody shot past friends who are in the way. */

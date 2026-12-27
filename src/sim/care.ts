@@ -6,7 +6,7 @@ import { able, enemyOf, fit, manned } from './state.ts';
 /** What happens around the fight: the wounded, the prisoners, and the last rounds of the dead. */
 
 const near = (a: { x: number; y: number }, c: { x: number; y: number }): number => Math.hypot(a.x - c.x, a.y - c.y);
-const free = (m: Man): boolean => able(m) && m.busy === 0 && !m.carries && !m.helps && !m.guards && !m.fetch && m.pinned < 0.25;
+const free = (m: Man): boolean => able(m) && !m.rides && m.busy === 0 && !m.carries && !m.helps && !m.guards && !m.fetch && m.pinned < 0.25;
 const quiet = (b: State, t: Team): boolean => b.tick - t.lastFire > 120;
 
 /** Once a second. */
