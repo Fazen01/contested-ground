@@ -227,8 +227,11 @@ vec3 develop(vec3 c, vec3 wp) {
   }
   c *= uExposure;
   float g = dot(c, vec3(0.2627, 0.678, 0.0593));
+  // An eye that is used to the dark sees more than a film would: dark earth beside snow is not black.
+  float bright = g;
+  if (uNight > 0.0) { float lift = pow(clamp(g / 0.2, 0.004, 1.0), -0.21 * uNight * (1.0 - uLamp * 0.6)); c *= lift; g *= lift; }
   // At night only what a fire lights up keeps its colour.
-  float warm = uNight > 0.0 ? uNight * smoothstep(0.25, 0.95, (c.r - c.b) / (g + 0.001)) * smoothstep(0.015, 0.12, g) * (1.0 - uLamp) : 0.0;
+  float warm = uNight > 0.0 ? uNight * smoothstep(0.25, 0.95, (c.r - c.b) / (g + 0.001)) * smoothstep(0.015, 0.12, bright) * (1.0 - uLamp) : 0.0;
   c = max(mix(vec3(g), c, mix(uSat, 0.82, warm)), 0.0);
   // Film curve: soft shoulder, slightly lifted and cool darks, warm lights.
   c = c * (c * 2.35 + 0.045) / (c * (c * 2.2 + 0.56) + 0.105);

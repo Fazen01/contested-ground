@@ -165,7 +165,7 @@ export class Blazes {
     list.forEach((g, i) => {
       const flicker = 0.84 + 0.1 * Math.sin(now * 9.3 + g.x) + 0.08 * Math.sin(now * 17.1 + g.y);
       this.env.uFlarePos.value[first + i]!.set(g.x + Math.sin(now * 3.1) * 0.5, groundHeight(this.map, g.x, g.y) + g.high, -g.y + Math.cos(now * 2.7) * 0.5, 5 + Math.sqrt(g.w) * 3.4);
-      this.env.uFlareCol.value[first + i]!.set(3.6, 1.15, 0.2).multiplyScalar(flicker * night * (0.55 + g.w * 0.17));
+      this.env.uFlareCol.value[first + i]!.set(3.6, 1.15, 0.2).multiplyScalar(flicker * night * (0.36 + g.w * 0.10));
     });
     this.env.uFlares.value = first + list.length;
   }

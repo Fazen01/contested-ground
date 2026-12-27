@@ -65,6 +65,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
   The heap inside lies on the level floor (`under()` in `ruins.ts`), outside on the slope. Up to damage 0.85 the middle of the rooms stays clear (`clear` in `pile()`).
   Patterns with two flat colours and soft blobs looked like camouflage here: always break the edge with a fine noise and give it a thin shadow.
 - River ice: ice that touches `deepWater` is a jam of slabs (`JAM`, `jam()` in `ground/surfaces.ts`), and `deepWater` in snow carries floes (`water()`). Snow on straw lies as a cap (`hay` in `buildings/material.ts`).
+  Pond ice has sheets with frayed edges, long tongues of snow dust and white cracks. Mud in snow and thaw keeps strips of old snow and puddles with a skin of ice (`mud()`).
+- At night `develop()` lifts the darks (`lift`), so that men and wrecks on black earth beside snow can still be seen. `bright` is the value before that, for the rule that keeps the colours of fires.
 - Leaves (`art/textures/leaves.py`, `public/textures/leaves.png`, 4 x 3 tiles): tiles 0 to 3 are ends of branches with sky between the shoots, 8 to 11 larger pieces of crown for the large cards of the far views. Solid sprays made every tree look cut out with scissors.
 - Trees without leaves (`plants/bare.ts`): trunk and limbs are tubes, everything thinner is a line with a true width. The card draws a line at least half a point to each side and as faint as it is thin (`widen()` in `plants.ts`),
   below a third only some of them are drawn. The same in the shadow picture. Densest wood (Khilki 180, 250): 924,000 triangles at 84 m wide, 711,000 at 115 m, 665,000 at 160 m. `HABITS` says how each kind grows, `BARK` its colours.
