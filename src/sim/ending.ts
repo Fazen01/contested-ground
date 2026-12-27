@@ -118,6 +118,7 @@ function turnAround(b: State, side: Side): boolean {
   }
   const voice = here.find((t) => commands(b, t)) ?? here[0]!;
   b.shout(voice, 'They are running too! Stop! Everybody stays!', 3, 600);
+  b.moments.push({ weight: 8, tick: b.tick, at: { ...voice.centre }, title: 'Both had enough', text: `The ${nationOf(b, side)} side is already on its way out when the others run as well. It turns around and has won` });
   return true;
 }
 
