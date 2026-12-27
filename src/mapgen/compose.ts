@@ -983,6 +983,21 @@ export function composeAll(written: MapPlan): Composed {
     const line = vecs(r.line);
     for (let s = 0, total = length(line); s <= total; s += r.every * treeRng.range(0.9, 1.1)) {
       const size = treeRng.next();
+      if (r.kind === 'bush') {
+        // Scrub comes up where it likes: closer here, a gap there, seldom one alone.
+        const own = root.fork(`scrub ${r.line[0]!.join(' ')} ${Math.round(s)}`);
+        if (own.chance(0.12)) continue;
+        const { at, dir } = pointAt(line, clamp(s + own.range(-0.45, 0.45) * r.every, 0, total));
+        const side = own.range(-1.7, 1.7);
+        const first = { x: at.x - dir.y * side, y: at.y + dir.x * side };
+        plant(first, 'bush', 1.8 + size * 1.5, 2.6 + size * 2.6);
+        for (let k = own.pick([0, 0, 1, 1, 2]); k > 0; k--) {
+          const turn = own.range(0, Math.PI * 2);
+          const off = own.range(1.3, 2.9);
+          plant({ x: first.x + Math.cos(turn) * off, y: first.y + Math.sin(turn) * off }, 'bush', own.range(1, 2), own.range(1.4, 3));
+        }
+        continue;
+      }
       const [crown, tall] = r.kind === 'poplar' ? [1.4 + size * 0.7, 13 + size * 7] : r.kind === 'apple' ? [2 + size, 4 + size * 2] : [2.4 + size * 1.8, 7 + size * 6];
       plant(pointAt(line, s).at, r.kind, crown, tall);
     }

@@ -124,6 +124,13 @@ const CLAIMS: Record<string, Claim[]> = {
     ['Nobody sees into the ravine', [[388, 290, 1.3], [474, 354, 1.3], [364, 404, 1.3]], [[628, 204], [612, 268], [594, 324], [572, 372], [544, 420], [508, 462]], STANDING, 0, 10],
     ['The trench at the church sees the street from the north-east', [[344, 558, 1.3]], [[448, 648], [380, 594], [316, 541]], STANDING, 85, 100],
   ],
+  airfield: [
+    ['Only the upper floor of the control hut sees all of the runway', [[232, 352, 4.3]], [[640, 210], [540, 234], [440, 258], [340, 282], [250, 304]], KNEELING, 90, 100],
+    ['From the trenches a kneeling man on the far half is hidden', [[220, 300, 1.3], [272, 382, 1.3], [274, 228, 1.3]], [[640, 210], [540, 234], [440, 258]], KNEELING, 0, 40],
+    ['Nobody on the runway, in the hut or in the south sees into the drain', [[220, 300, 1.3], [232, 352, 4.3], [274, 228, 1.3]], [[640, 452], [560, 446], [480, 458], [400, 452], [320, 466], [262, 458]], KNEELING, 0, 20],
+    ['but the trench at its end looks along it', [[206, 444, 1.3]], [[640, 452], [560, 446], [480, 458], [400, 452], [320, 466], [262, 458]], KNEELING, 60, 100],
+    ['Nobody sees into the gully', [[220, 300, 1.3], [272, 382, 1.3], [206, 444, 1.3], [232, 352, 4.3]], [[250, 560], [214, 574], [186, 562], [150, 580], [120, 576], [92, 600]], KNEELING, 0, 20],
+  ],
   khilki: [
     ['A gun on the common sees the street over the nose', [[470, 440, 1.7]], [[466, 694], [471, 567], [474, 548], [440, 526], [429, 513]], STANDING, 60, 100],
     ['and nothing of the valley street', [[470, 440, 1.7]], [[79, 464], [92, 455], [261, 371], [285, 355]], STANDING, 0, 10],

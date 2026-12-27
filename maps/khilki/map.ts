@@ -120,7 +120,7 @@ export const plan: MapPlan = {
   trees: [{ at: [494, 344], kind: 'poplar', crown: 2, height: 17 }, { at: [482, 346], kind: 'poplar', crown: 1.8, height: 15 }, { at: [546, 590], kind: 'oak', crown: 4.4, height: 13 }],
   rows: [
     { line: [[320, 292], [360, 280], [440, 276], [470, 280]], kind: 'willow', every: 13 }, { line: [[500, 296], [600, 306], [720, 304], [796, 298]], kind: 'willow', every: 16 }, { line: [[120, 420], [180, 376], [240, 338]], kind: 'willow', every: 17 },
-    { line: [[322, 466], [344, 492], [372, 490]], kind: 'bush', every: 6 }, { line: [[454, 704], [430, 748], [404, 780]], kind: 'poplar', every: 15 }, { line: [[506, 240], [540, 200], [596, 152]], kind: 'bush', every: 11 },
+    { line: [[322, 466], [344, 492], [372, 490]], kind: 'bush', every: 6 }, { line: [[454, 704], [430, 748], [404, 780]], kind: 'poplar', every: 15 }, { line: [[506, 240], [540, 200], [596, 152]], kind: 'willow', every: 11 },
   ],
   props: [
     ['well', 489, 341], ['signpost', 476, 336, 240], ['signpost', 778, 330, 90], ['cart', 503, 351, 70], ['cart', 456, 312, 90], ['woodpile', 446, 334, 80], ['crate', 482, 352, 10], ['barrel', 484, 353.6], ['well', 510, 588], ['well', 334, 750],

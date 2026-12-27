@@ -61,7 +61,9 @@ export const plan: MapPlan = {
   lines: [
     // A drain as old as the field. In the thaw it stands half full.
     { id: 'drain', kind: 'ditch', points: [[640, 452], [560, 446], [480, 458], [400, 452], [320, 466], [262, 458], [214, 440]], width: 2.6, height: 1.15 },
-    { id: 'drainSouth', kind: 'ditch', points: [[560, 60], [470, 92], [380, 96], [300, 130], [236, 150]], width: 2.2, height: 1 },
+    { id: 'drainSouth', kind: 'ditch', points: [[560, 60], [470, 92], [380, 96], [300, 130], [240, 146], [196, 150]], width: 2.2, height: 1.1 },
+    // From the pond in the wood to the barracks: it brought the water for the horses before there were lorries.
+    { id: 'oldDitch', kind: 'ditch', points: [[36, 530], [50, 500], [64, 470], [66, 440], [60, 408], [66, 384], [74, 366]], width: 2.4, height: 1.2 },
     { id: 'runwayTrench', kind: 'trench', straight: true, points: [[214, 294], [220, 306], [226, 296]], width: 1, height: 1.1 }, { id: 'northTrench', kind: 'trench', straight: true, points: [[262, 372], [272, 384], [288, 384]], width: 1, height: 1.1 },
     { id: 'southTrench', kind: 'trench', straight: true, points: [[262, 236], [272, 226], [286, 226]], width: 1, height: 1.1 }, { id: 'flakPit', kind: 'trench', straight: true, points: [[352, 330], [362, 338], [374, 334]], width: 1, height: 1.1 },
     { id: 'drainTrench', kind: 'trench', straight: true, points: [[196, 436], [206, 446], [218, 452]], width: 1, height: 1.1 },
@@ -155,8 +157,8 @@ export const plan: MapPlan = {
       drawback: 'It leads unseen as far as the stores. The water is up to your knees and has ice on it, and at its end lies a trench' },
     { name: 'Between the wrecks', path: [[760, 120], [690, 118], [640, 122], [560, 142], [500, 180], [440, 196], [360, 210], [290, 236], [230, 270], [190, 310]],
       drawback: 'Aircraft, drums and crates to hide behind. But fuel burns, and behind the last wreck come two hundred metres of nothing' },
-    { name: 'Through the gully in the north-west', path: [[720, 530], [640, 580], [540, 600], [420, 600], [320, 580], [250, 560], [214, 574], [150, 580], [92, 600], [64, 570], [84, 520], [112, 470], [128, 420], [140, 370]],
-      drawback: 'To the back of the stores, where the last carts leave. It is eight hundred metres through mud, and until you arrive the others have been fighting for a quarter of an hour' },
+    { name: 'Through the gully in the north-west', path: [[720, 530], [640, 580], [540, 600], [420, 600], [320, 580], [250, 560], [214, 574], [150, 580], [92, 600], [60, 560], [36, 530], [50, 500], [64, 470], [66, 440], [60, 408], [66, 384], [100, 372], [140, 364]],
+      drawback: 'To the back of the stores, where the last carts leave. It is a good kilometre through mud and water, and until you arrive the others have been fighting for a quarter of an hour' },
   ],
   longViews: [
     { name: 'The runway', from: [440, 258], radius: 330 }, { name: 'The field in the north', from: [440, 400], radius: 330 }, { name: 'The field in the south', from: [420, 120], radius: 330 }, { name: 'The ploughed land', from: [420, 600], radius: 330 }, { name: 'The east', from: [720, 400], radius: 260 }, { name: 'The west', from: [40, 160], radius: 220 }, { name: 'The north-west', from: [60, 480], radius: 220 },

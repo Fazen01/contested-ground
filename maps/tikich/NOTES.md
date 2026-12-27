@@ -60,11 +60,11 @@ machine gun on a rise you can hardly see from here. We have no guns left and no 
 
 | From | Plateau | Last slope to the carts | Meadow behind the carts | Northern ravine | Southern ravine | On the willow | Ford | Meadow behind the ford | Mill dam |
 |---|---|---|---|---|---|---|---|---|---|
-| The spur, north (331, 265) | 0% | 57% | 84% | 4% | 1% | 0% | 56% | 16% | 21% |
-| The spur, south (324, 216) | 16% | 43% | 84% | 2% | 14% | 0% | 39% | 39% | 28% |
+| The spur, north (331, 265) | 0% | 57% | 84% | 4% | 7% | 0% | 56% | 16% | 21% |
+| The spur, south (324, 216) | 29% | 43% | 84% | 2% | 14% | 0% | 39% | 41% | 28% |
 | Above the mill (332, 582) | 0% | 74% | 76% | 0% | 0% | 0% | 0% | 23% | 100% |
-| The bank of the road (131, 336) | 42% | 96% | 0% | 66% | 0% | 0% | 0% | 7% | 7% |
-| Above the ford (610, 192) | 0% | 0% | 0% | 0% | 0% | 0% | 94% | 41% | 0% |
+| The bank of the road (131, 336) | 42% | 96% | 0% | 66% | 0% | 0% | 11% | 7% | 7% |
+| Above the ford (610, 192) | 5% | 0% | 12% | 0% | 0% | 0% | 94% | 41% | 0% |
 
 **The attacker's hard decision:** the willow is the only way the spur does not see, and it holds one man at a time. Do you send your best squad there and wait until they are over, while the others lie on the slope and are
 shot? Or do you go over the carts with everybody at once?

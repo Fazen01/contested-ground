@@ -56,7 +56,7 @@ Then they come from behind. Everybody who can hold a rifle: drivers, cooks, the 
 
 | Way | Good | Bad |
 |---|---|---|
-| Straight up out of the hollow | The shortest way | Thirty metres up through deep snow, under the guns. Only on the lower half of the slope a man on his knees is hidden from them (24% seen), and on the last steps nobody is |
+| Straight up out of the hollow | The shortest way | Thirty metres up through deep snow, under the guns. Only on the lower half of the slope a man on his knees is hidden from them (a third seen), and on the last steps nobody is |
 | Up the washout | Hidden nearly all the way | One man wide, the snow a metre deep, and it ends between two houses |
 | Up the eastern ravine | Nobody sees into it, and it leads behind the guns | Then eighty metres of nothing in front of the back windows of the eastern street |
 | Down the street from the north-east | Houses all the way, and the guns look elsewhere | It runs straight at the church, and those in the hollow cannot help you |
@@ -66,9 +66,9 @@ Then they come from behind. Everybody who can hold a rifle: drivers, cooks, the 
 
 | From | The hollow, east | The hollow, middle | The hollow, west | The slope, lower half | The slope, last steps | The washout | The ravine | Behind the eastern street | The street from the north-east | The common in the west |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Gun pit at the edge (388, 290) | 50% | 68% | 22% | 77% | 100% | 13% | 0% | 0% | 0% | 0% |
-| Trench above the western washout (274, 298) | 0% | 0% | 73% | 0% | 0% | 0% | 0% | 0% | 0% | 14% |
-| Trench above the ravine (474, 354) | 32% | 0% | 0% | 0% | 0% | 0% | 2% | 10% | 0% | 11% |
+| Gun pit at the edge (388, 290) | 79% | 68% | 76% | 77% | 100% | 13% | 0% | 0% | 0% | 0% |
+| Trench above the western washout (274, 298) | 0% | 11% | 73% | 0% | 8% | 0% | 0% | 0% | 0% | 14% |
+| Trench above the ravine (474, 354) | 36% | 0% | 0% | 0% | 0% | 0% | 2% | 10% | 0% | 11% |
 | Trench at the church (344, 558) | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 5% | 100% | 50% |
 | Trench inside the ring (364, 404) | 0% | 0% | 0% | 0% | 15% | 0% | 0% | 65% | 21% | 36% |
 | Among the limbers (388, 346) | 0% | 0% | 0% | 0% | 31% | 0% | 0% | 20% | 12% | 57% |

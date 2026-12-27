@@ -71,6 +71,12 @@ const TABLES: Record<string, Table[]> = {
       ['The washout', [[378, 156], [372, 178], [352, 196], [350, 222], [330, 240], [322, 264], [334, 286]]], ['The ravine', [[628, 204], [612, 268], [594, 324], [572, 372], [544, 420], [508, 462], [486, 478]]], ['Behind the eastern street', [[486, 478], [440, 470], [400, 438]]],
       ['The street from the north-east', [[448, 648], [380, 594], [316, 541]]], ['The common in the west', [[140, 338], [170, 390], [230, 440]]]],
   }],
+  airfield: [{
+    head: 'From', man: 1,
+    posts: [['The trench in the runway', 220, 300, 1.3], ['The control hut, upstairs', 232, 352, 4.3], ['The northern trench', 272, 382, 1.3], ['The southern trench', 274, 228, 1.3], ['The trench at the end of the drain', 206, 444, 1.3], ['The flak pit', 362, 336, 1.3]],
+    ways: [['The runway, near half', [[440, 258], [340, 282], [250, 304]]], ['The runway, far half', [[640, 210], [540, 234], [440, 258]]], ['Behind the northern bank', [[580, 262], [480, 286], [380, 310], [300, 330], [270, 338]]], ['The drain', [[640, 452], [560, 446], [480, 458], [400, 452], [320, 466], [262, 458], [222, 444]]],
+      ['Between the wrecks', [[640, 122], [560, 142], [500, 180], [440, 196], [360, 210], [300, 230]]], ['The gully', [[250, 560], [214, 574], [186, 562], [150, 580], [120, 576], [92, 600]]], ['The old ditch', [[36, 530], [50, 500], [64, 470], [66, 440], [60, 408], [66, 384], [74, 366]]]],
+  }],
   khilki: [{
     head: 'The gun stands', man: 2,
     posts: [['on the common between the two streets', 470, 440, 1.7], ['in the middle of the valley street', 380, 300, 1.7], ['on the pasture beside the church', 560, 610, 1.7], ['over the brook, where the gully ends', 410, 280, 1.7], ['over the bridge, on the open slope', 460, 250, 1.7],
