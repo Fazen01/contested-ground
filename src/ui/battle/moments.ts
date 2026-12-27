@@ -48,8 +48,8 @@ export class Moments {
     this.now = undefined;
   }
 
-  /** `signs`: what stands on the map already, `panels`: what lies over it. */
-  frame(scene: BattleScene, dt: number, free: { right: number; bottom: number }, signs: Box[], panels: DOMRect[]): void {
+  /** `signs`: what stands on the map already, `slips`: news, which would lie across the writing, `panels`: what lies over it. */
+  frame(scene: BattleScene, dt: number, free: { right: number; bottom: number }, signs: Box[], slips: Box[], panels: DOMRect[]): void {
     const n = this.now;
     if (!n) return;
     const p = scene.toScreen(n.at);
@@ -62,10 +62,10 @@ export class Moments {
     if ((n.left -= dt) <= 0) { this.drop(); return; }
     const w = n.el.offsetWidth;
     const hgt = n.el.offsetHeight;
-    const spots = ([[p.x + 26, p.y + 16], [p.x - w - 26, p.y + 16], [p.x + 26, p.y - hgt - 16], [p.x - w - 26, p.y - hgt - 16], [p.x - w / 2, p.y + 54], [p.x - w / 2, p.y - hgt - 60]] as const).map(([x, y]) => {
+    const spots = ([[p.x + 26, p.y + 16], [p.x - w - 26, p.y + 16], [p.x + 26, p.y - hgt - 16], [p.x - w - 26, p.y - hgt - 16], [p.x - w / 2, p.y + 54], [p.x - w / 2, p.y - hgt - 60], [p.x + 80, p.y - hgt / 2], [p.x - w - 80, p.y - hgt / 2], [p.x + 26, p.y + 84], [p.x - w - 26, p.y + 84], [p.x + 26, p.y - hgt - 90], [p.x - w - 26, p.y - hgt - 90]] as const).map(([x, y]) => {
       const over = (q: Box) => x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + hgt > q.y;
       const out = x < 8 || y < 8 || x + w > free.right || y + hgt > free.bottom || panels.some((b) => over({ x: b.left, y: b.top, w: b.width, h: b.height }));
-      return { x, y, cost: signs.filter(over).length + (out ? 20 : 0) };
+      return { x, y, cost: signs.filter(over).length + slips.filter(over).length * 6 + (out ? 20 : 0) };
     });
     if (spots[n.spot]!.cost > 0) n.spot = spots.reduce((best, s, i) => (s.cost < spots[best]!.cost ? i : best), 0);
     const { x, y } = spots[n.spot]!;
