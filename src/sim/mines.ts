@@ -117,7 +117,8 @@ export function runMines(b: State): void {
   if (!b.mines.length) return;
   if (b.tick === 40) {
     const t = b.teams.find((x) => x.side === b.setup.attacker && !x.gone && x.tpl.kind === 'platoonHq') ?? b.teams.find((x) => x.side === b.setup.attacker);
-    if (t) b.shout(t, 'They have had time to dig in. The gates may be mined. Send engineers first, or make your own gap', 2, 60);
+    const hedges = b.map.lines.some((l) => l.kind === 'bocage');
+    if (t) b.shout(t, `They have had time to dig in. ${hedges ? 'The gates' : 'The ways in'} may be mined. Send engineers first${hedges ? ', or make your own gap' : ''}`, 2, 60);
   }
   for (const f of [...b.mines]) {
     for (const m of b.men) {

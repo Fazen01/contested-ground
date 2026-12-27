@@ -3,7 +3,7 @@ import { dist } from '../shared/index.ts';
 import { weapons } from './data/weapons.ts';
 import { experienceLevel } from './raise.ts';
 import type { Man, State } from './state.ts';
-import { inText, lower } from './words.ts';
+import { inText, lower, nationOf } from './words.ts';
 
 /** What is worth remembering afterwards: the turning points of the battle, and a line in the book of every man who did something. */
 
@@ -20,7 +20,6 @@ const word = (cause: string): string => {
 };
 
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-const nationOf = (b: State, side: Side): string => ({ us: 'American', su: 'Soviet', de: 'German' })[b.teams.find((t) => t.side === side)?.tpl.nation ?? (side === 'allied' ? 'us' : 'de')];
 
 export function moments(b: State): BattleResult['highlights'] {
   const falls = b.fallen;

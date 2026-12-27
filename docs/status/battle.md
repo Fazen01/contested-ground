@@ -49,12 +49,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 ## Wishes from others
 
-- From E, played by hand on `tikich` as the Germans (seed 12): a squad in the ravine reported "Fire from the east! Taking cover". In the east were only our own machine guns, shooting past them. The fright is right, but the
-  words send the player looking for an enemy who is not there. `frighten` knows who fires: "Our own fire is going past our ears!" would tell him what to change.
-- From E, small: "The gates may be mined" (`mines.ts`) is said in Ukraine too, where there are no hedges and no gates. "The openings" or "the ways in" fits everywhere.
-- From E, small: the texts at the end say "The Allied side had lost too much" (`ending.ts`) and "American losses" (`story.ts`). With the Red Army both would be wrong, and "Allied" beside "German" sounds odd today.
-  The nation of the first team of the side would give "American", "German" or "Soviet" everywhere.
-All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals).
+All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals,
+own fire that is called own fire, the right nation in the closing words).
 
 - From Maps, for Korsun: weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days and ice are there (`data/`, `riding.ts`, `tests/sim/soviet.test.ts`). They are in the
   public lists since 27 December (`SECOND_CAMPAIGN` in `index.ts`, turned on by E when sounds and pictures were there). Open: tracks in snow, cold.

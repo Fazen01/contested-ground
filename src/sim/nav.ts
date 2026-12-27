@@ -122,6 +122,19 @@ export class Nav {
     return part;
   }
 
+  /** What a metre costs on most of this map. Snow is slow, and a search that expects a meadow would look everywhere. */
+  private usual(): number {
+    const { shared, walk } = this.w;
+    const old = shared.get('usual ground') as number | undefined;
+    if (old !== undefined) return old;
+    const some: number[] = [];
+    for (let i = 0; i < walk.length; i += 97) if (walk[i]! > 0) some.push(walk[i]!);
+    some.sort((p, q) => p - q);
+    const usual = Math.max(1, Math.min(1.25, some[Math.floor(some.length * 0.4)] ?? 1));
+    shared.set('usual ground', usual);
+    return usual;
+  }
+
   /** The nearest square one can stand on. */
   free(p: Vec2, reach = 12): Vec2 | null {
     const w = this.w;
@@ -194,8 +207,8 @@ export class Nav {
     this.mark[s] = round;
     this.push(s, 0);
     const limit = wishes.limit ?? 400000;
-    // The open meadow is the usual ground, so its cost is a fair guess for the rest of the way.
-    const guess = 0.92 * (1 + 0.8 * (wishes.open ?? 0)) * (wishes.haste ?? 1);
+    // The usual ground of this map is a fair guess for the rest of the way: a meadow, or snow.
+    const guess = 0.92 * this.usual() * (1 + 0.8 * (wishes.open ?? 0)) * (wishes.haste ?? 1);
     let looked = 0;
     let found = false;
     // Written out in full, because this loop runs millions of times.

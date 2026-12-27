@@ -1,4 +1,4 @@
-import type { Vec2 } from '../shared/index.ts';
+import type { Side, Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
 import { likelySpot } from './see.ts';
 import type { Known, State, Team } from './state.ts';
@@ -37,3 +37,6 @@ export const inText = (place: string): string => place.replace(/^The /, 'the ');
 
 /** "rifle team", but "BAR team", "Sherman tank" and "Panzer IV" keep their capitals. */
 export const lower = (name: string): string => (/^[A-Z][a-z]+( |$)/.test(name) && !/^(Sherman|Stuart|Panther|Panzer|Panzerschreck|Tiger)/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name);
+
+/** "American", "Soviet" or "German", whoever fights on that side today. */
+export const nationOf = (b: State, side: Side): string => ({ us: 'American', su: 'Soviet', de: 'German' })[b.teams.find((t) => t.side === side)?.tpl.nation ?? (side === 'allied' ? 'us' : 'de')];

@@ -130,7 +130,10 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
     if (n.s > stop + 2.5 || n.m === struck) continue;
     // They know the sound of their own rifles. Heads go down when it is very close, but nobody shoots back or runs for cover.
     if (by && n.m.side === by.side) {
-      if (n.miss < 2.5 && fit(n.m)) n.m.pinned = Math.min(1, n.m.pinned + 0.07 * fright * (1 - n.miss / 2.5));
+      if (n.miss < 2.5 && fit(n.m)) {
+        n.m.pinned = Math.min(1, n.m.pinned + 0.07 * fright * (1 - n.miss / 2.5));
+        if (n.miss < 1 && n.s > 15 && !n.m.inside) b.shout(n.m.team, 'That is our own fire! It goes right past our ears', 2, 120, 'own fire');
+      }
       continue;
     }
     frighten(b, n.m, 0.24 * fright * (1 - n.miss / 8) ** 2.6, ax, ay);

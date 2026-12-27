@@ -4,7 +4,7 @@ import { weapons } from './data/weapons.ts';
 import type { State } from './state.ts';
 import { SIDES, enemyOf, fit } from './state.ts';
 import { learn, moments, remember } from './story.ts';
-import { inText } from './words.ts';
+import { inText, nationOf } from './words.ts';
 
 /** When it is enough, and what is left afterwards. */
 
@@ -73,13 +73,13 @@ export function checkEnd(b: State, force?: 'truce'): void {
     const foe = enemyOf(side);
     const left = b.men.filter((m) => m.side === side && fit(m));
     if (!left.length && b.withdrawing[side] && b.men.some((m) => m.side === side && m.safe)) {
-      finish(b, foe, 'withdrawal', `The ${name(side)} side pulled out in good order.`);
+      finish(b, foe, 'withdrawal', `The ${nationOf(b, side)} side pulled out in good order.`);
       return;
     }
     if (!left.length) {
       const taken = b.men.filter((m) => m.side === side && m.mood === 'surrendered').length;
       const how = taken > b.men.filter((m) => m.side === side).length * 0.3 ? 'surrender' : 'destroyed';
-      finish(b, foe, how, how === 'surrender' ? `The last ${name(side)} soldiers gave up.` : `Nobody was left to fight on the ${name(side)} side.`);
+      finish(b, foe, how, how === 'surrender' ? `The last ${nationOf(b, side)} soldiers gave up.` : `Nobody was left to fight on the ${nationOf(b, side)} side.`);
       return;
     }
     if (!b.withdrawing[side] && b.morale[side] < limitOf(b, side)) {
@@ -91,7 +91,7 @@ export function checkEnd(b: State, force?: 'truce'): void {
       const close = left.some((m) => b.men.some((e) => e.side === foe && fit(e) && Math.hypot(e.x - m.x, e.y - m.y) < 60));
       const quiet = b.tick - b.lastShotTick > 300;
       if (since > 240 || (since > 60 && quiet && !close)) {
-        finish(b, foe, 'withdrawal', `The ${name(side)} side had lost too much and pulled out.`);
+        finish(b, foe, 'withdrawal', `The ${nationOf(b, side)} side had lost too much and pulled out.`);
         return;
       }
     }
@@ -100,18 +100,17 @@ export function checkEnd(b: State, force?: 'truce'): void {
   const held = key.length > 0 && !b.withdrawing[att] && key.every((p) => b.holders[p.id] === att);
   b.heldSince = held ? b.heldSince || b.tick : 0;
   if (held && b.tick - b.heldSince > 1800 && b.morale[def] < 0.75) {
-    finish(b, att, 'groundTaken', `The ${name(att)} side took ${key.map((p) => inText(p.name)).join(' and ')} and held it.`);
+    finish(b, att, 'groundTaken', `The ${nationOf(b, att)} side took ${key.map((p) => inText(p.name)).join(' and ')} and held it.`);
     return;
   }
   if (minutes >= b.setup.minutes) {
     const contested = b.tick - b.lastShotTick < 450;
     if (contested && minutes < b.setup.minutes * 1.25) return;
-    if (held) finish(b, att, 'groundTaken', `The ${name(att)} side holds ${key.map((p) => inText(p.name)).join(' and ')} as the day ends.`);
+    if (held) finish(b, att, 'groundTaken', `The ${nationOf(b, att)} side holds ${key.map((p) => inText(p.name)).join(' and ')} as the day ends.`);
     else finish(b, def, 'exhausted', `${b.morale[att] > 0.75 ? 'Time ran out before the attack reached' : 'The attack ran out of strength before it reached'} ${key.map((p) => inText(p.name)).join(' and ') || 'its goal'}.`);
   }
 }
 
-const name = (s: Side): string => (s === 'allied' ? 'Allied' : 'German');
 
 function finish(b: State, winner: Side | 'none', how: BattleResult['how'], summary: string): void {
   const teams: Record<Side, TeamRecord[]> = { allied: [], axis: [] };
