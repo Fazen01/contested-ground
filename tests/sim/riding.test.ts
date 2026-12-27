@@ -64,3 +64,15 @@ it('a half-track brings its squad through rifle fire that stops a squad on foot'
   expect(through(true)).toBeGreaterThan(1);
   expect(through(false)).toBe(0);
 });
+
+it('an order that comes while they are climbing up gets everybody down again', () => {
+  for (let after = 2; after <= 16; after += 1.4) {
+    const { battle, team, ride } = start({ x: 380, y: 392 });
+    ride();
+    run(battle, after);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'fast', path: [{ x: 60, y: 130 }] });
+    run(battle, 25);
+    expect(team('us1').men.filter((m) => m.rides).length, `after ${after} s`).toBe(0);
+    expect(team('us1').centre.y, `after ${after} s`).toBeGreaterThan(95);
+  }
+});

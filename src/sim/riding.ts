@@ -127,7 +127,15 @@ function stayWithThem(b: State, v: Vehicle): void {
 export function getOff(b: State, t: Team): void {
   const v = t.riding ?? t.men.find((m) => m.rides)?.rides ?? null;
   t.riding = null;
-  if (t.order?.board) t.order = null;
+  if (t.order?.board) {
+    t.order = null;
+    // One foot on the wheel, and down again.
+    for (const m of t.men) {
+      if (m.rides || m.busy <= 0 || m.act !== 'walk' || !m.then) continue;
+      m.busy = 0;
+      m.then = null;
+    }
+  }
   if (!v) return;
   if (Math.abs(v.speed) < 3) v.halt = Math.max(v.halt, b.tick + 12);
   let k = 0;

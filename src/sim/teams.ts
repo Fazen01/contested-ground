@@ -63,7 +63,7 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
   if (o.order === 'cancel') {
     t.queue = [];
     if (manned(t)) stopVehicle(b, t);
-    else if (t.riding) getOff(b, t);
+    else if (t.riding || t.men.some((m) => m.rides)) getOff(b, t);
     else stopHere(b, t);
     return { ok: true, warnings: [] };
   }
@@ -446,7 +446,8 @@ function makeTrack(b: State, way: Way): TrackPoint[] {
 
 /** The team has heard the order. */
 export function begin(b: State, t: Team, order: ActiveOrder): void {
-  if (t.riding) getOff(b, t);
+  // Also those who are only just climbing up. Somebody who sits there already would otherwise stay up there with an order to walk.
+  if (t.riding || t.order?.board || t.men.some((m) => m.rides)) getOff(b, t);
   t.order = order;
   t.fireAt = null;
   t.asked = 0;
@@ -1079,7 +1080,7 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
           if (o.path.length && !o.escape) t.sent = { x: t.centre.x, y: t.centre.y, tick: b.tick };
           t.order = null;
           t.track = [];
-          if (o.kind === 'fallBack') b.shout(t, 'We are back in position', 1);
+          if (o.kind === 'fallBack') b.shout(t, t.vehicle ? `We are out of it. The ${t.vehicle.def.kind === 'halftrack' ? 'half-track' : 'tank'} stays there` : 'We are back in position', 1);
         }
       }
       return;

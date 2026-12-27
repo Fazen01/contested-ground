@@ -268,6 +268,8 @@ highway bridge of `dollee` and in the eastern street of `novobuda` (`lonely` in 
   New rules since then: tanks whose riders jump off under fire stop and stay with them, squads that nobody has found hold their fire beyond 280 m, and an assault gun with a facing turns to its target (it never did when the target was more than ten degrees off)
 - [battle] `dollee` (seed 3, `matchFor` with tanks, German defence): the anti-tank gun is put at 217,64, where it sees neither the mill nor the slope north of the brook, only the road to the bridge. Your two Shermans stood on that slope at 280 to 450 m for ten minutes and nothing could
   touch them. From 230,85 (25 m further) it sees all of it. Perhaps a gun should be put where it sees most of the ways tanks can take
+- [battle] `fromond` (seed 9, `matchFor` with tanks, rain, 6 in the morning, German defence): you broke the attack off after 14 minutes with 54 of 83 men and both Shermans unhurt. At that moment my gun was silent with two men left, the heavy machine gun gone and one squad between you and the
+  village. It felt like a present. A side that still has its tanks, while the other has shown nothing against them for minutes, could go on longer
 
 ## Notes for whoever continues
 
