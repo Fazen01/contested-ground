@@ -5,9 +5,13 @@ import { walk } from '../core/height.ts';
 
 /** Painted as tufts in the meadow around them: small patches of long grass that cattle leave standing. Follows after the last of SURFACES. */
 export const TUFTS = SURFACES.length;
+/** Mud between a meadow and open water: sedge and flag irises with dark silt between. */
+export const SHORE = SURFACES.length + 1;
+/** Open ground between the houses of a town, as opposed to the yard of a farm. */
+export const TOWN = SURFACES.length + 2;
 const BARRIERS = new Set(['bocage', 'hedge', 'stoneWall', 'fence', 'ditch', 'sunkenLane', 'stream', 'railway']);
 
-export interface Field { id: number; code: number; area: number; angle: number; tone: number; extra: number; cx: number; cy: number }
+export interface Field { id: number; code: number; area: number; angle: number; tone: number; extra: number; cx: number; cy: number; /** How much of its border is rubble. */ ruins: number }
 
 /**
  * Finds every field: connected ground of one surface, closed by hedges, walls, ditches or another surface. Each gets its own tone and
@@ -25,6 +29,7 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
       }
     }
   }
+  const rubble = SURFACES.indexOf('rubble');
   const label = new Int32Array(w * h).fill(-1);
   const fields: Field[] = [];
   const queue = new Int32Array(w * h);
@@ -39,6 +44,7 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     const rim: number[] = [];
     let sx = 0;
     let sy = 0;
+    let broken = 0;
     while (head < tail) {
       const i = queue[head++]!;
       const x = i % w;
@@ -49,7 +55,7 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
       for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) { edge = true; continue; }
         const j = ny * w + nx;
-        if (wall[j] || surface[j] !== code) { edge = true; continue; }
+        if (wall[j] || surface[j] !== code) { edge = true; if (surface[j] === rubble) broken++; continue; }
         if (label[j] === -1) {
           label[j] = id;
           queue[tail++] = j;
@@ -58,7 +64,7 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
       if (edge) rim.push(x, y);
     }
     fields.push({
-      id, code, area: tail, angle: tail > 40 ? longSide(rim) : 0, cx: sx / tail, cy: sy / tail,
+      id, code, area: tail, angle: tail > 40 ? longSide(rim) : 0, cx: sx / tail, cy: sy / tail, ruins: broken / Math.max(1, rim.length / 2),
       tone: hash01(Math.round(sx / tail), Math.round(sy / tail), map.seed), extra: hash01(Math.round(sx / tail), Math.round(sy / tail), map.seed + 9),
     });
   }
@@ -92,11 +98,23 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     }
   }
   const cells = new Uint8Array(w * h * 4);
+  const [mud, shallow, deep] = ['mud', 'shallowWater', 'deepWater'].map((n) => (SURFACES as readonly string[]).indexOf(n)) as [number, number, number];
+  const yard = SURFACES.indexOf('courtyard');
+  const shore = (i: number) => {
+    const x = i % w;
+    const y = (i - x) / w;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      if (x + dx < 0 || y + dy < 0 || x + dx >= w || y + dy >= h) continue;
+      const s = surface[(y + dy) * w + x + dx]!;
+      if (s === deep || s === shallow) return true;
+    }
+    return false;
+  };
   for (let i = 0; i < w * h; i++) {
     const own = fields[label[i]!];
     const host = own && surface[i] === long ? around.get(own.id) : undefined;
     const f = host === undefined ? own : fields[host];
-    cells[i * 4] = host === undefined ? Math.min(surface[i]!, SURFACES.length - 1) : TUFTS;
+    cells[i * 4] = host !== undefined ? TUFTS : surface[i] === mud && shore(i) ? SHORE : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : Math.min(surface[i]!, SURFACES.length - 1);
     cells[i * 4 + 1] = Math.round((((f?.angle ?? 0) / Math.PI + 2) % 1) * 255);
     cells[i * 4 + 2] = Math.round((f?.tone ?? 0.5) * 255);
     cells[i * 4 + 3] = Math.round((f?.extra ?? 0.5) * 255);

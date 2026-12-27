@@ -192,6 +192,8 @@ void main() {
       o0.g *= 0.62 + 0.38 * fresh;
       o0.b = (max(0.0, 1.0 - q * (1.05 + ray * 0.5)) * 0.6 + (1.0 - smoothstep(0.9, 1.6 + ray * 1.9, q)) * 0.2) * fresh * fresh;
       o1.r = exp(-pow((q - 1.12) / 0.2, 2.0)) * size * 0.13 * (0.6 + ray * 0.8);
+      // The blast has laid down whatever stood around it.
+      o1.b = (1.0 - smoothstep(1.2, 2.5, q + gnoise(vP * 1.9) * 0.45 + gnoise(vP * 5.3) * 0.16 + (ray - 0.5) * 0.3)) * 0.95;
     } else if (vKind == 1) {
       o0.b = 1.0 - smoothstep(0.35, 0.7 + ray * 0.45, q);
       o0.g = (1.0 - smoothstep(0.3, 0.8, q)) * 0.5;

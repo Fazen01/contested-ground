@@ -340,6 +340,22 @@ export class Plants {
         add('reed', { x, y, h: groundHeight(map, x, y) - 0.25, rx: r, rz: r * rng.range(0.7, 1), ry: r * rng.range(0.8, 1.3), up: 0.3 }, 3);
       }
     }
+    // And in broken rows along rivers and ponds, but not at quays and bridges.
+    const wet = new Set(['shallowWater', 'deepWater'].map((n) => SURFACES.indexOf(n as (typeof SURFACES)[number])));
+    const green = new Set(['grass', 'tallGrass', 'marsh', 'mud', 'forestFloor', 'orchardFloor'].map((n) => SURFACES.indexOf(n as (typeof SURFACES)[number])));
+    for (let y = 1; y < map.height - 1; y++) for (let x = 1; x < map.width - 1; x++) {
+      if (!wet.has(map.surface[y * map.width + x]!)) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        if (!green.has(map.surface[(y + dy) * map.width + x + dx]!)) continue;
+        const group = noise01(x / 6.5, y / 6.5, 14) + noise01(x / 2.1, y / 2.1, 15) * 0.35;
+        for (let i = 0; i < 3; i++) {
+          if (!rng.chance((group - 0.62) * (winter ? 0.8 : 1.9))) continue;
+          const at = { x: x + 0.5 + dx * rng.range(-0.5, 0.75) + dy * rng.range(-0.5, 0.5), y: y + 0.5 + dy * rng.range(-0.5, 0.75) + dx * rng.range(-0.5, 0.5) };
+          const r = rng.range(0.3, 0.75);
+          add('reed', { ...at, h: groundHeight(map, at.x, at.y) - 0.1, rx: r, rz: r * rng.range(0.7, 1), ry: r * rng.range(0.9, 1.4), up: 0.35 }, 3);
+        }
+      }
+    }
   }
 
   update(box: Box, metresPerPixel: number, men: Spot[], map: BattleMap, dt: number): void {

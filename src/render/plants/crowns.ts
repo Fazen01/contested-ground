@@ -74,7 +74,7 @@ export const LOOKS: Record<Plant, Look> = {
     lobes: (g) => ring(g, 4, 0.6, [0.35, 0.5], [-0.6, -0.1]),
   },
   /** Sedge and rushes at the water. */
-  reed: { tiles: [3], dark: [64, 80, 38], light: [128, 136, 76], cards: 13, card: 1.05, trunk: 0, lobes: (g) => ring(g, 3, 0.45, [0.3, 0.5], [-0.2, 0.2]) },
+  reed: { tiles: [3], dark: [54, 70, 32], light: [106, 118, 62], cards: 13, card: 1.05, trunk: 0, lobes: (g) => ring(g, 3, 0.45, [0.3, 0.5], [-0.2, 0.2]) },
   weed: { tiles: [5, 5, 2], dark: [68, 82, 43], light: [116, 124, 72], cards: 12, card: 1.20, trunk: 0, lobes: (g) => ring(g, 3, 0.4, [0.3, 0.5], [-0.3, 0]) },
   stump: { tiles: [6], dark: [65, 55, 41], light: [117, 105, 81], cards: 0, card: 0.80, trunk: 0.8, lobes: () => [] },
   deadTree: {

@@ -1,5 +1,39 @@
 import type { BattleMap, Vec2 } from '../../shared/index.ts';
-import { clamp } from '../../shared/index.ts';
+import { SURFACES, clamp } from '../../shared/index.ts';
+
+const softened = new WeakMap<object, ArrayLike<number>>();
+/** River banks run in steps from square to square. They are rounded off here, or their shadows on the water would look like a saw. */
+function shores(map: BattleMap): ArrayLike<number> {
+  const g = map.ground;
+  const known = softened.get(g);
+  if (known) return known;
+  const kind = (names: string[]) => new Set(names.map((n) => (SURFACES as readonly string[]).indexOf(n)));
+  const water = kind(['shallowWater', 'deepWater']);
+  const firm = kind(['dirtRoad', 'pavedRoad', 'track', 'courtyard', 'rubble']);
+  const near: number[] = [];
+  for (let r = 1; r + 1 < g.rows; r++) for (let c = 1; c + 1 < g.cols; c++) {
+    let wet = false;
+    let hard = false;
+    for (let dy = -3; dy < 3; dy++) for (let dx = -3; dx < 3; dx++) {
+      const x = clamp(Math.floor(c * g.cell) + dx, 0, map.width - 1);
+      const y = clamp(Math.floor(r * g.cell) + dy, 0, map.height - 1);
+      const s = map.surface[y * map.width + x]!;
+      wet ||= water.has(s);
+      hard ||= firm.has(s);
+    }
+    if (wet && !hard) near.push(r * g.cols + c);
+  }
+  let h: ArrayLike<number> = g.h;
+  for (let pass = 0; pass < 2 && near.length; pass++) {
+    const next = Float32Array.from(h);
+    for (const i of near) {
+      next[i] = (h[i]! * 4 + (h[i - 1]! + h[i + 1]! + h[i - g.cols]! + h[i + g.cols]!) * 2 + h[i - g.cols - 1]! + h[i - g.cols + 1]! + h[i + g.cols - 1]! + h[i + g.cols + 1]!) / 16;
+    }
+    h = next;
+  }
+  softened.set(g, h);
+  return h;
+}
 
 /** Ground height, the same way the rules read it: straight lines between the corners of the grid. */
 export function groundHeight(map: BattleMap, x: number, y: number): number {
@@ -11,10 +45,11 @@ export function groundHeight(map: BattleMap, x: number, y: number): number {
   const fx = cx - c;
   const fy = cy - r;
   const i = r * g.cols + c;
-  const a = g.h[i]!;
-  const b = g.h[i + 1] ?? a;
-  const d = g.h[i + g.cols] ?? a;
-  const e = g.h[i + g.cols + 1] ?? b;
+  const h = shores(map);
+  const a = h[i]!;
+  const b = h[i + 1] ?? a;
+  const d = h[i + g.cols] ?? a;
+  const e = h[i + g.cols + 1] ?? b;
   return (a * (1 - fx) + b * fx) * (1 - fy) + (d * (1 - fx) + e * fx) * fy;
 }
 

@@ -56,7 +56,7 @@ layout(location = 0) out vec4 oNoise;
 layout(location = 1) out vec4 oWho;
 layout(location = 2) out vec4 oWho2;
 /** Grass runs into long grass gradually, a field of corn ends sharply. */
-bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 16 || code == 22; }
+bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 16 || code == 22 || code == 23; }
 float packUp(int code, vec4 c) { return float(code + (int(c.g * 127.0 + 0.5) << 5) + (int(c.b * 63.0 + 0.5) << 12) + (int(c.a * 63.0 + 0.5) << 18)); }
 void main() {
   vec2 p = vP;
@@ -92,7 +92,7 @@ void main() {
   for (int k = 0; k < 3; k++) {
     // Snow is blown thin at its edges and lies in every furrow and between the tufts.
     float blown = gnoise(p / 0.42 + 5.0) * 0.55 + gnoise(p / 1.3 + 15.0) * 0.7 + gSm * 0.4;
-    if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : code[k] == 16 ? gnoise(p / 2.3 + 25.0) * 0.5 : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == 22 ? 0.9 : -0.3) : gFine * 0.25), 0.02);
+    if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : code[k] == 16 ? gnoise(p / 2.3 + 25.0) * 0.5 : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == 22 || code[k] == 23 ? 0.9 : -0.3) : gFine * 0.25), 0.02);
     best = max(best, wgt[k]);
   }
   for (int k = 0; k < 3; k++) {
@@ -106,9 +106,9 @@ void main() {
 /** How each surface is called. Same numbers as SURFACES. */
 const CALLS = [
   'grass(p, f, 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.6)', 'square(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, 0.2)',
-  'ploughed(p, f)', 'wheat(p, f)', 'grass(p, f, 0.16)', 'forest(p, f)', 'mud(p, f)', 'water(p, 0.35 + gSm * 0.2)', 'water(p, 1.0)',
+  'ploughed(p, f)', 'wheat(p, f)', 'grass(p, f, 0.16)', 'forest(p, f)', 'mud(p, f)', 'water(p, f, 0.35 + gSm * 0.1)', 'water(p, f, 1.0)',
   'debris(p, f)', 'yard(p, f)', 'sand(p)', 'snow(p, 0.0)', 'snow(p, 1.0)', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
-  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'tufty(p, f)',
+  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'tufty(p, f)', 'shore(p, f)', 'town(p, f)',
 ];
 const surfaceStep = (code: number) => /* glsl */ `${HEAD}
 layout(location = 0) out vec4 o0;
@@ -207,7 +207,7 @@ void main() {${START}
   for (int i = 0; i < 8; i++) {
     vec2 at = p + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * (hw + 1.8);
     int k = int(texelFetch(uCells, clamp(ivec2(floor(at)), ivec2(0), ivec2(uSize) - 1), 0).r * 255.0 + 0.5);
-    if (k == 12 || k == 13) town += 0.125;
+    if (k == 12 || k == 13 || k == 24) town += 0.125;
   }
   // Towards a paved square the street has no edge.
   vec4 who = texelFetch(uWho, px, 0), spare;
@@ -342,6 +342,14 @@ void main() {${START}
   vec4 m0 = texelFetch(uMark0, px, 0), m1 = texelFetch(uMark1, px, 0);
   if (m0.r + m0.g + m0.b + m1.r <= 0.0) discard;
   begin(px);
+  // Water closes over a shell hole. Only stirred-up silt stays for a while.
+  vec4 who = texelFetch(uWho, px, 0), spare;
+  int under = who.y >= who.w ? unpack(who.x, spare) : unpack(who.z, spare);
+  if (under == 10 || under == 11) {
+    tone(K(112.0, 100.0, 74.0), clamp(m0.r * 0.9 + m0.g * 0.5 + gFine * 0.2, 0.0, 0.45));
+    finish();
+    return;
+  }
   // Thrown-up subsoil is pale and dry, only the bottom stays damp.
   Mat e = soil(p, clamp(0.02 + m0.r * 0.55 + gMid * 0.2, 0.0, 1.0));
   e.c = mix(e.c, K(158.0, 143.0, 114.0) * (1.0 + gFine * 0.1), 0.42 * (1.0 - clamp(m0.r * 1.6, 0.0, 1.0)));
