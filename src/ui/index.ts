@@ -252,7 +252,8 @@ function creditsPage(): HTMLElement {
   return h('div.credits', null,
     ...p('Contested Ground is made with Three.js, TypeScript and Vite. The ground, the soldiers, the weapons and the map sheets are made with code.'),
     h('h3', null, 'Type'), ...p('Overpass by the Overpass Project Authors. Old Standard by Alexey Kryukov. La Belle Aurore by Kimberly Geswein. All under the SIL Open Font License.'),
-    h('h3', null, 'Ground'), ...p('Heights from SRTM (NASA, USGS) and EU-DEM (Copernicus, funded by the European Union). Roads, woods and streams after Overture Maps and OpenStreetMap contributors.'),
-    h('h3', null, 'History'), ...p('The US Army history St-Lô (7 July to 19 July 1944) is the main source. The notes for each map say what is real and what is invented.'),
+    h('h3', null, 'Ground'), ...p('Heights from SRTM (NASA, USGS) and EU-DEM (Copernicus, funded by the European Union). Roads, woods and streams after Overture Maps and OpenStreetMap contributors. Woods on the campaign maps after ESA WorldCover.'),
+    h('h3', null, 'Men'), ...p('Their shape goes back to the MakeHuman base mesh (public domain). Faces, uniforms and everything they carry are made with our own scripts.'),
+    h('h3', null, 'History'), ...p('For Normandy the US Army history St-Lô (7 July to 19 July 1944) is the main source. For the Korsun pocket the sources disagree about many days and places. The notes for each map say what is real, what is invented, and where nobody knows.'),
     ...p('This game shows a war in which real people died at these places. It does not celebrate either side.'));
 }
