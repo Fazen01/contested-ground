@@ -88,6 +88,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- **Decided by the player, 27 December: the voices wait.** The generator speaks unclearly, above all in German, so they will perhaps be made with another tool later. Until then the temporary ones stay, and "Make these next" should name only sounds without voices.
 All of these are done. What is worth keeping about them:
 
 - **From the player: 88 more final sounds.** All of them sit at their place without any work on the files. For the deep ones: `src/audio/small.ts` measures what a laptop speaker (nothing below about 200 Hz) leaves of a sound. Whatever would lose more than 5 dB there gets overtones made from its own
