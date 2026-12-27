@@ -148,6 +148,7 @@
 .log:empty { display: none; }
 .log li { display: grid; grid-template-columns: 3rem 1fr; padding: .32rem .6rem .22rem; }
 .log li + li { border-top: .06rem solid var(--line); }
+.log i { font-style: normal; color: var(--chalk-3); }
 .log time { color: var(--chalk-3); }
 .log button:hover b { text-decoration: underline; text-decoration-color: var(--yellow); text-underline-offset: .2em; }
 .log b { font-weight: 650; }

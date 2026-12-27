@@ -121,12 +121,24 @@ export class Messages {
     this.live.push({ note: n, el, left: SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
     if (n.key.startsWith('c-')) this.met = true;
     if (this.live.length > SHOWN) {
-      const weakest = this.live.slice(0, -1).reduce((a, b) => (b.note.weight < a.note.weight ? b : a));
+      // An enemy has his marker on the map anyway, so his slip gives way first, also when it is the newest.
+      const worth = (l: (typeof this.live)[number]) => (l.note.key.startsWith('c-') ? 0 : l.note.weight);
+      const weakest = this.live.reduce((a, b) => (worth(b) < worth(a) ? b : a));
       this.drop(weakest.el);
     }
   }
   private write(n: Note, view: SideView): void {
-    this.log.prepend(h('li', { 'data-tone': n.tone }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at) }, h('b', null, n.title), ' ', n.text)));
+    // The same news twice in a row is one line with a number.
+    const top = this.log.firstElementChild as HTMLElement | null;
+    const same = `${clock(view.hour)}|${n.title}|${n.text}`;
+    if (top?.dataset['same'] === same) {
+      const many = Number(top.dataset['n'] ?? 1) + 1;
+      top.dataset['n'] = String(many);
+      const mark = top.querySelector('i') ?? top.querySelector('button')!.appendChild(h('i'));
+      mark.textContent = ` ×${many}`;
+      return;
+    }
+    this.log.prepend(h('li', { 'data-tone': n.tone, 'data-same': same }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at) }, h('b', null, n.title), ' ', n.text)));
     while (this.log.children.length > 60) this.log.lastElementChild!.remove();
   }
   private drop(el: HTMLElement): void {
@@ -135,7 +147,7 @@ export class Messages {
   }
 
   /** Keeps the slips beside their place, and inside the free part of the screen. */
-  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }, corner: { left: number; top: number }, tags: { x: number; y: number; w: number; h: number }[] = [], ping: (at: Vec2) => void = () => undefined): void {
+  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }, corner: { left: number; top: number }, tags: { x: number; y: number; w: number; h: number }[] = [], panels: { left: number; top: number; right: number; bottom: number }[] = [], ping: (at: Vec2) => void = () => undefined): void {
     const used: { x: number; y: number; w: number; h: number }[] = [];
     for (const l of [...this.live]) {
       l.left -= dt;
@@ -143,7 +155,7 @@ export class Messages {
       const p = scene.toScreen(l.note.at);
       const w = l.el.offsetWidth;
       const hgt = l.el.offsetHeight;
-      const off = p.x < free.left || p.x > free.right || p.y < free.top || p.y > free.bottom;
+      const off = p.x < free.left || p.x > free.right || p.y < free.top || p.y > free.bottom || panels.some((b) => p.x > b.left && p.x < b.right && p.y > b.top && p.y < b.bottom);
       // An enemy in the picture already has his marker. A pulse around it says enough, only the first one gets a slip.
       if (l.note.key.startsWith('c-') && !off && !l.first) {
         ping(l.note.at);
@@ -152,10 +164,12 @@ export class Messages {
       }
       // The first corner around the place that hides neither a team nor another slip.
       const fit = ([px, py]: readonly [number, number]) => {
-        const x = Math.max(free.left + 6, Math.min(px, free.right - w - 6));
+        let x = Math.max(free.left + 6, Math.min(px, free.right - w - 6));
         let y = Math.max(free.top + 6, Math.min(py, free.bottom - hgt - 6));
         // The staff map in the corner is not covered, and does not cover.
         if (x + w > corner.left - 6 && y + hgt > corner.top - 6) y = corner.top - hgt - 8;
+        // The page of the team lies on top, so a slip goes beside it.
+        for (const b of panels) if (x < b.right + 6 && x + w > b.left - 6 && y < b.bottom + 6 && y + hgt > b.top - 6) { if (b.right + w + 12 < free.right) x = b.right + 8; else y = b.top - hgt - 8; }
         const over = (q: { x: number; y: number; w: number; h: number }) => x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + hgt > q.y;
         const cost = used.filter(over).length * 10 + tags.filter((t) => over({ x: t.x - 24, y: t.y - 20, w: t.w + 48, h: t.h + 34 })).length;
         return { x, y, cost };
