@@ -17,7 +17,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   // Only for reviewing pictures: ?hour=9.5&weather=rain&tilt=25&at=120,80&width=60
   const review = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance' });
-  renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(window.devicePixelRatio, quality === 'high' ? 1.5 : 1.25));
+  const sharpest = quality === 'low' ? 1 : Math.min(window.devicePixelRatio, quality === 'high' ? 1.5 : 1.25);
+  renderer.setPixelRatio(sharpest);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.info.autoReset = false;
@@ -114,6 +115,25 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   };
   resize();
 
+  /** When the graphics card cannot follow, the picture gets a little softer instead of slower, and sharp again when there is time to spare. */
+  let level = 0;
+  let slow = 0;
+  let quick = 0;
+  let calm = 4;
+  const keepUp = (dt: number) => {
+    if (dt <= 0 || dt >= 0.1 || review.has('still')) return;
+    calm = Math.max(0, calm - dt);
+    slow = dt > 1 / 45 ? slow + dt : Math.max(0, slow - dt * 2);
+    quick = dt < 1 / 57 ? quick + dt : Math.max(0, quick - dt * 4);
+    const next = slow > 1.5 ? Math.min(3, level + 1) : quick > 25 ? Math.max(0, level - 1) : level;
+    if (calm > 0 || next === level) return;
+    level = next;
+    slow = quick = 0;
+    calm = 3;
+    renderer.setPixelRatio(sharpest * [1, 0.86, 0.74, 0.64][level]!);
+    resize();
+  };
+
   return {
     camera: cam,
     overlay: wishes,
@@ -159,6 +179,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       first = false;
       if (review.has('still')) canvas.dataset['cost'] = `${renderer.info.render.calls - painted} draws, ${Math.round(renderer.info.render.triangles / 1000)}k triangles, painting ${painted}`;
       if (dt > 0) fps += (1 / dt - fps) * 0.05;
+      keepUp(dt);
     },
     play(events) {
       effects.play(events, (id, weapon) => vehicles.shot(id, weapon) ?? men.shot(id));

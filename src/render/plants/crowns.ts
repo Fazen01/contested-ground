@@ -153,8 +153,8 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
         for (let k = 0; k <= sides; k++) {
           const a = (k / sides) * Math.PI * 2;
           const n = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a));
-          pos.push(end.x + n.x * r, end.y, end.z + n.z * r);
-          off.push(0, n.y * r, 0);
+          pos.push(end.x, end.y, end.z);
+          off.push(n.x * r, n.y * r, n.z * r);
           nor.push(n.x, n.y, n.z);
           uv.push(0.75 + 0.02 + (k / sides) * 0.21, 0.52 + (end === to ? 0.44 : 0));
           data.push(end === from ? 0.7 : 0.45, 0.5, 0, crown);

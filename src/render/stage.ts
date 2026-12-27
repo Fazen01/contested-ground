@@ -128,12 +128,12 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     const german = t.template.startsWith('de');
     const vehicle = VEHICLES[t.template];
     const n = t.soldiers.length;
-    const wide = Math.min(1.02, 5.4 / Math.max(1, n - 1));
+    const wide = Math.min(0.98, 4.9 / Math.max(1, n - 1));
     const order = t.soldiers.map((s, i) => ({ s, i, rank: s.role === 'leader' || s.role === 'vehicleCommander' ? 0 : 1 + i })).sort((a, b) => a.rank - b.rank);
     const soldiers = order.map(({ s }, k): SoldierView => {
       const side = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2);
       const luck = hash01(k * 7 + n, s.id.length * 13 + s.name.length, 3);
-      const heavy = /m1919|m1917|mg42heavy|mortar|grw/.test(s.weapon);
+      const heavy = !vehicle && /m1919a4|m1917a1|mg42heavy|mortar|grw/.test(s.weapon);
       const low = heavy || (/^(bar|mg42|bazooka|panzerschreck)$/.test(s.weapon) && k > 1);
       const x = middle.x + side * wide + (luck - 0.5) * 0.22;
       const y = middle.y + (k === 0 ? -0.35 : 0.15 + Math.abs(side) * 0.16 + (k % 3) * 0.24) - (low ? 0.55 : 0);
@@ -230,7 +230,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
 
   const frameTeam = () => {
     const n = team?.soldiers.length ?? 1;
-    goal.far = clamp(3.4 + n * 0.62, 4.2, 8.6) + (team && VEHICLES[team.template] ? 2.6 : 0);
+    goal.far = clamp(3.6 + n * 0.74, 4.4, 9.4) + (team && VEHICLES[team.template] ? 2.6 : 0);
     goal.height = 0.95;
   };
   return {
