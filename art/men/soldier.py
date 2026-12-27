@@ -173,8 +173,8 @@ def cut(m, keep):
     return m
 
 
-neck_line = 1.474 + 0.30 * (jacket.v[:, 1] + 0.01)
-cut(jacket, ~((np.abs(jacket.v[:, 0]) < 0.12) & (jacket.v[:, 2] > neck_line)))
+# Round the neck itself: a wider hole would leave the collar lying on the shoulders like a plate.
+cut(jacket, ~(((jacket.v[:, 0] / 0.081) ** 2 + ((jacket.v[:, 1] + 0.020) / 0.076) ** 2 < 1) & (jacket.v[:, 2] > 1.38) | (jacket.v[:, 2] > 1.535) & (np.abs(jacket.v[:, 0]) < 0.12)))
 WAIST = 1.035
 shell = tree(jacket)
 
@@ -225,13 +225,14 @@ def strip(points, wide, thick, mat, up=None, like=None, part=ALWAYS, wave=0.0):
         side = np.cross(d, out)
         side /= np.linalg.norm(side) + 1e-9
         # The edges dip into the cloth, and there is no underside: its dark normals would show along the seams.
-        for a, h in ((-1, -1.2), (-0.86, 1), (0.86, 1), (1, -1.2)):
+        # Two points on each side of the top keep it flat: with one the light would run around it as around a hose.
+        for a, h in ((-1, -1.2), (-0.93, 0.9), (-0.78, 1), (0.78, 1), (0.93, 0.9), (1, -1.2)):
             v.append(p[i] + side * a * wide / 2 + out * (h * thick))
     for i in range(n - 1):
-        for k in range(3):
-            f.append((i * 4 + k, i * 4 + k + 1, i * 4 + 5 + k, i * 4 + 4 + k))
+        for k in range(5):
+            f.append((i * 6 + k, i * 6 + k + 1, i * 6 + 7 + k, i * 6 + 6 + k))
     m = Mesh(v, f, mat)
-    if np.dot(normals(m)[5], up[1]) < 0:
+    if np.dot(normals(m)[8], up[1]) < 0:
         m.flip()
     return put(m, part, like=like if like is not None else jacket)
 
@@ -330,22 +331,23 @@ def collar(height, fall, spread, mat):
     flat[:, 2] = 0
     out = flat / np.linalg.norm(flat, axis=1, keepdims=True)
     front = (0.5 + 0.5 * np.cos(a)) ** 5
-    # The stand hugs the neck, the fall lies over it.
-    neck = np.array([0, 0.012, 0])
+    # The stand hugs the neck, the fall lies over it and on the shoulders, with a point on each side in front.
     r_in = np.linalg.norm(flat, axis=1, keepdims=True)
-    hug = np.minimum(r_in, 0.071)
-    foot = pts - out * 0.003 - [0, 0, 0.010]
-    top = pts - out * (r_in - hug) * 0.85 + [0, 0, height]
-    rows = [foot, (foot + top) / 2 - out * 0.002, top, top + out * 0.008 - [0, 0, 0.001], top + out * (0.012 + spread * 0.55) - [0, 0, fall * 0.5]]
-    last = top + out * (0.014 + spread) - [0, 0, fall]
-    last = last + front[:, None] * (out * 0.012 - [0, 0, 0.030]) + np.stack([np.sign(np.sin(a)) * front * 0.016, 0 * a, 0 * a], 1)
+    hug = np.minimum(r_in, 0.069)
+    foot = pts + out * 0.001 - [0, 0, 0.008]
+    top = pts - out * (r_in - hug) + [0, 0, height]
+    # Behind it stands higher than at the throat.
+    top[:, 2] += 0.010 * (0.5 - 0.5 * np.cos(a))
+    rows = [foot, (foot + top) / 2 - out * 0.001, top, top + out * 0.005 + [0, 0, 0.002], top + out * 0.011 - [0, 0, 0.003], top + out * (0.013 + spread * 0.5) - [0, 0, fall * 0.55]]
+    last = top + out * (0.015 + spread) - [0, 0, fall]
+    last = last + front[:, None] * (out * 0.010 - [0, 0, 0.034]) + np.stack([np.sign(np.sin(a)) * front * 0.020, 0 * a, 0 * a], 1)
     rows.append(last)
     # Never below the cloth of the shoulders.
     for r in rows[3:]:
         for i in range(n + 1):
             hit = shell.ray_cast(Vector((r[i, 0], r[i, 1], 1.7)), Vector((0, 0, -1)))
             if hit[0] is not None and hit[0][2] > 1.30:
-                r[i, 2] = max(r[i, 2], hit[0][2] + 0.005)
+                r[i, 2] = max(r[i, 2], hit[0][2] + 0.007)
     v = np.concatenate(rows)
     f = [(l * (n + 1) + i, l * (n + 1) + i + 1, (l + 1) * (n + 1) + i + 1, (l + 1) * (n + 1) + i) for l in range(len(rows) - 1) for i in range(n)]
     m = modify(Mesh(v, f, mat), 'SOLIDIFY', thickness=0.004, offset=0)
@@ -760,7 +762,7 @@ def skirt_of(levels, flare, wave, thick):
 if SU:
     # Telogreika, the quilted jacket. The quilting itself is drawn by the shader.
     collar(0.034, 0.030, 0.026, JACKET).tint(0.93, 0.93, 0.92)
-    front_line(0.010, 0.94, 1.455, 0.050, JACKET, 0.005, (0.90, 0.90, 0.88))
+    front_line(0.010, WAIST + 0.026, 1.480, 0.050, JACKET, 0.005, (0.90, 0.90, 0.88))
     for z in np.linspace(1.10, 1.42, 4):
         hit = shell.ray_cast(Vector((0.012, -0.5, z)), Vector((0, 1, 0)))
         put(lathe([(0.0105, 0), (0.0105, 0.004), (0.006, 0.006)], 8, WOOD).turn('x', 90).move(np.array(hit[0]) + [0, -0.006, 0]), like=jacket).tint(0.6, 0.6, 0.6)
@@ -863,10 +865,19 @@ if SU:
     q, u = cling([(-0.060, -0.10, 1.44), (-0.02, -0.12, 1.42), (0.02, -0.12, 1.42), (0.060, -0.10, 1.44)], out=0.016)
     put(tube(q, 0.005, 6, WEB), P_CAPE, 'spine_03')
 elif US:
-    collar(0.036, 0.030, 0.026, JACKET).tint(0.90, 0.89, 0.86)
-    front_line(0.0, hem + 0.012, 1.455, 0.034, JACKET, 0.0035, (0.93, 0.93, 0.93))
+    collar(0.034, 0.036, 0.034, JACKET).tint(0.92, 0.91, 0.88)
+    # The field jacket of 1941: a flap with buttons over the zip, slanting pockets, loops on the shoulders.
+    # In two pieces, so that the buckle of the belt lies on top.
+    front_line(0.004, WAIST + 0.034, 1.480, 0.046, JACKET, 0.0055, (0.95, 0.95, 0.94))
+    front_line(0.004, hem + 0.012, WAIST - 0.034, 0.046, JACKET, 0.004, (0.95, 0.95, 0.94))
+    for z in np.linspace(1.085, 1.415, 5):
+        hit = shell.ray_cast(Vector((0.010, -0.5, z)), Vector((0, 1, 0)))
+        put(lathe([(0.0095, 0), (0.0095, 0.004), (0.0055, 0.006)], 8, WOOD).turn('x', 90).move(np.array(hit[0]) + [0, -0.0065, 0]), like=jacket).tint(0.55, 0.62, 0.62)
     for s in (-1, 1):
-        front_line(s * 0.096, 1.075, 1.19, 0.024, JACKET, 0.002, (0.84, 0.84, 0.84))
+        q, u = taut([(s * (0.082 + 0.048 * t), -0.13, 1.080 + 0.125 * t) for t in np.linspace(0, 1, 9)], out=0.003, rounds=10)
+        strip(q, 0.024, 0.0045, JACKET, u).tint(0.88, 0.88, 0.87)
+        q, u = over([(s * x, 0.000) for x in np.linspace(0.095, 0.178, 7)])
+        strip(q, 0.044, 0.0045, JACKET, u).tint(0.93, 0.93, 0.92)
     line, _ = belt(WAIST, 0.055, 0.006, WEB)
     for k in range(10):
         a = 22 + k * 19 if k < 5 else -(22 + (k - 5) * 19)
@@ -899,8 +910,8 @@ elif US:
     roll = lathe([(0.055, -0.17), (0.062, -0.16), (0.064, 0), (0.062, 0.16), (0.055, 0.17)], 12, PACK, 'x').move((0, 0.205, 1.465))
     put(roll.tint(0.86, 0.88, 0.84), P_PACK, 'spine_03')
 else:
-    collar(0.040, 0.034, 0.022, BADGE)
-    front_line(0.0, 0.94, 1.455, 0.04, JACKET, 0.0035, (0.92, 0.92, 0.92))
+    collar(0.038, 0.040, 0.034, BADGE)
+    front_line(0.0, WAIST + 0.028, 1.480, 0.04, JACKET, 0.0035, (0.92, 0.92, 0.92))
     for z in np.linspace(1.08, 1.43, 5):
         hit = shell.ray_cast(Vector((0.005, -0.5, z)), Vector((0, 1, 0)))
         put(lathe([(0.009, 0), (0.009, 0.004), (0.005, 0.006)], 8, STEEL).turn('x', 90).move(np.array(hit[0]) + [0, -0.004, 0]), like=jacket)
@@ -1113,7 +1124,7 @@ pts = [(-0.10 + 0.20 * t, -0.14, 1.44 - 0.40 * t) for t in np.linspace(0, 1, 12)
       [(0.09 - 0.19 * t, 0.15, 1.12 + 0.33 * t) for t in np.linspace(0, 1, 12)] + [(-0.105, 0.05, 1.5), (-0.105, 0.0, 1.5), (-0.105, -0.05, 1.5)]
 q, u = cling(pts, out=0.004)
 b = strip(q, 0.056, 0.010, STEEL, u, part=P_BELT)
-b.paint = b.paint * np.where((np.arange(len(b.v)) // 4 % 2)[:, None] > 0, [2.6, 1.9, 0.9], [1.6, 1.2, 0.7])
+b.paint = b.paint * np.where((np.arange(len(b.v)) // 6 % 2)[:, None] > 0, [2.6, 1.9, 0.9], [1.6, 1.2, 0.7])
 
 print('parts', len(parts), 'points', sum(len(p.v) for p in parts))
 if len(sys.argv) > 2 and sys.argv[2] == 'picture':

@@ -158,12 +158,12 @@ void main() {
       w0 += gnoise2(w0 * 0.55) * 0.9;
       float f1 = 1.0 - min(abs(gnoise(w0)) * 2.4, 1.0), f2 = 1.0 - min(abs(gnoise(w0 * 2.1 + 9.0)) * 2.4, 1.0);
       float where = clamp(0.35 + gnoise(w0 * 0.23 + 60.0) * 1.3 + (vMat == 4 ? exp(-pow((vRest.y - 0.50) / 0.10, 2.0)) * 0.5 : exp(-pow((vRest.y - 1.02) / 0.07, 2.0)) * 0.5) + sleeve1 * 0.25, 0.08, 1.0);
-      float fold = (f1 * f1 * 0.65 + f2 * f2 * 0.35) * where, bump = fold * 0.0019 * near;
+      float fold = (f1 * f1 * 0.65 + f2 * f2 * 0.35) * where, bump = fold * 0.0030 * near;
       vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx);
       float det = dot(dx, r1);
       vec3 lean = sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2), bent = abs(det) * n - lean;
       if (dot(bent, bent) > 0.0) n = normalize(bent);
-      c *= mix(1.0, 0.90 + 0.17 * fold, near * 0.9);
+      c *= mix(1.0, 0.86 + 0.24 * fold, near * 0.9);
       // Sun and washing have bleached shoulders and ridges, sweat has darkened the armpits and the back.
       c = mix(c, c * vec3(1.16, 1.15, 1.12), fold * 0.4 * near + smoothstep(0.4, 0.9, n.y) * 0.22);
       float wetback = smoothstep(0.35, 1.0, exp(-dot(arm1, arm1) * 90.0) * 0.6 + smoothstep(0.02, 0.09, vRest.z) * 0.35 + (noise(vRest.xy * 9.0 + vLuck * 17.0) - 0.5) * 0.5);

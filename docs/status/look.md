@@ -19,6 +19,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Soldiers: built by `art/men/*.py` (Blender, cloth simulation for the uniforms), four levels of detail, all hand weapons in
   `weapons.py`. Bodies are posed in the game by `src/render/men/solve.ts` (hands and feet reach their goals) from the poses in
   `moves.ts`. Any action blends into any other. Optional parts (pack, radio, medic, map case) are switched per man.
+  Uniforms: the neck of the jacket is cut round the neck itself (a wider hole made the collar vanish), `collar()` stands up and falls over, straps have two points on each side of their top so that they look flat.
+  A preview takes six seconds: `soldier.py us picture front|back|side|top|face`, all three models two minutes.
 - Houses (`src/render/buildings`): built with the damage they have now. `plan.ts` measures the house and its roofs, `walls.ts` builds walls of real thickness that break stone by stone (first above windows, last at
   corners and chimneys), with frames, shutters, dressed stones, buttresses and pointed windows for churches, `ruins.ts` the broken floors on their joists and the heap (stones, lumps of wall, beams, pieces of roof), `roofs.ts` the skin,
   trusses, rafters, battens, chimneys with hearths, dormers, skylights, gutters and the church tower. The shader only takes away single slates (`gone()` in `material.ts`) and what stands above own men inside.
@@ -64,6 +66,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Inside ruins (`buildings/material.ts`): wall tops are dusty rubble (`core`), paper fades, tears off and shows plaster, then stone (`plaster`), floors carry dirt and chips above damage 0.35 (after the cases, `g.rooms`), and snow in winter.
   The heap inside lies on the level floor (`under()` in `ruins.ts`), outside on the slope. Up to damage 0.85 the middle of the rooms stays clear (`clear` in `pile()`).
   Patterns with two flat colours and soft blobs looked like camouflage here: always break the edge with a fine noise and give it a thin shadow.
+- Row crops (`rowCrop()`): each plant looks at its neighbours in the row, `vigour` makes them lush, thin, yellow or missing. Hedge banks (`bank` in `buildings/material.ts`) use the pictures of litter and grass, laid on from above.
 - River ice: ice that touches `deepWater` is a jam of slabs (`JAM`, `jam()` in `ground/surfaces.ts`), and `deepWater` in snow carries floes (`water()`). Snow on straw lies as a cap (`hay` in `buildings/material.ts`).
   Pond ice has sheets with frayed edges, long tongues of snow dust and white cracks. Mud in snow and thaw keeps strips of old snow and puddles with a skin of ice (`mud()`).
 - At night `develop()` lifts the darks (`lift`), so that men and wrecks on black earth beside snow can still be seen. `bright` is the value before that, for the rule that keeps the colours of fires.
