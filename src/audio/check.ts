@@ -110,7 +110,7 @@ export function examine(t: Take, d: SoundDef): Remark[] {
     if (body < Math.min(0.016, d.temp.length * 0.2)) say(`Nearly all of it is over after ${secs(body)}. That is heard as a click and not as a shot: it needs a low body behind the crack`, false);
   }
   const less = fallsShort(d.name, t.parts[0]!, t.rate);
-  if (less > (d.loop ? 8 : 4)) say(`Too thin for its place. The game turns it up as far as it can, and it is still ${Math.round(less)} dB quieter than it should be`, false);
+  if (less > 4) say(`Too thin for its place. The game turns it up as far as it can, and it is still ${Math.round(less)} dB quieter than it should be`, false);
   if (t.parts.length > 1 && !mayBeWide(d)) say('Two channels. The game puts it in its place by itself, so one is enough', true);
   if (top < 0.6) say(`Quiet, its loudest moment is ${db(top)}`, true);
   return out;
