@@ -20,13 +20,13 @@ uniform sampler2D uPicture, uDepth;
 uniform vec2 uSize, uClip;
 uniform vec3 uFocus;
 layout(location = 0) out vec4 o;
-float away(vec2 q) { float z = texture(uDepth, q).r * 2.0 - 1.0; return 2.0 * uClip.x * uClip.y / (uClip.y + uClip.x - z * (uClip.y - uClip.x)); }
+float away(vec2 q) { float z = textureLod(uDepth, q, 0.0).r * 2.0 - 1.0; return 2.0 * uClip.x * uClip.y / (uClip.y + uClip.x - z * (uClip.y - uClip.x)); }
 /** Radius of the blur in pixels at a distance. */
 float soft(float d) { return clamp(max((d - uFocus.y) / d, (uFocus.x - d) / uFocus.x * 0.7), 0.0, 1.0) * uFocus.z * uSize.y; }
 void main() {
   vec2 q = gl_FragCoord.xy / uSize;
   float d = away(q), r = soft(d);
-  vec3 c = texture(uPicture, q).rgb;
+  vec3 c = textureLod(uPicture, q, 0.0).rgb;
   if (r > 0.6) {
     float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.28318;
     vec3 sum = c * c; float w = 1.0;
@@ -35,7 +35,7 @@ void main() {
       vec2 p = q + vec2(cos(a), sin(a)) * k * r / uSize;
       // Sharp things in front must not bleed into the soft ground behind them.
       float s = soft(away(p)), v = smoothstep(k * r - 1.0, k * r + 0.5, s + 0.25);
-      vec3 e = texture(uPicture, p).rgb;
+      vec3 e = textureLod(uPicture, p, 0.0).rgb;
       sum += e * e * v; w += v;
     }
     c = sqrt(sum / w);

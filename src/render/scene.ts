@@ -134,18 +134,26 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   let slow = 0;
   let quick = 0;
   let calm = 4;
-  const keepUp = (dt: number) => {
-    if (dt <= 0 || dt >= 0.1 || review.has('still')) return;
+  let sharpen: (() => void) | null = null;
+  let drawn = performance.now();
+  const keepUp = (step: number): void => {
+    // Real time between two pictures. The time the battle gets is capped, so it cannot tell how slow a picture is.
+    const dt = Math.min((performance.now() - drawn) / 1000, 0.5);
+    drawn = performance.now();
+    if (step <= 0 || review.has('still') || document.hidden) return;
     calm = Math.max(0, calm - dt);
     slow = dt > 1 / 45 ? slow + dt : Math.max(0, slow - dt * 2);
     quick = dt < 1 / 57 ? quick + dt : Math.max(0, quick - dt * 4);
-    const next = slow > 1.5 ? Math.min(3, level + 1) : quick > 25 ? Math.max(0, level - 1) : level;
+    const next = slow > 1.5 ? Math.min(3, level + (dt >= 1 / 22 ? 2 : 1)) : quick > 25 ? Math.max(0, level - 1) : level;
     if (calm > 0 || next === level) return;
     level = next;
     slow = quick = 0;
     calm = 3;
-    renderer.setPixelRatio(sharpest * [1, 0.86, 0.74, 0.64][level]!);
-    resize();
+    // A new size empties the canvas, so it waits for the next picture, or there would be a black flash.
+    sharpen = () => {
+      renderer.setPixelRatio(sharpest * [1, 0.86, 0.74, 0.64][level]!);
+      resize();
+    };
   };
 
   return {
@@ -153,6 +161,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
     overlay: wishes,
     draw(view, blend, dt) {
       latest = view;
+      sharpen?.();
+      sharpen = null;
       renderer.info.reset();
       const hour = Number(review.get('hour') ?? view.hour);
       const weather = (review.get('weather') as SideView['weather'] | null) ?? view.weather;

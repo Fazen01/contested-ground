@@ -82,9 +82,11 @@ void main() {
     // The road itself is a layer of its own. Below it goes on what lies beside it, below a field track always short turf.
     if (onRoad && k >= 2 && k <= 4) { if (road.w < 5.0) { paved += w; continue; } k = 0; c.r = 0.0; }
     int at = code[0] == k ? 0 : code[1] == k ? 1 : code[2] == k ? 2 : -1;
-    if (at < 0) { if (n == 3) continue; at = n; n++; code[at] = k; }
-    wgt[at] += w;
-    if (w > top[at]) { top[at] = w; par[at] = c; }
+    if (at < 0 && n < 3) { at = n; n++; }
+    // Written out: Windows is slow at writing to a place in a list that is only known while drawing.
+    if (at == 0) { code[0] = k; wgt[0] += w; if (w > top[0]) { top[0] = w; par[0] = c; } }
+    else if (at == 1) { code[1] = k; wgt[1] += w; if (w > top[1]) { top[1] = w; par[1] = c; } }
+    else if (at == 2) { code[2] = k; wgt[2] += w; if (w > top[2]) { top[2] = w; par[2] = c; } }
   }
   // More road than the street itself needs: a square or a wide crossing.
   if (road.x > road.z + 0.2 && paved > 0.62) { par[0] = texelFetch(uCells, ivec2(b), 0); code[0] = int(par[0].r * 255.0 + 0.5); wgt[0] = 1.0; n = 1; }
