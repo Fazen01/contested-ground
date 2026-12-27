@@ -186,11 +186,15 @@ void main() {
     float q = r / size + wob * 0.13;
     if (vKind == 0) {
       o0.r = max(0.0, 1.0 - q * q * 1.02) * size * 0.42;
-      o0.g = max(1.0 - smoothstep(0.95, 1.35 + ray * 1.5, q), 0.0);
+      // Thrown out in a few broad tongues, thick at the rim, then clod by clod.
+      float tongue = noise(vec2(a * 2.6 + seed * 40.0, seed * 9.0)) * 0.55 + noise(vec2(a * 6.0 + seed * 70.0, r * 0.7)) * 0.45;
+      float clods = noise(vP * 3.3 + seed * 20.0) * 0.6 + noise(vP * 8.7 + seed * 9.0) * 0.4;
+      float reach = smoothstep(0.92, 1.45 + tongue * 1.35, q + wob * 0.12);
+      o0.g = max(1.0 - reach, 0.0) * smoothstep(reach - 0.30, reach + 0.12, clods * 1.05 + 0.02);
       // Fresh and old holes: some are burnt black, some are half grown over.
       float fresh = fract(seed * 7.7);
       o0.g *= 0.62 + 0.38 * fresh;
-      o0.b = (max(0.0, 1.0 - q * (1.05 + ray * 0.5)) * 0.6 + (1.0 - smoothstep(0.9, 1.6 + ray * 1.9, q)) * 0.2) * fresh * fresh;
+      o0.b = (max(0.0, 1.0 - q * (1.05 + ray * 0.5)) * 0.6 + (1.0 - smoothstep(0.9, 1.6 + tongue * 1.9, q)) * 0.2 * smoothstep(0.3, 0.6, clods)) * fresh * fresh;
       o1.r = exp(-pow((q - 1.12) / 0.2, 2.0)) * size * 0.13 * (0.6 + ray * 0.8);
       // The blast has laid down whatever stood around it.
       o1.b = (1.0 - smoothstep(1.2, 2.5, q + gnoise(vP * 1.9) * 0.45 + gnoise(vP * 5.3) * 0.16 + (ray - 0.5) * 0.3)) * 0.95;

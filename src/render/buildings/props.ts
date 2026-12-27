@@ -1,6 +1,6 @@
 import type { BattleMap, Prop } from '../../shared/index.ts';
-import { createRng } from '../../shared/index.ts';
-import { groundHeight } from '../core/height.ts';
+import { SURFACES, createRng } from '../../shared/index.ts';
+import { fallenTrunk, groundHeight } from '../core/height.ts';
 import { noise01 } from '../core/noise.ts';
 import type { P } from './shape.ts';
 import { STUFF, Shape } from './shape.ts';
@@ -11,7 +11,11 @@ class Tool {
   private shape: Shape;
   private at: (x: number, y: number, z: number) => P;
   readonly turn: number;
+  readonly prop: Prop;
+  readonly map: BattleMap;
   constructor(shape: Shape, p: Prop, map: BattleMap) {
+    this.prop = p;
+    this.map = map;
     this.shape = shape;
     const g = groundHeight(map, p.at.x, p.at.y);
     shape.base = g;
@@ -79,6 +83,26 @@ class Tool {
   }
   heapAt(x: number, y: number, z: number, w: number, d: number, h: number, stuff: number): void {
     for (const [k, q] of [[1, 0], [0.92, 0.45], [0.62, 0.8]] as const) this.box(x, y + h * q, z, w * k, h * (q === 0 ? 0.5 : 0.28), d * k, stuff);
+  }
+  /** Branch that splits again and again. All in the prop's own space. */
+  branch(from: P, way: P, long: number, r: number, forks: number, chance: (a: number, b: number) => number): void {
+    const pts: P[] = [from];
+    let d = way;
+    for (let k = 0; k < 4; k++) {
+      const last = pts[k]!;
+      pts.push([last[0] + (d[0] * long) / 4, last[1] + (d[1] * long) / 4, last[2] + (d[2] * long) / 4]);
+      d = [d[0] + chance(-0.22, 0.22), d[1] + chance(-0.16, 0.2), d[2] + chance(-0.22, 0.22)];
+      const l = Math.hypot(...d) || 1;
+      d = [d[0] / l, d[1] / l, d[2] / l];
+    }
+    for (let k = 0; k < 4; k++) this.bar(pts[k]!, pts[k + 1]!, r * (1 - k * 0.17), STUFF.bark);
+    if (forks <= 0) return;
+    for (let k = 0; k < (forks > 1 ? 5 : 4); k++) {
+      const p = pts[k % 3 + (k > 2 ? 1 : 2)]!;
+      const w: P = [d[0] + chance(-0.95, 0.95), d[1] + chance(-0.45, 0.6), d[2] + chance(-0.6, 0.7)];
+      const l = Math.hypot(...w) || 1;
+      this.branch(p, [w[0] / l, w[1] / l, w[2] / l], long * chance(0.5, 0.72), r * 0.5, forks - 1, chance);
+    }
   }
   /** Round limb or body along a line: middle, half width across, half height, tilt of the ring. */
   limb(path: [x: number, y: number, z: number, across: number, high: number][], stuff: number, sides = 12): void {
@@ -265,6 +289,29 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
     t.sheet([[0.95, 1.1, -0.8], [-0.95, 1.1, -0.8], [-0.95, 1.62, 0], [0.95, 1.62, 0]], STUFF.tin);
     t.bar([0, 0.36, 0.65], [0, 0.02, 1.4], 0.12, STUFF.planks, 0.15);
   },
+  /** A great willow that fell from bank to bank, roots and all. Men walk over it one by one. */
+  fallenTree: (t, r) => {
+    const g = groundHeight(t.map, t.prop.at.x, t.prop.at.y);
+    const trunk = fallenTrunk(t.map, t.prop);
+    const y = (z: number) => trunk.top(z) - g - trunk.thick(z);
+    const bend = (z: number) => Math.sin(z * 0.31 + 1) * 0.10;
+    const path = Array.from({ length: 24 }, (_, i) => { const z = -12.3 + i; const k = trunk.thick(z) * (z < -10.5 ? 1 + (-10.5 - z) * 0.22 : 1) * (1 + r(-0.04, 0.04)); return [bend(z), y(z), z, k, k] as [number, number, number, number, number]; });
+    t.limb(path, STUFF.bark, 14);
+    // The plate of roots, torn out with the earth in it.
+    const h = y(-12.4);
+    t.limb([[0, h, -13.05, 0.5, 0.45], [0, h, -12.95, 1.15, 1.0], [0.05, h, -12.7, 1.5, 1.35], [0, h, -12.45, 1.35, 1.2], [0, h, -12.2, 0.6, 0.55]], STUFF.dung, 18);
+    for (let k = 0; k < 15; k++) {
+      const a = (k / 15) * 6.283 + r(-0.2, 0.2);
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      if (h + s * 1.3 > 0) t.branch([c * 0.8, h + s * 0.7, -12.8 + r(-0.1, 0.25)], [c * 0.85, s * 0.85, r(-0.5, 0.2)], r(0.9, 1.7), 0.075, 1, r);
+    }
+    // Broken and living limbs. Most of the crown lies on the far bank.
+    for (const [z, side, long, thick] of [[2.5, 1, 2.2, 0.10], [5, -1, 3.4, 0.13], [7, 1, 4.2, 0.16], [8.2, -1, 4.6, 0.17], [9.4, 1, 4.4, 0.15], [10.2, -1, 4.0, 0.13], [10.9, 0.3, 4.2, 0.15]] as const) {
+      const w: P = [side * r(0.6, 0.95), r(0.05, 0.42), r(0.35, 0.8)];
+      const l = Math.hypot(...w);
+      t.branch([bend(z), y(z) + 0.08, z], [w[0] / l, w[1] / l, w[2] / l], long, thick, 2, r);
+    }
+  },
   deadHorse: (t, r) => {
     t.lying('horse', r(0, 1), r(0, 60));
   },
@@ -320,5 +367,11 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
 
 export function buildProps(shape: Shape, map: BattleMap): void {
   const rng = createRng(map.seed).fork('props');
-  for (const p of map.props) MAKERS[p.kind]?.(new Tool(shape, p, map), (a, b) => rng.range(a, b));
+  for (const p of map.props) {
+    // What stands in a river is dark with water, and no snow stays on it.
+    const under = SURFACES[map.surface[Math.floor(p.at.y) * map.width + Math.floor(p.at.x)]!] ?? '';
+    shape.inside = /Water/.test(under) ? -1 : 0;
+    MAKERS[p.kind]?.(new Tool(shape, p, map), (a, b) => rng.range(a, b));
+  }
+  shape.inside = 0;
 }

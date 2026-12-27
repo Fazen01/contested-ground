@@ -19,16 +19,17 @@ precision highp sampler2D;
 ${NOISE_GLSL}
 ${SURFACES_GLSL}
 uniform sampler2D uNoise, uWho, uWho2;
-uniform float uWinter;
 /** Everything green has withered in winter. */
 vec3 season(vec3 c) {
   if (uWinter <= 0.0) return c;
   float l = dot(c, vec3(0.3, 0.6, 0.1));
   // Only what is greener than it is red or blue: snow, stone and earth keep their colour.
   float green = (c.g - max(c.r * 0.86, c.b * 1.12)) / max(l, 1e-3);
-  c = mix(c, l * vec3(1.18, 0.98, 0.70), min(uWinter * 1.6, 0.96) * smoothstep(0.0, 0.12, green));
-  // Straw has gone grey too.
-  return mix(c, l * vec3(1.14, 0.99, 0.76), min(uWinter, 0.6) * smoothstep(0.55, 0.95, (c.g - c.b) / max(l, 1e-3)));
+  c = mix(c, l * vec3(1.15, 0.99, 0.74), min(uWinter * 1.6, 0.96) * smoothstep(0.0, 0.12, green));
+  // Straw has gone grey too, and frozen earth is dark: the black soil of the Ukraine.
+  c = mix(c, l * vec3(1.12, 0.99, 0.80), min(uWinter, 0.7) * smoothstep(0.55, 0.95, (c.g - c.b) / max(l, 1e-3)));
+  float warm = smoothstep(0.16, 0.42, (c.r - c.b) / max(l, 1e-3));
+  return mix(c, l * vec3(1.13, 0.99, 0.83) * 0.52, min(uWinter * 1.2, 0.86) * warm);
 }
 in vec2 vP;
 vec4 middle;
@@ -51,6 +52,7 @@ precision highp sampler2D;
 ${NOISE_GLSL}
 uniform sampler2D uCells, uRoad;
 uniform vec2 uSize;
+uniform float uWinter;
 in vec2 vP;
 layout(location = 0) out vec4 oNoise;
 layout(location = 1) out vec4 oWho;
@@ -65,7 +67,9 @@ void main() {
   vec4 road = texelFetch(uRoad, ivec2(gl_FragCoord.xy), 0);
   bool onRoad = road.w > 1.5 && road.x < road.z + 2.6;
   // Borders are bent by noise so that no straight squares show.
-  vec2 g = clamp(p + vec2(gnoise(p / 1.9), gnoise(p / 1.9 + 50.0)) * 0.6 + vec2(gnoise(p / 0.6 + 9.0), gnoise(p / 0.6 + 70.0)) * 0.2, vec2(0.51), uSize - 0.51);
+  // Snow has no straight borders at all: the wind has laid it.
+  vec2 wind = uWinter > 0.0 && road.x > road.z + 0.6 ? vec2(gnoise(p / 6.1 + 60.0) + gnoise(p / 2.6 + 33.0) * 0.6, gnoise(p / 6.1 + 90.0) + gnoise(p / 2.6 + 43.0) * 0.6) * 1.9 : vec2(0.0);
+  vec2 g = clamp(p + wind + vec2(gnoise(p / 1.9), gnoise(p / 1.9 + 50.0)) * 0.6 + vec2(gnoise(p / 0.6 + 9.0), gnoise(p / 0.6 + 70.0)) * 0.2, vec2(0.51), uSize - 0.51);
   vec2 b = floor(g), f = g - b;
   vec2 w0 = 0.5 * (1.0 - f) * (1.0 - f), w2 = 0.5 * f * f, w1 = 1.0 - w0 - w2;
   int code[3]; float wgt[3]; float top[3]; vec4 par[3]; int n = 0;
@@ -91,12 +95,12 @@ void main() {
   float sharp[3];
   for (int k = 0; k < 3; k++) {
     // Snow is blown thin at its edges and lies in every furrow and between the tufts.
-    float blown = gnoise(p / 0.42 + 5.0) * 0.55 + gnoise(p / 1.3 + 15.0) * 0.7 + gSm * 0.4;
+    float blown = gnoise(p / 0.42 + 5.0) * 0.75 + gnoise(p / 1.3 + 15.0) * 0.9 + gSm * 0.5;
     if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : code[k] == 16 ? gnoise(p / 2.3 + 25.0) * 0.5 : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == 22 || code[k] == 23 ? 0.9 : -0.3) : gFine * 0.25), 0.02);
     best = max(best, wgt[k]);
   }
   for (int k = 0; k < 3; k++) {
-    float w = smoothstep(best * (code[k] == 16 ? 0.02 : code[k] == 15 ? 0.12 : soft(code[k]) ? 0.34 : 0.55), best, wgt[k]);
+    float w = smoothstep(best * (code[k] == 16 ? 0.02 : code[k] == 15 ? 0.03 : soft(code[k]) ? 0.34 : 0.55), best, wgt[k]);
     sharp[k] = w <= 0.01 ? 0.0 : w;
   }
   oWho = vec4(packUp(code[0], par[0]), sharp[0], packUp(code[1], par[1]), sharp[1]);
@@ -258,6 +262,8 @@ const CUTS: Record<number, string> = {
   1: `float v = 1.0 - smoothstep(0.05, 1.0, q);
     Mat r = meadow(p, middle); r.c *= vec3(0.78, 0.88, 0.66); r.h *= 0.6;
     r = blend(r, mud(p, middle), 1.0 - smoothstep(0.1, 0.4, q));
+    // Blown full of snow, only the bottom stays open here and there.
+    if (uWinter > 0.0) r = blend(r, snow(p, 0.45), clamp(uWinter * 1.25, 0.0, 1.0) * smoothstep(0.05, 0.42, q + gSm * 0.35 + gFine * 0.16 + gMid * 0.4));
     lay(r, 1.0 - smoothstep(0.7, 1.35, q));
     aH.x -= deep * v;`,
   2: `const float floorAt = 0.62;
@@ -275,6 +281,7 @@ const CUTS: Record<number, string> = {
     float v = 1.0 - smoothstep(0.6, 1.0, q);
     Mat r = mud(p, middle); r.g = min(r.g, 0.4);
     r = blend(r, verge(p, middle), smoothstep(0.66, 0.92, q + gSm * 0.25));
+    if (uWinter > 0.0) r = blend(r, snow(p, 0.4), uWinter * smoothstep(0.72, 0.98, q + gSm * 0.3 + gFine * 0.1));
     lay(r, 1.0 - smoothstep(1.0, 1.5, q));
     aH.x -= deep * v * 0.8;
     float under = clamp((0.72 - q) / 0.62, 0.0, 1.0);
@@ -292,7 +299,9 @@ const CUTS: Record<number, string> = {
   4: `Mat e = soil(p, 0.1 + gMid * 0.2);
     e.c *= 1.08;
     float spoil = (1.0 - smoothstep(hw + 0.5, hw + 1.35, d + gSm * 0.4 + gFine * 0.2)) * smoothstep(hw - 0.05, hw + 0.1, d);
-    lay(e, 1.0 - smoothstep(hw + 0.6, hw + 1.5, d + gSm * 0.45 + gFine * 0.25));
+    Mat heap = e;
+    if (uWinter > 0.0) heap = blend(e, snow(p, 0.2), uWinter * smoothstep(-0.05, 0.4, gSm * 0.6 + gFine * 0.3 + (d - hw - 0.7) * 0.6) * 0.85);
+    lay(heap, 1.0 - smoothstep(hw + 0.6, hw + 1.5, d + gSm * 0.45 + gFine * 0.25));
     aH.x += spoil * 0.34;
     float in1 = 1.0 - smoothstep(hw - 0.08, hw + 0.06, d + gFine * 0.04);
     e.c *= 0.56; e.g = 0.18;

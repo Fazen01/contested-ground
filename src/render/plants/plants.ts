@@ -31,7 +31,7 @@ vec3 place(out vec3 n, out float ao, float open) {
   float size = uCard * (0.42 + 0.145 * max(aBall.x, aBall.z)) * smoothstep(open - 0.1, open, data.y / 255.0 + 0.001);
   if (data.w < 0.5) p = position * aBall.xyz * (1.0 + open * 0.05) + vec3(0.0, aBall.w, 0.0) + off * size;
   else if (data.w < 1.5) p = vec3(position.x * aBall.x, position.y * aBall.w, position.z * aBall.z) + off * aBall.x;
-  else p = (position + off * (1.0 - 0.45 * smoothstep(0.1, 0.5, open))) * aBall.xyz + vec3(0.0, aBall.w, 0.0);
+  else p = (position * vec3(1.0 - 0.62 * min(open, 1.0)) + off * (1.0 - 0.3 * min(open, 1.0))) * aBall.xyz + vec3(0.0, aBall.w, 0.0);
   n = r * normalize(normal / max(aBall.xyz, vec3(0.3)));
   ao = data.x / 255.0;
   return r * p;

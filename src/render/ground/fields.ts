@@ -1,7 +1,7 @@
 import type { BattleMap } from '../../shared/index.ts';
 import { SURFACES } from '../../shared/index.ts';
 import { hash01 } from '../core/noise.ts';
-import { walk } from '../core/height.ts';
+import { fallenTrunk, walk } from '../core/height.ts';
 
 /** Painted as tufts in the meadow around them: small patches of long grass that cattle leave standing. Follows after the last of SURFACES. */
 export const TUFTS = SURFACES.length;
@@ -118,6 +118,17 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     cells[i * 4 + 1] = Math.round((((f?.angle ?? 0) / Math.PI + 2) % 1) * 255);
     cells[i * 4 + 2] = Math.round((f?.tone ?? 0.5) * 255);
     cells[i * 4 + 3] = Math.round((f?.extra ?? 0.5) * 255);
+  }
+  // Below a tree that lies over the river there is water, whatever the rules call the way along its trunk.
+  for (const p of map.props) {
+    if ((p.kind as string) !== 'fallenTree') continue;
+    const trunk = fallenTrunk(map, p);
+    for (let z = -13; z <= 13; z += 0.5) for (let x = -2; x <= 2; x += 0.5) {
+      const q = trunk.at(z, x);
+      const i = Math.floor(q.y) * w + Math.floor(q.x);
+      const side = [-1, 1].some((k) => { const o = trunk.at(z, k * 3.5); const c = surface[Math.floor(o.y) * w + Math.floor(o.x)]; return c === deep || c === shallow; });
+      if (side && !/Water/.test(SURFACES[surface[i]!] ?? '')) cells[i * 4] = deep;
+    }
   }
   return { cells, fields, label };
 }

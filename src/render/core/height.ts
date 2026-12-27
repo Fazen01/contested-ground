@@ -1,4 +1,4 @@
-import type { BattleMap, Vec2 } from '../../shared/index.ts';
+import type { BattleMap, Prop, Vec2 } from '../../shared/index.ts';
 import { SURFACES, clamp } from '../../shared/index.ts';
 
 const softened = new WeakMap<object, ArrayLike<number>>();
@@ -77,17 +77,26 @@ export function walk(points: Vec2[], step: number): { x: number; y: number; alon
 export const lineLength = (points: Vec2[]): number =>
   points.reduce((n, p, i) => (i ? n + Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y) : 0), 0);
 
-/** Height of the earth banks below hedges, on a half-metre grid, so that men lie on the bank and not inside it. */
+/** A tree that has fallen over a river. It lies from bank to bank, along the heading of the prop: roots at -12 m, the first branches at +7 m. */
+export function fallenTrunk(map: BattleMap, p: Prop): { at: (z: number, x?: number) => Vec2; top: (z: number) => number; thick: (z: number) => number } {
+  const [s, c] = [Math.sin(p.heading), Math.cos(p.heading)];
+  const at = (z: number, x = 0): Vec2 => ({ x: p.at.x + z * s + x * c, y: p.at.y + z * c - x * s });
+  const ground = (z: number) => { const q = at(z); return groundHeight(map, q.x, q.y); };
+  const [a, b] = [ground(-12) + 0.5, ground(13) + 0.5];
+  return { at, top: (z) => a + ((b - a) * (z + 12)) / 25, thick: (z) => 0.39 - (clamp(z, -12, 11) + 12) * 0.0085 };
+}
+
+/** Height of the earth banks below hedges, on a half-metre grid, so that men lie on the bank and not inside it. Also of trees that serve as a bridge. */
 export class Banks {
   private w: number;
   private h: number;
-  private data: Uint8Array;
+  private data: Uint16Array;
   private map: BattleMap;
   constructor(map: BattleMap) {
     this.map = map;
     this.w = map.width * 2;
     this.h = map.height * 2;
-    this.data = new Uint8Array(this.w * this.h);
+    this.data = new Uint16Array(this.w * this.h);
     for (const line of map.lines) {
       if (line.kind !== 'bocage') continue;
       const high = Math.min(1.5, line.height * 0.4);
@@ -106,6 +115,16 @@ export class Banks {
             if (v > this.data[i]!) this.data[i] = v;
           }
         }
+      }
+    }
+    for (const p of map.props) {
+      if ((p.kind as string) !== 'fallenTree') continue;
+      const trunk = fallenTrunk(map, p);
+      for (let z = -11.5; z <= 11.5; z += 0.25) for (let x = -1.2; x <= 1.2; x += 0.25) {
+        const q = trunk.at(z, x);
+        const [i, j] = [Math.floor(q.x * 2), Math.floor(q.y * 2)];
+        if (i < 0 || j < 0 || i >= this.w || j >= this.h) continue;
+        this.data[j * this.w + i] = Math.max(0, trunk.top(z) - groundHeight(map, i / 2 + 0.25, j / 2 + 0.25)) * 100;
       }
     }
   }

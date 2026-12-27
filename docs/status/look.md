@@ -25,6 +25,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Winter (`novobuda`): snow carved by the wind, deep drifts, withered grass (`season()` in `ground/paint.ts` greys whatever is green), bare trees, wattle instead of plank fences,
   footprints and crawl furrows of every man in snow (mark `steps`). Deep snow is blue and piles up. White smocks and
   whitewashed helmets for both sides in season `winter`, not in `thaw`. Men who are `asleep` lie under a blanket (`men/blanket.ts`) without helmet and pack. Ground that is not painted yet has the usual colour of the season instead of black.
+  Bare earth is nearly black there, and borders of snow are bent by up to 2 m so that no squares show.
+- A fallen tree as a bridge (`fallenTree`, about 24 m along its heading): `fallenTrunk()` in `core/height.ts` gives its shape, men walk on top of it (`Banks`), and water is painted below it.
+- Leaves make room above men exactly along the line of sight (`Openings` in `plants.ts` follows the camera), spray by spray.
 - The Red Army: `men-su.bin`, `weapons-su.bin`, `vehicles-east.bin` (T-34, SU-76, Tiger, ZiS-3, 45 mm). Loaded before the battle on maps with snow or thaw, otherwise when the first
   Soviet team shows up. Quilted jackets, fur caps or helmets, tent sheets worn as capes, drum pouches, ribbed tank helmets.
 - Minefields (`buildings/mines.ts`): lids in dug earth, white tape and a board around those of the enemy. Leaves open above men only when the camera is near.
@@ -59,14 +62,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-None open right now.
-- From Maps: on the new winter map `tikich` (views `close` and `willow`) a fallen tree lies over the river: prop `fallenTree` at (378, 252), already placed. Please make one, about 24 m long, trunk 0.7 m thick,
-  root plate at one end and a bare crown at the other, to be walked on. Until then one sees a bar of earth. The carts in the water there are all white. Things standing in water should be dark and wet.
-- From Maps: ditches in the snow have green, sharp edges and look like canals (`tikich`, view `road`). Snow should lie on their edges and down their sides.
-- [battle] `SoldierView.asleep` (optional, new): before a night attack most defenders sleep beside their weapons. Lying on the side under a blanket or a coat would tell the story. In winter the rules
-  count on white smocks for both sides on snow.
-- From Maps: `deepSnow` is hard to tell from `snow`, and it slows men a lot, so the player must see it (`novobuda`). It has drifts with a crest now, but nobody has
-  checked yet that they really stand out.
+None open right now. (Done: `fallenTree`, dark wet things in water, snow in ditches and on trenches, sleeping men, white smocks, deep snow.)
 
 ## Notes for whoever continues
 

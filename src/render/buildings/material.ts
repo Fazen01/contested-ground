@@ -240,6 +240,12 @@ void main() {
     n = normalize(n + vec3(lock + fine1 * 1.4, 0.0, -lock - fine1 * 1.4) * 0.36 + vec3(mess, 0.0, gnoise(vW.zx * 5.0 + 7.0)) * 0.4);
     ao = loose ? 0.9 : mix(0.62, 1.0, smoothstep(0.0, 1.1, vInfo.w));
   }
+  else if (s == 33) {
+    float ridge = gnoise(vec2(p.x * 9.0 + gnoise(p * 1.3) * 1.5, p.y * 1.1)) * 0.7 + gnoise(vec2(p.x * 23.0, p.y * 3.0)) * vis(0.06) * 0.5;
+    c = mix(K(74.0, 64.0, 52.0), K(134.0, 120.0, 99.0), clamp(0.45 + ridge * 0.8 + mid * 0.3, 0.0, 1.0));
+    c = mix(c, K(86.0, 94.0, 56.0), smoothstep(0.1, 0.5, mid + n.y * 0.3 - 0.1) * 0.35);
+    n = normalize(n + vec3(ridge, 0.0, -ridge) * 0.4);
+  }
   else if (s == 32) {
     // Rain water with sky in it, green at the rim.
     c = mix(K(62.0, 70.0, 48.0), K(128.0, 142.0, 146.0), smoothstep(-0.3, 0.4, gnoise(vW.xz * 1.3 + 9.0) + n.x));
@@ -291,7 +297,9 @@ void main() {
   }
   // Damp and dirt at the foot of walls.
   if (s <= 4 && !indoor && vInfo.y > 0.5) { c = mix(c, c * vec3(0.72, 0.74, 0.66), smoothstep(0.9, 0.0, vInfo.w + mid * 0.4) * 0.7); ao *= 0.72 + 0.28 * smoothstep(0.0, 1.2, vInfo.w); }
-  if (uSnow > 0.0 && !indoor) c = mix(c, vec3(0.80, 0.84, 0.90), smoothstep(0.45, 0.72, n.y + mid * 0.16) * uSnow * 0.92);
+  bool river = vInfo.z < -0.5;
+  if (river) { c *= mix(0.42, 0.72, smoothstep(0.2, 1.3, vInfo.w)); gloss = max(gloss, 0.6); }
+  if (uSnow > 0.0 && !indoor && !river) c = mix(c, vec3(0.80, 0.84, 0.90), smoothstep(0.45, 0.72, n.y + mid * 0.16) * uSnow * 0.92);
   // Rain darkens stone, wood and slate, most where it lands.
   if (!indoor) c *= 1.0 - uWet * mix(0.14, 0.42, smoothstep(-0.1, 0.6, n.y));
   float sun = sunlit(vW, n);

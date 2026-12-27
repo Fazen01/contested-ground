@@ -4,7 +4,7 @@
  */
 export const SURFACES_GLSL = /* glsl */ `
 struct Mat { vec3 c; float h; float g; };
-uniform float uTexel;
+uniform float uTexel, uWinter;
 float gBig, gMid, gSm, gFine;
 
 float vis(float size) { return clamp(size / uTexel * 0.42 - 0.6, 0.0, 1.0); }
@@ -258,10 +258,10 @@ Mat water(vec2 p, vec4 f, float deep) {
   float bend = gnoise(q / 2.3 + 40.0);
   float comb = gnoise(vec2(q.x / 3.4, q.y / 0.36 + bend * 1.5)) * 0.65 + gnoise(vec2(q.x / 1.1, q.y / 0.13 + bend * 4.0)) * 0.45 * vis(0.26);
   float weed = smoothstep(-0.05, 0.45, comb) * smoothstep(-0.02, 0.4, gnoise(q / vec2(12.0, 3.6) + 20.0) + bar * 0.35);
-  c = mix(c, mix(K(42.0, 56.0, 26.0), K(82.0, 94.0, 42.0), clamp(comb + 0.35, 0.0, 1.0)), weed * 0.62);
+  c = mix(c, mix(K(42.0, 56.0, 26.0), K(82.0, 94.0, 42.0), clamp(comb + 0.35, 0.0, 1.0)), weed * (0.62 - uWinter * 0.4));
   c *= 1.0 + gBig * 0.25 + gnoise(vec2(q.x / 6.0, q.y / 0.8)) * 0.1;
   vec4 pad = cells(p * (3.1 + 0.6 * step(0.0, gBig)) + 9.0, 1.0);
-  float lily = step(0.3, pad.z) * (1.0 - smoothstep(0.22 + pad.w * 0.16, 0.30 + pad.w * 0.16, pad.x)) * smoothstep(0.22, 0.40, gnoise(p / 5.5 + 66.0) + gSm * 0.12 + (pad.w - 0.5) * 0.2) * vis(0.26);
+  float lily = step(0.3, pad.z) * (1.0 - smoothstep(0.22 + pad.w * 0.16, 0.30 + pad.w * 0.16, pad.x)) * smoothstep(0.22, 0.40, gnoise(p / 5.5 + 66.0) + gSm * 0.12 + (pad.w - 0.5) * 0.2) * vis(0.26) * step(uWinter, 0.0);
   c = mix(c, mix(K(66.0, 86.0, 40.0), K(112.0, 120.0, 66.0), fract(pad.z * 7.0)), lily * 0.88);
   return Mat(c, -0.12 - deep * 0.3, 1.0 - lily * 0.75);
 }

@@ -4,7 +4,7 @@ import { noise01 } from '../core/noise.ts';
 /** What something is made of. The shader in material.ts draws the surface. */
 export const STUFF = {
   stone: 0, brick: 1, timber: 2, concrete: 3, clay: 4, slate: 5, tile: 6, thatch: 7, tin: 8, wood: 9, plaster: 10, planks: 11, flags: 12, dark: 13,
-  rubble: 14, chimney: 15, trim: 16, bank: 17, rail: 18, wire: 19, paint: 20, hay: 21, cloth: 22, iron: 23, boat: 24, block: 25, fallen: 26, core: 27, rug: 28, wattle: 29, hide: 30, dung: 31, water: 32,
+  rubble: 14, chimney: 15, trim: 16, bank: 17, rail: 18, wire: 19, paint: 20, hay: 21, cloth: 22, iron: 23, boat: 24, block: 25, fallen: 26, core: 27, rug: 28, wattle: 29, hide: 30, dung: 31, water: 32, bark: 33,
 } as const;
 export type Stuff = (typeof STUFF)[keyof typeof STUFF];
 type P = [number, number, number];
@@ -21,7 +21,7 @@ export class Shape {
   base = 0;
   /** 0 to 0.45: which of its colours a painted or woven thing has. Travels in the fraction of the material number. */
   hue = 0;
-  /** 1 = seen only from inside. */
+  /** 1 = seen only from inside. -1 = stands in water. */
   inside = 0;
 
   point(p: P, n: P, stuff: number, u: number, v: number): number {
