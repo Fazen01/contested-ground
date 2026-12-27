@@ -1,5 +1,5 @@
 import type {
-  Battlegroup, BattleResult, BattleSetup, CampaignOrder, CampaignState, MapScars, PendingBattle, Phase, Rng, Side, SupportAsset, TeamRecord, Weather,
+  Battlegroup, BattleResult, BattleSetup, CampaignOrder, CampaignState, MapScars, PendingBattle, Phase, Rng, Side, SoldierRecord, SupportAsset, TeamRecord, Weather,
 } from '../shared/index.ts';
 import { clamp, createRng, startZones } from '../shared/index.ts';
 import { mapgen } from '../mapgen/index.ts';
@@ -8,6 +8,7 @@ import type { Board, Fight, Piece } from './board.ts';
 import { PHASES, at, baseOf, chain, conclude, endPhase, move, neighbours, other, place } from './board.ts';
 import { choose, fitMen, force, isVehicle, leaderFirst, learn, led, pointsOf, powerOf, raiseGroup, replace, resupply, tiredOf } from './muster.ts';
 import { fieldFor, minutesFor } from './field.ts';
+import { clasp, dateOf, morning, nationOf, past, recommend, succession } from './honours.ts';
 import type { CampaignPlan } from './plan.ts';
 import { planOf } from './plans.ts';
 
@@ -24,15 +25,16 @@ export function start(def: string, player: Side, seed: number): CampaignState {
   const rng = createRng(seed);
   const holders: CampaignState['holders'] = {};
   for (const r of plan.def.regions) holders[r.id] = r.base ?? plan.start[r.id] ?? 'axis';
-  const raise = (p: (typeof plan.groups)[number]): Battlegroup => ({
-    id: p.id, name: p.name, side: p.side, region: p.region, teams: raiseGroup(p.company, p.id, rng.fork(p.id)), supply: p.supply ?? 1,
-    cohesion: 0.75, digIn: p.digIn ?? 0, stance: 'hold', story: p.story,
-  });
+  const raise = (p: (typeof plan.groups)[number]): Battlegroup => {
+    const teams = raiseGroup(p.company, p.id, rng.fork(p.id));
+    past(teams, rng.fork(`${p.id} before`));
+    return { id: p.id, name: p.name, side: p.side, region: p.region, teams, supply: p.supply ?? 1, cohesion: 0.75, digIn: p.digIn ?? 0, stance: 'hold', story: p.story };
+  };
   const s: CampaignState = {
     def, seed, day: 1, phase: 'morning', weather: 'overcast', player, holders,
     groups: plan.groups.filter((g) => !g.day || g.day <= 1).map(raise),
     coming: plan.groups.filter((g) => g.day && g.day > 1).map((g) => ({ group: raise(g), day: g.day! })),
-    scars: {}, support: structuredClone(plan.conditions.batteries), intel: { allied: [], axis: [] }, battles: [], diary: [], pending: [], assigned: {}, hospital: [], fallen: [],
+    scars: {}, support: structuredClone(plan.conditions.batteries), intel: { allied: [], axis: [] }, battles: [], diary: [], pending: [], assigned: {}, hospital: [], fallen: [], honours: [],
   };
   s.weather = weather(s);
   look(s);
@@ -178,6 +180,7 @@ function fightOf(s: CampaignState, battle: PendingBattle): Fight {
 
 export function finish(old: CampaignState, battle: PendingBattle, result: BattleResult): CampaignState {
   const s = structuredClone(old);
+  s.honours ??= [];
   const f = fightOf(s, battle);
   const def = planOf(s.def).def;
   const where = place(def, battle.region);
@@ -186,6 +189,7 @@ export function finish(old: CampaignState, battle: PendingBattle, result: Battle
     const crews = result.teams[side].filter(isVehicle);
     if (!crews.some((t) => t.vehicleLost)) for (const t of crews.sort((x, y) => fitMen(x).length - fitMen(y).length).slice(0, result.losses[side].vehicles)) t.vehicleLost = true;
     for (const t of result.teams[side]) bringBack(s, side, t, where);
+    for (const g of s.groups) if (g.side === side) succession(s, g, where, dice(s, `lead ${g.id}`));
     for (const a of battle.setup.forces[side].support) {
       const own = s.support[side].find((x) => x.id === a.id);
       if (own) own.missions = 0;
@@ -207,7 +211,7 @@ export function finish(old: CampaignState, battle: PendingBattle, result: Battle
   for (const id of caught) {
     const g = s.groups.find((x) => x.id === id)!;
     say(s, `${g.name} was surrounded at ${where} and laid down its arms.`);
-    for (const t of g.teams) for (const m of fitMen(t)) s.fallen!.push({ name: m.name, rank: m.rank, group: g.name, side: g.side, day: s.day, place: where, how: 'captured' });
+    for (const t of g.teams) for (const m of fitMen(t)) s.fallen!.push({ name: m.name, rank: m.rank, group: g.name, side: g.side, day: s.day, place: where, how: 'captured', ...(g.side === s.player ? { man: m } : {}) });
   }
   s.groups = s.groups.filter((g) => !caught.includes(g.id) && g.teams.some((t) => fitMen(t).length > 0));
   const loss = (x: Side) => result.losses[x].dead + result.losses[x].wounded + result.losses[x].captured;
@@ -224,6 +228,8 @@ function trim(x: MapScars): MapScars {
   return { craters: last(x.craters, 700).map((c) => ({ at: { x: round(c.at.x), y: round(c.at.y) }, radius: round(c.radius) })), buildings: x.buildings, gaps: last(x.gaps, 200), wrecks: last(x.wrecks, 40), trenches: last(x.trenches, 80), tracks: last(x.tracks, 60) };
 }
 
+const wasHit = (m: SoldierRecord): boolean => m.health === 'dead' || m.health === 'evacuated' || m.health === 'lightWound';
+
 function bringBack(s: CampaignState, side: Side, t: TeamRecord, where: string): void {
   const g = s.groups.find((x) => x.side === side && x.teams.some((q) => q.id === t.id));
   if (!g) return;
@@ -231,9 +237,17 @@ function bringBack(s: CampaignState, side: Side, t: TeamRecord, where: string): 
   const day = `${s.day}`;
   const stay = old.soldiers.filter((m) => !t.soldiers.some((n) => n.id === m.id));
   const kept = [...stay];
+  const date = dateOf(planOf(s.def).def.startDate, s.day);
   for (const m of t.soldiers) {
+    const before = old.soldiers.find((o) => o.id === m.id);
+    // The battle does not know the day, and calls the place by the name of the map.
+    for (const e of [...m.history, ...(m.deeds ?? [])]) if (e.day === '') Object.assign(e, { day, place: where });
+    if (wasHit(m) && !(m.health === 'lightWound' && before?.health === 'lightWound')) m.wounds = (m.wounds ?? 0) + 1;
+    const rng = dice(s, `medal ${m.id}`);
+    recommend(s, g, nationOf(old), m, (m.deeds ?? []).slice(before?.deeds?.length ?? 0), date, rng);
+    if (nationOf(old) === 'de' && !isVehicle(old) && (m.health === 'fit' || m.health === 'lightWound')) clasp(s, g, m, where, rng);
     if (m.health === 'dead' || m.health === 'captured' || m.health === 'missing' || m.health === 'evacuated') {
-      s.fallen!.push({ name: m.name, rank: m.rank, group: g.name, side, day: s.day, place: where, how: m.health === 'evacuated' ? 'evacuated' : m.health === 'dead' ? 'dead' : 'captured' });
+      s.fallen!.push({ name: m.name, rank: m.rank, group: g.name, side, day: s.day, place: where, how: m.health === 'evacuated' ? 'evacuated' : m.health === 'dead' ? 'dead' : 'captured', ...(m.health !== 'evacuated' && side === s.player ? { man: m } : {}) });
       if (m.health === 'evacuated') {
         m.history.push({ day, place: where, text: 'Wounded and carried back' });
         s.hospital!.push({ soldier: m, team: t.id, group: g.id, day: s.day });
@@ -245,12 +259,6 @@ function bringBack(s: CampaignState, side: Side, t: TeamRecord, where: string): 
     kept.push(m);
   }
   Object.assign(old, { ...t, soldiers: kept });
-  if (kept.length > 0 && led(t) && !kept.some((m) => m.role === 'leader')) {
-    // The best of those who are left takes over.
-    const next = [...kept].sort((a, b) => b.traits.leadership + b.battles * 0.05 - (a.traits.leadership + a.battles * 0.05))[0]!;
-    next.role = 'leader';
-    next.history.push({ day, place: where, text: 'Took over the team' });
-  }
   leaderFirst(old);
 }
 
@@ -293,6 +301,7 @@ function close(s: CampaignState): CampaignState {
   s.busy = [];
   look(s);
   judge(s, plan);
+  if (night || s.outcome) morning(s, (text) => say(s, text), dice(s, 'honours'));
   return s;
 }
 
@@ -382,7 +391,8 @@ function scout(s: CampaignState, b: Board): void {
     const man = team && fitMen(team)[rng.int(1, fitMen(team).length - 1)];
     if (!team || !man) continue;
     team.soldiers = team.soldiers.filter((m) => m !== man);
-    s.fallen!.push({ name: man.name, rank: man.rank, group: g.name, side: g.side, day: s.day, place: where, how: 'captured' });
+    s.fallen!.push({ name: man.name, rank: man.rank, group: g.name, side: g.side, day: s.day, place: where, how: 'captured', ...(g.side === s.player ? { man } : {}) });
+    succession(s, g, where, rng);
     if (g.side === s.player) say(s, `${man.rank} ${man.name} did not come back from the patrol.`);
   }
 }

@@ -90,6 +90,11 @@ Active run: s5m2 since 2026-12-26T22:48Z
   - [battle] **Deeds are there** (`Deed` in `src/shared/units.ts`): they come with the result, `day` empty. `text` has no subject and starts small: show it behind the name, or as "He " + text + ".". Three or four in a battle, both
     sides together. New shouts without a voice so far, all of them worth one: "X is going out to get Y!", "X has brought Y in", "X stays at the gun until the others are away!", "X is coming after them now",
     "X gets the rifle team moving again", "X is the only one left, and he will not give way".
+  - (enemy) The campaign gives them now. On the man: `medals` (`id`, `day`, `place`, `text` is the citation, the same id twice = given twice, for Americans an oak leaf cluster), `wounds`, and his `history` has "Received the ..." and
+    "Promoted to ...". `MEDALS` from `src/campaign/index.ts` says what each is for: `bravery`, `wound` or `badge`. Day `0` = from before the campaign.
+    For the quiet page in the morning: `state.honours` with `given`, `side` = the player and `medal.day` = today. That is none on most days, one to three on some. **Leave promotions to corporal and Obergefreiter
+    out of that page** (there are up to a dozen a day in the long campaign) and show the others, from sergeant up. `posthumous` = he had fallen before it came. Entries without `given` must not be shown.
+    The dead and captured of the player's side have their whole record in `Fallen.man`, the wounded who were sent home in `state.hospital`. Old saved games have none of this.
   - In a single battle outside a campaign only the page after the battle is needed. The new fields are optional, so show nothing where they are missing.
 - From Maps: one more for the second front, `khilki` (Khilki, 15 February 1944, 16:15, `attacker: 'allied'`, `against: 'su'`, winter; two T-34 for the Red Army, two assault guns for the Germans). The orders for both sides are in
   `maps/khilki/NOTES.md`. It is in `WAITING` as well.

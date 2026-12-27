@@ -32,6 +32,8 @@ export const campaign: CampaignModule = {
 };
 
 export { minutesFor } from './field.ts';
+/** The names of the medals by id, and what each is for. */
+export { MEDALS } from './honours.ts';
 /** Loads the battle maps of a campaign. Needed before `advance`, also after loading a saved game. */
 export const loadCampaign = loadMaps;
 /** Both sides by the computer, for tests and balance. */

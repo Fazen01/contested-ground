@@ -54,3 +54,39 @@ showing it to players as fact.
 
 Made up for the game: one company stands for a regiment or a division. The way is open when a chain of places from the pocket to Lysyanka is German for two phases, which never happened: in reality one link was missing, and the
 men went through the river. That is the middle one of the three endings. The SS division "Wiking" was in the pocket as well. It has no company of its own here.
+
+# Medals and promotions: what is real and what is not
+
+`honours.ts`. Web pages could not be opened from here. Facts come from search extracts, or from general knowledge where the table says so.
+
+| In the game | Known from | Sure? |
+|---|---|---|
+| Bronze Star, authorised on 4 February 1944, for bravery or good service in combat | [1] | yes |
+| Silver Star, for gallantry below the higher awards. Distinguished Service Cross, for extraordinary heroism, only in combat | [2] [3] | yes |
+| Purple Heart for every wound by the enemy that a medical officer treated, and for death from it | [2] | yes. That a second one is worn as an oak leaf cluster: general knowledge |
+| Wound badge: black for one or two wounds, silver for three or four, gold for five or more | [4] | yes. The game only has the black one |
+| Iron Cross: the first class only for a man who has the second | [5] | yes |
+| Tank Destruction Badge, 9 March 1942, for a tank destroyed by one man with what he carries, not for gun crews | [6] | yes |
+| Close Combat Clasp, 25 November 1942: bronze for 15 days, 10 for a man who was badly wounded | [7] | yes. The game reckons six days of close combat in ten battles, which is a guess |
+| Medal for Courage and Medal for Battle Merit, 17 October 1938 | [8] | yes |
+| Order of Glory, 8 November 1943, only for privates and sergeants, third class first | [9] | yes. That it was not given to the dead: general knowledge |
+| From 10 November 1942 Soviet regimental commanders could give awards themselves, so they come sooner | [10] | yes. Which awards each level could give: **not checked** |
+| Order of the Red Star for officers and for the dead | general knowledge | likely. The dead mostly got the Order of the Patriotic War, which the game does not have |
+| A man who leads a squad after its sergeant has fallen gets the rank some days later | general knowledge | yes in all three armies, the days are made up. In reality papers often took weeks |
+
+1. <https://www.pbs.org/weta/americanvalor/history/pyramid.html>
+2. <https://www.woundedwarriorproject.org/newsroom/featured-stories/symbols-of-sacrifice-military-medals-and-what-they-mean>
+3. <https://valor.defense.gov/Description-of-Awards/>
+4. <https://en.wikipedia.org/wiki/Wound_Badge>
+5. <https://en.wikipedia.org/wiki/Iron_Cross>
+6. <https://en.wikipedia.org/wiki/Tank_Destruction_Badge>
+7. <https://en.wikipedia.org/wiki/Close_Combat_Clasp>
+8. <https://prlib.ru/en/node/619639>
+9. <https://ru.wikisource.org/wiki/Указ_Президиума_ВС_СССР_от_08.11.1943_об_учреждении_ордена_Славы_I,_II_и_III_степени>
+10. <https://ru.wikisource.org/wiki/Страница:Sbornik_zakonov_1938-1956.djvu/429>
+
+How it works: the best deed of a man in a battle is looked at once. Weight 1 gives a medal in one case of thirty, weight 2 in one of three, weight 3 nearly always. A real battle brings about one deed of weight 2 or 3 for each side
+(`src/sim/deeds.ts`), a battle settled by the officers somewhat fewer (`settle.ts`). So most battles give no medal. They need two to six days. Citations are written from the deed, in the tone of the time but not copied from real ones. Germans and Soviets with years at the front bring
+an Iron Cross, a wound badge or a Medal for Courage with them. A medal gives the man's team 3 points of cohesion in a hundred, nothing else.
+When a leader falls, the man with the most stripes, years and leadership in his team takes over. A platoon is taken over by a sergeant from a squad, a company by a lieutenant from a platoon, and then their teams need
+somebody as well. The rank follows after three to five days if he is a leader at heart or his team holds together (`ready`), otherwise he is looked at again two days later. Privates become corporals first.

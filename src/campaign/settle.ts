@@ -1,4 +1,4 @@
-import type { BattleResult, CampaignState, PendingBattle, Rng, Side, SoldierRecord, TeamRecord } from '../shared/index.ts';
+import type { BattleResult, CampaignState, Deed, PendingBattle, Rng, Side, SoldierRecord, TeamRecord } from '../shared/index.ts';
 import { clamp, createRng } from '../shared/index.ts';
 import { sim } from '../sim/index.ts';
 import { chance, other } from './board.ts';
@@ -63,9 +63,34 @@ function after(t: TeamRecord, share: number, lost: boolean, sum: BattleResult['l
     else [health, sum.wounded] = ['lightWound', sum.wounded + 1];
     m.health = health;
   }
+  remarkable(out, rng);
   for (const id of Object.keys(out.ammo)) out.ammo[id] = Math.round(out.ammo[id]! * rng.range(0.3, 0.7));
   out.fatigue = clamp(out.fatigue * 0.5 + 0.5, 0, 1);
   return out;
+}
+
+/** What men do when it goes wrong. Seldom, and only where somebody was hit: a quiet day needs nobody brave. */
+const DONE: { kind: Deed['kind']; weight: number; text: string }[] = [
+  { kind: 'rescue', weight: 1, text: 'went back for a wounded man and carried him out of the fire' },
+  { kind: 'wounded', weight: 1, text: 'was hit early, let himself be bandaged and fought on until evening' },
+  { kind: 'rallied', weight: 1, text: 'got the men behind the bank on their feet again when nobody wanted to go on' },
+  { kind: 'gun', weight: 1, text: 'took up the gun of a fallen man and kept it firing' },
+  { kind: 'stayed', weight: 2, text: 'stayed behind alone and kept the enemy down until the others were back in cover' },
+  { kind: 'rescue', weight: 2, text: 'crawled out three times and brought in three wounded men, the last one from close below the enemy' },
+  { kind: 'held', weight: 2, text: 'held on with the last of his team for more than an hour, until help came' },
+  { kind: 'alone', weight: 3, text: 'crept up to a machine gun that had stopped the whole company, and put it out with hand grenades' },
+];
+function remarkable(t: TeamRecord, rng: Rng): void {
+  const hit = t.soldiers.filter((m) => m.health !== 'fit').length;
+  if (hit === 0 || !rng.chance(0.1 + 0.06 * Math.min(4, hit))) return;
+  const men = t.soldiers.filter((m) => m.health !== 'captured' && m.traits.nerve > 0.4);
+  const m = men[rng.int(0, Math.max(0, men.length - 1))];
+  if (!m) return;
+  const roll = rng.next();
+  const level = roll < 0.03 ? 3 : roll < 0.2 ? 2 : 1;
+  const d = rng.pick(DONE.filter((x) => x.weight === level && (x.kind !== 'wounded' || m.health === 'lightWound') && (x.kind !== 'gun' || sim.templates[t.template]?.kind === 'machineGun')));
+  (m.deeds ??= []).push({ day: '', place: '', tick: 0, ...d, ...(m.health === 'dead' || m.health === 'evacuated' ? { fell: true } : {}) });
+  m.history.push({ day: '', place: '', text: `${d.text[0]!.toUpperCase()}${d.text.slice(1)}` });
 }
 
 /** Shell holes near the places that were fought over, so that the ground remembers this battle as well. */

@@ -87,6 +87,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - The pinning group sometimes takes losses for nothing
 - Tanks go with the infantry now, but they do not yet lead over open ground
 - The campaign has mostly been played by the computer against itself with quick results. One short campaign with real battles ran through without trouble
+- **Medals and promotions** (`honours.ts`, wish from the player): built from `deeds` and wounds, rare, days later, with a citation, also for the dead. A leader who falls is followed by the best of his team, a platoon leader by a
+  sergeant, a company commander by a lieutenant, and the rank comes later. Rules, numbers and sources in `src/campaign/NOTES.md`. Battles settled by the officers have deeds as well (`settle.ts`)
 - Many battles: about 15 in the short campaign, 48 in the long one. The player can leave the smaller ones to his officers
 
 ## Next, in this order
@@ -99,24 +101,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- **From the player: medals, promotions and a page for every man** (three parts, see also Battle and Screens). Your part: **who gets what**, in `src/campaign`.
-  - Optional `SoldierRecord.medals?: { id, day, place, text }[]` as a `[shared]` commit. (Screens: the type is in `src/shared/units.ts` already, with `MedalId` for the thirteen that are drawn, and `Fallen.man` for the whole record. Fill them as you like. Change or add what you need, a new medal only needs a word to me for its drawing.) Built from `deeds` (Battle adds them) and wounds. Until they exist, build and test with made-up deeds.
-  - [battle] **Deeds are there** (`Deed` in `src/shared/units.ts`, made in `src/sim/deeds.ts`): in the result, `day` empty, `text` without a subject, so "He " + text is a sentence for a citation. In a battle with 130 men
-    three or four have one, about one a side of weight 2 or 3. `fell` says that he was killed or badly wounded while he did it. Weight 1 is worth a kind word, 2 is worth thinking about a medal, 3 deserves one.
-    `rescue`, `stayed` and `held` are the ones to honour first. Dead men have theirs too. Battles settled by the officers have none, so make one there now and then if you like.
-  - **Rare and earned.** Many battles give no medal for bravery. They arrive some days later, also for men who have died, with a short citation in the tone of the time. Real ones, checked against
-    sources, with the right date for the campaign: United States Purple Heart, Bronze Star, Silver Star, very seldom the Distinguished Service Cross. Germany wound badge, Iron Cross second and first class, close
-    combat clasp, tank destruction badge. Soviet Union medals For Courage and For Battle Merit, Order of Glory third class, Order of the Red Star.
-  - **Promotions happen when they are needed:** a leader falls, an experienced man of the team takes over, and gets the rank some days later if he does well. Then he leads worse or better than the old one.
-  - A medal makes nobody a super soldier. At most a small effect on the nerve of his own team.
-  - `Fallen` gets an optional full record (history, medals), so that the dead are remembered as the men they were. Old saved games must still load.
-- (screens) `pochapintsy` has a map of its own now, with words for quick battles and for the campaign (`'pochapintsy on pochapintsy'` in `src/ui/area/ground.ts`). Put `battleMap: 'pochapintsy'` into `korsun.ts` whenever you like, the right words come by themselves.
 - From Maps: `khilki` is built (15 February 1944, **16:15**, `attacker: 'allied'`), so the campaign need not borrow `shanderovka` there. Played with `suAssault` against `deReserve: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3',
   'deGrenadier', 'deRifle', 'deHmg', 'deStug3', 'deRifle', 'deHmg']` (dig-in 0.3, no battery): 15 of 24 for the attacker, 40 minutes. The idea is four ways down for tanks and two guns without a turret, so the defender should not put
   both assault guns on the same way. It is in `WAITING`; take the id out when companies and words are there.
-- From Maps: `pochapintsy` is built (17 February 1944, **06:00**, `attacker: 'axis'`), so the campaign need not borrow `novobuda` there. The hour is the whole idea: dark until about 06:45. Please add it to `matchFor`. I played it with
-  `suRoad: ['suPlatoonHq', 'suT34', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suGun45', 'suMg']` (dig-in 0.3, no battery) and `deColumn: ['dePlatoonHq', 'dePlatoonHq', 'deGrenadier', 'deRifle', 'deGrenadier', 'deRifle', 'deGrenadier',
-  'deRifle', 'dePanzerschreck', 'deScout', 'dePioneer', 'deHmg', 'deGrenadier', 'deRifle', 'dePanzerschreck', 'deHmg']` (no battery): 13 of 24. Any stronger Soviet company wins every time. It is in `WAITING` until words and companies are there.
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes
