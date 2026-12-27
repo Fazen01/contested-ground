@@ -35,7 +35,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
   side no longer has (`gone`: no guns for the Germans at the Gniloy Tikich). `templatesAt(map, side)` in `forces.ts` is the one list of who can be somewhere: no Tiger near Saint-Lô, no paratroopers at Korsun
 - Mines are marked on the map and in the way ("Through the mines!"). Artillery can be called by the map, and the order says how far off it may fall. Quick battles last as long as their ground asks for (`minutesFor`)
 - A chosen man on the army stage is shown by the camera, with his name over his head (`TeamStage.mark`)
-- A word from the sergeant (`src/ui/battle/sergeant.ts`): twelve notes for new players, each once, at the moment they matter (pinned, shells, a guess on the map, signals...). Can be switched off, and brought back in the settings
+- A word from the sergeant (`src/ui/battle/sergeant.ts`): short notes for new players, each once, at the moment they matter (pinned, shells, a guess on the map, signals...). Can be switched off, and brought back in the settings
 - The army screen of a quick battle begins with the force the player took the last time (`game/kept.ts`), with the officers' choice and an empty company beside it
 - Riding: with men on foot chosen, a right click on an own tank or half-track sends them up. The tank's page says who is on it
 - The first page of a campaign (`src/ui/area/intro.ts`): the area map on the first morning from both sides, who you lead, and the aims. Meanwhile the battle maps are built
