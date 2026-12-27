@@ -323,3 +323,19 @@ it('when half a squad is down and the enemy is close, the leader takes the rest 
   }
   expect(out).toBeGreaterThan(2);
 });
+
+it('told to hold where they are, men keep the good places they have, and nobody lies down in front of the hedge', () => {
+  for (let s = 1; s <= 4; s++) {
+    // Another team beside them takes half of the bank.
+    const { battle, team } = duel(field({ lines: [bocage('h', 150)] }), s, [['usRifle', { x: 150, y: 140 }], ['usBar', { x: 158, y: 146 }]], [['deRifle', { x: 150, y: 290 }]]);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 146 }], facing: 0 });
+    run(battle, 60);
+    const before = new Map(team('us1').men.map((m) => [m.id, m.inSlot ? m.slot : null]));
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'hold', path: [], facing: 0.4 });
+    run(battle, 40);
+    for (const m of team('us1').men) {
+      expect(m.y, `seed ${s}`).toBeLessThan(150);
+      if (before.get(m.id)) expect(m.slot).toBe(before.get(m.id));
+    }
+  }
+});

@@ -387,8 +387,17 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
   for (const o of t.men) if (!men.includes(o) && fit(o)) given.push(o.slot ?? o);
   let gun: Vec2 | null = null;
   let ground: OpenSpot[] | null = null;
+  const isGunner = (m: Man): boolean => m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle' || m.weapon.kind === 'sniper';
+  // Riflemen who lie well for this direction already stay there. Only the gun looks for something better.
+  const stay = new Set(men.filter((m) => m.inSlot && m.slot && !isGunner(m) && scored.some((x) => x.s === m.slot && x.quick > 0.45)));
+  for (const m of stay) {
+    taken.add(m.slot!);
+    given.push(m.slot!);
+    m.track = -1;
+  }
   men.forEach((m) => {
-    const isGun = m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle' || m.weapon.kind === 'sniper';
+    if (stay.has(m)) return;
+    const isGun = isGunner(m);
     const feeds = m.rec.role === 'loader' || m.rec.role === 'ammoBearer';
     const want = isGun ? 2.4 : t.tpl.kind === 'mortar' ? 0 : WANTS[m.rec.role] ?? 0.6;
     let best: Slot | null = null;
@@ -403,11 +412,13 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
         // One shell or one burst must not catch two men.
         if (d < 6) v -= (6 - d) * (feeds ? 0.13 : 0.36);
       }
-      for (const o of others) v -= Math.max(0, 17 - dist(o.centre, s)) / 12;
+      // Other teams close by are a reason to look elsewhere, but not to get up from a good place.
+      const mine = s === m.slot && m.inSlot;
+      if (!mine) for (const o of others) v -= Math.max(0, 17 - dist(o.centre, s)) / 12;
       if (s.house >= 0 && m.weapon.kind === 'mortar') v = -9;
       // The nearer one is taken by the nearer man, and whoever lies well already stays where he is.
       v -= Math.hypot(s.x - m.x, s.y - m.y) / 45;
-      if (s.owner) v += s === m.slot && m.inSlot ? 0.55 : -0.4;
+      if (s.owner) v += mine ? 0.55 : -0.4;
       if (v > top) {
         top = v;
         best = s;
@@ -482,6 +493,10 @@ function openGround(b: State, at: Vec2, fx: number, fy: number, inside: number):
       if (w.clear(x, y, z + 1.05, px, py, far) > 0.15) v += 0.45;
       if (w.clear(px, py, far, x, y, z + 0.2) < 0.3) v += 0.3;
       if (inside < 0 && w.clear(at.x, at.y, eye, x, y, z + 0.8) < 0.05) v -= 2;
+      // The bank belongs between them and the enemy. Whoever lies in front of it has nothing, and the way back is a climb in full view.
+      const climb = (bx: number, by: number): boolean => b.nav.straight(x, y, clamp(bx, 1, w.W - 1), clamp(by, 1, w.H - 1)) > Math.hypot(bx - x, by - y) * 2.6 + 4;
+      if (climb(x + fx * 5, y + fy * 5)) v += 0.4;
+      else if (climb(x - fx * 5, y - fy * 5)) v -= 0.8;
       out.push({ x, y, along, v, used: false });
     }
   }
