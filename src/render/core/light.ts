@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { BattleMap, Quality, Weather } from '../../shared/index.ts';
+import type { BattleMap, Weather } from '../../shared/index.ts';
 import { clamp } from '../../shared/index.ts';
 import { NOISE_GLSL, hash01, noiseUniforms } from './noise.ts';
 
@@ -150,25 +150,10 @@ float shadeMap(sampler2DShadow map, mat4 m, vec4 par, vec3 wp, vec3 n, float spr
   if (max(edge.x, edge.y) > 0.495 || q.z > 1.0) return 1.0;
   q.z -= par.y;
   // Every read already blends four dots of the shadow picture.
-#if DETAIL == 0
-  if (spread < 0.5) return textureLod(map, q, 0.0);
-  vec2 r = par.xx * vec2(0.45, 0.2) * spread;
-  return (textureLod(map, vec3(q.xy + r, q.z), 0.0) + textureLod(map, vec3(q.xy - r, q.z), 0.0)) * 0.5;
-#elif DETAIL == 1
-  if (spread < 0.5) return textureLod(map, q, 0.0);
+  if (spread <= 0.0) return textureLod(map, q, 0.0);
   // A square turned a little, so that no edge runs along the rows of the picture.
   vec2 r = par.xx * vec2(0.82, 0.34) * spread, t = vec2(-r.y, r.x);
   return (textureLod(map, vec3(q.xy + r, q.z), 0.0) + textureLod(map, vec3(q.xy - r, q.z), 0.0) + textureLod(map, vec3(q.xy + t, q.z), 0.0) + textureLod(map, vec3(q.xy - t, q.z), 0.0)) * 0.25;
-#else
-  spread = max(spread, 1.0);
-  float a = 6.2831 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  vec2 r = vec2(cos(a), sin(a)) * par.x * spread;
-  float s = textureLod(map, q, 0.0);
-  s += textureLod(map, vec3(q.xy + r, q.z), 0.0) + textureLod(map, vec3(q.xy - r, q.z), 0.0);
-  r = vec2(-r.y, r.x) * 0.72;
-  s += textureLod(map, vec3(q.xy + r, q.z), 0.0) + textureLod(map, vec3(q.xy - r, q.z), 0.0);
-  return s * 0.2;
-#endif
 }
 vec4 openAt(vec3 wp) { return textureLod(uOpen, (wp.xz - uOpenBox.xy) * uOpenBox.zw, 0.0); }
 /** 1 = in the sun, as far as things that never move are concerned. Enough for leaves: nobody sees the shadow of a man on them, nor how soft the edge is. */
@@ -245,11 +230,7 @@ vec3 develop(vec3 c, vec3 wp) {
 }
 `;
 
-/** 0 = low, 1 = medium, 2 = high. For all materials made from now on. */
-let detail = 1;
-export const setDetail = (quality: Quality): void => { detail = { low: 0, medium: 1, high: 2 }[quality]; };
-
-/** Shader material that knows the light. Give only your own uniforms. */
+/** Shader material that knows the light. Give only your own uniforms. All quality levels share the same programs, or changing the level would mean a long wait on Windows. */
 export function litMaterial(env: Env, options: {
   vertex: string; fragment: string; uniforms?: Record<string, THREE.IUniform>; defines?: Record<string, string | number>;
   side?: THREE.Side; transparent?: boolean; depthWrite?: boolean; blending?: THREE.Blending; alphaToCoverage?: boolean; polygonOffset?: number;
@@ -257,7 +238,7 @@ export function litMaterial(env: Env, options: {
   const m = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     uniforms: { ...env, ...options.uniforms },
-    defines: { ...options.defines, DETAIL: detail },
+    defines: options.defines ?? {},
     vertexShader: `precision highp float;\nuniform float uTime;\nuniform vec2 uWind;\n${options.vertex}`,
     fragmentShader: `${LIGHT_GLSL}\n${options.fragment}`,
     side: options.side ?? THREE.FrontSide,

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { BattleMap, Vec2 } from '../../shared/index.ts';
+import type { BattleMap, Quality, Vec2 } from '../../shared/index.ts';
 import { SURFACES, clamp, createRng } from '../../shared/index.ts';
 import { groundHeight, walk } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
@@ -97,15 +97,19 @@ void main() {
   vec3 c;
   if (wood) c = mix(vec3(0.115, 0.097, 0.077), vec3(0.30, 0.26, 0.205), t.r) * (0.7 + vData.y * 0.6);
   else {
-    float b = clamp(t.r * 1.25 + (vData.y - 0.5) * 0.34, 0.0, 1.0);
+    // Light and dark run through the crown in clouds, not from spray to spray, or each spray would look like one large leaf.
+    float b = clamp(0.5 + (t.r - 0.46) * 2.1 + (vData.y - 0.5) * 0.10 + gnoise(vW.xz * 1.9 + vW.y * 1.3) * 0.20 + gnoise(vW.xz * 0.62 + vW.y * 0.5 + 20.0) * 0.12 - 0.02, 0.0, 1.0);
     c = mix(uDark, uLight, b * (0.45 + 0.55 * ao));
     c *= vec3(1.0 + vTone.y * 0.12, 1.0 + vTone.y * 0.02, 1.0 - vTone.y * 0.12) * (1.0 + vTone.x * 0.2);
+    // Seen from the air a tree is darker and greyer than the meadow around it: half of what one looks at is the shade between its leaves.
+    c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.84) * (uBare > 0.5 ? 1.0 : 0.76);
   }
   c *= 1.0 - uWet * 0.2;
   if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (wood ? 0.5 : uBare > 0.5 ? 0.12 : 0.55));
-  float sun = sunlitStill(vW, normalize(vN));
+  // Only boughs throw shadows on each other. The shade of single sprays is in the picture of the leaves: with hard edges they would look like huge leaves.
+  float sun = wood ? sunlitStill(vW, normalize(vN)) : sunlitStill(vW + uSunDir * 1.1, vec3(0.0));
   float d = dot(n, uSunDir);
-  vec3 l = uSunCol * cloudShade(vW) * sun * (clamp(d * 0.8 + 0.2, 0.0, 1.0) * (0.3 + 0.7 * ao));
+  vec3 l = uSunCol * cloudShade(vW) * sun * (clamp(d * 0.85 + 0.15, 0.0, 1.0) * (0.12 + 0.88 * ao));
   // Light through the leaves.
   if (!wood && uBare < 0.5) l += uSunCol * vec3(0.85, 1.0, 0.35) * sun * clamp(-d + 0.15, 0.0, 1.0) * 0.26 * ao;
   // Light from the sky, brighter towards the sun. Among leaves it is filtered green.
@@ -295,7 +299,10 @@ export class Plants {
   private openings: Openings;
   private lastView = '';
   private sun: THREE.Vector3;
-  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture, fine = 1.3, smoothed = true) {
+  private coarser: number;
+  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture, fine = 1.3, quality: Quality = 'high') {
+    // The normal view (7 cm for each pixel) gets the second finest crowns on high, and the lighter ones on medium.
+    this.coarser = { low: 1.8, medium: 1, high: 0.75 }[quality];
     this.openings = new Openings(map);
     this.sun = env.uSunDir.value;
     const winter = map.season === 'winter' || map.season === 'thaw';
@@ -354,7 +361,7 @@ export class Plants {
     env.uOpen.value = this.openings.texture;
     env.uOpenBox.value = this.openings.box;
     for (const [key, items] of lists) if (!/^(weed|reed|bramble|stump)/.test(key)) for (const i of items) this.openings.grow(i.x, i.y, Math.max(i.rx, i.rz));
-    const uniforms = { uLeaves: { value: leaves }, uRough: { value: smoothed ? 0 : 1 } };
+    const uniforms = { uLeaves: { value: leaves }, uRough: { value: quality === 'low' ? 1 : 0 } };
     const materials = new Map<Plant, [THREE.Material, THREE.Material]>();
     for (const [key, items] of lists) {
       const [plant, variant] = key.split(':') as [Plant, string];
@@ -369,7 +376,7 @@ export class Plants {
           litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms: own, side: THREE.DoubleSide, alphaToCoverage: true }),
           depthMaterial(
             `${PLACE_GLSL} out vec2 vUv; flat out float vWood; void main() { vec3 n; float ao; vec3 p = place(n, ao, 0.0) + aAt.xyz; vUv = uv; vWood = data.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-            own, 'in vec2 vUv; flat in float vWood; uniform sampler2D uLeaves; uniform float uBare; void main() { if (vWood < 0.5 && texture(uLeaves, vUv).a < (uBare > 0.5 ? 0.15 + 0.8 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) : 0.45)) discard; }'),
+            own, 'in vec2 vUv; flat in float vWood; uniform sampler2D uLeaves; uniform float uBare; void main() { if (vWood < 0.5 && texture(uLeaves, vUv).a < (uBare > 0.5 ? 0.15 + 0.8 * fract(sin(dot(gl_FragCoord.xy, vec2(127.1, 311.7))) * 43758.5453) : 0.45)) discard; }'),
         ]);
       }
       const [material, dark] = materials.get(plant)!;
@@ -438,7 +445,8 @@ export class Plants {
 
   update(box: Box, metresPerPixel: number, men: Spot[], casters: Caster[], dt: number): void {
     this.openings.update(men, casters, this.sun, box, dt, clamp((0.2 - metresPerPixel) / 0.085, 0, 1));
-    const level = metresPerPixel < 0.044 ? 0 : metresPerPixel < 0.062 ? 1 : metresPerPixel < 0.105 ? 2 : metresPerPixel < 0.26 ? 3 : 4;
+    const m = metresPerPixel * this.coarser;
+    const level = m < 0.044 ? 0 : m < 0.060 ? 1 : m < 0.070 ? 2 : m < 0.26 ? 3 : 4;
     const key = [box.x0, box.y0, box.x1, box.y1].map((v) => v.toFixed(2)).join() + level;
     if (key === this.lastView) return;
     this.lastView = key;

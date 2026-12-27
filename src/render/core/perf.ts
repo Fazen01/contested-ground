@@ -12,6 +12,7 @@ export class Meter {
   private spare: WebGLQuery[] = [];
   private card = new Map<string, number>();
   private work = new Map<string, number>();
+  private shapes = new Map<string, number>();
   private last = 0;
   private task = '';
   private pictures = 0;
@@ -60,7 +61,13 @@ export class Meter {
       o.userData['watched'] = true;
       const label = part(o);
       const then = o.onBeforeRender;
-      o.onBeforeRender = (...a) => { this.gpu(label); then.apply(o, a); };
+      o.onBeforeRender = (...a) => {
+        this.gpu(label);
+        const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
+        const many = g.isInstancedBufferGeometry ? Math.min(g.instanceCount, 1e6) : 1;
+        this.shapes.set(label, (this.shapes.get(label) ?? 0) + ((g.index?.count ?? g.getAttribute('position').count) / 3) * many);
+        then.apply(o, a);
+      };
     });
   }
   /** A picture is finished. */
@@ -82,13 +89,15 @@ export class Meter {
     const list = (m: Map<string, number>) => [...m].map(([k, v]) => [k, +(v / n).toFixed(2)] as const).filter(([, v]) => v >= 0.02).sort((a, b) => b[1] - a[1]);
     const sum = (l: (readonly [string, number])[]) => l.reduce((a, [, v]) => a + v, 0).toFixed(1);
     const [card, work] = [list(this.card), list(this.work)];
+    const shapes = [...this.shapes].map(([k, v]) => [k, Math.round(v / n / 1000)] as const).sort((a, b) => b[1] - a[1]);
     const picture = (now - this.since) / n;
-    const result = { fps: +(1000 / picture).toFixed(1), picture: +picture.toFixed(1), slowest: +this.slowest.toFixed(1), size, card: Object.fromEntries(card), program: Object.fromEntries(work), start: this.notes };
+    const result = { fps: +(1000 / picture).toFixed(1), picture: +picture.toFixed(1), slowest: +this.slowest.toFixed(1), size, card: Object.fromEntries(card), program: Object.fromEntries(work), triangles: Object.fromEntries(shapes), start: this.notes };
     this.canvas.dataset['perf'] = JSON.stringify(result);
     this.board.textContent = `${result.fps} pictures/s  ${size}  slowest ${result.slowest} ms\n${this.notes.join('  ')}\ncard ${this.ext ? `${sum(card)} ms` : 'cannot be measured here'}\n`
-      + `${card.map(([k, v]) => `  ${v.toFixed(2).padStart(6)} ${k}`).join('\n')}\nprogram ${sum(work)} ms\n${work.map(([k, v]) => `  ${v.toFixed(2).padStart(6)} ${k}`).join('\n')}`;
+      + `${card.map(([k, v]) => `  ${v.toFixed(2).padStart(6)} ${k}`).join('\n')}\nprogram ${sum(work)} ms\n${work.map(([k, v]) => `  ${v.toFixed(2).padStart(6)} ${k}`).join('\n')}\nthousand triangles\n  ${shapes.map(([k, v]) => `${v} ${k}`).join(', ')}`;
     this.card.clear();
     this.work.clear();
+    this.shapes.clear();
     this.pictures = 0;
     this.slowest = 0;
     this.since = now;

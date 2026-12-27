@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { BattleMap, BattleScene, Vec2 } from '../shared/index.ts';
+import { clamp } from '../shared/index.ts';
 import { groundHeight } from './core/height.ts';
 import type { Env } from './core/light.ts';
 import { litMaterial } from './core/light.ts';
@@ -99,7 +100,7 @@ export class Overlay {
       this.look.setXYZW(n, kind, strength, (g(1, 0) - g(-1, 0)) / 2, (g(0, 1) - g(0, -1)) / 2);
       n++;
     };
-    for (const m of men) put(m, 0, 0.62 + metresPerPixel * 4, 0.42);
+    for (const m of men) put(m, 0, 0.62 + metresPerPixel * 6.5, 0.42 + clamp((metresPerPixel - 0.04) * 3, 0, 0.14));
     if (chosen.size) for (const m of men) if (m.own && chosen.has(m.team)) put(m, 1, Math.max(0.78, metresPerPixel * 9.5), 1);
     for (const v of vehicles) {
       put(v, 0, v.length * 0.62, 0.5);

@@ -273,6 +273,46 @@ void main() {
   o = vec4(develop(l, vW), 1.0);
 }`;
 
+/**
+ * A thin rim around each man, so that he is found at a glance when the camera is higher up: pale for one's own men, warm red for the enemy, none for the dead.
+ * It is his own outline, grown by a pixel or two and laid on the ground along the line of sight. So it never covers him, and trees and walls hide it as they hide him.
+ */
+const RIM_VERTEX = /* glsl */ `
+in vec2 aPart; in vec4 aBone; in vec4 aWeight;
+in vec4 aMan;   // row, optional parts, 1 = own -1 = enemy, how clear
+in vec4 aFoot;  // x, ground, z
+uniform highp sampler2D uBones;
+uniform vec2 uScreen;
+uniform float uRim;
+flat out vec2 vSide;
+void main() {
+  vSide = aMan.zw;
+  int row = int(aMan.x + 0.5), part = int(aPart.x + 0.5);
+  vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
+  for (int i = 0; i < 4; i++) {
+    if (aWeight[i] <= 0.0) continue;
+    int s = int(aBone[i] + 0.5) * 3;
+    a += aWeight[i] * texelFetch(uBones, ivec2(s, row), 0); b += aWeight[i] * texelFetch(uBones, ivec2(s + 1, row), 0); c += aWeight[i] * texelFetch(uBones, ivec2(s + 2, row), 0);
+  }
+  vec4 p = vec4(position, 1.0);
+  vec3 w = vec3(dot(a, p), dot(b, p), dot(c, p)), n = vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal));
+  if (part > 0 && ((int(aMan.y + 0.5) >> part) & 1) == 0) w = aFoot.xyz;
+  // Down to the ground, seen from the camera.
+  float low = aFoot.y + 0.1;
+  w = cameraPosition + (w - cameraPosition) * ((cameraPosition.y - low) / max(cameraPosition.y - w.y, 0.1));
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+  vec2 out1 = (viewMatrix * vec4(n, 0.0)).xy;
+  gl_Position.xy += out1 / max(length(out1), 0.2) * uRim * 2.0 / uScreen * gl_Position.w;
+}`;
+const RIM_FRAGMENT = /* glsl */ `
+flat in vec2 vSide;
+uniform vec3 uOwn, uFoe;
+layout(location = 0) out vec4 o;
+void main() {
+  vec3 c = vSide.x > 0.0 ? uOwn : uFoe;
+  o = vec4(c * mix(1.0, 0.62, uNight * (1.0 - uLamp)), vSide.y);
+}`;
+
 interface Mind {
   from: Pose;
   last: Pose;
@@ -296,7 +336,7 @@ export class Crowd {
   private foot: THREE.InstancedBufferAttribute;
   private meshes: THREE.Mesh[] = [];
   count = 0;
-  constructor(shape: THREE.BufferGeometry, max: number, material: THREE.Material | null, scene: THREE.Scene, dark: THREE.Material | null, shade: THREE.Scene) {
+  constructor(shape: THREE.BufferGeometry, max: number, material: THREE.Material | null, scene: THREE.Scene, dark: THREE.Material | null, shade: THREE.Scene, order = 0) {
     this.geometry.index = shape.index;
     for (const [name, a] of Object.entries(shape.attributes)) this.geometry.setAttribute(name, a);
     this.man = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
@@ -309,6 +349,7 @@ export class Crowd {
       const mesh = new THREE.Mesh(this.geometry, m);
       mesh.frustumCulled = false;
       mesh.matrixAutoUpdate = false;
+      mesh.renderOrder = order;
       s.add(mesh);
       this.meshes.push(mesh);
     }
@@ -380,6 +421,8 @@ export class Men {
   private floors = new Map<string, number>();
   private boost = { value: 1 };
   private detail = { value: 1 };
+  private rims: Partial<Record<Nation, Crowd>> = {};
+  private rim = { value: 1.6 };
   private world = m3();
   private turnY = m3();
   private tilt = m3();
@@ -401,12 +444,18 @@ export class Men {
       return { seen: (near ? levels : levels.slice(1)).map((g) => new Crowd(g, ROWS, material, scene, null, shadows.moving)), dark: levels.slice(2).map((g) => new Crowd(g, ROWS, null, scene, dark, shadows.moving)) };
     };
     const cover = blanket();
+    // Pale on green, strong on snow.
+    const snow = map.season === 'winter' || map.season === 'thaw';
+    const tones = { uOwn: { value: snow ? new THREE.Vector3(0.10, 0.34, 0.62) : new THREE.Vector3(0.90, 0.93, 0.92) }, uFoe: { value: snow ? new THREE.Vector3(0.80, 0.14, 0.07) : new THREE.Vector3(0.96, 0.42, 0.27) } };
     this.enlist = (army) => {
       for (const [n, one] of Object.entries(army.nations) as [Nation, { skeleton: Skeleton; man: Model }][]) {
         this.solvers[n] = new Solver(one.skeleton);
         const c = crowds(n, one.man.levels);
         this.bodies[n] = c.seen;
         this.shades[n] = c.dark;
+        if (!near) this.rims[n] = new Crowd(one.man.levels[one.man.levels.length - 1]!, ROWS, litMaterial(env, {
+          vertex: RIM_VERTEX, fragment: RIM_FRAGMENT, uniforms: { uBones: common.uBones, uRim: this.rim, ...tones }, side: THREE.DoubleSide, alphaToCoverage: true, polygonOffset: -6,
+        }), scene, null, shadows.moving, 2);
         const uniforms = { ...common, uPalette: palette(n), uSlot: { value: SLOT_OTHER }, uQuilt: { value: 0 } };
         this.blankets[n] = new Crowd(cover, 96, litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines, side: THREE.DoubleSide }), scene, depthMaterial(MAN_VERTEX, uniforms), shadows.moving);
       }
@@ -445,11 +494,13 @@ export class Men {
     this.seen.length = 0;
     const level = metresPerPixel < 0.052 ? 0 : metresPerPixel < 0.12 ? 1 : 2;
     // Far away men are drawn a little larger, as on a staff map, so that they can still be found.
-    const scale = this.near ? 1 : clamp(1.08 + (metresPerPixel - 0.03) * 5.6, 1.08, 2.2);
+    const scale = this.near ? 1 : clamp(1.08 + (metresPerPixel - 0.03) * 8.4, 1.08, 2.5);
+    const clear = this.near ? 0 : clamp((metresPerPixel - 0.036) / 0.03, 0, 1);
+    this.rim.value = clamp(1.9 - metresPerPixel * 3, 1.1, 1.9);
     this.size = scale;
     this.boost.value = this.near ? 1 : 1.18 + clamp((metresPerPixel - 0.03) * 4, 0, 0.42);
     this.detail.value = level === 0 ? 1 : 0;
-    const all = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...Object.values(this.blankets), ...[...this.arms.values()].flat()];
+    const all = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...Object.values(this.blankets), ...Object.values(this.rims), ...[...this.arms.values()].flat()];
     for (const c of all) c.count = 0;
     let row = 0;
     const team = (t: TeamView, own: boolean) => {
@@ -508,6 +559,7 @@ export class Men {
         const hidden = s.lift > 0.5 || hatch ? -9 : this.cover(x, y, s) * scale;
         this.bodies[nation]![level]!.add(row, flags, tone, hidden, x, h, -y, tone2);
         this.shades[nation]![Math.min(level, 1)]!.add(row, flags, tone, -9, x, h, -y, tone2);
+        if (clear > 0 && s.health !== 'dead') this.rims[nation]?.add(row, flags, own ? 1 : -1, clear * (s.health === 'down' ? 0.45 : own ? 0.72 : 0.85), x, h, -y, 0);
         if (s.asleep && this.blankets[nation]!.count < 96) this.blankets[nation]!.add(row, flags, tone, -99, x, h, -y, tone2);
         if (!hatch && !carried) this.arms.get(s.weapon)?.[Math.min(level, 2)]?.add(row, flags, 0, hidden, x, h, -y, tone2);
         row++;

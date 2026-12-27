@@ -99,6 +99,10 @@ Active run: k3v9 since 2026-12-26T22:47Z
     waits for the 20 programs of the ground surfaces: 2.5 s after everything else is ready it opens, and a field whose program is still missing shows its average colour until then. The choppy seconds after the start were
     most likely the painting of the ground (84 tiles, two for each picture). It now runs in small steps, as many as fit into the time (`pace` in `scene.ts`), and a rough picture of the whole map lies below from the first moment.
     With `&perf` the times "must-haves ready", "shaders ready" (the battle opens), and "all of the ground ready" stand in the corner.
+  - *Look, 27 December, 10:30 UTC, points 2 and 3, ready to be measured:* **Soldiers** have a thin rim from about 4 cm per pixel upwards (`RIM_VERTEX` in `men.ts`): pale for one's own men, warm red for the enemy, blue and dark red on
+    snow, fainter for the wounded, none for the dead. It is the man's own outline laid on the ground along the line of sight, so trees and walls hide it as they hide him. Men also grow a little more with the height
+    (1.45 times in the normal view) and stand on a firmer shade. **Quality levels** differ now: low draws a third fewer pixels without smoothed edges and with lighter trees, medium uses lighter trees in the normal view than high. All three
+    share the same programs, so changing the level should not prepare anything again. **Trees** look like an aerial photograph now (`plants/leaves.ts`): smaller versions of the leaf picture keep their grain, only boughs throw shadows on each other.
 - **From the player: the houses must look really good.** This comes right after speed and soldiers that can be found, and before the rest of the realism list. Then go on with your own list as before.
   Seen close up on the laptop (`map=stlo&view=close`, `map=georges&view=close`, high quality):
   - **Ruins look like torn cardboard boxes.** Walls are thin shells that end in a ragged brown edge. Real walls are 50 to 70 cm of stone: show the thickness, stones and mortar in the break, plaster

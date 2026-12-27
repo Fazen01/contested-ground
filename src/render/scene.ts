@@ -4,7 +4,7 @@ import { clamp } from '../shared/index.ts';
 import { Buildings } from './buildings/buildings.ts';
 import { mineSpots } from './buildings/mines.ts';
 import { groundHeight } from './core/height.ts';
-import { createEnv, setDetail, setLight } from './core/light.ts';
+import { createEnv, setLight } from './core/light.ts';
 import { Meter } from './core/perf.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { Crows } from './effects/crows.ts';
@@ -13,6 +13,7 @@ import { WeatherShow } from './effects/weather.ts';
 import { createGround } from './ground/ground.ts';
 import { Men, loadMen } from './men/men.ts';
 import { Overlay } from './overlay.ts';
+import { loadLeaves } from './plants/leaves.ts';
 import { Plants } from './plants/plants.ts';
 import { Vehicles, loadVehicles } from './vehicles/vehicles.ts';
 
@@ -20,7 +21,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   // Only for reviewing pictures: ?hour=9.5&weather=rain&tilt=25&at=120,80&width=60
   const review = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance' });
-  const sharpest = quality === 'low' ? 1 : Math.min(window.devicePixelRatio, quality === 'high' ? 1.5 : 1.25);
+  // Low draws a third fewer pixels than the screen has, each once instead of with smoothed edges, and lighter trees.
+  const sharpest = Math.min(window.devicePixelRatio, { low: 1, medium: 1.25, high: 1.5 }[quality]) * (quality === 'low' ? 0.82 : 1);
   renderer.setPixelRatio(sharpest);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -29,7 +31,6 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   meter?.note('scene begun');
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x14150f);
-  setDetail(quality);
   const env = createEnv();
   env.uBounds.value.set(0, -map.height, map.width, 0);
   setLight(env, 6, 'clear', map.season);
@@ -49,10 +50,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   named('men');
   const vehicles = new Vehicles(map, env, scene, shadows, await loadVehicles(eastern));
   named('vehicles');
-  const leaves = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/leaves.png`);
-  leaves.colorSpace = THREE.NoColorSpace;
-  leaves.anisotropy = 4;
-  const plants = new Plants(map, env, scene, shadows, leaves, 1.3, quality !== 'low');
+  const leaves = await loadLeaves();
+  const plants = new Plants(map, env, scene, shadows, leaves, 1.3, quality);
   named('leaves');
   const puffs = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/puffs.png`);
   puffs.colorSpace = THREE.NoColorSpace;
@@ -259,6 +258,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       meter?.cpu('drawing');
       meter?.gpu(null);
       meter?.watch(scene, partOf);
+      meter?.watch(shadows.moving, () => 'moving shadows');
+      meter?.watch(shadows.still, () => 'still shadows');
       renderer.render(scene, camera);
       meter?.done(`${renderer.domElement.width}x${renderer.domElement.height} ${quality} ${renderer.info.render.calls} calls ${Math.round(renderer.info.render.triangles / 1000)}k triangles`);
       if (first) meter?.note('first picture');

@@ -3,7 +3,7 @@ import type { BattleMap, SideView, SoldierView, TeamRecord, TeamStage, TeamView,
 import { SURFACES, clamp } from '../shared/index.ts';
 import { Buildings } from './buildings/buildings.ts';
 import { Lens } from './core/lens.ts';
-import { createEnv, litMaterial, setDetail, setLight } from './core/light.ts';
+import { createEnv, litMaterial, setLight } from './core/light.ts';
 import { hash01, noise01 } from './core/noise.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { createGround } from './ground/ground.ts';
@@ -11,6 +11,7 @@ import type { V3 } from './men/model.ts';
 import { Crowd, MAN_FRAGMENT, MAN_VERTEX, Men, armyOf, loadMen, palette } from './men/men.ts';
 import { SLOTS, SLOT_WEAPON } from './men/solve.ts';
 import { grassBlades } from './plants/blades.ts';
+import { loadLeaves } from './plants/leaves.ts';
 import { Plants } from './plants/plants.ts';
 import { Vehicles, loadVehicles } from './vehicles/vehicles.ts';
 
@@ -68,9 +69,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
-  const [menAssets, vehicleModels, leaves] = await Promise.all([loadMen(), loadVehicles(), new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/leaves.png`)]);
-  leaves.colorSpace = THREE.NoColorSpace;
-  leaves.anisotropy = 4;
+  const [menAssets, vehicleModels, leaves] = await Promise.all([loadMen(), loadVehicles(), loadLeaves()]);
   const lens = new Lens();
   const camera = new THREE.PerspectiveCamera(27, 1, 0.2, 400);
   const middle = { x: 32, y: 31 };
@@ -87,7 +86,6 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
 
   function build(season: BattleMap['season']) {
     const map = corner(season);
-    setDetail('high');
     const env = createEnv();
     setLight(env, season === 'winter' || season === 'thaw' ? 14.5 : 19.4, 'clear', season);
     // A photographer waits for the light: low, warm, from the front left.
