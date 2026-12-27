@@ -4,7 +4,7 @@ import { campaign } from '../../campaign/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
-import { count, shortName, shortRank, shortTeam, signOf, tellApart } from '../game/words.ts';
+import { shortName, shortRank, shortTeam, signOf, tellApart } from '../game/words.ts';
 import { ribbons, soldierPage } from '../parts/soldier.ts';
 import { sortTeams } from '../game/forces.ts';
 import { HOW_LOST, fallenName } from './fallen.ts';

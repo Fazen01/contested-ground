@@ -9,7 +9,7 @@ import { BattleRun } from '../game/run.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { packBattle } from '../game/saves.ts';
 import type { SaveData, SavedBattle } from '../game/saves.ts';
-import { KIND_NAME, PEOPLE, SUPPORT_NAME, WEATHER, clock, count, mayLift, other, plainRanks, shortRank, times } from '../game/words.ts';
+import { KIND_NAME, PEOPLE, SUPPORT_NAME, WEATHER, clock, count, mayLift, other, plainRanks, times } from '../game/words.ts';
 import { h } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';

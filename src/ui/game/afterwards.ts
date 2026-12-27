@@ -1,6 +1,5 @@
 import { dist, headingTo } from '../../shared/index.ts';
 import type { BattleEvent, SideView, Vec2 } from '../../shared/index.ts';
-import { sim } from '../../sim/index.ts';
 import { besideLine, blowOf, struckBy } from './causes.ts';
 import type { Blow } from './causes.ts';
 import type { BattleRun } from './run.ts';

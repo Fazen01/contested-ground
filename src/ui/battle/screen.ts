@@ -4,7 +4,7 @@ import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
 import { daylight, sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
-import { everyFrame, h, hideTip, letGo, setAttr, setClass, setText, setVar, svg, wheelTurn } from '../parts/dom.ts';
+import { everyFrame, h, hideTip, letGo, setAttr, setClass, setText, setVar, wheelTurn } from '../parts/dom.ts';
 import { keyCap } from '../parts/keys.ts';
 import { icon, orderIcon } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
