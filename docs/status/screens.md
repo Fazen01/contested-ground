@@ -17,6 +17,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Army screen shows the 3D team from Look (`TeamStage`), with a switch to drawings of the weapons or the armour
 - Result screen tells what the enemy commander had in mind (`src/ui/game/enemyplan.ts`, only after the battle)
 - Field manual in the menu and in the pause menu (`src/ui/screens/manual.ts`)
+- **`npm run walk`** goes through the whole game with a real mouse and fails on any error in the page (parts: menu, quick, save, campaign; add a folder name for pictures). Run it before every push that touches a screen: types and tests cannot see a broken layout
+- The company's book and the ground of each place on the area map
+- Detail can change in the middle of a battle, and the game offers less detail when the picture stays slow
 - Tests for my logic in `tests/ui`: saving and going on, the recording, forces, front line, a sound for every weapon
 - Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
 
@@ -66,4 +69,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - In `npm run dev` the running battle is `globalThis.battleScreen`. Tests in the browser can step the rules fast with `battleScreen.run.step()` and then
   look at the screen. Drawing without a graphics card is slow, so use `quality=low` and a window of about 1536x960 for tests of controls.
 - My part costs about 0.2 ms per frame for the marks on the map. Everything in the panels is updated four times a second.
+- Class names are shared by all screens. A new general name such as `.field` can break another screen, so choose a name that belongs to one place.
+- A new battle map needs its words in `src/ui/game/places.ts` (title, ground, task and enemy for both sides), written from the Briefing in its `NOTES.md`.
+- Do not run browser tests and `npm run check` at the same time on a small machine. Tests then fail because of time limits, not because of faults.
 - `src/ui/game/words.ts` has every word for game values. Change words there, not in the screens.

@@ -12,7 +12,8 @@
     "check": "npm run typecheck && npm run test && npm run build",
     "selfplay": "node scripts/selfplay.ts",
     "shot": "node scripts/shot.ts",
-    "sounds": "node scripts/sounds.ts"
+    "sounds": "node scripts/sounds.ts",
+    "walk": "node scripts/walk.ts"
   },
   "dependencies": {
     "three": "^0.188.0"

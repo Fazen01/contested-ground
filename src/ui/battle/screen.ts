@@ -50,7 +50,7 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   const { map } = plan.setup;
   const canvas = h<HTMLCanvasElement>('canvas.battlefield');
   const top = h<HTMLCanvasElement>('canvas.marks');
-  const el = h('main.screen.battle', { tabindex: '-1' }, h('div.field', null, canvas, top));
+  const el = h('main.screen.battle', { tabindex: '-1' }, h('div.battle-view', null, canvas, top));
   // The scene needs the size of its canvas, so the page must be in place first.
   document.body.append(el);
   const scene = await render.createBattleScene(canvas, map, o.quality ?? settings.quality);

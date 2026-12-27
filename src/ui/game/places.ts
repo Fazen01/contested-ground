@@ -198,5 +198,37 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'Combat Command A with tanks and engineers. It is their first day.',
     },
   },
+  hill122: {
+    title: 'Hill 122', where: 'North of Saint-Lô', when: '15 July 1944', hour: 19.5, attacker: 'allied',
+    ground: 'A flight of low plateaus that does not look like a hill. You think you are on top, and beyond the next hedge lies the next edge. From the last one you see the towers of Saint-Lô.',
+    attack: {
+      allied: 'Climb to the last edge. Do not stand on any of them: look over it lying down, bring up the guns, and only then cross it.',
+      axis: 'Throw them back down before they have seen the town.',
+    },
+    defend: {
+      allied: 'Keep the edges we have taken, and stay below them.',
+      axis: 'Do not hold the edges. Hold the hedges behind them, and wait until he stands against the sky.',
+    },
+    enemy: {
+      allied: 'A German battlegroup in the hedges behind the edges. You will see them late.',
+      axis: 'The 134th Infantry, coming up from Emélie.',
+    },
+  },
+  dollee: {
+    title: 'The Dollée valley', where: 'At the northern edge of Saint-Lô', when: '18 July 1944', hour: 19.5, attacker: 'allied',
+    ground: 'A steep, bare slope down, a wet bottom, a steep, bare slope up. The only cover in the whole valley is the bed of the stream: a man who stands in the water with his back bent is hidden.',
+    attack: {
+      allied: 'Get across the water, get up to the cemetery, and hold it as the way in for all who come after.',
+      axis: 'Take back the northern slope and close the road into the town.',
+    },
+    defend: {
+      allied: 'Hold the slope and the road behind it.',
+      axis: 'Hold the cemetery. Its wall sees everything that moves in the valley, except in the stream.',
+    },
+    enemy: {
+      allied: 'They hold the cemetery on the other side, and a gun covers the highway.',
+      axis: 'Americans who have looked at this town for five weeks and want to be in it before dark.',
+    },
+  },
 };
 export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id.charAt(0).toUpperCase() + id.slice(1), ground: '' };
