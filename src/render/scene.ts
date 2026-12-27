@@ -11,6 +11,7 @@ import { Crows } from './effects/crows.ts';
 import { Effects } from './effects/effects.ts';
 import { WeatherShow } from './effects/weather.ts';
 import { createGround } from './ground/ground.ts';
+import { loadLooks } from './ground/looks.ts';
 import { Men, loadMen } from './men/men.ts';
 import { Overlay } from './overlay.ts';
 import { loadLeaves } from './plants/leaves.ts';
@@ -35,7 +36,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   env.uBounds.value.set(0, -map.height, map.width, 0);
   setLight(env, 6, 'clear', map.season);
   const shadows = new Shadows(env, quality);
-  const ground = createGround(map, env, review.has('rough') ? 2 : quality === 'low' ? 4 : 8, review.has('rough') ? 0 : 5);
+  const ground = createGround(map, env, await loadLooks(), review.has('rough') ? 2 : quality === 'low' ? 4 : 8, review.has('rough') ? 0 : 5);
   scene.add(ground.mesh);
   /** What belongs to what, only for measuring. */
   const parts = new Map<THREE.Object3D, string>();

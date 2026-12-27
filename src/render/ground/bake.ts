@@ -7,6 +7,7 @@ import { NOISE_GLSL, noiseUniforms } from '../core/noise.ts';
 import { findFields } from './fields.ts';
 import { liftPaths } from './paths.ts';
 import type { Field } from './fields.ts';
+import type { Looks } from './looks.ts';
 import type { Step, TileContent } from './paint.ts';
 import { Painter } from './paint.ts';
 
@@ -452,7 +453,7 @@ export class GroundBake {
   private cuts: Strip[];
   private nearOn: boolean;
 
-  constructor(map: BattleMap, env: Env, wholeTiles: number, nearTiles = 5) {
+  constructor(map: BattleMap, env: Env, looks: Looks, wholeTiles: number, nearTiles = 5) {
     // Without the near window everything is coarser and starts much faster: only for trying things out.
     this.nearOn = nearTiles > 0;
     nearTiles = Math.max(1, nearTiles);
@@ -525,7 +526,7 @@ export class GroundBake {
       uTile: this.tile, uTexel: this.texel, uCells: { value: cellTexture }, uSize: { value: new THREE.Vector2(map.width, map.height) },
       uRoad: { value: this.lines[0]!.texture }, uCut: { value: this.lines[1]!.texture }, uBank: { value: this.lines[2]!.texture },
       uMark0: { value: this.marksTarget.textures[0] }, uMark1: { value: this.marksTarget.textures[1] },
-    });
+    }, looks);
     // The relief step draws only the middle of the tile, straight into its place on the sheet.
     this.relief = (() => {
       const material = new THREE.ShaderMaterial({

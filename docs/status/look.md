@@ -8,6 +8,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
   kept, moving things every frame).
 - Ground (`src/render/ground`): every surface painted by shaders into kept pictures (whole map, and a finer window that follows the camera).
   Heights give furrows, ruts, craters and standing corn their own small shadows. Mown meadows (`stubble`) carry hay in rows, in small heaps, or are already cleared, by the field's tone.
+  The fine structure of pasture, long grass, wheat, turned earth, road gravel, forest floor, straw and rubble comes from pictures made of thousands of single blades, ears, clods and stones
+  (`art/textures/ground.py`, `ground/looks.ts`, function `grass_(p, uTexel)` and so on in the shaders). They are painted once into the kept pictures, so they cost nothing per picture on the screen.
+  To add or change one: edit its function in `ground.py`, run `python art/textures/ground.py <name>` (numpy, numba, scipy, pillow), done.
   Three grounds follow after the list in `shared`: `TUFTS`, `SHORE` (sedge between meadow and water) and `TOWN` (yards beside ruins), chosen in `fields.ts`. Rivers have lily pads,
   combed weed and wind lanes, and their banks are rounded off in `core/height.ts`. `addMarks()` paints craters, burns, paths and tracks.
   Footpaths are rows of single `track` squares in the map: `ground/paths.ts` lifts them out of the grid and gives them back as smooth lines.
@@ -121,7 +124,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   and with drone pictures of Normandy, side by side. Seen on the laptop, least real first:
   - **Craters** are all round with the same pale rim. Real ones are uneven, with thrown earth in streaks, overlapping, older ones with water or grass.
   - **Rubble in Saint-Lô** looks like pale foam repeated. It needs beams, wall pieces, roof tiles, dust and different sizes, and streets that are partly cleared, with kerbs, tracks and holes.
-  - **Grass** looks like soft moss close up, and blurred in the normal view. Haystacks look like lumps.
+  - **Grass** looks like soft moss close up, and blurred in the normal view. (Look: grass, long grass, wheat, earth, roads and streets full of rubble are made of real pieces now, 27 December 11:00 UTC.) Haystacks look like lumps.
   - **Roads and paths** are smooth bands of one colour.
   - **Soldiers on the army screen:** faces from one head, stiff arms, all standing alike. Skin, cloth folds, dirt and wear, straps that hang, and relaxed, different poses.
 - **Army screen: show the gun the team is chosen for** (screens). `?go=army&map=georges&seed=12`, card "BAR": the gunner stands with his BAR on the

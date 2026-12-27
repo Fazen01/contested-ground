@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { BattleMap } from '../../shared/index.ts';
 import { NOISE_GLSL, folded, noiseUniforms } from '../core/noise.ts';
+import type { Looks } from './looks.ts';
+import { LOOKS_GLSL, lookUniforms } from './looks.ts';
 import { SURFACES_GLSL } from './surfaces.ts';
 
 /**
@@ -17,6 +19,7 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 ${NOISE_GLSL}
+${LOOKS_GLSL()}
 ${SURFACES_GLSL}
 uniform sampler2D uNoise, uWho, uWho2;
 /** Everything green has withered in winter. */
@@ -58,7 +61,7 @@ layout(location = 0) out vec4 oNoise;
 layout(location = 1) out vec4 oWho;
 layout(location = 2) out vec4 oWho2;
 /** Grass runs into long grass gradually, a field of corn ends sharply. */
-bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 16 || code == 22 || code == 23; }
+bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 16 || code == 19 || code == 22 || code == 23; }
 float packUp(int code, vec4 c) { return float(code + (int(c.g * 127.0 + 0.5) << 5) + (int(c.b * 63.0 + 0.5) << 12) + (int(c.a * 63.0 + 0.5) << 18)); }
 void main() {
   vec2 p = vP;
@@ -461,7 +464,7 @@ export class Painter {
   private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private uniforms: Record<string, THREE.IUniform>;
   private winter: number;
-  constructor(map: BattleMap, size: number, uniforms: Record<string, THREE.IUniform>) {
+  constructor(map: BattleMap, size: number, uniforms: Record<string, THREE.IUniform>, looks: Looks) {
     const target = (count: number, type: THREE.TextureDataType) => new THREE.WebGLRenderTarget(size, size, {
       count, type, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, generateMipmaps: false,
     });
@@ -470,7 +473,7 @@ export class Painter {
     this.target = target(2, THREE.HalfFloatType);
     this.winter = map.season === 'winter' ? 1 : map.season === 'thaw' ? 0.4 : 0;
     this.uniforms = {
-      ...uniforms, ...noiseUniforms(), uNoise: { value: this.common.textures[0] }, uWho: { value: this.common.textures[1] }, uWho2: { value: this.common.textures[2] },
+      ...uniforms, ...noiseUniforms(), ...lookUniforms(looks), uNoise: { value: this.common.textures[0] }, uWho: { value: this.common.textures[1] }, uWho2: { value: this.common.textures[2] },
       uSum0: { value: this.sum.textures[0] }, uSum1: { value: this.sum.textures[1] }, uWinter: { value: this.winter },
       uCode: { value: 0 }, uLate: { value: 0 }, uAverage: { value: AVERAGES.map((v) => new THREE.Vector4(...v)) },
     };

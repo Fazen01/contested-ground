@@ -4,6 +4,7 @@ import { groundHeight } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 import { GroundBake, TILE } from './bake.ts';
+import type { Looks } from './looks.ts';
 import { groundNet } from './net.ts';
 
 const VERTEX = /* glsl */ `
@@ -120,8 +121,8 @@ export interface Ground {
   geometries: THREE.BufferGeometry[];
 }
 
-export function createGround(map: BattleMap, env: Env, wholeTiles: number, nearTiles: number): Ground {
-  const bake = new GroundBake(map, env, wholeTiles, nearTiles);
+export function createGround(map: BattleMap, env: Env, looks: Looks, wholeTiles: number, nearTiles: number): Ground {
+  const bake = new GroundBake(map, env, looks, wholeTiles, nearTiles);
   const material = litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms: bake.uniforms });
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];

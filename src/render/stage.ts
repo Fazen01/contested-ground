@@ -7,6 +7,7 @@ import { createEnv, litMaterial, setLight } from './core/light.ts';
 import { hash01, noise01 } from './core/noise.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { createGround } from './ground/ground.ts';
+import { loadLooks } from './ground/looks.ts';
 import type { V3 } from './men/model.ts';
 import { Crowd, MAN_FRAGMENT, MAN_VERTEX, Men, armyOf, loadMen, palette } from './men/men.ts';
 import { SLOTS, SLOT_WEAPON } from './men/solve.ts';
@@ -69,7 +70,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
-  const [menAssets, vehicleModels, leaves] = await Promise.all([loadMen(), loadVehicles(), loadLeaves()]);
+  const [menAssets, vehicleModels, leaves, looks] = await Promise.all([loadMen(), loadVehicles(), loadLeaves(), loadLooks()]);
   const lens = new Lens();
   const camera = new THREE.PerspectiveCamera(27, 1, 0.2, 400);
   const middle = { x: 32, y: 31 };
@@ -95,7 +96,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     env.uHaze.value *= 2.2;
     const scene = new THREE.Scene();
     const shadows = new Shadows(env, 'medium');
-    const ground = createGround(map, env, 2, 5);
+    const ground = createGround(map, env, looks, 2, 5);
     ground.bake.slant();
     scene.add(ground.mesh);
     const dark = depthMaterial('void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }');
