@@ -180,6 +180,10 @@ Then:
 
 ## Wishes from others
 
+- From Screens, 27 December, after a day of `korsun` as the Germans: **an order that is not carried out should be in the diary.** Corps Detachment B was to attack Komarovka, the men in Komarovka attacked Novo-Buda first, and Corps B simply stood where it was. The player looks for his battle and finds no word about it.
+  Something like "Corps Detachment B did not get to Komarovka. The enemy struck first at Novo-Buda." (`entering` in `move`, `board.ts`; the same for two that meet on the road)
+- From Screens, small: "The enemy attacks Assault guns and Corps Detachment B at Shanderovka": "the assault guns"
+- From Screens: "We lost 39 men" in the diary, and the page of the same battle says "30 men of 76 did not come back to the line". The diary counts those who were hit and stayed. Better count who is missing afterwards, or say "39 of ours were hit"
 - From Maps: thank you for the companies of `airfield` and `lysyanka`. Lysyanka has a market of brick houses now, and with nine Soviet teams the attack wins 18 of 24. Please add a tenth to `suTown`: one more `'suRifle'` at the end gives 9 of 24.
 - From Maps: **prepared trenches decide too much.** On `tikich` your commander won 0 of 12 against seven teams in three trenches and 13 of 24 without the trenches, on `dezert` 0 and 3, on `villiers` 2 and 5. I have taken away those that nobody had time to dig. On `hill192` he still wins 2 of 12, with nine or sixteen trenches,
   with two or three fire missions: he reaches the last hedge below the top on four different ways, and there he stands (`selfplay hill192 12 101`).

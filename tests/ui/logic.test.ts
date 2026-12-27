@@ -5,6 +5,7 @@ import { campaign } from '../../src/campaign/index.ts';
 import { quickSetup, sim } from '../../src/sim/index.ts';
 import { remembered, tellAgain } from '../../src/ui/area/retell.ts';
 import { freeCorner } from '../../src/ui/area/corner.ts';
+import { whatHappened } from '../../src/ui/area/news.ts';
 import { shortGroup } from '../../src/ui/area/names.ts';
 import { newHonours } from '../../src/ui/area/honours.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
@@ -281,13 +282,25 @@ describe('a force that is remembered', () => {
   });
 });
 
+describe('what has happened since then', () => {
+  it('says who attacked whom, and leaves out what the result says anyway', () => {
+    const day = ['The enemy attacks Grenadier Regiment 105 at Novo-Buda.', 'Heavy Tank Regiment Bäke sends help to Lysyanka.', 'Corps Detachment B sends help to Khilki.', 'Battlegroup of the 1st Panzer Division attacks Lysyanka.',
+      'Novo-Buda: The attack came close, and stopped. We lost 39 men, they lost about 45.', 'Lysyanka: The attack came close, and stopped. We lost 36 men, they lost about 10.'];
+    expect(whatHappened(day)).toEqual([day[0], day[4], day[2], day[3], day[5]]);
+    const river = ['Tanks attack the Gniloy Tikich.', 'Patrols found nobody.', 'The Gniloy Tikich: They are across.'];
+    expect(whatHappened(river)).toEqual([river[0], river[2], river[1]]);
+    expect(whatHappened(Array.from({ length: 12 }, (_, i) => `${i} new men join Company A.`)).length).toBe(7);
+  });
+});
+
 describe('a slip on the sheet', () => {
   it('lies in the corner where it hides least, and in its usual one when that makes no difference', () => {
     const slip = { w: 400, h: 200 };
     const thing = (x: number, y: number, worth: number) => ({ x, y, worth, wide: 40 });
     expect(freeCorner([], slip, 1000, 20)).toBe('top-left');
     expect(freeCorner([thing(200, 100, 4), thing(800, 100, 1), thing(800, 900, 2)], slip, 1000, 20)).toBe('bottom-left');
-    expect(freeCorner([thing(200, 100, 4), thing(800, 100, 1), thing(800, 900, 2)], slip, 1000, 20, ['bottom-left'])).toBe('top-right');
+    expect(freeCorner([thing(200, 100, 4), thing(800, 100, 1), thing(800, 900, 2)], slip, 1000, 20, 'top-left', ['bottom-left'])).toBe('top-right');
+    expect(freeCorner([], slip, 1000, 20, 'bottom-left')).toBe('bottom-left');
     // A name that reaches under the slip counts as well.
     expect(freeCorner([thing(450, 100, 1)], slip, 1000, 20)).toBe('top-right');
   });

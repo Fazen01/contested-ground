@@ -43,7 +43,8 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
   const lost = men.filter((m) => m.health !== 'fit' && m.health !== 'lightWound').length;
 
   // ---- numbers
-  const sent = (s: Side) => setup.forces[s].teams.reduce((n, t) => n + t.soldiers.length, 0);
+  /** Also those who came later. */
+  const sent = (s: Side) => r.teams[s].reduce((n, t) => n + t.soldiers.length, 0);
   const row = (label: string, a: number, b: number | string) => h('tr', null, h('th', null, label), h('td', null, a), h('td', null, b));
   const book = new Map([...r.teams[me], ...r.teams[foe]].flatMap((t) => t.soldiers).map((m) => [m.id, m.history.findLast((e) => HURT.test(e.text) || / wounded by |killed by /.test(e.text))?.text ?? '']));
   const causes = 'settled' in run ? [] : countCauses(run.recorder.events, (id) => causeIn(book.get(id) ?? ''));

@@ -1,5 +1,7 @@
 import type { Battlegroup, CampaignOrder, CampaignState, Phase, Region, Side, Vec2 } from '../../shared/index.ts';
 import { freeCorner } from './corner.ts';
+import type { Corner } from './corner.ts';
+import { whatHappened } from './news.ts';
 import { StaffOfficer } from './staff.ts';
 import type { Desk } from './staff.ts';
 import { clamp, dist } from '../../shared/index.ts';
@@ -82,8 +84,8 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const canvas = h<HTMLCanvasElement>('canvas.area-map');
   const left = h('div.margin.orders-page');
   const right = h('aside.region-page.scroll');
-  const news = o.before ? state.diary.slice(o.before.diary.length) : [];
-  const slip = news.length ? h('aside.news.paper', null, h('p.head', null, 'Since then'), news.slice(-5).map((d) => h('p', null, plainRanks(d.text))), h('button.link', { type: 'button', onclick: () => { slip?.remove(); audio.ui('page'); } }, 'Put it away')) : null;
+  const news = whatHappened(o.before ? state.diary.slice(o.before.diary.length).map((d) => d.text) : []);
+  const slip = news.length ? h('aside.news.paper', null, h('p.head', null, 'Since then'), news.map((text) => h('p', null, plainRanks(text))), h('button.link', { type: 'button', onclick: () => { slip?.remove(); audio.ui('page'); } }, 'Put it away')) : null;
   const staff = new StaffOfficer();
   const el = h('main.screen.paper.campaign-screen', null, left, h('figure.neat', null, canvas, slip, staff.el), right);
   const own = () => state.groups.filter((g) => g.side === me);
@@ -119,8 +121,10 @@ export function campaignScreen(o: CampaignOptions): Screen {
     if (c.type === 'relieve') return `Relieves ${state.groups.find((g) => g.id === c.other)?.name ?? 'a group'}`;
     return `Shells for ${placeIn(c.region)}`;
   };
+  /** "behind the Vire", "in the pocket", "with the relief force", "at Morintsy". */
+  const inReserve = (where: string): string => (/^behind /.test(where) ? where : `${/ force$/.test(where) ? 'with' : /^the /.test(where) ? 'in' : 'at'} ${where}`);
   /** What they do as long as nobody tells them anything. */
-  const idle = (g: Battlegroup): string => (region(g.region).base ? `In reserve, ${placeIn(g.region)}` : g.stance === 'rest' ? `Rests at ${placeIn(g.region)}` : `Holds ${placeIn(g.region)}`);
+  const idle = (g: Battlegroup): string => (region(g.region).base ? `In reserve ${inReserve(placeIn(g.region))}` : g.stance === 'rest' ? `Rests at ${placeIn(g.region)}` : `Holds ${placeIn(g.region)}`);
   /** The state of the way out in one sentence. */
   const wayWords = (w: WayOut, phases: number): string => {
     const names = listed(w.cut.map((id) => region(id).name.replace(/^The /, 'the ')));
@@ -230,17 +234,19 @@ export function campaignScreen(o: CampaignOptions): Screen {
   let seated = '';
   function seatNote(): void {
     const note = staff.el;
-    const said = note.hidden ? '' : note.textContent ?? '';
+    const said = `${note.hidden ? '' : note.textContent}|${slip?.isConnected ?? ''}`;
     if (said === seated || !canvas.clientWidth) return;
     seated = said;
-    if (!said) return;
     const g = state.groups.find((x) => x.id === chosen && x.side === me);
     const goals = new Set(allowed.flatMap((a) => (a.type === 'move' && a.group === g?.id ? [a.to] : [])));
     const things = [
       ...def.regions.filter((r) => r.battleMap).map((r) => ({ ...at(r.centre), worth: goals.has(r.id) ? 4 : 1, wide: 3 * rem })),
       ...state.groups.filter((x) => x.side === me || known(x.id)).flatMap((x) => { const p = spots.get(x.id); return p ? [{ ...at(p), worth: x.id === g?.id ? 6 : x.side === me ? 3 : 2, wide: 1.5 * rem }] : []; }),
     ];
-    note.dataset['corner'] = freeCorner(things, { w: note.offsetWidth, h: note.offsetHeight }, canvas.clientWidth, 1.1 * rem, slip?.isConnected ? ['bottom-left'] : []);
+    const seat = (paper: HTMLElement, on: typeof things, first: Corner, taken: Corner[] = []) => (paper.dataset['corner'] = freeCorner(on, { w: paper.offsetWidth, h: paper.offsetHeight }, canvas.clientWidth, 1.1 * rem, first, taken)) as Corner;
+    // Where something has just happened, one wants to look before anything else.
+    const told = slip?.isConnected ? seat(slip, [...things, ...def.regions.flatMap((r) => { const n = news.filter((t) => t.toLowerCase().includes(r.name.toLowerCase())).length; return n ? [{ ...at(r.centre), worth: 5 * n, wide: 3 * rem }] : []; })], 'bottom-left') : null;
+    if (!note.hidden) seat(note, things, 'top-left', told ? [told] : []);
   }
   /** The day as the staff officer sees it: what is ordered, and what is missing. */
   function desk(): Desk {

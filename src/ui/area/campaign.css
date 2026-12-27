@@ -58,6 +58,7 @@
 .staff-note div { display: flex; gap: 1.4rem; font-size: .9rem; padding-top: .2rem; } .staff-note .quiet { font-weight: 400; }
 .news { position: absolute; left: 1.1rem; bottom: 1.1rem; width: min(21rem, 60%); font-size: .95rem; padding: .9rem 1.1rem .85rem; display: grid; gap: .45rem; justify-items: start; border-left: .32rem solid var(--ink); box-shadow: 0 .3rem 1.4rem rgb(0 0 0 / .4); animation: slip .3s ease-out .2s backwards; line-height: 1.35; }
 .news .head { font-size: 1.3rem; }
+.news:is([data-corner=top-right], [data-corner=bottom-right]) { left: auto; right: 1.1rem; } .news:is([data-corner=top-left], [data-corner=top-right]) { bottom: auto; top: 1.1rem; }
 @keyframes slip { from { opacity: 0; transform: translateY(.8rem); } }
 .ground { height: 19rem; display: grid; place-items: center; } .ground > .folded { height: 100%; aspect-ratio: 1; }
 .region-page h3.with-key { display: flex; } .region-page h3 .link { font: 600 .92rem/1.3 var(--ui); }
