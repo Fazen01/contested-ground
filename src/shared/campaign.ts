@@ -84,6 +84,8 @@ export interface CampaignState {
   phase: Phase;
   weather: Weather;
   player: Side;
+  /** How strong the other side is, chosen at the start: 0.8 = weaker than it was, 1 (or left out) = as it was, 1.25 = stronger. The same numbers as in a quick battle. */
+  odds?: number;
   holders: Record<string, Side | 'none'>;
   groups: Battlegroup[];
   scars: Record<string, MapScars>;

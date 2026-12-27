@@ -99,7 +99,8 @@ export interface RenderModule {
 /** src/campaign: the map of the whole area. */
 export interface CampaignModule {
   campaigns: Record<string, CampaignDef>;
-  start(def: string, player: Side, seed: number): CampaignState;
+  /** odds: how strong the other side is, 0.8 to 1.25. It changes its men, shells, supply and reinforcements, never the rules of a battle. */
+  start(def: string, player: Side, seed: number, odds?: number): CampaignState;
   allowed(state: CampaignState, side: Side): CampaignOrder[];
   /** Why this order cannot be given now, in plain words. null = it can. */
   explain?(state: CampaignState, order: CampaignOrder): string | null;
