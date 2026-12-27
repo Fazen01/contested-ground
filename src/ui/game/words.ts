@@ -109,4 +109,4 @@ export function verdict(winner: Side | 'none', player: Side, attacker: Side): st
 
 /** The narrow column of the team list needs shorter words. The team's own page has the full sentence. */
 export const shortStatus = (text: string): string => text.replace('Stopped by fire, shooting back', 'Stopped, shooting back').replace(/, facing (north|south|east|west)(-(east|west))?$/, (_m, a: string, _b, c?: string) => ` ${a.charAt(0).toUpperCase()}${c ? c.charAt(0).toUpperCase() : ''}`)
-  .replace(/^They will not move.*/, 'Will not move').replace(/^Broken\. They will not move$/, 'Broken, will not move');
+  .replace('Has left the field in good order', 'Left in good order').replace(/^They will not move.*/, 'Will not move').replace(/^Broken\. They will not move$/, 'Broken, will not move');

@@ -21,7 +21,7 @@
 .diary p { padding: .5rem 0 .4rem; border-bottom: .06rem solid var(--rule); line-height: 1.4; }
 .diary time { display: block; font: italic 400 1.02rem/1.2 var(--map); color: var(--ink-2); }
 .orders-page .actions { display: flex; gap: .6rem; } .orders-page .actions .main { flex: 1; }
-.orders-page .actions .btn { padding-left: 1.1rem; padding-right: 1.1rem; }
+.orders-page .actions .btn { padding-left: .8rem; padding-right: .8rem; min-width: 0; }
 
 .region-page { padding: 1.7rem 1.8rem 1.6rem 1.6rem; display: grid; gap: 1.3rem; align-content: start; }
 .region-page header { display: grid; gap: .3rem; }

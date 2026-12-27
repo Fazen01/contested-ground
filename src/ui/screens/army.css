@@ -121,3 +121,17 @@
 .card[data-off] .symbol { color: var(--chalk-3); } .card[data-off] .top i { color: var(--red-l); }
 .ghost { position: fixed; left: 0; top: 0; z-index: 80; display: flex; align-items: center; gap: .6rem; padding: .5rem .9rem .4rem; pointer-events: none; box-shadow: 0 .4rem 1.4rem rgb(0 0 0 / .5); }
 .ghost .symbol { width: 1.9rem; color: var(--blue); }
+
+/* With large text or a small window. */
+.shown { container: shown / inline-size; grid-template-columns: minmax(0, 1fr); }
+@container shown (width < 56rem) {
+  .shown > header { grid-template-columns: 2.6rem minmax(0, 1fr) auto; padding: .7rem 1rem .6rem; gap: .5rem 1rem; }
+  .shown > header .map-title { font-size: 1.8rem; }
+  .shown > header p { display: none; }
+  .shown > header .act { min-width: 0; grid-column: 3; }
+  .shown > header .view-switch { grid-column: 2; grid-row: 2; }
+  .shown > header .act { grid-row: 1 / 3; }
+  .record { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; } .record .hand { display: none; }
+  .crew .man-card small, .crew .man-card .role { display: none; }
+  .vehicle-page { grid-template-columns: minmax(0, 1fr) 12rem; } .portrait dl { display: none; }
+}

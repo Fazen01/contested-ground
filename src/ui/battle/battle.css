@@ -192,3 +192,17 @@
 .ringed { box-shadow: 0 0 0 .22rem var(--yellow) !important; animation: ringed 1.3s infinite ease-in-out; z-index: 2; }
 @keyframes ringed { 50% { box-shadow: 0 0 0 .34rem rgb(237 196 82 / .6); } }
 .no-panels > :not(.battlefield, .marks, .veil) { display: none; }
+
+/* With large text or a small window the page of the team stands above the orders instead of beside them. */
+.battle { container: battle / size; }
+@container battle (width < 111.5rem) {
+  .bottom { flex-direction: column; align-items: start; gap: .55rem; }
+  .team-page { flex: none; width: 27.6rem; }
+  .team-page footer { display: none; }
+}
+@container battle (width < 85rem) {
+  .roster { width: 16.5rem; } .bottom { left: 17.4rem; right: 14rem; }
+  .corner { width: 12.5rem; } .mini { height: 12.5rem; }
+  .order { width: 3.35rem; } .order span { font-size: .74rem; }
+  .strip .name .quiet, .pace .left-time { display: none; }
+}

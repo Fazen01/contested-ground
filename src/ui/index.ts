@@ -119,7 +119,7 @@ class App {
   }
   private host(): Host {
     return {
-      show: (s) => this.show(s), menu: () => void this.menu(), map: (id) => this.map(id), fight: (plan, extra) => this.battle(plan, extra), result: (run, plan) => this.result(run, plan),
+      show: (s) => this.show(s), menu: () => void this.menu(), forget: () => removeSave(AUTO).catch(() => undefined), map: (id) => this.map(id), fight: (plan, extra) => this.battle(plan, extra), result: (run, plan) => this.result(run, plan),
       save: (data, name, about, auto) => writeSave({ id: auto ? AUTO : newId(), name, about, when: Date.now(), data }),
     };
   }
