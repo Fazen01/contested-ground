@@ -504,7 +504,7 @@ export class Men {
     return m.seen >= this.frame - 1 ? m.muzzle : null;
   }
 
-  update(view: SideView, blend: number, metresPerPixel: number, box: Box, hatches: Map<string, { at: V3; heading: number; hands: number }>): void {
+  update(view: SideView, blend: number, metresPerPixel: number, box: Box, posts: Map<string, { at: V3; heading: number; hands: Person['hands']; open: boolean }>): void {
     const time = (view.tick + blend) / 10;
     const dt = clamp(time - this.now, 0, 0.5);
     this.now = time;
@@ -541,13 +541,14 @@ export class Men {
       const black = /Panther|Panzer4|Tiger/.test(t.template);
       for (const s of t.soldiers) {
         const inside = t.vehicle && Math.hypot(s.at.x - t.vehicle.at.x, s.at.y - t.vehicle.at.y) < 2.5 && (t.vehicle.state !== 'abandoned' || s.health === 'dead');
-        // Only the commander is seen, from the chest up in his hatch, and only while nobody shoots at him.
-        const hatch = inside && s.role === 'vehicleCommander' && s.pinned < 0.15 && s.health === 'fit' ? hatches.get(t.id) : undefined;
+        // Of a crew only the commander is seen, from the chest up in his hatch, while nobody shoots at him. Where there is no roof, all of them, and they duck.
+        const post = inside && s.health === 'fit' ? posts.get(`${t.id}/${s.role}`) : undefined;
+        const hatch = post && (post.open || s.pinned < 0.15) ? post : undefined;
         if (inside && !hatch) continue;
         const mind = this.mind(s, view.tick);
         const x = hatch ? hatch.at[0] : mind.x0 + (mind.x1 - mind.x0) * blend;
         const y = hatch ? -hatch.at[2] : mind.y0 + (mind.y1 - mind.y0) * blend;
-        const h = hatch ? hatch.at[1] - 1.3 : (this.floors.get(s.inBuilding ?? '') ?? this.banks.at(x, y)) + s.lift;
+        const h = hatch ? hatch.at[1] - (s.pinned < 0.15 ? 0 : 0.4) : (this.floors.get(s.inBuilding ?? '') ?? this.banks.at(x, y)) + s.lift;
         if (!hatch) this.seen.push({ id: s.id, team: t.id, own, x, y, h });
         mind.person.hands = hatch?.hands;
         this.advance(mind, hatch ? { ...s, posture: 'stand', action: 'idle', heading: hatch.heading, weapon: '', inBuilding: 'hatch' } : loads.has(s.id) ? { ...s, heading: loads.get(s.id)!.heading } : s, dt, loads.has(s.id) ? 'load' : bearers.has(s.id) ? 'bearer' : null);

@@ -212,7 +212,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
     const tick = Math.floor(time * 10);
     const shown: SideView = weapon && w.single(weapon) ? { ...view, tick, own: [] } : { ...view, tick };
     w.vehicles.update(shown, time * 10 - tick, 0.01, box, () => {});
-    w.men.update(shown, time * 10 - tick, 0.004, box, w.vehicles.hatches);
+    w.men.update(shown, time * 10 - tick, 0.004, box, w.vehicles.posts);
     for (const [id, c] of w.alone) {
       c.count = 0;
       if (id === weapon) {

@@ -95,8 +95,8 @@ const asleep: Pose[] = [
 export interface Person {
   /** Which way he stands for the photograph (army screen only). */
   portrait?: number;
-  /** In a vehicle: how high above his feet the rim of the hatch or the grips of the gun are. 0: nothing there to hold. */
-  hands?: number;
+  /** In a vehicle: what his hands rest on (see `Hands` in the vehicles), or null if there is nothing to hold. */
+  hands?: { high: number; far: number; wide: number; loose?: boolean } | null | undefined;
   /** His rifle hangs on the shoulder right now. */
   slung?: boolean;
   view: SoldierView;
@@ -306,13 +306,12 @@ export function moment(m: Person): Pose {
       }
       if (!m.hold) {
         // Empty hands hang down. In a hatch both lie on the rim in front of him, or only one of them. The elbows stay inside, close to the body.
-        const rim = m.hands;
-        const gun = rim !== undefined && rim > 1.36;
-        const one = rim && !gun ? Math.floor(((m.luck * 53) % 1) * 4) : 0;
-        const left = rim && one !== 1, right = rim && one !== 2;
-        p[K.lhx] = gun ? -0.05 : left ? -0.12 : rim ? -0.2 : -0.3; p[K.lhy] = left ? rim : rim ? 0.95 : 0.82; p[K.lhz] = gun ? -0.2 : left ? -0.27 : -0.06;
-        p[K.rhx] = gun ? 0.05 : right ? 0.13 : rim ? 0.2 : 0.3; p[K.rhy] = right ? rim : rim ? 0.95 : 0.82; p[K.rhz] = gun ? -0.19 : right ? -0.265 : -0.06;
-        if (rim) {
+        const grip = m.hands, crew = grip !== undefined;
+        const one = grip?.loose ? Math.floor(((m.luck * 53) % 1) * 4) : 0;
+        const left = grip && one !== 1, right = grip && one !== 2;
+        p[K.lhx] = left ? -grip.wide : crew ? -0.2 : -0.3; p[K.lhy] = left ? grip.high : crew ? 0.95 : 0.82; p[K.lhz] = left ? -grip.far : -0.06;
+        p[K.rhx] = right ? grip.wide : crew ? 0.2 : 0.3; p[K.rhy] = right ? grip.high : crew ? 0.95 : 0.82; p[K.rhz] = right ? -grip.far + 0.005 : -0.06;
+        if (crew) {
           p[K.lex] = -0.25; p[K.ley] = -1; p[K.lez] = 0.25;
           p[K.rex] = 0.25; p[K.rey] = -1; p[K.rez] = 0.25;
         }

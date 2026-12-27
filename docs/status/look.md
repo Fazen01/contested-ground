@@ -48,8 +48,9 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Close by: Zimmerit on German tanks (not on skirts, material `PLATE`), cast steel, chipped edges, caked mud. Wheels turn and
   track links run (part numbers from 3 on in the model, `axles` and `step` in its description), each side by its own way when the tank turns. Tank crews wear caps or ribbed helmets.
   Track guards start at the side of the hull (`guard()`), so that no ground shows between nose and guard. The player saw that gap. Panzer IV and StuG skirts do hang away from the hull, that opening is right.
-  Commanders keep their elbows inside the hatch, hands on the rim or one of them down (`hands` in `vehicles.ts` and `moves.ts`). In rooms without a roof the hands hang, in half-tracks they hold the machine gun.
+  Commanders keep their elbows inside the hatch, hands on the rim or one of them down. In rooms without a roof (M10, SU-76, half-tracks) the gunner, loader and driver are seen too (`CREW` and `posts` in `vehicles.ts`); there men duck when they are shot at.
   Cut branches as camouflage (`vehicles/foliage.ts`): every vehicle shows its own choice, many on German ones, few on American ones, none in winter or once it burns. Tracks tear the grass in the pattern of the links.
+  Gear on the decks comes from `stow()`, never twice the same. The M10 has its ready rounds, seats, breech and the studs on its armour.
 - Footpaths (`ground/paths.ts`): a loose end that points at another path goes on to it in a bend, one that ends in the open is lost in the grass over its last 12 m.
 - Garden walls carry split slabs, each of its own length, height and stone, with lichen and moss (`coping` in `buildings/material.ts`, in the small program of the banks).
 - Haystacks and hay carts (`shag()`, `lock()`, `blade()` in `buildings/props.ts`): thousands of thin stalks hang out of them. They are drawn only from close by (`fine` in `buildings.ts`), and maps with very many stacks get fewer on each.
@@ -172,7 +173,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   - (Look: done.) **Rubble in Saint-Lô** looks like pale foam repeated. It needs beams, wall pieces, roof tiles, dust and different sizes, and streets that are partly cleared, with kerbs, tracks and holes.
   - **Grass** looks like soft moss close up, and blurred in the normal view. (Look: grass, long grass, wheat, earth, roads and streets full of rubble are made of real pieces now, 27 December 11:00 UTC.) Haystacks look like lumps.
   - **Roads and paths** are smooth bands of one colour.
-  - (Look: poses, `portrait` in `moves.ts`, and faces done, 27 December. Hanging straps and heavier cloth still open.) **Soldiers on the army screen:** faces from one head, stiff arms, all standing alike. Skin, cloth folds, dirt and wear, straps that hang, and relaxed, different poses.
+  - (Look: done, 27 December: poses, faces, heavy cloth, straps, shoes, hands.) **Soldiers on the army screen:** faces from one head, stiff arms, all standing alike. Skin, cloth folds, dirt and wear, straps that hang, and relaxed, different poses.
 - (Look: done.) **Army screen: show the gun the team is chosen for** (screens). `?go=army&map=georges&seed=12`, card "BAR": the gunner stands with his BAR on the
   ground, seen edge-on, so the team looks like five riflemen. The way each man stands comes from his `luck` (`moves.ts`, `easy`). Two small rules would
   help: the man whose weapon is not an ordinary rifle holds it across his chest (`easy[1]` or `stand`), turned so that its side is seen, and two men next

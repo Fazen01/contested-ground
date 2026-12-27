@@ -14,9 +14,18 @@ import { loadModels } from '../men/model.ts';
 import type { Box } from '../plants/plants.ts';
 
 /** What art/vehicles/vehicles.py says about each vehicle. */
-/** Fighting rooms without a roof: nothing to rest the hands on. Half-tracks: he stands at the machine gun. */
-const OPEN = new Set(['m10', 'su76']);
+/** What a man of the crew holds on to: height above his feet, how far in front of him, half the distance between his hands. loose: one of them may hang down. */
+export interface Hands { high: number; far: number; wide: number; loose?: boolean }
+/** Where a man of the crew can be seen: his feet, the way he looks, and whether he only ducks when he is shot at, because there is nothing to climb into. */
+export interface Post { at: V3; heading: number; hands: Hands | null; open: boolean }
+/** Half-tracks: the commander stands at the machine gun. */
 const GUNS_ON_TOP = new Set(['halftrack', 'sdkfz251']);
+/** The rest of the crew, where no roof hides them: x to the right, forwards, height of the feet. */
+const CREW: Record<string, { role: string; at: V3; turret: boolean; hands: Hands | null }[]> = {
+  m10: [{ role: 'gunner', at: [-0.46, 0.22, 0.76], turret: true, hands: { high: 1.16, far: 0.34, wide: 0.13 } }, { role: 'loader', at: [-0.42, -0.72, 0.96], turret: true, hands: null }],
+  su76: [{ role: 'gunner', at: [-0.46, -0.12, 0.52], turret: false, hands: { high: 1.12, far: 0.32, wide: 0.12 } }, { role: 'loader', at: [0.52, -0.95, 0.74], turret: false, hands: null }],
+  halftrack: [{ role: 'driver', at: [-0.52, 0.70, 0.50], turret: false, hands: { high: 1.03, far: 0.36, wide: 0.17 } }],
+};
 interface Body { pivot: V3; turret: boolean; muzzle: V3; length: number; width: number; gauge?: number; belt?: number; hatch?: V3; gun?: boolean; axis?: boolean; wheels?: boolean; /** Zimmerit, the ridged paste against magnetic mines. */ paste?: boolean; cast?: boolean; /** Soviet green. */ red?: boolean; /** Wheels: how far forward and up in Blender's axes, and radius. */ axles?: V3[]; /** Metres from one track link to the next. */ step?: number }
 
 const VERTEX = /* glsl */ `
@@ -231,8 +240,8 @@ export async function loadVehicles(withEast = false): Promise<Record<string, Mod
 export class Vehicles {
   /** Where they are now, for marks, the pointer and the leaves. */
   readonly seen: { team: string; own: boolean; x: number; y: number; h: number; length: number }[] = [];
-  /** Where commanders stand in their hatches, and how high above their feet the rim or the grips of the gun are (0: nothing to hold). */
-  readonly hatches = new Map<string, { at: V3; heading: number; hands: number }>();
+  /** Everybody of a crew who can be seen, by team and role. */
+  readonly posts = new Map<string, Post>();
   private fleets = new Map<string, Fleet>();
   private bodies = new Map<string, Body>();
   private minds = new Map<string, Mind>();
@@ -284,7 +293,7 @@ export class Vehicles {
   update(view: SideView, blend: number, metresPerPixel: number, box: Box, dust: (at: Vec2, speed: number) => void): void {
     this.now = (view.tick + blend) / 10;
     this.seen.length = 0;
-    this.hatches.clear();
+    this.posts.clear();
     for (const f of this.fleets.values()) f.count = 0;
     const level = metresPerPixel < 0.08 ? 0 : metresPerPixel < 0.2 ? 1 : 2;
     const one = (id: string, team: string, own: boolean, v: VehicleView, crewIds: string[]) => {
@@ -312,11 +321,19 @@ export class Vehicles {
       m.at = [x, h, -y];
       this.seen.push({ team, own, x, y, h, length: body.length });
       if (body.hatch && v.state !== 'burning' && v.state !== 'knockedOut' && v.state !== 'abandoned') {
-        const T = body.turret ? m.turret : 0;
-        const [hx, hz] = [body.hatch[0] - body.pivot[0], body.hatch[2] - body.pivot[2]];
-        const lx = body.pivot[0] + hx * Math.cos(T) - hz * Math.sin(T);
-        const lz = body.pivot[2] + hx * Math.sin(T) + hz * Math.cos(T);
-        this.hatches.set(id, { at: [x + lx * c - lz * s, h + body.hatch[1], -y + lx * s + lz * c], heading: m.heading + T, hands: GUNS_ON_TOP.has(v.type) ? body.muzzle[1] - body.hatch[1] + 1.3 : OPEN.has(v.type) ? 0 : 1.355 });
+        const post = (role: string, p: V3, onTurret: boolean, hands: Hands | null, open: boolean) => {
+          const T = onTurret && body.turret ? m.turret : 0;
+          const [hx, hz] = onTurret ? [p[0] - body.pivot[0], p[2] - body.pivot[2]] : [p[0], p[2]];
+          const [px, pz] = onTurret ? [body.pivot[0], body.pivot[2]] : [0, 0];
+          const lx = px + hx * Math.cos(T) - hz * Math.sin(T);
+          const lz = pz + hx * Math.sin(T) + hz * Math.cos(T);
+          this.posts.set(`${id}/${role}`, { at: [x + lx * c - lz * s, h + p[1], -y + lx * s + lz * c], heading: m.heading + T, hands, open });
+        };
+        const crew = CREW[v.type];
+        const [hx, hy, hz] = body.hatch;
+        const gun = GUNS_ON_TOP.has(v.type);
+        post('vehicleCommander', [hx, hy - 1.3, hz], true, gun ? { high: body.muzzle[1] - hy + 1.3, far: 0.2, wide: 0.05 } : crew ? null : { high: 1.355, far: 0.27, wide: 0.125, loose: true }, !!crew || gun);
+        for (const q of crew ?? []) post(q.role, [q.at[0], q.at[2], -q.at[1]], q.turret, q.hands, true);
       }
       if (x < box.x0 - 6 || x > box.x1 + 6 || y < box.y0 - 6 || y > box.y1 + 6) return;
       const speed = Math.hypot(m.x1 - m.x0, m.y1 - m.y0) * 10;
