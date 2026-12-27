@@ -311,6 +311,7 @@ export function think(b: State, m: Man): void {
     m.up = false;
     m.act = 'hide';
     if (!m.inSlot || raked(b, m)) m.pose = 'prone';
+    along(b, m);
     return;
   }
   if (m.busy > 0) return;
@@ -372,6 +373,13 @@ function raked(b: State, m: Man): boolean {
   const f = m.fireFrom;
   if (!s || !f || s.house >= 0 || (s.nx === 0 && s.ny === 0) || b.tick - m.lastNearMiss > 300) return false;
   return ((f.x - m.x) * s.nx + (f.y - m.y) * s.ny) / (Math.hypot(f.x - m.x, f.y - m.y) || 1) < 0.35;
+}
+
+/** Then he lies along the foot of the bank and not with his head in the roots. */
+function along(b: State, m: Man): void {
+  if (m.up || m.pose !== 'prone' || !m.inSlot || !m.slot || m.slot.h < 0.55 || !raked(b, m)) return;
+  const way = Math.atan2(m.slot.ny, -m.slot.nx);
+  m.heading = Math.cos(way - Math.atan2(m.fireFrom!.x - m.x, m.fireFrom!.y - m.y)) > 0 ? way : way + Math.PI;
 }
 
 /** Flat on the ground here, can those who shoot at him hit him? Behind a bank they cannot, however loud it is. */
@@ -444,6 +452,7 @@ function stand(b: State, m: Man): void {
     m.pose = h > 1.02 && m.up ? 'stand' : (h > 0.55 && (m.up || !raked(b, m))) || m.slot.house >= 0 ? 'crouch' : 'prone';
   } else if (m.hole > 0.5) m.pose = 'crouch';
   else m.pose = fighting || t.order?.kind === 'ambush' || t.order?.kind === 'sneak' ? 'prone' : 'crouch';
+  along(b, m);
   if (b.tick < m.duckUntil) {
     m.up = false;
     m.act = 'hide';

@@ -135,7 +135,7 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
     // From the edge of his hole they look down on him. Nothing covers him any more.
     const upon = s < 4 && by !== null;
     const top = upon ? Math.max(0.9, topOf(b, e)) : topOf(b, e);
-    if (off < 0.25 && s < stop && z < top && z > (upon ? -0.6 : 0) && (!struck || s < stop) && (upon || !luckyFold(b, e)) && !((e.side === by?.side || e.mood === 'surrendered') && s < 4)) {
+    if (off < 0.25 && s < stop && z < top && z > (upon ? -0.6 : 0) && (!struck || s < stop) && (upon || (overTheRim(b, e, ux, uy, slope, z) && !luckyFold(b, e))) && !((e.side === by?.side || e.mood === 'surrendered') && s < 4)) {
       struck = e;
       stop = s;
     }
@@ -167,6 +167,15 @@ export function bullet(b: State, by: Man | null, ax: number, ay: number, az: num
   }
   if (struck) wound(b, struck, by, ax, ay, bodyArea(struck) < 0.2, w?.id);
   return { x: ax + ux * stop, y: ay + uy * stop, z: az + slope * stop, hit: struck !== null };
+}
+
+/** Into a hole in the ground a bullet only comes over its edge. What flies lower strikes the earth in front of him. */
+function overTheRim(b: State, e: Man, ux: number, uy: number, slope: number, z: number): boolean {
+  if (e.hole <= 0.1) return true;
+  const w = b.world;
+  const x = clamp(e.x - ux * 0.8, 0, w.W - 0.01);
+  const y = clamp(e.y - uy * 0.8, 0, w.H - 0.01);
+  return z - slope * 0.8 > Math.max(w.ground(x, y) - e.z, e.hole - 0.1);
 }
 
 /** Lying flat, a dip in the ground sometimes saves a man. */

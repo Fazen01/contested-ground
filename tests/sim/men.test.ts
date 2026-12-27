@@ -554,3 +554,33 @@ it('a squad that nobody has found lets them come, unless it is told to fire', ()
   expect(d).toBeGreaterThan(200);
   expect(d).toBeLessThan(290);
 });
+
+it('a man behind a bank who is shot at from the side lies flat along its foot, and from the front he only ducks', () => {
+  const pose = (from: { x: number; y: number }): { flat: number; low: number; turned: boolean } => {
+    const { battle, b, team } = duel(field({ lines: [bocage('h', 200)] }), 5, [['usRifle', { x: 20, y: 20 }]], [['deRifle', { x: 150, y: 202 }]]);
+    const t = team('de1');
+    run(battle, 3);
+    let flat = 0;
+    let low = 0;
+    let turned = true;
+    run(battle, 10, () => {
+      for (const m of t.men) {
+        Object.assign(m, { fireFrom: { ...from }, lastNearMiss: b.tick, pinned: 0.9 });
+        if (!m.inSlot || m.up || b.tick < 80) continue;
+        low++;
+        if (m.pose !== 'prone') continue;
+        flat++;
+        // Along the bank is east or west here.
+        if (Math.abs(Math.sin(m.heading)) < 0.9) turned = false;
+      }
+    });
+    return { flat, low, turned };
+  };
+  const side = pose({ x: 290, y: 203 });
+  expect(side.low).toBeGreaterThan(50);
+  expect(side.flat).toBeGreaterThan(side.low * 0.9);
+  expect(side.turned).toBe(true);
+  const front = pose({ x: 150, y: 60 });
+  expect(front.low).toBeGreaterThan(50);
+  expect(front.flat).toBeLessThan(front.low * 0.2);
+});
