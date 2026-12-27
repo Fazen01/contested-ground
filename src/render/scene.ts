@@ -143,7 +143,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       const hour = Number(review.get('hour') ?? view.hour);
       const weather = (review.get('weather') as SideView['weather'] | null) ?? view.weather;
       const key = `${Math.round(hour * 60)}${weather}`;
-      if (key !== light) {
+      // A flare changes the light for as long as it burns, so start from the plain night every time.
+      if (key !== light || env.uLamp.value > 0) {
         light = key;
         setLight(env, hour, weather, map.season);
       }

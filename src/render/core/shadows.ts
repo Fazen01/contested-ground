@@ -8,6 +8,9 @@ import type { Env } from './light.ts';
 class SunPicture {
   target: THREE.WebGLRenderTarget;
   camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 700);
+  /** For a flare: the picture is taken from where it burns, so that shadows spread out from it. */
+  private lamp = new THREE.PerspectiveCamera(60, 1, 5, 300);
+  eye: THREE.Camera = this.camera;
   size: number;
   centre = new THREE.Vector3(1e9, 0, 0);
   radius = 0;
@@ -23,6 +26,7 @@ class SunPicture {
   }
   aim(sun: THREE.Vector3, centre: THREE.Vector3, radius: number, matrix: THREE.Matrix4, params: THREE.Vector4): void {
     const cam = this.camera;
+    this.eye = cam;
     const sin = Math.max(sun.y, 0.2);
     const tall = radius * sin + 14;
     Object.assign(cam, { left: -radius, right: radius, top: tall, bottom: -tall, near: 1, far: 640 });
@@ -45,6 +49,24 @@ class SunPicture {
     this.centre.copy(centre);
     this.radius = radius;
   }
+  aimLamp(at: THREE.Vector3, centre: THREE.Vector3, radius: number, matrix: THREE.Matrix4, params: THREE.Vector4): void {
+    const cam = this.lamp;
+    const far = at.distanceTo(centre);
+    cam.fov = Math.min(140, 2 * THREE.MathUtils.radToDeg(Math.atan((radius * 1.05) / Math.max(far * 0.86, 8))));
+    cam.near = Math.max(2, far * 0.2);
+    cam.far = Math.hypot(far, radius) * 1.7 + 30;
+    cam.up.set(0, 0, -1);
+    cam.position.copy(at);
+    cam.lookAt(centre);
+    cam.updateMatrixWorld();
+    cam.updateProjectionMatrix();
+    matrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    const dot = (radius * 2.4) / this.size;
+    params.set(1.4 / this.size, 0.0012, 1, dot * 1.6);
+    this.eye = cam;
+    this.centre.copy(centre);
+    this.radius = radius;
+  }
 }
 
 export class Shadows {
@@ -55,6 +77,7 @@ export class Shadows {
   private b: SunPicture;
   private env: Env;
   private lastSun = new THREE.Vector3();
+  private byLamp = false;
   dirty = true;
   /** Called before the still picture is drawn, with the ground it will cover. */
   readonly onStill: ((box: { x0: number; y0: number; x1: number; y1: number }) => void)[] = [];
@@ -69,23 +92,31 @@ export class Shadows {
   /** Radius = half of what the screen shows, in metres. */
   update(renderer: THREE.WebGLRenderer, centre: THREE.Vector3, radius: number): void {
     const sun = this.env.uSunDir.value;
+    const lamp = this.env.uLamp.value > 0 ? this.env.uFlarePos.value[0]! : null;
+    const from = lamp ? new THREE.Vector3(lamp.x, lamp.y, lamp.z) : null;
+    if (!!from !== this.byLamp) {
+      this.byLamp = !!from;
+      this.dirty = true;
+    }
     const old = renderer.getRenderTarget();
     const wanted = radius * 1.35 + 12;
     const moved = this.a.centre.distanceTo(centre);
     if (this.dirty || moved + radius > this.a.radius - 2 || this.a.radius > wanted * 1.7 || sun.angleTo(this.lastSun) > 0.012) {
-      this.a.aim(sun, centre, wanted, this.env.uShadeAM.value, this.env.uShadeAP.value);
+      if (from) this.a.aimLamp(from, centre, wanted, this.env.uShadeAM.value, this.env.uShadeAP.value);
+      else this.a.aim(sun, centre, wanted, this.env.uShadeAM.value, this.env.uShadeAP.value);
       const far = wanted * 1.25;
       for (const f of this.onStill) f({ x0: centre.x - far, x1: centre.x + far, y0: -centre.z - far, y1: -centre.z + far });
       renderer.setRenderTarget(this.a.target);
       renderer.clear();
-      renderer.render(this.still, this.a.camera);
+      renderer.render(this.still, this.a.eye);
       this.lastSun.copy(sun);
       this.dirty = false;
     }
-    this.b.aim(sun, centre, radius * 1.04 + 4, this.env.uShadeBM.value, this.env.uShadeBP.value);
+    if (from) this.b.aimLamp(from, centre, radius * 1.04 + 4, this.env.uShadeBM.value, this.env.uShadeBP.value);
+    else this.b.aim(sun, centre, radius * 1.04 + 4, this.env.uShadeBM.value, this.env.uShadeBP.value);
     renderer.setRenderTarget(this.b.target);
     renderer.clear();
-    renderer.render(this.moving, this.b.camera);
+    renderer.render(this.moving, this.b.eye);
     renderer.setRenderTarget(old);
   }
   dispose(): void {

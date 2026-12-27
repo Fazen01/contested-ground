@@ -260,10 +260,28 @@ export class Effects {
       const h = groundHeight(this.map, f.at.x, f.at.y) + 14 + f.secondsLeft * 2.4;
       const fade = clamp(f.secondsLeft / 5, 0, 1) * (0.9 + 0.1 * Math.sin(now * 23) * Math.sin(now * 7.1));
       const p = this.env.uFlarePos.value[i]!;
-      p.set(f.at.x + Math.sin(now * 0.7) * 2, h, -f.at.y + Math.cos(now * 0.6) * 2, Math.max(40, f.radius * 0.55));
-      this.env.uFlareCol.value[i]!.set(2.5, 2.25, 1.75).multiplyScalar(fade);
+      p.set(f.at.x + Math.sin(now * 0.7) * 2, h, -f.at.y + Math.cos(now * 0.6) * 2, Math.max(26, f.radius * 0.36));
+      this.env.uFlareCol.value[i]!.set(2.5, 2.2, 1.45).multiplyScalar(fade);
       if (now - this.glow > 0.12) this.p.add({ kind: PUFF.flash, x: p.x, y: p.y, z: p.z, life: 0.2, from: 1.2, to: 1.4, alpha: 1.6 });
     });
     if (now - this.glow > 0.12 || now < this.glow) this.glow = now;
+    // At night the brightest flare takes over from the moon and throws the shadows, which wander as it sways and sinks.
+    const night = this.env.uNight.value;
+    if (list.length && night > 0.3) {
+      const p = this.env.uFlarePos.value[0]!;
+      const cx = (this.box.x0 + this.box.x1) / 2;
+      const cy = (this.box.y0 + this.box.y1) / 2;
+      const d = new THREE.Vector3(p.x - cx, p.y - groundHeight(this.map, cx, cy), p.z + cy);
+      const reach = this.env.uFlareCol.value[0]!.x / 2.5 / (1 + d.lengthSq() / (p.w * p.w));
+      const k = clamp(reach * 1.6, 0, 1) * night;
+      if (k > 0.03) {
+        this.env.uLamp.value = k;
+        this.env.uSunDir.value.copy(d.normalize());
+        this.env.uSunCol.value.multiplyScalar(1 - k * 0.9);
+        this.env.uSkyCol.value.multiplyScalar(1 - k * 0.5);
+        this.env.uSat.value += (0.8 - this.env.uSat.value) * k;
+        this.env.uExposure.value *= 1 - k * 0.42;
+      }
+    }
   }
 }

@@ -8,6 +8,10 @@ export function createEnv() {
   const v3 = () => ({ value: new THREE.Vector3() });
   return {
     uSunDir: { value: new THREE.Vector3(0.6, 0.5, -0.6).normalize() },
+    /** The sun the ground was painted for. A flare moves uSunDir but not this one. */
+    uPaintSun: { value: new THREE.Vector3(0.6, 0.5, -0.6).normalize() },
+    /** 0 to 1: how much of the light comes from a flare. It then throws the shadows. */
+    uLamp: { value: 0 },
     uSunCol: v3(), uSkyCol: v3(), uBounce: v3(), uHazeCol: v3(),
     uHaze: { value: 0 }, uExposure: { value: 1 }, uSat: { value: 1 }, uContrast: { value: 1 },
     uWet: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uClouds: { value: 0 },
@@ -57,6 +61,9 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   const azim = day > 0.02 ? real.azimuth : (215 * Math.PI) / 180;
   env.uSunDir.value.set(Math.sin(azim) * Math.cos(elev), Math.sin(elev), -Math.cos(azim) * Math.cos(elev));
 
+  env.uPaintSun.value.copy(env.uSunDir.value);
+  env.uLamp.value = 0;
+
   const cover = { clear: 0, overcast: 0.82, rain: 0.9, fog: 0.8, snow: 0.85 }[weather];
   const sun = (day > 0.02 ? mix(0.5, 1, smooth(-5, 6, deg)) * 3.35 : 0.62) * (1 - cover * 0.86);
   if (day > 0.02) env.uSunCol.value.set(1, mix(0.915, 0.735, golden), mix(0.79, 0.475, golden)).multiplyScalar(sun);
@@ -87,7 +94,7 @@ export const LIGHT_GLSL = /* glsl */ `
 precision highp float;
 precision highp sampler2DShadow;
 uniform vec3 uSunDir, uSunCol, uSkyCol, uBounce, uHazeCol;
-uniform float uHaze, uExposure, uSat, uContrast, uWet, uNight, uTime, uClouds, uFlares, uSightOn;
+uniform float uHaze, uExposure, uSat, uContrast, uWet, uNight, uTime, uClouds, uFlares, uSightOn, uLamp;
 uniform vec2 uWind, uScreen;
 uniform sampler2DShadow uShadeA, uShadeB;
 uniform mat4 uShadeAM, uShadeBM;
@@ -97,7 +104,8 @@ uniform vec3 uFlareCol[3];
 uniform sampler2D uSightTex;
 ${NOISE_GLSL}
 float shadeMap(sampler2DShadow map, mat4 m, vec4 par, vec3 wp, vec3 n, float spread) {
-  vec3 q = (m * vec4(wp + n * par.w * 1.4, 1.0)).xyz;
+  vec4 q4 = m * vec4(wp + n * par.w * 1.4, 1.0);
+  vec3 q = q4.xyz / q4.w;
   vec2 edge = abs(q.xy - 0.5);
   if (max(edge.x, edge.y) > 0.495 || q.z > 1.0) return 1.0;
   q.z -= par.y;
@@ -120,12 +128,13 @@ float cloudShade(vec3 wp) {
   vec2 p = wp.xz / 210.0 + uWind * uTime * 0.0022;
   return 1.0 - uClouds * smoothstep(0.08, 0.5, fbm(p, 3) + 0.12);
 }
-vec3 flareLight(vec3 wp, vec3 n) {
+/** sh = shadow of the first flare. */
+vec3 flareLight(vec3 wp, vec3 n, float sh) {
   vec3 sum = vec3(0.0);
   for (int i = 0; i < int(uFlares); i++) {
     vec3 d = uFlarePos[i].xyz - wp;
     float l = length(d);
-    sum += uFlareCol[i] * max(dot(n, d / l) * 0.8 + 0.2, 0.0) / (1.0 + l * l / (uFlarePos[i].w * uFlarePos[i].w));
+    sum += uFlareCol[i] * max(dot(n, d / l) * 0.85 + 0.15, 0.0) / (1.0 + l * l / (uFlarePos[i].w * uFlarePos[i].w)) * (i == 0 ? 0.06 + 0.94 * sh : 1.0);
   }
   return sum;
 }
@@ -135,7 +144,7 @@ vec3 lit(vec3 albedo, vec3 n, float sh, float ao, vec3 wp) {
   vec3 l = uSunCol * d * sh * cloudShade(wp);
   l += uSkyCol * (n.y * 0.42 + 0.58) * ao;
   l += uBounce * (0.65 - n.y * 0.35) * ao;
-  if (uFlares > 0.0) l += flareLight(wp, n) * ao;
+  if (uFlares > 0.0) l += flareLight(wp, n, sh) * ao;
   return albedo * l;
 }
 /** Haze, reading help and the tone curve of colour film. Gives finished screen colours. */
@@ -166,7 +175,7 @@ vec3 develop(vec3 c, vec3 wp) {
   c = pow(c, vec3(1.0 / 2.2));
   c += (1.0 - c) * vec3(0.012, 0.018, 0.028) * (1.0 - uNight * 0.4);
   // Moonlight is grey, but we remember it blue.
-  c = mix(c, c * vec3(0.80, 0.95, 1.20), uNight * 0.7);
+  c = mix(c, c * vec3(0.80, 0.95, 1.20), uNight * 0.7 * (1.0 - uLamp * 0.85));
   vec2 v = gl_FragCoord.xy / uScreen - 0.5;
   c *= 1.0 - dot(v, v) * 0.34;
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 160.0;

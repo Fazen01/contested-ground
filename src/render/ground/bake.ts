@@ -589,7 +589,7 @@ export class GroundBake {
           void main() { vP = uTile.xy + uTile.zw * (0.5 + (uv - 0.5) * k); gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: RELIEF_FRAGMENT,
         uniforms: {
-          uTile: this.tile, uTexel: this.texel, uOffset: this.offset, uSunDir: env.uSunDir,
+          uTile: this.tile, uTexel: this.texel, uOffset: this.offset, uSunDir: env.uPaintSun,
           uCol: { value: this.paintTarget.textures[0] }, uHgt: { value: this.paintTarget.textures[1] }, uGround: { value: ground },
           uGrid: { value: new THREE.Vector4(g.cell, g.cols, g.rows, 0) },
         },
@@ -651,8 +651,8 @@ export class GroundBake {
   update(renderer: THREE.WebGLRenderer, box: { x0: number; y0: number; x1: number; y1: number }, metresPerPixel: number, budget: number | 'all', dt: number): number {
     this.clock += dt;
     if (this.marksDirty) this.buildMarks();
-    if (this.bakedSun.angleTo(this.env.uSunDir.value) > 0.035) {
-      this.bakedSun.copy(this.env.uSunDir.value);
+    if (this.bakedSun.angleTo(this.env.uPaintSun.value) > 0.035) {
+      this.bakedSun.copy(this.env.uPaintSun.value);
       for (const s of [...this.whole.slots, ...this.near.slots]) if (s.state === 'ready') s.state = 'stale';
     }
     const cx = (box.x0 + box.x1) / 2;

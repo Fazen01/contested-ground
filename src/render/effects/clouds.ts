@@ -25,13 +25,15 @@ void main() {
   mat2 m = mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x);
   int tile = int(vTurn.z * 3.99);
   vec4 t = texture(uPuffs, (m * vQ * 0.5 + 0.5 + vec2(tile % 2, tile / 2)) * 0.5);
-  float a = t.a * vA;
+  // Wisps: thin smoke is torn, thick smoke is closed.
+  float torn = noise(vW.xz * 0.55 + vTurn.z * 9.0) * 0.6 + noise(vW.xz * 1.7 - uTime * 0.05) * 0.4;
+  float a = t.a * vA * smoothstep(0.62 - vA * 0.75, 1.0 - vA * 0.55, torn + 0.28);
   if (a < 0.004) discard;
   vec2 f = (t.xy * 2.0 - 1.0) * m;
   vec3 n = normalize(vec3(f.x, 0.7, -f.y));
   vec3 l = uSunCol * clamp(dot(n, uSunDir) * 0.6 + 0.3, 0.0, 1.0) * (0.3 + 0.7 * t.z) + uSkyCol * (0.5 + 0.4 * t.z);
-  if (uFlares > 0.0) l += flareLight(vW, n);
-  o = vec4(develop(vec3(0.74, 0.74, 0.72) * l, vW), a);
+  if (uFlares > 0.0) l += flareLight(vW, n, 1.0);
+  o = vec4(develop(vec3(0.50, 0.50, 0.49) * l, vW), a);
 }`;
 
 interface Wisp { x: number; y: number; a: number; size: number; luck: number; rise: number }
@@ -124,7 +126,7 @@ export class Clouds {
     for (const p of this.wisps) {
       if (p.x < box.x0 - 8 || p.x > box.x1 + 8 || p.y < box.y0 - 8 || p.y > box.y1 + 8) continue;
       this.at.setXYZW(n, p.x, groundHeight(this.map, p.x, p.y) + p.rise + 1, -p.y, p.size);
-      this.look.setXY(n, Math.min(0.8, Math.sqrt(p.a) * 0.85), p.luck);
+      this.look.setXY(n, Math.min(0.78, Math.sqrt(p.a) * 0.8), p.luck);
       n++;
     }
     this.geometry.instanceCount = n;

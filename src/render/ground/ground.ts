@@ -54,8 +54,16 @@ void main() {
     wet = max(wet, max(pool * 0.92, 0.3) * uWet);
     col.rgb *= mix(1.0, 0.6, uWet);
   }
+  // Gusts run over standing corn and long grass (the bake marks them with very little gloss).
+  float crop = smoothstep(0.045, 0.036, col.a);
+  if (crop > 0.0) {
+    vec2 q = vW.xz - uWind * uTime * 1.9;
+    float gust = gnoise(q / vec2(13.0, 13.0)) * 0.6 + gnoise(q / 4.6 + 9.0) * 0.4;
+    col.rgb *= 1.0 + crop * gust * 0.2;
+    n = normalize(n + vec3(uWind.x, 0.0, uWind.y) * gust * 0.07 * crop);
+  }
   vec3 view = normalize(cameraPosition - vW);
-  float sun = sunlit(vW, vec3(0.0, 1.0, 0.0)) * nrm.z;
+  float sun = sunlit(vW, vec3(0.0, 1.0, 0.0)) * mix(nrm.z, 1.0, uLamp);
   if (wet > 0.8) {
     vec2 q = vW.xz * 2.1;
     vec2 r = vec2(gnoise(q + uTime * 0.35), gnoise(q * 1.3 - uTime * 0.28)) * 0.05 + vec2(gnoise(vW.xz * 0.45 - uTime * 0.11), gnoise(vW.zx * 0.45 + uTime * 0.1)) * 0.05;

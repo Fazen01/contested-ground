@@ -91,7 +91,7 @@ void main() {
   // Light through the leaves.
   if (!wood) l += uSunCol * vec3(0.85, 1.0, 0.35) * sun * clamp(-d + 0.15, 0.0, 1.0) * 0.26 * ao;
   l += uSkyCol * (n.y * 0.4 + 0.6) * ao * ao * 0.95 + uBounce * ao * 0.6;
-  if (uFlares > 0.0) l += flareLight(vW, n) * ao;
+  if (uFlares > 0.0) l += flareLight(vW, n, sun) * ao;
   o = vec4(develop(c * l, vW), a);
 }`;
 

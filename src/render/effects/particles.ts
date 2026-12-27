@@ -115,7 +115,7 @@ void main() {
   c = mix(c, vKind == 1 ? vec3(0.085, 0.064, 0.045) : c * 0.45, vTint.x);
   float d = dot(n, uSunDir);
   vec3 l = uSunCol * clamp(d * 0.55 + 0.35, 0.0, 1.0) * (0.35 + 0.65 * t.z) + uSkyCol * (0.55 + 0.35 * t.z) + uBounce * 0.4;
-  if (uFlares > 0.0) l += flareLight(vW, n);
+  if (uFlares > 0.0) l += flareLight(vW, n, 1.0);
   // Smoke does not only fade, it tears.
   float torn = noise(q * 2.7 + vTurn.z * 60.0) * 0.55 + noise(q * 6.3 + vTurn.z * 90.0) * 0.25 + t.a * 0.42;
   float a = t.a * alpha * smoothstep(vTurn.w * 0.72 + 0.02, vTurn.w * 0.72 + 0.42, torn);

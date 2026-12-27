@@ -18,14 +18,17 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Marks on the ground (`overlay.ts`): soft shade below men, ring around chosen men, zones as a chalk line, sight as light and shade.
 - Battle effects (`src/render/effects`): tracers, flashes, bullet strikes, five sizes of explosion, rockets, tank guns, falling walls, burning wrecks, flares.
   Smoke screens follow the thickness grid of the rules. All run on battle time, so pausing freezes them.
-- Weather and hours: rain, snow, fog, mist in hollows at dawn, moonlight, flares.
+- Weather and hours: rain, snow, fog, mist in hollows at dawn, moonlight. A flare takes over from the moon and throws shadows that spread out from it
+  and wander (`uLamp`, `Shadows.aimLamp`).
 - Vehicles and guns (`art/vehicles/vehicles.py`, `src/render/vehicles`): Sherman, dozer Sherman, Stuart, M10, M3 half-track, Panther, Panzer IV, StuG III,
   Sd.Kfz. 251, 57 mm and PaK 40. Turret, recoil, commander in the hatch, dust, tracks painted on the ground, burnt and knocked out.
 - Army screen (`stage.ts`): `render.createTeamStage(canvas)`. Drag to walk around, wheel to come closer, `showWeapon`, `pick`.
 
 ## Weak right now
 
-- Army screen: all faces alike, too few ways to stand, flat grass at eye level, bare horizon
+- Faces differ only in width, length and tone. No beards, no wounds, no bandages
+- Wounded men who are carried are drawn on top of the man who carries them
+- Tank tracks do not turn, wheels do not roll
 - Speed has only been counted, never measured on real graphics. Hill 192, normal view, medium: 94 draws, 859 000 triangles
   (with `still` in the address the numbers are in `canvas.dataset.cost`)
 
