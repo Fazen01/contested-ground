@@ -103,7 +103,7 @@ void main() {
       float streak = noise(vec2(along * 41.0, up * 1.7 + seed)) * noise(vec2(along * 11.0, up * 0.6));
       c = mix(c, c * vec3(0.66, 0.60, 0.52), smoothstep(0.38, 0.75, streak) * wall * 0.45);
       // Boots, branches and tools rub the edges to the metal, and chip the paint elsewhere.
-      float chip = smoothstep(0.74, 0.79, grain * 0.5 + noise(q.xz * 27.0 + q.y * 33.0) * 0.5 + (blot - 0.6) * 0.35);
+      float chip = smoothstep(0.80, 0.86, grain * 0.5 + noise(q.xz * 27.0 + q.y * 33.0) * 0.5 + (blot - 0.6) * 0.35);
       bare = clamp(max(vEdge * smoothstep(0.25, 0.6, blot * 0.6 + grain * 0.5), chip * 0.6), 0.0, 1.0) * (1.0 - flake);
       c = mix(c, mix(vec3(0.085, 0.082, 0.078), vec3(0.11, 0.064, 0.040), smoothstep(0.62, 0.9, fine)), bare * 0.85);
     } else c *= 0.9 + 0.2 * noise(vec2(q.x * 7.0 + q.z * 7.0, q.y * 1.3));
@@ -144,16 +144,16 @@ void main() {
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 30.0) * 0.2 + uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.22;
   if (uDetail > 0.5 && burnt < 0.5) {
     // Bare metal and glass mirror the sky, the grass and the low sun.
-    float metal = mat == 9 ? 1.0 : mat == 6 ? 0.45 : mat == 1 ? 1.6 : bare;
+    float metal = mat == 9 ? 1.0 : mat == 6 ? 0.45 : mat == 1 ? 1.2 : bare * 0.7;
     vec3 r = reflect(-v, n);
     vec3 world = mix(vec3(0.05, 0.06, 0.025), uSkyCol * 1.25 + uHazeCol * 0.35, smoothstep(-0.12, 0.3, r.y)) * (0.35 + 0.65 * ao);
-    world += uSunCol * sun * pow(max(dot(r, uSunDir), 0.0), 40.0) * 1.4;
+    world += uSunCol * sun * pow(max(dot(r, uSunDir), 0.0), 24.0) * (mat == 9 ? 1.2 : 0.35);
     l += world * metal * (0.05 + 0.3 * pow(1.0 - max(dot(n, v), 0.0), 4.0));
   }
   o = vec4(develop(l, vW), 1.0);
 }`;
 /** Same order of materials as in the script. */
-const US: V3[] = [[0, 0, 0], [205, 205, 190], [12, 12, 12], [70, 74, 50], [84, 56, 40], [0, 0, 0], [66, 58, 50], [92, 92, 62], [66, 69, 45], [46, 48, 52], [112, 84, 54], [40, 39, 38], [92, 88, 64], [66, 69, 45], [0, 0, 0], [186, 184, 172]];
+const US: V3[] = [[0, 0, 0], [150, 152, 142], [12, 12, 12], [70, 74, 50], [84, 56, 40], [0, 0, 0], [66, 58, 50], [92, 92, 62], [66, 69, 45], [46, 48, 52], [112, 84, 54], [40, 39, 38], [92, 88, 64], [66, 69, 45], [0, 0, 0], [186, 184, 172]];
 const SU: V3[] = US.map((c, i) => (i === 8 || i === 13 ? [62, 72, 48] : i === 3 ? [74, 82, 58] : i === 7 ? [86, 90, 62] : c));
 const DE: V3[] = US.map((c, i) => (i === 8 || i === 13 ? [134, 116, 80] : i === 3 ? [100, 88, 62] : i === 7 ? [104, 100, 72] : c));
 

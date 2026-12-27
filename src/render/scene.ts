@@ -185,7 +185,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       // New pieces of ground: two for each picture, one when the graphics card is already behind.
       ground.bake.update(renderer, box, perPixel, first ? 'all' : dt > 1 / 50 ? 1 : 2, dt || 0.016);
       const paintCalls = renderer.info.render.calls;
-      plants.update(box, perPixel, [...men.spots(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, reach: v.length * 0.5 + 0.9 }))], map, first ? 0 : dt);
+      plants.update(box, perPixel, [...men.spots(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, reach: v.length * 0.5 + 0.9 }))], first ? 0 : dt);
       overlay.update(wishes, men.seen, vehicles.seen, perPixel, dt);
       const painted = paintCalls;
       const h = groundHeight(map, cam.centre.x, cam.centre.y);

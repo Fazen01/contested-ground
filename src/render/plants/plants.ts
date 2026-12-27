@@ -27,10 +27,11 @@ vec3 place(out vec3 n, out float ao, float open) {
   float c = cos(aAt.w), s = sin(aAt.w);
   mat3 r = mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
   vec3 p;
-  float size = uCard * (0.42 + 0.145 * max(aBall.x, aBall.z)) * (1.0 - smoothstep(0.15, 0.7, open));
-  if (data.w < 0.5) p = position * aBall.xyz * (1.0 + open * 0.12) + vec3(0.0, aBall.w, 0.0) + off * size;
+  // Openings take away whole sprays, one here and one there, so that what is left still looks like leaves.
+  float size = uCard * (0.42 + 0.145 * max(aBall.x, aBall.z)) * smoothstep(open - 0.1, open, data.y / 255.0 + 0.001);
+  if (data.w < 0.5) p = position * aBall.xyz * (1.0 + open * 0.05) + vec3(0.0, aBall.w, 0.0) + off * size;
   else if (data.w < 1.5) p = vec3(position.x * aBall.x, position.y * aBall.w, position.z * aBall.z) + off * aBall.x;
-  else p = (position + off * (1.0 - smoothstep(0.1, 0.5, open))) * aBall.xyz + vec3(0.0, aBall.w, 0.0);
+  else p = (position + off * (1.0 - 0.45 * smoothstep(0.1, 0.5, open))) * aBall.xyz + vec3(0.0, aBall.w, 0.0);
   n = r * normalize(normal / max(aBall.xyz, vec3(0.3)));
   ao = data.x / 255.0;
   return r * p;
@@ -41,9 +42,19 @@ ${PLACE_GLSL}
 out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vData;
 flat out vec2 vTone;
 void main() {
-  vec2 q = (aAt.xz - uOpenBox.xy) * uOpenBox.zw;
-  vec3 n; float ao;
-  float open = texture(uOpen, q + position.xz * aBall.xz * uOpenBox.zw).r * (data.w > 0.5 && data.w < 1.5 ? 0.0 : 1.0);
+  vec3 n; float ao, open = 0.0;
+  if (data.w < 0.5 || data.w > 1.5) {
+    // Only what really stands between the camera and a man draws back: follow the line of sight down to the height of his chest.
+    float c = cos(aAt.w), s = sin(aAt.w);
+    vec3 mid = position * aBall.xyz + vec3(0.0, aBall.w, 0.0);
+    mid = vec3(c * mid.x - s * mid.z, mid.y, s * mid.x + c * mid.z) + aAt.xyz;
+    mid += (mid - cameraPosition) * max(mid.y - aAt.y - 0.8, 0.0) / max(cameraPosition.y - mid.y, 1.0);
+    open = min(texture(uOpen, (mid.xz - uOpenBox.xy) * uOpenBox.zw).r * 1.4, 1.1);
+    // Where the middle of a crown is open, the last leaves around it thin out as well: no single spray hangs in the air.
+    vec3 core = aAt.xyz + vec3(0.0, aBall.w, 0.0);
+    core += (core - cameraPosition) * max(aBall.w - 0.8, 0.0) / max(cameraPosition.y - core.y, 1.0);
+    open = max(open, texture(uOpen, (core.xz - uOpenBox.xy) * uOpenBox.zw).r * 0.55);
+  }
   vec3 p = place(n, ao, open);
   // Wind: the whole crown leans, single branches answer in their own time.
   float flex = data.z / 255.0, rnd = data.y / 255.0;
@@ -80,7 +91,7 @@ void main() {
   n = normalize(n + (tu / max(length(tu), 1e-5) * leaf.x + tv / max(length(tv), 1e-5) * leaf.y) * 0.62);
   float ao = vData.x;
   vec3 c;
-  if (wood) c = mix(vec3(0.075, 0.062, 0.048), vec3(0.23, 0.195, 0.15), t.r) * (0.7 + vData.y * 0.6);
+  if (wood) c = mix(vec3(0.115, 0.097, 0.077), vec3(0.30, 0.26, 0.205), t.r) * (0.7 + vData.y * 0.6);
   else {
     float b = clamp(t.r * 1.25 + (vData.y - 0.5) * 0.34, 0.0, 1.0);
     c = mix(uDark, uLight, b * (0.45 + 0.55 * ao));
@@ -168,59 +179,89 @@ class Drawn {
 }
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 
-/** A place that must stay visible. reach: metres around it, 2.4 for a man. */
+/** A place that must stay visible. reach: metres around it, 2.2 for a man. */
 export interface Spot extends Vec2 { reach?: number }
 
-/** Leaves draw back above these spots, so that men and vehicles below stay visible. */
+/** Leaves draw back above these spots, so that men and vehicles below stay visible. The picture covers what the camera sees. */
 class Openings {
   readonly texture: THREE.DataTexture;
   readonly box = new THREE.Vector4(0, 0, 1, 1);
-  private data: Uint8Array;
-  private goal: Float32Array;
-  private now: Float32Array;
-  /** 1 where a tree or bush throws its shade straight down. */
+  private readonly n = 288;
+  private data = new Uint8Array(this.n * this.n * 2);
+  private goal = new Float32Array(this.n * this.n);
+  private now = new Float32Array(this.n * this.n);
+  private spare = new Float32Array(this.n * this.n);
+  /** 1 where a tree or bush throws its shade straight down, on a grid of 2 m. */
   private leafy: Uint8Array;
-  private readonly w = 320;
-  private readonly h = 320;
-  constructor() {
-    this.data = new Uint8Array(this.w * this.h * 2);
-    this.leafy = new Uint8Array(this.w * this.h);
-    this.goal = new Float32Array(this.w * this.h);
-    this.now = new Float32Array(this.w * this.h);
-    this.texture = new THREE.DataTexture(this.data, this.w, this.h, THREE.RGFormat);
+  private lw: number;
+  private lh: number;
+  /** Metres per cell, and the first cell of the picture counted from the corner of the map. */
+  private cell = 0;
+  private x0 = 0;
+  private y0 = 0;
+  constructor(map: BattleMap) {
+    this.lw = Math.ceil(map.width / 2);
+    this.lh = Math.ceil(map.height / 2);
+    this.leafy = new Uint8Array(this.lw * this.lh);
+    this.texture = new THREE.DataTexture(this.data, this.n, this.n, THREE.RGFormat);
     this.texture.minFilter = this.texture.magFilter = THREE.LinearFilter;
   }
-  grow(x: number, y: number, r: number, map: BattleMap): void {
-    const cx = map.width / this.w;
-    const cy = map.height / this.h;
-    for (let j = Math.max(0, Math.floor((y - r) / cy)); j <= Math.min(this.h - 1, (y + r) / cy); j++) {
-      for (let i = Math.max(0, Math.floor((x - r) / cx)); i <= Math.min(this.w - 1, (x + r) / cx); i++) {
-        if (Math.hypot((i + 0.5) * cx - x, (j + 0.5) * cy - y) < r + 0.8) this.leafy[(this.h - 1 - j) * this.w + i] = 1;
+  grow(x: number, y: number, r: number): void {
+    for (let j = Math.max(0, Math.floor((y - r) / 2)); j <= Math.min(this.lh - 1, (y + r) / 2); j++) {
+      for (let i = Math.max(0, Math.floor((x - r) / 2)); i <= Math.min(this.lw - 1, (x + r) / 2); i++) {
+        if (Math.hypot(i * 2 + 1 - x, j * 2 + 1 - y) < r + 0.8) this.leafy[j * this.lw + i] = 1;
       }
     }
   }
+  /** Follows the camera in whole cells, so that openings that are half done stay where they are. */
+  private follow(view: Box): boolean {
+    const n = this.n;
+    const need = Math.max(view.x1 - view.x0, view.y1 - view.y0) + 16;
+    const cell = [0.4, 0.6, 0.9, 1.4, 2.1, 3.2].find((c) => c * n >= need) ?? 5;
+    const x0 = Math.floor(((view.x0 + view.x1) / 2) / cell - n / 2);
+    const y0 = Math.floor(((view.y0 + view.y1) / 2) / cell - n / 2);
+    if (cell === this.cell && x0 === this.x0 && y0 === this.y0) return false;
+    const same = cell === this.cell;
+    if (same) {
+      const [dx, dy] = [x0 - this.x0, y0 - this.y0];
+      this.spare.fill(0);
+      for (let j = Math.max(0, -dy); j < Math.min(n, n - dy); j++) {
+        const from = (j + dy) * n + Math.max(0, dx);
+        const count = n - Math.abs(dx);
+        if (count > 0) this.spare.set(this.now.subarray(from, from + count), j * n + Math.max(0, -dx));
+      }
+      [this.now, this.spare] = [this.spare, this.now];
+    }
+    Object.assign(this, { cell, x0, y0 });
+    this.box.set(x0 * cell, -(y0 + n) * cell, 1 / (n * cell), 1 / (n * cell));
+    return !same;
+  }
   /** much: 1 = open all the way, 0 = closed. From far away an opening would only look like a trench. */
-  update(spots: Spot[], map: BattleMap, dt: number, much: number): void {
-    const cx = map.width / this.w;
-    const cy = map.height / this.h;
-    this.box.set(0, -map.height, 1 / map.width, 1 / map.height);
+  update(spots: Spot[], view: Box, dt: number, much: number): void {
+    const jump = this.follow(view);
+    const { n, cell: c, x0, y0 } = this;
     this.goal.fill(0);
-    for (const s of spots) {
-      const r = (s.reach ?? 2.4) + Math.max(cx, cy) * 0.5;
-      for (let y = Math.max(0, Math.floor((s.y - r) / cy)); y <= Math.min(this.h - 1, (s.y + r) / cy); y++) {
-        for (let x = Math.max(0, Math.floor((s.x - r) / cx)); x <= Math.min(this.w - 1, (s.x + r) / cx); x++) {
-          const d = Math.hypot((x + 0.5) * cx - s.x, (y + 0.5) * cy - s.y);
-          const v = clamp((r - d) / 1.4, 0, 1) * much;
-          const i = (this.h - 1 - y) * this.w + x;
+    if (much > 0) for (const s of spots) {
+      const r = (s.reach ?? 2.2) + c * 0.3;
+      for (let y = Math.max(0, Math.floor((s.y - r) / c) - y0); y <= Math.min(n - 1, (s.y + r) / c - y0); y++) {
+        for (let x = Math.max(0, Math.floor((s.x - r) / c) - x0); x <= Math.min(n - 1, (s.x + r) / c - x0); x++) {
+          const v = clamp(r - Math.hypot((x + x0 + 0.5) * c - s.x, (y + y0 + 0.5) * c - s.y), 0, 1) * much;
+          const i = y * n + x;
           if (v > this.goal[i]!) this.goal[i] = v;
         }
       }
     }
-    const k = dt > 0 ? Math.min(1, dt * 3) : 1;
-    for (let i = 0; i < this.now.length; i++) {
-      this.now[i]! += (this.goal[i]! - this.now[i]!) * k;
-      this.data[i * 2] = this.now[i]! * 255;
-      this.data[i * 2 + 1] = this.leafy[i]! * this.now[i]! * 255;
+    const k = dt > 0 && !jump ? Math.min(1, dt * 3) : 1;
+    for (let y = 0; y < n; y++) {
+      const row = clamp(Math.floor(((y + y0 + 0.5) * c) / 2), 0, this.lh - 1) * this.lw;
+      for (let x = 0; x < n; x++) {
+        const i = y * n + x;
+        const v = (this.now[i]! += (this.goal[i]! - this.now[i]!) * k);
+        // Rows of the picture run from north to south.
+        const o = ((n - 1 - y) * n + x) * 2;
+        this.data[o] = v * 255;
+        this.data[o + 1] = v > 0.004 ? this.leafy[row + clamp(Math.floor(((x + x0 + 0.5) * c) / 2), 0, this.lw - 1)]! * v * 255 : 0;
+      }
     }
     this.texture.needsUpdate = true;
   }
@@ -228,9 +269,10 @@ class Openings {
 
 export class Plants {
   private beds: Bed[] = [];
-  private openings = new Openings();
+  private openings: Openings;
   private lastView = '';
   constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture, fine = 1.3) {
+    this.openings = new Openings(map);
     const winter = map.season === 'winter' || map.season === 'thaw';
     const lists = new Map<string, Placed[]>();
     const rng = createRng(map.seed).fork('plants');
@@ -286,7 +328,7 @@ export class Plants {
     // The light needs to know the openings too: sun falls in where the leaves draw back.
     env.uOpen.value = this.openings.texture;
     env.uOpenBox.value = this.openings.box;
-    for (const [key, items] of lists) if (!/^(weed|reed|bramble|stump)/.test(key)) for (const i of items) this.openings.grow(i.x, i.y, Math.max(i.rx, i.rz), map);
+    for (const [key, items] of lists) if (!/^(weed|reed|bramble|stump)/.test(key)) for (const i of items) this.openings.grow(i.x, i.y, Math.max(i.rx, i.rz));
     const uniforms = { uLeaves: { value: leaves } };
     const materials = new Map<Plant, [THREE.Material, THREE.Material]>();
     for (const [key, items] of lists) {
@@ -358,8 +400,8 @@ export class Plants {
     }
   }
 
-  update(box: Box, metresPerPixel: number, men: Spot[], map: BattleMap, dt: number): void {
-    this.openings.update(men, map, dt, clamp((0.2 - metresPerPixel) / 0.085, 0, 1));
+  update(box: Box, metresPerPixel: number, men: Spot[], dt: number): void {
+    this.openings.update(men, box, dt, clamp((0.2 - metresPerPixel) / 0.085, 0, 1));
     const level = metresPerPixel < 0.062 ? 0 : metresPerPixel < 0.105 ? 1 : metresPerPixel < 0.26 ? 2 : 3;
     const key = [box.x0, box.y0, box.x1, box.y1].map((v) => v.toFixed(2)).join() + level;
     if (key === this.lastView) return;

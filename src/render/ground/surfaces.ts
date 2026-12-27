@@ -168,16 +168,17 @@ Mat stubble(vec2 p, vec4 f) {
     vec2 g = vec2(4.6 + f.w * 1.6, 4.2), id = floor(q / g);
     vec3 r = hash3(id + 17.0);
     vec2 o = q - (id + 0.5) * g - (r.xy - 0.5) * vec2(2.2, 1.3);
-    float size = (0.50 + r.z * 0.38) * step(0.2, fract(r.z * 7.3)), d = length(o * vec2(1.0, 0.9 + r.x * 0.25)) + rag * 0.10;
+    float turn1 = atan(o.y, o.x), shag = gnoise(vec2(turn1 * 5.0, length(o) * 1.6) + id * 7.0) * 0.6 + gnoise(vec2(turn1 * 13.0, length(o) * 3.0) + id * 3.0) * 0.4;
+    float size = (0.50 + r.z * 0.38) * step(0.2, fract(r.z * 7.3)), d = length(o * vec2(1.0, 0.8 + r.x * 0.45)) + rag * 0.10 + shag * 0.2;
     float dome = clamp(1.0 - sq(d / max(size, 0.01)), 0.0, 1.0);
     k = max(smoothstep(0.0, 0.22, dome), (1.0 - smoothstep(size, size + 0.75, d + rag * 0.3)) * 0.38);
-    up = sqrt(dome) * 0.62 * (0.9 + rag * 0.2) + k * 0.03;
+    up = pow(dome, 0.7) * 0.6 * (0.9 + rag * 0.25 + shag * 0.35) + k * 0.03;
   }
   // What the rake has left behind.
   float left = smoothstep(0.30, 0.62, gnoise(vec2(q.x / 2.3, q.y / 0.45)) * 0.7 + gnoise(p / 0.8 + 51.0) * 0.35 + gMid * 0.3) * vis(0.3);
   k = max(k, left * 0.42);
-  vec3 hay = mix(K(150.0, 140.0, 96.0), K(196.0, 180.0, 130.0), clamp(0.5 + gMid * 0.6 + rag * 0.4 + (f.w - 0.5) * 0.4, 0.0, 1.0));
-  hay *= 1.0 + strands(p, floor(noise(p * 1.1) * 9.0), 0.04, 0.3) * 0.8 + (noise(p * 13.0) - 0.5) * 0.4 * vis(0.1);
+  vec3 hay = mix(K(138.0, 127.0, 84.0), K(184.0, 166.0, 114.0), clamp(0.5 + gMid * 0.6 + rag * 0.4 + (f.w - 0.5) * 0.4, 0.0, 1.0));
+  hay *= 0.94 + strands(p, floor(noise(p * 1.1) * 9.0), 0.04, 0.3) * 0.9 + (noise(p * 13.0) - 0.5) * 0.5 * vis(0.1) + gnoise(p * 5.0 + 3.0) * 0.3;
   return Mat(mix(c, hay, k * 0.92), h + up + left * 0.03, 0.03);
 }
 Mat soil(vec2 p, float damp) {
@@ -387,9 +388,9 @@ Mat dirt(vec2 p, vec4 f, float lat, float along, float hw, float traffic) {
   Mat g = grass(p, f, -0.12);
   m.c = mix(m.c, g.c * 1.03, green * 0.8);
   m.h += green * (0.06 + g.h * 0.6);
-  float puddle = smoothstep(0.42, 0.62, rut * (0.55 + gnoise(vec2(along / 2.6, 1.0)) * 0.8) + gMid * 0.35) * smoothstep(0.35, 0.65, f.w + gBig);
-  m.c = mix(m.c, mix(m.c * 0.5, K(70.0, 66.0, 54.0), puddle), max(puddle, rut * 0.24));
-  m.g = mix(m.g, 0.97, puddle);
+  float puddle = smoothstep(0.5, 0.95, rut * (0.6 + gnoise(vec2(along / 3.1, 1.0)) * 0.9) + gMid * 0.35 + gFine * 0.14) * smoothstep(0.4, 0.75, f.w + gBig) * 0.8;
+  m.c = mix(m.c, mix(m.c * 0.6, K(92.0, 82.0, 64.0), puddle), max(puddle, rut * 0.2));
+  m.g = mix(m.g, 0.55, puddle);
   return m;
 }
 Mat paved(vec2 p, vec4 f, float lat, float along, float hw) {

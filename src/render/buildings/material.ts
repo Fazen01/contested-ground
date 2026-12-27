@@ -240,6 +240,27 @@ void main() {
     n = normalize(n + vec3(lock + fine1 * 1.4, 0.0, -lock - fine1 * 1.4) * 0.36 + vec3(mess, 0.0, gnoise(vW.zx * 5.0 + 7.0)) * 0.4);
     ao = loose ? 0.9 : mix(0.62, 1.0, smoothstep(0.0, 1.1, vInfo.w));
   }
+  else if (s == 31) {
+    // Straw and dung, forked up over the winter: dark and wet, steaming, with bright straw from yesterday.
+    float st = gnoise(vec2(vW.x * 17.0 + mid * 5.0, vW.z * 5.0)) * 0.5 + gnoise(vec2(vW.x * 5.0, vW.z * 19.0 + mid * 5.0)) * 0.5;
+    c = mix(K(92.0, 79.0, 58.0), K(124.0, 107.0, 76.0), clamp(0.5 + mid * 0.6 + st * 0.5, 0.0, 1.0));
+    c = mix(c, K(158.0, 142.0, 98.0) * (1.0 + st * 0.4), smoothstep(0.12, 0.42, gnoise(vW.xz * 1.7 + 4.0) + st * 0.5) * 0.75);
+    c = mix(c, K(82.0, 94.0, 48.0) * (0.8 + st * 0.6), smoothstep(0.3, 0.5, gnoise(vW.xz * 1.1 + 31.0) + fine * 0.1) * 0.7);
+    n = normalize(n + vec3(st + mid * 0.6, 0.0, gnoise(vW.zx * 4.0) - st) * 0.5);
+  }
+  else if (s == 30) {
+    // Hides: Norman cows are white with brown and brindled patches, some red-brown, some black and white. Horses bay or grey.
+    int kind = int(fract(vInfo.x + 0.001) * 10.0);
+    float patch0 = gnoise(vW.xz * 2.1 + 3.0) + gnoise(vW.xz * 5.7 + vW.y * 3.0) * 0.35, hair = gnoise(vec2(p.x * 19.0, p.y * 4.0)) * vis(0.06);
+    float spots = smoothstep(0.02, 0.07, patch0 + 0.02);
+    vec3 white = K(208.0, 198.0, 178.0), brown = K(96.0, 68.0, 48.0) * (1.0 + 0.5 * smoothstep(0.0, 0.5, gnoise(vec2(p.x * 8.0, p.y * 1.5))));
+    c = kind == 0 ? mix(white, brown, spots) : kind == 1 ? mix(brown * 0.9, white, smoothstep(0.18, 0.26, patch0)) : kind == 2 ? mix(K(204.0, 198.0, 186.0), K(38.0, 34.0, 32.0), spots) : kind == 3 ? K(92.0, 60.0, 40.0) : K(150.0, 144.0, 134.0);
+    c *= 1.0 + hair * 0.3;
+    c = mix(c, K(112.0, 92.0, 66.0), smoothstep(0.25, 0.0, vInfo.w + mid * 0.1) * 0.6);
+    gloss = 0.25;
+    n = normalize(n + vec3(hair, 0.0, -hair) * 0.12);
+    ao = 0.45 + 0.55 * smoothstep(-0.05, 0.3, vInfo.w);
+  }
   else if (s == 24) c = K(92.0, 92.0, 66.0) * (0.85 + 0.2 * fine + 0.1 * mid);
   else c = K(212.0, 206.0, 190.0) * (0.92 + 0.1 * mid);
 

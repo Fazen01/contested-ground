@@ -174,7 +174,7 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
           off.push(n.x * r, n.y * r, n.z * r);
           nor.push(n.x, n.y, n.z);
           uv.push(0.75 + 0.02 + (k / sides) * 0.21, 0.52 + (end === to ? 0.44 : 0));
-          data.push(end === from ? 0.7 : 0.45, 0.5, 0, crown);
+          data.push(end === from ? 0.85 : 0.65, 0.5, 0, crown);
         }
       }
       for (let k = 0; k < sides; k++) index.push(first + k, first + k + 1, first + sides + 2 + k, first + k, first + sides + 2 + k, first + sides + 1 + k);

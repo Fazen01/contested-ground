@@ -50,18 +50,7 @@ class Tool {
     this.bar([x - 0.12, y, z], [x + 0.12, y, z], 0.09, stuff);
   }
   heap(w: number, d: number, h: number, stuff: number, rough = 0.5, seed = 0): void {
-    const rows: P[][] = [];
-    for (let j = 0; j <= 9; j++) {
-      const row: P[] = [];
-      for (let i = 0; i <= 9; i++) {
-        const u = (i / 9) * 2 - 1;
-        const v = (j / 9) * 2 - 1;
-        const q = Math.min(1, Math.hypot(u, v));
-        row.push(this.at((u * w) / 2, h * Math.sqrt(Math.max(0, 1 - q * q)) * (1 - rough * 0.5 + rough * noise01(i * 0.9 + seed, j * 0.9, 12)) - 0.08, (v * d) / 2));
-      }
-      rows.push(row);
-    }
-    this.shape.sheet(rows, stuff, (r, c) => [(c / 9) * w, (r / 9) * d]);
+    this.shape.mound(this.at, w, d, h, stuff, rough, seed);
   }
   /** Soft round thing like a haystack: (radius, height) from the ground to the top, lumpy and a little crooked. */
   stack(profile: [number, number][], stuff: number, rough: number, seed: number, sides = 44): void {
@@ -91,13 +80,52 @@ class Tool {
   heapAt(x: number, y: number, z: number, w: number, d: number, h: number, stuff: number): void {
     for (const [k, q] of [[1, 0], [0.92, 0.45], [0.62, 0.8]] as const) this.box(x, y + h * q, z, w * k, h * (q === 0 ? 0.5 : 0.28), d * k, stuff);
   }
-  /** A cow on her side, bloated, legs stiff. The fields of the bocage were full of them. */
-  lying(seed: number): void {
-    const hide = seed > 5 ? STUFF.cloth : STUFF.wood;
-    this.heap(1.05, 1.9, 0.72, hide, 0.12, seed);
-    this.box(0.1, 0.12, 1.15, 0.34, 0.3, 0.55, STUFF.wood, 0.4);
-    this.box(0.22, 0.12, 1.5, 0.22, 0.2, 0.34, STUFF.cloth, 0.4);
-    for (const [z, d] of [[0.62, 0.15], [0.45, -0.1], [-0.6, 0.12], [-0.75, -0.12]] as const) this.bar([0.4, 0.32 + d, z], [1.12, 0.42 + d * 2.4, z + d], 0.055, hide);
+  /** Round limb or body along a line: middle, half width across, half height, tilt of the ring. */
+  limb(path: [x: number, y: number, z: number, across: number, high: number][], stuff: number, sides = 12): void {
+    let far = 0;
+    const along = path.map((p, i) => (far += i ? Math.hypot(p[0] - path[i - 1]![0], p[1] - path[i - 1]![1], p[2] - path[i - 1]![2]) : 0));
+    const rings = path.map(([x, y, z, across, high], i) => {
+      const [a, b] = [path[Math.max(0, i - 1)]!, path[Math.min(path.length - 1, i + 1)]!];
+      const l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+      const [dx, dz] = [(b[0] - a[0]) / l, (b[2] - a[2]) / l];
+      return Array.from({ length: sides + 1 }, (_, k): P => {
+        const t = ((k % sides) / sides) * Math.PI * 2;
+        return this.at(x - dz * Math.cos(t) * across, Math.max(0.015, y + Math.sin(t) * high), z + dx * Math.cos(t) * across);
+      });
+    });
+    this.shape.skin(rings, stuff, (r, c) => [(c / sides) * 2, along[r]!]);
+  }
+  /** Cow or horse on its side, bloated, legs stiff. The fields of the bocage were full of them. x = where the legs point. */
+  lying(kind: 'cow' | 'horse', luck: number, seed: number): void {
+    const horse = kind === 'horse';
+    const hide = STUFF.hide;
+    this.shape.hue = horse ? 0.3 + (luck < 0.5 ? 0 : 0.1) : luck < 0.45 ? 0 : luck < 0.75 ? 0.1 : 0.2;
+    const w = (k: number) => 1 + (noise01(k * 1.7, seed, 26) - 0.5) * 0.12;
+    // Rump with the hip bone, sunken flank, blown-up belly, shoulder, neck.
+    this.limb(([[-0.04, 0.33, -1.12, 0.05, 0.06], [-0.03, 0.34, -1.09, 0.17, 0.16], [0.0, 0.36, -0.98, 0.29, 0.26], [0.02, 0.37, -0.80, 0.34, 0.33], [0.02, 0.36, -0.58, 0.33, 0.31], [0.06, 0.40, -0.30, 0.41, 0.38], [0.09, 0.42, 0.0, 0.46, 0.41],
+      [0.07, 0.40, 0.28, 0.43, 0.38], [0.02, 0.36, 0.52, 0.35, 0.33], [-0.02, 0.35, 0.72, 0.32, 0.31], [-0.06, 0.30, 0.90, 0.25, 0.24], [-0.11, 0.24, 1.08, 0.19, 0.17], [-0.13, 0.19, horse ? 1.36 : 1.26, 0.15, 0.13]] as const).map(([x, y, z, a, h], i) => [x, y, z, a * w(i) * (horse ? 0.92 : 1), h * w(i)]), hide, 18);
+    const h = horse ? 1.36 : 1.22;
+    // Head thrown back a little, one ear up.
+    this.limb([[-0.13, 0.19, h, 0.15, 0.13], [-0.10, 0.17, h + 0.12, 0.15, 0.125], [-0.03, 0.155, h + 0.26, 0.128, 0.115], [0.05, 0.13, h + 0.42, 0.092, 0.085], [0.12, 0.115, h + 0.55, 0.085, 0.072], [0.155, 0.11, h + 0.61, 0.05, 0.05]], hide, 12);
+    this.limb([[-0.14, 0.27, h + 0.10, 0.03, 0.02], [-0.21, 0.31, h + 0.06, 0.055, 0.018], [-0.28, 0.32, h + 0.03, 0.03, 0.012], [-0.31, 0.32, h + 0.02, 0.006, 0.006]], hide, 6);
+    this.limb([[-0.14, 0.08, h + 0.10, 0.03, 0.02], [-0.22, 0.05, h + 0.05, 0.05, 0.018], [-0.30, 0.03, h + 0.02, 0.01, 0.008]], hide, 6);
+    if (!horse) this.limb([[-0.16, 0.24, h + 0.18, 0.022, 0.022], [-0.23, 0.29, h + 0.23, 0.018, 0.018], [-0.25, 0.34, h + 0.30, 0.008, 0.008]], STUFF.trim, 6);
+    // Legs: the upper pair sticks out into the air.
+    const long = horse ? 1.16 : 1;
+    for (const [z, y, up, k] of [[0.60, 0.50, 0.12, 1], [0.86, 0.15, 0, 2]] as const) {
+      const s = (noise01(k, seed, 27) - 0.5) * 0.3;
+      this.limb([[0.04, y, z, 0.19, 0.14], [0.34, y + up * 0.3, z + 0.02, 0.125, 0.11], [0.64 * long, y + up * 0.8, z + s * 0.4, 0.072, 0.066], [0.74 * long, y + up, z + s * 0.5, 0.078, 0.072], [1.00 * long, y + up * 1.2, z + s * 0.6 - 0.04, 0.05, 0.048], [1.10 * long, y + up * 1.2, z + s * 0.6 - 0.05, 0.06, 0.056]], hide, 8);
+      this.limb([[1.09 * long, y + up * 1.2, z + s * 0.6 - 0.05, 0.05, 0.05], [1.20 * long, y + up * 1.25, z + s * 0.6 + 0.0, 0.058, 0.05], [1.205 * long, y + up * 1.25, z + s * 0.6, 0.01, 0.01]], STUFF.dark, 8);
+    }
+    for (const [z, y, up, k] of [[-0.86, 0.48, 0.16, 3], [-0.54, 0.15, 0, 4]] as const) {
+      const s = (noise01(k, seed, 27) - 0.5) * 0.3;
+      this.limb([[0.0, y, z, 0.25, 0.18], [0.32, y + up * 0.3, z + 0.05, 0.185, 0.14], [0.58, y + up * 0.7, z + 0.09 + s * 0.3, 0.10, 0.088], [0.78 * long, y + up * 0.95, z - 0.01 + s * 0.4, 0.074, 0.068], [1.06 * long, y + up * 1.1, z + 0.06 + s * 0.7, 0.054, 0.05], [1.16 * long, y + up * 1.1, z + 0.07 + s * 0.7, 0.062, 0.058]], hide, 8);
+      this.limb([[1.15 * long, y + up * 1.1, z + 0.07 + s * 0.7, 0.05, 0.05], [1.26 * long, y + up * 1.15, z + 0.11 + s * 0.7, 0.058, 0.05], [1.265 * long, y + up * 1.15, z + 0.11 + s * 0.7, 0.01, 0.01]], STUFF.dark, 8);
+    }
+    const tail = (noise01(5, seed, 27) - 0.5) * 0.9;
+    this.limb([[-0.06, 0.44, -1.06, 0.035, 0.035], [-0.10, 0.34, -1.20, 0.028, 0.028], [-0.12, 0.10, -1.32, 0.022, 0.022], [-0.12 + tail * 0.3, 0.035, -1.52, horse ? 0.05 : 0.018, 0.02], [-0.12 + tail * 0.6, 0.03, -1.74, 0.05, 0.022], [-0.12 + tail * 0.75, 0.02, -1.88, 0.01, 0.01]], hide, 6);
+    if (horse) this.limb([[-0.27, 0.24, 0.92, 0.03, 0.05], [-0.31, 0.19, 1.14, 0.05, 0.06], [-0.28, 0.17, 1.36, 0.045, 0.05], [-0.2, 0.2, 1.5, 0.02, 0.03]], STUFF.dark, 6);
+    this.shape.hue = 0;
   }
   skin(rows: P[][], stuff: number): void {
     this.shape.sheet(rows.map((row) => row.map((p) => this.at(...p))), stuff, (r, c) => [c, r]);
@@ -139,7 +167,7 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
   },
   trough: (t) => {
     t.box(0, 0, 0, 0.75, 0.5, 2, STUFF.trim);
-    t.box(0, 0.46, 0, 0.55, 0.05, 1.8, STUFF.dark);
+    t.box(0, 0.44, 0, 0.55, 0.05, 1.8, STUFF.glass);
   },
   woodpile: (t, r) => {
     for (let j = 0; j < 4; j++) for (let i = 0; i < 11 - j; i++) t.bar([-1.15 + i * 0.22 + j * 0.11, 0.12 + j * 0.2, -0.45 + r(-0.05, 0.05)], [-1.15 + i * 0.22 + j * 0.11, 0.12 + j * 0.2, 0.45 + r(-0.05, 0.05)], 0.095, STUFF.wood);
@@ -150,7 +178,7 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
     t.bar([0, 0.4, 0], [0, 1.4, 0], 0.09, STUFF.wood);
     t.bar([0, 0.8, 0], [2.4, 0.8, 0], 0.07, STUFF.wood);
   },
-  dungHeap: (t) => t.heap(4.2, 3.2, 1.0, STUFF.bank, 0.7, 3),
+  dungHeap: (t) => t.heap(5.2, 3.8, 1.0, STUFF.dung, 0.7, 3),
   rubblePile: (t, r) => t.heap(r(2.6, 4), r(2.2, 3.4), r(0.6, 1.1), STUFF.rubble, 0.9, r(0, 50)),
   calvary: (t) => {
     t.box(0, 0, 0, 2.0, 0.28, 2.0, STUFF.trim);
@@ -160,7 +188,7 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
     t.box(0, 2.95, 0, 1.25, 0.24, 0.2, STUFF.trim);
   },
   deadCow: (t, r) => {
-    t.lying(r(0, 10));
+    t.lying('cow', r(0, 1), r(0, 60));
   },
   sandbags: (t, r) => {
     for (let k = 0; k < 3; k++) for (let i = 0; i < 9 - k; i++) {
@@ -238,14 +266,7 @@ t.stack([[3.0, 0.03], [2.5, 0.05], [2.16, 0.1], [2.12, 0.5], [2.06, 1.0], [1.97,
     t.bar([0, 0.36, 0.65], [0, 0.02, 1.4], 0.12, STUFF.planks, 0.15);
   },
   deadHorse: (t, r) => {
-    t.heap(0.95, 2.0, 0.66, STUFF.wood, 0.1, r(0, 5));
-    t.bar([0.15, 0.3, 0.85], [0.42, 0.22, 1.5], 0.17, STUFF.wood, 0.8);
-    t.bar([0.42, 0.2, 1.5], [0.72, 0.13, 1.85], 0.11, STUFF.wood, 0.8);
-    for (const [z, d] of [[0.68, 0.12], [0.5, -0.12], [-0.68, 0.1], [-0.85, -0.12]] as const) {
-      t.bar([0.38, 0.26 + d, z], [0.95, 0.24 + d * 1.6, z + d], 0.06, STUFF.wood);
-      t.bar([0.95, 0.24 + d * 1.6, z + d], [1.38, 0.18 + d, z + d * 2.6], 0.042, STUFF.wood);
-    }
-    t.bar([-0.1, 0.2, -0.95], [-0.25, 0.08, -1.5], 0.05, STUFF.dark, 0.5);
+    t.lying('horse', r(0, 1), r(0, 60));
   },
   /** American assault boat: flat bottom, square stern, 4.9 m long. */
   boat: (t) => {

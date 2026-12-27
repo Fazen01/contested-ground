@@ -203,7 +203,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
       }
       c.done();
     }
-    w.plants.update({ x0: 0, y0: 0, x1: 64, y1: 64 }, 0.02, [], w.map, 0);
+    w.plants.update({ x0: 0, y0: 0, x1: 64, y1: 64 }, 0.02, [], 0);
     w.shadows.update(renderer, new THREE.Vector3(middle.x, h, -middle.y - 4), 13);
     renderer.render(w.scene, camera);
     w.first = false;

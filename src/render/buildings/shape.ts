@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { noise01 } from '../core/noise.ts';
 
 /** What something is made of. The shader in material.ts draws the surface. */
 export const STUFF = {
   stone: 0, brick: 1, timber: 2, concrete: 3, clay: 4, slate: 5, tile: 6, thatch: 7, tin: 8, wood: 9, plaster: 10, planks: 11, flags: 12, dark: 13,
-  rubble: 14, chimney: 15, trim: 16, bank: 17, rail: 18, wire: 19, paint: 20, hay: 21, cloth: 22, iron: 23, boat: 24, block: 25, fallen: 26, core: 27, rug: 28, wattle: 29,
+  rubble: 14, chimney: 15, trim: 16, bank: 17, rail: 18, wire: 19, paint: 20, hay: 21, cloth: 22, iron: 23, boat: 24, block: 25, fallen: 26, core: 27, rug: 28, wattle: 29, hide: 30, dung: 31,
 } as const;
 export type Stuff = (typeof STUFF)[keyof typeof STUFF];
 type P = [number, number, number];
@@ -100,6 +101,50 @@ export class Shape {
         if (under > 0) this.index.push(a, a + cols + 1, a + 1, a, a + cols, a + cols + 1);
         else this.index.push(a, a + 1, a + cols + 1, a, a + cols + 1, a + cols);
       }
+    }
+  }
+  /** A heap thrown up with forks and shovels: ragged at the foot, lumpy on top. square: 0 = oval, 1 = fills a corner. */
+  mound(at: (x: number, y: number, z: number) => P, w: number, d: number, h: number, stuff: number, rough: number, seed: number, square = 0): void {
+    const [rings, sides] = [9, 34];
+    const rows = Array.from({ length: rings + 1 }, (_, r) => Array.from({ length: sides + 1 }, (_, k): P => {
+      const a = ((k % sides) / sides) * Math.PI * 2;
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const q = 1 - r / rings;
+      const edge = (1 + (noise01(c * 1.6 + seed, s * 1.6, 31) - 0.5) * rough * 0.7 + (noise01(c * 4.6 + seed, s * 4.6, 32) - 0.5) * rough * 0.4) * (1 + square * (1 / Math.max(Math.abs(c), Math.abs(s)) - 1) * 0.8);
+      const [x, z] = [c * q * edge, s * q * edge];
+      const lump = (noise01(x * 2.3 + seed, z * 2.3, 33) - 0.5) * 1.1 + (noise01(x * 6.1 + seed, z * 6.1, 34) - 0.5) * 0.6;
+      const high = r === 0 ? -0.06 : h * (1 - q ** 1.9) ** 1.05 * (1 + lump * rough);
+      return at((x * w) / 2, high, (z * d) / 2);
+    }));
+    this.sheet(rows, stuff, (r, k) => [(k / sides) * (w + d) * 1.4, (1 - r / rings) * Math.max(w, d) * 0.5]);
+  }
+  /** Skin over rings of points (last point = first), for bodies and other closed soft shapes. Normals look away from the middle of each ring. */
+  skin(rings: P[][], stuff: number, uv: (r: number, c: number) => [number, number]): void {
+    const n = rings[0]!.length - 1;
+    const first = this.pos.length / 3;
+    rings.forEach((ring, r) => {
+      const mid = [0, 1, 2].map((k) => ring.slice(0, n).reduce((a, p) => a + p[k]!, 0) / n) as P;
+      const [before, after] = [rings[Math.max(0, r - 1)]!, rings[Math.min(rings.length - 1, r + 1)]!];
+      ring.forEach((p, c) => {
+        const [l, q, u, d] = [ring[(c + n - 1) % n]!, ring[(c + 1) % n]!, before[c]!, after[c]!];
+        let w = scale(cross([q[0] - l[0], q[1] - l[1], q[2] - l[2]], [d[0] - u[0], d[1] - u[1], d[2] - u[2]]), 1);
+        if (w[0] * (p[0] - mid[0]) + w[1] * (p[1] - mid[1]) + w[2] * (p[2] - mid[2]) < 0) w = [-w[0], -w[1], -w[2]];
+        this.point(p, w, stuff, ...uv(r, c));
+      });
+    });
+    // Which way round the faces run, judged by the whole skin: a single ring may be almost flat.
+    let sum = 0;
+    for (let r = 0; r + 1 < rings.length; r++) for (let c = 0; c < n; c++) {
+      const [o, a, b] = [rings[r]![c]!, rings[r]![c + 1]!, rings[r + 1]![c]!];
+      const face = cross([a[0] - o[0], a[1] - o[1], a[2] - o[2]], [b[0] - o[0], b[1] - o[1], b[2] - o[2]]);
+      const i = (first + r * (n + 1) + c) * 3;
+      sum += face[0] * this.nor[i]! + face[1] * this.nor[i + 1]! + face[2] * this.nor[i + 2]!;
+    }
+    const out = sum > 0;
+    for (let r = 0; r + 1 < rings.length; r++) for (let c = 0; c < n; c++) {
+      const i = first + r * (n + 1) + c;
+      if (out) this.index.push(i, i + 1, i + n + 2, i, i + n + 2, i + n + 1);
+      else this.index.push(i, i + n + 2, i + 1, i, i + n + 1, i + n + 2);
     }
   }
   geometry(): THREE.BufferGeometry {

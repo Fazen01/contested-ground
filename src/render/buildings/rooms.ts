@@ -48,7 +48,7 @@ const chair = (put: Put, u: number, v: number, back: number) => {
   for (const q of [-0.18, 0.18]) put(u + q, v - back * 0.18, 0, 0.04, 0.43, 0.04, STUFF.wood);
 };
 const barrel: Piece = { wide: 0.75, deep: 0.75, draw: (put) => { put(0, 0, 0, 0.5, 0.95, 0.68, STUFF.wood); put(0, 0, 0, 0.68, 0.95, 0.5, STUFF.wood); put(0, 0, 0.93, 0.5, 0.04, 0.5, STUFF.planks); } };
-const straw: Piece = { wide: 2.4, deep: 1.7, draw: (put) => { put(0, 0, 0, 2.3, 0.6, 1.5, STUFF.hay); put(-0.25, -0.12, 0.6, 1.6, 0.4, 1.0, STUFF.hay); put(-0.4, -0.2, 1.0, 0.8, 0.25, 0.6, STUFF.hay); } };
+const straw: Piece = { wide: 2.4, deep: 1.7, draw: (put) => put(0, 0, 0, 2.5, 1.0, 1.75, STUFF.hay) };
 const crates: Piece = { wide: 1.4, deep: 0.8, draw: (put) => { put(-0.3, 0, 0, 0.7, 0.5, 0.6, STUFF.planks); put(0.42, 0.05, 0, 0.55, 0.42, 0.5, STUFF.planks); put(-0.28, -0.04, 0.5, 0.55, 0.42, 0.5, STUFF.planks); } };
 const bench: Piece = { wide: 2.2, deep: 0.65, draw: (put) => { put(0, 0, 0.82, 2.2, 0.07, 0.62, STUFF.planks); for (const u of [-0.95, 0.95]) put(u, 0, 0, 0.1, 0.82, 0.55, STUFF.wood); put(0.6, 0, 0.89, 0.35, 0.16, 0.2, STUFF.iron); } };
 
@@ -83,6 +83,10 @@ export function furnish(shape: Shape, b: Building, rects: Rect[], angle: number,
     const [c, s] = [Math.cos(face), Math.sin(face)];
     shape.hue = rng.range(0, 0.44);
     piece.draw((u, v, h, wide, high, deep, stuff) => {
+      if (stuff === STUFF.hay && wide > 1) {
+        shape.mound((a, up, b) => world(x + (u + a) * -s + (v + b) * c, floor + h + up, y + (u + a) * c + (v + b) * s), wide, deep, high, stuff, 0.55, x * 7 + y, 0.7);
+        return;
+      }
       const o = world(x + u * -s + v * c, floor + h, y + u * c + v * s);
       shape.box(o[0], o[1], o[2], wide / 2, high, deep / 2, angle + face + Math.PI / 2, stuff);
     });
