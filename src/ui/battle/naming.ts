@@ -26,7 +26,7 @@ const meets = (a: Box, b: Box, room = 0): boolean => Math.abs(a.x - b.x) < (a.w 
  * that is free, and goes back above its sign only when there is plenty of room, or it would jump to and fro while men walk past each other.
  * `others` = slips of paper that lie there. What finds no room is left out: a sign without a name can be read, two names on one another cannot.
  */
-export function placeNames(list: readonly Naming[], tall: number, kept: Map<string, Spot>, others: readonly Box[] = []): Map<string, Name> {
+export function placeNames(list: readonly Naming[], tall: number, kept: Map<string, Spot>, others: readonly Box[] = [], screen?: { w: number; h: number }): Map<string, Name> {
   const used: Box[] = [];
   const out = new Map<string, Name>();
   for (const n of list) {
@@ -37,7 +37,9 @@ export function placeNames(list: readonly Naming[], tall: number, kept: Map<stri
       const [x, y] = ([[0, n.above], [n.sign.w / 2 + n.right + w / 2, 0], [-n.sign.w / 2 - tall * 0.3 - w / 2, 0], [0, n.sign.h / 2 + tall * 0.6]] as const)[(spot % 4) as 0 | 1 | 2 | 3];
       return { x: n.sign.x + x, y: n.sign.y + y, w, h: tall };
     };
-    const free = (b: Box, room = 0) => !used.some((u) => meets(b, u, room)) && !others.some((u) => meets(b, u)) && !list.some((o) => o !== n && meets(b, o.sign, room));
+    // A sign at the edge of the screen has its name on the other side.
+    const seen = (b: Box) => !screen || n.sign.x < 0 || n.sign.y < 0 || n.sign.x > screen.w || n.sign.y > screen.h || (b.x > b.w / 2 && b.y > b.h / 2 && b.x < screen.w - b.w / 2 && b.y < screen.h - b.h / 2);
+    const free = (b: Box, room = 0) => seen(b) && !used.some((u) => meets(b, u, room)) && !others.some((u) => meets(b, u)) && !list.some((o) => o !== n && meets(b, o.sign, room));
     const last = kept.get(n.id);
     let spot: Spot | null = free(at(0), last ? tall * 0.35 : 0) ? 0 : last !== undefined && free(at(last)) ? last : null;
     for (let s = 1; spot === null && s < 8; s++) if (free(at(s as Spot))) spot = s as Spot;

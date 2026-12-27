@@ -506,8 +506,11 @@ export class Marks {
         const near = (q: { x: number; y: number; w: number }) => Math.abs(q.x - at.x) < q.w + wide && Math.abs(q.y - y) < line;
         if (this.words.some((q) => near(q) && q.word === word)) return;
         for (let k = 0; k < 4 && this.words.some(near); k++) y += line;
-        this.words.push({ x: at.x, y, w: wide, word });
-        this.text(word, at.x, y, { size: 0.88, weight: 500, colour: '#ffc4b4' });
+        // Never cut off at the edge, as long as the sign itself is there.
+        const edge = wide * 1.25 + 6;
+        const x = at.x > 0 && at.x < this.canvas.clientWidth ? clamp(at.x, Math.min(edge, at.x + size * 3), Math.max(this.canvas.clientWidth - edge, at.x - size * 3)) : at.x;
+        this.words.push({ x, y, w: wide, word });
+        this.text(word, x, y, { size: 0.88, weight: 500, colour: '#ffc4b4' });
       }
     }
   }
@@ -643,7 +646,7 @@ export class Marks {
     const tall = this.rem * NAME * 1.12;
     // The chosen ones choose first.
     const list = [...this.named].sort((a, b) => Number(b.must) - Number(a.must) || Number(b.chosen) - Number(a.chosen));
-    const spots = placeNames(list, tall, this.spots, [...this.slips, ...this.reds(), ...this.foes.map((f) => ({ x: f.x + f.w / 2, y: f.y + f.h / 2, w: f.w, h: f.h }))]);
+    const spots = placeNames(list, tall, this.spots, [...this.slips, ...this.reds(), ...this.foes.map((f) => ({ x: f.x + f.w / 2, y: f.y + f.h / 2, w: f.w, h: f.h }))], { w: this.canvas.clientWidth, h: this.canvas.clientHeight });
     this.labels = [];
     for (const n of list) {
       const at = spots.get(n.id);

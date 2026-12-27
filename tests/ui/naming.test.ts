@@ -33,6 +33,10 @@ describe('names of teams on the map', () => {
     const n = placeNames([sign('a', 200, 200)], TALL, new Map(), [slip]).get('a')!;
     expect(Math.abs(n.x - slip.x) < (90 + slip.w) / 2 && Math.abs(n.y - slip.y) < (TALL + slip.h) / 2).toBe(false);
   });
+  it('stand below a sign at the upper edge of the screen', () => {
+    const n = placeNames([sign('a', 200, 20)], TALL, new Map(), [], { w: 1000, h: 600 }).get('a')!;
+    expect(n.y).toBeGreaterThan(8);
+  });
   it('gives the chosen one its name whatever is in the way', () => {
     const crowd = Array.from({ length: 12 }, (_, i) => sign(`t${i}`, 300 + (i % 4) * 30, 300 + Math.floor(i / 4) * 26));
     const names = placeNames([{ ...sign('me', 340, 320), must: true }, ...crowd], TALL, new Map());
