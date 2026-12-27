@@ -125,10 +125,10 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 - **From the player, 27 December 21:33 UTC: finish tonight, and then stop.** The game looks good, and what is left are details one hardly sees while playing. This goes before rules 7 and 10 in `docs/SESSIONS.md`. Only these, in this order:
   1. Finish what is half done, if it can be done within about an hour. Otherwise leave it out and write it down.
-  2. **Speed in a heavy fight, on the processor and on the graphics card** (changed by the player at 21:34 UTC). Many teams, much smoke, burning houses and tanks, a dense village (Saint-Lô) and a winter wood (Khilki).
-     Graphics card: draws, triangles, layers of smoke that lie over each other, shadows, cost of the shaders. Processor: what `src/render` does for every picture, objects made anew each time (the clearing up makes the game stutter), single long pictures when something breaks or burns.
+  2. **Speed in a heavy fight, on the graphics card only** (changed by the player at 21:34 UTC). Many teams, much smoke, burning houses and tanks, a dense village (Saint-Lô) and a winter wood (Khilki).
+     Draws, triangles, layers of smoke that lie over each other, shadows, cost of the shaders. Leave the work of the processor as it is: the player does not want that touched now.
      - **First what nobody can see:** things outside the picture or hidden behind others, the same thing computed twice, things drawn one by one that can be drawn together.
-     - **Then, only for a huge win, a loss one hardly notices.** Huge: about a quarter or more of all the work of a heavy scene, on the processor or the graphics card. Hardly notices: one has to lay both pictures side by side to find it. Many small losses together must not add up to one that is seen.
+     - **Then, only for a huge win, a loss one hardly notices.** Huge: about a quarter or more of all the work of the graphics card in a heavy scene. Hardly notices: one has to lay both pictures side by side to find it. Many small losses together must not add up to one that is seen.
      - Never: softer pictures, thin smoke or fire, plainer soldiers, tanks or houses at the normal and close view, or a lower default setting.
      Take the same pictures before and after, far, normal and close, and compare them. If one sees the difference without searching, take the change back. Write down every change that costs some looks, with the numbers before and after, so that the player can have it undone.
   3. Mend the faults you already know. No new details, materials or effects.
