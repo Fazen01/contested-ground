@@ -6,7 +6,7 @@ import { character } from '../game/people.ts';
 import { keyCap } from '../parts/keys.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
 import { liveArmour, throughArmour } from '../parts/vehicles.ts';
-import { ORDERS, ROLE_NAME, VEHICLE_STATE, count, leaderOf, manState, rankWord, shortRank, signOf, standing, stockOf, teamLabel, weaponName } from '../game/words.ts';
+import { ORDERS, ROLE_NAME, VEHICLE_STATE, count, leaderOf, manState, rankWord, shortRank, shortStatus, signOf, standing, stockOf, teamLabel, weaponName } from '../game/words.ts';
 
 /** The company along the lower edge: one small tile per team, always in the same place, so that a glance is enough. Who is in trouble is red. */
 export class Roster {
@@ -108,7 +108,8 @@ export class TeamStrip {
       this.mark.replaceChildren(...(one ? [teamSymbol(signOf(one))] : []));
       this.el.dataset['many'] = one ? '' : 'yes';
     }
-    setText(this.status, one ? one.status.text : 'One order for all of them');
+    setText(this.status, one ? shortStatus(one.status.text) : 'One order for all of them');
+    this.status.title = one?.status.text ?? '';
     setAttr(this.el, 'data-tone', one ? one.status.tone : 'calm');
     const pips = teams.map(pipsOf).join(' ');
     if (this.figures.dataset['v'] !== pips) {
