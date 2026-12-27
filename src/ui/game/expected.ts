@@ -53,6 +53,29 @@ export function expected(map: BattleMap, attack: boolean): Expected {
   return { holds: [], comes, words: `They come from ${where}.`, wind: sides[0]! };
 }
 
+/** How a battle went that nobody watched, as an officer would draw it in his report. */
+export interface Outline { attack: { from: Vec2; to: Vec2; stopped: boolean }[]; leaves: { from: Vec2; to: Vec2 } | null; goal: Vec2 | null }
+export function outline(map: BattleMap, won: boolean): Outline {
+  const goal = [...map.places].sort((a, b) => b.value - a.value)[0]?.at ?? null;
+  if (!goal) return { attack: [], leaves: null, goal };
+  const attack = startZones(map, 'attacker').map((z) => {
+    const from = middle(z.outline);
+    const d = Math.hypot(goal.x - from.x, goal.y - from.y) || 1;
+    const dir = { x: (goal.x - from.x) / d, y: (goal.y - from.y) / d };
+    let edge = 0;
+    while (edge < d && inside({ x: from.x + dir.x * edge, y: from.y + dir.y * edge }, z.outline)) edge += 4;
+    // Taken: up to the place itself. Not taken: a good way out, and then it stopped.
+    const tip = won ? d - 26 : edge + (d - edge) * 0.55;
+    const tail = Math.max(0, Math.min(edge - 30, tip - 60));
+    return { from: { x: from.x + dir.x * tail, y: from.y + dir.y * tail }, to: { x: from.x + dir.x * tip, y: from.y + dir.y * tip }, stopped: !won, d };
+  }).filter((a) => a.d > 60).slice(0, 2).map(({ from, to, stopped }) => ({ from, to, stopped }));
+  const first = attack[0];
+  if (!won || !first) return { attack, leaves: null, goal };
+  const d = Math.hypot(goal.x - first.from.x, goal.y - first.from.y) || 1;
+  const on = (far: number): Vec2 => ({ x: goal.x + ((goal.x - first.from.x) / d) * far, y: goal.y + ((goal.y - first.from.y) / d) * far });
+  return { attack, leaves: { from: on(30), to: on(120) }, goal };
+}
+
 /** A broad staff arrow as an outline: tail open, head pointed. In the units of the two points. */
 export function staffArrow(from: Vec2, to: Vec2, width: number): Vec2[] {
   const d = Math.hypot(to.x - from.x, to.y - from.y) || 1;

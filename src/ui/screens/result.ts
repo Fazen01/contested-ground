@@ -1,4 +1,4 @@
-import type { BattleEvent, BattleResult, Side, SoldierRecord, TeamRecord } from '../../shared/index.ts';
+import type { BattleEvent, BattleMap, BattleResult, Side, SoldierRecord, TeamRecord } from '../../shared/index.ts';
 import { clamp } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { sim } from '../../sim/index.ts';
@@ -8,6 +8,7 @@ import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan, BattleRun } from '../game/run.ts';
 import { countCauses } from '../game/causes.ts';
+import { outline, staffArrow } from '../game/expected.ts';
 import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, clock, count, listed, other, rankWord, shortName, shortRank, shortTeam, tellApart, verdict } from '../game/words.ts';
 import type { Moment } from './replay.ts';
 import './result.css';
@@ -81,6 +82,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
 
   if ('settled' in run) {
     const sheet = new SheetView(setup.map, { scars: r.scars });
+    sheet.marks = (ctx, v) => paintReport(ctx, v, setup.map, setup.attacker === me, r.winner === 'none' ? null : r.winner === me);
     const el = h('main.screen.paper.result-screen', null, margin, people, h('div.review.report', null, h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, title)), h('span', null, 'Your officers led this battle.')))));
     return { el, dispose: () => sheet.dispose() };
   }
@@ -213,4 +215,54 @@ function findMoments(events: BattleEvent[], me: Side): Moment[] {
   falls.forEach((e, i) => { const n = falls.filter((f) => f.tick >= e.tick && f.tick < e.tick + 600).length; if (n > worst.n) worst = { n, i }; });
   if (worst.n > 2) out.push({ tick: falls[worst.i]!.tick, at: falls[worst.i]!.at, title: 'The worst minute', text: `${worst.n} men hit in sixty seconds.` });
   return out.sort((a, b) => a.tick - b.tick).slice(0, 7);
+}
+
+/** The battle as a sketch in pencil: who went where, and how far they came. */
+function paintReport(ctx: CanvasRenderingContext2D, v: SheetView, map: BattleMap, ours: boolean, weWon: boolean | null): void {
+  const won = weWon !== null && ours === weWon;
+  const o = outline(map, won);
+  const size = Math.max(1, Math.min(1.7, v.scale * 0.8));
+  const [us, them] = ours ? [BLUE, RED] : [RED, BLUE];
+  ctx.lineJoin = ctx.lineCap = 'round';
+  for (const a of o.attack) {
+    const [from, to] = [v.to(a.from), v.to(a.to)];
+    ctx.strokeStyle = ctx.fillStyle = us;
+    ctx.beginPath();
+    staffArrow(from, to, 12 * size).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.globalAlpha = 0.35;
+    ctx.fill();
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 2.4 * size;
+    ctx.stroke();
+    if (!a.stopped) continue;
+    // A short line across the way: this far and no further.
+    const d = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    const [ux, uy] = [(to.x - from.x) / d, (to.y - from.y) / d];
+    const at = { x: to.x + ux * 11 * size, y: to.y + uy * 11 * size };
+    ctx.strokeStyle = them;
+    ctx.lineWidth = 5 * size;
+    ctx.beginPath();
+    ctx.moveTo(at.x - uy * 34 * size - ux * 7 * size, at.y + ux * 34 * size - uy * 7 * size);
+    ctx.quadraticCurveTo(at.x + ux * 7 * size, at.y + uy * 7 * size, at.x + uy * 34 * size - ux * 7 * size, at.y - ux * 34 * size - uy * 7 * size);
+    ctx.stroke();
+  }
+  if (o.leaves) {
+    const [from, to] = [v.to(o.leaves.from), v.to(o.leaves.to)];
+    const d = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    const [ux, uy] = [(to.x - from.x) / d, (to.y - from.y) / d];
+    const k = 11 * size;
+    ctx.strokeStyle = them;
+    ctx.lineWidth = 3 * size;
+    ctx.setLineDash([9 * size, 8 * size]);
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(to.x - ux * k - uy * k * 0.7, to.y - uy * k + ux * k * 0.7); ctx.lineTo(to.x, to.y); ctx.lineTo(to.x - ux * k + uy * k * 0.7, to.y - uy * k - ux * k * 0.7); ctx.stroke();
+  }
+  if (o.goal) {
+    const p = v.to(o.goal);
+    ctx.strokeStyle = won ? us : them;
+    ctx.lineWidth = 2.6 * size;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, 24 * size, 20 * size, -0.3, 0.2, 6.6); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
