@@ -8,8 +8,11 @@ import { svg } from './dom.ts';
 type Glyph = { line?: string; fill?: string };
 
 /** Inside a 28 x 18 box with its corner at 0,0. */
-export const TEAM_GLYPHS: Record<TeamKind | 'unknown', Glyph> = {
+/** `autoRifle` = infantry whose fire comes from automatic weapons: BAR teams and submachine-gun squads. */
+export type Sign = TeamKind | 'autoRifle' | 'unknown';
+export const TEAM_GLYPHS: Record<Sign, Glyph> = {
   rifle: { line: 'M0 0 28 18M28 0 0 18' },
+  autoRifle: { line: 'M0 0 28 18M28 0 0 18M14 18v-4.800' },
   machineGun: { line: 'M14 15V3M10.5 6.5 14 3l3.5 3.5M9.5 15h9M11 11.5h6' },
   mortar: { line: 'M14 11V2.5M11.2 5 14 2.3 16.8 5M17.2 13.4a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0' },
   antiTank: { line: 'M0 18 14 1.5 28 18' },
@@ -30,7 +33,7 @@ export const GUESS_WORDS: Record<Contact['guess'], string> = {
   infantry: 'Infantry', machineGun: 'Machine gun', gun: 'Gun', mortar: 'Mortar', vehicle: 'Vehicle', tank: 'Tank', unknown: 'Enemy',
 };
 
-export function teamSymbol(kind: TeamKind | 'unknown', cls = ''): SVGSVGElement {
+export function teamSymbol(kind: Sign, cls = ''): SVGSVGElement {
   const g = TEAM_GLYPHS[kind];
   return svg(`<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M0 0h28v18H0z"/>${g.line ? `<path d="${g.line}"/>` : ''}</g>${
     g.fill ? `<path fill="currentColor" d="${g.fill}"/>` : ''}`, '-1 -1 30 20', `symbol ${cls}`);
@@ -59,6 +62,7 @@ const GLYPHS = {
   flare: { line: 'M12 21v-8M12 3v2.5M5.5 5.5l1.8 1.8M18.5 5.5l-1.8 1.8M4 11.5h2.5M17.5 11.5H20', fill: 'M14.5 10.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0' },
   menu: { line: 'M4 7h16M4 12h16M4 17h16' },
   sheet: { line: 'M3.5 5.5 9 3.5l6 2 5.5-2v15L15 20.5l-6-2-5.5 2zM9 3.5v15M15 5.5v15' },
+  reports: { line: 'M5.500 3.500h13v17h-13zM9 8h6M9 12h6M9 16h3.500' },
   man: { fill: 'M12 3.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6M6.5 20v-4.5c0-3 2-4.5 5.5-4.5s5.5 1.5 5.5 4.5V20z' },
   skull: { line: 'M12 3v18M6.5 9h11' },
   cross: { fill: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z' },
@@ -97,7 +101,7 @@ function path2d(key: string, g: Glyph) {
   return p;
 }
 /** The same symbols on a canvas, centred on x,y. The caller sets colours. */
-export function paintTeamGlyph(ctx: CanvasRenderingContext2D, kind: TeamKind | 'unknown', x: number, y: number, width: number): void {
+export function paintTeamGlyph(ctx: CanvasRenderingContext2D, kind: Sign, x: number, y: number, width: number): void {
   const p = path2d(`t-${kind}`, TEAM_GLYPHS[kind]);
   const s = width / 28;
   ctx.save();

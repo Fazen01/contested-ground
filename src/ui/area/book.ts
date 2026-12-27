@@ -4,7 +4,7 @@ import { campaign } from '../../campaign/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
-import { EXPERIENCE, ROLE_NAME, count, rankWord, shortName, shortRank, shortTeam, tellApart } from '../game/words.ts';
+import { EXPERIENCE, ROLE_NAME, count, rankWord, shortName, shortRank, shortTeam, signOf, tellApart } from '../game/words.ts';
 import { sortTeams } from '../game/forces.ts';
 import { character } from '../game/people.ts';
 import { plate, plateLength } from '../parts/plates.ts';
@@ -38,7 +38,7 @@ export function companyBook(state: CampaignState, g: Battlegroup, close: () => v
     page.replaceChildren(
       h('div.book-list.scroll', null, teams.map((t) => {
         const d = sim.templates[t.template]!;
-        return h('section', null, h('h3', null, teamSymbol(d.kind), h('b', null, shortTeam(d.name)), ' ', shortName(t.soldiers[0]?.name ?? '')),
+        return h('section', null, h('h3', null, teamSymbol(signOf(t)), h('b', null, shortTeam(d.name)), ' ', shortName(t.soldiers[0]?.name ?? '')),
           h('ul', null, t.soldiers.map((m) => h('li', null, h('button', { type: 'button', 'aria-pressed': String(m === shown), 'data-gone': ['fit', 'lightWound'].includes(m.health) ? undefined : '', onclick: () => { shown = m; audio.ui('click'); draw(); } },
             h('span', null, `${shortRank(m.rank)} ${m.name}`), h('i', null, m.history.length ? '•'.repeat(Math.min(5, m.history.length)) : ''))))));
       })),

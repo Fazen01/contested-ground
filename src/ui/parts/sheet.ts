@@ -451,12 +451,14 @@ export class SheetView {
   marks: ((ctx: CanvasRenderingContext2D, view: SheetView) => void) | null = null;
   /** Fill the whole box and cut the edges, instead of showing the full map. */
   private cover: boolean;
+  private paint: ((map: BattleMap, ppm: number, scars: MapScars | undefined, letter: number) => HTMLCanvasElement) | undefined;
   private names: boolean;
 
-  constructor(map: BattleMap, o: { scars?: MapScars | undefined; cover?: boolean; names?: boolean } = {}) {
+  constructor(map: BattleMap, o: { scars?: MapScars | undefined; cover?: boolean; names?: boolean; paint?: SheetView['paint'] } = {}) {
     this.map = map;
     this.scars = o.scars;
     this.cover = o.cover ?? false;
+    this.paint = o.paint;
     this.names = o.names ?? true;
     this.el.className = 'sheet';
     this.watch = new ResizeObserver(() => this.layout());
@@ -473,7 +475,8 @@ export class SheetView {
     this.scale = fit(w / this.map.width, h / this.map.height);
     this.off = { x: (w - this.map.width * this.scale) / 2, y: (h - this.map.height * this.scale) / 2 };
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    this.base = drawSheet(this.map, { ppm: this.scale * this.dpr, scars: this.scars, names: this.names, letter: Math.round(rem * this.dpr * clamp(w / 640, 0.8, 1.1)) });
+    const letter = Math.round(rem * this.dpr * clamp(w / 640, 0.8, 1.1));
+    this.base = this.paint?.(this.map, this.scale * this.dpr, this.scars, letter) ?? drawSheet(this.map, { ppm: this.scale * this.dpr, scars: this.scars, names: this.names, letter });
     this.draw();
   }
   draw(): void {

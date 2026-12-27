@@ -1,7 +1,7 @@
 import type { BattleMap, BattleScene, Contact, OrderKind, SideView, TeamKind, TeamView, Vec2 } from '../../shared/index.ts';
 import { clamp, dist } from '../../shared/index.ts';
 import { GUESS_KIND, GUESS_WORDS, paintOrderGlyph, paintTeamGlyph } from '../parts/icons.ts';
-import { KIND_NAME, ago, clock, kindOf, standing, teamLabel } from '../game/words.ts';
+import { KIND_NAME, ago, clock, kindOf, signOf, standing, teamLabel } from '../game/words.ts';
 import { staffArrow } from '../game/expected.ts';
 import type { Expected } from '../game/expected.ts';
 
@@ -563,7 +563,7 @@ export class Marks {
     ctx.clip();
     ctx.strokeStyle = ctx.fillStyle = chosen ? '#20261f' : '#e8f1fb';
     ctx.lineWidth = 1.9;
-    paintTeamGlyph(ctx, kindOf(t), x, y, w);
+    paintTeamGlyph(ctx, signOf(t), x, y, w);
     ctx.restore();
     ctx.strokeStyle = chosen ? INKS.pick : near ? '#fff' : INKS.own;
     ctx.lineWidth = chosen ? 2.6 : 1.3;

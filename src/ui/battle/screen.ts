@@ -4,7 +4,7 @@ import { audio } from '../../audio/index.ts';
 import { render } from '../../render/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
-import { everyFrame, h, hideTip, letGo, setClass, setText, svg, wheelTurn } from '../parts/dom.ts';
+import { everyFrame, h, hideTip, letGo, setClass, setText, setVar, svg, wheelTurn } from '../parts/dom.ts';
 import { keyCap } from '../parts/keys.ts';
 import { icon, orderIcon } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
@@ -29,7 +29,8 @@ import { enemySlip, knownAbout } from './intel.ts';
 import type { Known } from './intel.ts';
 import { byCover, looks, teamLooks } from './look.ts';
 import { Messages } from './messages.ts';
-import { OrderBar, Roster, TeamPage } from './panels.ts';
+import { OrderBar, Roster, TeamPage, TeamStrip } from './panels.ts';
+import { drawPocket, paintPocket } from '../parts/pocket.ts';
 import './battle.css';
 /** The speed for quiet minutes. It ends by itself. */
 const WAIT = 10;
@@ -101,6 +102,7 @@ class BattleScreen {
   private roster: Roster;
   private page = new TeamPage();
   private bar: OrderBar;
+  private strip = new TeamStrip(() => this.toggleMen());
   private phase: 'placing' | 'fighting' | 'over' = 'fighting';
   private speed = 0;
   private lastSpeed = 1;
@@ -134,8 +136,8 @@ class BattleScreen {
   private sergeant: Sergeant | null = null;
   private adviceAt = 0;
   private parts: {
-    time: HTMLElement; left: HTMLElement; speeds: HTMLElement[]; why: HTMLElement; places: HTMLElement; own: HTMLElement; foe: HTMLElement; hint: HTMLElement; box: HTMLElement;
-    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement; about: HTMLElement; corner: HTMLElement; fps: HTMLElement; coming: HTMLElement;
+    time: HTMLElement; left: HTMLElement; speeds: HTMLElement[]; why: HTMLElement; board: HTMLElement; dock: HTMLElement; own: HTMLElement; foe: HTMLElement; hint: HTMLElement; box: HTMLElement;
+    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement; about: HTMLElement; fps: HTMLElement; coming: HTMLElement;
   };
 
   constructor(run: BattleRun, o: BattleOptions, el: HTMLElement, canvas: HTMLCanvasElement, top: HTMLCanvasElement, scene: BattleScene) {
@@ -157,12 +159,12 @@ class BattleScreen {
     for (const t of [...teams, ...reserves.flatMap((r) => r.teams)]) for (const s of t.soldiers) this.names.set(s.id, s);
     const start = map.views.find((v) => v.name === (o.view ?? 'normal')) ?? map.views[0];
     this.camera = { centre: start ? { ...start.at } : { x: map.width / 2, y: map.height / 2 }, width: start?.width ?? 160, tilt: 15 };
-    this.sheet = new SheetView(map, { scars: run.plan.setup.scars ?? map.before, names: false });
+    this.sheet = new SheetView(map, { scars: run.plan.setup.scars ?? map.before, paint: (m, ppm, scars) => drawPocket(m, ppm, scars) });
     if (!run.plan.lesson && !run.auto) this.sergeant = new Sergeant(run.player);
     this.parts = this.build();
     for (let i = 0; i < (o.ticks ?? 0); i++) run.step();
     if (o.resume && run.battle.tick > 0) { this.fight(0); this.met = true; } else if (o.ticks !== undefined || o.auto) this.fight(o.still ? 0 : 1);
-    else if (run.plan.lesson) { this.guide = new Guide(el, (at) => this.lookAt(at)); this.camera = { centre: { x: 78, y: 66 }, width: 190, tilt: 15 }; this.fight(0); this.parts.side.append(this.guide.el); } else this.startPlacing();
+    else if (run.plan.lesson) { this.guide = new Guide(el, (at) => this.lookAt(at)); this.camera = { centre: { x: 95, y: 62 }, width: 190, tilt: 15 }; this.fight(0); this.parts.side.append(this.guide.el); } else this.startPlacing();
     this.listen();
     Object.assign(this.scene.camera, { centre: { ...this.camera.centre }, width: this.camera.width, tilt: this.camera.tilt });
     this.stop = everyFrame((dt) => this.frame(dt));
@@ -173,25 +175,26 @@ class BattleScreen {
   private build(): BattleScreen['parts'] {
     const { plan } = this.run;
     const time = h('b.time');
-    const left = h('span.left-time.quiet');
+    /** How much of the time limit is left, as a line that gets shorter. In the last minutes it is said in words. */
+    const left = h('i.left-time');
     const why = h('span.why');
     const speedNames: [number, 'pause' | 'play' | 'play2' | 'play4' | 'wait', string][] = [[0, 'pause', 'Pause. Space'], [1, 'play', 'Normal speed. 1'], [2, 'play2', 'Twice as fast. 2'], [4, 'play4', 'Four times as fast. 3'], [WAIT, 'wait', 'Wait until something happens, or everybody is in place. 4']];
     const speeds = speedNames.map(([v, i, t]) => h('button', { type: 'button', 'aria-label': t, tip: t, 'data-v': v, onclick: () => (v ? this.setSpeed(v) : this.togglePause()) }, icon(i)));
-    const places = h('div.places');
     const own = h('b');
     const foe = h('b');
     const weather = WEATHER[plan.setup.weather];
-    const fps = h('span.quiet.fps');
-    const strip = h('header.strip.slate', null,
-      h('div.name', null, h('span.head', null, plan.title), h('span.quiet', { tip: weather.note }, icon(plan.setup.weather === 'clear' && (plan.setup.startHour < 5 || plan.setup.startHour > 21.5) ? 'moon' : weather.icon), weather.name), fps),
-      h('div.pace', null, time, h('div.speeds', { role: 'group', 'aria-label': 'Speed' }, speeds), left, why),
-      h('div.stand', null, places,
-        h('span', { tip: 'How much more our men will take.' }, 'Our men: ', own), h('span', { tip: 'Only an impression, from what your men can see.' }, 'The enemy: ', foe),
+    const fps = h('span.fps');
+    const minutes = () => { const t = plan.setup.minutes * 600 - this.run.view().tick; return t > 0 ? `${stopwatch(t)} left` : 'Past the time limit'; };
+    const log = h('button.icon-btn', { type: 'button', 'aria-label': 'Reports', tip: 'Everything that has been reported. J', onclick: () => this.toggleLog() }, icon('reports'));
+    /** Time, mood and the map: everything about the whole battle sits in one corner. */
+    const board = h('aside.board.slate', null,
+      h('div.mood', null, h('span', { tip: 'How much more our men will take.' }, 'We: ', own), h('span', { tip: 'The enemy. Only an impression, from what your men can see.' }, 'They: ', foe), log),
+      h('div.pace', null, h('span.clock', { tip: () => [h('b', null, plan.title), h('br'), `${weather.name}. ${weather.note}`, h('br'), minutes()] }, time, left), h('div.speeds', { role: 'group', 'aria-label': 'Speed' }, speeds),
         h('button.icon-btn', { type: 'button', 'aria-label': 'Menu', tip: 'Menu. Esc', onclick: () => this.menu() }, icon('menu'))));
     const signals = [1, 2, 3].map((n) => h('button.signal', {
       type: 'button', tip: () => this.waiting(n) ? `Send signal ${n}: everyone who waits for it starts now.` : `With an order chosen: let the teams wait for signal ${n}. Then start them together.`,
       onclick: () => this.signalButton(n as 1 | 2 | 3),
-    }, icon('flare'), h('b', null, String(n)), h('span')));
+    }, h('b', null, String(n)), icon('flare'), h('span')));
     const { support, coming } = this.roster;
     const hint = h('p.hint.slate', { hidden: true });
     const refuse = h('p.refuse.paper', { hidden: true, role: 'status' });
@@ -200,17 +203,40 @@ class BattleScreen {
     const wheel = h('div.wheel', { hidden: true }, WHEEL.map((k, i) => h('span.spoke', { style: `--a:${i * 45}deg`, 'data-k': k }, orderIcon(k), h('b', null, ORDERS[k].name))));
     const side = h('aside.side');
     this.sheet.marks = (ctx, view) => this.paintSheet(ctx, view);
-    const mini = h('div.mini.paper', { tip: 'Click to look there.' }, this.sheet.el);
+    const mini = h('div.mini', { tip: () => (this.el.dataset['map'] ? null : 'Click to look there. N makes it larger') }, this.sheet.el);
+    const { map } = plan.setup;
+    this.el.style.setProperty('--shape', String(map.height / map.width));
     const jump = (e: PointerEvent) => { if (e.buttons & 1) this.lookAt(this.sheet.from(e)); };
     this.sheet.el.addEventListener('pointerdown', jump);
     this.sheet.el.addEventListener('pointermove', jump);
-    const corner = h('div.corner', null, this.messages.log, mini);
-    // A map wider than it is high leaves the rest of the corner to the messages.
-    corner.style.setProperty('--shape', String(Math.min(1, this.run.plan.setup.map.height / this.run.plan.setup.map.width)));
-    const bottom = h('div.bottom', null, this.page.el, h('div.command-row', null, h('div.notes', null, h('div.signals.slate', null, signals), hint), this.bar.el));
-    this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, corner, refuse, about, box, wheel);
+    board.append(mini);
+    this.messages.log.hidden = true;
+    const dock = h('div.dock', null, this.page.el, hint, h('div.command-row', null, this.strip.el, this.bar.el, h('div.signals.slate', null, signals)), this.roster.el);
+    this.el.append(this.messages.layer, board, this.messages.log, dock, side, why, fps, refuse, about, box, wheel);
     if (this.sergeant) this.el.append(this.sergeant.el);
-    return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, about, corner, fps, coming };
+    return { time, left, speeds, why, board, dock, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, about, fps, coming };
+  }
+
+  private toggleLog(): void {
+    const { log } = this.messages;
+    log.hidden = !log.hidden;
+    audio.ui('page');
+    this.lastPanel = -1;
+  }
+  private opened = false;
+  /** The page with every man of the chosen team. */
+  private toggleMen(): void {
+    if (!this.selected.size) return;
+    this.opened = !this.opened;
+    audio.ui('page');
+    this.lastPanel = -1;
+  }
+  /** Small, large, gone. */
+  private turnMap(): void {
+    const now = this.el.dataset['map'];
+    if (now === 'none') delete this.el.dataset['map']; else this.el.dataset['map'] = now === 'large' ? 'none' : 'large';
+    audio.ui('page');
+    this.lastPanel = -1;
   }
 
   private startPlacing(): void {
@@ -313,9 +339,7 @@ class BattleScreen {
     const known = this.asked?.known;
     const quarry = known && view.contacts.find((c) => c.id === this.asked!.id);
     this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view), reach: quarry && known.reach.length ? { at: quarry.at, from: known.reach.map((r) => ({ at: r.from, worth: r.worth })) } : undefined });
-    const strip = this.roster.el.getBoundingClientRect();
-    const corner = this.parts.corner.getBoundingClientRect();
-    this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner, [...this.marks.tags, ...this.marks.foes], this.pages, (at) => this.marks.ping(at));
+    this.messages.frame(this.scene, dt, { left: 12, top: 10, right: innerWidth - 12, bottom: this.floor - 8 }, [...this.marks.tags, ...this.marks.foes], this.pages, (at) => this.marks.ping(at));
     // Panels follow four times a second, that is all an eye needs.
     const now = Math.floor(performance.now() / 250);
     if (now !== this.lastPanel) {
@@ -323,8 +347,9 @@ class BattleScreen {
       this.refresh();
       this.advise(view);
       const rects = (what: string) => [...this.el.querySelectorAll(what)].map((x) => x.getBoundingClientRect()).filter((b) => b.width > 0);
-      this.pages = this.tool ? [] : rects('.team-page, .brief, .advice');
-      this.marks.panels = [...this.pages, ...rects('.strip, .roster, .order-bar, .signals, .hint, .corner')];
+      this.pages = rects(this.tool ? '.board, .log' : '.board, .log, .team-page, .brief, .advice');
+      this.marks.panels = [...this.pages, ...rects('.tiles, .support, .coming-up, .team-strip, .order-bar, .signals, .hint')];
+      this.floor = rects('.command-row, .roster').reduce((y, b) => Math.min(y, b.top), innerHeight);
       audio.follow(view, { at: this.camera.centre, width: this.camera.width }, this.speed === 0 || Boolean(this.parts.veil));
       document.body.dataset['ready'] = 'yes';
     }
@@ -332,6 +357,8 @@ class BattleScreen {
     if (this.phase === 'fighting' && this.speed && run.battle.tick - this.keptAt > 300) this.autosave();
   }
   private keptAt = 0;
+  /** Where the panels along the lower edge begin. */
+  private floor = innerHeight;
   /** Pages that lie over the map: slips stay beside them. */
   private pages: DOMRect[] = [];
   /** The rules have failed. Nobody should lose a battle or a campaign to that, so there is always a way on. */
@@ -468,30 +495,24 @@ class BattleScreen {
     const { setup } = run.plan;
     for (const id of this.selected) if (!view.own.some((t) => t.id === id)) this.selected.delete(id);
     this.roster.update(view, this.selected, this.hover);
-    this.page.update(view.own.filter((t) => this.selected.has(t.id)), this.names, view.own);
+    const chosen = view.own.filter((t) => this.selected.has(t.id));
+    if (!chosen.length) this.opened = false;
+    this.page.update(chosen, this.names, view.own, this.opened);
+    this.strip.update(chosen, this.opened);
     this.bar.update(this.selected.size > 0 && this.phase !== 'over', this.tool, smokeLeft(view.own.filter((t) => this.selected.has(t.id))));
     setText(parts.time, clock(view.hour));
+    setClass(this.el, 'dark', view.hour < 5 || view.hour > (setup.map.season === 'winter' ? 17.6 : 21.8));
     const left = setup.minutes * 600 - view.tick;
-    setText(parts.left, left > 0 ? `${stopwatch(left)} left` : 'Past the time limit');
+    setText(parts.left, left <= 0 ? 'Time is up' : left < 3000 ? `${stopwatch(left)} left` : '');
+    setVar(parts.left, '--v', String(Math.round(clamp(left / (setup.minutes * 600), 0, 1) * 200) / 200));
     setText(parts.own, moraleWord(view.ownMorale).toLowerCase());
     setText(parts.foe, ENEMY_MOOD[view.enemyMood].toLowerCase());
-    const holders = view.places.map((p) => p.holder).join();
-    if (parts.places.dataset['v'] !== holders) {
-      parts.places.dataset['v'] = holders;
-      parts.places.replaceChildren(...view.places.map((p) => {
-        const place = setup.map.places.find((x) => x.id === p.id)!;
-        const who = p.holder === run.player ? 'own' : p.holder === 'none' ? 'none' : p.holder === 'disputed' ? 'both' : 'foe';
-        const word = { own: 'Held by us', none: 'Held by nobody', both: 'Fought over', foe: 'Held by the enemy' }[who];
-        return h('button.place', { type: 'button', 'data-by': who, tip: `${place.name}. ${word}.${place.value === 3 ? ' It decides the battle.' : ''}`, onclick: () => this.lookAt(place.at) },
-          svg('<path fill="currentColor" d="M3 1h1.600v1h9l-3 3.500 3 3.500h-9v8H3z"/>', '0 0 15 18'));
-      }));
-    }
     // Reserves that have not arrived yet: how many teams, when and where.
     const later = setup.forces[run.player].reserves.filter((r) => r.teams.length && !r.teams.some((t) => view.own.some((o) => o.id === t.id)))
-      .map((r) => { const left = r.afterMinutes * 60 - view.tick / 10; return `${count(r.teams.length, 'team')} ${left > 0 ? `in ${seconds(left)}` : 'any moment'}${r.zone ? `, ${r.zone}` : ''}`; });
-    const text = later.join('. ');
-    if (parts.coming.hidden === Boolean(text)) parts.coming.hidden = !text;
-    setText(parts.coming.lastElementChild!, text);
+      .map((r) => { const wait = r.afterMinutes * 60 - view.tick / 10; return { n: r.teams.length, when: wait > 0 ? `in ${seconds(wait)}` : 'any moment', zone: r.zone }; });
+    if (parts.coming.hidden === later.length > 0) parts.coming.hidden = !later.length;
+    setText(parts.coming.lastElementChild!, later[0] ? `${count(later[0].n, 'team')} ${later[0].when}` : '');
+    parts.coming.title = later.map((r) => `${count(r.n, 'team')} ${r.when}${r.zone ? `, ${r.zone}` : ''}`).join('. ');
     const waiting = [1, 2, 3].map((n) => this.waiting(n));
     const signals = parts.signals[0]!.parentElement!;
     signals.hidden = this.phase === 'over' || (!this.selected.size && !waiting.some(Boolean));
@@ -501,17 +522,16 @@ class BattleScreen {
       const late = waiting[i] ? view.own.filter((t) => t.waitsFor === i + 1 && t.order !== 'none').length : 0;
       setClass(b, 'ready', waiting[i]! > 0 && !late);
       setClass(b, 'late', late > 0);
-      setText(b.lastElementChild!, waiting[i] ? (late ? `${waiting[i]! - late} ready, ${late} on the way` : `${count(waiting[i]!, 'team')} ready`) : this.tool ? 'wait for it' : '');
+      setText(b.lastElementChild!, waiting[i] ? (late ? `${waiting[i]! - late} of ${waiting[i]}` : 'go') : '');
     });
     const assets = view.support.map((s) => `${s.asset.id}:${s.state}:${s.asset.missions}`).join() + this.supportAsset;
     if (parts.support.dataset['v'] !== assets) {
       parts.support.dataset['v'] = assets;
       parts.support.hidden = !view.support.length;
-      parts.support.replaceChildren(h('p.platoon-name', null, 'On call'), ...view.support.map((s) => h(`button.team.asset${s.asset.id === this.supportAsset ? '.on' : ''}`, {
+      parts.support.replaceChildren(...view.support.map((s) => h(`button.team.asset${s.asset.id === this.supportAsset ? '.on' : ''}`, {
         type: 'button', disabled: s.state === 'used', 'data-tone': s.state === 'coming' ? 'busy' : s.state === 'used' ? 'lost' : 'calm', onclick: () => this.chooseSupport(s.asset.id),
         tip: () => [h('b', null, SUPPORT_NAME[s.asset.kind]), h('br'), `First shell after about ${seconds(s.asset.delaySeconds)}. Somebody should see the target. By the map alone they fall wide.`],
-      }, h('span.mark', null, icon(s.asset.kind === 'flares' ? 'flare' : s.asset.kind === 'smokeBarrage' ? 'cloud' : 'shells')), h('span.who', null, h('span', null, h('b', null, SUPPORT_NAME[s.asset.kind])), h('span.what', null, s.state === 'coming' ? 'On the way' : s.state === 'used' ? 'Used up' : 'Ready')),
-      h('span.left', null, s.asset.missions || ''))));
+      }, icon(s.asset.kind === 'flares' ? 'flare' : s.asset.kind === 'smokeBarrage' ? 'cloud' : 'shells'), h('span.left', null, s.asset.missions || ''), h('span.leader', null, s.state === 'coming' ? 'On the way' : SUPPORT_NAME[s.asset.kind].replace(' shells', '')))));
     }
     this.guide?.update({ view, selected: this.selected, camera: this.camera, speed: this.speed });
     const hint = this.hintText();
@@ -546,7 +566,8 @@ class BattleScreen {
     if (this.tool === 'hold') return 'Click in the direction they should defend.';
     if (this.tool === 'ambush') return 'Click as far away as they should let the enemy come.';
     if (this.tool) return `${ORDERS[this.tool].name}${wait}: click where to. Shift: more points. Ctrl: after this.`;
-    return 'Right-click: go there. Hold it to see the way first, or pull it for more orders.';
+    // Whoever has given a few orders knows this.
+    return this.run.log.filter((l) => l.side === this.run.player).length < 6 ? 'Right-click: go there. Hold it to see the way first, or pull it for more orders.' : '';
   }
 
   // ---------------------------------------------------------------- choosing teams and orders
@@ -830,8 +851,10 @@ class BattleScreen {
     const tall = (c.width * this.canvas.clientHeight) / this.canvas.clientWidth;
     const inside = (v: number, view: number, size: number, before: number, after: number) => (view * (1 - before - after) > size
       ? size / 2 - (view * (before - after)) / 2 : clamp(v, view * (0.5 - before), size - view * (0.5 - after)));
-    c.centre.x = inside(c.centre.x, c.width, map.width, 0.18, this.phase === 'placing' ? 0.27 : 0.04);
-    c.centre.y = inside(c.centre.y, tall, map.height, 0.17, 0.06);
+    c.centre.y = inside(c.centre.y, tall, map.height, 0.11, -0.02);
+    // The corner with the clock and the map hides ground only where the picture ends in the south, so only there the view may go further west.
+    const south = clamp(1 - (c.centre.y - tall / 2) / (tall * 0.3), 0, 1);
+    c.centre.x = inside(c.centre.x, c.width, map.width, 0.155 * south, this.phase === 'placing' ? 0.24 : 0);
     const s = this.scene.camera;
     const f = 1 - Math.exp(-dt * 13);
     const before = s.width + s.centre.x + s.centre.y;
@@ -1040,6 +1063,7 @@ class BattleScreen {
     if (/^F[123]$/.test(e.code)) { e.preventDefault(); this.signalButton(Number(e.code[1]) as 1 | 2 | 3); return; }
     if (e.code === 'Escape') {
       if (this.tool) this.setTool(null);
+      else if (this.opened) this.toggleMen();
       else if (this.selected.size) this.select(null);
       else this.menu();
       return;
@@ -1063,6 +1087,9 @@ class BattleScreen {
       this.lookedBack = { when: now, i: Math.max(0, i) };
       return;
     }
+    if (e.code === 'KeyI') { this.toggleMen(); return; }
+    if (e.code === 'KeyJ') { this.toggleLog(); return; }
+    if (e.code === 'KeyN') { this.turnMap(); return; }
     if (e.code === 'KeyU') { this.el.classList.toggle('no-panels'); return; }
     const order = (Object.keys(ORDERS) as OrderKind[]).find((k) => `Key${ORDERS[k].key}` === e.code);
     if (order) this.choose(order);
@@ -1071,45 +1098,11 @@ class BattleScreen {
   // ---------------------------------------------------------------- the small map and the menu
 
   private paintSheet(ctx: CanvasRenderingContext2D, sheet: SheetView): void {
-    const view = this.run.view();
-    const box = (at: Vec2, colour: string, size: number, diamond = false) => {
-      const p = sheet.to(at);
-      ctx.fillStyle = colour;
-      ctx.beginPath();
-      if (diamond) { ctx.moveTo(p.x, p.y - size); ctx.lineTo(p.x + size, p.y); ctx.lineTo(p.x, p.y + size); ctx.lineTo(p.x - size, p.y); }
-      else ctx.rect(p.x - size, p.y - size * 0.7, size * 2, size * 1.4);
-      ctx.fill();
-    };
-    if (this.phase === 'placing') {
-      ctx.strokeStyle = '#29599c';
-      ctx.lineWidth = 2;
-      for (const z of this.zone()) {
-        ctx.beginPath();
-        z.outline.forEach((q, i) => { const p = sheet.to(q); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
-        ctx.closePath();
-        ctx.stroke();
-      }
-      paintFoe(ctx, sheet, this.foe, 0.6);
-    }
-    for (const p of this.run.plan.setup.map.places) {
-      const q = sheet.to(p.at);
-      ctx.strokeStyle = '#20261f';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(q.x, q.y, 2 + p.value * 1.6, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    for (const c of view.contacts) box(c.at, `rgb(174 53 38 / ${c.level === 'identified' ? 1 : 0.6})`, 4, true);
-    for (const t of view.own) if (t.vehicle || t.soldiers.some(standing)) box(t.at, this.selected.has(t.id) ? '#c98f00' : '#29599c', this.selected.has(t.id) ? 4.4 : 3.4);
+    const { map } = this.run.plan.setup;
     const { centre, width } = this.scene.camera;
     const tall = (width * this.canvas.clientHeight) / this.canvas.clientWidth;
-    const { width: mapW, height: mapH } = this.run.plan.setup.map;
-    // Only the part of the picture that is on the map.
-    const a = sheet.to({ x: clamp(centre.x - width / 2, 0, mapW), y: clamp(centre.y + tall / 2, 0, mapH) });
-    const b = sheet.to({ x: clamp(centre.x + width / 2, 0, mapW), y: clamp(centre.y - tall / 2, 0, mapH) });
-    ctx.strokeStyle = '#20261f';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    paintPocket(ctx, sheet, { map, view: this.run.view(), selected: this.selected, seen: { x0: centre.x - width / 2, x1: centre.x + width / 2, y0: centre.y - tall / 2, y1: centre.y + tall / 2 }, zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [] });
+    if (this.phase === 'placing') paintFoe(ctx, sheet, this.foe, 0.6);
   }
 
   private menu(): void {
@@ -1159,5 +1152,5 @@ class BattleScreen {
 const KEYS: [string[], string][] = [
   [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['4'], 'Wait until something happens'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
   [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy. Hold it to see the way first'], [['Rest on an enemy'], 'What we know, and who can hit him'], [['Pull right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],
-  [['Tab'], 'Next team'], [['Shift', '1'], 'The 1st platoon, and so on. 4 is support'], [['E'], 'Where something has happened. Again: before that'], [['L'], 'What can be seen'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
+  [['Tab'], 'Next team'], [['Shift', '1'], 'The 1st platoon, and so on. 4 is support'], [['E'], 'Where something has happened. Again: before that'], [['L'], 'What can be seen'], [['I'], 'Every man of the chosen team'], [['J'], 'All reports'], [['N'], 'The small map: large, hidden, small'], [['F1', 'F2', 'F3'], 'Signals'], [['U'], 'Hide the panels'], [['Esc'], 'Step back'],
 ];

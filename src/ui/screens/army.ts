@@ -14,7 +14,7 @@ import { armourPlan, hasVehiclePlate, throughArmour, vehiclePlate } from '../par
 import { SheetView } from '../parts/sheet.ts';
 import { MAX_TEAMS, templatesAt } from '../game/forces.ts';
 import { goneAt } from '../game/places.ts';
-import { EXPERIENCE, ROLE_NAME, count, rankWord, shortName, shortRank, shortTeam, tellApart } from '../game/words.ts';
+import { EXPERIENCE, ROLE_NAME, count, rankWord, shortName, shortRank, shortTeam, signOf, tellApart } from '../game/words.ts';
 import { character } from '../game/people.ts';
 import { paintZones } from './quick.ts';
 import './army.css';
@@ -115,7 +115,7 @@ export function armyScreen(o: ArmyOptions): Screen {
     goal.classList.add('arrived');
     if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const to = goal.getBoundingClientRect();
-    const slip = h('div.ghost.paper', null, teamSymbol(def(t).kind), h('b', null, shortTeam(def(t).name)));
+    const slip = h('div.ghost.paper', null, teamSymbol(signOf(t)), h('b', null, shortTeam(def(t).name)));
     document.body.append(slip);
     goal.style.visibility = 'hidden';
     const at = (b: DOMRect, x: number) => `translate(${b.left + x}px, ${b.top + b.height / 2 - slip.offsetHeight / 2}px)`;
@@ -218,7 +218,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   const row = (c: ArmyChoice) => {
     const d = def(c.team);
     const r = h('button.row', { type: 'button', 'data-team': c.team.id, 'aria-pressed': String(shown?.id === c.team.id), onclick: () => look(c.team), ondblclick: () => leave(c.team.id) },
-      teamSymbol(d.kind), h('span', null, h('b', null, shortTeam(d.name)), ' ', shortName(c.team.soldiers[0]!.name)), h('i.num', null, d.cost));
+      teamSymbol(signOf(c.team)), h('span', null, h('b', null, shortTeam(d.name)), ' ', shortName(c.team.soldiers[0]!.name)), h('i.num', null, d.cost));
     drag(r, () => c.team, true);
     return r;
   };
@@ -247,7 +247,7 @@ export function armyScreen(o: ArmyOptions): Screen {
       const make = () => team ?? raise(d.id);
       const b = h('button.card', { type: 'button', 'data-off': no ? '' : undefined, 'aria-pressed': String(shown?.template === d.id && !has(shown)), onclick: () => look(make()),
         ondblclick: (e: Event) => { if (shown && !has(shown)) join(shown, undefined, (e.target as HTMLElement).closest('.card')?.getBoundingClientRect() ?? undefined); }, tip: () => (shown?.template === d.id && !has(shown) ? null : [h('b', null, team ? `${d.name} ${shortName(team.soldiers[0]!.name)}` : d.name), h('br'), `${d.strength}. ${d.weakness}.`, no ? [h('br'), h('em', null, no)] : null]) },
-      h('span.top', null, teamSymbol(d.kind), h('i.num', null, d.cost)), h('span.what', null, emblem(d)), h('b', null, narrow(shortTeam(d.name))), h('small', null, team ? shortName(team.soldiers[0]!.name) : count(d.crew.length, 'man', 'men')), n && !team ? h('em.have', null, `${n}`) : null);
+      h('span.top', null, teamSymbol(signOf({ template: d.id })), h('i.num', null, d.cost)), h('span.what', null, emblem(d)), h('b', null, narrow(shortTeam(d.name))), h('small', null, team ? shortName(team.soldiers[0]!.name) : count(d.crew.length, 'man', 'men')), n && !team ? h('em.have', null, `${n}`) : null);
       drag(b, make, false);
       return b;
     };
@@ -268,7 +268,7 @@ export function armyScreen(o: ArmyOptions): Screen {
     const inside = has(t);
     const no = inside ? null : obstacle(t);
     center.replaceChildren(
-      h('header.paper', null, teamSymbol(d.kind), h('div', null, h('h2.map-title', null, d.name, ' ', h('em', null, shortName(t.soldiers[0]!.name))), h('p', null, h('b', null, `${d.strength}.`), ` ${d.weakness}.`)),
+      h('header.paper', null, teamSymbol(signOf(t)), h('div', null, h('h2.map-title', null, d.name, ' ', h('em', null, shortName(t.soldiers[0]!.name))), h('p', null, h('b', null, `${d.strength}.`), ` ${d.weakness}.`)),
         settings.quality === 'low' ? null : viewSwitch(),
         h('div.act', null,
           !inside && o.pool === 'free' ? h('button.btn', { type: 'button', tip: 'The same kind of team with other men.', onclick: () => look(raise(t.template)) }, 'Other men') : null,
@@ -343,7 +343,7 @@ export function armyScreen(o: ArmyOptions): Screen {
           if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 7) return;
           team = make();
           hideTip();
-          ghost = h('div.ghost.paper', null, teamSymbol(def(team).kind), h('b', null, shortTeam(def(team).name)));
+          ghost = h('div.ghost.paper', null, teamSymbol(signOf(team)), h('b', null, shortTeam(def(team).name)));
           document.body.append(ghost);
           el.classList.add('dragging');
         }

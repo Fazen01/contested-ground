@@ -1,3 +1,4 @@
+import type { Sign } from '../parts/icons.ts';
 import type {
   VehicleView, WeaponDef, BattleResult, Experience, Health, Nation, Nerve, OrderKind, Role, Side, SoldierRecord, SoldierView, TeamKind, TeamView, Weather,
 } from '../../shared/index.ts';
@@ -62,6 +63,8 @@ export const seconds = (s: number): string => {
 export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 export const kindOf = (t: Pick<TeamView, 'template' | 'kind'> | { template: string }): TeamKind => ('kind' in t && t.kind) || sim.templates[t.template]?.kind || 'rifle';
+/** The sign a team is drawn with. */
+export const signOf = (t: Pick<TeamView, 'template' | 'kind'> | { template: string }): Sign => { const k = kindOf(t); return k === 'rifle' && /Bar$|Smg$/.test(t.template) ? 'autoRifle' : k; };
 export const weaponName = (id: string): string => sim.weapons[id]?.name.replace('Mosin-Nagant rifle', 'Mosin rifle').replace('Mosin-Nagant with PU scope', 'Mosin, scoped').replace('DP light machine gun', 'DP machine gun') ?? id;
 const family = (name: string): string => name.split(' ').at(-1) ?? name;
 let twins = new Set<string>();

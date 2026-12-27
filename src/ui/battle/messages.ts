@@ -151,7 +151,7 @@ export class Messages {
   }
 
   /** Keeps the slips beside their place, and inside the free part of the screen. */
-  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }, corner: { left: number; top: number }, tags: { x: number; y: number; w: number; h: number }[] = [], panels: { left: number; top: number; right: number; bottom: number }[] = [], ping: (at: Vec2) => void = () => undefined): void {
+  frame(scene: BattleScene, dt: number, free: { left: number; top: number; right: number; bottom: number }, tags: { x: number; y: number; w: number; h: number }[] = [], panels: { left: number; top: number; right: number; bottom: number }[] = [], ping: (at: Vec2) => void = () => undefined): void {
     const used: { x: number; y: number; w: number; h: number }[] = [];
     for (const l of [...this.live]) {
       l.left -= dt;
@@ -170,8 +170,6 @@ export class Messages {
       const fit = ([px, py]: readonly [number, number]) => {
         let x = Math.max(free.left + 6, Math.min(px, free.right - w - 6));
         let y = Math.max(free.top + 6, Math.min(py, free.bottom - hgt - 6));
-        // The staff map in the corner is not covered, and does not cover.
-        if (x + w > corner.left - 6 && y + hgt > corner.top - 6) y = corner.top - hgt - 8;
         // The page of the team lies on top, so a slip goes beside it.
         for (const b of panels) if (x < b.right + 6 && x + w > b.left - 6 && y < b.bottom + 6 && y + hgt > b.top - 6) { if (b.right + w + 12 < free.right) x = b.right + 8; else y = b.top - hgt - 8; }
         const over = (q: { x: number; y: number; w: number; h: number }) => x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + hgt > q.y;
@@ -186,7 +184,7 @@ export class Messages {
       let { y } = spots[l.spot]!;
       // Two slips on one place: the later one goes below, or above when the staff map or the lower edge is in the way.
       const taken = (yy: number) => used.filter((u) => x < u.x + u.w && x + w > u.x && yy < u.y + u.h && yy + hgt > u.y);
-      const blocked = (yy: number) => yy + hgt > free.bottom || (x + w > corner.left - 6 && yy + hgt > corner.top - 6);
+      const blocked = (yy: number) => yy + hgt > free.bottom || panels.some((b) => x < b.right + 6 && x + w > b.left - 6 && yy < b.bottom && yy + hgt > b.top - 6);
       if (taken(y).length) {
         let down = y;
         for (let k = 0; k < 5 && taken(down).length; k++) down = Math.max(...taken(down).map((u) => u.y + u.h)) + 4;
