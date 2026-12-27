@@ -98,7 +98,8 @@ void main() {
   }
   // More road than the street itself needs: a square or a wide crossing.
   if (road.x > road.z + 0.2 && paved > 0.62) { par[0] = texelFetch(uCells, ivec2(b), 0); code[0] = int(par[0].r * 255.0 + 0.5); wgt[0] = 1.0; n = 1; }
-  if (n == 0) { code[0] = 0; wgt[0] = 1.0; par[0] = texelFetch(uCells, ivec2(b), 0); }
+  // Below a street lies the ground of the town, below a track short turf.
+  if (n == 0) { code[0] = road.w >= 4.0 && road.w < 5.0 ? ${TOWN} : 0; wgt[0] = 1.0; par[0] = texelFetch(uCells, ivec2(b), 0); }
   float best = 0.0;
   // Long grass thins out into the meadow in tufts, not along a line.
   float tufts = gSm * 0.7 + gnoise(p / 1.15 + 13.0) * 0.75 + gFine * 0.45;
@@ -272,7 +273,16 @@ void main() {${START}
   town = step(0.2, town);
   float ragged = gSm * 0.24 + gFine * 0.2;
   float mask = 1.0 - smoothstep(hw - 0.2, hw + 0.4, road.x + ragged);
-  float dust = (1.0 - smoothstep(hw, hw + 2.2, road.x + ragged * 2.0)) * 0.42;
+  // Where the road leads nowhere it crumbles away over the last metres, the kerb first.
+  bool dead = road.y < -500.0;
+  if (dead) {
+    float beyond = road.y + 1000.0;
+    road.x = sqrt(max(road.x * road.x - beyond * beyond, 0.0));
+    road.y = beyond;
+    mask = (1.0 - smoothstep(hw - 0.2, hw + 0.4, road.x + ragged)) * (1.0 - smoothstep(-2.6, -1.4, beyond + gMid * 3.2 + ragged * 4.0 + gnoise(p / 0.9) * 0.9));
+    square = 1.0;
+  }
+  float dust = (1.0 - smoothstep(hw, hw + 2.2, road.x + ragged * 2.0)) * (dead ? 0.12 : 0.42);
   tone(K(152.0, 138.0, 102.0), dust * (0.4 + traffic * 0.6));
   aH *= 1.0 - dust;
   ${hard ? `if (town > 0.0) {

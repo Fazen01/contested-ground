@@ -4,7 +4,7 @@ import { SURFACES, clamp } from '../../shared/index.ts';
 import { lineLength } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { NOISE_GLSL, noiseUniforms } from '../core/noise.ts';
-import { findFields } from './fields.ts';
+import { findFields, TOWN } from './fields.ts';
 import { liftPaths } from './paths.ts';
 import type { Field } from './fields.ts';
 import type { Looks } from './looks.ts';
@@ -37,7 +37,7 @@ export type Mark =
   | { kind: 'tracks'; points: Vec2[]; width: number; gauge: number; strength: number };
 
 /** values: when the number differs from point to point, as in a lane that rises to a crossroads. */
-interface Strip { points: Vec2[]; half: number; value: number; values?: number[] | undefined; /** Like values, for the width. */ halves?: number[]; /** Metres along the line at its first point. */ start?: number }
+interface Strip { points: Vec2[]; half: number; value: number; values?: number[] | undefined; /** Like values, for the width. */ halves?: number[]; /** Metres along the line at its first point. */ start?: number; /** First and last end: does it lead nowhere? */ dead?: boolean[] }
 
 /** Distance to the nearest line, drawn as tents: the depth test keeps the closest one. */
 function tents(strips: Strip[]): THREE.BufferGeometry {
@@ -45,9 +45,9 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
   const data: number[] = [];
   const index: number[] = [];
   // Compared by distance to the EDGE of the line, so that a wide road wins over a narrow track inside its own width.
-  const put = (x: number, y: number, d: number, along: number, s: Strip, at: number): number => {
+  const put = (x: number, y: number, d: number, along: number, s: Strip, at: number, first = 0): number => {
     const half = s.halves?.[at] ?? s.half;
-    pos.push(x, y, d - half + 6);
+    pos.push(x, y, d - half + 6 - first);
     data.push(d, along, half, s.values?.[at] ?? s.value);
     return pos.length / 3 - 1;
   };
@@ -55,11 +55,18 @@ function tents(strips: Strip[]): THREE.BufferGeometry {
     let along = s.start ?? 0;
     for (let i = 0; i < s.points.length; i++) {
       const p = s.points[i]!;
-      const apex = put(p.x, p.y, 0, along, s, i);
+      // Beyond an end that leads nowhere the distance along the road is far below zero, so that the painter can let it break off.
+      // It holds how far beyond the end a place lies, and wins over the road itself for the last metres.
+      const dead = s.dead?.[i === 0 ? 0 : i === s.points.length - 1 ? 1 : 2];
+      const before = s.points[i === 0 ? 1 : i - 1] ?? p;
+      const away = Math.hypot(p.x - before.x, p.y - before.y) || 1;
+      const reach = (x: number, y: number) => (dead ? -1000 + ((x - p.x) * (p.x - before.x) + (y - p.y) * (p.y - before.y)) / away : along);
+      const apex = put(p.x, p.y, 0, reach(p.x, p.y), s, i, dead ? 3 : 0);
       let last = -1;
       for (let k = 0; k <= 20; k++) {
         const a = (k / 20) * Math.PI * 2;
-        const v = put(p.x + (Math.cos(a) * REACH) / Math.cos(Math.PI / 20), p.y + (Math.sin(a) * REACH) / Math.cos(Math.PI / 20), REACH, along, s, i);
+        const [x, y] = [p.x + (Math.cos(a) * REACH) / Math.cos(Math.PI / 20), p.y + (Math.sin(a) * REACH) / Math.cos(Math.PI / 20)];
+        const v = put(x, y, REACH, reach(x, y), s, i, dead ? 3 : 0);
         if (last >= 0) index.push(apex, last, v);
         last = v;
       }
@@ -494,6 +501,16 @@ export class GroundBake {
     }));
     meetRoads(roads);
     joinRoads(roads);
+    // Roads that end in the rubble, neither at the edge of the map nor at another road.
+    for (const r of roads) r.dead = [r.points[0]!, r.points[r.points.length - 1]!].map((p) => {
+      if (p.x < 3 || p.y < 3 || p.x > map.width - 3 || p.y > map.height - 3) return false;
+      return !roads.some((o) => o !== r && o.points.some((a, i) => {
+        const b = o.points[i + 1] ?? a;
+        const [dx, dy] = [b.x - a.x, b.y - a.y];
+        const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+        return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y) < o.half + r.half + 1;
+      }));
+    });
     const cuts: Strip[] = [];
     const banks: Strip[] = [];
     for (const line of map.lines) {
@@ -593,6 +610,7 @@ export class GroundBake {
     const roads = this.strips.roads.filter(near).map((s) => Math.floor(s.value));
     // Below a road there is always some grass.
     if (roads.length) codes.add(0);
+    if (roads.includes(3)) codes.add(TOWN);
     const marks = this.spots.filter((m) => m.x0 < x1 && m.x1 > x0 && m.y0 < y1 && m.y1 > y0);
     return {
       codes, banks: this.strips.banks.some(near), roads: { soft: roads.some((k) => k !== 3), hard: roads.includes(3) },

@@ -424,23 +424,35 @@ Mat dirt(vec2 p, vec4 f, float lat, float along, float hw, float traffic) {
   return m;
 }
 Mat paved(vec2 p, vec4 f, float lat, float along, float hw) {
-  vec3 c = K(139.0, 132.0, 119.0) * (1.0 + gMid * 0.16 + gSm * 0.07);
-  float grit = (noise(p * 26.0) - 0.5) * vis(0.05) + (noise(p * 9.0) - 0.5) * vis(0.12) * 0.6;
-  c *= 1.0 + grit * 0.34;
-  float lane = exp(-sq((lat - hw * 0.5) / 0.45));
-  c *= 1.0 - lane * 0.07;
+  // Tarred macadam of the thirties: grey stone chips, bleached by the sun, that six weeks of army traffic have covered with dust and scars.
+  Look b = gravel_(p, uTexel);
+  vec3 c = K(106.0, 104.0, 99.0) * (1.0 + gMid * 0.22 + gSm * 0.1) * mix(vec3(1.0), b.c, 0.65);
+  // Wheels polish two lanes and drag dirt along between them, in long smears that begin and end.
+  float smear = gnoise(vec2(along / 11.0, lat * 1.7) + gnoise(p / 9.0) * 1.3) * 0.7 + gnoise(vec2(along / 3.7 + 9.0, lat * 4.3)) * 0.4 + gnoise(p / 2.3) * 0.35;
+  float lane = exp(-sq((lat - hw * 0.5) / 0.42));
+  c *= 1.0 - lane * 0.10 * (0.6 + smear);
+  c = mix(c, K(164.0, 149.0, 122.0) * mix(vec3(1.0), b.c, 0.8), clamp(smear * 0.62 + (1.0 - lane) * 0.08 - 0.02, 0.0, 0.58));
+  // Tank tracks have bitten rows of short scars into the tar.
+  float bite = smoothstep(0.35, 0.1, abs(fract(along / 0.155 + gFine * 0.1) - 0.5)) * exp(-sq((lat - 1.18 + gnoise(vec2(along / 8.0, 5.0)) * 0.5) / 0.17)) * smoothstep(0.0, 0.3, gnoise(vec2(along / 13.0, 2.0)) + gSm * 0.3) * vis(0.15);
+  c = mix(c, K(176.0, 166.0, 146.0), bite * 0.4);
+  // Oil, puddles that have dried, and what horses leave.
+  float stain = smoothstep(0.34, 0.6, gnoise(p / 1.3 + 90.0) * 0.8 + gnoise(p / 0.5) * 0.35);
+  c *= 1.0 - stain * 0.24;
   // Repairs with straight edges, each in its own grey, and cracks. They lie in the world and not along the road, so that they are not the same on both sides.
   vec2 q = rot(0.6) * p / vec2(3.7, 2.9), id = floor(q), in1 = abs(fract(q) - 0.5);
   vec3 r = hash3(id + 5.0);
-  float patch1 = step(0.80, r.z) * (1.0 - smoothstep(-0.01, 0.02, max(in1.x - 0.16 - r.x * 0.24, in1.y - 0.14 - r.y * 0.26) + gFine * 0.012));
-  c *= 1.0 - patch1 * (0.06 + r.x * 0.16);
+  float patch1 = step(0.84, r.z) * (1.0 - smoothstep(-0.01, 0.02, max(in1.x - 0.16 - r.x * 0.24, in1.y - 0.14 - r.y * 0.26) + gFine * 0.012));
+  c *= 1.0 - patch1 * (0.05 + r.x * 0.14);
   vec4 t = cells(p / 1.5 + gFine * 0.2, 1.0);
   float crack = (1.0 - smoothstep(0.0, 0.035, t.y - t.x)) * smoothstep(0.1, 0.5, gMid + 0.25) * vis(0.05);
   c *= 1.0 - crack * 0.45;
-  float edge = smoothstep(hw - 0.75, hw - 0.1, lat + gSm * 0.25 + gFine * 0.1);
+  // Potholes, filled with stone, and sand along the sides.
+  float hole = smoothstep(0.42, 0.52, gnoise(p / 0.95 + 33.0) * 0.8 + gnoise(p / 3.1 + 12.0) * 0.5) * vis(0.4);
   Mat e = soil(p, 0.15);
-  c = mix(c, mix(e.c * 1.12, K(168.0, 152.0, 124.0), 0.45), edge * 0.85);
-  return Mat(c, 0.05 * (1.0 - sq(lat / hw)) + grit * 0.01 - crack * 0.015 + edge * e.h * 0.6, 0.14);
+  c = mix(c, e.c * 0.95, hole * 0.7);
+  float edge = smoothstep(hw - 1.0, hw - 0.1, lat + gSm * 0.45 + gFine * 0.15 + smear * 0.3);
+  c = mix(c, mix(e.c * 1.12, K(168.0, 152.0, 124.0) * b.c, 0.5), edge * 0.85);
+  return Mat(c, 0.05 * (1.0 - sq(lat / hw)) + b.h * 0.5 - crack * 0.015 - hole * 0.05 + edge * e.h * 0.6 - bite * 0.008, 0.12);
 }
 /** The square of a town: panels of small granite setts between bands of flat stones, sunk here and there, with sand and weeds in the joints. */
 Mat square(vec2 p, vec4 f) {
@@ -487,7 +499,7 @@ Mat town(vec2 p, vec4 f) {
   m = Mat(mix(m.c, s.c, laid * 0.85), mix(m.h, s.h, laid), mix(m.g, s.g, laid));
   // Dust of falling walls lies over everything, thickest where people do not walk.
   float dust = smoothstep(-0.35, 0.4, gnoise(p / 6.0 + 12.0) + gSm * 0.3);
-  m.c = mix(m.c, K(166.0, 156.0, 136.0) * (1.0 + gFine * 0.08 + (noise(p * 13.0) - 0.5) * 0.14), dust * 0.42);
+  m.c = mix(m.c, K(166.0, 156.0, 136.0) * (1.0 + gFine * 0.08 + (noise(p * 13.0) - 0.5) * 0.14), dust * 0.26);
   float heap = smoothstep(0.02, 0.38, gnoise(p / 8.5 + 90.0) * 0.8 + gnoise(p / 2.9 + 41.0) * 0.45 + gFine * 0.1 - 0.06);
   m = Mat(mix(m.c, d.c, heap * 0.95), mix(m.h, d.h, heap), mix(m.g, d.g, heap));
   // Single stones and slates that flew further.
@@ -495,7 +507,15 @@ Mat town(vec2 p, vec4 f) {
   float bit = step(0.86 - dust * 0.1, k.z) * smoothstep(0.05, 0.14, k.y - k.x) * vis(0.3);
   m.c = mix(m.c, masonry(k.w) * (0.8 + 0.4 * fract(k.z * 9.0)), bit * 0.85);
   m.h += bit * 0.05;
-  m.c *= 1.0 - smoothstep(0.3, 0.7, gnoise(p / 5.1 + 150.0) + gFine * 0.2) * 0.28;
+  // A town that has burnt for days: wide grey places, soot blown along by the wind, damp where water mains have broken, a path that is trodden pale.
+  float ash = smoothstep(-0.12, 0.42, gnoise(p / 23.0 + 9.0) * 0.8 + gnoise(p / 7.5 + 150.0) * 0.5 + gSm * 0.12);
+  m.c = mix(m.c, dot(m.c, vec3(0.3, 0.6, 0.1)) * vec3(0.98, 0.95, 0.90), ash * 0.75) * (1.0 - ash * 0.34);
+  float wetp = smoothstep(0.34, 0.5, gnoise(p / 11.0 + 61.0) + gnoise(p / 2.7 + 4.0) * 0.25);
+  m.c *= mix(vec3(1.0), vec3(0.60, 0.58, 0.55), wetp * 0.8);
+  m.g = mix(m.g, 0.32, wetp);
+  float way = 1.0 - smoothstep(0.02, 0.075, abs(gnoise(p / 26.0 + 77.0) + gnoise(p / 6.0) * 0.06));
+  m.c = mix(m.c, K(158.0, 146.0, 122.0) * gravel_(p, uTexel).c, way * 0.5);
+  m.h *= 1.0 - way * 0.5;
   return m;
 }
 Mat sand(vec2 p) {
