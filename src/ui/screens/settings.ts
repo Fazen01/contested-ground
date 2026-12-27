@@ -16,6 +16,7 @@ export function settingsPage(inBattle: boolean): HTMLElement {
       line('Slow down when something important happens', yesNo(settings.slowDown, (v) => { settings.slowDown = v; })),
       line('Pause at the first sight of the enemy', yesNo(settings.pauseOnContact, (v) => { settings.pauseOnContact = v; })),
       line('Notes for new players', yesNo(settings.advice, (v) => { settings.advice = v; settings.told = []; }), 'A word from the sergeant or the staff when something is new. Each comes once, and Yes brings them all back'),
+      line('Notes that pop up on the map', choice<'all' | 'asked' | 'none'>([{ id: 'all', label: 'All' }, { id: 'asked', label: 'Only questions' }, { id: 'none', label: 'None' }], settings.notes, (v) => { settings.notes = v; saveSettings(); audio.ui('click'); }), 'What your men report in a battle. The list of reports (J) always has everything'),
       line('Names of teams on the map', yesNo(settings.names, (v) => { settings.names = v; })),
       line('Move the view at the edge of the screen', yesNo(settings.edgeScroll, (v) => { settings.edgeScroll = v; })),
       line('Two fingers on a touchpad', choice<'zoom' | 'move'>([{ id: 'zoom', label: 'Zoom' }, { id: 'move', label: 'Move the view' }], settings.fingers, (v) => { settings.fingers = v; saveSettings(); audio.ui('click'); }), 'Pinching always zooms. With a mouse, leave it at Zoom')),

@@ -71,7 +71,7 @@ export class Sergeant {
     for (const e of events) {
       if (e.type === 'explosion' && ['mortar', 'shell', 'heavy'].includes(e.size) && foot(view).some((t) => dist(t.at, e.at) < 38)) this.shells.push({ tick: e.tick });
       if (e.type === 'casualty' && e.side === this.side && e.health === 'down') this.down = e.tick;
-      if (e.type === 'shout' && e.side === this.side && e.offer) this.offer = e.tick;
+      if (e.type === 'shout' && e.side === this.side && e.offer && settings.notes !== 'none') this.offer = e.tick;
     }
   }
   /** `dt` = real seconds since the last call. */

@@ -16,6 +16,8 @@ export interface Settings {
   blood: boolean;
   /** Always show the names of own teams on the map. */
   names: boolean;
+  /** Which notes pop up on the map during a battle: all, only when a team asks something, or none. The list of reports always has them all. */
+  notes: 'all' | 'asked' | 'none';
   lessonDone: boolean;
   /** Show how fast the picture is drawn. */
   fps: boolean;
@@ -28,7 +30,7 @@ export interface Settings {
 const KEY = 'contested-ground.settings';
 const DEFAULTS: Settings = {
   quality: 'medium', scale: 1, volume: { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.55, ui: 0.5 },
-  slowDown: true, pauseOnContact: true, edgeScroll: false, fingers: 'zoom', blood: true, names: true, lessonDone: false, fps: false, stage: true, advice: true, told: [],
+  slowDown: true, pauseOnContact: true, edgeScroll: false, fingers: 'zoom', blood: true, names: true, notes: 'all', lessonDone: false, fps: false, stage: true, advice: true, told: [],
 };
 
 function read(): Settings {

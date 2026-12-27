@@ -1,6 +1,7 @@
 import type { BattleEvent, BattleScene, Side, Vec2 } from '../../shared/index.ts';
 import { dist } from '../../shared/index.ts';
 import { h } from '../parts/dom.ts';
+import { settings } from '../game/settings.ts';
 
 /** So long it can be read, and so long it waits for the player to look that way. Seconds of the clock on the wall, whatever the speed of the battle. */
 const READ = 9;
@@ -35,7 +36,7 @@ export class Moments {
       if (e.type === 'shot' || e.type === 'explosion') this.loud = e.tick;
       if (e.type === 'shout' && e.quiet && e.side === this.side) {
         // Only when it is really quiet, and not too often: whoever fights has no eyes for it.
-        if (e.tick - this.loud < QUIET || e.tick - this.told < REST) continue;
+        if (settings.notes !== 'all' || e.tick - this.loud < QUIET || e.tick - this.told < REST) continue;
         // The one that can be read right now is not taken away.
         if (this.now && this.now.left < READ) continue;
         this.drop();
@@ -66,6 +67,7 @@ export class Moments {
     const n = this.now;
     this.box = null;
     if (!n) return;
+    if (settings.notes !== 'all') { this.drop(); return; }
     const p = scene.toScreen(n.at);
     const under = panels.some((b) => p.x > b.left && p.x < b.right && p.y > b.top && p.y < b.bottom);
     const there = p.x > 30 && p.y > 30 && p.x < free.right - 30 && p.y < free.bottom - 30 && !under;

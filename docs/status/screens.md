@@ -84,6 +84,7 @@ Nothing. Everything on the old list has at least a first version, and the player
 
 ## Wishes from others
 
+- **From the player, 27 December 22:08 UTC, done by his own session:** the notes that pop up on the map can be turned off. Settings, "Notes that pop up on the map": All, Only questions, None (`settings.notes`, `wanted` in `messages.ts`, also the small scraps of `moments.ts`). The list of reports (`J`), the slow-down and the pause at first sight stay as they are.
 Nothing open. The player's last list (27 December, 21:25 and 21:56 UTC: calm slips, less during a fight, only known faults, then stop) is done: walk and clicks have passed at the end. Only faults, please.
 
 All of these are done. What is worth keeping about them:

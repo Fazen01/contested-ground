@@ -3,6 +3,7 @@ import { dist } from '../../shared/index.ts';
 import { h } from '../parts/dom.ts';
 import { keyCap } from '../parts/keys.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
+import { settings } from '../game/settings.ts';
 import { blowOf, struckBy } from '../game/causes.ts';
 import type { Blow } from '../game/causes.ts';
 import { ROUTINE, TOUCHES, apartBy, brief, leadTo, lossWords, seatsAround } from './slips.ts';
@@ -47,6 +48,9 @@ const FIRE: Record<string, string> = { Mortars: 'Mortar fire', Shells: 'Shell fi
 const OFFER = 16;
 /** The yes to an offer, in the word for what happens then. Whoever asks a question gets his answer. */
 const yes = (o: Order, text: string): string => (/Grenades\?$/.test(text) ? 'Grenades' : o.type === 'support' ? 'Fire' : o.type !== 'team' ? 'Go ahead' : o.order === 'fallBack' ? 'Go back' : o.order === 'fire' ? 'Fire' : o.order === 'smoke' ? 'Smoke' : o.targetTeam ? 'Join them' : 'Go ahead');
+
+/** The player can have fewer slips, or none. */
+const wanted = (n: Note): boolean => settings.notes === 'all' || (settings.notes === 'asked' && Boolean(n.offer));
 
 /** What a team shouts, without its own name in front: the slip has it already. */
 const spoken = (text: string, name: string): string => {
@@ -153,6 +157,8 @@ export class Messages {
     let mine = team ? this.live.find((l) => l.teams.length === 1 && l.teams[0] === team) : undefined;
     // Whoever has asked for something cannot be answered any more.
     if (n.last && mine?.note.offer) { this.drop(mine.el); mine = undefined; }
+    // The reports have it already. An enemy who has just been found still gets the pulse around his sign.
+    if (!wanted(n)) { if (n.key.startsWith('c-')) this.found.push(n.at); return; }
     // One team, one slip. As long as it asks something, that stands there and nothing else.
     if (mine && offer) { this.drop(mine.el); mine = undefined; }
     const asking = Boolean(mine?.note.offer);
@@ -311,6 +317,7 @@ export class Messages {
     for (const at of this.found.splice(0)) if (!outside(scene.toScreen(at))) ping(at);
     const papers = panels.map((b) => ({ x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top }));
     for (const l of [...this.live].sort((a, b) => Number(Boolean(b.note.offer)) - Number(Boolean(a.note.offer)))) {
+      if (!wanted(l.note)) { this.drop(l.el); continue; }
       l.age += dt;
       // Nobody takes away what is being read.
       if (!l.still && (l.left -= dt) <= 0) { this.drop(l.el); continue; }
