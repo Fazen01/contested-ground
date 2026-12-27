@@ -121,8 +121,15 @@ export function verdict(winner: Side | 'none', player: Side, attacker: Side): st
 }
 
 /** The narrow column of the team list needs shorter words. The team's own page has the full sentence. */
-export const shortStatus = (text: string): string => text.replace('Stopped by fire, shooting back', 'Stopped, shooting back').replace(/, facing (north|south|east|west)(-(east|west))?$/, (_m, a: string, _b, c?: string) => ` ${a.charAt(0).toUpperCase()}${c ? c.charAt(0).toUpperCase() : ''}`)
-  .replace('Has left the field in good order', 'Left in good order').replace(/^They will not move.*/, 'Will not move').replace(/^Broken\. They will not move$/, 'Broken, will not move').replace(/^Riding on the .*(half-track|251).*/i, 'In the half-track').replace(/^Riding on the .*/, 'On the tank');
+const SHORT: [RegExp, string][] = [
+  [/^Stopped by fire, shooting back$/, 'Stopped, shooting back'], [/^Advancing in bounds.*/, 'Advancing in bounds'], [/^In ambush, waiting until (\d+) m$/, 'Ambush, until $1 m'],
+  [/^Ready, waiting for signal (\d)$/, 'Waits for signal $1'], [/^Shaken\..*/, 'Shaken'], [/^Broken\..*/, 'Broken, will not move'], [/^They will not move.*/, 'Will not move'],
+  [/^Has left the field.*/, 'Left in good order'], [/^The last man is on his way.*/, 'Last man, joins others'], [/^Our own men are in the line of fire$/, 'Own men in the way'], [/^Covering our men, firing fast$/, 'Covering, firing fast'],
+  [/^Riding on the .*(half-track|251).*/i, 'In the half-track'], [/^Riding on the .*/, 'On the tank'],
+];
+/** For the list of teams, where a line has room for some 22 letters. */
+export const shortStatus = (text: string): string => SHORT.reduce((t, [long, short]) => t.replace(long, short), text)
+  .replace(/, facing (north|south|east|west)(-(east|west))?$/, (_m, a: string, _b, c?: string) => ` ${a.charAt(0).toUpperCase()}${c ? c.charAt(0).toUpperCase() : ''}`);
 
 /** One man's nerve is gone, and why. The reasons are the ones in src/sim/nerve.ts. */
 const WHY_NERVE: Record<string, string> = { 'heavy fire': ' under heavy fire', alone: ', he was all alone', 'too many friends lost': ', too many friends lost', 'too much': ', it was too much for him' };
