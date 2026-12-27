@@ -376,7 +376,9 @@ function makeTrack(b: State, way: Way): TrackPoint[] {
   const room = (x: number, y: number, nx: number, ny: number): number => {
     // In the middle of a bank there is as much room as the bank is long.
     const here = b.world.walk[b.world.index(x, y)]!;
-    for (const r of [7, 4.5, 2.5, 1.2]) if (b.nav.straight(x, y, x + nx * r, y + ny * r) < r * Math.max(1.6, here > 2.5 ? here * 1.25 : 0) + 0.3) return r;
+    // And whoever walks in a sunken lane stays down in it. The second file on its bank would be seen by everybody the lane hides them from.
+    const low = b.world.ground(x, y) + 0.7;
+    for (const r of [7, 4.5, 2.5, 1.2]) if (b.world.ground(x + nx * r, y + ny * r) < low && b.nav.straight(x, y, x + nx * r, y + ny * r) < r * Math.max(1.6, here > 2.5 ? here * 1.25 : 0) + 0.3) return r;
     return 0;
   };
   const put = (x: number, y: number, dx: number, dy: number) => out.push({ x, y, dx, dy, left: room(x, y, -dy, dx), right: room(x, y, dy, -dx) });

@@ -252,7 +252,7 @@ function runBattery(b: State, m: Mission): boolean {
     return --m.left > 0 ? true : done();
   }
   if (kind === 'airStrike') {
-    for (let i = 0; i < 2; i++) fall(b, m, m.at.x + m.ex + g() * 9, m.at.y + m.ey + g() * 9, 30 + i * 6, KINDS.bomb, 'heavy');
+    for (let i = 0; i < 2; i++) fall(b, m, m.at.x + m.ex + g() * 9, m.at.y + m.ey + g() * 9, 30 + i * 6, { ...KINDS.bomb, dig: 3.2 }, 'heavy');
     return done();
   }
   const shell = kind === 'howitzerBattery' ? KINDS.howitzer : KINDS.mortar;
@@ -278,8 +278,8 @@ function runBattery(b: State, m: Mission): boolean {
   return --m.left > 0 ? true : done();
 }
 
-function fall(b: State, m: Mission, x: number, y: number, after: number, shell: { radius: number; fragments: number }, size: 'mortar' | 'heavy'): void {
-  b.shells.push({ tick: b.tick + after, x, y, up: 0, radius: m.smoke ? 8 : shell.radius, fragments: m.smoke ? 8 : shell.fragments, size, smoke: m.smoke ? 1 : 0, by: null, side: m.side, weapon: '', pen: 0 });
+function fall(b: State, m: Mission, x: number, y: number, after: number, shell: { radius: number; fragments: number; dig?: number }, size: 'mortar' | 'heavy'): void {
+  b.shells.push({ tick: b.tick + after, x, y, up: 0, radius: m.smoke ? 8 : shell.radius, fragments: m.smoke ? 8 : shell.fragments, size, smoke: m.smoke ? 1 : 0, by: null, side: m.side, weapon: '', pen: 0, ...(shell.dig && !m.smoke ? { dig: shell.dig } : {}) });
 }
 
 export function runSupport(b: State): void {

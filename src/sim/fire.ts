@@ -1,4 +1,4 @@
-import type { WeaponDef } from '../shared/index.ts';
+import type { LineKind, WeaponDef } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { sparks } from './burning.ts';
 import { spreadMils, weapons } from './data/weapons.ts';
@@ -341,6 +341,32 @@ function duckAll(b: State, s: Shell): void {
   }
 }
 
+/** What a fence, a wall or a bank takes in one place before it is open. The shell of a field howitzer counts 1. */
+const TAKES: Partial<Record<LineKind, number>> = { fence: 0.4, wire: 0.4, hedge: 1, stoneWall: 1, bocage: 2 };
+
+/** No line stands over a hole that is torn into the ground below it. A fence goes with the first shell, a hedge or a field stone wall with one heavy one, and the bank of a bocage only when a second one strikes the same spot, or a bomb. */
+function tearLine(b: State, x: number, y: number, radius: number, size: Shell['size']): void {
+  const w = b.world;
+  const found = w.lineNear({ x, y }, radius * 0.8 + 0.7);
+  if (!found) return;
+  const { kind } = b.map.lines[found.line]!;
+  const bank = kind === 'bocage';
+  // Mortar shells burst on the surface. They tear the leaves off a bank and no more.
+  const force = radius > 2.2 ? 4 : size === 'heavy' ? 1 : size === 'mortar' ? (bank ? 0 : 0.2) : bank ? 0.2 : 0.5;
+  const old = b.wear.find((q) => q.line === found.line && Math.abs(q.along - found.along) < 2.4);
+  const sum = (old?.sum ?? 0) + force;
+  if (sum < (TAKES[kind] ?? 3) - 1e-6) {
+    if (old) old.sum = sum;
+    else if (force) b.wear.push({ line: found.line, along: found.along, sum });
+    return;
+  }
+  if (old) b.wear.splice(b.wear.indexOf(old), 1);
+  const gap = w.breach(found, 0.5, clamp(radius * 1.9, 2, 6.5));
+  if (!gap) return;
+  b.tell({ type: 'lineBroken', at: { x: found.x, y: found.y }, line: gap.line.id, from: gap.from, to: gap.to });
+  b.groundChanged();
+}
+
 export function burst(b: State, s: Shell): void {
   const w = b.world;
   const x = clamp(s.x, 0.5, w.W - 0.5);
@@ -414,8 +440,9 @@ export function burst(b: State, s: Shell): void {
     if (d < 6 && s.size !== 'grenade') strikeVehicle(b, v, s.by, null, 0, d, 0, s);
   }
   if (s.size !== 'grenade') {
-    const radius = s.size === 'mortar' ? 0.7 : s.size === 'shell' ? 1 : s.size === 'heavy' ? 1.7 : 1.4;
+    const radius = s.dig ?? (s.size === 'mortar' ? 0.7 : s.size === 'shell' ? 1 : s.size === 'heavy' ? 1.7 : 1.4);
     if (house < 0) {
+      if (!s.opens) tearLine(b, x, y, radius, s.size);
       b.scars.craters.push({ at: { x, y }, radius });
       // A new hole in the open is the best thing there is for whoever lies beside it.
       const deep = radius * 0.45;

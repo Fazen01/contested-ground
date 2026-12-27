@@ -329,6 +329,8 @@ export interface Shell {
   pen: number;
   /** Opens a gap this wide in a hedge or wall. */
   opens?: number;
+  /** Radius of the hole it digs, when that is not the usual one for its size. */
+  dig?: number;
 }
 
 export interface Charge {
@@ -521,6 +523,8 @@ export class State {
   readonly hushed: Partial<Record<Side, number>> = {};
   readonly acting: Record<Side, Team | null> = { allied: null, axis: null };
   readonly headless: Record<Side, number> = { allied: 0, axis: 0 };
+  /** Where shells have struck a hedge, a wall or a bank without opening it yet. */
+  readonly wear: { line: number; along: number; sum: number }[] = [];
   /** How often somebody went out for a wounded man. */
   readonly rescues: Record<Side, number> = { allied: 0, axis: 0 };
 

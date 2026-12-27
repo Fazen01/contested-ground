@@ -503,3 +503,21 @@ it('"hold" leaves men where they lie well, and keeps a team at the place it has 
   run(battle, 60);
   expect(Math.abs(team('us2').centre.y - 80)).toBeLessThan(6);
 });
+
+it('a team that goes along a sunken lane stays down in it', () => {
+  const lane = line('w', 'sunkenLane', [{ x: 150, y: 40 }, { x: 150, y: 260 }], 5, 1.6);
+  const { battle, team } = duel(field({ lines: [lane] }), 2, [['usRifle', { x: 150, y: 50 }]], [['deRifle', { x: 20, y: 292 }]]);
+  battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 5 });
+  battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 200 }] });
+  let up = 0;
+  let all = 0;
+  run(battle, 90, (tick) => {
+    if (tick < 200) return;
+    for (const m of team('us1').men) if (m.y > 60 && m.y < 190) {
+      all++;
+      if (Math.abs(m.x - 150) > 2.6) up++;
+    }
+  });
+  expect(all).toBeGreaterThan(500);
+  expect(up / all).toBeLessThan(0.05);
+});

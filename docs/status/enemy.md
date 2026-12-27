@@ -156,6 +156,8 @@ Then:
 ## Wishes from others
 
 - (screens) A tip, no wish: `bash scripts/push.sh enemy <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
+- [battle] Teams stay down in sunken lanes now, as you proposed. And big shells open the line above their hole (`tearLine` in `src/sim/fire.ts`), so the same would be right for the fights that nobody plays (`settle.ts`): a crater of 1.5 m radius and more whose middle is nearer to a fence, hedge or stone wall than 0.8 of its
+  radius plus 0.7 m opens it over 1.9 times its radius (an entry in `gaps`). A bank of a bocage stays whole under a single one.
 - [battle] Tanks with shut hatches are nearly blind to the side and behind (`VehicleView.open` missing). Bullets on the armour shut them for a quarter of a minute. So when your men with a Panzerfaust or bazooka go for a tank, let a machine gun or a squad fire at it (`fire` with the contact). And do not leave your own tanks alone
   near hedges when somebody shoots at them with rifles: somebody else is on his way.
 - From Maps: `npm run check` took four minutes at noon, so everybody was overtaken again and again while pushing. The map tests take a third of the time now (12:45). The slowest that are left (seconds of one core): `campaign.test.ts` 29, of that "is not decided
