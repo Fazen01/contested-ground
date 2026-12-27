@@ -199,6 +199,27 @@ function gathering(b: State, t: Team, order: ActiveOrder, warnings: string[]): v
   if (teams >= 4 && men >= 17) warnings.push(`${teams} teams in one place, ${men} men. One mortar could hit them all`);
 }
 
+/** How many of their own were shot along this way in the last five minutes, beyond the place where the team is now. */
+function lyingAlong(b: State, t: Team, way: Way): number {
+  let n = 0;
+  for (let i = b.fallen.length - 1; i >= 0; i--) {
+    const f = b.fallen[i]!;
+    if (b.tick - f.tick > 3000) break;
+    if (f.side !== t.side || dist(f, t.centre) < 15) continue;
+    for (let k = 0; k + 1 < way.points.length; k++) {
+      const p = way.points[k]!;
+      const q = way.points[k + 1]!;
+      const l = (q.x - p.x) ** 2 + (q.y - p.y) ** 2 || 1;
+      const u = clamp(((f.x - p.x) * (q.x - p.x) + (f.y - p.y) * (q.y - p.y)) / l, 0, 1);
+      if (Math.hypot(p.x + (q.x - p.x) * u - f.x, p.y + (q.y - p.y) * u - f.y) < 9) {
+        n++;
+        break;
+      }
+    }
+  }
+  return n;
+}
+
 /** Would sensible men do this? Gives the reason if not. */
 function refuses(b: State, t: Team, order: ActiveOrder, way: Way, warnings: string[]): string {
   if (order.kind === 'fallBack' || order.kind === 'sneak') return '';
@@ -226,6 +247,13 @@ function refuses(b: State, t: Team, order: ActiveOrder, way: Way, warnings: stri
   worst = Math.max(worst, run);
   if (worst > 20) warnings.push(`About ${Math.round(worst / 10) * 10} metres in view of a known enemy`);
   if (order.kind !== 'assault') gathering(b, t, order, warnings);
+  const fallen = lyingAlong(b, t, way);
+  if (fallen >= 3) warnings.push(`${fallen} of ours already lie along that way`);
+  // They have watched what happens to everybody who goes there. Told a second time, they go.
+  if (fallen >= 6 && t.asked === 0 && order.kind !== 'assault') {
+    t.asked++;
+    return `${fallen} of ours already lie there. ${smokeGrenade(t) ? 'Smoke or covering fire first' : 'Not without smoke or covering fire'}`;
+  }
   if (order.kind === 'assault' && s.nerve < 0.3) return 'They will not go in. They need a leader close by, or the enemy must be pinned first';
   // Somebody out there has fired in the last seconds. Pinned enemies fall silent, and then the way is open.
   const busy = b.known[t.side].some((k) => b.tick - k.lastFire < 180 && k.unc < 40 && dist(k, t.centre) < 400);

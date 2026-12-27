@@ -402,3 +402,23 @@ it('a shelled team goes back to its place when it is quiet, but not to a place w
   expect(back(0)).toBeGreaterThan(138);
   expect(back(3)).toBeLessThan(120);
 });
+
+it('men say how many already lie on the way, and balk once when there are many', () => {
+  const { battle, b, team } = duel(field({ lines: [bocage('h', 200)] }), 1, [['usRifle', { x: 150, y: 60 }]], [['deRifle', { x: 280, y: 290 }]]);
+  run(battle, 2);
+  const lie = (n: number) => {
+    b.fallen.length = 0;
+    for (let i = 0; i < n; i++) b.fallen.push({ tick: b.tick, x: 147 + i, y: 110 + i, side: 'allied', cause: 'mg42', name: 'a', team: 'Rifle team' });
+  };
+  const go = () => battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 170 }] });
+  lie(2);
+  expect(go()).toEqual({ ok: true, warnings: [] });
+  lie(4);
+  expect(go()).toEqual({ ok: true, warnings: ['4 of ours already lie along that way'] });
+  lie(7);
+  team('us1').asked = 0;
+  const first = go();
+  expect(first.ok).toBe(false);
+  if (!first.ok) expect(first.reason).toMatch(/^7 of ours already lie there/);
+  expect(go().ok).toBe(true);
+});
