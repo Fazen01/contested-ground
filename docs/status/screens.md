@@ -88,10 +88,12 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- **88 more final sounds, 27 December**: everything that was marked 1 in the morning except the voices. What the new order asks for next (steps, engines, the front far away, the heavy blast and others) is on its way. Measured, not heard by a person yet. To look at in a whole battle: `blast-shell-near` has 94 to 97% of its energy below 250 Hz, and `blast-grenade-far`, `mp40-far` and `blast-mortar-far` 80 to 93%.
-  Small laptop speakers hardly play that, so a shell could sound weaker than a grenade there. Perhaps the game can add a little more of the higher part, or tell the player which files to make again. The first `thompson-far` is much shorter than the second (16 ms against 137). Voices follow when the player has listened to them.
 All of these are done. What is worth keeping about them:
 
+- **From the player: 88 more final sounds.** All of them sit at their place without any work on the files. For the deep ones: `src/audio/small.ts` measures what a laptop speaker (nothing below about 200 Hz) leaves of a sound. Whatever would lose more than 5 dB there gets overtones made from its own
+  deep part, in the thread that weighs the files, so nothing in `public/sounds/` changes. 13 files need it: all `blast-shell-near`, `blast-grenade-far`, `mp40-far`, and one or two of `blast-mortar-far`, `blast-shell-far`, `mortar-launch-far`. Measured through such a speaker a shell comes at -18 dB now
+  (it was -25), a mortar bomb at -16, a grenade at -20. The bench writes "overtones" beside them. **To make again: only `thompson-far-1`** (over after 14 ms, a click). Everything else can stay, as far as numbers can tell.
+- **For the order of loudness** (`level` in `sounds.ts`): shell, mortar bomb, grenade, rifle, carbine, submachine gun, passing bullet, strike in the earth, steps, and shouts about as loud as rifles. Kept by a test (`tests/ui/bench.test.ts`, "the mix").
 - **From the player: the first final sounds** (`mg42-near`, `blast-mortar-near`, `crack`, `amb-day`). Their levels take care of themselves now, these and all that follow: `src/audio/loud.ts` weighs every file when it is loaded (in a thread of its own, with the filters of ITU-R BS.1770, the
   loudest eighth of a second) and plays it as loud as the temporary sound it replaces, never more than 12 dB up or down and never over the top. `level` in `sounds.ts` stays the place of a sound among the others. Measured: the MG 42 comes 2 to 4 dB up, the mortar bombs 3 to 4 down, the passing
   bullets 6 to 8 up, the morning 4 up (for a loop the loudest moment counts as well as the average, or three birds in a minute would shout). The bench shows it beside each file. Every near shot is now described with a low body behind its crack that dies away within 0.1 to 0.2 s (0.05 to 0.1 for fast weapons), and the bench says so in red when a "shot" is over in a hundredth of a second.

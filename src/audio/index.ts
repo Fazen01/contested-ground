@@ -6,10 +6,12 @@ import { lineFor } from './lines.ts';
 import { countryEcho, synth, toBuffer } from './synth.ts';
 import { makeScene } from './scenes.ts';
 import { weigh } from './loud.ts';
+import type { Ready } from './loudWorker.ts';
 
 export { FIRST, SOUNDS, VOICE_LINES, belongs, inShort } from './sounds.ts';
 export { weigh } from './loud.ts';
 export { fromNear } from './far.ts';
+export { losesOnSmall, needsOvertones, withOvertones } from './small.ts';
 export type { SoundDef } from './sounds.ts';
 export { SCENE_LIST } from './scenes.ts';
 export { cutOff, examine, lengthOf, split, tidy } from './check.ts';
@@ -117,16 +119,20 @@ class Sound implements AudioModule {
   private scales: Worker | null = null;
   private onScales = new Map<string, AudioBuffer[]>();
   private balance(name: string, takes: AudioBuffer[]): void {
-    const what = { name, parts: takes.map((t) => t.getChannelData(0).slice()), rate: takes[0]!.sampleRate, far: this.farOf(name) };
+    const what = { name, parts: takes.map((t) => t.getChannelData(0).slice()), rate: takes[0]!.sampleRate, bang: DEFS.get(name)!.channel === 'battle' && !DEFS.get(name)!.loop, far: this.farOf(name) };
     const note = (list: AudioBuffer[], trims: number[]) => list.forEach((t, i) => this.trims.set(t, trims[i] ?? 1));
     if (typeof Worker === 'undefined') { note(takes, weigh(what)); return; }
     if (!this.scales) {
       this.scales = new Worker(new URL('./loudWorker.ts', import.meta.url), { type: 'module' });
-      this.scales.onmessage = (e: MessageEvent<{ name: string; trims: number[]; made?: Float32Array[]; rate: number }>) => {
+      this.scales.onmessage = (e: MessageEvent<Ready>) => {
         const { name: of, trims, made, rate } = e.data;
-        if (made) { const far = made.map((m) => asBuffer(this.ctx!, [m], rate)); this.buffers.set(of, far); note(far, trims); return; }
-        note(this.onScales.get(of) ?? [], trims);
+        const sent = this.onScales.get(of);
         this.onScales.delete(of);
+        // On the bench something else may have taken its place meanwhile.
+        if (sent && sent !== this.buffers.get(of)) return;
+        const list = made ? made.map((m) => asBuffer(this.ctx!, [m], rate)) : sent ?? [];
+        if (made) this.buffers.set(of, list);
+        note(list, trims);
       };
     }
     this.onScales.set(name, takes);

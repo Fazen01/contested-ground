@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { examine, lengthOf, split, tidy } from '../../src/audio/check.ts';
 import type { Take } from '../../src/audio/check.ts';
 import { fromNear } from '../../src/audio/far.ts';
+import { losesOnSmall, withOvertones } from '../../src/audio/small.ts';
 import { loudness, weigh } from '../../src/audio/loud.ts';
 import { credit } from '../../src/audio/credits.ts';
 import { ruleFor } from '../../src/audio/lines.ts';
@@ -153,5 +154,20 @@ describe('the mix', () => {
     expect(heard('voice-us-hit')).toBeGreaterThan(heard('amb-wind') + 8);
     // The front beyond the hills is only just there.
     expect(heard('amb-front')).toBeLessThan(heard('amb-wind'));
+  });
+});
+
+describe('small speakers', () => {
+  it('hear a deep shell by its overtones, and nothing else is touched', () => {
+    // Nothing but forty and sixty hertz, dying away.
+    const deep = new Float32Array(MADE).map((_, i) => 0.8 * Math.exp((-i / MADE) * 6) * (0.6 * Math.sin((i / MADE) * 2 * Math.PI * 41) + 0.4 * Math.sin((i / MADE) * 2 * Math.PI * 63)));
+    const rich = withOvertones(deep, MADE)!;
+    expect(losesOnSmall(deep, MADE)).toBeGreaterThan(12);
+    expect(losesOnSmall(rich, MADE)).toBeLessThan(losesOnSmall(deep, MADE) - 6);
+    expect(Math.max(...rich.map(Math.abs))).toBeLessThanOrEqual(1);
+    // It dies away as before.
+    const late = (x: Float32Array) => Math.max(...x.subarray(MADE * 0.8).map(Math.abs));
+    expect(late(rich)).toBeLessThan(0.05);
+    expect(withOvertones(synth(sound('m1-near').temp, false, 0), MADE)).toBeNull();
   });
 });

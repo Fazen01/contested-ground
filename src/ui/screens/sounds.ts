@@ -1,4 +1,4 @@
-import { FIRST, SCENE_LIST, SOUNDS, audio, belongs, cutOff, examine, filesFor, fromNear, inShort, lengthOf, pack, split, temporary, tidy, weigh } from '../../audio/index.ts';
+import { FIRST, SCENE_LIST, SOUNDS, audio, belongs, cutOff, examine, filesFor, fromNear, inShort, lengthOf, needsOvertones, pack, split, temporary, tidy, weigh } from '../../audio/index.ts';
 import type { Remark, SoundDef, Take } from '../../audio/index.ts';
 import type { Screen } from '../app.ts';
 import { h, setText } from '../parts/dom.ts';
@@ -33,7 +33,8 @@ const quoted = (text: string): string => text.replace(/"([^"]*)"/g, '“$1”');
 /** What the game does so that a recording fits in among the others. */
 const played = (t: Take, s: SoundDef): string => {
   const db = Math.round(20 * Math.log10(weigh({ name: s.name, parts: [t.parts[0]!], rate: t.rate })[0]!));
-  return db ? `, ${db > 0 ? '+' : '−'}${Math.abs(db)} dB` : '';
+  const deep = s.channel === 'battle' && !s.loop && needsOvertones(t.parts[0]!, t.rate);
+  return `${db ? `, ${db > 0 ? '+' : '−'}${Math.abs(db)} dB` : ''}${deep ? ', overtones' : ''}`;
 };
 const time = (t: Take): string => `${lengthOf(t).toFixed(lengthOf(t) < 10 ? 2 : 0)} s`;
 function wave(take: Take, tone = ''): HTMLCanvasElement {
@@ -145,7 +146,7 @@ export function soundsScreen(): Screen {
       mine.map((f) => freshCard(s, f, mine)),
       files.map((f) => {
         const k = known.get(f);
-        return h('div.sound-file', null, k ? play(k.take) : h('span'), k ? wave(k.take) : h('span.quiet', null, 'Loading'), h('span.small', null, f, h('i', { tip: k?.played ? 'The game weighs every file and plays it as loud as its place among the others asks for' : undefined }, k ? `${time(k.take)}${k.played ?? ''}` : '')),
+        return h('div.sound-file', null, k ? play(k.take) : h('span'), k ? wave(k.take) : h('span.quiet', null, 'Loading'), h('span.small', null, f, h('i', { tip: k?.played ? 'The game weighs every file and plays it as loud as its place among the others asks for. Overtones: it is so deep that a laptop could not play it, so the game adds them' : undefined }, k ? `${time(k.take)}${k.played ?? ''}` : '')),
           import.meta.env.DEV ? h('button.link', { type: 'button', tip: 'Moves it to sounds-aside/. Nothing is deleted.', onclick: () => void aside(f).then(() => refresh(s.name)) }, 'Put aside') : null,
           k?.remarks.length ? h('div.sound-says', null, remarks(k.remarks.map((r) => ({ ...r, mended: false }))), k.remarks.some((r) => r.mended) ? h('button.btn', { type: 'button', onclick: () => { add(s, { raw: k.take, done: tidy(k.take, s), plain: false, remarks: k.remarks, from: f, instead: f }); } }, 'Tidy it up') : null) : null);
       }),
