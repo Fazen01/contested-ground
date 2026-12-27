@@ -37,12 +37,19 @@ svg { display: block; }
 ::selection { background: var(--yellow); color: var(--ink); }
 .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 .paper .scroll, .paper.scroll { scrollbar-color: var(--rule-2) transparent; }
+/* A column with more in it fades out where it goes on, instead of cutting a line in half. */
+@property --above { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --below { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes goes-on { 0% { --above: 0rem; --below: 2.6rem; } 12% { --above: 1.8rem; } 88% { --below: 2.6rem; } 100% { --above: 1.8rem; --below: 0rem; } }
+@supports (animation-timeline: scroll()) {
+  .scroll:not(.paper, .screen, .log, .pool) { mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent); animation: goes-on linear both; animation-timeline: scroll(self); }
+}
 
 .screen { position: absolute; inset: 0; animation: arrive .22s ease-out; }
 @keyframes arrive { from { opacity: 0; } }
 .table { background: var(--night) var(--tex-cloth); }
 .paper { background: var(--paper) var(--tex-paper); color: var(--ink); }
-.slate { background: rgb(22 28 25 / .93); color: var(--chalk); }
+.slate { background: rgb(22 28 25); color: var(--chalk); }
 
 .map-title { font: 400 2.6rem/1.05 var(--map); letter-spacing: -.005em; }
 .head { font: 400 1.65rem/1.15 var(--map); }

@@ -205,6 +205,8 @@ class BattleScreen {
     this.sheet.el.addEventListener('pointerdown', jump);
     this.sheet.el.addEventListener('pointermove', jump);
     const corner = h('div.corner', null, this.messages.log, mini);
+    // A map wider than it is high leaves the rest of the corner to the messages.
+    corner.style.setProperty('--shape', String(Math.min(1, this.run.plan.setup.map.height / this.run.plan.setup.map.width)));
     const bottom = h('div.bottom', null, this.page.el, h('div.command-row', null, h('div.notes', null, h('div.signals.slate', null, signals), hint), this.bar.el));
     this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, corner, refuse, about, box, wheel);
     if (this.sergeant) this.el.append(this.sergeant.el);

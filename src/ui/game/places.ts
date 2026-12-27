@@ -297,12 +297,12 @@ const PLACES: Record<string, PlaceText> = {
     title: 'Saint-Lô', where: 'The town itself', when: '18 July 1944', hour: 19.5, attacker: 'allied',
     ground: 'Two streets lead from the crossroads into the town. The old one is a row of hills now, made of the fronts of its houses. The newer one is open, straight, and ends at a gun.',
     attack: {
-      allied: 'Take Sainte-Croix and go on to the Champ de Mars. Tanks can only use the open street, men can only live in the other one. Do not stand still at the crossroads.',
+      allied: 'Take Sainte-Croix, then the rue du Neufbourg, house by house. That street decides the town, and no tank can get into it. The tanks can only use the open one. Do not stand still at the crossroads.',
       axis: 'Win back the crossroads before the rest of them are in the town.',
     },
     defend: {
       allied: 'Hold what we have of the town. They know every stone that is left.',
-      axis: 'Hold the town for one more day. The gun has the open street, the ruins are for the men.',
+      axis: 'Hold the town for one more day. The gun has the open street, and the men have the ruins in the rue du Neufbourg.',
     },
     enemy: {
       allied: 'What is left of the defenders, in the ruins on both sides. Their guns have the crossroads measured to the metre.',

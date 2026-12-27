@@ -89,7 +89,7 @@
 .team-page .status { margin: .3rem 0 .45rem; font-weight: 600; }
 .team-page [data-tone=trouble].status { color: var(--red); }
 .men-table { border-top: .09rem solid var(--ink); }
-.man { display: grid; grid-template-columns: 1fr 6.6rem 1.7rem 2.4rem 5rem; align-items: center; column-gap: .5rem; padding: .22rem 0 .14rem; border-bottom: .06rem solid var(--rule); font-size: .92rem; line-height: 1.18; }
+.man { display: grid; grid-template-columns: 1fr 6.6rem 1.7rem 2.2rem 5.5rem; align-items: center; column-gap: .5rem; padding: .22rem 0 .14rem; border-bottom: .06rem solid var(--rule); font-size: .92rem; line-height: 1.18; }
 .about-man { display: grid; gap: .25rem; } .about-man .hand { font-size: 1.35rem; line-height: 1.2; } .about-man ul { color: var(--ink-2); font-size: .88rem; border-top: .06rem solid var(--rule); padding-top: .3rem; }
 .man .name b { display: block; font-weight: 600; }
 .man .name small { font-size: .8rem; color: var(--ink-2); }
@@ -109,7 +109,7 @@
 .what-is-left[hidden] { display: none; }
 .what-is-left b { color: var(--ink); } .what-is-left .used-up, .what-is-left .used-up b { color: var(--red); }
 /* Inside a tank nobody asks what each man carries. */
-.men-table[data-crew] .man { grid-template-columns: 1fr 2.4rem 5rem; }
+.men-table[data-crew] .man { grid-template-columns: 1fr 2.4rem 5.5rem; }
 .men-table[data-crew] .gun, .men-table[data-crew] .rounds { display: none; }
 .men-table[data-crew] .name { display: flex; gap: .5rem; align-items: baseline; }
 .team-page footer { padding-top: .5rem; }
@@ -153,8 +153,8 @@
 /* Bottom right: the staff map and what has happened */
 .corner, .side { --mini: 17rem; }
 .corner { position: absolute; right: .9rem; bottom: .9rem; width: var(--mini); display: grid; gap: .5rem; }
-.mini { height: var(--mini); padding: .35rem; box-shadow: 0 .3rem 1.6rem rgb(0 0 0 / .4); }
-.log { max-height: 9.5rem; font-size: .88rem; line-height: 1.3; display: flex; flex-direction: column; background: rgb(22 28 25 / .94); }
+.mini { height: calc(var(--mini) * var(--shape, 1)); padding: .35rem; box-shadow: 0 .3rem 1.6rem rgb(0 0 0 / .4); }
+.log { max-height: calc(9.5rem + var(--mini) * (1 - var(--shape, 1))); font-size: .88rem; line-height: 1.3; display: flex; flex-direction: column; background: rgb(22 28 25); }
 /* The oldest line fades into the dark instead of being cut through. */
 .log::after { content: ""; position: sticky; bottom: 0; flex: none; height: 1.5rem; margin-top: -1.5rem; background: linear-gradient(transparent, rgb(22 28 25)); pointer-events: none; }
 .log:empty { display: none; }

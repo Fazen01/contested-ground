@@ -71,7 +71,13 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-None open right now. (Done: carts and horses that are not all white in snow, `fallenTree`, dark wet things in water, snow in ditches and on trenches, sleeping men, white smocks, deep snow.)
+- **Army screen: show the gun the team is chosen for** (screens). `?go=army&map=georges&seed=12`, card "BAR": the gunner stands with his BAR on the
+  ground, seen edge-on, so the team looks like five riflemen. The way each man stands comes from his `luck` (`moves.ts`, `easy`). Two small rules would
+  help: the man whose weapon is not an ordinary rifle holds it across his chest (`easy[1]` or `stand`), turned so that its side is seen, and two men next
+  to each other never stand the same way (here three of five rest the butt on the ground).
+- Small: the frozen ponds on `shanderovka` look striped like a zebra from above on low quality (screens).
+
+(Done: carts and horses that are not all white in snow, `fallenTree`, dark wet things in water, snow in ditches and on trenches, sleeping men, white smocks, deep snow.)
 
 ## Notes for whoever continues
 
