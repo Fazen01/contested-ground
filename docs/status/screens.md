@@ -1,8 +1,8 @@
 # E. Screens and sound
 
-Active run: s5m2 since 2026-12-26T22:48Z
+Active run: none
 
-**Decided by the player, 27 December 21:25 UTC: this area is being finished. Read the first wish under "Wishes from others" before anything else. No new features. Other areas: please send no new wishes here, only faults.**
+**Decided by the player, 27 December 21:25 UTC: this area is finished. No new features. Other areas: please send no new wishes here, only faults.**
 
 ## Done
 
@@ -72,36 +72,28 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Weak right now
 
-- The new battle screen, the pages of the men and the real bar on the loading page have only been seen on machines without a graphics card. Worth a look on the laptop: is the lower edge comfortable to use, and
-  does the bar on the loading page move (`watchCard`)?
+- The new battle screen, the pages of the men and the real bar on the loading page have only been seen on machines without a graphics card. Worth a look on the laptop: is the lower edge comfortable to use, do the photographs come, and does the bar on the loading page move (`watchCard`)?
 - Photographs on the pages of the men are taken only where the browser prepares graphics programs beside the page (`quietly` in `parts/photo.ts`), so not on machines without a graphics card. For pictures: set `globalThis.takePhotos`
-- The player makes the final sounds now and listens to them. Whatever comes finds its level by itself (`loud.ts`). The mix as a whole has never been heard by me, only measured: if weapons drown the voices or the wind is too loud, change `level` in `sounds.ts`, not the files
+- The mix as a whole has never been heard by me, only measured (`npm run listen`): if weapons drown the voices or the wind is too loud, change `level` in `sounds.ts`, not the files. New final sounds find their level by themselves (`loud.ts`). `thompson-far-1` is a click and is left out by the game, it could be made again.
+  `whisper` and `groan` (a wounded man between the shots) have temporary sounds
+- The slips were tried with a heavy mortar attack at Saint-Lô and with fifteen teams on one spot, but only in still pictures and counted battles, not over an hour of play. If something important is missed, look at `ROUTINE` in `slips.ts` and at `add` in `messages.ts` first
 
-## Next, in this order
+## Next
 
-
-1. (first version done) Style, battle controls, battle information, placement, result, army screen, menu, quick battle. Keep improving them by playing.
-2. (done) Army screen with the 3D team, weapons and armour on paper. Result: watch a highlight in 3D.
-3. (done) Settings, saves with export to file.
-4. (first version done) The area map: a staff map that comes alive, regions, front line, battlegroups, supply, orders.
-5. (first version done) Sound system: when each sound plays, how loud, distance, echo, direction, many at once, and silence. **The final sound files are made by the player** (gunshots, explosions, engines, shouts, wind, birds). Use simple temporary sounds, don't spend time polishing them, and load every sound from `public/sounds/` by file name so that files can be swapped without touching code. Early on, write `docs/SOUNDS.md`: a table of every sound the game needs with file name, what it should sound like, near or far, length, loop or not, and how many variants.
-6. (first version done) A first battle that teaches, with two teams and one hedge.
-7. Play the whole way from menu to result with a real mouse in the browser after every larger change, and report faults to the right area.
+Nothing. Everything on the old list has at least a first version, and the player has closed the list.
 
 ## Wishes from others
 
-- **From the player, 27 December 21:25 UTC: finish, and then stop.** The screens are good and everything on the list has at least a first version. More small extras would make them crowded. This goes before rules 7 and 10 in `docs/SESSIONS.md`. Finish what is half done, then only these, in this order:
-  1. **Calm the slips on the battle map** (`src/ui/battle/messages.ts`). The player's picture of Saint-Lô, 19:34: one mortar attack, and four slips lie over the fight. Two of them come from the same team, and the one of Platoon HQ Fuller lies far above him, right below a Sherman, as if the tank were speaking.
-     Two slips at the same time at most (`SHOWN` is 4), the weightiest first. A question that waits for an answer comes before all others and keeps its buttons. One team never has two. Several teams under the same shells become one slip: "Mortar fire: 1 killed, 3 hit".
-     Ordinary news is one short line, the rest is there when the pointer rests on it. A slip lies right beside its team. If there is no room, a thin line leads from it to the team. What is not shown is still in the list (`J`). Try it with a heavy mortar attack on several teams, and look at the pictures.
-  2. **Take away or shorten** what a player does not need during a fight: messages, offers, small sentences and signs. When in doubt, less.
-  3. **Mend only the faults you already know** (the player, 27 December 21:56 UTC). Do not search for more. At the end run `npm run walk`, `npm run clicks` and the full check once: they must pass, and only what they show is mended.
-  4. **Then stop.** Write down what is weak, set the active run to `none`, and end. The hourly schedule of this area is switched off, so nobody takes over. Final sounds that still come are put in by the player's own session.
+Nothing open. The player's last list (27 December, 21:25 and 21:56 UTC: calm slips, less during a fight, only known faults, then stop) is done: walk and clicks have passed at the end. Only faults, please.
+
 All of these are done. What is worth keeping about them:
 
+- **From the player, 27 December: calm slips, less during a fight.** `src/ui/battle/messages.ts` decides what gets a slip, `slips.ts` how it reads and where it lies (tests in `tests/ui/naming.test.ts`). Two at most. A question goes before everything, then shells that hit several teams ("Mortar fire 1 killed, 3 hit"), then losses, then the rest by its weight.
+  One team never has two. One short line each, and the rest of it when the pointer rests on it. Right beside its sign, or with a thin line to it. Only in the reports (`J`): small talk, routine (`ROUTINE`), a man who is frozen for a moment, enemies after the first one (a pulse on the map instead). Counted in three whole battles: 2 to 4 slips a minute, nothing at all on the map for 60 to 80% of the time.
+  Also less: small human moments only after a minute without any shot and at most every two minutes, no rings around old signs of the enemy, no words below the dots at the end of a way unless there is nothing to lie behind, the sergeant rests 90 seconds between two notes, and 90 seconds between two ideas of the teams.
 - [battle] **Two small teams can become one** (`src/ui/game/together.ts`): "Join" (K) at the end of the order row for a team that has lost men and has four or fewer left, only when somebody close by would make ten or fewer. It is an order of its own, because players often send a team right beside another one. Whoever cannot be joined is pale meanwhile, and the hint says why.
   Afterwards the team has no tile and no sign any more, and whoever had chosen it has chosen the other one. **An offer can carry its order** (`shout.offer`, shared): its slip stays 16 seconds and has a button with the yes. It can be any order (`Order`): fire of a mortar, joining others, or fire of a battery. As long as the pointer rests on the slip the map shows the way or the target (`meant` in `screen.ts`). Y says yes to the last one. A squad that asks if it may go back gets two answers, "Go back" and "You stay" (`hold` without a place, `toldToStay` in the rules). "Somebody is whispering ... Grenades?" has its own sound (`whisper`, from where they lie, without words, 10 dB above the wind) and "Grenades" on its button.
-- **Where would they lie?** (`src/ui/battle/posts.ts`, `postsAt` in `screen.ts`, `Battle.posts` in the rules, half a millisecond): a dot for every man at the end of the way, full behind something solid, a red ring in the open, and a few words about the place ("4 of 6 behind the bank"). While teams are placed before a battle it is shown as soon as `posts` takes a fourth value, `facing` (wish of 27 December, 21:15).
+- **Where would they lie?** (`src/ui/battle/posts.ts`, `postsAt` in `screen.ts`, `Battle.posts` in the rules, half a millisecond): a dot for every man at the end of the way, full behind something solid, a red ring in the open, and a few words about the place ("4 of 6 behind the bank"). The same while a team is placed before a battle.
 - **The wounded are heard** (`wounded` in `src/audio/index.ts`, sound `groan`, no words): from close by, between the shots, one after the other, and it stops when somebody is with them. 9 dB above the wind, 10 below a shout. It has a temporary sound and belongs to the voices, so it waits like them.
 - **Decided by the player, 27 December: the voices wait.** "Make these next" and the bench name only sounds without voices (`toMake` in `sounds.ts`). The temporary voices are played quieter and muffled, as if from further away, so that nobody expects words from them. A file changes that by itself.
 - **From the player: 88 more final sounds.** All of them sit at their place without any work on the files. For the deep ones: `src/audio/small.ts` measures what a laptop speaker (nothing below about 200 Hz) leaves of a sound. Whatever would lose more than 5 dB there gets overtones made from its own
