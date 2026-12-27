@@ -93,7 +93,10 @@ void main() {
   float seed = vState.y * 60.0, ao = vKind.z;
   int mat = int(vKind.w + 0.5);
   vec3 q = vP;
-  float big = fbm(q.xz * 0.95 + q.y * 0.7 + seed, 3), fine = noise(q.xz * 21.0 + q.y * 15.0);
+  // The plate itself, seen straight on: from above, from the side or from the front. Mixing the axes would draw every grain out along a slant.
+  vec3 lie = abs(vM);
+  vec2 s = lie.y > max(lie.x, lie.z) * 0.9 ? q.xz : lie.x > lie.z ? q.zy + 7.0 : q.xy + 19.0;
+  float big = fbm(q.xz * 0.95 + q.y * 0.7 + seed, 3), fine = noise(s * 21.0);
   float px = max(length(fwidth(vP)), 1e-4), bump = 0.0, bare = 0.0, wall = smoothstep(0.92, 0.66, abs(vM.y));
   // Along the plate and up the plate.
   float along = abs(vM.x) > abs(vM.z) ? q.z : q.x, up = q.y / max(sqrt(1.0 - vM.y * vM.y), 0.3);
@@ -106,7 +109,7 @@ void main() {
     }
     c *= 0.88 + 0.16 * fine + big * 0.12;
     if (uDetail > 0.5) {
-      float grain = noise(q.xz * 95.0 + q.y * 71.0), blot = noise(q.zy * 6.0 + q.x * 5.0 + seed);
+      float grain = noise(s * 95.0), blot = noise(s * 6.0 + seed);
       float flake = 0.0;
       if (uPaste > 0.5 && mat == 8 && wall > 0.0) {
         // Rows of ridges drawn with a notched trowel by hand, field by field, and knocked off where the tank has scraped along something.
@@ -120,23 +123,29 @@ void main() {
         c *= mix(1.0, 0.66 + 0.42 * body, see);
         c = mix(c, vec3(0.16, 0.075, 0.045) * (0.7 + 0.6 * grain), flake * 0.8);
       }
-      if (uCast > 0.5) bump += (noise(q.xz * 60.0 + q.y * 47.0) * 0.6 + noise(q.zy * 27.0 + q.x * 23.0) * 1.0) * 0.0016 * clamp(0.03 / px * 0.4, 0.0, 1.0);
+      if (uCast > 0.5) bump += (noise(s * 60.0) * 0.6 + noise(s * 27.0 + 5.0) * 1.0) * 0.0012 * clamp(0.03 / px * 0.4, 0.0, 1.0);
       // Rain has washed dirt and rust down the plates.
       float streak = noise(vec2(along * 41.0, up * 1.7 + seed)) * noise(vec2(along * 11.0, up * 0.6));
       c = mix(c, c * vec3(0.66, 0.60, 0.52), smoothstep(0.38, 0.75, streak) * wall * 0.45);
       // Boots, branches and tools rub the edges to the metal, and chip the paint elsewhere.
-      float chip = smoothstep(0.80, 0.86, grain * 0.5 + noise(q.xz * 27.0 + q.y * 33.0) * 0.5 + (blot - 0.6) * 0.35);
-      bare = clamp(max(vEdge * smoothstep(0.25, 0.6, blot * 0.6 + grain * 0.5), chip * 0.6), 0.0, 1.0) * (1.0 - flake);
+      float chip = smoothstep(0.80, 0.86, grain * 0.5 + noise(s * 27.0) * 0.5 + (blot - 0.6) * 0.35);
+      bare = clamp(max(smoothstep(0.86, 1.12, vEdge * 0.72 + grain * 0.22 + noise(s * 33.0 + 3.0) * 0.26 + (blot - 0.5) * 0.3), chip * 0.6), 0.0, 1.0) * (1.0 - flake);
       c = mix(c, mix(vec3(0.085, 0.082, 0.078), vec3(0.11, 0.064, 0.040), smoothstep(0.62, 0.9, fine)), bare * 0.85);
     } else c *= 0.9 + 0.2 * noise(vec2(q.x * 7.0 + q.z * 7.0, q.y * 1.3));
     if (uWinter > 0.0) c = mix(c, vec3(0.62, 0.64, 0.64), smoothstep(-0.2, 0.25, big + fine * 0.2) * uWinter * 0.8);
   } else if (uDetail > 0.5) {
     if (mat == 10) c *= 0.7 + 0.5 * noise(vec2(q.z * 5.0, q.x * 90.0 + q.y * 90.0));
-    else if (mat == 12 || mat == 7) c *= 0.82 + 0.3 * noise(q.xz * 140.0 + q.y * 120.0) * 1.0 + big * 0.15;
-    else if (mat == 6) { float r = noise(q.zy * 31.0 + q.x * 17.0); c = mix(c, vec3(0.17, 0.085, 0.045), smoothstep(0.45, 0.8, r) * 0.6); bump += r * 0.002; }
+    else if (mat == 12 || mat == 7) c *= 0.82 + 0.3 * noise(s * 140.0) * 1.0 + big * 0.15;
+    else if (mat == 4) {
+      // An exhaust: burnt scale, dull rust and soot, never one red.
+      float r = noise(s * 13.0 + seed) * 0.6 + noise(s * 47.0) * 0.4;
+      c = mix(vec3(0.050, 0.043, 0.038), mix(vec3(0.115, 0.062, 0.038), vec3(0.155, 0.105, 0.072), noise(s * 90.0)), smoothstep(0.30, 0.68, r));
+      bump += r * 0.003;
+    }
+    else if (mat == 6) { float r = noise(s * 31.0); c = mix(c, vec3(0.17, 0.085, 0.045), smoothstep(0.45, 0.8, r) * 0.6); bump += r * 0.002; }
   }
   // Dust settles on flat plates, mud cakes on everything low.
-  float clot = noise(q.zy * 7.0 + q.x * 5.0 + seed) * 0.6 + noise(q.zy * 23.0 + q.x * 19.0) * 0.4;
+  float clot = noise(s * 7.0 + seed) * 0.6 + noise(s * 23.0 + 11.0) * 0.4;
   float dust = smoothstep(0.35, 0.95, n.y) * (0.04 + 0.2 * noise(q.xz * 2.1 + seed)) + smoothstep(1.2, 0.1, vP.y) * (0.24 + 0.32 * fine) + smoothstep(0.42, 0.62, clot + (0.55 - vP.y) * 0.34) * smoothstep(1.25, 0.75, vP.y) * 0.45;
   if (vKind.w < 13.5) {
     float cake = clamp(dust, 0.0, 0.86) * (1.0 - vState.x);
