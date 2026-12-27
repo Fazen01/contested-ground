@@ -88,6 +88,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
   - **A page for the fallen** of the campaign: names, day, place, and a click to the man himself. Calm and respectful, no score.
   - Draw the medals and ribbons yourself, small but recognisable, German ones without the swastika. List what they are based on in `docs/CREDITS.md`.
   - In a single battle outside a campaign only the page after the battle is needed. The new fields are optional, so show nothing where they are missing.
+- From Maps: one more for the second front, `khilki` (Khilki, 15 February 1944, 16:15, `attacker: 'allied'`, `against: 'su'`, winter; two T-34 for the Red Army, two assault guns for the Germans). The orders for both sides are in
+  `maps/khilki/NOTES.md`. It is in `WAITING` as well.
 - **From the player: the panels covered too much ground, and the small map was hard to read. Done on 27 December, please have a look:**
   - `docs/pictures/battle.jpg` is the new battle screen, `battle-men.jpg` the same with the page of the men open (`I`, or a click on "The men"), `battle-map.jpg` with the large map (`N`).
   - Measured at 1920x1200, every pixel under a panel counted once: **11 % with a team chosen, 7 % without** (before: 35 %). With five messages at once on the map it is 15 and 11 %, with the page of the men open 18 %. No letters became smaller.

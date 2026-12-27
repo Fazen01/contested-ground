@@ -76,6 +76,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- From Maps: on the winter maps (`season: 'winter'`) `walls: 'timber'` should look like Ukrainian wood: barns and mills of dark boards or beams laid flat, sheds of woven twigs with clay. Today they get Norman half-timbering with light
+  fields (see `map=khilki&view=nose&still&hour=16.25`: a wooden church of 1773 used as a grain store, with a bell tower that also carries a second, smaller tower on its roof).
 - **From the player, do these first.** Measured on 27 December on Windows 11 with Radeon 680M (Chrome, Direct3D 11 through ANGLE), 1920x1200, on battery, version `ce26d86`:
   1. **The first start takes 41 to 46 s**, and in one of three runs the picture then stood at 5 per second for the 6 s measured. Later starts take about 6 s, because Windows keeps the finished programs.
      50 programs are linked. Nearly all are ready 15 s after the page opens, but **one alone needs 35 s**: by size, uniforms and order it is the second of the two in `buildings/material.ts`

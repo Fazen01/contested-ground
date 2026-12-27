@@ -127,6 +127,9 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
   A deed is something that really happened and mattered: held a position when the others were gone, brought in a wounded man under fire, took over when the leader fell and kept the team going, went alone
   against a machine gun or a tank, stayed at the gun so that others got away. **Hitting many enemies is not a deed by itself.** The text says in one plain sentence what he did, where and with whom.
   Most men in most battles have none.
+- From Maps: `DeployZone.home` (optional, in `src/shared`) says where a side leaves the map. On `khilki` the attack comes from the north and west, but the only way out goes east. Today a beaten defender walks south over the rim, into the
+  open. One line at the start of `findHome` in `men.ts` is enough: `const given = b.map.zones.find((z) => z.home && z.role === (b.setup.attacker === side ? 'attacker' : 'defender'))?.home; if (given) return given;` I have played 12
+  battles with it, and they go home along the road.
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right
 nation in the closing words, places that change hands unseen, one empty weapon that is no alarm, shells one hears coming, men who are heard). For Korsun there are weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days, ice and white smocks.
 
