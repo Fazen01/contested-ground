@@ -78,3 +78,21 @@ it('men who fall one after the other at the same window do not lie on top of eac
   }
   for (const m of men) for (const o of men) if (m !== o) expect(Math.hypot(m.x - o.x, m.y - o.y)).toBeGreaterThan(0.6);
 });
+
+it('one empty weapon is no alarm, a team that cannot shoot any more is', () => {
+  const { battle, team } = duel(field({ lines: [bocage('h', 200)] }), 1, [['usRifle', { x: 150, y: 120 }]], [['deRifle', { x: 150, y: 202 }]]);
+  const t = team('de1');
+  const heard: { text: string; importance: number }[] = [];
+  const listen = () => {
+    for (const e of battle.events('axis')) if (e.type === 'shout' && /ammunition/.test(e.text)) heard.push(e);
+  };
+  t.ammo['mp40'] = 0;
+  for (const m of t.men) if (m.weapon.id === 'mp40') m.mag = 0;
+  run(battle, 30, listen);
+  expect(heard.every((e) => e.importance === 1)).toBe(true);
+  for (const id of Object.keys(t.ammo)) t.ammo[id] = 0;
+  for (const m of t.men) m.mag = 0;
+  heard.length = 0;
+  run(battle, 60, listen);
+  expect(heard.filter((e) => e.importance === 3).length).toBe(1);
+});

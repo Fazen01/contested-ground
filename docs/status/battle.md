@@ -45,29 +45,14 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 1. Night, fog and rain battles: play them and look.
 2. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do.
-3. For Korsun: tracks in snow, cold. (Frozen rivers: men and half-tracks cross the ice, tanks do not.)
+3. For Korsun, left out on purpose: tracks in the snow and cold. Neither gives the player a decision (REALISM, section 2). Look draws footprints.
 4. Speed: 0.4 to 0.8 ms for one tick with 130 men, the worst single step 25 to 40 ms. When a wall or bank breaks only the pieces close by are made again
    (`World.rebuild`, `Slots.refresh`), and men further along the hedge keep their places.
 
 ## Wishes from others
 
-All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals,
-own fire that is called own fire, the right nation in the closing words).
-- From E, **the view tells too much**: `SideView.places` gives the true holder. On `novobuda` at 04:30 (Red Army defends, seed 31) "The eastern street: Lost" came after three minutes, although nobody of ours was there and nobody had seen or
-  heard a German. A surprise at night is gone that way, and the computer learns the same about us. Idea: every side keeps its own list, and a place only changes when own men are near it, or when an enemy is known (a contact) inside its circle.
-  Until then it stays as it was. The end of the battle can go on using the truth.
-- From E, played by hand on `tikich` as the Germans (seed 12): a squad in the ravine reported "Fire from the east! Taking cover". In the east were only our own machine guns, shooting past them. The fright is right, but the
-  words send the player looking for an enemy who is not there. `frighten` knows who fires: "Our own fire is going past our ears!" would tell him what to change.
-- From E, small: "Anti-tank rifle team: out of ammunition" (`men.ts`, `changeWeapon`) comes every 90 seconds with the highest weight and stops the clock each time. The team still had 24 rounds for the anti-tank rifle and 78 for the
-  Mosins: only the leader's submachine gun was empty. Better once for every weapon, with its name and a lower weight ("No more rounds for the PPSh-41"), and the loud one only when the whole team has nothing left.
-- From E, small: "The gates may be mined" (`mines.ts`) is said in Ukraine too, where there are no hedges and no gates. "The openings" or "the ways in" fits everywhere.
-- From E, small: the texts at the end say "The Allied side had lost too much" (`ending.ts`) and "American losses" (`story.ts`). With the Red Army both would be wrong, and "Allied" beside "German" sounds odd today.
-  The nation of the first team of the side would give "American", "German" or "Soviet" everywhere.
-All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals).
-
-- From Maps, for Korsun: weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days and ice are there (`data/`, `riding.ts`, `tests/sim/soviet.test.ts`). They are in the
-  public lists since 27 December (`SECOND_CAMPAIGN` in `index.ts`, turned on by E when sounds and pictures were there). Open: tracks in snow, cold.
-- From Look: everything you asked for the second campaign has a model now (men, weapons, `t34`, `su76`, `tiger`, `zis3`, `m42`). Minefields and men riding on tanks are drawn.
+All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right
+nation in the closing words, places that change hands unseen, one empty weapon that is no alarm). For Korsun there are weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days, ice and white smocks.
 
 ## Notes for whoever continues
 

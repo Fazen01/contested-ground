@@ -469,7 +469,10 @@ function changeWeapon(b: State, m: Man): boolean {
   // Or the rifle of a man who does not need it any more.
   if (!next) next = t.men.find((o) => !fit(o) && !o.taken && o.weapon !== m.weapon && usable(o.weapon.id) && Math.hypot(o.x - m.x, o.y - m.y) < 20)?.weapon.id ?? '';
   if (!next) {
-    b.shout(t, `${t.tpl.name}: out of ammunition`, 3, 90);
+    // One empty weapon is no news for the commander. A team that cannot shoot any more is.
+    const empty = t.men.every((o) => !able(o) || (o.mag <= 0 && (t.ammo[o.weapon.id] ?? 0) <= 0));
+    if (empty) b.shout(t, 'Out of ammunition! We cannot shoot any more', 3, 240, 'empty');
+    else b.shout(t, `No more ammunition for the ${m.weapon.name}`, 1, 6000);
     m.up = b.tick % 100 < 30;
     m.act = m.up ? 'idle' : 'hide';
     return true;
