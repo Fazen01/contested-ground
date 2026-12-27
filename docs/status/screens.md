@@ -97,6 +97,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Notes for whoever continues
 
+- Memory was measured: after six battles in a row only the menu is alive (13 MB). A test that keeps a handle to a page element (`waitForFunction` that returns one) makes it look like a leak.
+- Teams are named after the man who led them when the battle began: call `tellApart(teams)` on every new screen that shows teams.
 - Look at a screen quickly with the address: `?go=lesson|quick|army|battle|result&map=hill192&seed=5&quality=low`. The list is at the top of `src/ui/index.ts`.
 - In `npm run dev` the running battle is `globalThis.battleScreen`. Tests in the browser can step the rules fast with `battleScreen.run.step()` and then
   look at the screen. Drawing without a graphics card is slow, so use `quality=low` and a window of about 1536x960 for tests of controls.

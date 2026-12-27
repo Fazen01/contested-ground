@@ -12,6 +12,8 @@ import { expected, inside } from '../../src/ui/game/expected.ts';
 import { placeText } from '../../src/ui/game/places.ts';
 import { startZones } from '../../src/shared/index.ts';
 import { BattleRun } from '../../src/ui/game/run.ts';
+import { teamLabel, tellApart } from '../../src/ui/game/words.ts';
+import type { TeamView } from '../../src/shared/index.ts';
 import { quickPlan } from '../../src/ui/game/quick.ts';
 import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
 
@@ -184,5 +186,17 @@ describe('the last page of a campaign', () => {
     men[7]!.history.push(deed('Hit 4 men'), deed('Took over the team'), deed('Brought in a prisoner'));
     men[3]!.history.push(deed('Hit, but stayed with the company'), deed('Hit, but stayed with the company'));
     expect(remembered(s).map((x) => x.man.id)).toEqual([men[7]!.id, men[3]!.id]);
+  });
+});
+
+describe('names of teams', () => {
+  const team = (id: string, ...names: string[]) => ({ id, name: 'Rifle team', soldiers: names.map((name) => ({ name })) }) as unknown as TeamView;
+  it('stay when the leader is gone, and tell two leaders of one name apart', () => {
+    const teams = [team('a', 'Harold Tobin', 'Carl Romano'), team('b', 'Earl Hughes'), team('c', 'Roy Hughes')];
+    tellApart(teams);
+    expect(teams.map(teamLabel)).toEqual(['Rifles Tobin', 'Rifles E. Hughes', 'Rifles R. Hughes']);
+    expect(teamLabel(team('a', 'Carl Romano'))).toBe('Rifles Tobin');
+    tellApart([]);
+    expect(teamLabel(team('b', 'Earl Hughes'))).toBe('Rifles Hughes');
   });
 });

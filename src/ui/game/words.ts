@@ -65,8 +65,11 @@ export const kindOf = (t: Pick<TeamView, 'template' | 'kind'> | { template: stri
 export const weaponName = (id: string): string => sim.weapons[id]?.name.replace('Mosin-Nagant rifle', 'Mosin rifle').replace('Mosin-Nagant with PU scope', 'Mosin, scoped').replace('DP light machine gun', 'DP machine gun') ?? id;
 const family = (name: string): string => name.split(' ').at(-1) ?? name;
 let twins = new Set<string>();
+/** Who led each team when the battle began. */
+let leaders = new Map<string, string>();
 /** Teams are known by their leader's family name. Where two leaders share one, both get their initial as well. Said once for every screen that shows teams. */
-export function tellApart(teams: { soldiers: { name: string }[] }[]): void {
+export function tellApart(teams: { id: string; soldiers: { name: string }[] }[]): void {
+  leaders = new Map(teams.flatMap((t) => (t.soldiers[0] ? [[t.id, t.soldiers[0].name]] : [])));
   const names = teams.flatMap((t) => (t.soldiers[0] ? [family(t.soldiers[0].name)] : []));
   twins = new Set(names.filter((n, i) => names.indexOf(n) !== i));
 }
@@ -100,7 +103,7 @@ export const HOW: Record<BattleResult['how'], string> = {
 };
 
 /** Teams of one type share a name, so the leader they started with tells them apart, also after he has fallen. */
-export const leaderOf = (t: Pick<TeamView, 'soldiers'>): string => (t.soldiers[0] ? shortName(t.soldiers[0].name) : '');
+export const leaderOf = (t: Pick<TeamView, 'id' | 'soldiers'>): string => shortName(leaders.get(t.id) ?? t.soldiers[0]?.name ?? '');
 const RANKS: Record<string, string> = {
   'Private First Class': 'Pfc.', Private: 'Pvt.', Corporal: 'Cpl.', Sergeant: 'Sgt.', 'Staff Sergeant': 'S/Sgt.', 'Technical Sergeant': 'T/Sgt.', 'Second Lieutenant': '2nd Lt.', 'First Lieutenant': '1st Lt.', Lieutenant: 'Lt.', Captain: 'Capt.',
   Obergefreiter: 'Ogefr.', Gefreiter: 'Gefr.', Grenadier: 'Gren.', Unteroffizier: 'Uffz.', Feldwebel: 'Fw.', Oberfeldwebel: 'Ofw.', Leutnant: 'Lt.', Oberleutnant: 'Olt.', Hauptmann: 'Hptm.', Stabsgefreiter: 'Stgefr.', Krasnoarmeyets: 'Kr.', Yefreytor: 'Yefr.',
