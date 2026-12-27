@@ -164,7 +164,10 @@ void main() {
     if (vKind == 0) {
       o0.r = max(0.0, 1.0 - q * q * 1.02) * size * 0.42;
       o0.g = max(1.0 - smoothstep(0.95, 1.35 + ray * 1.5, q), 0.0);
-      o0.b = max(0.0, 1.0 - q * (1.05 + ray * 0.5)) * 0.75 + (1.0 - smoothstep(0.9, 1.6 + ray * 1.9, q)) * 0.26;
+      // Fresh and old holes: some are burnt black, some are half grown over.
+      float fresh = fract(seed * 7.7);
+      o0.g *= 0.62 + 0.38 * fresh;
+      o0.b = (max(0.0, 1.0 - q * (1.05 + ray * 0.5)) * 0.6 + (1.0 - smoothstep(0.9, 1.6 + ray * 1.9, q)) * 0.2) * fresh * fresh;
       o1.r = exp(-pow((q - 1.12) / 0.2, 2.0)) * size * 0.13 * (0.6 + ray * 0.8);
     } else if (vKind == 1) {
       o0.b = 1.0 - smoothstep(0.35, 0.7 + ray * 0.45, q);
@@ -237,7 +240,9 @@ void main() {
     for (int q = 0; q < n; q++) best = max(best, wgt[q]);
     m = Mat(vec3(0.0), 0.0, 0.0);
     for (int q = 0; q < n; q++) {
-      float w = smoothstep(best * 0.55, best, wgt[q] * (1.0 + gFine * 0.25));
+      // Grass runs into long grass gradually, a field of corn ends sharply.
+      bool soft = code[q] <= 1 || code[q] == 7 || code[q] == 8;
+      float w = smoothstep(best * (soft ? 0.12 : 0.55), best, wgt[q] * (1.0 + gFine * 0.25 + (soft ? gSm * 0.5 : 0.0)));
       if (w <= 0.01) continue;
       Mat s = surface(code[q], p, par[q]);
       w *= 0.4 + s.h;
@@ -358,7 +363,9 @@ void main() {
   m.h -= m1.g * 0.05;
   m.c *= 1.0 - m1.g * 0.34;
   if (m0.g > 0.0 || m0.r > 0.0) {
-    Mat e = soil(p, 0.35 + gMid * 0.2);
+    // Thrown-up subsoil is pale and dry, only the bottom stays damp.
+    Mat e = soil(p, clamp(0.02 + m0.r * 0.55 + gMid * 0.2, 0.0, 1.0));
+    e.c = mix(e.c, K(158.0, 143.0, 114.0) * (1.0 + gFine * 0.1), 0.42 * (1.0 - clamp(m0.r * 1.6, 0.0, 1.0)));
     vec4 t = cells(p * 3.1, 1.0);
     e.h += (1.0 - smoothstep(0.1, 0.5, t.x)) * 0.08 * t.z;
     float k = clamp(m0.g * 1.25 + gFine * 0.3 * step(0.05, m0.g), 0.0, 1.0);
@@ -366,7 +373,7 @@ void main() {
   }
   m.h += m1.r - m0.r;
   float burn = clamp(m0.b + gFine * 0.12 * step(0.02, m0.b), 0.0, 1.0);
-  m.c = mix(m.c, K(38.0, 34.0, 30.0) * (1.0 + gFine * 0.3), burn * 0.88);
+  m.c = mix(m.c, K(46.0, 42.0, 37.0) * (1.0 + gFine * 0.3), burn * 0.8);
   m.h *= 1.0 - burn * 0.5 * step(0.2, m.h);
 
   oCol = vec4(sqrt(clamp(m.c, 0.0, 1.0)), clamp(m.g, 0.0, 1.0));

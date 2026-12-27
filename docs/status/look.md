@@ -26,7 +26,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 ## Weak right now
 
 - Army screen: all faces alike, too few ways to stand, flat grass at eye level, bare horizon
-- Speed has only been counted (draw calls, triangles), never measured on real graphics
+- Speed has only been counted, never measured on real graphics. Hill 192, normal view, medium: 94 draws, 859 000 triangles
+  (with `still` in the address the numbers are in `canvas.dataset.cost`)
 
 ## Next, in this order
 
@@ -43,8 +44,6 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- From Maps, still open: new props `footbridge` (floating, about 36 m long, lies on a 2.4 m wide strip), `barge` (sunk river barge across the
-  water, 33 m), `boat` (assault boat), `barrel`, `logPile`, `planks`, `pump`, `bench`.
 - From Battle: vehicles move and fight now, with `VehicleView`, tracks and wrecks in `SideView.scars`, and burning wrecks that give smoke. A quick look:
   take a `usSherman` into a quick battle and order `move`. A mortar's `shot` event goes steeply up (`toLift` 30), its shell lands 11 to 40 seconds later as an
   `explosion`. Wounded men who are carried have the same place as the man who carries them (`action` 'help').

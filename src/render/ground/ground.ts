@@ -57,8 +57,8 @@ void main() {
   vec3 view = normalize(cameraPosition - vW);
   float sun = sunlit(vW, vec3(0.0, 1.0, 0.0)) * nrm.z;
   if (wet > 0.8) {
-    vec2 q = vW.xz * 3.1;
-    vec2 r = vec2(gnoise(q + uTime * 0.35), gnoise(q * 1.3 - uTime * 0.28)) * 0.035;
+    vec2 q = vW.xz * 2.1;
+    vec2 r = vec2(gnoise(q + uTime * 0.35), gnoise(q * 1.3 - uTime * 0.28)) * 0.05 + vec2(gnoise(vW.xz * 0.45 - uTime * 0.11), gnoise(vW.zx * 0.45 + uTime * 0.1)) * 0.05;
     n = normalize(mix(n, vec3(r.x, 1.0, r.y), smoothstep(0.8, 0.95, wet)));
   }
   vec3 c = lit(col.rgb, n, sun, nrm.w, vW);
@@ -66,7 +66,9 @@ void main() {
   float f = 0.03 + 0.97 * pow(1.0 - max(dot(n, view), 0.0), 5.0);
   float shine = wet * wet;
   c += uSunCol * sun * pow(max(dot(n, h), 0.0), mix(18.0, 420.0, shine)) * mix(0.012, 2.6, shine * shine) * shine;
-  c = mix(c, uSkyCol * 0.8, clamp(shine * (0.1 + f * 1.6) * smoothstep(0.35, 0.9, wet), 0.0, 1.0));
+  // Broken sky in open water: brighter where the ripples lean towards the light.
+  if (wet > 0.9) c += (uSkyCol * 0.10 + uSunCol * sun * 0.05) * smoothstep(0.02, 0.09, n.x * uSunDir.x + n.z * uSunDir.z) * smoothstep(0.9, 1.0, wet);
+  c = mix(c, uSkyCol * vec3(0.72, 0.78, 0.74), clamp(shine * (0.1 + f * 1.6) * smoothstep(0.35, 0.9, wet), 0.0, 1.0));
   o = vec4(develop(c, vW), 1.0);
 }`;
 

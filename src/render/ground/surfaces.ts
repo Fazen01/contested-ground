@@ -39,6 +39,11 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   float m = gnoise(p * 6.3) * vis(0.16) * 0.6 + gnoise(p * 3.1 + 5.0) * vis(0.32) * 0.6 + gnoise(p * 1.45 + 25.0) * vis(0.7) * 0.4;
   float speck = noise(p * 15.0) - 0.5;
   c *= 1.0 + s * 0.62 + m * 0.5 + speck * 0.3 * vis(0.08);
+  // Grazed unevenly: cropped lawns beside rougher, darker growth.
+  float graze = gnoise(p / 4.3 + 71.0) * 0.6 + gnoise(p / 1.9 + 13.0) * 0.45 + gFine * 0.2;
+  c *= 1.0 + graze * 0.2;
+  c = mix(c, c * vec3(1.16, 1.06, 0.92), smoothstep(0.1, 0.6, graze) * 0.6);
+  h += max(-graze, 0.0) * 0.05;
   // Bare, trodden spots and yellowed grass.
   float thin = smoothstep(0.42, 0.75, gnoise(p / 1.3 + 33.0) + gMid * 0.7 + m * 0.35);
   c = mix(c, K(132.0, 114.0, 82.0) * (1.0 + s * 0.4), thin * 0.42);
@@ -95,7 +100,8 @@ Mat stubble(vec2 p, vec4 f) {
   return Mat(c, 0.08 + row * 0.05 + straw * 0.02, 0.03);
 }
 Mat soil(vec2 p, float damp) {
-  vec3 c = mix(K(141.0, 113.0, 82.0), K(99.0, 76.0, 54.0), clamp(damp, 0.0, 1.0));
+  vec3 c = mix(K(142.0, 124.0, 97.0), K(91.0, 78.0, 61.0), clamp(damp, 0.0, 1.0));
+  c = mix(c, c * vec3(1.05, 0.98, 0.9), smoothstep(-0.3, 0.4, gBig));
   vec4 t = cells(p * 5.2 + vec2(gFine, gSm) * 0.6, 1.0);
   // Lumps of very different size, many hardly there at all.
   float clod = (1.0 - smoothstep(0.0, 0.25 + t.w * 0.45, t.x)) * smoothstep(0.35, 1.0, t.z) * vis(0.2);
@@ -154,7 +160,7 @@ Mat garden(vec2 p, vec4 f) {
 }
 Mat forest(vec2 p, vec4 f) {
   vec4 t = cells(p * 6.5, 1.0);
-  vec3 c = mix(K(92.0, 70.0, 45.0), K(64.0, 52.0, 34.0), 0.5 + gMid * 0.8);
+  vec3 c = mix(K(84.0, 69.0, 47.0), K(58.0, 50.0, 35.0), 0.5 + gMid * 0.8);
   c *= 0.82 + (t.z - 0.3) * 0.6 * vis(0.15) + gFine * 0.12;
   vec4 u = cells(p * 0.85 + 3.0, 1.0);
   float fern = step(0.45, u.z) * (1.0 - smoothstep(0.15, 0.55, u.x + gFine * 0.16));
@@ -162,8 +168,11 @@ Mat forest(vec2 p, vec4 f) {
   return Mat(c, t.z * 0.03 + fern * 0.4 + gSm * 0.06, 0.06);
 }
 Mat water(vec2 p, float deep) {
-  vec3 c = mix(K(88.0, 86.0, 62.0), K(36.0, 46.0, 40.0), deep);
-  c *= 1.0 + gMid * 0.25 + gFine * 0.05;
+  // Slow Norman rivers are brown-green, with weed below the surface and lighter lanes where the wind touches it.
+  float lane = gnoise(p / vec2(7.0, 9.0) + gMid) * 0.6 + gBig * 0.5;
+  vec3 c = mix(K(92.0, 88.0, 62.0), K(40.0, 47.0, 34.0), clamp(deep + lane * 0.22, 0.0, 1.0));
+  c = mix(c, K(52.0, 66.0, 34.0), smoothstep(0.12, 0.45, gSm * 0.6 + gFine * 0.3 + gMid * 0.4) * 0.45 * (1.0 - deep * 0.5));
+  c *= 1.0 + gMid * 0.3 + gFine * 0.06;
   return Mat(c, -0.12 - deep * 0.3, 1.0);
 }
 Mat mud(vec2 p, vec4 f) {

@@ -78,7 +78,7 @@ void main() {
   n = normalize(n + (tu / max(length(tu), 1e-5) * leaf.x + tv / max(length(tv), 1e-5) * leaf.y) * 0.62);
   float ao = vData.x;
   vec3 c;
-  if (wood) c = mix(vec3(0.055, 0.042, 0.03), vec3(0.19, 0.155, 0.115), t.r) * (0.7 + vData.y * 0.6);
+  if (wood) c = mix(vec3(0.075, 0.062, 0.048), vec3(0.23, 0.195, 0.15), t.r) * (0.7 + vData.y * 0.6);
   else {
     float b = clamp(t.r * 1.25 + (vData.y - 0.5) * 0.34, 0.0, 1.0);
     c = mix(uDark, uLight, b * (0.45 + 0.55 * ao));

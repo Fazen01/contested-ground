@@ -235,7 +235,7 @@ const MAKERS: Record<string, Maker> = {
   /** Floating footbridge of duckboards on kapok floats. */
   footbridge: (t, r) => {
     for (let z = -17.5; z <= 17.5; z += 2.9) {
-      t.box(r(-0.05, 0.05), -0.12, z, 2.5, 0.24, 0.78, STUFF.cloth, r(-0.04, 0.04));
+      t.box(r(-0.05, 0.05), -0.12, z, 2.5, 0.24, 0.78, STUFF.boat, r(-0.04, 0.04));
       t.box(0, -0.1, z, 2.2, 0.05, 1.0, STUFF.wire);
     }
     for (let z = -17.9; z < 17.9; z += 0.2) t.box(r(-0.015, 0.015), 0.14, z + 0.1, 0.86, 0.04, 0.15, STUFF.planks, r(-0.02, 0.02));

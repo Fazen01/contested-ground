@@ -154,6 +154,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       shadows.update(renderer, centre, Math.hypot(box.x1 - box.x0, box.y1 - box.y0) / 2);
       renderer.render(scene, camera);
       first = false;
+      if (review.has('still')) canvas.dataset['cost'] = `${renderer.info.render.calls} draws, ${Math.round(renderer.info.render.triangles / 1000)}k triangles`;
       if (dt > 0) fps += (1 / dt - fps) * 0.05;
     },
     play(events) {
