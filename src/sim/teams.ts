@@ -18,7 +18,7 @@ import { able, fit, leaderOf, manned, teamCentre } from './state.ts';
 import { blowGap, mortarOrder } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 import { nightWatch, rouse, unseen } from './watch.ts';
-import { big, compass, lower, pinnedBy, whoFires } from './words.ts';
+import { big, compass, gunName, lower, pinnedBy, whoFires } from './words.ts';
 import { segDistance } from './world.ts';
 
 /** What a team does with an order: how it goes, when it stops, when it goes on, and what it says about it. */
@@ -1838,7 +1838,7 @@ function gunner(b: State, t: Team): void {
     if (t.men.some((m) => m.fetch === f && able(m))) continue;
     // Two men lie beside it already. It can stay there until that eye looks somewhere else.
     if (b.tick - t.lastHit < 600 && deadly(b, t.side, f.x, f.y, 4) >= 2) {
-      b.shout(t, `The ${f.weapon.kind === 'lmg' || f.weapon.kind === 'mmg' ? 'machine gun' : f.weapon.name} lies where they shoot at us. Nobody gets to it now`, 2, 600, 'gun lies there');
+      b.shout(t, `The ${f.weapon.kind === 'lmg' || f.weapon.kind === 'mmg' ? 'machine gun' : gunName(f.weapon.name)} lies where they shoot at us. Nobody gets to it now`, 2, 600, 'gun lies there');
       continue;
     }
     let best: Man | null = null;
@@ -1878,7 +1878,7 @@ function gunner(b: State, t: Team): void {
       f.mag = 0;
       m.ready = gun.setupSeconds === 0;
       m.brave += 1;
-      m.book.gun = { tick: b.tick, from: f.rec.name, name: gun.name.replace(/ (on (bi|tri)pod|M1918A2)$/, ''), where: whereabouts(b, m), shots: m.shots, close: 0 };
+      m.book.gun = { tick: b.tick, from: f.rec.name, name: gunName(gun.name), where: whereabouts(b, m), shots: m.shots, close: 0 };
       if (gun.kind === 'lmg' || gun.kind === 'mmg' || gun.kind === 'autoRifle') m.notes.push('took over the gun when the gunner fell');
     };
     // The gun has the best place, so he takes that too.
@@ -1889,7 +1889,7 @@ function gunner(b: State, t: Team): void {
       m.slot = near;
       m.inSlot = Math.hypot(near.x - m.x, near.y - m.y) < 0.6 && near.floor === m.floor;
     }
-    b.shout(t, `${m.rec.name} takes over the ${gun.kind === 'mortar' ? 'mortar' : gun.kind === 'rocket' ? gun.name : 'machine gun'}`, 1, 5);
+    b.shout(t, `${m.rec.name} takes over the ${gun.kind === 'mortar' ? 'mortar' : gun.kind === 'rocket' ? gunName(gun.name) : 'machine gun'}`, 1, 5);
   }
 }
 

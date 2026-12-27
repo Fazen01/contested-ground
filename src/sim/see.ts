@@ -525,7 +525,7 @@ export function updateDanger(b: State, side: Side): void {
     const w = fresh * (k.guess === 'machineGun' || k.guess === 'tank' ? 1 : k.guess === 'gun' || k.guess === 'vehicle' ? 0.7 : k.guess === 'mortar' ? 0.15 : 0.5);
     const field = k.field;
     // In the dark or in fog he sees no further than anybody else. Beyond that there is only stray fire, unless a flare hangs over the field.
-    const far = b.sightRange * 1.1;
+    const far = b.sightRange * (b.setup.weather === 'fog' ? 0.75 : 1.1);
     if (far > 420) {
       for (let i = 0; i < grid.length; i++) if (field[i]! > 0) grid[i] = 1 - (1 - grid[i]!) * (1 - w * field[i]!);
       continue;

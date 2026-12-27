@@ -42,6 +42,9 @@ export function pinnedBy(b: State, t: Team, haveSmoke: boolean): string {
   return `Pinned down by ${who}! ${who === 'shells' ? 'Somebody over there can see us' : haveSmoke ? 'Need covering fire' : 'Need smoke or covering fire'}`;
 }
 
+/** As the men call it: "the BAR", "the MG 42". */
+export const gunName = (name: string): string => name.replace(/ (on (bi|tri)pod|M1918A2)$/, '');
+
 export const big = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 /** "The church" in the middle of a sentence. */
 export const inText = (place: string): string => place.replace(/^The /, 'the ');

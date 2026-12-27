@@ -10,6 +10,7 @@ import { unseen } from './watch.ts';
 import { DANGER_CELL } from './nav.ts';
 import { deadly, lineTo, turnBetween, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
+import { gunName } from './words.ts';
 import type { Gait, Man, State, Team } from './state.ts';
 import { able, enemyOf, eyeOf, fit, topOf } from './state.ts';
 
@@ -490,7 +491,7 @@ function changeWeapon(b: State, m: Man): boolean {
     // One empty weapon is no news for the commander. A team that cannot shoot any more is.
     const empty = t.men.every((o) => !able(o) || (o.mag <= 0 && (t.ammo[o.weapon.id] ?? 0) <= 0));
     if (empty) b.shout(t, 'Out of ammunition! We cannot shoot any more', 3, 240, 'empty');
-    else if (['lmg', 'mmg', 'autoRifle', 'sniper', 'rocket'].includes(m.weapon.kind)) b.shout(t, `No more ammunition for the ${m.weapon.name}`, 2, 6000);
+    else if (['lmg', 'mmg', 'autoRifle', 'sniper', 'rocket'].includes(m.weapon.kind)) b.shout(t, `No more ammunition for the ${gunName(m.weapon.name)}`, 2, 6000);
     m.up = b.tick % 100 < 30;
     m.act = m.up ? 'idle' : 'hide';
     return true;

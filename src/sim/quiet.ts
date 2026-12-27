@@ -60,7 +60,7 @@ function before(b: State, t: Team): Line[] {
     }
     if (m.rec.traits.nerve > 0.75) say(0.4, 'sleeps', `${n} has pulled his helmet over his eyes, as if it were Sunday`, `${n} eats, and does not look up`);
     if (m.rec.age <= 18 && !m.leads) say(1.2, 'young', `${n} is ${m.rec.age}. He has tightened his chin strap as far as it goes`, `${n} is ${m.rec.age}. The others leave the lighter load to him, and he knows it`);
-    if (m === oldest && m.rec.age >= 34) say(1.2, 'old', `${n} is ${m.rec.age}, the oldest of them. He sits with his back to the bank and saves his strength`, `${n}, ${m.rec.age} years old, takes his boots off, shakes them out and puts them on again`);
+    if (m === oldest && m.rec.age >= 34) say(1.2, 'old', `${n} is ${m.rec.age}, the oldest of them. He sits with his back to the bank and saves his strength`, b.map.season === 'winter' ? `${n}, ${m.rec.age} years old, has wrapped newspaper around his feet and shows the others how it is done` : `${n}, ${m.rec.age} years old, takes his boots off, shakes them out and puts them on again`);
     if (m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg') say(0.6, 'belt', `${n} wipes the first metre of the belt with his sleeve`, `${n} has laid a cloth over the breech of his gun`);
   }
   out.push(...together(b, men));
