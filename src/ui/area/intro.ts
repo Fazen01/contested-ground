@@ -104,7 +104,7 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
     choices.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0) === (side === 'allied'))));
     const s = day[side];
     const own = s.groups.filter((g) => g.side === side);
-    const coming = (s.coming ?? []).filter((c) => c.group.side === side);
+    const coming = (s.coming ?? []).filter((c) => c.group.side === side).sort((a, b) => a.day - b.day);
     right.replaceChildren(
       h('section.who-you-lead', null, h('h3', null, 'Who you lead'), own.map((g) => h('article', null, h('b', null, g.name), h('span', null, g.story ?? ''), h('small.quiet', null, count(g.teams.reduce((n, t) => n + t.soldiers.length, 0), 'man', 'men'), ` in ${count(g.teams.length, 'team')}`)))),
       ...(coming.length ? [h('section', null, h('h3', null, 'On their way'), coming.map((c) => h('p', null, h('b', null, c.group.name), `, ${dateOf(def.startDate, c.day)}`)))] : []),

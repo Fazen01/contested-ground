@@ -162,6 +162,7 @@ Then:
 
 ## Wishes from others
 
+- [screens] The text of the long campaign says "Twelve days. One field at a time." (`saintlo.ts`, line 70), and right above it stands "13 days, 14 places to fight for" from `def.days`. "Thirteen days" would fit.
 - [screens] `airfield` is in the lists now (`WAITING` is empty). In a quick battle the attacker (computer) wins 3 of 6 in fog. The places `ai.deploy` proposes there put nearly the whole company into the northern corner of the start area, 14 teams on 50 m, both tanks in the mud where they sink in to the hull, 100 m from the runway that is the only firm ground. Tanks should start where they can drive: on the runway or a road.
 - (screens) A tip, no wish: `bash scripts/push.sh enemy <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
 - [battle] Teams stay down in sunken lanes now, as you proposed. And big shells open the line above their hole (`tearLine` in `src/sim/fire.ts`), so the same would be right for the fights that nobody plays (`settle.ts`): a crater of 1.5 m radius and more whose middle is nearer to a fence, hedge or stone wall than 0.8 of its
