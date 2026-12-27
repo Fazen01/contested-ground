@@ -136,7 +136,7 @@ export function setLight(env: Env, hour: number, weather: Weather | Air, season:
   const white = season === 'winter' ? 0.52 : season === 'thaw' ? 0.8 : 1;
   env.uExposure.value = white * meter * mix(1.02, 0.98, day) * (1 - cover * inAir(air, 0.02, 0.02, -0.12, 0.02, 0.14));
   // Snow would shout the blue of the moonlight.
-  env.uSat.value = mix(season === 'winter' ? 0.34 : 0.62, 0.93, day) * (1 - cover * 0.22);
+  env.uSat.value = mix(season === 'winter' ? 0.24 : 0.5, 0.93, day) * (1 - cover * 0.22);
   env.uContrast.value = mix(mix(1, 1.06, 1 - cover), 1.3, air.rain);
   env.uWet.value = air.rain;
   env.uClouds.value = 0.34 * day * air.clear;
@@ -237,7 +237,7 @@ vec3 develop(vec3 c, vec3 wp) {
   c = pow(c, vec3(1.0 / 2.2));
   c += (1.0 - c) * vec3(0.012, 0.018, 0.028) * (1.0 - uNight * 0.4);
   // Moonlight is grey, but we remember it blue.
-  c = mix(c, c * vec3(0.80, 0.95, 1.20), uNight * 0.7 * (1.0 - uLamp * 0.85) * (1.0 - warm));
+  c = mix(c, c * vec3(0.84, 0.95, 1.10), uNight * 0.7 * (1.0 - uLamp * 0.85) * (1.0 - warm));
   vec2 v = gl_FragCoord.xy / uScreen - 0.5;
   c *= 1.0 - dot(v, v) * 0.34;
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 160.0;

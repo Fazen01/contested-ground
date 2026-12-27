@@ -92,7 +92,13 @@ Mat meadow(vec2 p, vec4 f) {
   c = mix(c, mix(K(76.0, 90.0, 46.0), K(112.0, 112.0, 62.0), fract(t.z * 23.0)) * b.c, weed * 0.62);
   // July: the seed heads have ripened, the green below them is no longer fresh.
   c = mix(dot(c, vec3(0.3, 0.6, 0.1)) * vec3(1.16, 1.0, 0.66), c, 0.62);
-  return Mat(c, 0.34 + k.x * 0.14 + b.h * 0.5 + gSm * 0.1 + weed * 0.15, 0.04);
+  // Wind and rain have combed it in long sweeps, all much the same way, and laid it flat in places: pale and smooth, with a darker edge where it still stands.
+  vec2 w = rot(0.62) * (p + gnoise2(p / 19.0 + 3.0) * 5.0 + gnoise2(p / 5.0) * 0.8);
+  float comb = gnoise(w / vec2(7.0, 2.6) + 5.0) * 0.6 + gnoise(w / vec2(2.6, 0.9) + 50.0) * 0.4 * vis(0.6);
+  float laid = smoothstep(0.16, 0.36, gnoise(w / vec2(13.0, 7.0) + 80.0) * 0.8 + comb * 0.3 + gSm * 0.12), rim = laid * (1.0 - laid) * 4.0;
+  c *= 1.0 + comb * 0.17 - rim * 0.1;
+  c = mix(c, c * vec3(1.17, 1.12, 1.02), laid);
+  return Mat(c, 0.34 + (k.x * 0.10 + b.h * 0.32) * (1.0 - laid * 0.6) + comb * 0.02 + gSm * 0.06 + weed * 0.12 - laid * 0.12, 0.04);
 }
 /** Tufts of long grass, close together or not, with the short meadow showing between them. */
 Mat tufty(vec2 p, vec4 f) {
