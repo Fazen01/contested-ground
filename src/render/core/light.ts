@@ -109,7 +109,7 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   env.uBounce.value.set(0.34, 0.30, 0.18).multiplyScalar(day > 0.02 ? 0.55 * sky * (1 - cover * 0.4) : 0.05);
   env.uHazeCol.value.set(mix(0.60, 0.80, golden), mix(0.66, 0.66, golden), mix(0.70, 0.50, golden)).multiplyScalar(day > 0.02 ? 0.62 * sky : 0.05);
   env.uHazeCol.value.lerp(new THREE.Vector3(0.56, 0.60, 0.62).multiplyScalar(day > 0.02 ? sky * (weather === 'rain' ? 0.5 : 0.72) : 0.05), cover);
-  env.uHaze.value = { clear: 0.085, overcast: 0.11, rain: 0.13, fog: 0.3, snow: 0.22 }[weather] * mix(0.8, 1.25, golden);
+  env.uHaze.value = { clear: 0.085, overcast: 0.11, rain: 0.13, fog: 0.36, snow: 0.22 }[weather] * mix(0.8, 1.25, golden);
   env.uNight.value = 1 - day;
   env.uGlow.value = 0.62 * (1 - cover * 0.75);
   // Like a photographer: the open ground always gets about the same exposure, whatever the hour.
@@ -118,7 +118,7 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   const meter = day > 0.02 ? Math.min(1.25, (1.6 / falls) ** 0.9) : 1;
   // Snow throws the light back.
   const white = season === 'winter' ? 0.52 : season === 'thaw' ? 0.8 : 1;
-  env.uExposure.value = white * meter * mix(1.02, 0.98, day) * (1 - cover * (weather === 'rain' ? -0.12 : 0.02));
+  env.uExposure.value = white * meter * mix(1.02, 0.98, day) * (1 - cover * (weather === 'rain' ? -0.12 : weather === 'snow' ? 0.14 : 0.02));
   // Snow would shout the blue of the moonlight.
   env.uSat.value = mix(season === 'winter' ? 0.34 : 0.62, 0.93, day) * (1 - cover * 0.22);
   env.uContrast.value = weather === 'rain' ? 1.3 : mix(1, 1.06, 1 - cover);
@@ -191,6 +191,8 @@ vec3 lit(vec3 albedo, vec3 n, float sh, float ao, vec3 wp) {
 vec3 develop(vec3 c, vec3 wp) {
   float away = length(cameraPosition - wp);
   float veil = uHaze * (1.0 - exp(-away / 420.0)) * 1.15;
+  // Fog drifts in banks: here one sees nothing, there it opens for a while.
+  if (uHaze > 0.23) veil *= 0.68 + 1.0 * texture(uCloudPic, wp.xz / 310.0 + uWind * uTime * 0.0011).r;
   c = mix(c, uHazeCol, clamp(veil, 0.0, 0.92));
   if (uSightOn > 0.0) {
     vec2 q = (wp.xz - uSightBox.xy) / uSightBox.zw;
