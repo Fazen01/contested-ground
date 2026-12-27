@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Rng, Tree } from '../../shared/index.ts';
 import { createRng } from '../../shared/index.ts';
 
-export type Plant = Tree['kind'] | 'hedge' | 'bramble' | 'weed';
+export type Plant = Tree['kind'] | 'hedge' | 'bramble' | 'weed' | 'reed';
 
 interface Lobe { x: number; y: number; z: number; r: number }
 interface Look {
@@ -68,7 +68,9 @@ export const LOOKS: Record<Plant, Look> = {
     tiles: [5, 1], dark: [46, 62, 29], light: [87, 101, 51], cards: 42, card: 1.20, trunk: 0,
     lobes: (g) => ring(g, 4, 0.6, [0.35, 0.5], [-0.6, -0.1]),
   },
-  weed: { tiles: [5], dark: [57, 72, 36], light: [105, 114, 67], cards: 12, card: 1.20, trunk: 0, lobes: (g) => ring(g, 3, 0.4, [0.3, 0.5], [-0.3, 0]) },
+  /** Sedge and rushes at the water. */
+  reed: { tiles: [3], dark: [64, 80, 38], light: [128, 136, 76], cards: 13, card: 1.05, trunk: 0, lobes: (g) => ring(g, 3, 0.45, [0.3, 0.5], [-0.2, 0.2]) },
+  weed: { tiles: [5, 5, 2], dark: [68, 82, 43], light: [116, 124, 72], cards: 12, card: 1.20, trunk: 0, lobes: (g) => ring(g, 3, 0.4, [0.3, 0.5], [-0.3, 0]) },
   stump: { tiles: [6], dark: [65, 55, 41], light: [117, 105, 81], cards: 0, card: 0.80, trunk: 0.8, lobes: () => [] },
   deadTree: {
     tiles: [6], dark: [57, 50, 41], light: [113, 107, 91], cards: 122, card: 1.28, trunk: 0.075, limbs: true,
@@ -84,7 +86,7 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
   const look = LOOKS[plant];
   const rng = createRng(variant * 977 + plant.length * 131 + plant.charCodeAt(0) * 7 + 5);
   const lobes = look.lobes(rng);
-  const small = plant === 'weed' || plant === 'bramble';
+  const small = plant === 'weed' || plant === 'reed' || plant === 'bramble';
   const count = Math.max(small ? 5 : 8, Math.round((look.cards * [1, 0.32, 0.11][detail]!) * (bare ? 0.6 : 1) * (detail === 0 && !small ? fine * fine : 1)));
   // Fine crowns have more and smaller sprays: for pictures from close by.
   const size = detail === 0 && !small ? 1 / fine : [1, 1.7, 2.8][detail]!;

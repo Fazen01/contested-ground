@@ -68,7 +68,7 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   env.uPaintSun.value.copy(env.uSunDir.value);
   env.uLamp.value = 0;
 
-  const cover = { clear: 0, overcast: 0.82, rain: 0.9, fog: 0.8, snow: 0.85 }[weather];
+  const cover = { clear: 0, overcast: 0.82, rain: 0.98, fog: 0.8, snow: 0.85 }[weather];
   const sun = (day > 0.02 ? mix(0.5, 1, smooth(-5, 6, deg)) * 3.35 : 0.62) * (1 - cover * 0.86);
   if (day > 0.02) env.uSunCol.value.set(1, mix(0.915, 0.735, golden), mix(0.79, 0.475, golden)).multiplyScalar(sun);
   else env.uSunCol.value.set(0.50, 0.72, 1.12).multiplyScalar(sun);
@@ -87,7 +87,7 @@ export function setLight(env: Env, hour: number, weather: Weather, season: Battl
   const meter = day > 0.02 ? Math.min(1.25, (1.6 / falls) ** 0.9) : 1;
   // Snow throws the light back.
   const white = season === 'winter' ? 0.66 : season === 'thaw' ? 0.85 : 1;
-  env.uExposure.value = white * meter * mix(1.02, 0.98, day) * (1 - cover * (weather === 'rain' ? 0.16 : 0.02));
+  env.uExposure.value = white * meter * mix(1.02, 0.98, day) * (1 - cover * (weather === 'rain' ? 0.25 : 0.02));
   env.uSat.value = mix(0.62, 0.93, day) * (1 - cover * 0.22);
   env.uContrast.value = mix(1, 1.06, 1 - cover);
   env.uWet.value = weather === 'rain' ? 1 : 0;

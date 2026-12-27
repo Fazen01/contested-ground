@@ -104,6 +104,7 @@ void main() {
     c = mix(c, vec3(0.20, 0.145, 0.09), smoothstep(0.62, 0.0, vRest.y) * smoothstep(0.25, 0.8, blot) * 0.62);
 #endif
   }
+  if (vKind.x < 0.5) c *= 1.0 - uWet * 0.22;
   c *= uBoost;
   // Men in the shade of a hedge must still be found.
   vec3 help = c * uSkyCol * (uBoost - 1.0) * 1.6;

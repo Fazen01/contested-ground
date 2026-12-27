@@ -54,7 +54,7 @@ void main() {
     // Only trodden earth and roads hold it: grass drinks.
     float pool = smoothstep(0.42, 0.62, gnoise(vW.xz / 2.3) * 0.5 + 0.5 + (1.0 - nrm.w) * 0.35) * smoothstep(0.075, 0.12, wet) * smoothstep(0.93, 0.99, n.y);
     wet = max(wet, max(pool * 0.92, 0.3) * uWet);
-    col.rgb *= mix(1.0, 0.6, uWet);
+    col.rgb *= mix(1.0, 0.52, uWet);
   }
   // Gusts run over standing corn and long grass (the bake marks them with very little gloss).
   float crop = smoothstep(0.045, 0.036, col.a);
@@ -78,7 +78,9 @@ void main() {
   c += uSunCol * sun * pow(max(dot(n, h), 0.0), mix(18.0, 420.0, shine)) * mix(0.012, 2.6, shine * shine) * shine;
   // Broken sky in open water: brighter where the ripples lean towards the light.
   if (wet > 0.9) c += (uSkyCol * 0.10 + uSunCol * sun * 0.05) * smoothstep(0.02, 0.09, n.x * uSunDir.x + n.z * uSunDir.z) * smoothstep(0.9, 1.0, wet);
-  c = mix(c, uSkyCol * vec3(0.72, 0.78, 0.74), clamp(shine * (0.1 + f * 1.6) * smoothstep(0.35, 0.9, wet), 0.0, 1.0));
+  // What water mirrors: bright sky in patches, dark where trees and banks stand over it.
+  float bright = wet > 0.8 ? smoothstep(-0.35, 0.5, gnoise(vW.xz / 3.3 + n.xz * 9.0 + uTime * 0.02)) * (0.35 + 0.65 * sun) * nrm.w : 1.0;
+  c = mix(c, uSkyCol * mix(vec3(0.16, 0.20, 0.13), vec3(0.72, 0.78, 0.74), bright), clamp(shine * (0.1 + f * 1.6) * smoothstep(0.35, 0.9, wet), 0.0, 1.0));
   o = vec4(develop(c, vW), 1.0);
 }`;
 

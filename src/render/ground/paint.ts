@@ -246,13 +246,25 @@ const CUTS: Record<number, string> = {
     float sunk = smoothstep(0.0, 0.55, deep);
     lay(blend(lane, side, smoothstep(floorAt - 0.08, floorAt + 0.05, q) * sunk), (1.0 - smoothstep(0.95, 1.25, q)) * mix(1.0 - smoothstep(floorAt - 0.1, floorAt + 0.1, q), 1.0, sunk) * smoothstep(0.0, 0.2, deep));
     aH.x -= deep * v;`,
-  3: `float v = 1.0 - smoothstep(0.55, 1.0, q);
-    Mat r = mud(p, middle); r.g = min(r.g, 0.5);
-    r = blend(r, meadow(p, middle), smoothstep(0.7, 1.05, q + gSm * 0.2));
+  3: `// A brook: undercut banks, a bed of gravel and silt, ribbons of weed that lie in the current.
+    q += gnoise(p / 1.7 + 19.0) * 0.16 + gnoise(p / 0.5 + 23.0) * 0.07;
+    float v = 1.0 - smoothstep(0.6, 1.0, q);
+    Mat r = mud(p, middle); r.g = min(r.g, 0.4);
+    r = blend(r, verge(p, middle), smoothstep(0.66, 0.92, q + gSm * 0.25));
     lay(r, 1.0 - smoothstep(1.0, 1.5, q));
     aH.x -= deep * v * 0.8;
-    Mat w = water(p, clamp(deep * 0.7, 0.2, 1.0));
-    lay(Mat(w.c, -deep * 0.7, 1.0), 1.0 - smoothstep(0.58, 0.68, q));`,
+    float under = clamp((0.72 - q) / 0.62, 0.0, 1.0);
+    vec4 peb = cells(p / 0.13, 1.0);
+    vec3 bed = mix(K(122.0, 108.0, 80.0), K(92.0, 84.0, 62.0), peb.z) * (1.15 - peb.x * 0.5) * (1.0 + gSm * 0.2);
+    vec3 pool = mix(K(74.0, 72.0, 48.0), K(34.0, 40.0, 27.0), clamp(under * 1.3 + gMid * 0.5, 0.0, 1.0));
+    vec3 col = mix(bed, pool, smoothstep(0.0, 0.42, under + gSm * 0.12));
+    float ribbon = gnoise(vec2(cut.y / 1.9, d / 0.17 + gnoise(p / 1.6) * 2.2)) * 0.6 + gnoise(vec2(cut.y / 0.7, d / 0.07 + gnoise(p / 1.6) * 5.0)) * 0.45;
+    float weed = smoothstep(0.08, 0.5, ribbon + gnoise(p / 3.7 + 88.0) * 0.8) * smoothstep(0.1, 0.4, under);
+    col = mix(col, mix(K(50.0, 68.0, 30.0), K(88.0, 104.0, 48.0), clamp(ribbon + 0.4, 0.0, 1.0)), weed * 0.75);
+    // Leaves, foam and cress in the quiet water at the sides.
+    float scum = step(0.8, noise(p * 9.0)) * smoothstep(0.35, 0.05, under) * vis(0.12);
+    col = mix(col, K(138.0, 140.0, 92.0), scum * 0.6);
+    lay(Mat(col, -deep * 0.7, 1.0 - weed * 0.2 - scum * 0.15), 1.0 - smoothstep(0.64, 0.71, q));`,
   4: `Mat e = soil(p, 0.1 + gMid * 0.2);
     e.c *= 1.08;
     float spoil = (1.0 - smoothstep(hw + 0.5, hw + 1.35, d + gSm * 0.4 + gFine * 0.2)) * smoothstep(hw - 0.05, hw + 0.1, d);

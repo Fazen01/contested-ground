@@ -229,11 +229,13 @@ void main() {
   // Damp and dirt at the foot of walls.
   if (s <= 4 && !indoor && vInfo.y > 0.5) { c = mix(c, c * vec3(0.72, 0.74, 0.66), smoothstep(0.9, 0.0, vInfo.w + mid * 0.4) * 0.7); ao *= 0.72 + 0.28 * smoothstep(0.0, 1.2, vInfo.w); }
   if (uSnow > 0.0 && !indoor) c = mix(c, vec3(0.80, 0.84, 0.90), smoothstep(0.45, 0.72, n.y + mid * 0.16) * uSnow * 0.92);
+  // Rain darkens stone, wood and slate, most where it lands.
+  if (!indoor) c *= 1.0 - uWet * mix(0.14, 0.42, smoothstep(-0.1, 0.6, n.y));
   float sun = sunlit(vW, n);
   if (indoor) { sun = mix(sun, 0.5, open); ao = mix(0.42, 0.85, open); }
   vec3 l = lit(c, n, sun, ao, vW);
   vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
-  gloss = max(gloss, uWet * 0.5);
+  gloss = max(gloss, uWet * mix(0.3, 0.9, smoothstep(0.2, 0.8, n.y)));
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 22.0) * 0.14 + uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.3;
   l += vec3(1.7, 0.42, 0.07) * ember;
   o = vec4(develop(l, vW), 1.0);

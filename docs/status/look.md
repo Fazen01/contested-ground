@@ -31,7 +31,8 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 - Faces differ only in width, length and tone. No beards
 - Tank tracks do not turn, wheels do not roll
-- Speed has only been counted, never measured on real graphics. Hill 192, normal view, medium: 94 draws, 859 000 triangles
+- Speed has only been counted, never measured on real graphics. At 1920x1200, medium: Hill 192 normal view 44 draws and
+  1 090 000 triangles before the crowns got four levels, whole Saint-Lô 96 draws and 1 300 000 triangles
   (with `still` in the address the numbers are in `canvas.dataset.cost`)
 
 ## Next, in this order

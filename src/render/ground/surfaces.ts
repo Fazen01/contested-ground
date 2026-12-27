@@ -81,8 +81,9 @@ Mat meadow(vec2 p, vec4 f) {
   c *= 1.0 + s * 0.5 + m * 0.2 + seed * 0.5;
   // Docks and thistles, darker than the grass.
   vec4 t = cells(p * 0.62 + 5.0, 1.0);
-  float weed = step(0.78, t.z) * (1.0 - smoothstep(0.12, 0.4, t.x + gFine * 0.08));
-  c = mix(c, K(76.0, 90.0, 46.0) * (1.0 + seed * 0.5), weed * 0.7);
+  float patchy = gnoise(p / 8.7 + 41.0) + gSm * 0.3;
+  float weed = step(0.97 - smoothstep(-0.1, 0.5, patchy) * 0.4, t.z) * (1.0 - smoothstep(0.05, 0.14 + t.w * 0.34, t.x + gFine * 0.1 + gSm * 0.05));
+  c = mix(c, mix(K(76.0, 90.0, 46.0), K(112.0, 112.0, 62.0), fract(t.z * 23.0)) * (1.0 + seed * 0.5), weed * 0.62);
   return Mat(c, 0.34 + k.x * 0.16 + s * 0.07 + m * 0.08 + seed * 0.07 + gSm * 0.1 + weed * 0.15, 0.04);
 }
 /** What grows where nobody mows: nettles, long grass, cow parsley. */

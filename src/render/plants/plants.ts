@@ -84,6 +84,7 @@ void main() {
     c = mix(uDark, uLight, b * (0.45 + 0.55 * ao));
     c *= vec3(1.0 + vTone.y * 0.12, 1.0 + vTone.y * 0.02, 1.0 - vTone.y * 0.12) * (1.0 + vTone.x * 0.2);
   }
+  c *= 1.0 - uWet * 0.2;
   if (uSnow > 0.0) c = mix(c, vec3(0.78, 0.82, 0.88), smoothstep(0.35, 0.8, n.y + (t.r - 0.5) * 0.6) * uSnow * (wood ? 0.5 : 0.55));
   float sun = sunlit(vW, normalize(vN));
   float d = dot(n, uSunDir);
@@ -107,11 +108,12 @@ class Bed {
   constructor(plant: Plant, variant: number, bare: boolean, material: THREE.Material, dark: THREE.Material, scene: THREE.Scene, shadeScene: THREE.Scene, items: Placed[], fine: number) {
     this.plant = plant;
     this.items = items;
-    const shapes = ([0, 1, 2] as const).map((d) => buildCrown(plant, variant, d, bare, fine));
+    // Close, normal, zoomed out, whole map.
+    const shapes = [buildCrown(plant, variant, 0, bare, fine), ...([0, 1, 2] as const).map((d) => buildCrown(plant, variant, d, bare))];
     this.seen = shapes.map((g) => new Drawn(g, items.length, material, scene));
-    this.shade = new Drawn(shapes[1]!, items.length, dark, shadeScene);
+    this.shade = new Drawn(shapes[2]!, items.length, dark, shadeScene);
   }
-  show(level: 0 | 1 | 2, box: Box, pad: number): void {
+  show(level: number, box: Box, pad: number): void {
     this.seen.forEach((d, i) => (i === level ? d.fill(this.items, box, pad) : d.clear()));
   }
   shadow(box: Box): void {
@@ -164,7 +166,10 @@ class Drawn {
 }
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 
-/** Leaves draw back above these spots, so that men below stay visible. */
+/** A place that must stay visible. reach: metres around it, 2.4 for a man. */
+export interface Spot extends Vec2 { reach?: number }
+
+/** Leaves draw back above these spots, so that men and vehicles below stay visible. */
 class Openings {
   readonly texture: THREE.DataTexture;
   readonly box = new THREE.Vector4(0, 0, 1, 1);
@@ -192,13 +197,13 @@ class Openings {
       }
     }
   }
-  update(spots: Vec2[], map: BattleMap, dt: number): void {
+  update(spots: Spot[], map: BattleMap, dt: number): void {
     const cx = map.width / this.w;
     const cy = map.height / this.h;
     this.box.set(0, -map.height, 1 / map.width, 1 / map.height);
     this.goal.fill(0);
     for (const s of spots) {
-      const r = 2.4 + Math.max(cx, cy) * 0.5;
+      const r = (s.reach ?? 2.4) + Math.max(cx, cy) * 0.5;
       for (let y = Math.max(0, Math.floor((s.y - r) / cy)); y <= Math.min(this.h - 1, (s.y + r) / cy); y++) {
         for (let x = Math.max(0, Math.floor((s.x - r) / cx)); x <= Math.min(this.w - 1, (s.x + r) / cx); x++) {
           const d = Math.hypot((x + 0.5) * cx - s.x, (y + 0.5) * cy - s.y);
@@ -274,7 +279,7 @@ export class Plants {
     // The light needs to know the openings too: sun falls in where the leaves draw back.
     env.uOpen.value = this.openings.texture;
     env.uOpenBox.value = this.openings.box;
-    for (const [key, items] of lists) if (!/^(weed|bramble|stump)/.test(key)) for (const i of items) this.openings.grow(i.x, i.y, Math.max(i.rx, i.rz), map);
+    for (const [key, items] of lists) if (!/^(weed|reed|bramble|stump)/.test(key)) for (const i of items) this.openings.grow(i.x, i.y, Math.max(i.rx, i.rz), map);
     const uniforms = { uLeaves: { value: leaves } };
     const materials = new Map<Plant, [THREE.Material, THREE.Material]>();
     for (const [key, items] of lists) {
@@ -302,28 +307,42 @@ export class Plants {
   }
 
   /** Nettles, ferns and rough tufts in long grass, ditches and forgotten corners. */
-  private scatter(map: BattleMap, add: (plant: Plant, p: { x: number; y: number; rx: number; rz: number; ry: number; up: number }, variants?: number) => void, winter: boolean): void {
+  private scatter(map: BattleMap, add: (plant: Plant, p: { x: number; y: number; rx: number; rz: number; ry: number; up: number; h?: number }, variants?: number) => void, winter: boolean): void {
     const rng = createRng(map.seed).fork('scatter');
     const chance: Record<string, number> = { tallGrass: 0.02, forestFloor: 0.05, marsh: 0.08, orchardFloor: 0.003, grass: 0.0022, rubble: 0.012 };
     const odds = SURFACES.map((s) => (chance[s] ?? 0) * (winter ? 0.3 : 1));
     for (let y = 0; y < map.height; y++) {
       for (let x = 0; x < map.width; x++) {
         const p = odds[map.surface[y * map.width + x]!]!;
-        if (p <= 0 || !rng.chance(p * 2 * noise01(x / 9, y / 9, 5))) continue;
-        const r = rng.range(0.28, 0.6);
-        add('weed', { x: x + rng.next(), y: y + rng.next(), rx: r, rz: r, ry: r * rng.range(0.5, 0.9), up: 0.2 }, 2);
+        if (p <= 0 || !rng.chance(p * 5.5 * noise01(x / 11, y / 11, 5) ** 3)) continue;
+        // Many small ones and a few large.
+        const r = 0.2 + 0.55 * rng.next() ** 2.2;
+        add('weed', { x: x + rng.next(), y: y + rng.next(), rx: r, rz: r, ry: r * rng.range(0.5, 0.9), up: 0.2 }, 3);
+      }
+    }
+    // Rushes stand in groups along brooks, and hang over the water.
+    for (const line of map.lines) {
+      if (line.kind !== 'stream') continue;
+      for (const part of solidParts(line)) for (const p of walk(part.points, 0.5)) for (const side of [-1, 1]) {
+        const group = noise01((part.from + p.along) / 4.5 + line.points[0]!.x, side * 7 + line.points[0]!.y, 9);
+        if (!rng.chance((group - 0.38) * (winter ? 0.8 : 1.7))) continue;
+        const d = line.width * 0.5 * rng.range(0.72, 1.12) * side;
+        const r = rng.range(0.22, 0.55);
+        const x = p.x - p.dy * d;
+        const y = p.y + p.dx * d;
+        add('reed', { x, y, h: groundHeight(map, x, y) - 0.25, rx: r, rz: r * rng.range(0.7, 1), ry: r * rng.range(0.8, 1.3), up: 0.3 }, 3);
       }
     }
   }
 
-  update(box: Box, metresPerPixel: number, men: Vec2[], map: BattleMap, dt: number): void {
+  update(box: Box, metresPerPixel: number, men: Spot[], map: BattleMap, dt: number): void {
     this.openings.update(men, map, dt);
-    const level = metresPerPixel < 0.105 ? 0 : metresPerPixel < 0.26 ? 1 : 2;
+    const level = metresPerPixel < 0.062 ? 0 : metresPerPixel < 0.105 ? 1 : metresPerPixel < 0.26 ? 2 : 3;
     const key = [box.x0, box.y0, box.x1, box.y1].map((v) => v.toFixed(2)).join() + level;
     if (key === this.lastView) return;
     this.lastView = key;
     for (const b of this.beds) {
-      if (b.plant === 'weed' && level === 2) b.show(2, { x0: 1e9, x1: 1e9, y0: 1e9, y1: 1e9 }, 0);
+      if ((b.plant === 'weed' || b.plant === 'reed') && level === 3) b.show(3, { x0: 1e9, x1: 1e9, y0: 1e9, y1: 1e9 }, 0);
       else b.show(level, box, 2);
     }
   }
