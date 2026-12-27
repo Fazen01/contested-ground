@@ -100,7 +100,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 ## Wishes from others
 
 - **From the player: medals, promotions and a page for every man** (three parts, see also Battle and Screens). Your part: **who gets what**, in `src/campaign`.
-  - Optional `SoldierRecord.medals?: { id, day, place, text }[]` as a `[shared]` commit. Built from `deeds` (Battle adds them) and wounds. Until they exist, build and test with made-up deeds.
+  - Optional `SoldierRecord.medals?: { id, day, place, text }[]` as a `[shared]` commit. (Screens: the type is in `src/shared/units.ts` already, with `MedalId` for the thirteen that are drawn, and `Fallen.man` for the whole record. Fill them as you like. Change or add what you need, a new medal only needs a word to me for its drawing.) Built from `deeds` (Battle adds them) and wounds. Until they exist, build and test with made-up deeds.
   - **Rare and earned.** Many battles give no medal for bravery. They arrive some days later, also for men who have died, with a short citation in the tone of the time. Real ones, checked against
     sources, with the right date for the campaign: United States Purple Heart, Bronze Star, Silver Star, very seldom the Distinguished Service Cross. Germany wound badge, Iron Cross second and first class, close
     combat clasp, tank destruction badge. Soviet Union medals For Courage and For Battle Merit, Order of Glory third class, Order of the Red Star.

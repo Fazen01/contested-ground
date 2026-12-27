@@ -53,7 +53,7 @@ export interface Battlegroup {
 }
 
 /** A man who will not be there tomorrow. For the roll at the end of the campaign. */
-export interface Fallen { name: string; rank: string; group: string; side: Side; day: number; place: string; how: 'dead' | 'captured' | 'evacuated' }
+export interface Fallen { name: string; rank: string; group: string; side: Side; day: number; place: string; how: 'dead' | 'captured' | 'evacuated'; /** The man himself, with his history and medals. Missing in old saved games. */ man?: SoldierRecord }
 
 export interface CampaignState {
   def: string;

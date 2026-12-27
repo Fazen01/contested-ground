@@ -51,6 +51,22 @@ export interface SoldierRecord {
   history: { day: string; place: string; text: string }[];
   /** What he did that is worth remembering. Most men have none. */
   deeds?: Deed[];
+  /** What he has been given for it, in the order in which it came. Rare. */
+  medals?: Medal[];
+}
+
+/** Every medal that is drawn (`src/ui/parts/medals.ts`). Another one needs a drawing first. */
+export type MedalId =
+  | 'purpleHeart' | 'bronzeStar' | 'silverStar' | 'distinguishedServiceCross'
+  | 'woundBadge' | 'ironCross2' | 'ironCross1' | 'closeCombatClasp' | 'tankDestruction'
+  | 'courage' | 'battleMerit' | 'glory3' | 'redStar';
+export interface Medal {
+  id: MedalId;
+  /** Day on which it arrived, and the place it was given for. */
+  day: string;
+  place: string;
+  /** The citation: one or two sentences in the tone of the time. */
+  text: string;
 }
 
 /**
