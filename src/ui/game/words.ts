@@ -1,6 +1,6 @@
 import type { Sign } from '../parts/icons.ts';
 import type {
-  VehicleView, WeaponDef, BattleResult, Experience, Health, Nation, Nerve, OrderKind, Role, Side, SoldierRecord, SoldierView, TeamKind, TeamView, Weather,
+  VehicleView, WeaponDef, BattleResult, Experience, Nation, Nerve, OrderKind, Role, Side, SoldierRecord, SoldierView, TeamKind, TeamView, Weather,
 } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { IconName } from '../parts/icons.ts';
@@ -8,7 +8,6 @@ import type { IconName } from '../parts/icons.ts';
 /** Every word the player reads for a game value lives here, so that the same thing always has the same name. */
 /** An army by its people: "American side", "Lead the Americans". */
 export const PEOPLE: Record<Nation, { side: string; many: string }> = { us: { side: 'American', many: 'Americans' }, de: { side: 'German', many: 'Germans' }, su: { side: 'Soviet', many: 'Red Army' } };
-export const NATION_NAME: Record<Nation, string> = { us: 'United States', de: 'Germany', su: 'Soviet Union' };
 export const other = (s: Side): Side => (s === 'allied' ? 'axis' : 'allied');
 
 /** Morning fog may go during a battle, and it may stay. */
@@ -30,8 +29,6 @@ export const ROLE_NAME: Record<Role, string> = {
   engineer: 'Engineer', radioman: 'Radio', marksman: 'Marksman', driver: 'Driver', vehicleCommander: 'Commander', hullGunner: 'Hull gunner',
 };
 export const EXPERIENCE: Record<Experience, string> = { green: 'Green', trained: 'Trained', experienced: 'Experienced', veteran: 'Veteran', elite: 'Elite' };
-export const HEALTH: Record<Health, string> = { fit: 'Fit', wounded: 'Wounded', down: 'Badly hurt', dead: 'Dead' };
-export const NERVE: Record<Nerve, string> = { steady: 'Steady', shaken: 'Shaken', frozen: 'Frozen', fleeing: 'Running', surrendered: 'Surrendered' };
 export const RECORD_HEALTH: Record<SoldierRecord['health'], string> = {
   fit: 'Unhurt', lightWound: 'Lightly wounded', evacuated: 'Wounded, evacuated', dead: 'Killed', captured: 'Taken prisoner', missing: 'Missing',
 };

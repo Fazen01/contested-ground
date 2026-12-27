@@ -190,5 +190,3 @@ export function plate(id: string): SVGSVGElement {
   return svg(`<clipPath id="${clip}"><path d="${p.iron}"/></clipPath><g stroke-linejoin="round" stroke-linecap="round">${p.wood ? `<path d="${p.wood}" fill="currentColor" fill-opacity=".34" stroke="currentColor" stroke-width="${pen * 0.7}"/>` : ''}<path d="${p.iron}" fill="currentColor"/>${
     p.line ? `<path d="${p.line}" fill="none" stroke="currentColor" stroke-width="${pen}"/><path d="${p.line}" fill="none" stroke="var(--paper)" stroke-opacity=".72" stroke-width="${pen * 0.62}" clip-path="url(#${clip})"/>` : ''}</g>`, p.box.join(' '), 'plate');
 }
-/** True length in millimetres, for showing weapons beside each other at the same scale. */
-export const plateLength = (id: string): number => PLATES[SAME[id] ?? id]?.box[2] ?? 0;

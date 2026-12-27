@@ -1,7 +1,7 @@
 import type { BattleMap, BattleScene, Contact, OrderKind, SideView, TeamKind, TeamView, Vec2 } from '../../shared/index.ts';
 import { clamp, dist } from '../../shared/index.ts';
 import { GUESS_KIND, GUESS_WORDS, paintOrderGlyph, paintTeamGlyph } from '../parts/icons.ts';
-import { KIND_NAME, ago, clock, kindOf, signOf, leaderOf, standing, teamLabel } from '../game/words.ts';
+import { KIND_NAME, ago, kindOf, signOf, leaderOf, standing, teamLabel } from '../game/words.ts';
 import { staffArrow } from '../game/expected.ts';
 import type { Expected } from '../game/expected.ts';
 import { moveApart, placeNames } from './naming.ts';
@@ -697,5 +697,3 @@ export class Marks {
     }
   }
 }
-
-export const viewClock = (view: SideView): string => clock(view.hour);
