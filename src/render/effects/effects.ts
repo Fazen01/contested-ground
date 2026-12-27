@@ -52,7 +52,7 @@ export class Effects {
   private last = 0;
   /** Houses with a fire in the kitchen: when the next puff leaves the chimney. */
   private stoves = new Map<string, number>();
-  private fires = new Map<string, { at: Vec2; next: number; big: number; since: number }>();
+  private fires = new Map<string, { at: Vec2; heading: number; next: number; big: number; since: number }>();
   /** Wrecks from before this battle. They are cold. */
   private cold: Set<string> | null = null;
   private box: Box = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -255,12 +255,14 @@ export class Effects {
     const wind = view.wind ?? { x: 1.2, y: 0.5 };
     this.p.update(now, wind);
     this.clouds.update(view.smoke, wind, dt, box);
+    // Even on a still day smoke leans to one side, and what burns stays visible below it.
+    const lean = { x: wind.x / (Math.hypot(wind.x, wind.y) || 1), y: wind.y / (Math.hypot(wind.x, wind.y) || 1) };
     // Burning wrecks.
-    const burning = new Map<string, { at: Vec2; big: number }>();
+    const burning = new Map<string, { at: Vec2; heading: number; big: number }>();
     this.cold ??= new Set(view.scars.wrecks.map((w) => `${w.at.x},${w.at.y}`));
-    for (const w of view.scars.wrecks) if (w.burnt && !this.cold.has(`${w.at.x},${w.at.y}`)) burning.set(`${w.at.x},${w.at.y}`, { at: w.at, big: 1 });
-    for (const t of [...view.own, ...view.contacts.flatMap((c) => (c.team ? [c.team] : []))]) if (t.vehicle?.state === 'burning') burning.set(`${t.vehicle.at.x},${t.vehicle.at.y}`, { at: t.vehicle.at, big: 1.4 });
-    for (const [k, f] of burning) if (!this.fires.has(k)) this.fires.set(k, { at: f.at, next: now, big: f.big, since: now });
+    for (const w of view.scars.wrecks) if (w.burnt && !this.cold.has(`${w.at.x},${w.at.y}`)) burning.set(`${w.at.x},${w.at.y}`, { at: w.at, heading: w.heading, big: 1 });
+    for (const t of [...view.own, ...view.contacts.flatMap((c) => (c.team ? [c.team] : []))]) if (t.vehicle?.state === 'burning') burning.set(`${t.vehicle.at.x},${t.vehicle.at.y}`, { at: t.vehicle.at, heading: t.vehicle.heading, big: 1.4 });
+    for (const [k, f] of burning) if (!this.fires.has(k)) this.fires.set(k, { ...f, next: now, since: now });
     for (const [k, f] of this.fires) {
       if (!burning.has(k)) { this.fires.delete(k); continue; }
       if (now - f.next > 2) f.next = now;
@@ -271,14 +273,25 @@ export class Effects {
         if (!this.near(f.at, 60)) continue;
         const y = groundHeight(this.map, f.at.x, f.at.y) + 1.5;
         const j = () => this.r(-0.7, 0.7);
-        this.p.add({ kind: PUFF.black, x: f.at.x + j(), y, z: -f.at.y + j(), vx: j() * 0.5, vy: this.r(2.5, 4.5), vz: j() * 0.5, life: this.r(7, 13), from: 0.7 * f.big, to: this.r(4, 7) * f.big * (0.5 + hot * 0.5), alpha: 0.62 * (0.4 + hot * 0.6), drag: 0.35, wind: 1.1 });
-        if (this.r() < hot) for (let i = 0; i < 2; i++) this.p.add({ kind: PUFF.fire, x: f.at.x + j(), y: y - 0.3, z: -f.at.y + j(), vy: this.r(1.5, 3.5), life: this.r(0.35, 0.8), from: 0.7 * f.big, to: 0.25, alpha: 0.9, wind: 0.3 });
+        // Fire comes out where there is a way out: the hatch of the turret first, then the grilles over the engine, later the hatches in front.
+        const [s, c] = [Math.sin(f.heading), Math.cos(f.heading)];
+        const age = now - f.since;
+        const outlets = [[0.1, 0.25, 0.8], [-1.95, -0.15, age > 4 ? 1.15 : 0], [1.5, 0.55, age > 25 ? 0.5 : 0]] as const;
+        const out = outlets.filter((o) => o[2] > 0);
+        const place = (o: readonly [number, number, number]) => ({ x: f.at.x + s * o[0] + c * o[1], z: -(f.at.y + c * o[0] - s * o[1]) });
+        const from = place(out[Math.floor(this.r() * out.length) % out.length]!);
+        this.p.add({ kind: PUFF.black, x: from.x + j() * 0.4, y, z: from.z + j() * 0.4, vx: j() * 0.5 + lean.x * 1.7, vy: this.r(2.5, 4.5), vz: j() * 0.5 - lean.y * 1.7, life: this.r(7, 13), from: 0.7 * f.big, to: this.r(4, 7) * f.big * (0.5 + hot * 0.5), alpha: 0.54 * (0.4 + hot * 0.6), drag: 0.35, wind: 1.1, tint: 2 });
+        for (const o of out) if (this.r() < hot * 0.8) for (let i = 0; i < 2; i++) {
+          const v = place(o);
+          const size = this.r(0.55, 1.05) * f.big * o[2];
+          this.p.add({ kind: PUFF.fire, x: v.x + j() * 0.25, y: y - 0.1 + i * 0.35, z: v.z + j() * 0.25, vy: this.r(1.5, 3.8), life: this.r(0.35, 0.8), from: size, to: size * 0.35, alpha: 0.85, wind: 0.4 });
+        }
         if (this.r() < 0.3 * hot) this.p.add({ kind: PUFF.glow, x: f.at.x, y, z: -f.at.y, life: 0.3, from: 6, to: 7, alpha: 0.35 + this.env.uNight.value * 0.6 });
       }
     }
     this.hearths(view, now, flue);
     this.flares(view, now);
-    this.blazes.update(view.fires, now, box);
+    this.blazes.update(view.fires, now, box, lean);
   }
 
   /** Somebody has stayed at home: a thin pale thread over the chimney, that rises slowly and bends with the wind. Only who looks closely sees it. */

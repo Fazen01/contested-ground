@@ -20,6 +20,8 @@ export class Blazes {
   private spots = new Map<string, Spot>();
   private ash: Mark[] = [];
   private paid = 0;
+  /** Which way the wind blows, one metre long. */
+  private lean: Vec2 = { x: 1, y: 0 };
   private round = 0;
   private map: BattleMap;
   private env: Env;
@@ -32,7 +34,8 @@ export class Blazes {
     this.r = chance;
   }
 
-  update(fires: Fires | undefined, now: number, box: Box): void {
+  update(fires: Fires | undefined, now: number, box: Box, lean: Vec2): void {
+    this.lean = lean;
     this.round++;
     for (const f of fires ?? []) {
       const key = f.building ?? `${f.at.x},${f.at.y}`;
@@ -135,7 +138,7 @@ export class Blazes {
       const big = (1 - high * 0.62) * this.r(1.5, 2.5) * (0.35 + grown * 0.7);
       this.p.add({ kind: PUFF.fire, x: x + this.r(-0.55, 0.55) * grown, y: h + high * 1.5 * grown, z: -y + this.r(-0.55, 0.55) * grown, vx: this.r(-0.3, 0.3), vy: this.r(1.5, 4.2), vz: this.r(-0.3, 0.3), delay, life: this.r(0.4, 0.95), from: big, to: big * 0.35, alpha: 0.8, wind: 0.6 });
     }
-    if (this.r() < 0.2 * strong + 0.03) this.p.add({ kind: PUFF.black, x: x + this.r(-0.7, 0.7), y: h + 1.4, z: -y + this.r(-0.7, 0.7), vx: this.r(-0.5, 0.5), vy: this.r(3, 5.5), vz: this.r(-0.5, 0.5), delay, life: this.r(8, 15), from: 1.5 + grown * 0.6, to: this.r(6, 10.5), alpha: 0.62, drag: 0.22, wind: 1.1, tint: this.r(0, 0.35) });
+    if (this.r() < 0.2 * strong + 0.03) this.p.add({ kind: PUFF.black, x: x + this.r(-0.7, 0.7), y: h + 1.4, z: -y + this.r(-0.7, 0.7), vx: this.r(-0.5, 0.5) + this.lean.x * 1.9, vy: this.r(3, 5.5), vz: this.r(-0.5, 0.5) - this.lean.y * 1.9, delay, life: this.r(8, 15), from: 1.5 + grown * 0.6, to: this.r(6, 10.5), alpha: 0.56, drag: 0.22, wind: 1.1, tint: 2 + this.r(0, 0.35) });
     if (this.r() < 0.2 * strong) this.p.add({ kind: PUFF.spark, x, y: h + 1, z: -y, vx: this.r(-1.5, 1.5), vy: this.r(3, 7), vz: this.r(-1.5, 1.5), delay, life: this.r(1.2, 3.4), from: 0.07, to: 0.02, drag: 0.4, wind: 1.2, alpha: 1.6 });
     if (this.r() < 0.07) this.p.add({ kind: PUFF.glow, x, y: h + 1, z: -y, delay, life: 0.5, from: 3.4 * grown + 1, to: 3.6 * grown + 1, alpha: (0.2 + this.env.uNight.value * 0.4) * strong });
   }
@@ -161,8 +164,8 @@ export class Blazes {
       .sort((a, b) => b.w / (40 + Math.hypot(b.x - cx, b.y - cy)) - a.w / (40 + Math.hypot(a.x - cx, a.y - cy))).slice(0, 3 - first);
     list.forEach((g, i) => {
       const flicker = 0.84 + 0.1 * Math.sin(now * 9.3 + g.x) + 0.08 * Math.sin(now * 17.1 + g.y);
-      this.env.uFlarePos.value[first + i]!.set(g.x + Math.sin(now * 3.1) * 0.5, groundHeight(this.map, g.x, g.y) + g.high, -g.y + Math.cos(now * 2.7) * 0.5, 6 + Math.sqrt(g.w) * 4.6);
-      this.env.uFlareCol.value[first + i]!.set(3.6, 1.15, 0.2).multiplyScalar(flicker * night * (0.7 + g.w * 0.34));
+      this.env.uFlarePos.value[first + i]!.set(g.x + Math.sin(now * 3.1) * 0.5, groundHeight(this.map, g.x, g.y) + g.high, -g.y + Math.cos(now * 2.7) * 0.5, 5 + Math.sqrt(g.w) * 3.4);
+      this.env.uFlareCol.value[first + i]!.set(3.6, 1.15, 0.2).multiplyScalar(flicker * night * (0.55 + g.w * 0.17));
     });
     this.env.uFlares.value = first + list.length;
   }
