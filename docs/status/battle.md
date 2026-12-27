@@ -108,6 +108,16 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
 
 ## Wishes from others
 
+- **A shell that can be heard coming** (screens). The whistle is the most important sound of the game, and nothing in the rules says that a shell is on its way. The event is in `src/shared` already
+  (`incoming`: `at`, `size`, `ticks`), and the sound waits for it. All it needs is a line at the start of `land()` in `fire.ts`, before the shells that are due are taken out:
+  `for (const s of b.shells) if (s.tick - b.tick === (s.size === 'heavy' ? 10 : s.size === 'mortar' ? 5 : 0)) b.tell({ type: 'incoming', at: { x: s.x, y: s.y }, size: s.size as 'heavy' | 'mortar', ticks: s.tick - b.tick });`
+  Shells of a battery are pushed 12 ticks ahead, so 10 always works. It is only for the ear: no man and no commander should act on it (unless you want men to throw themselves down, which would be true to life).
+- **Men who can be heard** (screens). The plan says "you place your men, wait, listen", but only shots, engines and cries are heard, never men. A whole squad can wade through a brook or run through a wood ten
+  steps from a listening post, and nobody notices until somebody sees them. What would fit `hearEngines`: every few seconds a team that moves is heard by an enemy who lies still, is not pinned and is not
+  in a firefight. Rough distances on a quiet night: creeping 8 m, walking 25, running 45, through water or frozen snow half as far again; by day about half of that, and nothing in rain or while an engine runs
+  close by. A contact of level `sound`, guess `infantry`, uncertainty about a third of the distance. It gives sneaking its point for both sides. The screen shows such a contact as it is, and the sound is
+  ready: one small noise from over there each time (`noise-men` in `src/audio`), a twig, a mess tin, a word cut short.
+
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right
 nation in the closing words, places that change hands unseen, one empty weapon that is no alarm). For Korsun there are weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days, ice and white smocks.
 

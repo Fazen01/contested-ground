@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-184 sounds, 438 files with all variants. Start with the 42 sounds marked **1** (131 files): they carry most of a battle.
+185 sounds, 445 files with all variants. Start with the 43 sounds marked **1** (137 files): they carry most of a battle.
 
 ## How to add a sound
 
@@ -100,7 +100,6 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `grenade-throw` | A pin pulled and an arm swung. Metal click and cloth. | near | 0.7 |  | 2 |  |
 | 2 | `smoke-pop` | A smoke grenade or shell: a small pop, then a long hiss that fades. | near | 4 to 6 |  | 2 |  |
 | 3 | `flare` | A flare: pop high in the air, then faint fizzing. | far | 4 |  | 2 |  |
-| 3 | `flame` | A flamethrower burst. A deep, wet roar. | near | 2 |  | 2 |  |
 
 ## Explosions
 
@@ -141,6 +140,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
+| 2 | `hedge-break` | A tank pushes through a hedge bank. Branches crack, roots tear, a small tree goes over, earth slides after it. | anywhere | 2 to 3 |  | 3 |  |
 | 2 | `engine-us` | Sherman tank engine under load. A deep, even aircraft-engine roar with track squeal underneath. | anywhere | 6 or more | yes | 1 |  |
 | 2 | `engine-us-idle` | The same engine idling. Uneven and slow. | anywhere | 6 or more | yes | 1 |  |
 | 2 | `engine-de` | German tank engine under load. Higher and smoother than the American one, with a growl and squeaking tracks. | anywhere | 6 or more | yes | 1 |  |
@@ -157,6 +157,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `steps-snow` | Several men walking through frozen snow. Every step breaks the crust. On a quiet night this gives them away. | near | 4 or more | yes | 1 |  |
 | 3 | `steps-water` | Several men wading through a ford, up to the knees. Slow, heavy, and far too loud. | near | 4 or more | yes | 1 |  |
 | 3 | `crawl` | Men crawling. Cloth dragged through grass, slow breathing. | near | 4 or more | yes | 1 |  |
+| **1** | `noise-men` | Somebody close by who does not want to be heard. One single small noise: a twig, cloth against leaves, a mess tin that knocks once, a word cut short. Nobody sees him. This is the sound that makes a whole company hold its breath. | near | 0.4 to 1.2 |  | 6 |  |
 | 3 | `digging` | Small shovels in hard earth, stones scraping. | near | 6 or more | yes | 1 |  |
 
 ## Voices

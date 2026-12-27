@@ -292,7 +292,7 @@ class BattleScreen {
     const events = run.events();
     if (events.length) {
       this.scene.play(events);
-      audio.play(events, { at: this.camera.centre, width: this.camera.width });
+      audio.play(events, { at: this.camera.centre, width: this.camera.width, pace: this.speed });
       top = this.messages.read(events, view);
       this.sergeant?.hear(events, view);
       if (this.speed && !run.auto) {

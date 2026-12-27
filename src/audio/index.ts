@@ -15,7 +15,8 @@ const DEFS = new Map(SOUNDS.map((s) => [s.name, s]));
 const MAX_VOICES = 44;
 const SPEED_OF_SOUND = 343;
 
-interface Listener { at: Vec2; width: number }
+/** `pace` = how much faster than real time the battle runs. */
+interface Listener { at: Vec2; width: number; pace?: number }
 export interface Mood { hour: number; weather: SideView['weather']; season: SideView['map']['season'] }
 type Wanted = Map<string, { name: string; gain: number; at?: Vec2; rate?: number }>;
 interface Loop { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode; low: BiquadFilterNode; name: string }
@@ -38,6 +39,10 @@ class Sound implements AudioModule {
   private playing = 0;
   private recent = new Map<string, number>();
   private lastNoise = -1e9;
+  /** What the side of the player knew the last time it was asked. */
+  private view: SideView | null = null;
+  /** When each unseen enemy was heard last, by the number of the contact. */
+  private known = new Map<string, number>();
   private loops = new Map<string, Loop>();
   private nextOnce = 0;
   private paused = false;
@@ -112,7 +117,7 @@ class Sound implements AudioModule {
     this.armies = { allied, axis };
   }
   /** Plays one sound now. Returns false when it was left out because too much is going on. */
-  private emit(name: string, o: { at?: Vec2; listener?: Listener; gain?: number; delay?: number; rate?: number; keep?: boolean } = {}): boolean {
+  private emit(name: string, o: { at?: Vec2; listener?: Listener; gain?: number; delay?: number; rate?: number; keep?: boolean; until?: number } = {}): boolean {
     const ctx = this.ctx;
     const d = DEFS.get(name);
     if (!ctx || !d || ctx.state !== 'running') return false;
@@ -148,7 +153,9 @@ class Sound implements AudioModule {
     if (echo) last.connect(new GainNode(ctx, { gain: echo })).connect(this.echo);
     this.playing++;
     source.onended = () => { this.playing--; g.disconnect(); last.disconnect(); };
-    source.start(when);
+    // What must end at a certain moment starts so much earlier, or in the middle when it is too late for that.
+    const early = o.until === undefined ? 0 : o.until - source.buffer!.duration / source.playbackRate.value;
+    source.start(when + Math.max(0, early), Math.max(0, -early));
     return true;
   }
   /** Near and far recordings of the same thing, mixed by distance. */
@@ -185,12 +192,14 @@ class Sound implements AudioModule {
           else this.spatial(w.sound, e.from, listener, delay);
         }
         const delay = base;
+        const beside = listener.width < 170 && Math.hypot(e.from.x - listener.at.x, e.from.y - listener.at.y) < 55;
+        if (beside && /^(kar98k|mosin)$/.test(w.sound) && Math.random() < 0.5) this.emit('bolt', { at: e.from, listener, delay: base + 0.5 + Math.random() * 0.5 });
         if (w.sound === 'm1' && Math.random() < 0.12) this.emit('garand-ping', { at: e.from, listener, delay: delay + 0.12 });
         this.lastNoise = this.ctx.currentTime;
         if (!soft && Math.hypot(e.to.x - listener.at.x, e.to.y - listener.at.y) < listener.width * 0.55 && Math.random() < 0.5) {
           const flight = Math.hypot(e.to.x - e.from.x, e.to.y - e.from.y) / 760;
           const r = Math.random();
-          const pass = r < 0.45 ? 'crack' : r < 0.62 ? 'whiz' : r < 0.8 ? 'hit-earth' : r < 0.95 ? 'hit-leaves' : 'ricochet';
+          const pass = r < 0.45 ? 'crack' : r < 0.62 ? 'whiz' : this.hits(e.to, r);
           for (let n = 0; n < Math.min(3, rounds); n++) this.emit(pass, { at: e.to, listener, delay: base + flight + (w.perSecond ? n / w.perSecond : 0) });
         }
       } else if (e.type === 'explosion') {
@@ -199,6 +208,17 @@ class Sound implements AudioModule {
         this.lastNoise = this.ctx.currentTime;
         const far = Math.hypot(e.at.x - listener.at.x, e.at.y - listener.at.y);
         if (far < 45 && listener.width < 220 && e.size !== 'grenade') this.stun(far);
+      } else if (e.type === 'incoming') {
+        // It is heard until the very moment it lands. Time may run faster than the sound does.
+        const until = e.ticks / 10 / Math.max(1, listener.pace ?? 1);
+        const far = Math.hypot(e.at.x - listener.at.x, e.at.y - listener.at.y);
+        if (e.size === 'heavy' && far > 200) { if (this.seldom('overhead', 7)) this.emit('overhead', { gain: 0.6 }); }
+        else this.emit(e.size === 'heavy' ? 'incoming' : 'mortar-incoming', { at: e.at, listener, until, keep: true });
+      } else if (e.type === 'lineBroken') {
+        // What explosives have opened is heard as an explosion already.
+        if (events.some((x) => x.type === 'explosion' && Math.hypot(x.at.x - e.at.x, x.at.y - e.at.y) < 20)) continue;
+        const kind = this.view?.map.lines.find((l) => l.id === e.line)?.kind;
+        this.emit(kind === 'stoneWall' ? 'collapse' : 'hedge-break', { at: e.at, listener, gain: kind === 'stoneWall' ? 0.45 : kind === 'fence' || kind === 'wire' ? 0.5 : 1 });
       } else if (e.type === 'casualty') {
         this.voice(e.side, 'pain', e.at, listener, 0.8, 0.05 + Math.random() * 0.2);
         if (Math.random() < 0.6) this.voice(e.side, 'hit', e.at, listener, 9, 0.9 + Math.random());
@@ -207,7 +227,12 @@ class Sound implements AudioModule {
         if (line) this.voice(e.side, line, e.at, listener, 12);
       } else if (e.type === 'shout') {
         const line = lineFor(e.text);
-        if (line) this.voice(e.side, line, e.at, listener, 7);
+        // Not our man: a voice from over there, as far off as such cries are heard.
+        const way = CRY.exec(e.text)?.[1];
+        if (way) {
+          const a = COMPASS.indexOf(way) * (Math.PI / 4);
+          this.voice(e.side === 'allied' ? 'axis' : 'allied', 'hit', { x: e.at.x + Math.sin(a) * 55, y: e.at.y + Math.cos(a) * 55 }, listener, 5, 0.3);
+        } else if (line) this.voice(e.side, line, e.at, listener, 7);
       } else if (e.type === 'vehicleHit') {
         this.emit({ bounce: 'armour-bounce', penetrate: 'armour-hit', track: 'track-break', burn: 'armour-hit' }[e.result], { at: e.at, listener, keep: true });
       } else if (e.type === 'buildingDamaged') {
@@ -230,6 +255,8 @@ class Sound implements AudioModule {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
+    if (this.view?.map !== view.map) this.known.clear();
+    this.view = view;
     if (paused !== this.paused) {
       this.paused = paused;
       this.out.battle.gain.setTargetAtTime(paused ? this.volume.battle * 0.25 : this.volume.battle, now, 0.12);
@@ -254,6 +281,12 @@ class Sound implements AudioModule {
         }
       }
     }
+    // Engines our men hear and nobody sees: from where they believe it is.
+    for (const c of view.contacts) {
+      if (c.team || !/tank|vehicle/.test(c.guess) || view.tick - c.lastSeenTick > 70 || near(c.at) > 480) continue;
+      want.set(`heard-${c.id}`, { name: `engine-${this.armies[view.side === 'allied' ? 'axis' : 'allied']}`, gain: 1.8, at: c.at });
+    }
+    if (!paused) this.listenForMen(view, listener);
     for (const w of view.scars.wrecks) if (w.burnt && near(w.at) < reach) want.set(`wreck-${Math.round(w.at.x)}-${Math.round(w.at.y)}`, { name: 'burning', gain: 0.7, at: w.at });
     // Burning fields and houses: the few closest ones, as one voice each. Their number and size changes, so they are named by place.
     const fires = [...(view.fires ?? [])].sort((a, b) => near(a.at) - near(b.at)).slice(0, 4);
@@ -268,6 +301,8 @@ class Sound implements AudioModule {
         return kind ? { t, kind } : null;
       }).filter((x) => x !== null).sort((a, b) => near(a.t.at) - near(b.t.at)).slice(0, 3);
       for (const m of moving) want.set(`steps-${m.t.id}`, { name: m.kind, gain: 1, at: m.t.at });
+      for (const t of view.own.filter((q) => !q.vehicle && near(q.at) < 90 && q.status.text.startsWith('Digging in')).slice(0, 2)) want.set(`dig-${t.id}`, { name: 'digging', gain: 1, at: t.at });
+      for (const t of view.own) if (near(t.at) < 55) for (const s of t.soldiers) if (s.action === 'reload' && this.seldom(`reload-${s.id}`, 6)) this.emit('reload', { at: s.at, listener });
     }
     if (paused) for (const [k, w] of want) if (w.at && !/^(fire|wreck|blaze|river)/.test(k)) want.delete(k);
 
@@ -283,6 +318,26 @@ class Sound implements AudioModule {
       }
       this.nextOnce = now + 35 + Math.random() * 70;
     }
+  }
+  /** Somebody is over there. Each noise our men notice is one small sound, and then it is quiet again. Shots speak for themselves. */
+  private listenForMen(view: SideView, listener: Listener): void {
+    const quiet = this.ctx!.currentTime - this.lastNoise > 2.5;
+    for (const c of view.contacts) {
+      if (c.level !== 'sound' || c.team || !/infantry|unknown/.test(c.guess) || this.known.get(c.id) === c.lastSeenTick) continue;
+      const fresh = view.tick - c.lastSeenTick < 30;
+      this.known.set(c.id, c.lastSeenTick);
+      if (fresh && quiet && this.seldom(`men-${c.id}`, 6) && this.seldom('men', 1.5)) this.emit('noise-men', { at: c.at, listener, gain: 1.5 });
+    }
+  }
+  /** What a bullet hits there: iron, stone, leaves or earth. */
+  private hits(at: Vec2, luck: number): string {
+    const v = this.view;
+    if (!v) return luck < 0.85 ? 'hit-earth' : 'hit-leaves';
+    const by = (p: Vec2, reach: number) => Math.hypot(p.x - at.x, p.y - at.y) < reach;
+    if (v.own.some((t) => t.vehicle && by(t.vehicle.at, 4)) || v.contacts.some((c) => c.team?.vehicle && by(c.team.vehicle.at, 4))) return 'hit-armour';
+    const stone = v.map.buildings.some((b) => /stone|brick|concrete/.test(b.walls) && beside(b.outline, at, true)) || v.map.lines.some((l) => l.kind === 'stoneWall' && beside(l.points, at, false));
+    if (stone) return luck > 0.93 ? 'ricochet' : 'hit-stone';
+    return luck < 0.82 ? 'hit-earth' : luck < 0.96 ? 'hit-leaves' : 'ricochet';
   }
   private loop(key: string, w: { name: string; gain: number; at?: Vec2; rate?: number }, listener: Listener): void {
     const ctx = this.ctx!;
@@ -336,6 +391,8 @@ class Sound implements AudioModule {
     if (this.ctx) this.out.battle.gain.setTargetAtTime(this.volume.battle, this.ctx.currentTime, 0.1);
     this.paused = false;
     this.lastNoise = -1e9;
+    this.view = null;
+    this.known.clear();
   }
 
   ui(sound: 'click' | 'confirm' | 'refuse' | 'page' | 'stamp'): void {
@@ -354,6 +411,20 @@ class Sound implements AudioModule {
     if (!this.ctx) return;
     (channel === 'master' ? this.master : this.out[channel]).gain.setTargetAtTime(value, this.ctx.currentTime, 0.05);
   }
+}
+
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+/** Our men hear somebody of the others who is hit (`hearCry` in the rules). */
+const CRY = /Somebody to the ([a-z-]+) calls for help/;
+/** Is a point within a step of this line, or of the edge of this house? */
+function beside(line: Vec2[], p: Vec2, closed: boolean): boolean {
+  for (let i = closed ? 0 : 1; i < line.length; i++) {
+    const [a, b] = [line[(i + line.length - 1) % line.length]!, line[i]!];
+    const [x, y] = [b.x - a.x, b.y - a.y];
+    const k = clamp(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1);
+    if (Math.hypot(p.x - a.x - x * k, p.y - a.y - y * k) < 1.6) return true;
+  }
+  return false;
 }
 
 /** Where water lies on a map, every six metres. Rivers do not move, so once is enough. */
