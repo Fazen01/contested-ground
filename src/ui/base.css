@@ -45,6 +45,8 @@ svg { display: block; }
   .scroll:not(.paper, .screen, .log, .pool) { mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent); animation: goes-on linear both; animation-timeline: scroll(self); }
 }
 
+/* Nothing is being kept: something the player has to know before he plays for days. */
+.not-kept { border-left: .32rem solid var(--red); padding: .1rem 0 .1rem .95rem; font-size: .96rem; line-height: 1.4; } .not-kept b { color: var(--red); font-weight: 650; }
 .screen { position: absolute; inset: 0; animation: arrive .22s ease-out; }
 @keyframes arrive { from { opacity: 0; } }
 .table { background: var(--night) var(--tex-cloth); }

@@ -12,7 +12,7 @@ import './sheets.css';
 export interface MenuItem { label: string; note: string; go: () => void; off?: boolean }
 
 /** The first thing you see: one map sheet, with the menu printed in its margin. */
-export function menuScreen(map: BattleMap, items: MenuItem[], small: MenuItem[]): Screen {
+export function menuScreen(map: BattleMap, items: MenuItem[], small: MenuItem[], warning: string | null = null): Screen {
   const text = placeText(map.id, map.name);
   // The plan is that of the attackers, whoever they were.
   const { attacker } = text;
@@ -25,6 +25,7 @@ export function menuScreen(map: BattleMap, items: MenuItem[], small: MenuItem[])
     h('div.margin', null,
       h('header', null, h('h1.game-title', null, 'Contested', h('br'), 'Ground'), h('p.head', null, 'Normandy and Ukraine, 1944')),
       h('nav.big-menu', null, items.map((i) => h('button', { type: 'button', disabled: i.off, onclick: () => { audio.ui('page'); i.go(); } }, h('b', null, i.label), h('span', null, i.note)))),
+      warning ? h('p.not-kept', { role: 'status' }, h('b', null, `${warning} `), 'You can play, but a campaign ends when you close the page.') : null,
       h('footer', null, small.map((i) => h('button.link', { type: 'button', onclick: () => { audio.ui('page'); i.go(); } }, i.label)),
         canFill() ? h('button.link.fill', { type: 'button', 'aria-label': 'Fill the whole screen', tip: 'Fill the whole screen, or go back to a window.', onclick: () => { audio.ui('click'); void fill(!isFull()); } }, icon('full')) : null)),
     h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), scaleBar(() => sheet.scale), h('span', null, `${PEOPLE[nationOn(map.id, attacker)].many} in blue, ${PEOPLE[nationOn(map.id, other(attacker))].many} in red.`))));

@@ -102,9 +102,9 @@ export class CampaignFlow {
   }
 
   private overview(): void {
-    void this.keep(true).catch(() => undefined);
+    const kept = this.keep(true);
     this.host.show(campaignScreen({
-      state: this.state, before: this.seen, menu: this.host.menu, save: () => this.keep(true),
+      kept, state: this.state, before: this.seen, menu: this.host.menu, save: () => this.keep(true),
       advance: (orders: CampaignOrder[]) => {
         this.seen = this.state;
         const next = campaign.advance(this.state, orders);

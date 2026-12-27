@@ -124,6 +124,11 @@ const parts: Record<string, () => Promise<void>> = {
     await battle(page);
     await page.waitForSelector('.guide');
     await see('the first battle');
+    // A browser that keeps nothing says so, and still plays.
+    await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { get() { throw new DOMException('no', 'SecurityError'); } }); });
+    await page.goto(page.url().split('?')[0]!);
+    await page.waitForSelector('.not-kept');
+    await see('nothing can be kept');
   },
   async quick() {
     const { page, see } = await open('quick');

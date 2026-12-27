@@ -10,6 +10,7 @@ import { everyFrame, h, hideTip } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { WEATHER, count, listed, other, shortTeam } from '../game/words.ts';
+import { cannotKeep } from '../game/saves.ts';
 import { BLUE, RED, drawArea, drawFront, drawMarker, drawNames, drawRegions, drawWayOut, frontLines, groupSpots, loadArea, markerRem, nameWidth, pencil, regionAt, regionGrid } from './areaSheet.ts';
 import { companyBook } from './book.ts';
 import { mapgen } from '../../mapgen/index.ts';
@@ -36,6 +37,8 @@ export interface CampaignOptions {
   state: CampaignState;
   /** The map as the player saw it last. What changed since then is shown as movement and news. */
   before?: CampaignState | undefined;
+  /** The copy the game keeps by itself. When it fails, the page says so. */
+  kept: Promise<void>;
   /** Ends the phase with these orders. The app plays the battles and comes back with a new screen. */
   advance: (orders: CampaignOrder[]) => void;
   menu: () => void;
@@ -113,6 +116,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
     const phase = PHASE[state.phase].toLowerCase();
     left.replaceChildren(...[
       h('header', null, h('p.head', null, def.name), h('h1.map-title', null, dateOf(def.startDate, state.day)), h('p', null, h('b', null, `${PHASE[state.phase]}, day ${state.day} of ${def.days}. `), WEATHER[state.weather].name, '.'), h('p.aim', null, h('b', null, 'Our aim. '), goals.text[me]), corridor && ends ? h('p.way-out', { 'data-open': corridor.cut.length ? undefined : '' }, wayWords(corridor, ends.phases)) : null),
+      cannotKeep() ? h('p.not-kept', { role: 'status' }, h('b', null, `${cannotKeep()} `), 'This campaign ends when you close the page.') : null,
       h('div.middle.scroll', null, ...[
       h('section.groups', null, h('h2.head.with-key', null, 'Our battlegroups', h('small', null, 'supply, strength')), own().map((g) => {
         const order = orders.get(g.id);
@@ -347,6 +351,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const key = (e: KeyboardEvent) => { if (e.code === 'Escape') { if (book) { book.remove(); book = null; } else if (battery) { battery = null; draw(); } else if (lookingAt) { lookingAt = null; draw(); } else menu(); } };
   window.addEventListener('keydown', key);
   draw();
+  o.kept.catch(() => { if (el.isConnected) drawLeft(); });
   const stop = everyFrame(paint);
   return { el, mood: { hour: { morning: 6.5, afternoon: 15, night: 23 }[state.phase], weather: state.weather, season: seasonIn(def) }, dispose: () => { stop(); ground?.view.dispose(); watch.disconnect(); window.removeEventListener('keydown', key); } };
 }

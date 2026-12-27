@@ -57,3 +57,4 @@
 .loading .bar::after { content: ''; display: block; height: 100%; width: 40%; background: var(--ink); animation: sweep 1.6s infinite ease-in-out; }
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 .loading .bar.known::after { animation: none; width: var(--share); }
+.margin .not-kept { margin-bottom: 1.4rem; }

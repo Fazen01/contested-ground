@@ -22,7 +22,7 @@ import { keepChoice, lastChoice, quickPlan } from './game/quick.ts';
 import { nationIn } from './area/names.ts';
 import type { BattlePlan } from './game/run.ts';
 import { BattleRun } from './game/run.ts';
-import { AUTO, autoSlot, campaignSlot, isAuto, listSaves, newId, readSave, removeSave, writeSave } from './game/saves.ts';
+import { AUTO, autoSlot, campaignSlot, cannotKeep, isAuto, listSaves, newId, readSave, removeSave, writeSave } from './game/saves.ts';
 import type { Save, SavedBattle } from './game/saves.ts';
 import { applySettings, saveSettings, settings } from './game/settings.ts';
 import { h, hideTip } from './parts/dom.ts';
@@ -119,7 +119,7 @@ class App {
       { label: 'Saved games', go: () => page('Saved games', savesPage((s) => void this.load(s))), note: '' },
       { label: 'Settings', go: () => page('Settings', settingsPage(false)), note: '' },
       { label: 'Credits', go: () => page('Credits', creditsPage()), note: '' },
-    ]));
+    ], cannotKeep()));
   }
   private async load(save: Save): Promise<void> {
     const { data } = save;

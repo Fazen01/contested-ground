@@ -28,6 +28,12 @@ export const autoSlot = (data: SaveData): string => (data.kind === 'campaign' ? 
 export const campaignSlot = (id: string): string => `${AUTO}-${id}`;
 export const isAuto = (id: string): boolean => id === AUTO || id.startsWith(`${AUTO}-`);
 
+/** Why nothing can be kept, in words for the player. Known after the first try, null when all is well. */
+let trouble: string | null = null;
+export const cannotKeep = (): string | null => trouble;
+const reason = (e: unknown): string => ((e as DOMException | null)?.name === 'QuotaExceededError' ? 'There is no room left on this computer, so the game cannot keep anything.'
+  : 'This browser does not let the game keep anything. A private window is the most common reason.');
+
 let opening: Promise<IDBDatabase> | null = null;
 function open(): Promise<IDBDatabase> {
   opening ??= new Promise((ok, no) => {
@@ -39,12 +45,29 @@ function open(): Promise<IDBDatabase> {
   return opening;
 }
 async function run<T>(mode: IDBTransactionMode, make: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await open();
-  return new Promise((ok, no) => {
-    const r = make(db.transaction('saves', mode).objectStore('saves'));
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => no(r.error ?? new Error('The saved game could not be read.'));
-  });
+  try {
+    const db = await open();
+    const out = await new Promise<T>((ok, no) => {
+      const all = db.transaction('saves', mode);
+      const r = make(all.objectStore('saves'));
+      // Something is only kept when the whole is finished: a full disk says so at the very end.
+      all.oncomplete = () => ok(r.result);
+      all.onabort = all.onerror = () => no(all.error ?? r.error ?? new Error('The saved game could not be read.'));
+    });
+    if (mode === 'readwrite') { trouble = null; stay(); }
+    return out;
+  } catch (e) {
+    trouble = reason(e);
+    opening = null;
+    throw e;
+  }
+}
+let asked = false;
+/** Browsers throw away what pages keep when room is short, unless a page has asked them not to. Those that would ask the player are left alone. */
+function stay(): void {
+  if (asked || !('userAgentData' in navigator)) return;
+  asked = true;
+  void navigator.storage?.persist?.().catch(() => undefined);
 }
 export const readSave = (id: string): Promise<Save | undefined> => run('readonly', (s) => s.get(id) as IDBRequest<Save | undefined>);
 export const removeSave = (id: string): Promise<unknown> => run('readwrite', (s) => s.delete(id));
