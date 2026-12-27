@@ -152,8 +152,8 @@ export const plan: MapPlan = {
     { at: [80, 270], radius: 70, craters: 18 }, { at: [220, 130], radius: 60, craters: 18 },
   ],
   places: [
-    { id: 'bridge', name: 'The stone bridge', at: [326, 160], radius: 26, value: 3 },
-    { id: 'square', name: 'The crossroads', at: [278, 164], radius: 20, value: 2 },
+    { id: 'bridge', name: 'The stone bridge', at: [326, 160], radius: 24, value: 2 },
+    { id: 'square', name: 'The crossroads', at: [274, 164], radius: 24, value: 3 },
     { id: 'tannery', name: 'The tannery', at: [310, 240], radius: 24, value: 2 },
     { id: 'tileworks', name: 'The tile works', at: [74, 266], radius: 32, value: 2 },
     { id: 'landing', name: 'The landing', at: [252, 420], radius: 24, value: 1 },

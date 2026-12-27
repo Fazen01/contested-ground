@@ -206,6 +206,7 @@ export const plan: MapPlan = {
     // The squares.
     { outline: [[556, 232], [574, 226], [588, 236], [586, 250], [566, 258], [554, 248]], surface: 'pavedRoad', soft: 0.6 },
     { outline: [[2, 196], [92, 196], [92, 246], [2, 244]], surface: 'pavedRoad', soft: 1 }, { outline: [[462, 262], [532, 266], [530, 304], [460, 300]], surface: 'courtyard', soft: 1 },
+    { outline: [[30, 222], [56, 218], [62, 232], [40, 238]], surface: 'rubble', soft: 4 }, { outline: [[4, 200], [14, 200], [14, 240], [4, 240]], surface: 'grass', soft: 3 }, { outline: [[70, 200], [86, 202], [84, 222], [72, 220]], surface: 'grass', soft: 3 },
     { outline: [[186, 322], [368, 329], [364, 412], [186, 414]], surface: 'courtyard', soft: 1 }, { outline: [[210, 340], [344, 344], [342, 396], [210, 396]], surface: 'grass', soft: 3 },
     { outline: [[386, 338], [536, 332], [534, 436], [383, 432]], surface: 'courtyard', soft: 2 }, { outline: [[430, 372], [486, 372], [486, 404], [430, 404]], surface: 'grass', soft: 2 },
   ],
@@ -269,10 +270,14 @@ export const plan: MapPlan = {
     ['crate', 484, 298, 15], ['bench', 470, 299, 90], ['planks', 506, 273, 40], ['calvary', 524, 298, 200], ['grave', 516, 298, 0], ['grave', 513.4, 298, 0], ['grave', 510.8, 298.2, 0], ['bench', 40, 316, 0], ['handcart', 72, 214, 40],
     ['pump', 394, 312], ['bench', 210, 334, 0], ['bench', 260, 336, 0], ['bench', 330, 400, 180], ['signpost', 574, 252, 60], ['signpost', 558, 228, 200], ['calvary', 631, 392, 180], ['trough', 440, 366, 0], ['trough', 480, 410, 0], ['cart', 436, 400, 40], ['deadHorse', 470, 380, 20], ['deadHorse', 450, 398, 200],
     ['washingLine', 300, 150, 90], ['well', 268, 130], ['well', 486, 120], ['henhouse', 420, 118, 20], ['cart', 240, 330, 60], ['barrel', 226, 410], ['crate', 300, 340, 10], ['crate', 301.4, 341, 40], ['cart', 126, 255, 70], ['logPile', 424, 600, 70], ['barrel', 408, 624], ['barrel', 409, 625.6], 
-    ['cart', 20, 226, 30], ['planks', 60, 230, 100], ['crate', 598, 404, 0], ['crate', 599.4, 405, 30], ['deadCow', 640, 530, 90], ['haystack', 60, 612], ['haystack', 80, 604], ['cart', 540, 584, 60],
+    ['cart', 20, 226, 30], ['planks', 60, 230, 100], ['rubblePile', 46, 226], ['rubblePile', 36, 232], ['cart', 62, 208, 200], ['barrel', 60, 211], ['barrel', 61.2, 212], ['bench', 12, 212, 90], ['bench', 78, 214, 90], ['logPile', 74, 240, 0], ['deadHorse', 58, 206, 40], ['planks', 24, 206, 30], ['sandbags', 64, 252, 180], ['sandbags', 60, 252, 180], ['crate', 598, 404, 0], ['crate', 599.4, 405, 30], ['deadCow', 640, 530, 90], ['haystack', 60, 612], ['haystack', 80, 604], ['cart', 540, 584, 60],
   ],
+  // Burnt out on 6 and 7 June, pushed aside since.
+  before: { wrecks: [
+    { vehicle: 'sdkfz251', at: { x: 28, y: 214 }, heading: 0.4, burnt: true }, { vehicle: 'sdkfz251', at: { x: 38, y: 207 }, heading: 1.9, burnt: true }, { vehicle: 'stug3', at: { x: 214, y: 404 }, heading: 2.4, burnt: true }, { vehicle: 'sdkfz251', at: { x: 340, y: 345 }, heading: 5.2, burnt: true },
+  ] },
   shelled: [
-    { at: [280, 370], radius: 90, craters: 60 }, { at: [330, 230], radius: 130, craters: 60 }, { at: [180, 230], radius: 110, craters: 50 }, { at: [480, 240], radius: 100, craters: 46 }, { at: [570, 240], radius: 60, craters: 46 }, { at: [620, 390], radius: 90, craters: 60 }, { at: [460, 390], radius: 80, craters: 34 }, { at: [60, 200], radius: 80, craters: 36 }, { at: [400, 120], radius: 150, craters: 50 }, { at: [150, 100], radius: 90, craters: 26 }, { at: [360, 560], radius: 120, craters: 40 }, { at: [620, 170], radius: 80, craters: 24 },
+    { at: [280, 370], radius: 90, craters: 60 }, { at: [330, 230], radius: 130, craters: 60 }, { at: [180, 230], radius: 110, craters: 50 }, { at: [480, 240], radius: 100, craters: 46 }, { at: [570, 240], radius: 60, craters: 46 }, { at: [620, 390], radius: 90, craters: 60 }, { at: [460, 390], radius: 80, craters: 34 }, { at: [50, 215], radius: 70, craters: 70 }, { at: [400, 120], radius: 150, craters: 50 }, { at: [150, 100], radius: 90, craters: 26 }, { at: [360, 560], radius: 120, craters: 40 }, { at: [620, 170], radius: 80, craters: 24 },
   ],
   places: [
     { id: 'croix', name: 'Sainte-Croix', at: [486, 276], radius: 28, value: 2 },
