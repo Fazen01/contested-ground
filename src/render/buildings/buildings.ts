@@ -13,7 +13,7 @@ import { buildProps } from './props.ts';
 import { BIG, SMALL, beside, buildTorn } from './torn.ts';
 import { Shape } from './shape.ts';
 
-interface House { id: string; storeyHeight: number; storeys: number; top: number; cut: number; goal: number; damage: number; burnt: number; hot: number; luck: number; outline: Vec2[];
+interface House { id: string; storeyHeight: number; storeys: number; top: number; cut: number; goal: number; damage: number; burnt: number; hot: number; /** How far the fire has eaten the roof, on the scale of damage. */ open: number; luck: number; outline: Vec2[];
   /** The damage and the number of openings it was last built with, and its own meshes since it was built anew by itself. */
   built: number; holes: number; own: { meshes: THREE.Mesh[]; bits: THREE.Mesh[] } | null }
 /** Houses close together are one piece for the graphics card. It is built again when a wall is blown open. */
@@ -103,7 +103,7 @@ export class Buildings {
     const { top, flues } = buildHouse(shape, this.map, b, r, bits);
     this.flues.set(b.id, flues);
     if (old) Object.assign(old, { top, built: b.damage, holes: b.openings.length });
-    else this.houses[index] = { id: b.id, storeyHeight: b.storeyHeight, storeys: b.storeys, top, cut: top, goal: top, damage: b.damage, built: b.damage, holes: b.openings.length, burnt: b.burnt ? 0.6 : 0, hot: 0, luck: r.next(), outline: b.outline, own: null };
+    else this.houses[index] = { id: b.id, storeyHeight: b.storeyHeight, storeys: b.storeys, top, cut: top, goal: top, damage: b.damage, built: b.damage, holes: b.openings.length, burnt: b.burnt ? 0.6 : 0, hot: 0, open: 0, luck: r.next(), outline: b.outline, own: null };
   }
 
   /** What shells and charges have done since the houses were built: more damage, and holes in walls. A house that has changed is built anew, by itself. */
@@ -159,7 +159,7 @@ export class Buildings {
     const n = this.map.buildings.length;
     const row = this.data.length / 2;
     this.houses.forEach((h, i) => {
-      const now = [h.cut >= h.top - 0.01 ? 1000 : h.cut, Math.max(h.built, h.burnt * 0.3), clamp((h.top - h.cut) / 1.2, 0, 1), h.luck];
+      const now = [h.cut >= h.top - 0.01 ? 1000 : h.cut, Math.max(h.built, h.burnt * 0.3, h.open), clamp((h.top - h.cut) / 1.2, 0, 1), h.luck];
       // The one in the group is not drawn any more once the house has been built anew.
       this.data.set(h.own ? [-100, now[1]!, 0, h.luck] : now, (i + 1) * 4);
       this.data.set(now, (i + 1 + n) * 4);
@@ -185,7 +185,7 @@ export class Buildings {
   }
 
   /** Inside: for each house with own men in it, the highest floor they stand on. */
-  update(inside: Map<string, number>, scars: MapScars, dt: number, burnt?: Map<string, { black: number; hot: number }>, metresPerPixel = 0.05): void {
+  update(inside: Map<string, number>, scars: MapScars, dt: number, burnt?: Map<string, { black: number; hot: number; open: number }>, metresPerPixel = 0.05): void {
     this.mend(scars, this.first);
     this.first = false;
     const near = metresPerPixel < 0.075;
@@ -225,8 +225,9 @@ export class Buildings {
     this.dirty = false;
     if (burnt?.size) for (const h of this.houses) {
       const v = burnt.get(h.id);
-      if (!v || Math.abs(v.black - h.burnt) + Math.abs(v.hot - h.hot) < 0.03) continue;
+      if (!v || Math.abs(v.black - h.burnt) + Math.abs(v.hot - h.hot) + Math.abs(v.open - h.open) < 0.03) continue;
       h.burnt = v.black;
+      h.open = v.open;
       h.hot = v.hot;
       moved = this.shadows.dirty = true;
     }

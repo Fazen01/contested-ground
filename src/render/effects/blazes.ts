@@ -10,9 +10,13 @@ type Fires = NonNullable<SideView['fires']>;
 interface Spot { at: Vec2; since: number; next: number; black: boolean; house: string | null; seen: number; radius: number }
 
 /** Burning grain and burning houses: flames, smoke, sparks, light at night, and what they leave on the ground. */
+/** A place in a house where it burns. x, y: on the map, h: height of the roof there, wait: seconds until the fire has come this far. */
+interface Seat { x: number; y: number; h: number; wait: number; size: number }
+
 export class Blazes {
-  /** How far each house has burnt and how hot it still is, 0 to 1. The walls and the roof turn black with it. */
-  readonly burnt = new Map<string, { black: number; hot: number }>();
+  /** How far each house has burnt and how hot it still is, 0 to 1. The walls and the roof turn black with it. open: how much of the roof is gone, as damage. */
+  readonly burnt = new Map<string, { black: number; hot: number; open: number }>();
+  private seats = new Map<string, Seat[]>();
   private spots = new Map<string, Spot>();
   private ash: Mark[] = [];
   private paid = 0;
@@ -45,7 +49,8 @@ export class Blazes {
     const thin = Math.max(1, near / 110);
     for (const [key, s] of this.spots) {
       const age = now - s.since;
-      if (s.house) this.burnt.set(s.house, { black: clamp(Math.max(this.burnt.get(s.house)?.black ?? 0, age / 70), 0, 1), hot: s.seen === this.round ? clamp(age / 20, 0, 1) : 0 });
+      const eaten = (age - 12) / 260;
+      if (s.house) this.burnt.set(s.house, { open: clamp(Math.max(this.burnt.get(s.house)?.open ?? 0, eaten * (this.thatched(s.house) ? 1.6 : 1)), 0, 0.68), black: clamp(Math.max(this.burnt.get(s.house)?.black ?? 0, age / 70), 0, 1), hot: s.seen === this.round ? clamp(age / 20, 0, 1) : 0 });
       if (!s.black && !s.house && age > 1.2) {
         s.black = true;
         this.ash.push({ kind: 'scorch', at: s.at, radius: 3.5 });
@@ -91,27 +96,48 @@ export class Blazes {
     if (this.r() < 0.3 * front) this.p.add({ kind: PUFF.glow, ...spot(), delay, life: 0.6, from: 4.5, to: 5, alpha: 0.16 + this.env.uNight.value * 0.4 });
   }
 
-  /** A house burns from the roof: flames through the holes, a heavy dark column, sparks in the wind. */
-  private house(s: Spot, age: number, delay: number): void {
+  private thatched(house: string): boolean { return this.map.buildings.find((v) => v.id === house)?.roof === 'thatch'; }
+  /** Where it burns in a house: from one place it spreads to the others, and there it stays. */
+  private seatsOf(s: Spot): Seat[] {
+    const known = this.seats.get(s.house!);
+    if (known) return known;
     const b = this.map.buildings.find((v) => v.id === s.house);
-    if (!b) return;
-    const strong = clamp(age / 25, 0.15, 1);
-    // A spot inside the walls, more often near the middle.
-    const o = b.outline;
-    const p = o[Math.floor(this.r() * o.length) % o.length]!;
-    const q = o[Math.floor(this.r() * o.length) % o.length]!;
-    const k = Math.sqrt(this.r()) * 0.82;
-    const m = this.r();
-    const x = s.at.x + (p.x + (q.x - p.x) * m - s.at.x) * k;
-    const y = s.at.y + (p.y + (q.y - p.y) * m - s.at.y) * k;
-    const h = groundHeight(this.map, s.at.x, s.at.y) + b.storeys * b.storeyHeight + (1 - k) * Math.min(3.2, s.radius * 0.5);
-    for (let i = 0; i < 0.6 + strong * 1.6; i++) {
-      const big = this.r(0.7, 2.3) * (0.4 + strong * 0.75);
-      this.p.add({ kind: PUFF.fire, x: x + this.r(-0.8, 0.8), y: h - 0.4, z: -y + this.r(-0.8, 0.8), vx: this.r(-0.4, 0.4), vy: this.r(1.5, 4.5), vz: this.r(-0.4, 0.4), delay, life: this.r(0.45, 1.1), from: big, to: big * 0.4, alpha: 0.85, wind: 0.5 });
+    const list: Seat[] = [];
+    if (b) {
+      const o = b.outline;
+      const n = Math.round(clamp(s.radius * 1.3, 4, 11));
+      const base = groundHeight(this.map, s.at.x, s.at.y) + b.storeys * b.storeyHeight;
+      for (let i = 0; i < n * 4 && list.length < n; i++) {
+        // A spot inside the walls. They keep apart from each other.
+        const [p, q] = [o[Math.floor(this.r() * o.length) % o.length]!, o[Math.floor(this.r() * o.length) % o.length]!];
+        const [k, m] = [Math.sqrt(this.r()) * 0.8, this.r()];
+        const [x, y] = [s.at.x + (p.x + (q.x - p.x) * m - s.at.x) * k, s.at.y + (p.y + (q.y - p.y) * m - s.at.y) * k];
+        if (list.some((v) => Math.hypot(v.x - x, v.y - y) < 1.7)) continue;
+        const first = list[0];
+        list.push({ x, y, h: base + (1 - k) * Math.min(3.2, s.radius * 0.5) - 0.5, wait: first ? Math.hypot(first.x - x, first.y - y) * 4.5 : 0, size: this.r(0.6, 1.25) });
+      }
     }
-    if (this.r() < 0.17 * strong + 0.03) this.p.add({ kind: PUFF.black, x, y: h + 1.2, z: -y, vx: this.r(-0.5, 0.5), vy: this.r(3, 5.5), vz: this.r(-0.5, 0.5), delay, life: this.r(8, 15), from: 1.3, to: this.r(6, 10), alpha: 0.55, drag: 0.32, wind: 1.1 });
+    this.seats.set(s.house!, list);
+    return list;
+  }
+  /** A house burns from the roof: flames out of a few seats that grow, a heavy dark column, sparks in the wind. */
+  private house(s: Spot, age: number, delay: number): void {
+    const seats = this.seatsOf(s);
+    const alight = seats.filter((v) => age > v.wait);
+    if (!alight.length) return;
+    const strong = clamp(age / 25, 0.15, 1);
+    const one = alight[Math.floor(this.r() * alight.length) % alight.length]!;
+    const grown = clamp((age - one.wait) / 20, 0.25, 1) * one.size;
+    const { x, y, h } = one;
+    for (let i = 0; i < 1 + strong * 1.9; i++) {
+      // Large ones low in the middle, small ones that tear off above.
+      const high = this.r() ** 1.6;
+      const big = (1 - high * 0.62) * this.r(1.5, 2.5) * (0.35 + grown * 0.7);
+      this.p.add({ kind: PUFF.fire, x: x + this.r(-0.55, 0.55) * grown, y: h + high * 1.5 * grown, z: -y + this.r(-0.55, 0.55) * grown, vx: this.r(-0.3, 0.3), vy: this.r(1.5, 4.2), vz: this.r(-0.3, 0.3), delay, life: this.r(0.4, 0.95), from: big, to: big * 0.35, alpha: 0.8, wind: 0.6 });
+    }
+    if (this.r() < 0.2 * strong + 0.03) this.p.add({ kind: PUFF.black, x: x + this.r(-0.7, 0.7), y: h + 1.4, z: -y + this.r(-0.7, 0.7), vx: this.r(-0.5, 0.5), vy: this.r(3, 5.5), vz: this.r(-0.5, 0.5), delay, life: this.r(8, 15), from: 1.5 + grown * 0.6, to: this.r(6, 10.5), alpha: 0.62, drag: 0.22, wind: 1.1, tint: this.r(0, 0.35) });
     if (this.r() < 0.2 * strong) this.p.add({ kind: PUFF.spark, x, y: h + 1, z: -y, vx: this.r(-1.5, 1.5), vy: this.r(3, 7), vz: this.r(-1.5, 1.5), delay, life: this.r(1.2, 3.4), from: 0.07, to: 0.02, drag: 0.4, wind: 1.2, alpha: 1.6 });
-    if (this.r() < 0.05) this.p.add({ kind: PUFF.glow, x: s.at.x, y: h + 1, z: -s.at.y, delay, life: 0.5, from: s.radius * 1.6, to: s.radius * 1.7, alpha: (0.16 + this.env.uNight.value * 0.5) * strong });
+    if (this.r() < 0.07) this.p.add({ kind: PUFF.glow, x, y: h + 1, z: -y, delay, life: 0.5, from: 3.4 * grown + 1, to: 3.6 * grown + 1, alpha: (0.2 + this.env.uNight.value * 0.4) * strong });
   }
 
   /** At night the largest fires light the ground and the walls around them. They share the three lights with the flares. */

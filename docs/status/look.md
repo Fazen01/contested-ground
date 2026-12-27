@@ -29,6 +29,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Smoke screens (`effects/clouds.ts`) are one body of smoke in three layers with a shadow, made by one function of place from the thickness grid of the rules. All run on battle time, so pausing freezes them.
 - Fires (`effects/blazes.ts`): a crop fire runs as a front and leaves black ground (`scorch` marks), houses burn from the roof and turn black, and at night
   the largest fires light everything around them. Holes blown in walls (`breaches`) are built into the house.
+  A burning house has a few seats of fire (`seatsOf()`) from which flames and black smoke come. `burnt` tells the houses how black, how hot and how open they are: the roof burns away over about three minutes, beams and floors glow, snow melts.
 - Winter (`novobuda`): snow carved by the wind, deep drifts, withered grass (`season()` in `ground/paint.ts` greys whatever is green), bare trees, wattle instead of plank fences,
   footprints and crawl furrows of every man in snow (mark `steps`). Deep snow is blue and piles up. White smocks and
   whitewashed helmets for both sides in season `winter`, not in `thaw`. Men who are `asleep` lie under a blanket (`men/blanket.ts`) without helmet and pack. Ground that is not painted yet has the usual colour of the season instead of black.

@@ -478,7 +478,16 @@ void main() {
     float tongue = s <= 4 && !indoor ? smoothstep(0.02, 0.62, fract(vInfo.x + 0.001) * 2.27 + (mid + gnoise(vW.xz * 2.7 + vW.y * 2.0)) * 0.22) : 0.0;
     soot = max(soot, tongue);
     c = mix(c, K(38.0, 34.0, 31.0) * (0.7 + 0.6 * fine), soot * 0.86);
-    ember = edge * vBurnt.y * smoothstep(0.3, 0.75, noise(vW.xz * 3.1 + vec2(uTime * 0.5, -uTime * 0.3)));
+    // The holes in the roof eat outwards with a glowing rim, and below them everything that is wood burns: seen from above a house is on fire inside.
+    float lick = noise(vW.xz * 1.1 + vec2(uTime * 0.35, -uTime * 0.22)) * 0.55 + noise(vW.xz * 3.3 + vec2(-uTime * 0.9, uTime * 0.7)) * 0.45;
+    ember = edge * vBurnt.y * smoothstep(0.35, 0.7, lick) * 0.8;
+    ${g.rooms ? `if (indoor || s == ${STUFF.wood} || s == ${STUFF.core}) {
+      // In some corners more than in others, and the beams are mostly charcoal by now.
+      float seat = smoothstep(-0.25, 0.4, gnoise(vW.xz * 0.45 + age * 17.0) * 0.8 + gnoise(vW.xz * 1.7) * 0.3);
+      float deep = smoothstep(0.42, 0.85, lick + seat * 0.22 - (indoor ? 0.0 : 0.14) + (fine - 0.5) * 0.18) * vBurnt.y * (0.35 + 0.65 * seat);
+      c = mix(c, K(27.0, 24.0, 22.0) * (0.7 + 0.6 * fine), vBurnt.y * 0.88);
+      ember = max(ember * 0.6, deep * (indoor ? 1.25 : 0.6));
+    }` : ''}
     gloss *= 1.0 - soot;
   }` : ''}
   ${has('stone') ? `// Damp and dirt at the foot of walls.
@@ -503,12 +512,14 @@ void main() {
     lies = uSnow * 0.93 * smoothstep(0.42, 0.66, plain.y * 0.95 + gnoise(vW.xz * 0.9) * 0.55 + gnoise(vW.xz * 4.1) * 0.22 - (s == ${STUFF.fallen} ? 0.42 : 0.12));` : ''}
     ${has('skin') ? `// None on what has burnt, and only a little on the paint.
     if (s == ${STUFF.skin}) lies *= fract(vInfo.x + 0.001) > 0.36 ? 0.0 : 0.8;` : ''}
+    // Fire has melted it. On houses that burnt out days ago it has fallen again.
+    lies *= 1.0 - max(smoothstep(0.0, 0.35, vBurnt.y), smoothstep(0.65, 0.95, vBurnt.x));
     n = normalize(mix(n, plain, lies * 0.8));
     c = mix(c, vec3(0.80, 0.84, 0.90), lies);
   }
   ${g.rooms ? `// Snow has fallen into a house without a roof: on floors and wall tops, thin and blown about.
   if (indoor && vState.y > 0.4) {
-    float in1 = uSnow * smoothstep(0.4, 0.62, vState.y) * smoothstep(0.6, 0.85, plain.y) * smoothstep(-0.42, 0.05, gnoise(vW.xz * 0.8 + 5.0) * 0.6 + gnoise(vW.xz * 3.7) * 0.4 + fine * 0.2);
+    float in1 = uSnow * smoothstep(0.4, 0.62, vState.y) * smoothstep(0.6, 0.85, plain.y) * (1.0 - max(smoothstep(0.0, 0.35, vBurnt.y), smoothstep(0.65, 0.95, vBurnt.x))) * smoothstep(-0.42, 0.05, gnoise(vW.xz * 0.8 + 5.0) * 0.6 + gnoise(vW.xz * 3.7) * 0.4 + fine * 0.2);
     n = normalize(mix(n, plain, in1 * 0.8));
     c = mix(c, vec3(0.80, 0.84, 0.90), in1 * 0.93);
   }` : ''}` : ''}
@@ -522,7 +533,8 @@ void main() {
   gloss = max(gloss, uWet * mix(0.3, 0.9, smoothstep(0.2, 0.8, n.y)));
   l += uSunCol * sun * gloss * pow(max(dot(n, h), 0.0), 22.0) * 0.14 + uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.3;
   ${g.house || g.heaps ? '// Sunlit ground throws light back at the walls.\n  l += c * uSunCol * 0.13 * (0.5 - 0.5 * n.y) * ao;' : ''}
-  l += vec3(1.7, 0.42, 0.07) * ember;
+  // Red where it only smoulders, yellow where it burns.
+  l += mix(vec3(0.95, 0.15, 0.015), vec3(2.3, 0.72, 0.11), smoothstep(0.3, 1.1, ember)) * ember;
   o = vec4(develop(l, vW), 1.0);
 }`;
 }
