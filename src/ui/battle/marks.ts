@@ -19,6 +19,8 @@ export interface Preview {
   spot?: { at: Vec2; radius: number };
   /** Who directs the shells to that spot. */
   observer?: { from: Vec2; sees: boolean; note: string } | undefined;
+  /** The note is a warning. */
+  bad?: boolean;
 }
 /** `clear` = how much of the way can be seen, 0 to 1. */
 export interface SightLine { from: Vec2; to: Vec2; clear: number; note: string }
@@ -122,6 +124,7 @@ export class Marks {
       const beat = 1 + Math.sin(performance.now() / 260) * 0.07;
       this.ring(s.spot.at, s.spot.radius * beat, INKS.pick, 3.4);
     }
+    this.mines(s.view);
     this.places(s.view);
     for (const t of s.view.own) if (t.path.length && t.order !== 'none' && t.order !== 'cancel') this.order(t, s.selected.has(t.id));
     for (const t of s.view.own) if (t.later?.length) this.later(t, s.selected.has(t.id));
@@ -211,6 +214,30 @@ export class Marks {
 
   // ---------------------------------------------------------------- things on the map
 
+  /** Small triangles, as on a real map: red for those we found, blue for our own. */
+  private mines(view: SideView): void {
+    const { ctx } = this;
+    const size = clamp(1.1 * this.zoom, 5, 11);
+    for (const m of view.mines ?? []) {
+      const c = this.px(m.at);
+      const r = m.radius * this.zoom;
+      if (c.x < -r || c.y < -r || c.x > this.canvas.clientWidth + r || c.y > this.canvas.clientHeight + r) continue;
+      this.ring(m.at, m.radius, m.own ? INKS.own : INKS.enemy, 1.5, [3, 5], 0, Math.PI * 2, 0.75);
+      const n = Math.max(1, Math.floor((r * 1.5) / (size * 2.6)));
+      for (let i = 0; i < n; i++) {
+        const x = c.x + (i - (n - 1) / 2) * size * 2.6;
+        ctx.beginPath();
+        ctx.moveTo(x, c.y - size); ctx.lineTo(x + size, c.y + size * 0.75); ctx.lineTo(x - size, c.y + size * 0.75);
+        ctx.closePath();
+        ctx.fillStyle = 'rgb(18 24 21 / .7)';
+        ctx.fill();
+        ctx.strokeStyle = m.own ? INKS.own : INKS.enemy;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+      if (this.zoom > 2.2) this.text(m.own ? 'Our mines' : 'Mines', c.x, c.y + size + this.rem * 0.85, { size: 0.8, weight: 500, colour: m.own ? INKS.own : '#ffc4b4' });
+    }
+  }
   private places(view: SideView): void {
     const { ctx } = this;
     // The important names first. A name that would lie on another moves up or down, and a small one that finds no room is left out.
@@ -365,7 +392,7 @@ export class Marks {
     }
     if (p.note && p.lines.length) {
       const end = this.px(p.lines[0]!.points.at(-1)!);
-      this.text(p.note, end.x, end.y - this.rem * 1.5, { size: 0.9, colour: INKS.pick });
+      this.text(p.note, end.x, end.y - this.rem * 1.5, { size: 0.9, colour: p.bad ? INKS.enemy : INKS.pick });
     }
     if (p.spot) {
       const sees = p.observer?.sees ?? true;

@@ -3,7 +3,7 @@ import { createRng } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
-import { h, hideTip, setText } from '../parts/dom.ts';
+import { everyFrame, h, hideTip, setText } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { icon, teamSymbol } from '../parts/icons.ts';
 import { plate } from '../parts/plates.ts';
@@ -145,7 +145,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   };
   const showTeam = () => {
     if (!stage || !shown) return;
-    if (onStage !== shown.id) { if (onStage) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); onStage = shown.id; closeUp = null; stage.show(shown, o.map.season); }
+    if (onStage !== shown.id) { if (onStage) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); onStage = shown.id; closeUp = null; near = null; stage.show(shown, o.map.season); }
   };
   let pressAt = { x: 0, y: 0 };
   canvas.addEventListener('pointerdown', (e) => { pressAt = { x: e.clientX, y: e.clientY }; });
@@ -153,23 +153,30 @@ export function armyScreen(o: ArmyOptions): Screen {
     if (!shown || !stage || Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 5) return;
     const id = stage.pick(e.offsetX, e.offsetY);
     const i = shown.soldiers.findIndex((s) => s.id === id);
-    if (i >= 0) { man = i; gun = shown.soldiers[i]!.weapon; handle(gun); drawTeam(); drawWeapon(); }
+    if (i >= 0) { man = i; gun = shown.soldiers[i]!.weapon; handle(gun); drawTeam(); drawWeapon(); stage.mark?.(id); } else stage.mark?.(null);
   });
   /** Who that is, beside the pointer, and his card below. */
   const nameTag = h('p.stage-name.paper', { hidden: true });
   const closer = h('p.stage-hint', null, 'Drag to walk around them. Wheel to come closer.');
   let near: string | null = null;
-  const point = (id: string | null, x = 0, y = 0) => {
+  const point = (id: string | null) => {
     const i = shown?.soldiers.findIndex((s) => s.id === id) ?? -1;
-    nameTag.hidden = i < 0;
-    if (i >= 0) { nameTag.textContent = `${shortRank(shown!.soldiers[i]!.rank)} ${shown!.soldiers[i]!.name}`; nameTag.style.transform = `translate(${x + 16}px, ${y + 14}px)`; }
     if (id !== near) { near = id; center.querySelectorAll('.man-card').forEach((c, n) => c.classList.toggle('near', n === i)); }
   };
   canvas.addEventListener('pointermove', (e) => {
     if (!stage) return;
     const id = e.buttons ? null : stage.pick(e.offsetX, e.offsetY);
     canvas.style.cursor = id ? 'pointer' : e.buttons ? 'grabbing' : 'grab';
-    point(id, e.offsetX, e.offsetY);
+    point(id);
+  });
+  /** The name stays over his head while the camera moves. */
+  const stopTag = everyFrame(() => {
+    const at = near && stage && !closeUp ? stage.toScreen?.(near) : null;
+    if (nameTag.hidden === Boolean(at)) nameTag.hidden = !at;
+    if (!at) return;
+    const s = shown?.soldiers.find((x) => x.id === near);
+    if (s) setText(nameTag, `${shortRank(s.rank)} ${s.name}`);
+    nameTag.style.transform = `translate(calc(${at.x.toFixed(1)}px - 50%), calc(${at.y.toFixed(1)}px - 135%))`;
   });
   canvas.addEventListener('pointerleave', () => point(null));
   /** The weapon that is shown alone instead of the team. */
@@ -276,7 +283,7 @@ export function armyScreen(o: ArmyOptions): Screen {
       h('div.crew', { style: `--n:${t.soldiers.length}` }, t.soldiers.map((s, i) => manCard(s, i, true))));
   }
   function manCard(s: SoldierRecord, i: number, small = false): HTMLElement {
-    return h('button.man-card.paper', { type: 'button', 'aria-pressed': String(i === man), 'data-health': s.health, onclick: () => { man = i; gun = s.weapon; handle(gun); drawTeam(); drawWeapon(); } },
+    return h('button.man-card.paper', { type: 'button', 'aria-pressed': String(i === man), 'data-health': s.health, onclick: () => { man = i; gun = s.weapon; handle(gun); drawTeam(); drawWeapon(); if (small) stage?.mark?.(s.id); }, onpointerenter: () => { if (small) point(s.id); }, onpointerleave: () => { if (small) point(null); } },
       h('span.role', null, ROLE_NAME[s.role]), small ? null : h('span.gun-plate', null, standing(s.weapon)), h('b', null, s.name), h('small', null, s.rank),
       h('span.level', { title: EXPERIENCE[s.experience] }, [1, 2, 3, 4, 5].map((n) => h(LEVEL[s.experience] >= n ? 'i.full' : 'i'))));
   }
@@ -354,7 +361,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   // The row scrolls sideways with an ordinary wheel.
   pool.addEventListener('wheel', (e) => { if (!e.deltaX) { pool.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   draw();
-  return { el, dispose: () => { gone = true; stage?.dispose(); sheet.dispose(); off.forEach((f) => f()); ghost?.remove(); } };
+  return { el, dispose: () => { gone = true; stopTag(); stage?.dispose(); sheet.dispose(); off.forEach((f) => f()); ghost?.remove(); } };
 }
 
 /** Long weapons stand upright beside each other at their true size. */

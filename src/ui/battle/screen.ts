@@ -72,6 +72,16 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   return { el, mood: null, dispose: () => screen.dispose() };
 }
 
+/** Whether a way comes closer to a place than this many metres. */
+function crosses(way: Vec2[], at: Vec2, radius: number): boolean {
+  return way.some((a, i) => {
+    const b = way[i + 1] ?? a;
+    const d2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+    const t = d2 ? clamp(((at.x - a.x) * (b.x - a.x) + (at.y - a.y) * (b.y - a.y)) / d2, 0, 1) : 0;
+    return Math.hypot(a.x + (b.x - a.x) * t - at.x, a.y + (b.y - a.y) * t - at.y) < radius;
+  });
+}
+
 class BattleScreen {
   private run: BattleRun;
   private o: BattleOptions;
@@ -470,6 +480,8 @@ class BattleScreen {
     if (this.tool === 'sight') return 'What can be seen from here. Move the mouse. Esc when done.';
     if (this.tool === 'support') return 'Click where the shells should fall. Somebody must see the place.';
     if (!this.selected.size) return '';
+    const field = this.phase === 'fighting' && this.ground && this.run.view().mines?.find((m) => !m.own && dist(m.at, this.ground!.at) < m.radius + 2);
+    if (field) return this.teams().some((t) => kindOf(t) === 'engineer') ? 'Mines. Send the engineers close by and let them rest there: they take them out when it is quiet.' : 'Mines. Engineers can clear them, or blow another way through the hedge.';
     const host = this.phase === 'fighting' && (!this.tool || this.tool === 'move' || this.tool === 'fast') ? this.host(this.teams()) : undefined;
     if (host) return `${this.tool ? 'Click' : 'Right-click'}: climb on the ${host.name}. They jump off when somebody shoots.`;
     const wait = this.signal ? `, on signal ${this.signal}` : '';
@@ -664,7 +676,7 @@ class BattleScreen {
     if (this.scene.overlay.sight) this.scene.overlay.sight = undefined;
     if (this.tool === 'support') {
       const o = this.observer(g.at);
-      this.preview = { kind: 'fire', lines: [], note: '', spot: { at: g.at, radius: 25 }, observer: o.team && { from: o.team.at, sees: o.sees, note: o.sees ? `${teamLabel(o.team)} directs the fire${o.officer ? '' : ', but he is no officer. It takes longer'}` : 'Nobody can see this place' } };
+      this.preview = { kind: 'fire', lines: [], note: '', spot: { at: g.at, radius: 25 }, observer: o.team && { from: o.team.at, sees: o.sees, note: o.sees ? `${teamLabel(o.team)} directs the fire${o.officer ? '' : ', but he is no officer. It takes longer'}` : o.officer ? 'By the map. Nobody sees it, so the shells may fall 80 m off' : 'Nobody can see this place' } };
       return;
     }
     if (!teams.length || (this.tool === null && this.hover && this.hover !== teams[0]!.id)) { this.preview = null; return; }
@@ -697,6 +709,8 @@ class BattleScreen {
     });
     let far = 0;
     for (const l of lines) far = Math.max(far, [l.from, ...l.points].reduce((s, p, i, a) => (i ? s + dist(a[i - 1]!, p) : 0), 0));
+    const mines = (this.run.view().mines ?? []).filter((m) => !m.own);
+    if (!blocked && mines.some((m) => lines.some((l) => crosses([l.from, ...l.points], m.at, m.radius)))) return { kind, lines, note: 'Through the mines!', bad: true };
     return { kind, lines, note: blocked ? 'No way there' : `${Math.round(far)} m, about ${seconds(time || far / (PACE[kind] ?? 1.2))}` };
   }
   /** Who should direct artillery there: a chosen team that sees it, then an officer, then whoever sees it best and is closest. */
@@ -709,6 +723,8 @@ class BattleScreen {
       const officer = kind === 'platoonHq' || kind === 'companyHq';
       return { team, sees: clear > 0.05, officer, score: (clear > 0.05 ? 100 : 0) + (this.selected.has(team.id) ? 40 : 0) + (officer ? 30 : 0) + clear * 5 - dist(team.at, at) / 100 };
     }).sort((a, b) => b.score - a.score);
+    // Nobody sees it: then a platoon or company command can still give the place by the map.
+    if (!list[0]?.sees) return list.find((x) => x.officer) ?? list[0] ?? { team: undefined, sees: false, officer: false };
     return list[0] ?? { team: undefined, sees: false, officer: false };
   }
   private sightLine(from: Vec2, to: Vec2): SightLine {
