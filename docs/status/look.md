@@ -78,14 +78,12 @@ Active run: k3v9 since 2026-12-26T22:47Z
 ## Weak right now
 
 - A battle of 6,000 steps drawn with 28 teams keeps the same number of textures and buffers, and about 20 MB more memory (the battle itself). No leaks known
-- Never seen on Windows. Chrome there turns every shader into another language first, which takes long for large ones. So the ground is painted in many small steps, houses use two programs
+- Measured on the player's laptop only (numbers under the wishes): first start 5.8 s, 11.6 ms for each picture on the graphics card, 160 m wide on Hill 192. Chrome on Windows turns every shader into another language first, which takes long for large ones. So the ground is painted in many small steps, houses use two programs
   (`programOf` in `buildings/material.ts`), and snow is left out in summer (`#if WINTER`). When adding to a shader, keep it below about 5,000 operations, avoid writing to an
   array at a place that is only known while drawing, and read pictures inside loops with `textureLod`
 - When pictures take longer than 1/45 s for a while, `keepUp` in `scene.ts` lowers the sharpness by itself. It measures real time
-- Straps lie flat and do not hang, and the cloth has no weight at elbows and waist. No full beards
-- Speed has only been counted, never measured on real graphics. At 1280x800 each pixel is shaded about 1.7 times in all (leaves 0.4, ground 0.7, houses, mist and the rest 0.6). At 1920x1200, medium: Hill 192 in the normal view about 44 draws and 1 million triangles,
-  the whole of Saint-Lô 96 draws and 1.3 million (with `still` in the address the numbers are in `canvas.dataset.cost`). On the software renderer a steady
-  picture (Processor time of the drawing code itself: about 4 ms per picture here, 14 teams on Hill 192.) splits into leaves 59 %, ground 25 %, houses 9 %, dawn mist 7 %. Painting a new piece of ground costs as much as two whole pictures, so it is rationed
+- The tanks were set against published measurements, never against photographs from above: `commons.wikimedia.org` and `upload.wikimedia.org` are blocked in the cloud environment. Only the player can allow them (Network access, Allowed domains)
+- Counted at 1920x1200, medium, 160 m wide, 27 December 15:20 UTC: Hill 192 95 draws and 373,000 triangles, Saint-Lô 124 draws and 602,000. All 74 shaders together 29,400 operations, the largest 1,410. A heavy fight with smoke has not been measured on real graphics yet
 
 ## Next, in this order
 
