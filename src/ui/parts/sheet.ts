@@ -17,13 +17,14 @@ type Rgb = [number, number, number];
 const PAPER: Rgb = [229, 228, 212];
 
 /** Surfaces that share one look. Roads are drawn last so that they lie on top. */
-const GROUPS: { of: Surface[]; fill: Rgb; alpha: number; edge?: Rgb; edgeWidth?: number; hatch?: { rgb: Rgb; every: number; angle: number; alpha: number } }[] = [
-  { of: ['tallGrass', 'crops', 'garden'], fill: [205, 214, 172], alpha: 0.42 },
+/** `cold` = the fill on a winter map, `coldEdge` its line. */
+const GROUPS: { of: Surface[]; fill: Rgb; cold?: Rgb; coldEdge?: Rgb; alpha: number; edge?: Rgb; edgeWidth?: number; hatch?: { rgb: Rgb; every: number; angle: number; alpha: number } }[] = [
+  { of: ['tallGrass', 'crops', 'garden'], fill: [205, 214, 172], cold: [219, 212, 190], alpha: 0.42 },
   { of: ['wheat', 'stubble'], fill: [229, 214, 158], alpha: 0.62, hatch: { rgb: [178, 148, 78], every: 5, angle: 0.5, alpha: 0.34 } },
   { of: ['ploughed'], fill: [214, 199, 172], alpha: 0.6, hatch: { rgb: [140, 108, 76], every: 4.2, angle: -0.35, alpha: 0.36 } },
-  { of: ['orchardFloor'], fill: [207, 217, 176], alpha: 0.6 },
-  { of: ['forestFloor'], fill: [176, 197, 147], alpha: 0.92, edge: [104, 132, 76], edgeWidth: 0.8 },
-  { of: ['marsh', 'mud'], fill: [201, 212, 196], alpha: 0.6, hatch: { rgb: [92, 134, 148], every: 6.5, angle: 0, alpha: 0.42 } },
+  { of: ['orchardFloor'], fill: [207, 217, 176], cold: [222, 218, 204], alpha: 0.6 },
+  { of: ['forestFloor'], fill: [176, 197, 147], cold: [208, 203, 188], coldEdge: [128, 118, 98], alpha: 0.92, edge: [104, 132, 76], edgeWidth: 0.8 },
+  { of: ['marsh', 'mud'], fill: [201, 212, 196], cold: [206, 200, 184], alpha: 0.6, hatch: { rgb: [92, 134, 148], every: 6.5, angle: 0, alpha: 0.42 } },
   { of: ['snow', 'deepSnow', 'ice', 'sand'], fill: [240, 242, 240], alpha: 0.7 },
   { of: ['shallowWater', 'deepWater'], fill: [158, 196, 206], alpha: 1, edge: [56, 104, 128], edgeWidth: 1.1 },
   { of: ['courtyard', 'rubble'], fill: [212, 206, 186], alpha: 0.85, edge: [120, 114, 98], edgeWidth: 0.6 },
@@ -97,7 +98,10 @@ function paintGround(map: BattleMap, ctx: CanvasRenderingContext2D, w: number, h
   const present = new Set(map.surface);
   const mw = map.width;
   const mh = map.height;
+  const cold = map.season === 'winter' || map.season === 'thaw';
   for (const group of GROUPS) {
+    const fill = cold ? group.cold ?? group.fill : group.fill;
+    const edge = cold ? group.coldEdge ?? group.edge : group.edge;
     const codes = new Set(group.of.map((s) => SURFACES.indexOf(s)).filter((c) => present.has(c)));
     if (!codes.size) continue;
     const mask = new Float32Array(mw * mh);
@@ -133,7 +137,7 @@ function paintGround(map: BattleMap, ctx: CanvasRenderingContext2D, w: number, h
         const inside = (v - 0.5) * 3 * ppm;
         const i = (y * w + x) * 3;
         let cover = clamp(inside + 0.5, 0, 1) * group.alpha;
-        let [cr, cg, cb] = group.fill;
+        let [cr, cg, cb] = fill;
         if (cover > 0 && group.hatch) {
           const wave = Math.abs(((((x * sin + y * cos) / ppm / group.hatch.every) % 1) + 1) % 1 - 0.5) * group.hatch.every * ppm;
           const line = clamp(1.05 - wave, 0, 1) * group.hatch.alpha;
@@ -144,11 +148,11 @@ function paintGround(map: BattleMap, ctx: CanvasRenderingContext2D, w: number, h
         rgb[i] = rgb[i]! + (cr - rgb[i]!) * cover;
         rgb[i + 1] = rgb[i + 1]! + (cg - rgb[i + 1]!) * cover;
         rgb[i + 2] = rgb[i + 2]! + (cb - rgb[i + 2]!) * cover;
-        if (group.edge) {
+        if (edge) {
           cover = clamp(half - Math.abs(inside) + 0.35, 0, 1);
-          rgb[i] = rgb[i]! + (group.edge[0] - rgb[i]!) * cover;
-          rgb[i + 1] = rgb[i + 1]! + (group.edge[1] - rgb[i + 1]!) * cover;
-          rgb[i + 2] = rgb[i + 2]! + (group.edge[2] - rgb[i + 2]!) * cover;
+          rgb[i] = rgb[i]! + (edge[0] - rgb[i]!) * cover;
+          rgb[i + 1] = rgb[i + 1]! + (edge[1] - rgb[i + 1]!) * cover;
+          rgb[i + 2] = rgb[i + 2]! + (edge[2] - rgb[i + 2]!) * cover;
         }
       }
     }

@@ -21,8 +21,8 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Hill 122** (`hill122`): full version. False crests, the enemy behind every edge
 - **The Dollée valley** (`dollee`): full version. The stream is the only trench on two bare slopes. No fight is known here, the notes say so
 - **Saint-Lô** (`stlo`): full version. The streets are gone: one open street for tanks, one buried street for men. With it campaign 1 has all fourteen maps
-- **Novo-Buda** (`novobuda`): the first map of campaign 2, in snow. Two villages, one ravine. Not in the lists yet, see `WAITING` in `src/mapgen/index.ts`
-- **The Gniloy Tikich** (`tikich`): the second map of campaign 2. One river, four bad ways over, and a spur in the bend that decides. Also waiting
+- **Novo-Buda** (`novobuda`): the first map of campaign 2, in snow. Two villages, one ravine. In the lists since 27 December
+- **The Gniloy Tikich** (`tikich`): the second map of campaign 2. One river, four bad ways over, and a spur in the bend that decides. In the lists too, and the Germans have no mortars, guns or vehicles there (`gone` in `src/ui/game/places.ts`)
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
 ## Map ids

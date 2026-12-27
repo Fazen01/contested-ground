@@ -156,7 +156,7 @@ export class CampaignFlow {
     if (!b.pool) start.length = 0;
     for (const c of arrange(pool)) if (!start.some((s) => s.team.id === c.team.id) && start.length < MAX_TEAMS && cost([...start.map((s) => s.team), c.team]) <= budget) start.push(c);
     this.host.show(armyScreen({
-      title: this.regionName(b.region), nation: nationIn(this.def, me), map: b.setup.map, scars: b.setup.scars, attack: b.setup.attacker === me, budget, pool, start, seed: b.setup.seed, money: 'supply',
+      title: this.regionName(b.region), nation: nationIn(this.def, me), side: me, map: b.setup.map, scars: b.setup.scars, attack: b.setup.attacker === me, budget, pool, start, seed: b.setup.seed, money: 'supply',
       back: () => this.brief(b), next: (company) => void this.lead(b, company.sort((x, y) => x.platoon - y.platoon).map((c) => c.team), Object.fromEntries(company.map((c) => [c.team.id, c.platoon]))),
     }));
   }

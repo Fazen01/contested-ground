@@ -4,8 +4,8 @@ import type { BattlePlan } from './run.ts';
 
 /**
  * The first battle: two teams, one hedge, and five Germans who stay where they are. What it teaches must also work, so it was tried
- * with eight seeds each: going around wins 8 of 8 in 4 to 6 minutes, staying at the first hedge 8 of 8 but often much slower, running
- * straight across the field only 5 of 8. The Germans must not stand behind a gate: the gates of both hedges are in line, and then they
+ * with ten seeds each: going around wins 9 of 10 in about 4 minutes, straight across the field 0 of 10, and at the first hedge nothing
+ * is decided in 25 minutes. The Germans must not stand behind a gate: the gates of both hedges are in line, and then they
  * are seen in the first second. Try again when the battle rules change.
  */
 export async function lessonPlan(): Promise<BattlePlan> {

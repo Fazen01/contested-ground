@@ -1,4 +1,4 @@
-import type { BattleMap, MapScars, Nation, SoldierRecord, TeamRecord, TeamStage, TeamTemplate, WeaponDef } from '../../shared/index.ts';
+import type { BattleMap, MapScars, Nation, Side, SoldierRecord, TeamRecord, TeamStage, TeamTemplate, WeaponDef } from '../../shared/index.ts';
 import { createRng } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { sim } from '../../sim/index.ts';
@@ -12,8 +12,8 @@ import { settings, saveSettings } from '../game/settings.ts';
 import { choice } from '../parts/dom.ts';
 import { armourPlan, hasVehiclePlate, throughArmour, vehiclePlate } from '../parts/vehicles.ts';
 import { SheetView } from '../parts/sheet.ts';
-import { MAX_TEAMS, templatesOf } from '../game/forces.ts';
-import { nationOn } from '../game/places.ts';
+import { MAX_TEAMS, templatesAt } from '../game/forces.ts';
+import { goneAt } from '../game/places.ts';
 import { EXPERIENCE, ROLE_NAME, count, rankWord, shortName, shortRank, shortTeam, tellApart } from '../game/words.ts';
 import { character } from '../game/people.ts';
 import { paintZones } from './quick.ts';
@@ -23,6 +23,7 @@ export interface ArmyChoice { team: TeamRecord; platoon: number }
 export interface ArmyOptions {
   title: string;
   nation: Nation;
+  side: Side;
   map: BattleMap;
   scars?: MapScars | undefined;
   attack: boolean;
@@ -238,11 +239,13 @@ export function armyScreen(o: ArmyOptions): Screen {
       drag(b, make, false);
       return b;
     };
-    const types = templatesOf(o.nation, o.nation === 'de' ? nationOn(o.map.id, 'allied') : 'de');
+    const types = templatesAt(o.map.id, o.side);
     pool.replaceChildren(...GROUPS.map((g) => {
       const cards = o.pool === 'free' ? types.filter((t) => g.kinds.includes(t.kind)).map((t) => card(t)) : waiting().filter((t) => g.kinds.includes(def(t).kind)).map((t) => card(def(t), t));
       return cards.length ? h('section', null, h('h3', null, g.name), h('div', null, cards)) : h('section', { hidden: true });
     }));
+    const why = o.pool === 'free' && goneAt(o.map.id, o.side)?.why;
+    if (why) pool.append(h('p.hand.stayed', null, why));
     if (o.pool !== 'free' && !waiting().length) pool.replaceChildren(h('p.pool-empty', null, 'Everybody goes. Whoever you leave behind waits here, and is there for the next fight.'));
     pool.scrollLeft = at;
   }
@@ -408,7 +411,7 @@ function stops(mm: number): string {
 }
 
 /** What this force cannot do, in plain words. Never more than three at a time. */
-function findGaps(teams: TeamRecord[], o: { attack: boolean; map: BattleMap }): { text: string; tone: 'bad' | 'good' }[] {
+function findGaps(teams: TeamRecord[], o: { attack: boolean; map: BattleMap; side: Side }): { text: string; tone: 'bad' | 'good' }[] {
   if (!teams.length) return [];
   const kinds = teams.map((t) => def(t).kind);
   const n = (...k: string[]) => kinds.filter((x) => k.includes(x)).length;
@@ -419,7 +422,8 @@ function findGaps(teams: TeamRecord[], o: { attack: boolean; map: BattleMap }): 
   if (!arms.some((w) => ['lmg', 'mmg'].includes(w.kind))) out.push('No machine gun to keep their heads down while you move.');
   if (n('rifle') < 3) out.push('Too few riflemen to take ground and keep it.');
   if (n('vehicle') && !n('engineer') && !teams.some((t) => { const v = def(t).vehicle; return v && sim.vehicles[v]?.hedgeCutter; }) && o.map.lines.filter((l) => l.kind === 'bocage').length > 20) out.push('The tanks have nobody to blow a way through the hedges.');
-  if (o.attack && !n('mortar') && !n('vehicle')) out.push('Nothing that reaches behind a hedge.');
+  // Only worth saying where there are hedges, and where such weapons can be had.
+  if (o.attack && !n('mortar') && !n('vehicle') && !goneAt(o.map.id, o.side) && o.map.lines.filter((l) => l.kind === 'bocage').length > 20) out.push('Nothing that reaches behind a hedge.');
   if (!out.length) return [{ text: 'A force that can handle most things.', tone: 'good' }];
   return out.slice(0, 3).map((text) => ({ text, tone: 'bad' }));
 }

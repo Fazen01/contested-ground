@@ -1,4 +1,4 @@
-import type { Nation, Side } from '../../shared/index.ts';
+import type { Nation, Side, TeamKind } from '../../shared/index.ts';
 
 /** Words for each battle map: what the ground is like and what each side is there to do. Facts from maps/<id>/NOTES.md. */
 export interface PlaceText {
@@ -12,6 +12,8 @@ export interface PlaceText {
   against?: Nation;
   /** Snow and frost: other weather to choose from. */
   winter?: true;
+  /** What a side no longer has here: kinds of teams, and all guns behind the front. `why` is written on the army screen. */
+  gone?: Partial<Record<Side, { kinds: TeamKind[]; why: string }>>;
   ground: string;
   attack: Record<Side, string>;
   defend: Record<Side, string>;
@@ -329,9 +331,34 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'Rifle regiments, and more every hour. They have mortars, and they do not wait for the weather.',
     },
   },
+  tikich: {
+    title: 'The Gniloy Tikich', where: 'Ukraine, east of Lysyanka', when: '17 February 1944', hour: 7, attacker: 'axis', against: 'su', winter: true,
+    gone: {
+      axis: { kinds: ['mortar', 'gun', 'vehicle'], why: 'The guns, the mortars and the vehicles stayed behind in the hills.' },
+      allied: { kinds: [], why: '' },
+    },
+    ground: 'A river, ten steps wide and too deep to stand in, and four bad ways over it. A slope without a bush goes down to it. In the bend on the far side lies a low spur, and from there one sees them all.',
+    attack: {
+      allied: 'Get back over the river and take the spur. Whoever has it closes the last way out.',
+      axis: 'Get over, by whichever way holds. Then take the spur in the bend. Behind it is Lysyanka, and there are our tanks.',
+    },
+    defend: {
+      allied: 'Hold the spur in the bend. If they get a foothold there, nobody will ever count how many went through.',
+      axis: 'Hold the spur until the last of us are over.',
+    },
+    enemy: {
+      allied: 'They come out of the hills in the north-east, thousands of them. They have left their guns behind, but there are more of them than you have cartridges.',
+      axis: 'One machine gun on a rise you can hardly see from here, and rarely does one stand alone.',
+    },
+    turned: {
+      allied: 'Men who swam an icy river this morning. They have rifles and what they carried over, and nothing else.',
+      axis: 'Rifle companies and mortars. They thought it was over, and now they come to finish it.',
+    },
+  },
 };
 export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id.charAt(0).toUpperCase() + id.slice(1), ground: '' };
 /** What is said about the enemy, by whether the player attacks. */
 export const enemyText = (t: PlaceText, player: Side, attack: boolean): string => ((t.attacker === player) === attack ? t.enemy : t.turned ?? t.enemy)[player];
+export const goneAt = (map: string, side: Side) => PLACES[map]?.gone?.[side];
 /** Which army a side is on this map. */
 export const nationOn = (map: string, side: Side): Nation => (side === 'axis' ? 'de' : PLACES[map]?.against ?? 'us');

@@ -6,7 +6,7 @@ import { remembered, tellAgain } from '../../src/ui/area/retell.ts';
 import { shortGroup } from '../../src/ui/area/names.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
 import { fits } from '../../src/ui/game/kept.ts';
-import { pointsFor, raise, suggestForce } from '../../src/ui/game/forces.ts';
+import { pointsFor, raise, suggestForce, supportFor, templatesAt } from '../../src/ui/game/forces.ts';
 import { lessonPlan } from '../../src/ui/game/lesson.ts';
 import { countCauses } from '../../src/ui/game/causes.ts';
 import { expected, inside } from '../../src/ui/game/expected.ts';
@@ -42,7 +42,7 @@ describe('a battle on the screen', () => {
   it('has the enemy somewhere else when it is fought again', async () => {
     const choice = { map: 'testfield', player: 'allied' as const, attack: true, hour: 6, weather: 'clear' as const, points: 200, odds: 1, style: 'steady', seed: 9 };
     const where = async (seed: number) => {
-      const p = await quickPlan({ ...choice, seed }, raise(suggestForce('us', true, 200), 'o', 9));
+      const p = await quickPlan({ ...choice, seed }, raise(suggestForce(choice.map, 'allied', true, 200), 'o', 9));
       new BattleRun(p);
       return Object.values(p.setup.forces.axis.placement!).map((x) => x.at);
     };
@@ -80,17 +80,29 @@ describe('the first battle', () => {
 });
 
 describe('forces', () => {
-  // The Soviet side is tried as soon as the rules put it into their lists.
-  const nations = [...new Set(Object.values(sim.templates).map((t) => t.nation))];
-  it.each(nations.flatMap((n) => [[n, true], [n, false]] as const))('officers of %s stay within their points (attack: %s)', (nation, attack) => {
+  // One ordinary place, one of the other front, and one where a side has lost its guns.
+  const cases = ['hill192', 'novobuda', 'tikich'].flatMap((map) => (['allied', 'axis'] as const).flatMap((side) => [[map, side, true], [map, side, false]] as const));
+  it.each(cases)('on %s the officers of the %s stay within their points (attack: %s)', (map, side, attack) => {
+    const there = templatesAt(map, side).map((t) => t.id);
     for (const size of [110, 200, 280]) {
       const points = pointsFor(size, attack);
-      const ids = suggestForce(nation, attack, points);
+      const ids = suggestForce(map, side, attack, points);
+      expect(ids.filter((id) => !there.includes(id))).toEqual([]);
       expect(ids.reduce((n, id) => n + sim.templates[id]!.cost, 0)).toBeLessThanOrEqual(points);
       expect(ids.length).toBeGreaterThan(4);
       const leaders = raise(ids, 'x', 5).map((t) => t.soldiers[0]!.name.split(' ').at(-1));
       expect(new Set(leaders).size).toBe(leaders.length);
     }
+  });
+});
+
+describe('who was where', () => {
+  it('no Tiger near Saint-Lô, and no guns left at the river', () => {
+    const has = (map: string, id: string) => templatesAt(map, id.startsWith('de') ? 'axis' : 'allied').some((t) => t.id === id);
+    expect(has('hill192', 'deTiger') || has('hill192', 'suRifle') || has('novobuda', 'usRifle') || has('novobuda', 'deFallschirm')).toBe(false);
+    expect(has('novobuda', 'deTiger') && has('hill192', 'deFallschirm') && has('novobuda', 'suT34')).toBe(true);
+    expect(has('tikich', 'deMortar80') || has('tikich', 'deStug3')).toBe(false);
+    expect(supportFor('tikich', 'axis', true, 200)).toEqual([]);
   });
 });
 

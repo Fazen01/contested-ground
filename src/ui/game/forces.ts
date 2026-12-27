@@ -1,6 +1,7 @@
-import type { Nation, Rng, SupportAsset, TeamRecord, TeamTemplate } from '../../shared/index.ts';
+import type { Nation, Rng, Side, SupportAsset, TeamRecord, TeamTemplate } from '../../shared/index.ts';
 import { createRng } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
+import { goneAt, nationOn } from './places.ts';
 
 export const MAX_TEAMS = 16;
 /** Points for the attacker. Self-play says that a defender on prepared ground is worth about half as much again. */
@@ -9,9 +10,13 @@ export const pointsFor = (points: number, attack: boolean): number => (attack ? 
 
 /** Teams that were only on one front: no Tigers near Saint-Lô, and no paratroopers of the 3rd Division at Korsun. */
 const ONLY_AGAINST: Record<string, Nation> = { deTiger: 'su', deFallschirm: 'us' };
-/** `against` = the army they fight here. */
-export const wasThere = (template: string, against: Nation): boolean => (ONLY_AGAINST[template] ?? against) === against;
-export const templatesOf = (nation: Nation, against: Nation): TeamTemplate[] => Object.values(sim.templates).filter((t) => t.nation === nation && wasThere(t.id, against));
+/** The teams a side can have on this map. */
+export function templatesAt(map: string, side: Side): TeamTemplate[] {
+  const nation = nationOn(map, side);
+  const against = nationOn(map, side === 'axis' ? 'allied' : 'axis');
+  const gone = goneAt(map, side)?.kinds ?? [];
+  return Object.values(sim.templates).filter((t) => t.nation === nation && (ONLY_AGAINST[t.id] ?? against) === against && !gone.includes(t.kind));
+}
 
 /** Preferred order when officers put a force together. Repeats are taken as long as points remain. */
 const TASTE: Record<string, string[]> = {
@@ -22,17 +27,18 @@ const TASTE: Record<string, string[]> = {
   'su-attack': ['suPlatoonHq', 'suRifle', 'suSmg', 'suRifle', 'suMg', 'suRifle', 'suT34', 'suSmg', 'suMortar82', 'suSapper', 'suAtr', 'suRifle', 'suT34', 'suScout', 'suCompanyHq', 'suRifle', 'suSmg', 'suMg'],
   'su-defend': ['suPlatoonHq', 'suRifle', 'suMg', 'suAtr', 'suRifle', 'suGun45', 'suRifle', 'suMortar50', 'suSmg', 'suMg', 'suScout', 'suRifle', 'suZis3', 'suSniper', 'suCompanyHq', 'suRifle'],
 };
-export function suggestForce(nation: Nation, attack: boolean, points: number, against: Nation = nation === 'de' ? 'us' : 'de'): string[] {
+export function suggestForce(map: string, side: Side, attack: boolean, points: number): string[] {
+  const there = templatesAt(map, side);
   const picks: string[] = [];
   let left = points;
-  for (const id of TASTE[`${nation}-${attack ? 'attack' : 'defend'}`] ?? []) {
-    const t = sim.templates[id];
-    if (!t || !wasThere(id, against) || t.cost > left || picks.length >= MAX_TEAMS) continue;
+  for (const id of TASTE[`${nationOn(map, side)}-${attack ? 'attack' : 'defend'}`] ?? []) {
+    const t = there.find((x) => x.id === id);
+    if (!t || t.cost > left || picks.length >= MAX_TEAMS) continue;
     picks.push(id);
     left -= t.cost;
   }
   // Whatever is left goes to more riflemen.
-  const cheap = templatesOf(nation, against).filter((t) => t.kind === 'rifle').sort((a, b) => a.cost - b.cost)[0];
+  const cheap = there.filter((t) => t.kind === 'rifle').sort((a, b) => a.cost - b.cost)[0];
   while (cheap && left >= cheap.cost && picks.length < MAX_TEAMS) { picks.push(cheap.id); left -= cheap.cost; }
   return sortTeams(picks, (id) => sim.templates[id]!);
 }
@@ -54,7 +60,9 @@ export function raise(ids: string[], prefix: string, seed: number): TeamRecord[]
 const lead = (t: TeamRecord): string => t.soldiers[0]!.name.split(' ').at(-1)!;
 
 /** Shells on call. The attacker had most of them. */
-export function supportFor(nation: Nation, attack: boolean, points: number): SupportAsset[] {
+export function supportFor(map: string, side: Side, attack: boolean, points: number): SupportAsset[] {
+  if (goneAt(map, side)) return [];
+  const nation = nationOn(map, side);
   const more = points >= 250 ? 1 : 0;
   // The Red Army had guns enough, but they fired by plan. Whoever wanted shells during the fight waited for them.
   if (nation === 'su') return attack ? [{ id: 'howitzers', kind: 'howitzerBattery', missions: 2 + more, delaySeconds: 150 }] : [{ id: 'mortars', kind: 'mortarBattery', missions: 1 + more, delaySeconds: 110 }];
