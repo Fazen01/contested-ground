@@ -133,7 +133,7 @@ export class Messages {
       if (line) line.textContent = text;
       // What happened to the tank comes first, then its men. Whoever takes over comes after the one who was hit, also when the shout was quicker than the news.
       else if (kind === 'loss' || kind === 'veh') (kind === 'loss' ? own.el.querySelector('[data-line=veh]') ?? own.el.querySelector('b')! : own.el.querySelector('b')!).after(h('span', { 'data-line': kind }, text));
-      else own.el.insertBefore(h('span', { 'data-line': kind }, text), own.el.querySelector('.yes'));
+      else own.el.insertBefore(h('span', { 'data-line': kind }, text), own.el.querySelector('.answers'));
       if (n.tone === 'loss') own.el.dataset['tone'] = 'loss';
       if (n.weight > own.note.weight) { own.note = { ...own.note, weight: n.weight }; own.el.dataset['weight'] = String(n.weight); }
       set(own, SECONDS[n.weight]);
@@ -151,7 +151,12 @@ export class Messages {
     const { offer } = n;
     const el: HTMLElement = h(offer ? 'div.slip.offer' : 'button.slip', { type: offer ? undefined : 'button', 'data-tone': n.tone, 'data-of': kind ? 'team' : 'place', 'data-weight': String(n.weight), onpointerenter: offer && (() => { this.peek = offer; }), onpointerleave: offer && (() => { this.peek = null; }), onclick: () => { this.go(n.at, n.team); this.drop(el); } }, h('b', null, n.title), h('span', { 'data-line': kind ?? 'news' }, n.text), n.last ? h('span', null, NOBODY) : null);
     this.layer.append(el);
-    if (offer) el.append(h('button.yes', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); this.drop(el); this.agree(offer); } }, yes(offer, n.text), keyCap('Y')));
+    if (offer) {
+      const answer = (o: Order) => (e: Event) => { e.stopPropagation(); this.drop(el); this.agree(o); };
+      // Whoever asks if he may go back needs a no as well: that somebody has thought of them holds them for a while (src/sim/plea.ts).
+      const stay = offer.type === 'team' && offer.order === 'fallBack' ? h('button.no', { type: 'button', onclick: answer({ type: 'team', teams: offer.teams, order: 'hold' }) }, 'You stay') : null;
+      el.append(h('div.answers', null, h('button.yes', { type: 'button', onclick: answer(offer) }, yes(offer, n.text), keyCap('Y')), stay));
+    }
     this.live.push({ note: n, el, left: offer ? OFFER : SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
     if (n.key.startsWith('c-')) this.met = true;
     if (this.live.length > SHOWN) {
