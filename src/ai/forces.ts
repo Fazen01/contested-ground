@@ -17,6 +17,8 @@ export interface Unit {
   shaken: boolean;
   ammo: number;
   moving: boolean;
+  /** 0 = rested, 1 = cannot run another step. */
+  tired: number;
 }
 
 export const canFight = (s: SoldierView): boolean =>
@@ -54,6 +56,7 @@ export function readUnit(t: TeamView, full: number): Unit {
     broken: able.length === 0 || frozen / n > 0.6,
     shaken: able.filter((s) => s.nerve !== 'steady').length / n > 0.5,
     ammo: t.ammo, moving: t.path.length > 0,
+    tired: able.reduce((a, s) => a + s.tired, 0) / n,
   };
 }
 

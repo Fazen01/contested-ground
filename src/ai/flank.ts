@@ -17,6 +17,7 @@ export class Flank {
   flankers: string[];
   phase: 'ready' | 'fix' | 'around' | 'storm' | 'won' | 'lost' = 'ready';
   private weak = 0;
+  private stay = new Set<string>();
   at: Vec2;
   private readonly cell: number;
   private since: number;
@@ -33,12 +34,15 @@ export class Flank {
     this.men = flankers.reduce((a, u) => a + u.men, 0);
   }
 
-  /** Is there a post to take, enough men to hold it down, and a way around it that the others do not see? */
-  static plan(m: Mind, us: Unit[], from: Vec2): Flank | null {
+  /**
+   * Is there a post to take, enough men to hold it down, and a way around it that the others do not see?
+   * In a counter-attack the target is known, and `stay` are the teams of the line: they shoot from where they are.
+   */
+  static plan(m: Mind, us: Unit[], from: Vec2, only?: Track, stay?: Set<string>): Flank | null {
     const { t, beliefs: b } = m;
     const able = us.filter((u) => u.men >= 2 && u.pinned < 0.6);
-    if (able.length < 3) return null;
-    const posts = b.tracks.filter((x) => !x.beaten && x.sure > 0.4 && x.loose < 25 && x.guess !== 'tank' && x.guess !== 'mortar' && dist(x.at, from) < 190)
+    if (able.length < (only && only.strength < 0.7 ? 2 : 3)) return null;
+    const posts = only ? [only] : b.tracks.filter((x) => !x.beaten && x.sure > 0.4 && x.loose < 25 && x.guess !== 'tank' && x.guess !== 'mortar' && dist(x.at, from) < 190)
       .sort((x, y) => dist(x.at, from) - dist(y.at, from)).slice(0, 3);
     for (const post of posts) {
       const others = b.tracks.filter((x) => x !== post && !x.beaten && x.sure > 0.3 && dist(x.at, post.at) < 320).map((x) => ({ x, v: t.viewFrom(t.index(x.at)) }));
@@ -46,16 +50,18 @@ export class Flank {
       if (others.filter((o) => dist(o.x.at, post.at) < 55).length > 1) continue;
       if (dist(post.at, from) < 38) {
         // Already on top of them. No time for a plan: half goes in, half shoots.
-        const close = [...able].sort((x, y) => score(y, post.at) - score(x, post.at) || x.id.localeCompare(y.id)).filter((u) => u.kind !== 'platoonHq' && u.kind !== 'machineGun');
+        const close = [...able].sort((x, y) => score(y, post.at) - score(x, post.at) || x.id.localeCompare(y.id)).filter((u) => u.kind !== 'platoonHq' && u.kind !== 'machineGun' && !stay?.has(u.id));
         const go = close.slice(0, Math.ceil(close.length / 2));
-        const stay = able.filter((u) => !go.includes(u));
-        if (go.length === 0 || stay.length === 0) continue;
-        const rush = new Flank(m, post, stay, go, t.index(go[0]!.at));
+        const rest = able.filter((u) => !go.includes(u));
+        if (go.length === 0 || rest.length === 0) continue;
+        const rush = new Flank(m, post, rest, go, t.index(go[0]!.at));
+        if (stay) rush.stay = stay;
         rush.next(m, 'storm');
-        m.notes.push('Close enough to rush them');
+        if (!only) m.notes.push('Close enough to rush them');
         return rush;
       }
-      const line = headingTo(post.at, from);
+      // Men who have just broken in look towards the goal they want.
+      const line = headingTo(post.at, stay ? m.ground.places[0]!.at : from);
       const spots = pickSpots(t, post.at, 78, 5, (i, d) => {
         if (d < 22 || t.cover[i]! + t.hide[i]! < 0.7) return -Infinity;
         const p = t.centre(i);
@@ -79,14 +85,16 @@ export class Flank {
       if (!best) continue;
       const goal = t.centre(best.cell);
       const fit = [...able].sort((x, y) => score(y, goal) - score(x, goal) || x.id.localeCompare(y.id));
-      const n = able.length >= 5 ? 2 : 1;
-      const flankers = fit.filter((u) => u.kind !== 'platoonHq' && u.kind !== 'machineGun').slice(0, n);
+      const n = able.length >= 5 || stay ? 2 : 1;
+      const flankers = fit.filter((u) => u.kind !== 'platoonHq' && u.kind !== 'machineGun' && !stay?.has(u.id)).slice(0, n);
       const fixers = able.filter((u) => !flankers.includes(u));
       const power = fixers.reduce((a, u) => a + WORTH[u.kind] * u.strength, 0);
       // One team against one squad pins nobody. Two to one is the least.
       if (flankers.length === 0 || power < 1.9 * post.strength + (post.guess === 'machineGun' ? 0.4 : 0)) continue;
-      m.notes.push(`Pin ${post.guess === 'machineGun' ? 'the machine gun' : 'the post'} at ${Math.round(post.at.x)}, ${Math.round(post.at.y)} and go around it`);
-      return new Flank(m, post, fixers, flankers, best.cell);
+      if (!only) m.notes.push(`Pin ${post.guess === 'machineGun' ? 'the machine gun' : 'the post'} at ${Math.round(post.at.x)}, ${Math.round(post.at.y)} and go around it`);
+      const plan = new Flank(m, post, fixers, flankers, best.cell);
+      if (stay) plan.stay = stay;
+      return plan;
     }
     return null;
   }
@@ -105,7 +113,7 @@ export class Flank {
     if (this.phase === 'ready') {
       const set = this.takePosts(m, fix);
       const waited = now - this.since;
-      if (set >= Math.max(2, fix.filter((u) => u.kind !== 'platoonHq').length * 0.8) || (set >= 1 && waited > 32) || fix.some((u) => u.pinned > 0.3)) this.next(m, 'fix');
+      if (set >= Math.max(2, fix.filter((u) => u.kind !== 'platoonHq').length * 0.8) || (this.stay.size > 0 && set >= 1 && waited > 12) || (set >= 1 && waited > 32) || fix.some((u) => u.pinned > 0.3)) this.next(m, 'fix');
       else if (waited > 45) return this.end('lost');
       return;
     }
@@ -151,7 +159,7 @@ export class Flank {
         if (!u.moving) set++;
         continue;
       }
-      if (u.kind === 'platoonHq' || u.moving) continue;
+      if (u.kind === 'platoonHq' || u.moving || this.stay.has(u.id)) continue;
       const cell = pickSpots(m.t, u.at, 60, 1, (i, d) => (v[i]! < 80 || m.t.cover[i]! < 0.3 ? -Infinity : m.t.cover[i]! + 0.4 * m.t.hide[i]! - d * 0.012), 13, [...taken, ...fix.filter((o) => o !== u).map((o) => o.at)])[0];
       if (cell === undefined) continue;
       taken.push(m.t.centre(cell));
@@ -184,7 +192,7 @@ export class Flank {
         if (u.ammo > 0.12) m.desk.fire(u, this.at, 'fire', this.target);
         continue;
       }
-      if (u.kind === 'platoonHq' || u.pinned > 0.5) continue;
+      if (u.kind === 'platoonHq' || u.pinned > 0.5 || this.stay.has(u.id)) continue;
       const cell = pickSpots(m.t, u.at, 48, 1, (i, d) => (v[i]! < 80 ? -Infinity : m.t.cover[i]! + 0.3 * m.t.hide[i]! - d * 0.012 - Math.max(0, m.beliefs.known[i]! - 1) * 0.3), 14,
         [...taken, ...fix.filter((o) => o !== u).map((o) => o.at)])[0];
       if (cell === undefined || m.t.cover[cell]! < 0.3) continue;

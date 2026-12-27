@@ -1,5 +1,6 @@
 import type { Rng, TeamKind, Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
+import { traps } from './ambush.ts';
 import { isInfantry } from './forces.ts';
 import { addFire } from './fields.ts';
 import { pickSpots } from './mind.ts';
@@ -25,6 +26,8 @@ export interface Post {
   second?: number;
   /** Out of sight for a while, because of somebody they cannot answer. The real post waits. */
   duck?: { home: number; until: number };
+  /** A tank that waits beside the way the enemy's tanks must take. */
+  trap?: boolean;
 }
 
 /**
@@ -140,7 +143,22 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
     const c = quiet(behind(25), 60);
     if (c !== undefined) add(u.id, u.kind, 'reserve', c, toEnemy, style.openFire);
   }
+  const heavy = armour.filter((x) => x.kind !== 'antiTank').length;
+  const trap = heavy > 0 ? traps(t, g, hidden, (i) => (zone.size <= 50 || zone.has(i)) && t.walk[i]! < Infinity) : null;
+  let waiting = 0;
   for (const u of armour) {
+    if (u.kind !== 'antiTank' && trap && (u.kind === 'gun' || waiting < Math.max(1, Math.round(heavy * 0.6)))) {
+      const c = pickSpots(t, goal, 260, 1, (i) => {
+        if (u.kind === 'vehicle' ? !(t.drive[i]! < 2.5) : t.cover[i]! < 0.4) return -Infinity;
+        return trap.worth[i]! > 0.55 ? trap.worth[i]! : -Infinity;
+      }, 28, taken)[0];
+      if (c !== undefined) {
+        waiting++;
+        add(u.id, u.kind, 'line', c, trap.facing[c]!, u.kind === 'gun' ? 240 : 220);
+        posts[posts.length - 1]!.trap = true;
+        continue;
+      }
+    }
     if (u.kind === 'vehicle') {
       const c = pickSpots(t, behind(10), 90, 1, (i, d) => (Number.isFinite(t.drive[i]!) && t.drive[i]! < 1 ? t.hide[i]! - hidden[i]! - d * 0.004 : -Infinity), 15, taken)[0];
       if (c !== undefined) add(u.id, u.kind, 'reserve', c, toEnemy, 400);

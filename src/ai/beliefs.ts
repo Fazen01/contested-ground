@@ -59,7 +59,7 @@ export class Beliefs {
   /** Where enemy shells have come down lately. The first two are for finding the range: a warning. */
   shells: { at: Vec2; tick: number }[] = [];
   /** Where own mortars and guns were told to shoot, so that nobody runs from his own shells. */
-  ownFire: { at: Vec2; tick: number }[] = [];
+  ownFire: { at: Vec2; tick: number; radius: number }[] = [];
   private craters = -1;
   /** How many enemy teams we reckon with, seen and unseen. */
   expected: number;
@@ -167,7 +167,7 @@ export class Beliefs {
     this.ownFire = this.ownFire.filter((f) => view.tick - f.tick < 1500);
     for (let i = this.craters; i < all.length; i++) {
       const c = all[i]!;
-      if (this.ownFire.some((f) => dist(f.at, c.at) < 70)) continue;
+      if (this.ownFire.some((f) => dist(f.at, c.at) < f.radius)) continue;
       this.shells.push({ at: { ...c.at }, tick: view.tick });
     }
     this.craters = all.length;

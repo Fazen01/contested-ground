@@ -11,6 +11,10 @@ Active run: d5m2 since 2026-12-26T22:47Z
   cover, asks for smoke and fire, moves to a fresh way when stopped, gives up in time
 - A platoon that meets a post: some get into cover without a sound, open fire together and keep it down, one or two go around by a covered way and
   finish it from the side (`src/ai/flank.ts`). When the others get the upper hand it is called off
+- Teams of one platoon march one after the other and use different gaps where there are any, so that one shell does not catch two teams
+- When nobody has been seen and there is only a suspicion, one team goes ahead to look while the others watch, instead of a whole company waiting
+- Counter-attack: the line shoots from where it stands and keeps them down, the reserve comes in from the side. Only when the odds are good; otherwise it closes the hole
+- Tanks and guns in defence wait beside the way the enemy's tanks must take (`src/ai/ambush.ts`), fire a few shots and are gone
 - The reserve goes in when a push succeeds, and nobody opens fire on a quiet enemy without enough guns to win
 - Defence: outposts, main line with fire from the side, reserve, holding fire, moving guns, counter-attack, closing holes
 - Placement before the battle follows the same plan (`ai.deploy`)
@@ -24,25 +28,25 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Measured
 
-- Hill 192, American company with artillery against a dug-in weaker one, seeds 41 to 49: attacker wins 4, defender 5, 33 minutes on average.
-  Losses about 34 against 26 men. Small sample: the wins move by 20% from one set of seeds to the next.
+- Attack against defence, 24 battles on six hard maps (27 December, commit b97e6d0 against itself): attacker wins 15, losses 28 against 27 men, 27 minutes, 6 ran out of time.
+- Way to the goal with nobody defending, until half the company is there: 17 to 27 minutes, of which about a third is waiting. This is still too slow.
+- 24 battles move the wins by about 20% from one set of seeds to the next. Only compare versions with the same seeds, and change one side at a time.
 
 ## Weak right now
 
-- No tanks in the battles yet, so tank handling is untested
-- The attacker's pinning group often takes losses for nothing
-- The commander never surrenders or offers a truce
-- The campaign has only been played by the computer against itself, with quick results instead of real battles
+- The pinning group sometimes takes losses for nothing
+- Tanks have few battles behind them
+- The campaign has mostly been played by the computer against itself with quick results. One short campaign with real battles ran through without trouble
 - Many battles: about 15 in the short campaign, 54 in the long one
+- German attacks on `dezert` and `madeleine` nearly always fail
 
 ## Next, in this order
 
-1. Read more battles on Hill 192 and fix what an officer would not do. Then balance reports for every map.
-2. Tanks with infantry, as soon as the rules have vehicles.
-3. Play campaign battles through the real rules and compare them with the quick results.
+1. `docs/BALANCE.md` for every map (`node scripts/selfplay.ts all 8 --report docs/BALANCE.md`), then the maps that are lopsided.
+2. German attacks, tanks with infantry, on `dezert` and `madeleine`.
+3. Quick results of the campaign (`settle.ts`) as hard as the real battles on the same map.
 4. Fewer, weightier battles in the long campaign. Balance for both sides.
-5. Balance reports for all battle maps.
-6. Truce, surrender, flares at night, Soviet habits.
+5. Soviet habits, flares at night.
 
 ## Wishes from others
 
@@ -53,9 +57,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first
 two minutes and never on mere noise)
 
-- From Maps: `daye` (Saint-Jean-de-Daye) is the map for a trap with tanks. History: two Mark IVs showed themselves, and others waited beside the way.
-  German tanks in the deep lanes behind the gates at (206, 222) and (204, 124) look into the side of everything that drives to the fork (340, 172).
-  A commander who can show a tank on purpose and hold the others back would make this battle.
+(also done: tanks and guns that wait beside the road on `daye`; showing one tank on purpose as a bait is still open)
+
 - From Maps: `hill122` is made for defending behind a crest. The posts are the hedges about 50 m behind each edge (trench lines show them). A defender who
   puts his men on the edges themselves has misread the ground.
 (also done: shorter tests)
@@ -64,8 +67,11 @@ two minutes and never on mere noise)
 
 - Files in `src/ai`: `terrain.ts` ground and sight on a 4 m grid, `paths.ts` ways, `sites.ts` good posts and likely ways in, `beliefs.ts`,
   `fields.ts` fields of fire, `layout.ts` where defenders go, `planner.ts` ways for an attack, `mover.ts` one group from cover to cover,
+  `flank.ts` pinning a post and going around it (attack and counter-attack), `ambush.ts` where tanks wait for tanks,
   `support.ts` who shoots at what and smoke, `attack.ts`, `defend.ts`, `desk.ts` writes the orders, `commander.ts` puts it together.
 - `node scripts/selfplay.ts hill192 8 1 --pictures shots --explain` plays eight battles and draws where everyone went and fell. Look at the pictures.
+- Did a change help? `node scripts/selfplay.ts hill122,daye,hill192,martinville 6 201 --report /tmp/new.md --defend-from <commit>` lets the working tree attack an earlier defender,
+  and the same line with `--attack-from <commit>` as well gives the number to compare with. Never judge from battles where both sides changed.
 - The same officer places the teams and leads them: style, hunches and plan come from `head()` in `commander.ts`, which depends only on seed and side.
 - The drill field is only for tests of thinking. Its rules are simpler and harsher than `src/sim`.
 - Speed on a cloud machine: about 2 ms per second of battle for the attacker, 1 ms for the defender, first thought up to 70 ms.

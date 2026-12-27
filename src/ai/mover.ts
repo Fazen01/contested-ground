@@ -64,6 +64,9 @@ export class Mover {
   private dodged = -1e9;
   private tried = -1e9;
   private rushed = false;
+  /** One team goes alone to see whether anybody is there. */
+  private probe = false;
+  private probes = 0;
   private spots = new Map<string, number>();
 
   constructor(name: string, teams: string[]) {
@@ -183,31 +186,40 @@ export class Mover {
     if (dash <= limit * (this.forced ? 2.2 : 1) && helped) return this.go(m, us, c, true);
     if (this.tryFlank(m, us)) return;
     this.want = dash > limit * 1.6 ? 'smoke' : 'fire';
+    // Nobody has been seen, there are only bad feelings about that hedge. A whole company does not wait for a feeling: one team goes and looks.
+    if (this.waited(m) > patience * 0.5 && us.length >= 3 && this.probes < 4 && !this.threats.some((x) => x.track && x.weight > 0.06)) return this.go(m, us, c, true, true);
     if (this.waited(m) > patience * 2) this.enter(m, 'closed');
   }
 
-  private go(m: Mind, us: Unit[], c: Course, run: boolean): void {
+  private go(m: Mind, us: Unit[], c: Course, run: boolean, probe = false): void {
     // The platoon leader follows, he does not go first.
-    const fit = (u: Unit) => u.strength - u.pinned - (u.kind === 'platoonHq' ? 1 : 0);
+    const fit = (u: Unit) => u.strength - u.pinned - 0.4 * u.tired - (u.kind === 'platoonHq' ? 1 : 0) + (u.kind === 'scout' ? 0.4 : 0) - (probe && u.kind === 'machineGun' ? 1 : 0);
     const order = [...us].sort((a, b) => fit(b) - fit(a) || a.id.localeCompare(b.id));
     const calm = this.risk < 1.5 + 3 * m.hurry && !run;
-    this.lead = (calm || us.length === 1 ? order : order.slice(0, Math.ceil(us.length / 2))).map((u) => u.id);
+    this.lead = (calm || us.length === 1 ? order : order.slice(0, probe ? 1 : Math.ceil(us.length / 2))).map((u) => u.id);
+    this.probe = probe;
+    if (probe) {
+      this.probes++;
+      m.notes.push('One team goes to see whether anybody is there');
+    }
     this.menAtStart = us.reduce((a, u) => a + u.men, 0);
     this.trouble = 0;
     this.rushed = false;
     this.enter(m, 'lead');
-    this.settle(m, order.filter((u) => this.lead.includes(u.id)), this.next, this.pace(m, c, run));
+    this.settle(m, order.filter((u) => this.lead.includes(u.id)), this.next, this.pace(m, c, run, us));
   }
 
-  private pace(m: Mind, c: Course, run: boolean): OrderKind {
+  private pace(m: Mind, c: Course, run: boolean, us: Unit[]): OrderKind {
     const end = m.t.centre(c.way[c.way.length - 1]!);
     const close = m.beliefs.tracks.some((x) => !x.beaten && x.sure > 0.4 && dist(x.at, end) < 45);
     if (this.next >= c.way.length - 3 && close) return 'assault';
-    if (run) return 'fast';
+    // Nobody runs further than a field. After that they are slower than men who walk, and cannot shoot.
+    const spent = this.leg.length * CELL > 95 || us.reduce((a, u) => a + u.tired, 0) / Math.max(1, us.length) > 0.6;
+    if (run) return spent ? 'advance' : 'fast';
     if (this.sneaking) return m.beliefs.guess[c.way[this.next]!]! > 0.15 ? 'sneak' : 'move';
     // Past a gate or over a road at a run. Over a wide field in turns, one half firing.
     const seen = this.leg.filter((i) => m.beliefs.known[i]! > 0.12 && m.t.cover[i]! < 0.5).length * CELL;
-    return seen === 0 ? 'move' : seen <= 32 ? 'fast' : 'advance';
+    return seen === 0 ? 'move' : seen <= 32 && !spent ? 'fast' : 'advance';
   }
 
   private bound(m: Mind, us: Unit[], dt: number): void {
@@ -220,7 +232,7 @@ export class Mover {
     const lost = this.menAtStart - men;
     const pace = m.desk.job(moving[0]?.id ?? '')?.kind ?? 'move';
     const there = moving.filter((u) => m.desk.there(u, 12)).length;
-    if (moving.length === 0 || lost >= Math.max(2, this.menAtStart * 0.22) || this.trouble > 14) {
+    if (moving.length === 0 || lost >= (this.probe ? 2 : Math.max(2, this.menAtStart * 0.22)) || this.trouble > 14) {
       if (there < moving.length * 0.7) {
         // Shells, but nobody who shoots at them directly: lying down there is the worst they can do. Run on, once.
         const shelled = moving.some((u) => m.beliefs.shelling(u.at, 25) > 0.2);
@@ -242,7 +254,8 @@ export class Mover {
       this.lead = us.filter((u) => !this.lead.includes(u.id)).map((u) => u.id);
       this.trouble = 0;
       this.enter(m, 'trail');
-      this.settle(m, us.filter((u) => this.lead.includes(u.id)), this.next, this.pace(m, c, pace === 'fast'));
+      this.settle(m, us.filter((u) => this.lead.includes(u.id)), this.next, this.pace(m, c, pace === 'fast' && !this.probe, us));
+      this.probe = false;
       return;
     }
     this.at = this.next;

@@ -15,6 +15,10 @@ export class Desk {
   /** Teams that threw or fired smoke without any smoke appearing. */
   readonly noSmoke = new Set<string>();
   private jobs = new Map<string, Job>();
+  /** The cells of the ways that are being walked, so that a platoon does not become one long clump. */
+  private ways = new Map<string, { cells: number[]; from: Vec2; tick: number }>();
+  private queue = new Map<string, number>();
+  private readonly units = new Map<string, Unit>();
   private deaf = new Map<string, { n: number; until: number }>();
   private readonly t: Terrain;
 
@@ -25,7 +29,10 @@ export class Desk {
   open(view: SideView, units: Iterable<Unit>): void {
     this.tick = view.tick;
     this.orders = [];
+    this.units.clear();
     for (const u of units) {
+      this.units.set(u.id, u);
+      if (!u.moving && this.tick - (this.ways.get(u.id)?.tick ?? 0) > 60) this.ways.delete(u.id);
       const j = this.jobs.get(u.id);
       if (!j?.then || !j.to || u.moving || this.tick - j.tick < 10 || dist(u.at, j.to) > 9) continue;
       this.send(u, { order: 'hold', ...j.then });
@@ -50,7 +57,7 @@ export class Desk {
   /** Is the team where it was last sent? */
   there(u: Unit, within = 9): boolean {
     const j = this.jobs.get(u.id);
-    return !j?.to || dist(u.at, j.to) < within;
+    return !this.queue.has(u.id) && (!j?.to || dist(u.at, j.to) < within);
   }
   /** Sent somewhere, but it does not get there. */
   stuck(u: Unit): boolean {
@@ -75,8 +82,11 @@ export class Desk {
     let path: Vec2[] = [to];
     // Drivers find their own way through the gates, they know best how wide their tank is.
     if (u.kind !== 'vehicle') {
-      const cells = route(this.t, this.t.index(u.at), cell, price);
+      const cells = route(this.t, this.t.index(u.at), cell, this.apart(u, price));
       if (!cells) return false;
+      if ((pace === 'move' || pace === 'advance') && this.inTheWay(u, cells)) return true;
+      this.queue.delete(u.id);
+      this.ways.set(u.id, { cells, from: { ...u.at }, tick: this.tick });
       path = wayPoints(this.t, cells);
       path.shift();
       if (path.length === 0) path.push(to);
@@ -87,6 +97,30 @@ export class Desk {
     const before = path.length > 1 ? path[path.length - 2]! : u.at;
     this.jobs.get(u.id)!.then = { facing: facing ?? headingTo(before, last), ...(openFireAt === undefined ? {} : { openFireAt }) };
     return true;
+  }
+
+  /** A little dearer where others walk: with two gaps in a hedge they use both, and one shell does not catch two teams. */
+  private apart(u: Unit, price: (i: number) => number): (i: number) => number {
+    const used = new Set<number>();
+    for (const [id, w] of this.ways) {
+      if (id === u.id) continue;
+      for (const c of w.cells) for (const i of [c, c - 1, c + 1, c - this.t.cols, c + this.t.cols]) used.add(i);
+    }
+    return used.size === 0 ? price : (i) => price(i) * (used.has(i) ? 1.15 : 1);
+  }
+  /** On the same way as somebody who has only just left: let him get ahead first. A column goes quicker than a crowd. */
+  private inTheWay(u: Unit, cells: number[]): boolean {
+    const first = new Set(cells.slice(0, 12));
+    const waited = this.tick - (this.queue.get(u.id) ?? this.tick);
+    if (waited > 400) return false;
+    for (const [id, w] of this.ways) {
+      const f = this.units.get(id);
+      if (id === u.id || !f || !f.moving && this.tick - w.tick > 60 || f.men === 0 || dist(f.at, u.at) > 17 || dist(w.from, u.at) > 25) continue;
+      if (w.cells.slice(0, 12).filter((c) => first.has(c)).length < 5) continue;
+      if (!this.queue.has(u.id)) this.queue.set(u.id, this.tick);
+      return true;
+    }
+    return false;
   }
 
   /** Caught in the open on the march: get through it at a run, by the best way as things look now. */

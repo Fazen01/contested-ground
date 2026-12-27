@@ -4,10 +4,14 @@
  *                     [--axis careful] [--pictures shots]   (one after-action map per battle)
  * Without --teams an attacking company with artillery meets a weaker one that is dug in.
  * npm run selfplay -- all 8 --report docs/BALANCE.md [--armour]   A table for every map (or some: hill192,daye), with the causes of the losses.
+ *   --attack-from <commit>, --defend-from <commit>   One side thinks as it did in an earlier commit. Same seeds, one side changed: the honest way to see
+ *   whether a change helps.
  * npm run selfplay -- <campaign> <seed> --campaign [--quick]   A whole campaign, every battle with the real rules (about 5 minutes).
  */
-import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { execSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { ai } from '../src/ai/index.ts';
 import { assault } from '../src/campaign/forces.ts';
 import { advanceBoth, campaign, loadCampaign } from '../src/campaign/index.ts';
@@ -30,14 +34,29 @@ const SIDES: Side[] = ['allied', 'axis'];
 
 interface Line { seed: number; winner: string; how: string; minutes: number; losses: BattleResult['losses'] | null; styles: string[]; ms: number; notes: string[]; map: string; attacker: Side; shells: number; hurt: number; contact: number; reached: number }
 
+/** The commander as he was in an earlier commit, unpacked in the folder for temporary files. */
+async function headFrom(commit: string): Promise<typeof ai> {
+  if (!commit) return ai;
+  if (!/^[\w./~^-]+$/.test(commit)) throw new Error(`Not a commit: ${commit}`);
+  const dir = pathToFileURL(`${tmpdir()}/contested-ground-ai-${commit.replace(/\W/g, '_')}/`);
+  if (!existsSync(new URL('src/ai/index.ts', dir))) {
+    mkdirSync(dir, { recursive: true });
+    execSync(`git archive ${commit} src/ai src/shared | tar -x -C "${dir.pathname}"`);
+  }
+  return ((await import(new URL('src/ai/index.ts', dir).href)) as { ai: typeof ai }).ai;
+}
+const attacking = await headFrom(option('attack-from', ''));
+const defending = await headFrom(option('defend-from', ''));
+
 /** Both officers fight a battle to its end. */
 function duel(setup: BattleSetup, minutes: number, each?: (b: Battle) => void): { battle: Battle; officers: Commander[] } {
+  const mind = (side: Side) => (side === setup.attacker ? attacking : defending);
   for (const side of SIDES) {
     const force = setup.forces[side];
-    force.placement = ai.deploy?.(side, setup, force.teams, sim.templates, createRng(setup.seed * 100 + SIDES.indexOf(side)), option(side, '') || undefined) ?? {};
+    force.placement = mind(side).deploy?.(side, setup, force.teams, sim.templates, createRng(setup.seed * 100 + SIDES.indexOf(side)), option(side, '') || undefined) ?? {};
   }
   const battle = sim.createBattle(setup);
-  const officers = SIDES.map((s, i) => ai.createCommander(s, setup, createRng(setup.seed * 10 + i), option(s, '') || undefined));
+  const officers = SIDES.map((s, i) => mind(s).createCommander(s, setup, createRng(setup.seed * 10 + i), option(s, '') || undefined));
   while (!battle.result() && battle.tick < minutes * 600) {
     if (each && battle.tick % 20 === 0) each(battle);
     if (battle.tick % 10 === 0) SIDES.forEach((s, i) => officers[i]!.think(battle.view(s)).forEach((o) => battle.order(s, o)));

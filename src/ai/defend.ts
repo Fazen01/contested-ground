@@ -1,6 +1,7 @@
 import type { Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
 import type { Track } from './beliefs.ts';
+import { Flank } from './flank.ts';
 import type { Unit } from './forces.ts';
 import { WORTH, isRear } from './forces.ts';
 import type { Post } from './layout.ts';
@@ -11,15 +12,14 @@ import { route } from './paths.ts';
 import { centre } from './sites.ts';
 import { Support } from './support.ts';
 
-interface Strike { teams: string[]; at: Vec2; from: Map<string, number>; since: number; phase: 'gather' | 'go' | 'settle' }
-
 /** Defence: warn early, hold fire until it hurts, move guns that were found, hit back before the enemy has settled. */
 export class Defence {
   posts: Post[] = [];
   plan = 'Setting up';
   /** Main line has opened fire. */
   open = false;
-  strike: Strike | null = null;
+  /** The counter-attack: the line holds them down, the reserve comes in from the side. */
+  strike: Flank | null = null;
   private readonly support = new Support();
   private firstFire = new Map<string, number>();
   private lastMove = new Map<string, number>();
@@ -27,6 +27,7 @@ export class Defence {
   private lastLook = 0;
   private lastStrike = -1e9;
   private lastShift = 0;
+  private opened = 0;
   private quietSince = 0;
 
   constructor(m: Mind) {
@@ -58,7 +59,7 @@ export class Defence {
     this.lastLook = now;
     for (const p of this.posts) {
       const u = m.units.get(p.id);
-      if (!u || u.men === 0 || u.broken || this.strike?.teams.includes(u.id)) continue;
+      if (!u || u.men === 0 || u.broken || this.strike?.flankers.includes(u.id) || this.strike?.fixers.includes(u.id)) continue;
       if (u.kind === 'antiTank' && this.support.hunt(m, u)) continue;
       if (u.kind === 'vehicle' && this.armour(m, p, u, near)) continue;
       if (p.duty === 'outpost') this.outpost(m, p, u, near);
@@ -164,11 +165,15 @@ export class Defence {
     const range = Math.min(p.openFireAt, patrol);
     const inReach = seen.filter((x) => dist(x.at, u.at) < range);
     if (inReach.length > 0 || u.pinned > 0.35) {
+      if (!this.open) this.opened = now;
       this.open = true;
       if (!this.firstFire.has(u.id)) this.firstFire.set(u.id, now);
     }
     // Turned: someone stands between this post and the goal, or it is worn down and alone against several.
-    const turned = near.filter((x) => dist(x.at, u.at) < 90 && cost[m.t.index(x.at)]! < mine - 18).length;
+    // A single squad that has slipped through is the business of the reserve: who leaves the line for that opens it for the others.
+    const behind = near.filter((x) => dist(x.at, u.at) < 90 && cost[m.t.index(x.at)]! < mine - 18);
+    const backed = this.strike !== null || this.posts.some((q) => q.duty === 'reserve' && (m.units.get(q.id)?.strength ?? 0) > 0.5);
+    const turned = behind.reduce((a, x) => a + x.sure * x.strength, 0) > (backed ? 1.4 : 0) ? behind.length : 0;
     const against = near.filter((x) => dist(x.at, u.at) < 110).reduce((a, x) => a + x.sure * x.strength, 0);
     const friends = [...m.units.values()].filter((o) => o !== u && o.men > 0 && !o.broken && dist(o.at, u.at) < 70).length;
     const weak = u.strength < 0.55 && against > 1.5 + friends;
@@ -203,6 +208,20 @@ export class Defence {
 
   /** Own tanks wait hidden, then help where the line is pressed, or where the counter-attack goes. */
   private armour(m: Mind, p: Post, u: Unit, near: Track[]): boolean {
+    if (p.trap) {
+      // Quiet until somebody drives in front of the gun. A few shots, then away before the others have found it.
+      const now = seconds(m);
+      const seen = near.some((x) => dist(x.at, u.at) < p.openFireAt && m.t.sees(u.at, x.at) > 0.2);
+      if (seen && !this.firstFire.has(u.id)) this.firstFire.set(u.id, now);
+      const sprung = now - (this.firstFire.get(u.id) ?? now) > 40;
+      if (sprung || u.pinned > 0.5 || near.some((x) => x.guess !== 'tank' && dist(x.at, u.at) < 50) || (this.open && now - this.opened > 240)) {
+        delete p.trap;
+        if (sprung) m.notes.push('The trap is sprung, the tank changes position');
+      } else {
+        this.stand(m, p, u);
+        return true;
+      }
+    }
     if (!this.open && !this.strike) return false;
     const targets = this.strike ? [{ at: this.strike.at, cell: m.t.index(this.strike.at), w: 1.5 }] : [];
     for (const x of near) if (x.loose < 35) targets.push({ at: x.at, cell: m.t.index(x.at), w: x.guess === 'tank' ? 1.1 : 0.7 });
@@ -254,17 +273,12 @@ export class Defence {
     const settled = (m.view.tick - spot.firstTick) / 10;
     const odds = ours / Math.max(0.5, against) + (settled < 60 ? 0.3 : 0);
     this.lastStrike = now;
-    if (odds > 1.35 - 0.7 * m.style.counter) {
-      this.strike = { teams: back.map((u) => u.id), at: { ...spot.at }, from: new Map(), since: now, phase: 'gather' };
-      m.notes.push(`Counter-attack with ${back.length} teams`);
-      const taken: Vec2[] = [];
-      for (const u of back) {
-        const cell = pickSpots(m.t, spot.at, 60, 1, (i, d) => (d < 22 ? -Infinity : m.t.cover[i]! + 0.3 * m.t.hide[i]! - m.beliefs.known[i]! * 1.5 - dist(m.t.centre(i), u.at) * 0.006), 13, taken)[0] ?? m.t.index(u.at);
-        taken.push(m.t.centre(cell));
-        this.strike.from.set(u.id, cell);
-        this.walk(m, u, cell, 'fast', headingTo(m.t.centre(cell), spot.at));
-      }
-    } else {
+    // Whoever of the line sees them shoots from where he is. The reserve goes in.
+    const line = held.map((p) => m.units.get(p.id)!).filter((u) => !u.moving && u.pinned < 0.6 && dist(u.at, spot.at) < 160 && m.t.sees(u.at, spot.at) > 0.25);
+    const from = centre(back.map((u) => u.at));
+    this.strike = odds > 1.35 - 0.7 * m.style.counter ? Flank.plan(m, [...back, ...line], from, spot, new Set(line.map((u) => u.id))) : null;
+    if (this.strike) m.notes.push(`Counter-attack with ${this.strike.flankers.length} teams, ${this.strike.fixers.length} shoot`);
+    else {
       // Too many of them. Stand between them and the goal.
       const goal = m.ground.places[0]!.at;
       const mid = { x: (spot.at.x + goal.x * 2) / 3, y: (spot.at.y + goal.y * 2) / 3 };
@@ -285,35 +299,15 @@ export class Defence {
 
   private runStrike(m: Mind): void {
     const s = this.strike!;
-    const now = seconds(m);
-    const us = s.teams.map((id) => m.units.get(id)).filter((u): u is Unit => !!u && u.men > 0 && !u.broken);
-    const foe = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.3 && dist(x.at, s.at) < 50).sort((a, b) => dist(a.at, s.at) - dist(b.at, s.at))[0];
-    if (foe) s.at = { ...foe.at };
-    const strength = us.reduce((a, u) => a + u.strength, 0) / Math.max(1, s.teams.length);
-    if (us.length === 0 || strength < 0.45 || now - s.since > 150) return this.endStrike(m, us, 'Counter-attack stopped');
-    if (s.phase === 'gather') {
-      const ready = us.filter((u) => m.desk.there(u, 12)).length;
-      if (ready < us.length * 0.7 && now - s.since < 45) {
-        for (const u of us) this.walk(m, u, s.from.get(u.id)!, 'fast', headingTo(m.t.centre(s.from.get(u.id)!), s.at));
-        return;
-      }
-      s.phase = 'go';
-    }
-    if (s.phase === 'go') {
-      const goal = m.t.index(s.at);
-      us.forEach((u, k) => {
-        const cell = pickSpots(m.t, m.t.centre(goal), 16, us.length, (i, d) => m.t.cover[i]! - d * 0.02, 7)[k] ?? goal;
-        m.desk.go(u, cell, 'assault', carefully(m, 0.2), headingTo(u.at, s.at));
-      });
-      if (us.filter((u) => dist(u.at, s.at) < 18).length >= us.length * 0.6 || !foe) s.phase = 'settle';
-      return;
-    }
-    this.endStrike(m, us, 'Ground taken back');
+    s.think(m);
+    if (s.phase !== 'won' && s.phase !== 'lost') return;
+    const us = s.flankers.concat(s.fixers).filter((id) => this.posts.some((p) => p.id === id && p.duty === 'reserve')).map((id) => m.units.get(id)).filter((u): u is Unit => !!u && u.men > 0 && !u.broken);
+    this.endStrike(m, us, s.phase === 'won' ? 'Ground taken back' : 'Counter-attack stopped');
   }
   private endStrike(m: Mind, us: Unit[], why: string): void {
     const s = this.strike!;
     m.notes.push(why);
-    const taken = this.posts.filter((p) => !s.teams.includes(p.id)).map((p) => p.at);
+    const taken = this.posts.filter((p) => !us.some((u) => u.id === p.id)).map((p) => p.at);
     const cells = pickSpots(m.t, why === 'Ground taken back' ? s.at : centre(us.map((u) => u.at)), 45, us.length, (i, d) => m.t.cover[i]! + 0.3 * m.t.hide[i]! - d * 0.01 - m.beliefs.known[i]! * 0.6, 14, taken);
     us.forEach((u, k) => {
       const p = this.posts.find((q) => q.id === u.id)!;
@@ -351,7 +345,7 @@ export class Defence {
   }
 
   private guns(m: Mind, near: Track[]): void {
-    const targets = near.filter((x) => x.loose < 30).map((x) => ({ id: x.id, at: x.at, cell: m.t.index(x.at), w: 0.3 + 0.7 / (1 + m.ground.toGoal.cost[m.t.index(x.at)]! / 60), sure: true }));
+    const targets = near.filter((x) => x.loose < 30).map((x) => ({ id: x.id, at: x.at, cell: m.t.index(x.at), w: (0.3 + 0.7 / (1 + m.ground.toGoal.cost[m.t.index(x.at)]! / 60)) * (this.strike && dist(this.strike.at, x.at) < 40 ? 1.8 : 1), sure: true }));
     const threats = threatsTo(m, this.posts.filter((p) => p.duty === 'line').map((p) => p.cell)).filter((x) => x.track);
     this.support.mortars(m, threats);
     this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w * (m.beliefs.tracks.filter((o) => dist(o.at, x.at) < 45).length > 1 ? 1.3 : 0.7) })));

@@ -190,7 +190,7 @@ export class Support {
       const g = goals.shift();
       if (g && u.ammo > (g.w > 0.5 ? 0.1 : 0.35) && g.w > 0.12) {
         m.desk.fire(u, g.at, 'fire', g.id);
-        if (m.desk.job(u.id)?.aim) m.beliefs.ownFire.push({ at: { ...m.desk.job(u.id)!.aim! }, tick: m.view.tick });
+        if (m.desk.job(u.id)?.aim) m.beliefs.ownFire.push({ at: { ...m.desk.job(u.id)!.aim! }, tick: m.view.tick, radius: 70 });
       } else if (m.desk.firing(u)) m.desk.hold(u, 0);
     }
   }
@@ -214,6 +214,7 @@ export class Support {
       const spotter = near[0];
       if (at && spotter) {
         m.desk.say({ type: 'support', asset: off.asset.id, at, spotter: spotter.id, radius: 30 });
+        m.beliefs.ownFire.push({ at: { ...at }, tick: m.view.tick + 600, radius: 140 });
         this.smokeAt.push({ at, sec: now, by: off.asset.id });
         return true;
       }
@@ -226,6 +227,7 @@ export class Support {
         const u = tubes[k]!;
         m.desk.fire(u, at, 'smoke');
         this.smokeAt.push({ at, sec: now, by: u.id });
+        m.beliefs.ownFire.push({ at: { ...at }, tick: m.view.tick, radius: 70 });
         done = true;
       });
     }
@@ -237,6 +239,7 @@ export class Support {
       if (!at || dist(at, u.at) < 8 || this.smokeAt.some((s) => dist(s.at, at) < 10)) continue;
       m.desk.fire(u, at, 'smoke');
       this.smokeAt.push({ at, sec: now, by: u.id });
+        m.beliefs.ownFire.push({ at: { ...at }, tick: m.view.tick, radius: 70 });
       left--;
       done = true;
     }
@@ -265,7 +268,7 @@ export class Support {
     const spotter = eyes.sort((a, b) => spot(m, b, goal.at) - spot(m, a, goal.at) || a.id.localeCompare(b.id))[0]!;
     if (spot(m, spotter, goal.at) < 0.2) return;
     this.asked.set('barrage', now);
-    m.beliefs.ownFire.push({ at: { ...goal.at }, tick: m.view.tick + 600 });
+    m.beliefs.ownFire.push({ at: { ...goal.at }, tick: m.view.tick + 600, radius: 140 });
     m.desk.say({ type: 'support', asset: ready.asset.id, at: { ...goal.at }, spotter: spotter.id, radius: 35 });
     m.notes.push(`Called ${ready.asset.kind} on ${Math.round(goal.at.x)}, ${Math.round(goal.at.y)}`);
   }

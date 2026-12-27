@@ -36,6 +36,10 @@ Active run: b7q4 since 2026-12-26T22:45Z
 
 (also done: sunken lanes with `heights`, the deeper one counts where they cross, every road on all fourteen maps drivable with `node maps/tools/drive.ts <map>`;
 `vehicleLost`; `TeamView.later`; `TeamView.stock`; a queued order that leads nowhere is refused at once)
+- [enemy] Several teams on the same way slow each other down three times. Measured on `daye`, seed 101: a rifle team alone walks 1.06 m/s down the lane at x=190, four teams with
+  the same path only 0.3 m/s (25 m in a minute, all four within 5 m of each other). It looks as if the men of different teams mix and then wait for each other in turn (`crowded` in
+  `teams.ts`). A column where only the man behind waits would keep its speed. The computer now sends them one after the other and on separate ways, but a player who selects a
+  platoon and clicks once meets this in every battle.
 
 ## Notes for whoever continues
 
