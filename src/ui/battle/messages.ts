@@ -178,7 +178,16 @@ export class Messages {
       if (!before || before.cost > 0) l.spot = spots.reduce((best, s, i) => (s.cost < spots[best]!.cost ? i : best), 0);
       const { x } = spots[l.spot]!;
       let { y } = spots[l.spot]!;
-      for (const u of used) if (x < u.x + u.w && x + w > u.x && y < u.y + u.h && y + hgt > u.y) y = u.y + u.h + 4;
+      // Two slips on one place: the later one goes below, or above when the staff map or the lower edge is in the way.
+      const taken = (yy: number) => used.filter((u) => x < u.x + u.w && x + w > u.x && yy < u.y + u.h && yy + hgt > u.y);
+      const blocked = (yy: number) => yy + hgt > free.bottom || (x + w > corner.left - 6 && yy + hgt > corner.top - 6);
+      if (taken(y).length) {
+        let down = y;
+        for (let k = 0; k < 5 && taken(down).length; k++) down = Math.max(...taken(down).map((u) => u.y + u.h)) + 4;
+        let up = y;
+        for (let k = 0; k < 5 && taken(up).length; k++) up = Math.min(...taken(up).map((u) => u.y)) - hgt - 4;
+        y = blocked(down) && up > free.top ? up : down;
+      }
       used.push({ x, y, w, h: hgt });
       l.el.classList.toggle('off', off);
       l.el.style.setProperty('--turn', `${Math.atan2(p.y - (y + hgt / 2), p.x - (x + w / 2))}rad`);

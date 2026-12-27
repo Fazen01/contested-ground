@@ -149,7 +149,7 @@
 .corner, .side { --mini: 17rem; }
 .corner { position: absolute; right: .9rem; bottom: .9rem; width: var(--mini); display: grid; gap: .5rem; }
 .mini { height: var(--mini); padding: .35rem; box-shadow: 0 .3rem 1.6rem rgb(0 0 0 / .4); }
-.log { max-height: 9.5rem; font-size: .88rem; line-height: 1.3; display: flex; flex-direction: column; background: rgb(22 28 25 / .8); }
+.log { max-height: 9.5rem; font-size: .88rem; line-height: 1.3; display: flex; flex-direction: column; background: rgb(22 28 25 / .94); }
 .log:empty { display: none; }
 .log li { display: grid; grid-template-columns: 3rem 1fr; padding: .32rem .6rem .22rem; }
 .log li + li { border-top: .06rem solid var(--line); }
