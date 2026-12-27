@@ -48,7 +48,8 @@ export function createSight(map: BattleMap): Sight {
   for (const [n, b] of map.buildings.entries()) {
     const x = b.outline.map((p) => p.x);
     const y = b.outline.map((p) => p.y);
-    const h = Math.max(1, (b.storeys * b.storeyHeight + 1.5) * (1 - b.damage));
+    // The same as in the battle rules: beyond half destroyed the walls come down.
+    const h = b.storeys * b.storeyHeight * (b.damage > 0.45 ? Math.max(0.15, Math.min(1, 1.35 - b.damage)) : 1) + (b.damage > 0.6 ? 0 : 1.6);
     for (let yy = Math.floor(Math.min(...y)); yy <= Math.max(...y); yy++) for (let xx = Math.floor(Math.min(...x)); xx <= Math.max(...x); xx++) {
       if (xx >= 0 && yy >= 0 && xx < W && yy < H && toEdge(b.outline, { x: xx + 0.5, y: yy + 0.5 }) < 0.3) [top[yy * W + xx], house[yy * W + xx]] = [h, n + 1];
     }

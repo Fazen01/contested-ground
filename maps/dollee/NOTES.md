@@ -15,12 +15,14 @@ But you wade there at a crawl, and there are not many places to climb out.
 | It used the ground by the cemetery as its base | [1] |
 | German guns on the heights south of the town shelled the crossroads for days afterwards | [1] |
 | The 115th Infantry held the ground north of the town. Its patrols went forward on the same day | [1] |
+| A battalion of the 115th Infantry had its command post under a large family vault in this cemetery. The mausoleum still stands, with marks of splinters on it | [3] |
 | The town had been bombed on 6 and 7 June and was mostly ruins | [2] |
 
 The full texts could not be opened from the machine this was written on. The facts come from search extracts of these pages:
 
 1. US Army, *St-Lô (7 July - 19 July 1944)*, "The capture of St-Lô": <https://www.ibiblio.org/hyperwar/USA/USA-A-StLo/USA-A-StLo-5.html>
 2. US Army, *Breakout and Pursuit*, chapter 8: <https://www.ibiblio.org/hyperwar/USA/USA-E-Breakout/USA-E-Breakout-8.html>
+3. Saint-Lô tourist office, *Au fil de la mémoire*: <https://saintlo-tourisme.com/sites/default/files/media/downloads/au_fil_de_la_memoire-destination_saintlo.pdf>
 
 **We found no account of a fight for the bottom of this valley.** What the map shows is what a battalion would have met if the Germans had held the edge of the
 town with more than a rearguard on that day, and if the attack had come straight from the north.

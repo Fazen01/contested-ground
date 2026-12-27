@@ -1,0 +1,75 @@
+# Saint-Lô (18 July 1944)
+
+## The one idea
+
+**The streets are gone.** On the plan there are two streets from the crossroads into the town. The old one, rue du Neufbourg, is a row of hills now: the fronts of both sides lie
+in it. The newer one beside it is open, straight and four hundred and fifty metres long, and it ends at a gun. Tanks can only use the open one. Men can only live in the other one.
+
+## What is known, and from where
+
+| Fact | Source |
+|---|---|
+| The town was bombed on 6 and 7 June. Several hundred people died, and more than nine houses in ten were destroyed | [2] [4] |
+| Task Force C of the 29th Division, some 600 men under General Cota with scouts, tanks, tank destroyers and engineers, started at about 15:00 on 18 July along the Isigny road and entered the town at about 18:00 | [1] [2] [3] |
+| It came in by the quarter of La Bascule, near the church of Sainte-Croix, cleared the ground by the cemetery as its base, gathered on the Champ de Mars, and sent small groups to the crossroads and to a bridge over the Dollée | [1] [4] |
+| The streets were so full of rubble that the men had to leave their vehicles | [1] |
+| The Germans left only a rearguard. Their guns and mortars south of the town did most of the harm, for days. General Cota was wounded at La Bascule, and two tank destroyers were knocked out there on 19 July | [1] [3] [4] |
+| The 1st Battalion of the 115th Infantry had its command post under the vault of the Blanchet family in the cemetery | [4] [5] |
+| The body of Major Thomas Howie, killed the day before, was carried into the town with the first column and laid on the ruins of Sainte-Croix. We do not show it on the map | [3] [4] |
+
+The full texts could not be opened from the machine this was written on. The facts come from search extracts of these pages:
+
+1. US Army, *St-Lô (7 July - 19 July 1944)*, "The capture of St-Lô": <https://www.ibiblio.org/hyperwar/USA/USA-A-StLo/USA-A-StLo-5.html>
+2. US Army, *Breakout and Pursuit*, chapter 8: <https://www.ibiblio.org/hyperwar/USA/USA-E-Breakout/USA-E-Breakout-8.html>
+3. D-Day Overlord, *Saint-Lô (Manche) en 1944*: <https://www.dday-overlord.com/?p=139057>
+4. Saint-Lô tourist office, *Au fil de la mémoire*: <https://saintlo-tourisme.com/sites/default/files/media/downloads/au_fil_de_la_memoire-destination_saintlo.pdf>
+5. Wikimanche, *Cimetière (Saint-Lô)*: <https://www.wikimanche.fr/Cimeti%C3%A8re_(Saint-L%C3%B4)>
+
+## The ground: what is real
+
+- The crossroads La Bascule with the roads to Bayeux, Torigni and Isigny, rue du Neufbourg, the church and its square, the Champ de Mars, the cemetery with its gate in the west, the stud
+  farm in the grounds of the old abbey, the road along the northern edge, the lane that climbs up from the Dollée, the lower road in the south.
+- Heights are the real ones: the town lies on a tongue of high ground at 45 to 58 m. In the north it drops 25 m to the stream, in the south it goes down in steps.
+- **Scale:** distances are 90% of the real ones. The south-west corner is 330 m west and 270 m south of 49.1155 N, 1.0870 W.
+
+## What is invented
+
+- **A real defence.** On 18 July the town was held by a rearguard. The map shows what the same streets could have cost if a battalion had been told to stay.
+- The town was rebuilt after the war with new streets. We took today's streets where old names or the shape of the ground speak for them. The street of the tanks
+  is today's rue du Maréchal Leclerc.
+- Each single house, court, garden wall and heap. The stables of the stud farm: that there was one is certain, how it stood is a guess. The place of the prison: its gate stands by that square today.
+- The gun by the prison. A gun and a road block were met just outside the town, on the Isigny road.
+- The five ways in, as ways. Task Force C used the Isigny road and La Bascule.
+
+## Briefing
+
+*Saint-Lô, 18 July 1944, 17:45. Task Force C.* The cemetery is ours. A road block by its wall has been pushed aside. In front of us are the crossroads, and behind them something that used to be a town.
+The tank commander says that he can drive one street. The engineers say that the other one is not a street. Take Sainte-Croix, go on to the Champ de Mars, and do not stand still at
+the crossroads: their guns have it measured to the metre.
+
+## Walking through it
+
+| Way | Good | Bad |
+|---|---|---|
+| From house to house along the old street | Hidden at every step | Each hill of stone hides a man who hears you come. No tank can help |
+| The street to Torigni | Fast, and the tanks come along | The gun at its end |
+| Along the northern edge | Tanks can follow, and it goes around the ruins | It ends on the Champ de Mars, an empty square with windows on four sides |
+| Up from the valley | Unseen until the last hundred metres | The wall at the top of the lane sees nearly all of it |
+| The gardens in the south | The defender rarely has men to spare for them | Wall after wall, a long way from help |
+
+**Measured with the real battle rules:**
+
+| From | Of this way | Seen |
+|---|---|---|
+| La Bascule | the old main street | 0%, standing or lying |
+| The end of the tank street (96, 186) | the tank street | 83% standing, 81% kneeling, 17% lying |
+| A first-floor window in the south of the Champ de Mars | the square | 83% |
+| A first-floor window in the west of it | the square | 100% |
+| The stud farm wall at (384, 370) | the square | nothing: one must stand at the wall itself or in a hole |
+| The wall at the top of the lane from the valley | the lane | 73 to 98% |
+
+**The attacker's hard decision:** the two streets are only forty-five metres apart, and the courts between them are full of holes. Every squad that walks beside the tanks is missing in the ruins, and without men in
+the ruins the tanks meet a rocket at every corner.
+
+**The defender** cannot hold everything. The first plan is Sainte-Croix and the stud farm, close to the cemetery, where the Americans have no room yet. The second is to give up the church, hold the
+windows around the Champ de Mars and shoot at whoever steps out on it. The hard decision: a rearguard that waits one street too long does not come out.

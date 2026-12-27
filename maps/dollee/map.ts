@@ -64,6 +64,10 @@ export const plan: MapPlan = {
     // The terrace: a hedge half-way, then the wall of the cemetery along the edge. It holds the ground up: breast high from within, more than a man from below.
     { id: 'terraceHedge', points: [[40, 118], [100, 128], [160, 128], [206, 112]], height: 2.8 },
     { id: 'cemeteryNorth', kind: 'stoneWall', straight: true, points: [[222, 34], [226, 52], [305, 62], [376, 72], [470, 84], [488, 88]], height: 1.15 },
+    // Hedges of box and yew. The northern height looks down into the cemetery, and they are what hides a man there.
+    { id: 'yew1', kind: 'hedge', straight: true, points: [[288, 26.5], [330, 28], [366, 34]], height: 2.1, trees: 0 }, { id: 'yew2', kind: 'hedge', straight: true, points: [[378, 36], [420, 42], [486, 58]], height: 2.1, trees: 0 },
+    { id: 'yew3', kind: 'hedge', straight: true, points: [[240, 42], [286, 47], [362, 55]], height: 2.1, trees: 0 }, { id: 'yew4', kind: 'hedge', straight: true, points: [[376, 57], [430, 65], [478, 72]], height: 2.1, trees: 0 },
+    { id: 'yew5', kind: 'hedge', straight: true, points: [[288, 11], [360, 13], [440, 22], [496, 36]], height: 2.1, trees: 0 },
     { id: 'cemeteryWest', kind: 'stoneWall', straight: true, points: [[222, 34], [222, 0]], height: 1.9 },
     { id: 'cemeteryEast', kind: 'stoneWall', straight: true, points: [[488, 88], [508, 42], [510, 0]], height: 1.9 },
     { id: 'eastTerrace', points: [[500, 98], [560, 110], [640, 126], [720, 140]], height: 3 },
@@ -157,8 +161,8 @@ export const plan: MapPlan = {
     { at: [350, 70], radius: 100, craters: 80 }, { at: [120, 90], radius: 90, craters: 60 }, { at: [100, 200], radius: 60, craters: 26 }, { at: [330, 180], radius: 110, craters: 40 }, { at: [540, 160], radius: 90, craters: 34 }, { at: [260, 330], radius: 100, craters: 26 }, { at: [420, 300], radius: 90, craters: 20 }, { at: [600, 110], radius: 70, craters: 20 },
   ],
   places: [
-    { id: 'cemetery', name: 'The cemetery', at: [300, 36], radius: 34, value: 3 },
-    { id: 'gate', name: 'The way into the town', at: [212, 62], radius: 24, value: 2 },
+    { id: 'cemetery', name: 'The cemetery', at: [300, 36], radius: 34, value: 2 },
+    { id: 'gate', name: 'The way into the town', at: [208, 66], radius: 26, value: 3 },
     { id: 'mill-place', name: "The cat's mill", at: [98, 198], radius: 28, value: 2 },
     { id: 'bridge', name: 'The highway bridge', at: [566, 204], radius: 26, value: 1 },
   ],

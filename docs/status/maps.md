@@ -20,12 +20,12 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Saint-Jean-de-Daye** (`daye`): full version. The bait: an open plain for tanks, and a trap beside it
 - **Hill 122** (`hill122`): full version. False crests, the enemy behind every edge
 - **The Dollée valley** (`dollee`): full version. The stream is the only trench on two bare slopes. No fight is known here, the notes say so
+- **Saint-Lô** (`stlo`): full version. The streets are gone: one open street for tanks, one buried street for men. With it campaign 1 has all fourteen maps
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`. Then
-`stlo`.
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`, `cavigny`, `daye`, `hill122`, `dollee`, `stlo`.
 
 ## Weak right now
 
@@ -44,16 +44,16 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `cavigny` | American | 3 to 1 | 25 | |
   | `daye` | American | 1 to 3 | 31 | Without tanks the bait has no hook |
   | `hill122` | American | 0 to 4 | 36 | Out of time on the second edge |
+  | `dollee` | American | 4 to 0 | 20 | The northern height shot the defenders out of the open cemetery. Yew hedges added, main objective moved to the houses at the gate. Not played again yet |
   | `madeleine` | German | 0 to 4 | 32 | The attacker only comes from the west. Three sides are possible |
 
 - Props are only names until Look has models for them
 
 ## Next, in this order
 
-1. Saint-Georges-d'Elle and Pont-Hébert: look at them close up in the real game.
-2. Self-play on the four maps of the small campaign.
-3. The other maps of campaign 1, one at a time, each finished before the next.
-4. Go back to the weakest finished map after every third new one.
+1. Self-play on all fourteen maps with the newest rules, and repair the lopsided ones: `martinville`, `hill122`, `madeleine`, `ponthebert` (too hard), `villiers`, `dollee` (too easy).
+2. Look at every map in the real game, far, normal and close, and repair the weakest.
+3. Campaign 2 (Korsun) only when campaign 1 is good.
 
 ## How to work
 
