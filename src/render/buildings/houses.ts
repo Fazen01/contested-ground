@@ -57,11 +57,12 @@ function wings(outline: Vec2[]): { rects: Rect[]; angle: number } {
   return { rects, angle };
 }
 
-/** Builds one house into the shape. Returns the height of its highest point above its floor. */
-export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng): number {
+/** Builds one house into the shape. Returns the height of its highest point above its floor.
+ * bits: a second shape for small things that nobody sees from far away. */
+export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng, bits: Shape): number {
   const ground = Math.min(...b.outline.map((p) => groundHeight(map, p.x, p.y)));
   const floor = Math.max(ground, b.outline.reduce((n, p) => n + groundHeight(map, p.x, p.y), 0) / b.outline.length - 0.1);
-  shape.base = floor;
+  shape.base = bits.base = floor;
   const H = b.storeyHeight;
   const eaves = b.storeys * H + 0.15;
   const thick = b.walls === 'stone' ? 0.5 : b.walls === 'timber' ? 0.2 : 0.35;
@@ -362,13 +363,13 @@ export function buildHouse(shape: Shape, map: BattleMap, b: Building, rng: Rng):
     const l = rng.range(1, 2.6);
     const e = { x: o.x + Math.cos(a) * l, y: o.y + Math.sin(a) * l };
     const end = groundHeight(map, e.x, e.y) + Math.max(0, pile(e.x, e.y));
-    shape.bar([o.x, o.h + rng.range(0.1, 0.55), -o.y], [e.x, end + 0.02, -e.y], rng.range(0.07, 0.11), STUFF.fallen);
+    bits.bar([o.x, o.h + rng.range(0.1, 0.55), -o.y], [e.x, end + 0.02, -e.y], rng.range(0.07, 0.11), STUFF.fallen);
   }
   for (let i = 0; i < Math.min(34, 6 + area / 5); i++) {
     const o = drop(2.2);
     if (!o) continue;
     const big = rng.next() ** 2;
-    shape.box(o.x, o.h - 0.12, -o.y, 0.18 + big * 0.62, 0.22 + big * 0.24, 0.14 + big * 0.3, rng.range(0, Math.PI), STUFF.block, rng.range(-0.5, 0.5));
+    bits.box(o.x, o.h - 0.12, -o.y, 0.18 + big * 0.62, 0.22 + big * 0.24, 0.14 + big * 0.3, rng.range(0, Math.PI), STUFF.block, rng.range(-0.5, 0.5));
   }
   return top + 0.5;
 }

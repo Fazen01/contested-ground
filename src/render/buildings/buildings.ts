@@ -11,7 +11,7 @@ import { Shape } from './shape.ts';
 
 interface House { id: string; storeyHeight: number; storeys: number; top: number; cut: number; goal: number; damage: number; burnt: number; hot: number; luck: number; outline: Vec2[] }
 /** Houses close together are one piece for the graphics card. It is built again when a wall is blown open. */
-interface Group { members: { index: number; building: Building }[]; meshes: THREE.Mesh[]; geometry: THREE.BufferGeometry | null }
+interface Group { members: { index: number; building: Building }[]; meshes: THREE.Mesh[]; bits: THREE.Mesh[] }
 
 /** Houses, walls, fences and things lying about. Houses open like a doll's house above the men inside. */
 export class Buildings {
@@ -19,6 +19,8 @@ export class Buildings {
   private data: Float32Array;
   private houses: House[] = [];
   private groups: Group[] = [];
+  /** Close enough to see beams and stones on the heaps. */
+  private close = true;
   private chance: Rng;
   private holes = new Map<string, number>();
   private lines: THREE.BufferGeometry | null = null;
@@ -43,7 +45,7 @@ export class Buildings {
     const groups = new Map<string, Group>();
     map.buildings.forEach((building, index) => {
       const key = `${Math.floor(building.outline[0]!.x / 120)}:${Math.floor(building.outline[0]!.y / 120)}`;
-      const g = groups.get(key) ?? { members: [], meshes: [], geometry: null };
+      const g = groups.get(key) ?? { members: [], meshes: [], bits: [] };
       groups.set(key, g);
       g.members.push({ index, building });
       this.holes.set(building.id, 0);
@@ -57,17 +59,21 @@ export class Buildings {
   }
 
   private raise(g: Group): void {
-    for (const m of g.meshes) m.removeFromParent();
-    g.geometry?.dispose();
+    for (const m of [...g.meshes, ...g.bits]) {
+      m.removeFromParent();
+      m.geometry.dispose();
+    }
     const shape = new Shape();
+    const bits = new Shape();
     for (const { index, building: b } of g.members) {
-      shape.owner = index + 1;
+      shape.owner = bits.owner = index + 1;
       const r = this.chance.fork(b.id);
-      const top = buildHouse(shape, this.map, b, r);
+      const top = buildHouse(shape, this.map, b, r, bits);
       this.houses[index] ??= { id: b.id, storeyHeight: b.storeyHeight, storeys: b.storeys, top, cut: top, goal: top, damage: b.damage, burnt: 0, hot: 0, luck: r.next(), outline: b.outline };
     }
-    g.geometry = shape.empty ? null : shape.geometry();
-    g.meshes = g.geometry ? this.show(g.geometry) : [];
+    g.meshes = shape.empty ? [] : this.show(shape.geometry());
+    g.bits = bits.empty ? [] : this.show(bits.geometry());
+    for (const m of g.bits) m.visible = this.close;
   }
 
   /** Holes that shells and charges have torn into walls. */
@@ -111,8 +117,14 @@ export class Buildings {
   }
 
   /** Inside: for each house with own men in it, the highest floor they stand on. */
-  update(inside: Map<string, number>, scars: MapScars, dt: number, burnt?: Map<string, { black: number; hot: number }>): void {
+  update(inside: Map<string, number>, scars: MapScars, dt: number, burnt?: Map<string, { black: number; hot: number }>, metresPerPixel = 0.05): void {
     this.breach(scars);
+    const close = metresPerPixel < 0.2;
+    if (close !== this.close) {
+      this.close = close;
+      this.shadows.dirty = true;
+      for (const g of this.groups) for (const m of g.bits) m.visible = close;
+    }
     for (const b of scars.buildings) this.damage(b.id, b.damage);
     const key = scars.gaps.length.toString();
     if (key !== this.lineKey) {

@@ -13,6 +13,8 @@ bool gone(vec4 info, vec2 spot, vec3 w, vec4 st, out float edge) {
   if (info.y < 0.5) return false;
   if (info.w > st.x) return true;
   float d = st.y;
+  // Nothing stays up higher than the walls that could still carry it.
+  if (d > 0.28 && s != 14 && s < 25 && info.w > mix(9.0, 0.5, smoothstep(0.28, 0.98, d)) * 1.7 + 1.0 + 1.6 * noise(w.xz * 0.9)) return true;
   if (d <= 0.0 || s == 14 || s >= 25 || s == 11 && info.w < 0.5 || s == 12) return false;
   float n = noise(w.xz * 0.42 + st.w * 40.0) * 0.6 + noise(w.xz * 1.3 + st.w * 9.0) * 0.28 + noise(w.xz * 4.1 + w.y * 2.0) * 0.12;
   if (s >= 5 && s <= 8 || s == 11 || s == 9 && info.z > 1.5) {

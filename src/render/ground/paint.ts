@@ -57,17 +57,20 @@ void main() {
   vec2 w0 = 0.5 * (1.0 - f) * (1.0 - f), w2 = 0.5 * f * f, w1 = 1.0 - w0 - w2;
   int code[3]; float wgt[3]; float top[3]; vec4 par[3]; int n = 0;
   for (int k = 0; k < 3; k++) { code[k] = 31; wgt[k] = 0.0; top[k] = 0.0; par[k] = vec4(0.0); }
+  float paved = 0.0;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     float w = (i < 0 ? w0.x : i > 0 ? w2.x : w1.x) * (j < 0 ? w0.y : j > 0 ? w2.y : w1.y);
     vec4 c = texelFetch(uCells, clamp(ivec2(b) + ivec2(i, j), ivec2(0), ivec2(uSize) - 1), 0);
     int k = int(c.r * 255.0 + 0.5);
     // The road itself is a layer of its own. Below it goes on what lies beside it, below a field track always short turf.
-    if (onRoad && k >= 2 && k <= 4) { if (road.w < 5.0) continue; k = 0; c.r = 0.0; }
+    if (onRoad && k >= 2 && k <= 4) { if (road.w < 5.0) { paved += w; continue; } k = 0; c.r = 0.0; }
     int at = code[0] == k ? 0 : code[1] == k ? 1 : code[2] == k ? 2 : -1;
     if (at < 0) { if (n == 3) continue; at = n; n++; code[at] = k; }
     wgt[at] += w;
     if (w > top[at]) { top[at] = w; par[at] = c; }
   }
+  // More road than the street itself needs: a square or a wide crossing.
+  if (road.x > road.z + 0.2 && paved > 0.62) { par[0] = texelFetch(uCells, ivec2(b), 0); code[0] = int(par[0].r * 255.0 + 0.5); wgt[0] = 1.0; n = 1; }
   if (n == 0) { code[0] = 0; wgt[0] = 1.0; par[0] = texelFetch(uCells, ivec2(b), 0); }
   float best = max(wgt[0], max(wgt[1], wgt[2]));
   float sharp[3];
@@ -182,6 +185,10 @@ void main() {${START}
     int k = int(texelFetch(uCells, clamp(ivec2(floor(at)), ivec2(0), ivec2(uSize) - 1), 0).r * 255.0 + 0.5);
     if (k == 12 || k == 13) town += 0.125;
   }
+  // Towards a paved square the street has no edge.
+  vec4 who = texelFetch(uWho, px, 0), spare;
+  float square = unpack(who.x, spare) == 3 || who.w > 0.0 && unpack(who.z, spare) == 3 ? 1.0 : 0.0;
+  float built = smoothstep(0.2, 0.5, town);
   town = step(0.2, town);
   float ragged = gSm * 0.24 + gFine * 0.2;
   float mask = 1.0 - smoothstep(hw - 0.2, hw + 0.4, road.x + ragged);
@@ -198,6 +205,7 @@ void main() {${START}
     tone1 = mix(tone1, K(170.0, 162.0, 144.0), 1.0 - smoothstep(0.14, 0.18, out1));
     // Broken and buried in places.
     walk *= smoothstep(-0.34, -0.08, gMid * 0.8 + gSm * 0.5 + (hash1(floor(slab) + 3.0) - 0.5) * 0.5 + 0.08);
+    walk *= (1.0 - square) * built;
     lay(Mat(tone1, 0.12 + 0.01 * hash1(floor(slab)), 0.1), walk);
     mask = min(mask, 1.0 - smoothstep(-0.06, 0.02, out1));
   }` : ''}
