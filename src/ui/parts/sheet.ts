@@ -410,7 +410,7 @@ const cache = new Map<string, HTMLCanvasElement>();
 export function drawSheet(map: BattleMap, o: SheetOptions): HTMLCanvasElement {
   const names = o.names ?? true;
   const letter = o.letter ?? 16;
-  const key = [map.id, o.ppm.toFixed(3), names, letter, o.grid ?? true, o.scars ? `${o.scars.craters.length}/${o.scars.gaps.length}/${o.scars.buildings.length}` : ''].join('|');
+  const key = [map.id, map.name, o.ppm.toFixed(3), names, letter, o.grid ?? true, o.scars ? `${o.scars.craters.length}/${o.scars.gaps.length}/${o.scars.buildings.length}` : ''].join('|');
   const old = cache.get(key);
   if (old) return old;
   const canvas = document.createElement('canvas');

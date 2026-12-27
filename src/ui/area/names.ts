@@ -1,11 +1,12 @@
 import type { CampaignDef, Nation, Side } from '../../shared/index.ts';
 import { nationOn, placeText } from '../game/places.ts';
 
-/** What a marker says: "E/117" for Company E, 117th Infantry, "Heintz" for Battlegroup Heintz. */
-export function shortGroup(name: string): string {
-  const letter = name.match(/^Company (\w+), (\d+)/) ?? name.match(/^(\d+)\w* Company, .*?(\d+)$/);
-  return letter ? `${letter[1]}/${letter[2]}` : name.replace(/^(Battlegroup|Kampfgruppe) /, '');
-}
+/** What a marker says: "E/117" for Company E, 117th Infantry, "Heintz" for Battlegroup Heintz, "GR 105", "7 Gds" for a Guards division. */
+const SHORT: [RegExp, string][] = [
+  [/^Company (\w+), (\d+).*$/, '$1/$2'], [/^(\d+)\w* Company, .*?(\d+)$/, '$1/$2'], [/^Grenadier Regiment (\d+)$/, 'GR $1'], [/^Battlegroup of the (\d+)\w+ Panzer Division$/, '$1 Pz'], [/^Heavy Tank Regiment /, ''],
+  [/^Corps Detachment (\w+)$/, 'Corps $1'], [/^Assault guns$/, 'StuGs'], [/^(\d+)\w+ Guards Cavalry Division$/, '$1 Cav'], [/^(\d+)\w+ Guards .*Division$/, '$1 Gds'], [/^(\d+)\w+ Rifle Division$/, '$1 Rifle'], [/^(\d+)\w+ Tank Corps$/, '$1 Tank'], [/^(Battlegroup|Kampfgruppe) /, ''],
+];
+export const shortGroup = (name: string): string => { const rule = SHORT.find(([re]) => re.test(name)); return rule ? name.replace(rule[0], rule[1]) : name; };
 
 /** Day 1 is the first day of the campaign. */
 export function dateOf(startDate: string, day: number): string {

@@ -142,7 +142,7 @@ describe('what he had in mind', () => {
 });
 
 describe('the staff officer on the area map', () => {
-  const desk: Desk = { given: 0, free: 4, attacks: [], guns: 0, hungry: null, worn: null, phase: 'morning' };
+  const desk: Desk = { given: 0, free: 4, attacks: [], guns: 0, chain: false, hungry: null, worn: null, phase: 'morning' };
   it('says what is missing, one thing at a time and each only once', () => {
     expect(nextNote(desk, [])?.id).toBe('area-orders');
     const attack = { ...desk, given: 1, attacks: [{ name: 'Hill 192', shells: false, helper: 'Company C' }], guns: 2 };

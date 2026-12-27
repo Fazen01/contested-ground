@@ -2,7 +2,7 @@
  * Walks through the whole game with a real mouse and keyboard, and fails on any error in the page, and on anything that runs out of its
  * frame or the window at three sizes.
  * Usage: npm run walk            everything, about a minute
- *        npm run walk -- quick   only one part: menu, quick, save, campaign
+ *        npm run walk -- quick   only one part: menu, quick, save, campaign, pocket
  *        npm run walk -- quick shots   also saves a picture of every screen in that folder
  * Without a graphics card drawing is slow, so the picture is only drawn when it is needed, and battle time is stepped directly.
  */
@@ -184,6 +184,20 @@ const parts: Record<string, () => Promise<void>> = {
     const after = await step(page, 100);
     if (after.tick !== before - 500) faults.push(`save: after a fault the battle went on at ${after.tick}, not a minute before ${before}`);
     await see('and went on a minute earlier');
+  },
+  async pocket() {
+    const { page, see } = await open('pocket');
+    await page.click('text=The Way out of the Pocket');
+    await page.waitForSelector('.first-page');
+    await see('the first page');
+    await page.click('text=Lead the Germans');
+    await page.click('.orders-page .btn.main');
+    await page.waitForSelector('.order-line', { timeout: 60_000 });
+    await see('area map with the way out');
+    await page.click('.order-line:has-text("Attacks")');
+    await page.click('.orders-page .main');
+    await page.waitForSelector('text=Lead them yourself');
+    await see('before a battle in the snow');
   },
   async campaign() {
     const { page, see } = await open('campaign');

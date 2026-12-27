@@ -1,5 +1,6 @@
 import type { CampaignDef, CampaignState, Region, Side, Vec2 } from '../../shared/index.ts';
 import { clamp, createRng } from '../../shared/index.ts';
+import type { WayOut } from './ground.ts';
 
 /**
  * The area map: a staff map 1:50 000 of the real ground, printed once, with room for pencils on top.
@@ -189,7 +190,7 @@ function towns(ctx: CanvasRenderingContext2D, def: CampaignDef, area: AreaData, 
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   // The regions get their own, larger names.
-  const spoken = new Set(def.regions.map((r) => r.name));
+  const spoken = new Set(def.regions.filter((r) => !r.base).map((r) => r.name));
   for (const [x, y, name, rank] of [...area.towns].sort((a, b) => b[3] - a[3])) {
     if (!rank || [...spoken].some((n) => n.startsWith(name))) continue;
     const size = [0, 0.8, 0.98, 2][rank]! * rem;
@@ -288,6 +289,44 @@ export function pencil(ctx: CanvasRenderingContext2D, pts: Vec2[], colour: strin
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+}
+/** The way out of a pocket: one broad yellow line from place to place, dashed where a place is missing, and barred there in the colour of whoever holds it. */
+export function drawWayOut(ctx: CanvasRenderingContext2D, def: CampaignDef, way: WayOut, held: (id: string) => boolean, at: (p: Vec2) => Vec2, rem: number): void {
+  const spots = way.places.map((id) => ({ id, p: at(def.regions.find((r) => r.id === id)!.centre), cut: way.cut.includes(id) }));
+  ctx.lineCap = 'round';
+  for (let i = 1; i < spots.length; i++) {
+    const [a, b] = [spots[i - 1]!, spots[i]!];
+    const open = !a.cut && !b.cut;
+    ctx.setLineDash(open ? [] : [3, 15]);
+    for (const [w, alpha] of [[11, 0.42], [6, 0.5]] as const) {
+      ctx.strokeStyle = '#d9a514';
+      ctx.globalAlpha = alpha * (open ? 1 : 0.85);
+      ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(a.p.x, a.p.y); ctx.lineTo(b.p.x, b.p.y); ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  // It begins at a place that is no village and has no name on the sheet.
+  const from = def.regions.find((r) => r.id === way.places[0]);
+  if (from && spots[0]) {
+    ctx.font = `italic ${rem * 1.15}px 'Old Standard', serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgb(233 232 218 / .92)';
+    ctx.lineWidth = rem * 0.3;
+    ctx.strokeText(from.name, spots[0].p.x, spots[0].p.y - rem * 1.1);
+    ctx.fillStyle = INK;
+    ctx.fillText(from.name, spots[0].p.x, spots[0].p.y - rem * 1.1);
+  }
+  spots.forEach((s, i) => {
+    if (!s.cut) return;
+    const [a, b] = [spots[i - 1]?.p ?? s.p, spots[i + 1]?.p ?? s.p];
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const n = { x: -(b.y - a.y) / d, y: (b.x - a.x) / d };
+    pencil(ctx, [{ x: s.p.x - n.x * 27, y: s.p.y - n.y * 27 }, { x: s.p.x + n.x * 27, y: s.p.y + n.y * 27 }], held(s.id) ? BLUE : RED, 7, 0.95);
+  });
 }
 /** The front, two pencils side by side. The allied side lies on the left of every line, and blue is always our own side. */
 export function drawFront(ctx: CanvasRenderingContext2D, lines: Vec2[][], me: Side, alpha: number): void {

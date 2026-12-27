@@ -5,7 +5,6 @@ import type { Screen } from '../app.ts';
 import type { BattleOptions } from '../battle/screen.ts';
 import { MAX_TEAMS, sortTeams } from '../game/forces.ts';
 import { expected } from '../game/expected.ts';
-import { enemyText, placeText } from '../game/places.ts';
 import { BattleRun } from '../game/run.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { packBattle } from '../game/saves.ts';
@@ -24,6 +23,7 @@ import { sim } from '../../sim/index.ts';
 import { endingScreen } from './ending.ts';
 import { mapsOf, unfoldingScreen } from './intro.ts';
 import { fetchMaps } from '../game/mapThreads.ts';
+import { enemyAt, groundOf, wordsAt } from './ground.ts';
 import { dateOf, nationIn } from './names.ts';
 import { campaignScreen } from './screen.ts';
 
@@ -65,7 +65,7 @@ export class CampaignFlow {
   static async resume(host: Host, data: Extract<SaveData, { kind: 'campaign' }>): Promise<void> {
     await CampaignFlow.unfold(host, data.state.def);
     const flow = new CampaignFlow(host, data.state);
-    flow.queue = await Promise.all(data.queue.map(async ({ map, setup, ...b }) => ({ ...b, setup: { ...setup, map: await host.map(map) } })));
+    flow.queue = await Promise.all(data.queue.map(async ({ map, setup, ...b }) => flow.local({ ...b, setup: { ...setup, map: await host.map(map) } })));
     const now = flow.queue[0];
     if (data.battle && now) await flow.lead(now, data.battle.teams, data.battle.platoons, data.battle.run);
     else flow.go();
@@ -76,6 +76,11 @@ export class CampaignFlow {
     if (b) this.brief(b);
     else if (this.state.outcome) this.ending();
     else this.overview();
+  }
+  /** A battle on ground that has the names of its own region. */
+  private local(b: PendingBattle): PendingBattle {
+    const r = this.def.regions.find((x) => x.id === b.region);
+    return r ? { ...b, setup: { ...b.setup, map: groundOf(r, b.setup.map) } } : b;
   }
   private get def() {
     return campaign.campaigns[this.state.def]!;
@@ -104,7 +109,7 @@ export class CampaignFlow {
         this.seen = this.state;
         const next = campaign.advance(this.state, orders);
         this.state = next.state;
-        this.queue = next.battles;
+        this.queue = next.battles.map((b) => this.local(b));
         this.go();
       },
     }));
@@ -115,7 +120,7 @@ export class CampaignFlow {
     void this.keep(true).catch(() => undefined);
     const { map, attacker, startHour, weather } = b.setup;
     const me = this.state.player;
-    const text = placeText(map.id, map.name);
+    const text = wordsAt(this.def, b.region, map);
     const sheet = new SheetView(map, { scars: b.setup.scars ?? map.before });
     sheet.marks = (ctx, v) => paintZones(ctx, v, map, { attack: attacker === me });
     const name = (id: string) => this.state.groups.find((g) => g.id === id)?.name ?? id;
@@ -123,7 +128,7 @@ export class CampaignFlow {
     const force = b.setup.forces[me];
     const attack = attacker === me;
     const ways = expected(map, attack);
-    const about = enemyText(text, me, attack);
+    const about = enemyAt(text, me, attack);
     const kinds = new Map<TeamKind, number>();
     for (const t of force.teams) { const k = sim.templates[t.template]?.kind; if (k) kinds.set(k, (kinds.get(k) ?? 0) + 1); }
     const men = force.teams.reduce((n, t) => n + t.soldiers.length, 0);
@@ -162,13 +167,13 @@ export class CampaignFlow {
   }
   private plan(b: PendingBattle, teams: BattlePlan['setup']['forces']['allied']['teams'], platoons?: Record<string, number>): BattlePlan {
     const me = this.state.player;
-    const text = placeText(b.setup.map.id, b.setup.map.name);
+    const text = wordsAt(this.def, b.region, b.setup.map);
     const attack = b.setup.attacker === me;
     const start = structuredClone(teams);
     const forces = { ...b.setup.forces, [me]: { ...b.setup.forces[me], teams } } as Record<Side, typeof b.setup.forces.allied>;
     return {
       title: this.regionName(b.region), player: me, setup: { ...b.setup, forces }, ...(platoons && { platoons }),
-      briefing: { ground: text.ground || (this.def.regions.find((r) => r.id === b.region)?.note ?? ''), goal: (attack ? text.attack : text.defend)[me], enemy: enemyText(text, me, attack) },
+      briefing: { ground: text.ground || (this.def.regions.find((r) => r.id === b.region)?.note ?? ''), goal: (attack ? text.attack : text.defend)[me], enemy: enemyAt(text, me, attack) },
       judge: () => void this.officers(b),
       keep: (run: SavedBattle) => ({ kind: 'campaign', state: this.state, queue: this.queue.map(packBattle), battle: { teams: start, platoons, run } }),
       finish: (result) => {

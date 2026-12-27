@@ -11,6 +11,8 @@ export interface Desk {
   attacks: { name: string; shells: boolean; helper: string | null }[];
   /** Batteries that could fire and have no target. */
   guns: number;
+  /** A campaign about a way out, with the yellow line. */
+  chain: boolean;
   /** The group that is worst off. */
   hungry: string | null;
   worn: string | null;
@@ -21,7 +23,7 @@ interface Note { id: string; when: (d: Desk) => boolean; done: (d: Desk) => bool
 /** The first that fits is said. Each comes once, ever, and goes away by itself when it has been done. */
 export const STAFF_NOTES: Note[] = [
   { id: 'area-orders', when: (d) => d.free > 0 && d.given === 0, done: (d) => d.given > 0,
-    say: () => 'Every battlegroup does one thing in half a day. Choose one of ours, and what it can do stands on the right. Or click the ground where it shall go. The places underlined in yellow are the ones that count.' },
+    say: (d) => `Every battlegroup does one thing in half a day. Choose one of ours, and what it can do stands on the right. Or click the ground where it shall go. ${d.chain ? 'The yellow line is the way out. It is barred wherever a place on it is in the wrong hands.' : 'The places underlined in yellow are the ones that count.'}` },
   { id: 'area-shells', when: (d) => d.guns > 0 && d.attacks.some((a) => !a.shells), done: (d) => d.attacks.every((a) => a.shells),
     say: (d) => `There will be a fight for ${d.attacks.find((a) => !a.shells)!.name}. Choose guns under "On call", then click the place. They are yours when the battle begins.` },
   { id: 'area-help', when: (d) => d.attacks.some((a) => a.helper), done: (d) => d.attacks.every((a) => !a.helper),

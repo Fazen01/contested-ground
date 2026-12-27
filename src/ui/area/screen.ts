@@ -3,17 +3,19 @@ import { StaffOfficer } from './staff.ts';
 import type { Desk } from './staff.ts';
 import { clamp, dist } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
-import { campaign, goalsOf } from '../../campaign/index.ts';
+import { campaign, corridorOf, goalsOf } from '../../campaign/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { Screen } from '../app.ts';
 import { everyFrame, h, hideTip } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
-import { WEATHER, count, other, shortTeam } from '../game/words.ts';
-import { BLUE, RED, drawArea, drawFront, drawMarker, drawNames, drawRegions, frontLines, groupSpots, loadArea, markerRem, nameWidth, pencil, regionAt, regionGrid } from './areaSheet.ts';
+import { WEATHER, count, listed, other, shortTeam } from '../game/words.ts';
+import { BLUE, RED, drawArea, drawFront, drawMarker, drawNames, drawRegions, drawWayOut, frontLines, groupSpots, loadArea, markerRem, nameWidth, pencil, regionAt, regionGrid } from './areaSheet.ts';
 import { companyBook } from './book.ts';
 import { mapgen } from '../../mapgen/index.ts';
 import { SheetView } from '../parts/sheet.ts';
+import { groundOf, wayOut } from './ground.ts';
+import type { WayOut } from './ground.ts';
 import { dateOf, seasonIn, shortGroup } from './names.ts';
 import './campaign.css';
 
@@ -53,6 +55,8 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const orders = new Map<string, CampaignOrder>();
   for (const [id, r] of Object.entries(state.assigned ?? {})) { const same = allowed.find((a) => a.type === 'assignSupport' && a.asset === id && a.region === r); if (same) orders.set(`s-${id}`, same); }
   const goals = goalsOf(state.def);
+  const ends = corridorOf(state.def);
+  const corridor = ends && wayOut(def, state.holders, ends);
   /** A battery that waits for a region. */
   let battery: string | null = null;
   let chosen: string | null = state.groups.find((g) => g.side === me && allowed.some((a) => groupOf(a) === g.id))?.id ?? null;
@@ -96,12 +100,19 @@ export function campaignScreen(o: CampaignOptions): Screen {
     if (c.type === 'relieve') return `Relieves ${state.groups.find((g) => g.id === c.other)?.name ?? 'a group'}`;
     return `Shells for ${region(c.region).name}`;
   };
+  /** The state of the way out in one sentence. */
+  const wayWords = (w: WayOut, phases: number): string => {
+    const names = listed(w.cut.map((id) => region(id).name.replace(/^The /, 'the ')));
+    const left = Math.max(1, phases - (state.open ?? 0));
+    if (w.cut.length) return me === 'axis' ? `The way out is still shut at ${names}.` : `Their way out is shut at ${names}.`;
+    return me === 'axis' ? `The way out is open! Keep every place on it for ${left === 1 ? 'half a day more' : 'a whole day'}.` : `Their way out is open! Take one place on it back, now.`;
+  };
   function drawLeft(): void {
     const coming = (state.coming ?? []).filter((c) => c.group.side === me);
     const free = own().filter((g) => !orders.has(g.id));
     const phase = PHASE[state.phase].toLowerCase();
     left.replaceChildren(...[
-      h('header', null, h('p.head', null, def.name), h('h1.map-title', null, dateOf(def.startDate, state.day)), h('p', null, h('b', null, `${PHASE[state.phase]}, day ${state.day} of ${def.days}. `), WEATHER[state.weather].name, '.'), h('p.aim', null, h('b', null, 'Our aim. '), goals.text[me])),
+      h('header', null, h('p.head', null, def.name), h('h1.map-title', null, dateOf(def.startDate, state.day)), h('p', null, h('b', null, `${PHASE[state.phase]}, day ${state.day} of ${def.days}. `), WEATHER[state.weather].name, '.'), h('p.aim', null, h('b', null, 'Our aim. '), goals.text[me]), corridor && ends ? h('p.way-out', { 'data-open': corridor.cut.length ? undefined : '' }, wayWords(corridor, ends.phases)) : null),
       h('div.middle.scroll', null, ...[
       h('section.groups', null, h('h2.head.with-key', null, 'Our battlegroups', h('small', null, 'supply, strength')), own().map((g) => {
         const order = orders.get(g.id);
@@ -113,7 +124,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
         return h('button.group', { type: 'button', disabled: a.missions === 0, 'aria-pressed': String(battery === a.id), tip: 'Click, then click the region it shall fire for.', onclick: () => { battery = battery === a.id ? null : a.id; lookingAt = null; audio.ui('click'); draw(); } },
           h('b', null, supportWord(a.id)), h('span.what', { 'data-set': c ? '' : undefined }, battery === a.id ? 'Choose a region' : c?.type === 'assignSupport' ? region(c.region).name : 'No target'));
       })) : null,
-      coming.length ? h('p.coming', null, coming.map((c) => `${c.group.name} arrives on ${dateOf(def.startDate, c.day)}. `)) : null,
+      coming.length ? h('section.coming', null, h('h2.head', null, 'On their way'), [...new Set(coming.map((c) => c.day))].sort((a, b) => a - b).map((day) => h('p', null, h('time', null, dateOf(def.startDate, day)), listed(coming.filter((c) => c.day === day).map((c) => c.group.name))))) : null,
       h('section.diary', null, h('h2.head', null, 'Diary'), [...state.diary].reverse().slice(0, 14).map((d) => h('p', null, h('time', null, `${dateOf(def.startDate, d.day)}, ${PHASE[d.phase].toLowerCase()}`), d.text)), state.diary.length ? null : h('p', null, def.intro))].filter((x) => x !== null)),
       h('div.actions', null, h('button.btn.big', { type: 'button', onclick: menu }, 'Menu'), h('button.btn.big.main', { type: 'button', tip: free.length ? `${count(free.length, 'battlegroup')} without a new order will do what they do now.` : 'All have their orders.', onclick: () => { audio.ui('page'); o.advance([...orders.values()]); } }, `End the ${phase}`))].filter((x) => x !== null));
   }
@@ -174,7 +185,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
     ground?.view.dispose();
     ground = null;
     const box = h('div.ground', null, h('p.quiet', null, 'Unfolding the map…'));
-    setTimeout(() => void mapgen.loadMap(r.battleMap).then((map) => {
+    setTimeout(() => void mapgen.loadMap(r.battleMap).then((m) => groundOf(r, m)).then((map) => {
       if (!box.isConnected) return;
       const view = new SheetView(map, { scars: state.scars[r.id] ?? map.before });
       ground = { id: r.id, view, el: box };
@@ -202,7 +213,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
       given: free.filter((g) => orders.has(g.id)).length, free: free.length, phase: PHASE[state.phase].toLowerCase(),
       attacks: targets.map((id) => ({ name: region(id).name, shells: shells.has(id), helper: free.find((g) => !orders.has(g.id) && allowed.some((a) => a.type === 'stance' && a.group === g.id && a.stance === 'support' && a.target === id))?.name ?? null })),
       guns: state.support[me].filter((a) => a.missions > 0 && !orders.has(`s-${a.id}`) && allowed.some((x) => x.type === 'assignSupport' && x.asset === a.id && targets.includes(x.region))).length,
-      hungry: poor((g) => g.supply, 0.3), worn: poor(strength, 0.45),
+      chain: Boolean(corridor), hungry: poor((g) => g.supply, 0.3), worn: poor(strength, 0.45),
     };
   }
   const pointed = (e: MouseEvent): { group?: string; region?: string } => {
@@ -279,7 +290,8 @@ export function campaignScreen(o: CampaignOptions): Screen {
     const mine = state.groups.find((x) => x.id === chosen);
     const way = mine && campaign.supplyLine?.(state, mine.id);
     if (way && way.length > 1) pencil(ctx, way.map((id) => at(region(id).centre)), BLUE, 4, 0.55);
-    drawNames(ctx, def, goals.regions, at, rem);
+    if (corridor) drawWayOut(ctx, def, corridor, (id) => state.holders[id] === me, at, rem);
+    drawNames(ctx, def, corridor ? [] : goals.regions, at, rem);
     // Shells wait beside the place they are meant for.
     for (const r of def.regions) {
       const shells = [...orders.values()].filter((c) => c.type === 'assignSupport' && c.region === r.id).length;

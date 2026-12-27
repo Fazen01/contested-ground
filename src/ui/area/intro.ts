@@ -1,11 +1,12 @@
 import type { CampaignState, Side, SupportAsset, Vec2 } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
-import { campaign, goalsOf } from '../../campaign/index.ts';
+import { campaign, corridorOf, goalsOf } from '../../campaign/index.ts';
 import type { Screen } from '../app.ts';
 import { fetchMaps } from '../game/mapThreads.ts';
 import { PEOPLE, SUPPORT_NAME, count, times } from '../game/words.ts';
 import { h } from '../parts/dom.ts';
-import { drawArea, drawFront, drawMarker, drawNames, drawRegions, frontLines, groupSpots, loadArea, markerRem, regionGrid } from './areaSheet.ts';
+import { drawArea, drawFront, drawMarker, drawNames, drawRegions, drawWayOut, frontLines, groupSpots, loadArea, markerRem, regionGrid } from './areaSheet.ts';
+import { wayOut } from './ground.ts';
 import { dateOf, nationIn, seasonIn, shortGroup } from './names.ts';
 import './campaign.css';
 
@@ -80,7 +81,9 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
     const s = day[side];
     drawRegions(ctx, def, s.holders, side, at);
     drawFront(ctx, frontLines(def, grid, s.holders).map((l) => l.map(at)), side, 1);
-    drawNames(ctx, def, goals.regions, at, rem);
+    const ends = corridorOf(id);
+    if (ends) drawWayOut(ctx, def, wayOut(def, s.holders, ends), (x) => s.holders[x] === side, at, rem);
+    drawNames(ctx, def, ends ? [] : goals.regions, at, rem);
     for (const [g, p] of groupSpots(def, s)) {
       const group = s.groups.find((x) => x.id === g)!;
       drawMarker(ctx, at(p), { mine: group.side === side, name: shortGroup(group.name), rem: markerRem(rem, size), alpha: group.side === side ? 1 : 0.6 });

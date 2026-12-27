@@ -17,7 +17,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Army screen shows the 3D team from Look (`TeamStage`), with a switch to drawings of the weapons or the armour
 - Result screen tells what the enemy commander had in mind (`src/ui/game/enemyplan.ts`, only after the battle)
 - Field manual in the menu and in the pause menu (`src/ui/screens/manual.ts`)
-- **`npm run walk`** goes through the whole game with a real mouse and fails on any error in the page, and on anything that runs out of its frame or the window at 1280x720, 1536x960 and 1920x1080 (parts: menu, quick, save, campaign; add a folder name for pictures). Run it before every push that touches a screen: types and tests cannot see a broken layout
+- **`npm run walk`** goes through the whole game with a real mouse and fails on any error in the page, and on anything that runs out of its frame or the window at 1280x720, 1536x960 and 1920x1080 (parts: menu, quick, save, campaign, pocket; add a folder name for pictures). Run it before every push that touches a screen: types and tests cannot see a broken layout
 - The company's book and the ground of each place on the area map
 - Detail can change in the middle of a battle, and the game offers less detail when the picture stays slow
 - Tests for my logic in `tests/ui`: saving and going on, the recording, forces, front line, a sound for every weapon
@@ -32,7 +32,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - When the rules throw an error, the player gets a page with a way on: back one minute, let the officers finish it (campaign), or the menu (`stuck()` in `battle/screen.ts`). The walk part `save` tries it
 - Quick battle: every place of a front in sight, ticks where something has been won (`game/record.ts`), "Surprise me"
 - **`npm run monkey`**: random player orders on every map. It found two crashes in the rules on its first morning
-- The area map for a second campaign is ready (`public/area/korsun.json`, real ground in snow). It waits for a campaign from Enemy. The sheet in the menu is that of the last quick battle
+- Second campaign, `korsun`: real ground in snow (`public/area/korsun.json`), the way out as a yellow line that is barred where a place is missing (`wayOut` in `src/ui/area/ground.ts`, only from what everybody can see), short names for divisions,
+  and words for every region that fit either side at any hour. Villages that borrow a battle map get true names there (`groundOf`). The sheet in the menu is that of the last quick battle
 - Voices: `src/audio/lines.ts` says which shout fits which text of the rules. `npm run sounds` lists the texts nobody has thought about
 - After a battle the sergeant says what cost men and what saved them (`src/ui/game/afterwards.ts`), worked out from the recording. A click shows the moment on the map
 - Going to another page stops time and sound. When the graphics card loses the picture it is built again. A browser without WebGL 2 gets plain words

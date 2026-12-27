@@ -36,6 +36,8 @@ export { minutesFor } from './field.ts';
 export const loadCampaign = loadMaps;
 /** Both sides by the computer, for tests and balance. */
 export const advanceBoth = (state: CampaignState): ReturnType<typeof advance> => advance(state, { allied: plan(state, 'allied'), axis: plan(state, 'axis') });
+/** For a campaign about a way out: the two ends of the chain of places, and how many phases it must stay open. */
+export const corridorOf = (def: string): { from: string; to: string; phases: number } | undefined => PLANS[def]!.corridor;
 export const goalsOf = (def: string): { regions: string[]; text: Record<Side, string> } => ({ regions: PLANS[def]!.goals, text: PLANS[def]!.goalText });
 
 function near(state: CampaignState, region: string): string[] {
