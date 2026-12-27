@@ -29,7 +29,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Pochapintsy** (`pochapintsy`): the fifth map of campaign 2. Before the light: tanks guard a road, in the dark they are blind, and at a quarter to seven it turns grey. Waiting for words and companies
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
-- **The airfield of Korsun** (`airfield`): the 23rd map. The runway is the only firm ground and the fog lies on it, nobody knows for how long. Waiting for companies (in its notes) and for the models of the wrecked aircraft
+- **The airfield of Korsun** (`airfield`): the 23rd map. The runway is the only firm ground and the fog lies on it, nobody knows for how long. In the lists since the evening of 27 December, with companies from Enemy, words from Screens and seven wrecked aircraft from Look
 
 - **Lysyanka** (`lysyanka`): the 24th map. A bridge for the men, a ford for the tanks, four hundred metres apart. Waiting for companies and words. With it the number in PLAN.md is reached
 
@@ -67,7 +67,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `khilki` | Soviet | 67 | 58 | 40 | At 16:15, with tanks. Companies in its notes, Enemy must still set them |
   | `komarovka` | Soviet | 33 | | 44 | At 06:55. The reeds. Companies in its notes, Enemy must still set them |
   | `lysyanka` | German | 50 | 67 | 35 | At 14:00. Companies in its notes, Enemy must still set them |
-  | `airfield` | Soviet | 75 | 50 | 41 | At 08:00 in fog. Companies in its notes, Enemy must still set them |
+  | `airfield` | Soviet | 75 | 50 | 41 | At 08:00 in fog |
   | `zhurzhintsy` | German | 42 | | 33 | At 06:25. A battery in all-round defence. Companies in its notes, Enemy must still set them |
 
 - Measured again on 27 December with everybody's rules of 11:47, seeds 101 to 112, wins of the attacker out of 12: ponthebert 5, dollee 1, stlo 3 of 10, hill192 3, hautsvents 3, hill122 4, villiers 2, martinville 5, daye 6, dezert 2, madeleine 5, cavigny 7,
