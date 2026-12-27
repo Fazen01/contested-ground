@@ -26,7 +26,7 @@ export function unfoldingScreen(id: string): Screen & { progress: (n: number, of
 export const mapsOf = (id: string): string[] => campaign.campaigns[id]!.regions.map((r) => r.battleMap).filter(Boolean);
 
 /** The first page of a campaign: what it is about, which side to lead, and the front on the first morning. The same map stands in the same place afterwards. */
-export function introScreen(id: string, o: { back: () => void; begin: (state: CampaignState) => void }): Screen {
+export function introScreen(id: string, o: { back: () => void; begin: (state: CampaignState) => void; old?: { about: string; goOn: () => void } }): Screen {
   const def = campaign.campaigns[id]!;
   const goals = goalsOf(id);
   const seed = Math.floor(Math.random() * 1e9);
@@ -52,6 +52,7 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
   const left = h('div.margin.orders-page', null,
     h('header', null, h('p.head', null, `${def.days} days, ${def.regions.filter((r) => !r.base).length} places to fight for`), h('h1.map-title', null, def.name)),
     h('div.middle.scroll', null, def.intro.split('\n').filter(Boolean).map((t) => h('p.lead', null, t)), h('div.side-choices', { role: 'group', 'aria-label': 'Which side to lead' }, choices)),
+    o.old ? h('div.under-way', null, h('p', null, h('b', null, 'You are in the middle of it. '), o.old.about, ' If you begin again, this one is replaced.'), h('button.btn', { type: 'button', onclick: () => { audio.ui('page'); o.old!.goOn(); } }, 'Go on with it')) : null,
     wait, h('div.actions', null, h('button.btn.big', { type: 'button', onclick: () => { audio.ui('page'); o.back(); } }, 'Back'), go));
   const el = h('main.screen.paper.campaign-screen.first-page', null, left, h('figure.neat', null, canvas), right);
 

@@ -34,7 +34,7 @@ export interface Host {
   result: (run: BattleRun | Report, plan: BattlePlan) => void;
   menu: () => void;
   /** Nothing left to continue. */
-  forget: () => Promise<unknown>;
+  forget: (campaign: string) => Promise<unknown>;
   map: (id: string) => Promise<BattleMap>;
   save: (data: SaveData, name: string, about: string, auto: boolean) => Promise<void>;
 }
@@ -91,7 +91,7 @@ export class CampaignFlow {
 
   /** The last page: how it ended, and the names of those who did not come home. */
   private ending(): void {
-    const leave = () => { audio.ui('page'); void this.host.forget().finally(this.host.menu); };
+    const leave = () => { audio.ui('page'); void this.host.forget(this.state.def).finally(this.host.menu); };
     void this.keep(true).catch(() => undefined);
     this.host.show(endingScreen(this.state, leave));
   }

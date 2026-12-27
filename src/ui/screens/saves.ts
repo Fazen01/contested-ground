@@ -1,6 +1,6 @@
 import { audio } from '../../audio/index.ts';
 import { h } from '../parts/dom.ts';
-import { AUTO, exportSave, importSave, listSaves, readSave, removeSave } from '../game/saves.ts';
+import { exportSave, importSave, isAuto, listSaves, readSave, removeSave } from '../game/saves.ts';
 import type { Save } from '../game/saves.ts';
 import './paper.css';
 
@@ -19,8 +19,8 @@ export function savesPage(load: (save: Save) => void): HTMLElement {
           if (gone.textContent === 'Throw away') { gone.textContent = 'Sure?'; setTimeout(() => { gone.textContent = 'Throw away'; }, 2500); return; }
           void removeSave(s.id).then(draw);
         } }, 'Throw away');
-        return h('div.save', null, h('div', null, h('b', null, s.name), h('span.quiet', null, `${s.about}. ${when(s.when)}`)),
-          h('div.act', null, s.id === AUTO ? null : gone, h('button.link', { type: 'button', onclick: act(exportSave) }, 'Keep as a file'), h('button.btn.main', { type: 'button', onclick: act((full) => { audio.ui('page'); load(full); }) }, 'Continue')));
+        return h('div.save', null, h('div', null, h('b', null, s.name), h('span.quiet', null, `${s.about}. ${when(s.when)}${isAuto(s.id) ? '. Kept by the game itself' : ''}`)),
+          h('div.act', null, isAuto(s.id) ? null : gone, h('button.link', { type: 'button', onclick: act(exportSave) }, 'Keep as a file'), h('button.btn.main', { type: 'button', onclick: act((full) => { audio.ui('page'); load(full); }) }, 'Continue')));
       }) : [h('p.quiet', null, 'Nothing saved yet. The game keeps your last battle by itself while you play.')]));
     } catch (e) {
       list.replaceChildren(h('p', null, e instanceof Error ? e.message : String(e)));

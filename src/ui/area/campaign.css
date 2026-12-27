@@ -97,3 +97,4 @@
 .track { display: block; height: .2rem; background: var(--rule); } .share { display: block; width: 0; height: 100%; background: var(--ink-2); transition: width .25s; }
 .unfolding { display: grid; place-items: center; } .unfolding section { width: 30rem; display: grid; gap: .8rem; text-align: center; }
 .unfolding .track { background: var(--line-2); } .unfolding .share { background: var(--paper); }
+.under-way { display: grid; gap: .7rem; justify-items: start; padding: .9rem 1rem; border-left: .28rem solid var(--yellow-d); background: var(--paper-2); }

@@ -18,7 +18,7 @@ import { placeText } from './game/places.ts';
 import { keepChoice, lastChoice, quickPlan } from './game/quick.ts';
 import type { BattlePlan } from './game/run.ts';
 import { BattleRun } from './game/run.ts';
-import { AUTO, newId, readSave, removeSave, writeSave } from './game/saves.ts';
+import { AUTO, autoSlot, campaignSlot, isAuto, listSaves, newId, readSave, removeSave, writeSave } from './game/saves.ts';
 import type { Save, SavedBattle } from './game/saves.ts';
 import { applySettings, saveSettings, settings } from './game/settings.ts';
 import { h, hideTip } from './parts/dom.ts';
@@ -96,14 +96,16 @@ class App {
 
   private async menu(): Promise<void> {
     const map = await this.map(mapgen.mapIds().find((i) => i !== 'testfield') ?? 'testfield');
-    const auto = await readSave(AUTO).catch(() => undefined);
+    const kept = (await listSaves().catch(() => [])).filter((s) => isAuto(s.id));
+    const last = kept[0];
+    const goOn = async (id: string) => { const save = await readSave(id); if (save) await this.load(save); };
     const page = (title: string, body: HTMLElement) => this.show({ el: paperPage(title, body, () => void this.menu()) });
     const ready = Object.values(campaign.campaigns);
     this.show(menuScreen(map, [
-      ...(auto ? [{ label: 'Continue', note: `${auto.name}. ${auto.about}.`, go: () => void this.load(auto) }] : []),
+      ...(last ? [{ label: 'Continue', note: `${last.name}. ${last.about}.`, go: () => void goOn(last.id) }] : []),
       { label: 'The first hedge', note: `${settings.lessonDone ? '' : 'Start here. '}Two teams, one hedge. Learn to lead in ten minutes.`, go: () => void this.lesson() },
       { label: 'Quick battle', note: 'Choose a place, a side and your men, and fight.', go: () => this.quick() },
-      ...(ready.length ? ready.map((c) => ({ label: c.name, note: `A campaign. ${c.days} days, ${c.regions.filter((r) => !r.base).length} places to fight for.`, go: () => this.newCampaign(c.id) }))
+      ...(ready.length ? ready.map((c) => ({ label: c.name, note: kept.some((s) => s.id === campaignSlot(c.id)) ? 'A campaign. You are in the middle of it.' : `A campaign. ${c.days} days, ${c.regions.filter((r) => !r.base).length} places to fight for.`, go: () => this.newCampaign(c.id) }))
         : [{ label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true }]),
     ], [
       { label: 'Field manual', go: () => page('Field manual', manualPage()), note: '' },
@@ -117,13 +119,14 @@ class App {
     if (data.kind === 'campaign') return CampaignFlow.resume(this.host(), data);
     await this.battle(await this.quickPlan(data.choice, data.teams, data.platoons), { resume: data.battle });
   }
-  private newCampaign(id: string): void {
-    this.show(introScreen(id, { back: () => void this.menu(), begin: (state) => void CampaignFlow.begin(this.host(), id, state.player, state) }));
+  private async newCampaign(id: string): Promise<void> {
+    const old = await readSave(campaignSlot(id)).catch(() => undefined);
+    this.show(introScreen(id, { ...(old && { old: { about: `${old.name}. ${old.about}.`, goOn: () => void this.load(old) } }), back: () => void this.menu(), begin: (state) => void CampaignFlow.begin(this.host(), id, state.player, state) }));
   }
   private host(): Host {
     return {
-      show: (s) => this.show(s), menu: () => void this.menu(), forget: () => removeSave(AUTO).catch(() => undefined), map: (id) => this.map(id), fight: (plan, extra) => this.battle(plan, extra), result: (run, plan) => this.result(run, plan),
-      save: (data, name, about, auto) => writeSave({ id: auto ? AUTO : newId(), name, about, when: Date.now(), data }),
+      show: (s) => this.show(s), menu: () => void this.menu(), forget: (id) => removeSave(campaignSlot(id)).catch(() => undefined), map: (id) => this.map(id), fight: (plan, extra) => this.battle(plan, extra), result: (run, plan) => this.result(run, plan),
+      save: (data, name, about, auto) => writeSave({ id: auto ? autoSlot(data) : newId(), name, about, when: Date.now(), data }),
     };
   }
   private async lesson(): Promise<void> {
@@ -182,7 +185,8 @@ class App {
     const over = (run: BattleRun) => this.result(run, plan);
     const save = plan.keep && (async (run: BattleRun, auto: boolean) => {
       const at: SavedBattle = run.snapshot();
-      await writeSave({ id: auto ? AUTO : newId(), name: `${plan.title}, ${clock(run.view().hour)}`, when: Date.now(), about: plan.finish ? 'In the middle of a battle' : plan.setup.attacker === run.player ? 'Attack' : 'Defence', data: plan.keep!(at) });
+      const data = plan.keep!(at);
+      await writeSave({ id: auto ? autoSlot(data) : newId(), name: `${plan.title}, ${clock(run.view().hour)}`, when: Date.now(), about: plan.finish ? 'In the middle of a battle' : plan.setup.attacker === run.player ? 'Attack' : 'Defence', data });
     });
     try {
       this.show(await battleScreen(plan, { ...(this.query.has('quality') && { quality: this.quality() }), leave: () => void this.menu(), over, progress: wait.progress, ...(save && { save }), ...extra }));

@@ -19,8 +19,11 @@ export function packBattle(b: PendingBattle): PackedBattle {
 }
 export interface Save { id: string; name: string; when: number; about: string; data: SaveData }
 export type SaveHead = Omit<Save, 'data'> & { kind: SaveData['kind'] };
-/** The one the game keeps by itself. */
+/** What the game keeps by itself: one battle, and one place for every campaign, so that a battle in between costs nobody his campaign. */
 export const AUTO = 'auto';
+export const autoSlot = (data: SaveData): string => (data.kind === 'campaign' ? campaignSlot(data.state.def) : AUTO);
+export const campaignSlot = (id: string): string => `${AUTO}-${id}`;
+export const isAuto = (id: string): boolean => id === AUTO || id.startsWith(`${AUTO}-`);
 
 let opening: Promise<IDBDatabase> | null = null;
 function open(): Promise<IDBDatabase> {
