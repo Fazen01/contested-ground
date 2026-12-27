@@ -240,3 +240,16 @@ it('at night a flare lights up men who creep towards the enemy', () => {
   // Nobody is seen at 100 metres in the dark.
   expect(near).toBeLessThan(95);
 });
+
+it('men told to look along a bank stay beside it, spread out, and do not kneel in the field on the other side', () => {
+  for (const s of seeds(3)) {
+    const bank = line('w', 'bocage', [{ x: 150, y: 0 }, { x: 150, y: 300 }], 3, 3);
+    const { battle, b } = duel(field({ lines: [bank] }), s, [['usRifle', { x: 147, y: 120 }]], [['deRifle', { x: 280, y: 290 }]]);
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'ambush', path: [], facing: 0 });
+    run(battle, 60);
+    const men = b.men.filter((m) => m.side === 'allied');
+    expect(men.every((m) => m.x < 150)).toBe(true);
+    expect(men.filter((m) => m.x > 144).length).toBeGreaterThan(men.length / 2);
+    for (const m of men) for (const o of men) if (m !== o) expect(Math.hypot(m.x - o.x, m.y - o.y)).toBeGreaterThan(2.5);
+  }
+});

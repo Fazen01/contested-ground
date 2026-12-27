@@ -355,7 +355,8 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
   const taken = new Set<Slot>();
   for (const o of t.men) if (!men.includes(o) && fit(o)) given.push(o.slot ?? o);
   let gun: Vec2 | null = null;
-  men.forEach((m, k) => {
+  let ground: OpenSpot[] | null = null;
+  men.forEach((m) => {
     const isGun = m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle' || m.weapon.kind === 'sniper';
     const feeds = m.rec.role === 'loader' || m.rec.role === 'ammoBearer';
     const want = isGun ? 2.4 : t.tpl.kind === 'mortar' ? 0 : WANTS[m.rec.role] ?? 0.6;
@@ -388,23 +389,70 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
       m.track = -1;
       return;
     }
-    // Nothing to hide behind: a loose line in the grass.
+    // Nothing to hide behind that way: a loose line in the grass, close to a bank if there is one, never in full view on the wrong side of it.
     leaveSlot(m);
+    ground ??= openGround(b, at, fx, fy, inside);
+    const back = feeds || m.rec.role === 'radioman' || m.rec.role === 'medic' ? 4 : 0;
     let done = false;
-    for (let tryIt = 0; tryIt < 14 && !done; tryIt++) {
-      const side = (k + tryIt) % 2 ? 1 : -1;
-      const off = side * Math.ceil((k + tryIt) / 2) * 4.5;
-      const back = feeds || m.rec.role === 'radioman' || m.rec.role === 'medic' ? 4 : 0;
-      const p = b.nav.free({ x: clamp(at.x + fy * off - fx * back, 1, b.world.W - 1), y: clamp(at.y - fx * off - fy * back, 1, b.world.H - 1) }, 3);
-      if (!p || given.some((g) => dist(g, p) < 4) || b.world.walk[b.world.index(p.x, p.y)]! > 2) continue;
-      done = send(b, m, p.x, p.y, 0, gait);
-      if (done) given.push(p);
+    for (let tryIt = 0; tryIt < 3 && !done; tryIt++) {
+      let spot: OpenSpot | null = null;
+      let most = -Infinity;
+      for (const p of ground) {
+        if (p.used) continue;
+        let v = p.v - Math.abs(p.along + back) / 14 - Math.hypot(p.x - m.x, p.y - m.y) / 60;
+        if (v < most) continue;
+        for (const g of given) {
+          const d = Math.hypot(g.x - p.x, g.y - p.y);
+          if (d < 4) v = -9;
+          else if (d < 6) v -= (6 - d) * 0.15;
+        }
+        if (v > most) {
+          most = v;
+          spot = p;
+        }
+      }
+      if (!spot || most < -5) break;
+      spot.used = true;
+      done = send(b, m, spot.x, spot.y, 0, gait);
+      if (done) given.push(spot);
     }
     if (!done) drop(b, m);
     m.track = -1;
   });
   t.settledAt = b.tick;
   t.facing = facing;
+}
+
+interface OpenSpot { x: number; y: number; along: number; v: number; used: boolean }
+
+/** Places without a proper slot, looking one way: how good is each of them for a man who lies or kneels there? */
+function openGround(b: State, at: Vec2, fx: number, fy: number, inside: number): OpenSpot[] {
+  const w = b.world;
+  const out: OpenSpot[] = [];
+  const eye = w.ground(at.x, at.y) + 0.8;
+  for (let i = -4; i <= 4; i++) {
+    for (let k = -6; k <= 6; k++) {
+      const along = i * 3;
+      const off = k * 3;
+      const x = at.x + fy * off + fx * along;
+      const y = at.y - fx * off + fy * along;
+      if (x < 1 || y < 1 || x > w.W - 1 || y > w.H - 1) continue;
+      const c = w.index(x, y);
+      if (w.walk[c]! <= 0 || w.walk[c]! > 2 || w.houseAt(x, y) >= 0) continue;
+      const z = w.ground(x, y);
+      let v = -Math.abs(off) / 26;
+      if (w.lee[c]) v += 0.55;
+      // Out of view from the front while lying, but able to see over it when up.
+      const px = clamp(x + fx * 40, 1, w.W - 1);
+      const py = clamp(y + fy * 40, 1, w.H - 1);
+      const far = w.ground(px, py) + 1.2;
+      if (w.clear(x, y, z + 1.05, px, py, far) > 0.15) v += 0.45;
+      if (w.clear(px, py, far, x, y, z + 0.2) < 0.3) v += 0.3;
+      if (inside < 0 && w.clear(at.x, at.y, eye, x, y, z + 0.8) < 0.05) v -= 0.8;
+      out.push({ x, y, along, v, used: false });
+    }
+  }
+  return out;
 }
 
 /** Where they should look when nobody told them: known enemies first, then the way they came, then the other side. */
