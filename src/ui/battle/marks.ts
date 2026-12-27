@@ -99,8 +99,8 @@ export class Marks {
     this.canvas.height = Math.round(this.canvas.clientHeight * this.dpr);
     this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   }
-  /** The title strip and the list of teams, in pixels. */
-  panels = { top: 0, right: 0, bottom: 0 };
+  /** Where the panels lie, in pixels. */
+  panels: { left: number; top: number; right: number; bottom: number }[] = [];
   private px(at: Vec2, lift = 0): Vec2 {
     return this.scene.toScreen(at, lift);
   }
@@ -216,7 +216,7 @@ export class Marks {
     // The important names first. A name that would lie on another moves up or down, and a small one that finds no room is left out.
     const used: { x: number; y: number; w: number; h: number }[] = [];
     // Nothing under the dark panels: a name that shines through makes both hard to read.
-    const hidden = (x: number, y: number, w: number) => y < this.panels.top || (y < this.panels.bottom && x - w / 2 < this.panels.right - this.rem);
+    const hidden = (x: number, y: number, w: number) => this.panels.some((p) => y > p.top - 4 && y < p.bottom + 4 && x - w / 2 < p.right - this.rem && x + w / 2 > p.left + this.rem);
     for (const p of [...this.map.places].sort((a, b) => b.value - a.value)) {
       const at = this.px(p.at);
       if (at.x < -200 || at.y < -60 || at.x > this.canvas.clientWidth + 200 || at.y > this.canvas.clientHeight + 60) continue;

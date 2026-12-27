@@ -126,6 +126,8 @@ export interface TeamView {
   status: { text: string; tone: 'calm' | 'busy' | 'trouble' | 'lost' };
   /** 0 to 1 of what they started with. */
   ammo: number;
+  /** What is left by weapon id: rounds, shells, grenades. Only for own teams. */
+  stock?: Record<string, number>;
   inCommand: boolean;
   /** Orders that come after the current one, in turn. Only for own teams. */
   later?: { order: OrderKind; path: Vec2[]; facing?: number; signal?: 1 | 2 | 3 }[];

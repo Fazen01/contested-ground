@@ -271,7 +271,6 @@ class BattleScreen {
     this.scene.draw(view, this.speed ? clamp(this.owed, 0, 1) : 1, dt);
     this.marks.draw({ view, selected: this.selected, hover: this.hover, preview: this.preview, sight: this.sight, names: settings.names, quiet: this.phase === 'placing', zones: this.phase === 'placing' ? this.zone().map((z) => z.outline) : [], foe: this.phase === 'placing' ? this.foe : undefined, spot: this.guide?.spot, ghost: this.ghost(view) });
     const strip = this.roster.el.getBoundingClientRect();
-    this.marks.panels = { top: strip.top, right: strip.right, bottom: strip.bottom };
     const corner = this.parts.corner.getBoundingClientRect();
     this.messages.frame(this.scene, dt, { left: strip.right, top: strip.top + 6, right: innerWidth - 12, bottom: innerHeight - 170 }, corner, [...this.marks.tags, ...this.marks.foes], (at) => this.marks.ping(at));
     // Panels follow four times a second, that is all an eye needs.
@@ -279,6 +278,7 @@ class BattleScreen {
     if (now !== this.lastPanel) {
       this.lastPanel = now;
       this.refresh();
+      this.marks.panels = [...this.el.querySelectorAll('.strip, .roster, .team-page, .order-bar, .signals, .hint, .corner, .brief')].map((x) => x.getBoundingClientRect()).filter((b) => b.width > 0);
       audio.follow(view, { at: this.camera.centre, width: this.camera.width }, this.speed === 0 || Boolean(this.parts.veil));
       document.body.dataset['ready'] = 'yes';
     }

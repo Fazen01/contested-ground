@@ -48,6 +48,8 @@ fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time 
   campaign guesses from `losses.vehicles` which crew it was.
 - From E: the player can line up orders now (Ctrl gives an order with `queue: true`). Please fill the new optional `TeamView.later` from `t.queue` for own teams, so that the map can draw what comes next.
   Until then only the line I remember myself is drawn while Ctrl is held. Thank you for `route()`, `fires` and the turning points: all are in use.
+- From E: `TeamView.stock` (new, optional, in the shared format): what is left by weapon id, for own teams. Then the player sees "M8 smoke grenade 2" before choosing smoke, and how many shells a tank has.
+  The page of the team shows it by itself once the field is there. For men carrying different things, the sum for the team is enough.
 
 ## Notes for whoever continues
 

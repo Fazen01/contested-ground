@@ -2,7 +2,8 @@ import type { SideView, SoldierView, TeamView } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h, setAttr, setClass, setText, setVar } from '../parts/dom.ts';
 import { orderIcon, teamSymbol } from '../parts/icons.ts';
-import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortRank, shortStatus, shortTeam, standing, teamLabel, weaponName } from '../game/words.ts';
+import { liveArmour, throughArmour } from '../parts/vehicles.ts';
+import { ORDERS, ROLE_NAME, count, kindOf, leaderOf, manState, shortRank, shortStatus, shortTeam, standing, teamLabel, VEHICLE_STATE, weaponName } from '../game/words.ts';
 
 /** The company down the left side: one line per team, always in the same order, so that a glance is enough. */
 export class Roster {
@@ -83,6 +84,9 @@ export class TeamPage {
   private status = h('p.status');
   private command = h('span.command');
   private ammo = h('span.ammo');
+  /** Rounds, shells and grenades by kind, when the rules tell. */
+  private stock = h('p.kinds');
+  private machine: { turn: (hull: number, turret: number) => void; state: HTMLElement } | null = null;
 
   update(teams: TeamView[], names: Map<string, { rank: string }>): void {
     const key = teams.map((t) => t.id).join();
@@ -95,6 +99,7 @@ export class TeamPage {
       this.shown = key;
       this.el.hidden = false;
       this.men.clear();
+      this.machine = null;
       if (teams.length > 1) {
         this.el.replaceChildren(h('header', null, h('h2.head', null, count(teams.length, 'team'))),
           h('p.quiet', null, 'They get the same order, and keep their places beside each other.'),
@@ -105,7 +110,8 @@ export class TeamPage {
         this.el.replaceChildren(
           h('header', null, teamSymbol(kindOf(t)), h('h2.head', null, teamLabel(t)), h('span.stock', { tip: 'Ammunition left, of what they started with.' }, 'Ammunition', this.ammo)),
           h('div.now-line', null, this.status, this.command),
-          h('div.men-table', { role: 'table' }, t.soldiers.map((s) => this.man(s, names.get(s.id)?.rank))),
+          ...(t.vehicle ? this.vehicle(t.vehicle.type) : []), this.stock,
+          h('div.men-table', { role: 'table', 'data-crew': t.vehicle ? '' : undefined }, t.soldiers.map((s) => this.man(s, names.get(s.id)?.rank))),
           ...(def ? [h('footer.small.quiet', null, `${def.strength}. ${def.weakness}.`.replace(/\.\./g, '.'))] : []),
         );
       }
@@ -116,6 +122,15 @@ export class TeamPage {
     setAttr(this.status, 'data-tone', t.status.tone);
     setVar(this.ammo, '--v', String(Math.round(t.ammo * 50) / 50));
     setClass(this.ammo, 'low', t.ammo < 0.25);
+    if (t.vehicle && this.machine) {
+      this.machine.turn(t.vehicle.heading, t.vehicle.turretHeading);
+      const works = VEHICLE_STATE[t.vehicle.state];
+      setText(this.machine.state, works.text);
+      setClass(this.machine.state, 'bad', works.bad);
+    }
+    const stock = t.stock ? Object.entries(t.stock).filter(([id]) => sim.weapons[id]).map(([id, n]) => `${sim.weapons[id]!.name} ${n}`).join(', ') : '';
+    setText(this.stock, stock);
+    if (this.stock.hidden !== !stock) this.stock.hidden = !stock;
     setText(this.command, t.inCommand ? '' : 'Out of touch with command');
     for (const s of t.soldiers) {
       const m = this.men.get(s.id);
@@ -127,6 +142,17 @@ export class TeamPage {
       setVar(m.press, '--p', String(Math.round(s.pinned * 20) / 20));
       setVar(m.press, '--t', String(Math.round(s.tired * 20) / 20));
     }
+  }
+  /** What a tank commander looks at: where hull and gun point, how thick the steel is, and what still works. */
+  private vehicle(type: string): HTMLElement[] {
+    const v = sim.vehicles[type];
+    if (!v) return [];
+    const plan = liveArmour(v);
+    const state = h('p.works');
+    this.machine = { turn: plan.turn, state };
+    const mm = (a: { mm: number; slope: number }) => h('dd', null, h('b.num', null, throughArmour(a)), ' mm');
+    return [h('div.machine', { tip: 'North is up. The thicker the line, the more steel a shell must go through.' }, plan.el,
+      h('div', null, state, h('dl', null, h('dt', null, 'Front'), mm(v.armour.hullFront), h('dt', null, 'Side'), mm(v.armour.hullSide), h('dt', null, 'Rear'), mm(v.armour.hullRear), ...(v.turret ? [h('dt', null, 'Turret'), mm(v.armour.turretFront)] : []))))];
   }
   private man(s: SoldierView, rank: string | undefined): HTMLElement {
     const state = h('span.now');

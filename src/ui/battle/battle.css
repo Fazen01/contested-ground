@@ -94,6 +94,16 @@
 .man[data-tone=lost] { color: var(--ink-3); }
 .man[data-tone=lost] .name b { text-decoration: line-through; }
 .man .press { height: .62rem; background: linear-gradient(var(--red), var(--red)) 0 0 / calc(var(--p, 0) * 100%) .24rem no-repeat, linear-gradient(var(--ink-2), var(--ink-2)) 0 100% / calc(var(--t, 0) * 100%) .24rem no-repeat, linear-gradient(var(--rule), var(--rule)) 0 0 / 100% .24rem no-repeat, linear-gradient(var(--rule), var(--rule)) 0 100% / 100% .24rem no-repeat; }
+.machine { display: grid; grid-template-columns: 8.2rem 1fr; gap: 1.1rem; align-items: center; border-top: .09rem solid var(--ink); padding: .5rem 0 .55rem; }
+.live-armour { width: 8.2rem; height: 8.2rem; }
+.machine .works { font-weight: 600; margin-bottom: .4rem; } .machine .works.bad { color: var(--red); }
+.machine dl { display: grid; grid-template-columns: 3.4rem 4.4rem 3.4rem 1fr; gap: .1rem .3rem; font-size: .92rem; }
+.machine dt { color: var(--ink-2); }
+.kinds { font-size: .86rem; color: var(--ink-2); padding: .1rem 0 .4rem; }
+/* Inside a tank nobody asks what each man carries. */
+.men-table[data-crew] .man { grid-template-columns: 1fr 2.4rem 5rem; }
+.men-table[data-crew] .gun, .men-table[data-crew] .rounds { display: none; }
+.men-table[data-crew] .name { display: flex; gap: .5rem; align-items: baseline; }
 .team-page footer { padding-top: .5rem; }
 .team-page .many { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem 1rem; margin-top: .5rem; }
 .team-page .many li { display: flex; align-items: center; gap: .5rem; }

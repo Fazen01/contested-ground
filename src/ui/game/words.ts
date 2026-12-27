@@ -1,5 +1,5 @@
 import type {
-  BattleResult, Experience, Health, Nation, Nerve, OrderKind, Role, Side, SoldierRecord, SoldierView, TeamKind, TeamView, Weather,
+  VehicleView, BattleResult, Experience, Health, Nation, Nerve, OrderKind, Role, Side, SoldierRecord, SoldierView, TeamKind, TeamView, Weather,
 } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import type { IconName } from '../parts/icons.ts';
@@ -124,3 +124,8 @@ export function nerveLine(to: Exclude<Nerve, 'steady'>, because: string): string
   const what = { shaken: 'The men are shaken', frozen: 'One man has frozen', fleeing: 'One man is running', surrendered: 'One man has given up' }[to];
   return what + (to === 'shaken' && because === 'too much' ? '' : whyNerve(because));
 }
+/** What still works on a vehicle. */
+export const VEHICLE_STATE: Record<VehicleView['state'], { text: string; bad: boolean }> = {
+  ok: { text: 'Drives, and the gun works', bad: false }, immobilised: { text: 'Cannot drive. The gun still works', bad: true }, gunDisabled: { text: 'The gun is out. It can still drive', bad: true },
+  abandoned: { text: 'The crew has left it', bad: true }, knockedOut: { text: 'Knocked out', bad: true }, burning: { text: 'Burning', bad: true },
+};

@@ -144,3 +144,20 @@ export function armourPlan(v: VehicleDef): SVGSVGElement {
   const el = svg(`<g stroke="currentColor" stroke-linecap="square" fill="none">${hull}<g opacity=".75">${turret}</g></g><g fill="currentColor" class="figures">${label(150, y - 36, throughArmour(a.hullFront), 'middle')}${label(x - 20, 166, throughArmour(a.hullSide), 'end')}${label(x + w + 20, 166, throughArmour(a.hullSide), 'start')}${label(150, y + l + 34, throughArmour(a.hullRear), 'middle')}</g>`, '0 0 300 320', 'armour-plan');
   return el;
 }
+
+/** The same for a vehicle in a battle: north is up, hull and turret point where they point right now. */
+export function liveArmour(v: VehicleDef): { el: SVGSVGElement; turn: (hull: number, turret: number) => void } {
+  const t = (a: { mm: number; slope: number }) => Math.max(2.4, Math.min(15, throughArmour(a) / 9));
+  const a = v.armour;
+  const w = 58;
+  const l = Math.min(118, (v.size.length / Math.max(1, v.size.width)) * w);
+  const [x, y] = [-w / 2, -l / 2];
+  const bar = (x1: number, y1: number, x2: number, y2: number, width: number) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke-width="${width}"/>`;
+  const box = (x0: number, y0: number, bw: number, bh: number, f: number, s: number, r: number) => `${bar(x0, y0, x0, y0 + bh, s)}${bar(x0 + bw, y0, x0 + bw, y0 + bh, s)}${bar(x0, y0 + bh, x0 + bw, y0 + bh, r)}${bar(x0, y0, x0 + bw, y0, f)}`;
+  const gun = -l / 2 - 24;
+  const el = svg(`<path d="M0 -88l5 9h-10z" fill="currentColor" opacity=".55"/><circle r="80" fill="none" stroke="currentColor" stroke-width="1" opacity=".3"/><g stroke="currentColor" stroke-linecap="square" fill="none"><g class="hull">${box(x, y, w, l, t(a.hullFront), t(a.hullSide), t(a.hullRear))}</g><g class="turret">${v.turret ? `<rect x="-17" y="-20" width="34" height="42" fill="var(--paper)" stroke="none"/>${box(-17, -20, 34, 42, t(a.turretFront), t(a.turretSide), t(a.turretRear))}` : ''}<path d="M0 ${v.turret ? -24 : -l * 0.2}V${gun}" stroke-width="5"/></g></g>`, '-92 -92 184 184', 'live-armour');
+  const hull = el.querySelector('.hull')!;
+  const turret = el.querySelector('.turret')!;
+  const deg = (r: number) => Math.round((r * 180) / Math.PI);
+  return { el, turn: (h, g) => { hull.setAttribute('transform', `rotate(${deg(h)})`); turret.setAttribute('transform', `rotate(${deg(v.turret ? g : h)})`); } };
+}
