@@ -354,6 +354,27 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'A tank brigade that knows every hollow here, with men riding on the tanks.',
     },
   },
+  shanderovka: {
+    title: 'Shanderovka', where: 'Ukraine, in the pocket', when: '16 February 1944', hour: 17.5, attacker: 'allied', against: 'su', winter: true,
+    gone: { axis: { kinds: ['mortar'], why: 'The shells for the mortars are spent, and no battery is left that could fire.' } },
+    ground: 'A burning village at dusk. In its main street an army stands and waits to leave: carts, horses, guns, three hundred metres of them. For a tank that street is a wall. For a man it is the best cover far and wide.',
+    attack: {
+      allied: 'Take the crossroads before it is dark. Then they stay where they are.',
+      axis: 'Get the crossroads back. Without it nobody marches tonight.',
+    },
+    defend: {
+      allied: 'Hold the crossroads until morning. Whatever stands in the street stays there.',
+      axis: 'Hold the crossroads until eleven. Then everybody marches. Get behind the carts.',
+    },
+    enemy: {
+      allied: 'Grenadiers who know that this village is the last one before the way out. An assault gun, machine guns, and no more shells for mortars.',
+      axis: 'Rifle companies from the south, with tanks behind them that will not come through the street. There is light for half an hour. After that every cart looks like a man.',
+    },
+    turned: {
+      allied: 'Men who have to get out of here tonight, and know it.',
+      axis: 'A rifle company that has only just dug in, and tanks that came around by the ponds.',
+    },
+  },
   tikich: {
     title: 'The Gniloy Tikich', where: 'Ukraine, east of Lysyanka', when: '17 February 1944', hour: 7, attacker: 'axis', against: 'su', winter: true,
     gone: {

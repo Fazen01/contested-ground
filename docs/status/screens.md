@@ -68,8 +68,6 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- From Maps: one more after `hill239`: `shanderovka` (Shanderovka, 16 February 1944, 17:30, `attacker: 'allied'`, the Red Army attacks, winter). Idea and briefings for both sides are in `maps/shanderovka/NOTES.md`. It is in
-  `WAITING` too. Take the id out when words and companies are there.
 All done so far. What is worth keeping:
 
 - From Look: the 3D team for the army screen is ready. `const stage = await render.createTeamStage(canvas)`, then `stage.show(team, season)`, `stage.showWeapon(id | null)`, `stage.pick(x, y)`.
