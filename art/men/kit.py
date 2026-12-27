@@ -291,8 +291,9 @@ def open_sky(m, rays=40, reach=0.4, seed=1, extra=None):
     return out
 
 
-def seen_only(m, rays=26, reach=9.0, seed=3):
-    """Leaves out every face that nobody can see from anywhere, because other parts cover it."""
+def seen_only(m, rays=26, reach=9.0, seed=3, axle=None):
+    """Leaves out every face that nobody can see from anywhere, because other parts cover it.
+    axle: for every vertex (y, z) of the axle it turns around, or nan. A face of a wheel stays if it can be seen in any position."""
     t = tree(m)
     rng = np.random.default_rng(seed)
     d = rng.normal(size=(rays, 3))
@@ -308,12 +309,16 @@ def seen_only(m, rays=26, reach=9.0, seed=3):
             continue
         n /= l
         # Large plates are often a little twisted, so their middle may lie behind themselves.
-        c = p.mean(0) + n * max(0.0015, 0.05 * math.sqrt(l / 2))
-        for r in d:
-            r = r if r @ n > 0 else -r
-            if t.ray_cast(Vector(c), Vector(r), reach)[0] is None:
-                keep.append(q)
-                break
+        off = n * max(0.0015, 0.05 * math.sqrt(l / 2))
+        ways = [(p.mean(0) + off, n)]
+        if l > 0.02:
+            # The middle of a large plate may be covered, like the deck below a turret, while its corners are not.
+            ways += [(w * 0.88 + p.mean(0) * 0.12 + n * 0.02, n) for w in list(p) + [(a + b) / 2 for a, b in zip(p, np.roll(p, -1, 0))]]
+        if axle is not None and not np.isnan(axle[q[0], 0]):
+            o = np.array([0.0, *axle[q[0]]])
+            ways = [((ways[0][0] - o) @ rot('x', a).T + o, n @ rot('x', a).T) for a in range(0, 360, 45)]
+        if any(t.ray_cast(Vector(c1), Vector(r if r @ n1 > 0 else -r), reach)[0] is None for c1, n1 in ways for r in d):
+            keep.append(q)
     r = Mesh(m.v, keep, m.mat, m.w, m.paint, m.bone, m.hard)
     if hasattr(m, 'ao'):
         r.ao = m.ao

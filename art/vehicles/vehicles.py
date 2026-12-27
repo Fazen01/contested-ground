@@ -1,5 +1,6 @@
 """Tanks, half-tracks and guns.  python art/vehicles/vehicles.py [east] [name ...] [picture]   ->  public/models/vehicles.bin or vehicles-east.bin
-Forward is +y, up is +z, the ground is z = 0. Sizes from the usual published dimensions. Parts: 0 hull, 1 turret, 2 gun."""
+Forward is +y, up is +z, the ground is z = 0. Sizes from the usual published dimensions. Parts: 0 hull, 1 turret, 2 gun,
+3 to 66 track links, 70 and more wheels."""
 import math
 import os
 import sys
@@ -64,6 +65,18 @@ def cross_hull(stations, mat=PAINT):
     return loft(s, mat)
 
 
+AXLES, STEP = [], [0.0]
+
+
+def turning(pieces, y, z, r):
+    """Marks pieces that turn around an axle. Parts from 70 on are wheels, 3 to 66 are track links with their direction of travel."""
+    if [y, z, r] not in AXLES:
+        AXLES.append([y, z, r])
+    for p in pieces:
+        p.part = 70 + AXLES.index([y, z, r])
+    return pieces
+
+
 def wheel(x, y, z, r, w, holes=0, hub=0.35, tyre=True, dish=0.4):
     s = 1 if x > 0 else -1
     p = [(r * 0.98, -w / 2), (r, -w / 2 + 0.01), (r, w / 2 - 0.01), (r * 0.98, w / 2)]
@@ -76,7 +89,7 @@ def wheel(x, y, z, r, w, holes=0, hub=0.35, tyre=True, dish=0.4):
     for k in range(holes):
         a = 2 * math.pi * k / holes
         m.append(lathe([(r * 0.12, 0), (r * 0.12, 0.004)], 8, DARK).turn('y', 90 * s).move((x + s * (w / 2 + 0.008), y + math.cos(a) * r * 0.6, z + math.sin(a) * r * 0.6)))
-    return m
+    return turning(m, y, z, r)
 
 
 def loop(points, step):
@@ -94,6 +107,7 @@ def loop(points, step):
             i += 1
         t = (p[i + 1] - p[i]) / d[i]
         out.append((p[i] + t * s, t))
+    STEP[0] = total / n
     return out
 
 
@@ -111,6 +125,7 @@ def track(x, wide, way, step=0.15, thick=0.05, horn=True):
         if horn:
             l.append(box((0.035, step * 0.34, 0.085), TRACK, taper=0.6).move((0, 0, thick * 0.5 + 0.035)).tint(1.2, 1.1, 1.0))
         m.append(join(l).turn('x', a).move((x, y, z)))
+        m[-1].part = 3 + int(round(a / 360 * 64)) % 64
     return m
 
 
@@ -518,7 +533,9 @@ V['stug3'] = stug3
 
 def tyre(x, y, z, r, w):
     s = 1 if x > 0 else -1
-    return [lathe([(r * 0.86, -w / 2), (r, -w * 0.32), (r, w * 0.32), (r * 0.86, w / 2)], 18, RUBBER, 'x').move((x, y, z)), lathe([(r * 0.56, 0), (r * 0.5, 0.02), (r * 0.2, -0.02), (r * 0.18, 0.05), (0.01, 0.05)], 12, PAINT, 'z', close=False).turn('y', 90 * s).move((x + s * w / 2, y, z))]
+    m = [lathe([(r * 0.86, -w / 2), (r, -w * 0.32), (r, w * 0.32), (r * 0.86, w / 2)], 18, RUBBER, 'x').move((x, y, z)), lathe([(r * 0.56, 0), (r * 0.5, 0.02), (r * 0.2, -0.02), (r * 0.18, 0.05), (0.01, 0.05)], 12, PAINT, 'z', close=False).turn('y', 90 * s).move((x + s * w / 2, y, z))]
+    m += [lathe([(0.016, 0), (0.014, 0.018)], 6, STEEL).turn('y', 90 * s).move((x + s * (w / 2 + 0.012), y + math.cos(a) * r * 0.36, z + math.sin(a) * r * 0.36)) for a in (k * math.pi / 3 for k in range(6))]
+    return turning(m, y, z, r)
 
 
 def halftrack():
@@ -793,13 +810,24 @@ if 'picture' in sys.argv:
 
 out = Pack()
 for name in want:
+    AXLES.clear()
+    STEP[0] = 0.0
     h, t, g, info = V[name]()
-    fine = {p: [q for m in l for q in bevelled(m)] for p, l in ((HULL, h), (TURRET, t), (GUN, g))}
+    info.update(axles=[list(a) for a in AXLES], step=STEP[0])
+
+    def cut(m):
+        q = bevelled(m)
+        for x in q:
+            x.part = getattr(m, 'part', 0)
+        return q
+    fine = {p: [q for m in l for q in cut(m)] for p, l in ((HULL, h), (TURRET, t), (GUN, g))}
     ms = fine[HULL] + fine[TURRET] + fine[GUN]
-    ids = np.concatenate([np.full(len(m.v), p) for p, l in fine.items() for m in l])
+    ids = np.concatenate([np.full(len(m.v), m.part or p) for p, l in fine.items() for m in l])
+    kind = np.concatenate([np.full(len(m.v), p) for p, l in fine.items() for m in l])
     m = join([Mesh(x.v, x.f, x.mat, None, x.paint) for x in ms])
     m.ao = open_sky(m, 20, 0.7)
-    out.add(name, 0, thin(seen_only(m), 1), ids, sharp=32, hold=info)
+    axle = np.array([AXLES[i - 70][:2] if i >= 70 else (np.nan, np.nan) for i in ids], float)
+    out.add(name, 0, thin(seen_only(m, axle=axle), 1), ids, sharp=32, hold=info)
     # Lower levels: every part thinned by itself, so that turret and gun stay separate.
     for lvl, goal in ((1, 1500), (2, 420)):
         pieces, pid = [], []
@@ -807,7 +835,7 @@ for name in want:
             if not l:
                 continue
             q = join([Mesh(x.v, x.f, x.mat, None, x.paint) for x in l])
-            q.ao = m.ao[ids == p][nearest(m.v[ids == p], q.v)[1]]
+            q.ao = m.ao[kind == p][nearest(m.v[kind == p], q.v)[1]]
             share = {HULL: 0.62, TURRET: 0.28, GUN: 0.10}[p]
             q = skin_over(q, 0.035 if lvl == 1 else 0.07, int(goal * share), 0.0) if p != GUN else thin(q, min(1, goal * share / sum(len(f) - 2 for f in q.f)))
             pieces.append(q)

@@ -8,19 +8,20 @@ import type { Hold, Skeleton, V3 } from './model.ts';
 export const KEYS = [
   'px', 'py', 'pz', 'pyaw', 'ppitch', 'proll', 'sp', 'sy', 'sr', 'hp', 'hy', 'hr',
   'lfx', 'lfy', 'lfz', 'lfyaw', 'lfp', 'rfx', 'rfy', 'rfz', 'rfyaw', 'rfp', 'lkx', 'lky', 'lkz', 'rkx', 'rky', 'rkz',
-  'wx', 'wy', 'wz', 'wyaw', 'wpitch', 'wroll', 'ws', 'wl', 'lw', 'lhx', 'lhy', 'lhz', 'rw', 'rhx', 'rhy', 'rhz', 'lex', 'ley', 'lez', 'rex', 'rey', 'rez',
+  'wx', 'wy', 'wz', 'wyaw', 'wpitch', 'wroll', 'ws', 'wl', 'lw', 'lhx', 'lhy', 'lhz', 'rw', 'rhx', 'rhy', 'rhz', 'lex', 'ley', 'lez', 'rex', 'rey', 'rez', 'rm',
 ] as const;
 export type Key = (typeof KEYS)[number];
 export type Pose = Float32Array;
 export const K = Object.fromEntries(KEYS.map((k, i) => [k, i])) as Record<Key, number>;
 
-/** wl: the weapon hangs in the left hand (1) instead of lying in the right (0). ws: butt in the shoulder. lw, rw: hand on the weapon. */
+/** wl: the weapon hangs in the left hand (1) instead of lying in the right (0). ws: butt in the shoulder. lw, rw: hand on the weapon.
+ *  rm: right hand around the barrel just below the muzzle. */
 const STANDARD: Record<Key, number> = {
   px: 0, py: 0.925, pz: 0, pyaw: 0, ppitch: 0, proll: 0, sp: -4, sy: 0, sr: 0, hp: 0, hy: 0, hr: 0,
   lfx: -0.115, lfy: 0.075, lfz: -0.02, lfyaw: -12, lfp: 0, rfx: 0.125, rfy: 0.075, rfz: 0.05, rfyaw: 16, rfp: 0,
   lkx: -0.15, lky: 0, lkz: -1, rkx: 0.15, rky: 0, rkz: -1,
   wx: 0.13, wy: 1.04, wz: -0.2, wyaw: -38, wpitch: -24, wroll: 0, ws: 0, wl: 0, lw: 1, lhx: -0.3, lhy: 0.85, lhz: -0.1, rw: 1, rhx: 0.3, rhy: 0.85, rhz: -0.1,
-  lex: -0.5, ley: -1, lez: 0.35, rex: 0.6, rey: -1, rez: 0.5,
+  lex: -0.5, ley: -1, lez: 0.35, rex: 0.6, rey: -1, rez: 0.5, rm: 0,
 };
 export function pose(changes: Partial<Record<Key, number>>, from?: Pose): Pose {
   const p = from ? new Float32Array(from) : new Float32Array(KEYS.map((k) => STANDARD[k]));
@@ -228,6 +229,14 @@ export class Solver {
     const arm: V3 = [g[0] - wrist[0], g[1] - wrist[1], g[2] - wrist[2]];
     const target = this.b;
     let goal = free;
+    // Butt on the ground: the right hand closes around the barrel, a hand's width below the muzzle.
+    const top = hold && right ? v('rm') : 0;
+    if (hold && top > 0) {
+      const z = hold.muzzle[2] + 0.17;
+      const q = apply(W, hold.muzzle[0] + 0.012, hold.muzzle[1], z);
+      goal = [free[0] + (w[0] + q[0] - free[0]) * top, free[1] + (w[1] + q[1] - free[1]) * top, free[2] + (w[2] + q[2] - free[2]) * top];
+      mulT(target, frame(this.a, apply(W, 0, 0, -1), apply(W, -0.9, -0.35, 0)), this.handRest[s]);
+    }
     if (hold && on > 0) {
       const grip: V3 = right ? [0, hold.thrown ? 0 : -0.028, 0] : hold.left;
       const q = apply(W, ...grip);
@@ -237,19 +246,20 @@ export class Solver {
       const palm = right ? apply(W, -1, 0.06, 0) : hold.pistol ? apply(W, 0.9, 0.1, 0.3) : apply(W, 0.35, 0.94, 0);
       mulT(target, frame(this.a, axis, palm), this.handRest[s]);
     }
+    const held = Math.max(on, top);
     const limb = right ? 'ra' : 'la';
     const hand = T[id[`hand_${s}`]!]!;
     // First guess with the hand in line with the forearm, then with its real direction.
     this.reach(limb, goal, pole);
     const fore = T[id[`lowerarm_${s}`]!]!;
     for (let round = 0; round < 2; round++) {
-      mixTurn(hand, fore, target, on);
+      mixTurn(hand, fore, target, held);
       const o = apply(hand, ...arm);
       this.reach(limb, [goal[0] - o[0], goal[1] - o[1], goal[2] - o[2]], pole);
     }
-    mixTurn(hand, fore, target, on);
+    mixTurn(hand, fore, target, held);
     // The forearm shares the twist of the wrist.
-    if (on > 0) {
+    if (held > 0) {
       const l = this.limbs[limb]!;
       const e = this.at[l.end]!;
       const m = this.at[l.mid]!;

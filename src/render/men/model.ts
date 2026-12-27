@@ -76,7 +76,7 @@ export async function loadModels(url: string, kind: 'man' | 'thing'): Promise<{ 
     const hold = m.levels[0]?.hold;
     models[name] = {
       levels,
-      ...(hold ? { hold: Object.fromEntries(Object.entries(hold).map(([k, v]) => [k, Array.isArray(v) ? turn(v as V3) : v])) as unknown as Hold } : {}),
+      ...(hold ? { hold: Object.fromEntries(Object.entries(hold).map(([k, v]) => [k, Array.isArray(v) && typeof v[0] === 'number' ? turn(v as V3) : v])) as unknown as Hold } : {}),
     };
   }
   const skeleton = header.bones && header.grips && header.eye

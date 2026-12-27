@@ -39,8 +39,9 @@ uniform float uSlot;
 #else
 in vec4 aBone; in vec4 aWeight;
 #endif
-out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite;
+out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite; flat out float vLuck;
 void main() {
+  vLuck = fract(aMan.z * 43.7 + aFoot.w * 17.3 + 3.0);
   int row = int(aMan.x + 0.5);
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
 #ifdef RIGID
@@ -81,7 +82,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 export const MAN_FRAGMENT = /* glsl */ `
-in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat; flat in float vWhite;
+in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat; flat in float vWhite; flat in float vLuck;
 uniform float uBoost, uDetail, uQuilt;
 layout(location = 0) out vec4 o;
 void main() {
@@ -125,6 +126,20 @@ void main() {
     c = mix(c, vec3(0.20, 0.145, 0.09), smoothstep(0.62, 0.0, vRest.y) * smoothstep(0.25, 0.8, blot) * 0.62);
 #endif
   }
+#ifndef RIGID
+  if (uDetail > 0.0 && vMat == 0) {
+    // Days without a razor or soap. Measured on the resting head: eyes at 1.64 m, chin at 1.54 m, the face looks along -z.
+    vec3 q = vRest;
+    float side = abs(q.x), front = -q.z, seed = vLuck * 50.0;
+    float beard = smoothstep(1.604 + smoothstep(0.035, 0.072, side) * 0.05, 1.588 + smoothstep(0.035, 0.072, side) * 0.04, q.y) * smoothstep(1.492, 1.522, q.y) * smoothstep(0.0, 0.035, front);
+    beard *= 1.0 - (1.0 - smoothstep(0.7, 1.1, length(vec2(side / 0.024, (q.y - 1.572) / 0.0085)))) * smoothstep(0.09, 0.11, front);
+    float hair = 0.72 + 0.56 * noise(q.xy * 900.0 + q.z * 700.0);
+    c = mix(c, c * vec3(0.50, 0.50, 0.53), beard * hair * mix(0.18, 0.85, vLuck * vLuck) * uDetail);
+    if (vLuck > 0.9) c = mix(c, vec3(0.045, 0.032, 0.022) * hair, smoothstep(0.034, 0.026, side) * smoothstep(1.5835, 1.5865, q.y) * smoothstep(1.601, 1.596, q.y) * smoothstep(0.10, 0.115, front) * 0.85);
+    float dirt = noise(q.xy * 34.0 + q.z * 29.0 + seed) * 0.65 + noise(q.xy * 110.0 + q.z * 90.0 + seed) * 0.35;
+    c = mix(c, vec3(0.135, 0.095, 0.065), smoothstep(0.52, 0.86, dirt + (fract(vLuck * 7.0) - 0.5) * 0.2) * 0.42 * uDetail);
+  }
+#endif
   // Whitewash on helmets, put on with a rag and half rubbed off again.
   if (vMat == 8 && vWhite > 0.1) c = mix(c, vec3(0.50, 0.51, 0.51), smoothstep(0.32, 0.5, noise(vRest.xz * 26.0 + vRest.y * 17.0) * 0.6 + noise(vRest.zy * 61.0) * 0.4) * 0.92);
   if (vKind.x < 0.5) c *= 1.0 - uWet * 0.22;

@@ -52,9 +52,9 @@ Mat grass(vec2 p, vec4 f, float lushness) {
   c = mix(c, c * vec3(1.16, 1.06, 0.92), smoothstep(0.1, 0.6, graze) * 0.6);
   h += max(-graze, 0.0) * 0.05;
   // Narrow ways that cattle have trodden, a line here and there that starts and ends in the grass.
-  float way = gnoise(p / 21.0 + vec2(gMid, gBig) * 0.7 + f.zw * 40.0);
-  float cow = (1.0 - smoothstep(0.004, 0.015, abs(way) + gFine * 0.003)) * smoothstep(-0.05, 0.3, gnoise(p / 26.0 + f.wz * 30.0 + 7.0)) * vis(0.35);
-  c = mix(c, K(134.0, 118.0, 86.0) * (1.0 + m * 0.3), cow * 0.5);
+  float way = gnoise(rot(f.w * 3.0) * p / vec2(58.0, 19.0) + vec2(gMid, gBig) * 0.35 + f.zw * 40.0);
+  float cow = (1.0 - smoothstep(0.004, 0.015, abs(way) + gFine * 0.003)) * smoothstep(0.0, 0.35, gnoise(p / 26.0 + f.wz * 30.0 + 7.0)) * vis(0.35);
+  c = mix(c, K(130.0, 119.0, 84.0) * (1.0 + m * 0.3), cow * 0.42);
   h -= cow * 0.04;
   // Bare, trodden spots and yellowed grass.
   float thin = smoothstep(0.42, 0.75, gnoise(p / 1.3 + 33.0) + gMid * 0.7 + m * 0.35);

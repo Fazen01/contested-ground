@@ -74,7 +74,7 @@ export const LOOKS: Record<Plant, Look> = {
     lobes: (g) => ring(g, 4, 0.6, [0.35, 0.5], [-0.6, -0.1]),
   },
   /** Sedge and rushes at the water. */
-  reed: { tiles: [3], dark: [54, 70, 32], light: [106, 118, 62], cards: 13, card: 1.05, trunk: 0, lobes: (g) => ring(g, 3, 0.45, [0.3, 0.5], [-0.2, 0.2]) },
+  reed: { tiles: [3], dark: [46, 60, 28], light: [98, 106, 58], cards: 30, card: 1.05, trunk: 0, lobes: (g) => ring(g, 3, 0.45, [0.3, 0.5], [-0.2, 0.2]) },
   weed: { tiles: [5, 5, 2], dark: [68, 82, 43], light: [116, 124, 72], cards: 12, card: 1.20, trunk: 0, lobes: (g) => ring(g, 3, 0.4, [0.3, 0.5], [-0.3, 0]) },
   stump: { tiles: [6], dark: [65, 55, 41], light: [117, 105, 81], cards: 0, card: 0.80, trunk: 0.8, lobes: () => [] },
   deadTree: {
@@ -138,6 +138,15 @@ export function buildCrown(plant: Plant, variant: number, detail: 0 | 1 | 2, bar
     const roll = rng.range(0, Math.PI * 2);
     right.set(Math.cos(roll), 0, Math.sin(roll)).cross(face).normalize();
     fwd.crossVectors(face, right).normalize();
+    if (plant === 'reed') {
+      // Long narrow leaves that rise from one foot and bend outwards.
+      const a = rng.range(0, Math.PI * 2);
+      const out = rng.range(0.35, 1.05);
+      fwd.set(Math.cos(a) * out, 1, Math.sin(a) * out).normalize().multiplyScalar(1.5);
+      right.set(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(0.21);
+      c.p.set(Math.cos(a) * out * 0.5, 0.35, Math.sin(a) * out * 0.5);
+      c.n.set(Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4).normalize();
+    }
     const tx = (c.tile % 4) / 4;
     const ty = Math.floor(c.tile / 4) / 2;
     const first = pos.length / 3;
