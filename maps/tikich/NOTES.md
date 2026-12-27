@@ -52,7 +52,7 @@ machine gun on a rise you can hardly see from here. We have no guns left and no 
 | Way | Good | Bad |
 |---|---|---|
 | Down the slope to the carts | Short, and there is a crowd to hide in | Every gun is laid on it. Over the carts one climbs one by one, and then comes the meadow |
-| Down the southern ravine to the fallen willow | Hidden, except from the southern trench of the spur on the last fifty metres | One trunk, one man at a time, and it ends right below the machine gun |
+| Down the southern ravine to the fallen willow | Hidden, except from the south of the spur on the last fifty metres | One trunk, one man at a time, and it ends right below the machine gun |
 | The mill dam | Firm ground, room for a cart | They sit in the trench above it. Afterwards it is half a kilometre through the meadow |
 | The ford | Tanks can pass | Twice as long, past the trench on the height, and three hundred metres in the open at the end |
 
@@ -77,7 +77,7 @@ their side of the river.
 
 ## Played
 
-At 07:00, by computer, 12 battles: the attacker won 5, the defender 7, in 34 minutes on average, with 26 Soviet and 32 German men lost. The computer goes for the carts every time, and in the closest battles its squads stand
+At 07:00, by computer with the rules of 27 December, 17:00, 24 battles: the attacker won 13, the defender 11, in 31 minutes on average, with 19 Soviet and 30 German men lost. The computer goes for the carts every time, and in the closest battles its squads stand
 on the far bank when it is decided. With slightly older rules it was 8 to 4, and three times the whole company went around over the ford. Nobody has used the willow or the dam yet. The willow is for a player to find.
 
 - Germans, **without mortars and artillery**: two platoon leaders, five grenadier squads, five rifle squads, scouts, engineers, two heavy machine guns.
@@ -85,6 +85,8 @@ on the far bank when it is decided. With slightly older rules it was 8 to 4, and
 
 What was tried before:
 
+- **Three trenches on the spur.** With the rules of the afternoon of 27 December the attack won 0 of 12, and neither darkness, snow, fog nor one Soviet team less changed that: without shells nobody drives men out of a trench. The Red Army had reached this bank only that
+  morning, so nobody had time to dig on the spur. The trenches at the road and at the mill are older. Without the three it is an even fight.
 - With the road in the west as the place that decides, the defender won 8 of 8. The attackers walked a kilometre around over the ford, and nobody ever stood at the river.
 - With the usual artillery and mortars for both it was 4 to 4, but the spur was shot to pieces from the other bank, and hardly anybody crossed. The empty guns are not only true, they make the battle.
 - Before the terrace had its lip, both sides shot at each other over 340 metres from the first minute.

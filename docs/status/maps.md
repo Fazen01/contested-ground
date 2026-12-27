@@ -49,18 +49,18 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `ponthebert` | American | 67 | | 28 | |
   | `fromond` | American | 58 | | 15 | Short |
   | `martinville` | American | 58 | | 21 | |
-  | `villiers` | American | 83 | 50 | 25 | |
+  | `villiers` | American | | 42 | 25 | At 17:00 on 27 December, with five prepared trenches instead of ten (17 before) |
   | `stlo` | American | 25 | 58 | 26 | With tanks, which Enemy must still set. Courts and wings since 27 December, and with them it is measured with the harder rules of the afternoon. The old one had 25 and 50 with the same rules |
   | `hautsvents` | American | 50 | | 24 | |
   | `hill122` | American | 33 | | 30 | |
   | `cavigny` | American | 67 | | 19 | |
   | `georges` | American | 67 | 50 | 26 | The church tower can be climbed now |
-  | `dezert` | German | 25 | 25 | 26 | The attack failed in reality too. All ways are used, so the map is left as it is |
+  | `dezert` | German | | 25 | 25 | At 17:00 on 27 December, with two prepared trenches instead of nine (0 before). The attack failed in reality too |
   | `madeleine` | German | 83 | 33 | 13 | Short |
   | `daye` | American | 58 | 75 | 31 | Germans listen in the western lane now |
   | `dollee` | American | 58 | | 34 | |
   | `novobuda` | German | 75 | 42 | 36 | At 04:30. Real gullies since 27 December, before that 42 and 33 |
-  | `tikich` | German | 25 | 42 | 29 | At 07:00, no artillery |
+  | `tikich` | German | 75 | 33 | 31 | At 07:00, no artillery. At 17:00 on 27 December, without trenches on the spur (0 before) |
   | `hill239` | German | 33 | 58 | 36 | A gully keeps tanks out of the valley |
   | `shanderovka` | Soviet | 42 | | 41 | At 17:30, while the light goes. By day 11 to 1 |
   | `pochapintsy` | German | 42 | 67 | 33 | At 06:00, half an hour of darkness left. Companies in its notes, Enemy must still set them |
@@ -72,6 +72,8 @@ Active run: m5w2 since 2026-12-26T22:48Z
 
 - Measured again on 27 December with everybody's rules of 11:47, seeds 101 to 112, wins of the attacker out of 12: ponthebert 5, dollee 1, stlo 3 of 10, hill192 3, hautsvents 3, hill122 4, villiers 2, martinville 5, daye 6, dezert 2, madeleine 5, cavigny 7,
   fromond 7, georges 8, khilki 3, novobuda 3, tikich 1, hill239 7, shanderovka 5. Together 80 of 226, 35%. Attacks have become harder everywhere since the morning, on old and new versions of the maps alike, so it is not the ground. Enemy knows
+- **A map that is too hard for the attacker: count its prepared trenches first** (`dugIn`, `kind: 'trench'`). With the rules of 27 December a man in a trench is hardly ever hit from afar. Taking away those that nobody had time to dig in reality moved `tikich` from 0 to 13 of 24, `dezert` from 0 to 3 of 12, `villiers` from 2 to 5 of 12.
+  On `hill192` it changed nothing (2 of 12 with nine or sixteen), nor did a third fire mission. The attack reaches the last hedge on four different ways and stops there. The trenches stay, because they are in all accounts
 - Props are only names until Look has models for them
 
 ## Next, in this order

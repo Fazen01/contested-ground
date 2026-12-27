@@ -56,3 +56,8 @@ gate by the lane barn, the first houses on the highway, and the wall of the forg
 one lane, or keep it in the village, where it can still go anywhere?
 
 **The attacker's hard decision:** infantry first, slowly, to find the guns, or tanks first, while it is dark?
+
+## Played
+
+By computer with the rules of 27 December, 17:00, 12 battles: the attacker won 3, the defender 9, in 25 minutes on average, with 15 American and 28 German men lost. The attack failed in reality as well. With nine prepared trenches it won none of 12, by day or
+before dawn, so there are only two now. That is closer to the truth: the regiment had arrived the evening before, and its men lay in holes they had dug for themselves.

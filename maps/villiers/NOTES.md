@@ -56,3 +56,8 @@ the rest go by the lane and look serious.
 
 **The defender** knows every gate. Good places for the machine gun: the bend above the ford, the corner where the mill road leaves its banks, the
 rooms along the back lane. The hard decision: sit at the gates, or behind them where a new door could open at any moment?
+
+## Played
+
+By computer with the rules of 27 December, 17:00, 12 battles: the attacker won 5, the defender 7, in 25 minutes on average, with 31 American and 21 German men lost. With ten prepared trenches it was 2 to 10, so only the five of the main line are left. A trench is worth a team
+under these rules: whoever sits in one loses hardly anybody until somebody comes close.
