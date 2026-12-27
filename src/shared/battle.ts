@@ -163,6 +163,14 @@ export interface VehicleView {
 }
 
 /** An enemy as this side knows it. Never more than its men could know. */
+/** A place for one man: where he would lie, and what is in front of him. `open` = nothing but grass. */
+export interface Post {
+  at: Vec2;
+  behind: 'bank' | 'wall' | 'hedge' | 'ditch' | 'trench' | 'house' | 'thing' | 'hole' | 'open';
+  /** How much of him is covered against fire from the front, 0 to 1. */
+  cover: number;
+}
+
 export interface Contact {
   id: string;
   /** Best guess. */
