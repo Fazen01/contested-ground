@@ -25,12 +25,9 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Wishes from others
 
-- [screens] "They: breaking" stood on the screen after two minutes on `georges`, because ten of the only thirteen Germans seen so far were down. They then held for a long time. `moodOf` in `battle.ts`: a share of very few men says little. Perhaps not worse than `wavering` as long as fewer than 16 of them have been seen, or below a fifth of their side.
-- [screens] A fault: our own bullets shut the hatches of our own tank, and the team that fired is glad about it (`georges`, seed 8, after 18 seconds: the bazooka team beside the Sherman says "They have shut the hatches. Now they hardly see anything", and the Germans have no tank at all). `shutHatch` in `vehicles.ts` does not ask whether `by.side` is the side of the tank. The hatches may shut, but then the shooter should say nothing, or hear "That is one of ours!".
-- [screens] On `georges` the American platoon in the school starts inside a place that counts, and for the first three seconds the rules say that the Germans hold it: a red flag over our own men while one places them, then "Taken". I no longer show a place that changes hands in the first ten seconds. It would be right from the start if `holders` and `believed` in `state.ts` (line 469) gave a place to the side whose teams stand in it, as `ending.ts` does later.
 Nothing open. Of the two ideas from Screens for the minutes after the battle, helpers now carry their wounded to the platoon command. People who come out of their houses would have to be drawn first, and nobody has a figure of one.
 
-Done so far, newest first: places that the attacker already holds at the start (`firstHolders`), own bullets on an own tank, teams stay down in sunken lanes, big shells open the line above their hole (`tearLine`), `SoldierView.bleeding`, shorter tests, reeds, deeds, `DeployZone.home`, the Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`,
+Done so far, newest first: "breaking" only when enough of them have been seen, places that the attacker already holds at the start (`firstHolders`), own bullets on an own tank, teams stay down in sunken lanes, big shells open the line above their hole (`tearLine`), `SoldierView.bleeding`, shorter tests, reeds, deeds, `DeployZone.home`, the Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`,
 columns on one lane, own fire that is called own fire, places that change hands unseen, shells one hears coming, men who are heard.
 
 ## Notes for whoever continues

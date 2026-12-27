@@ -424,7 +424,9 @@ function moodOf(b: State, enemy: Side): SideView['enemyMood'] {
   if (b.withdrawing[enemy] && b.tick - b.withdrawing[enemy] > 200) return 'breaking';
   if (seen < 5) return 'unknown';
   const p = lost / Math.max(8, seen);
-  return p > 0.55 ? 'breaking' : p > 0.3 ? 'wavering' : 'firm';
+  // Ten down of the first thirteen one meets is an outpost that has fallen. Nobody knows yet how many stand behind it. He measures it by his own side.
+  const many = seen >= Math.min(16, b.men.filter((m) => m.side !== enemy).length * 0.35);
+  return p > 0.55 && many ? 'breaking' : p > 0.3 ? 'wavering' : 'firm';
 }
 
 const drawn = new WeakMap<State, { stamp: number; out: SideView['smoke'] }>();

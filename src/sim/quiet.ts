@@ -25,8 +25,13 @@ export function quietWords(b: State): void {
       for (const line of [...before(b, t), ...after(b, t)]) if (!b.told.has(`${side} ${line[1]}`) && !b.told.has(line[3].rec.id)) found.push({ t, line });
     }
     if (!found.length) continue;
-    let at = b.rngTalk.next() * found.reduce((a, f) => a + f.line[0], 0);
-    const one = found.find((f) => (at -= f.line[0]) <= 0) ?? found[0]!;
+    // First what it is about, then who. Otherwise the forty riflemen who count their clips are heard forty times as often as the one man with something to tell.
+    const about = new Map<string, number>();
+    for (const f of found) about.set(f.line[1], Math.max(about.get(f.line[1]) ?? 0, f.line[0]));
+    let at = b.rngTalk.next() * [...about.values()].reduce((n, w) => n + w, 0);
+    const what = [...about].find(([, w]) => (at -= w) <= 0)?.[0] ?? found[0]!.line[1];
+    const of = found.filter((f) => f.line[1] === what);
+    const one = of[b.rngTalk.int(0, of.length - 1)]!;
     b.told.add(`${side} ${one.line[1]}`);
     b.told.add(one.line[3].rec.id);
     b.nextWords[side] = b.tick + b.rngTalk.int(700, 1600);
@@ -43,6 +48,81 @@ function atRest(b: State, t: Team): boolean {
 const calm = (t: Team): Man[] => t.men.filter((m) => able(m) && !m.way.length && !m.rests && !m.helps && !m.guards && m.pinned < 0.1);
 const near = (a: Man, c: Man, d: number): boolean => Math.hypot(a.x - c.x, a.y - c.y) < d;
 
+/** What is true for the whole of this place and hour, and who notices it. */
+function around(b: State, t: Team, men: Man[]): Line[] {
+  const out: Line[] = [];
+  const hour = (b.setup.startHour + b.tick / 36000) % 24;
+  const summer = b.map.season === 'summer';
+  const cold = b.map.season === 'winter' || b.map.season === 'thaw';
+  const dark = b.light < 0.3;
+  const clear = b.setup.weather === 'clear';
+  for (const m of men) {
+    const n = m.rec.name;
+    const say = (weight: number, about: string, ...texts: string[]): void => void out.push([weight, about, texts, m]);
+    const ground = b.world.surfaceAt(m.x, m.y);
+    const house = m.house >= 0 ? b.world.houses[m.house]!.src.kind : null;
+    if (house === 'farmhouse' || house === 'house' || house === 'manor' || house === 'shop') {
+      say(1.6, 'room', `A clock still ticks in the next room. ${n} listens to it`, `There is soup on the table, cold for days. ${n} does not touch it`, `${n} has found a child's shoe under the table. He puts it on the shelf`, `${n} straightens a picture on the wall, and then goes back to his window`,
+        `Somebody has marked on the door frame how tall the children were. ${n} looks for the last one`);
+    }
+    if (house === 'barn') say(1.4, 'barn', `${n} lies in the hay and holds his nose so as not to sneeze`, `It smells of cows in here. ${n} says that he could sleep for a week`);
+    if (house === 'church') say(1.8, 'church', `${n} has taken his helmet off for a moment. It is a church, after all`, `${n} walks around the pieces of coloured glass on the floor`);
+    if (ground === 'orchardFloor' && summer) say(0.9, 'apples', `${n} bites into a green apple, makes a face and eats it to the end`, `${n} has green apples in all his pockets`);
+    if (ground === 'wheat') say(1.2, 'wheat', `${n} rubs an ear of wheat between his hands and blows the husks away. It is ripe, he says`, `${n} is a farmer's son. He looks at the wheat they have trodden down`);
+    if (m.inSlot && (m.slot!.kind === 'bank' || m.slot!.kind === 'hedge')) say(0.6, 'hedge', `${n} has cut a window into the hedge, no larger than his hand`, `${n} has found out who lives in this hedge. A wren, he says`);
+    if (t.dig > 0.3 && m.house < 0) say(0.8, 'dug', `${n} lays the turf back over the earth he has dug out`, `${n} has cut a little shelf into the side of his hole, for his bread`);
+    if (dark && !m.team.dozes) say(1, 'night', `Far away a dog barks, and then it does not bark any more. ${n} has heard it too`, `${n} looks a little to one side of what he wants to see. That is how one does it at night`, `${n} says the password over to himself`);
+    if (b.mist > 0.4) say(1.2, 'fog', `${n} takes every post in the fog for a man`, `The fog drips from the rim of ${n}'s helmet`);
+    if (b.setup.weather === 'rain') say(1.2, 'rain', `The rain runs down ${n}'s neck. He does not move`, `${n} has pulled a sock over the lock of his weapon, against the rain`, ...(t.dig > 0.1 ? [`Water stands in ${n}'s hole. He bails it out with his mess tin`] : []));
+    if (b.setup.weather === 'rain' && (m.rec.wounds ?? 0) > 0) say(2, 'scar', `${n} has been hit before. When it rains he feels it`);
+    if (cold) say(0.9, 'frost', `${n} warms the bolt of his weapon under his coat`, `${n} stamps his feet until somebody tells him to stop`, `${n} breathes into his gloves, first the left one, then the right one`);
+    if (summer && clear && hour > 11 && hour < 18) say(0.8, 'heat', `${n} takes one mouthful of water and passes the bottle on`, `${n} has a wet handkerchief under his helmet`);
+    if (summer && !dark && b.mist < 0.2 && b.setup.weather !== 'rain' && b.tick > 2400) say(0.7, 'lark', `A lark goes up over the field. ${n} looks after it until he has lost it`, `Two cows stand in the next field and chew as on any other day. ${n} points at them`);
+    if (b.tick > 5400 && b.tick - b.lastShotTick > 3000) say(1.4, 'waits', `${n} says he would almost like it better if something happened`, `${n} has given a name to every post in front of him`, `It is so quiet that ${n} hears his own watch`);
+  }
+  return out;
+}
+
+/** What belongs to a man's work, his country and his years. */
+function himself(b: State, t: Team, men: Man[]): Line[] {
+  const out: Line[] = [];
+  const nation = t.tpl.nation;
+  const hour = (b.setup.startHour + b.tick / 36000) % 24;
+  for (const m of men) {
+    const n = m.rec.name;
+    const say = (weight: number, about: string, ...texts: string[]): void => void out.push([weight, about, texts, m]);
+    const w = m.weapon.kind;
+    if (w === 'lmg' || w === 'mmg') say(0.8, 'belt', `${n} wipes the first metre of the belt with his sleeve`, `${n} has laid a cloth over the breech of his gun`, `${n} lets the belt run through his fingers and feels for a crooked round`);
+    if (w === 'autoRifle' && nation === 'us') say(1, 'bar', `${n} has thrown the legs of his BAR away, like everybody else. It is heavy enough`);
+    if (w === 'mortar') say(1.2, 'tube', `${n} wets a finger and holds it into the wind`, `The shells stand in a row beside ${n}, like bottles`);
+    if (w === 'atGun') say(1.2, 'gun', `${n} sticks one more branch into the net over the gun`, `${n} looks through the barrel at a piece of sky`);
+    if (w === 'sniper') say(1.4, 'sniper', `${n} looks at one fence post through his sight until it stops moving`);
+    if (w === 'rocket') say(1, 'rocket', `${n} works out how close a tank has to be. He does not tell the others the number`);
+    if (m.rec.role === 'medic') say(1.6, 'medic', `${n} puts his scissors where he can find them in the dark`, `${n} counts his bandages`);
+    if (m.rec.role === 'radioman') say(1.3, 'radio', `${n} listens into the set and shakes his head. Only crackling`);
+    if (t.tpl.kind === 'engineer' && !m.leads) say(1, 'charges', `${n} sits a little apart with the explosives. The others prefer it like that`);
+    if (t.tpl.kind === 'scout') say(0.9, 'scouts', `${n} has taken off everything that rattles`, `${n} has rubbed earth on his face and on the backs of his hands`);
+    if (m.leads) say(0.9, 'leader', `${n} looks at his watch, and then at the sky`, `${n} points, and each man knows which gate is his`, `${n} goes along the line once more and pulls a strap tight here and there`);
+    if (m.rec.battles >= 5) say(1.1, 'old hand', `${n} has been in this ${m.rec.battles} times. He lies where he always lies, a little to one side of the others`, `${n} has chosen a second place for himself, further back, and says so to the others`);
+    if ((m.rec.medals?.length ?? 0) > 0) say(1.6, 'medal', `${n} carries his medal in his pocket, wrapped in a handkerchief`);
+    const deed = m.rec.deeds?.find((d) => d.weight >= 2 && d.place && d.place !== b.map.name);
+    if (deed) say(3, 'fame', `The new ones have heard about ${n} at ${deed.place}. He says it was somebody else`);
+    if (m.rec.traits.fitness < 0.42 && !m.leads) say(0.7, 'boots', `${n} has a blister on each heel. He does not mention it`);
+    if (m.rec.traits.aim > 0.82) say(0.7, 'shot', `${n} has worked out the distance to every gate in sight`);
+    if (nation === 'us') {
+      if (hour >= 8 && hour < 11) say(0.8, 'asleep', `In ${m.rec.home} they are asleep now, says ${n}`);
+      if (m.level <= 1) say(0.4, 'ration', `${n} trades his lemon powder for two cigarettes and thinks he has done well`);
+    } else if (nation === 'de') {
+      say(0.4, 'ration', `${n} cuts the last of the bread into slices one can see through`, `${n} smokes half a cigarette and puts the other half behind his ear`);
+      if (m.rec.age >= 30) say(1, 'field post', `${n} reads a letter from ${m.rec.home}. It has been on its way for three weeks`);
+    } else {
+      say(0.4, 'ration', `${n} rolls a cigarette from a corner of the army newspaper`, `${n} has kept a lump of sugar. He looks at it and puts it back`);
+      if (m.rec.age >= 30) say(1, 'field post', `${n} never learned to read well. A friend reads him the letter from ${m.rec.home}, for the third time`);
+    }
+  }
+  return out;
+}
+
 /** Nothing has happened to them yet. */
 function before(b: State, t: Team): Line[] {
   if (t.lastFire > 0 || t.lastFired > 0 || b.tick < 150) return [];
@@ -53,17 +133,16 @@ function before(b: State, t: Team): Line[] {
   for (const m of men) {
     const n = m.rec.name;
     const say = (weight: number, about: string, ...texts: string[]): void => void out.push([weight, about, texts, m]);
-    if (roundsOf(m) && m.level <= 1) say(0.5, 'checks', `${n} looks into the chamber of his rifle for the third time`, `${n} counts the clips on his belt, and starts again from the left`);
-    if (m.rec.traits.nerve < 0.45) say(0.6, 'letter', `${n} writes two lines on a card and puts it back into his pocket`, `${n} has a photograph in his helmet. He looks at it and puts the helmet on again`);
+    if (roundsOf(m) && m.level <= 1) say(1, 'checks', `${n} looks into the chamber of his rifle for the third time`, `${n} counts the clips on his belt, and starts again from the left`, `${n} asks if his helmet sits straight. It does`);
+    if (m.rec.traits.nerve < 0.45) say(1.1, 'letter', `${n} writes two lines on a card and puts it back into his pocket`, `${n} has a photograph in his helmet. He looks at it and puts the helmet on again`, `${n} gives an envelope to the man beside him, in case`, `${n} moves his lips. Perhaps he is praying, perhaps he is counting`);
     if (m.rec.battles === 0 && m.level === 0 && lead && lead !== m && lead.level >= 2) {
-      say(1.6, 'new', `${n} is new. ${lead.rec.name} keeps him close`, `${n} asks how one knows where they shoot from. ${lead.rec.name} says that he will know`);
+      say(1.6, 'new', `${n} is new. ${lead.rec.name} keeps him close`, `${n} asks how one knows where they shoot from. ${lead.rec.name} says that he will know`, `${lead.rec.name} shows ${n} how to lie so that his heels are down as well`);
     }
-    if (m.rec.traits.nerve > 0.75) say(0.4, 'sleeps', `${n} has pulled his helmet over his eyes, as if it were Sunday`, `${n} eats, and does not look up`);
-    if (m.rec.age <= 18 && !m.leads) say(1.2, 'young', `${n} is ${m.rec.age}. He has tightened his chin strap as far as it goes`, `${n} is ${m.rec.age}. The others leave the lighter load to him, and he knows it`);
+    if (m.rec.traits.nerve > 0.75) say(0.9, 'sleeps', `${n} has pulled his helmet over his eyes, as if it were Sunday`, `${n} eats, and does not look up`, `${n} hums something, always the same four notes`);
+    if (m.rec.age <= 18 && !m.leads) say(1.2, 'young', `${n} is ${m.rec.age}. He has tightened his chin strap as far as it goes`, `${n} is ${m.rec.age}. The others leave the lighter load to him, and he knows it`, `${n} says he is twenty. In his papers it says ${m.rec.age}`);
     if (m === oldest && m.rec.age >= 34) say(1.2, 'old', `${n} is ${m.rec.age}, the oldest of them. He sits with his back to the bank and saves his strength`, b.map.season === 'winter' ? `${n}, ${m.rec.age} years old, has wrapped newspaper around his feet and shows the others how it is done` : `${n}, ${m.rec.age} years old, takes his boots off, shakes them out and puts them on again`);
-    if (m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg') say(0.6, 'belt', `${n} wipes the first metre of the belt with his sleeve`, `${n} has laid a cloth over the breech of his gun`);
   }
-  out.push(...together(b, men));
+  out.push(...together(b, men), ...around(b, t, men), ...himself(b, t, men));
   return out;
 }
 
@@ -91,13 +170,25 @@ function after(b: State, t: Team): Line[] {
   for (const m of men) {
     const n = m.rec.name;
     const say = (weight: number, about: string, ...texts: string[]): void => void out.push([weight, about, texts, m]);
-    if (m.nerve < 0.42) say(1.5, 'hands', `${n} tries to ${smoke}. His hands shake too much`, `${n} looks at the same blade of grass all the time`, `${n} tries to get a clip into his pouch. In the end somebody does it for him`);
+    if (m.nerve < 0.42) say(1.5, 'hands', `${n} tries to ${smoke}. His hands shake too much`, `${n} looks at the same blade of grass all the time`, `${n} talks and talks. The others let him`, `${n} tries to get a clip into his pouch. In the end somebody does it for him`);
     if (m.book.led && m.leads) say(2.2, 'counts', `${n} counts his men. Then he counts them again`, `${n} goes from one to the next and says each man's name`);
     const dead = fallen.find((f) => near(f, m, 9));
     if (dead) say(2, 'letters', `${n} takes the letters out of ${dead.rec.name}'s breast pocket. He will send them home`, `${n} has laid a coat over ${dead.rec.name}`, `${dead.rec.name}'s pack still lies open. ${n} closes it and turns it the right way up`);
     if (m.rec.battles === 0 && m.kills > 0 && m.level <= 1) say(1.8, 'first', `${n} has hit somebody, for the first time. He does not say a word`, `${n} has hit somebody, for the first time. He asks if one can be sure`);
+    const old = fallen.find((f) => f.rec.role === 'leader');
+    if (old && !m.leads) say(2.8, 'leaderless', `${n} still looks around for ${old.rec.name} when he wants to ask something`);
+    const left = t.men.filter((x) => fit(x)).length;
+    if (t.men.length - left >= 3 && left >= 2 && m.leads) say(2.4, 'bread', `${n} divides the bread by ${t.men.length}, as always, and then once more by ${left}`);
+    if (m.fetch || (m.weapon.id !== m.rec.weapon && (m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle'))) say(2.2, 'his gun', `${n} holds the gun as if it still belonged to somebody else`);
+    if (m.helped > 0) say(1.8, 'sleeves', `There is blood on ${n}'s sleeves. It is not his`);
+    if (m.brave >= 2) say(2, 'respect', `They do not talk about what ${n} has just done. They only make room for him`);
+    if ((m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg') && m.shots > 250) say(1.6, 'burnt', `${n} has burnt his hand on the barrel and only notices it now`);
+    if (m.weapon.kind === 'mortar' && m.shots > 6) say(1.6, 'hiss', `${n} spits on the tube and listens to it hiss`);
+    if (m.house >= 0) say(0.9, 'plaster', `Plaster still comes down from the ceiling. ${n} blows it off his weapon`, `${n} lies between the broken plates and does not dare to move, because they clink`);
+    const foe = b.men.find((e) => e.side !== m.side && e.health === 'dead' && !e.gone && near(e, m, 8));
+    if (foe) say(2.2, 'the other', `${n} looks at the dead man on the other side. Somebody has darned his socks, very neatly`, `${n} turns the dead man's face away and covers it with a sack`);
     if (m.tired > 0.62) say(1, 'nods', `${n} nods off with his chin on his rifle`, `${n} lies on his back and breathes with his mouth open`);
-    if (b.tick - t.lastBurst < 3000 && t.lastBurst > 0 && m.lastCause === '') say(0.7, 'ear', `${n} hears only a whistling in his left ear, and laughs about it`, `${n} picks the earth out of his collar`, `${n} digs without being told`);
+    if (b.tick - t.lastBurst < 3000 && t.lastBurst > 0 && m.lastCause === '') say(0.7, 'ear', `${n} hears only a whistling in his left ear, and laughs about it`, `${n} picks the earth out of his collar`, `${n} digs without being told`, `${n} speaks much too loudly and does not know it`);
     if (roundsOf(m) && (t.ammo[m.weapon.id] ?? 0) < (t.start[m.weapon.id] ?? 0) * 0.35) say(1.6, 'rounds', `${n} lays out his last cartridges in front of him and wipes each of them`);
     if (m.hurt && m.health === 'wounded') say(1.6, 'bandage', `${n} looks at his bandage and says that it does not hurt`, `${n} moves the fingers of his bandaged hand, one after the other`);
     const saved = m.book.deeds.find((d) => d.kind === 'rescue' && !d.fell);
@@ -110,9 +201,7 @@ function after(b: State, t: Team): Line[] {
     const n = m.rec.name;
     out.push([3, 'prisoner', east(t) ? [`${n} breaks his bread and gives the prisoner half of it`, `The prisoner shows ${n} a photograph of two children`] : [`${n} gives the prisoner a cigarette. Both of them look at the ground`, `The prisoner shows ${n} a photograph of two children`], m]);
   }
-  const who = men[0];
-  if (who && b.setup.weather === 'rain') out.push([0.5, 'rain', [`The rain runs down ${who.rec.name}'s neck. He does not move`], who]);
-  if (who && b.map.season === 'winter') out.push([0.7, 'frost', [`${who.rec.name} warms the bolt of his weapon under his coat`, `${who.rec.name} stamps his feet until somebody tells him to stop`], who]);
+  out.push(...around(b, t, men).filter((l) => !['waits', 'lark'].includes(l[1])));
   return out;
 }
 
