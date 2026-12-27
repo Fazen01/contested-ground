@@ -5,6 +5,7 @@ import { quickSetup, sim } from '../../src/sim/index.ts';
 import { shortGroup } from '../../src/ui/area/names.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
 import { NATION, pointsFor, raise, suggestForce } from '../../src/ui/game/forces.ts';
+import { lessonPlan } from '../../src/ui/game/lesson.ts';
 import { BattleRun } from '../../src/ui/game/run.ts';
 import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
 
@@ -39,6 +40,19 @@ describe('a battle on the screen', () => {
       expect(Math.hypot(m.at.x - s.at.x, m.at.y - s.at.y)).toBeLessThan(0.05);
       expect([m.health, m.posture, m.nerve]).toEqual([s.health, s.posture, s.nerve]);
     }
+  });
+});
+
+describe('the first battle', () => {
+  it('is quiet until the men come to the hedge', async () => {
+    const run = new BattleRun(await lessonPlan());
+    const [bar, rifles] = run.view().own;
+    run.order({ type: 'team', teams: [bar!.id], order: 'move', path: [{ x: 58, y: 65 }] });
+    run.order({ type: 'team', teams: [rifles!.id], order: 'move', path: [{ x: 84, y: 64 }] });
+    let met = 0;
+    for (let i = 0; i < 1500 && !met; i++) { run.step(); if (run.view().contacts.length) met = run.battle.tick; }
+    expect(met).toBeGreaterThan(150);
+    expect(met).toBeLessThan(1500);
   });
 });
 
