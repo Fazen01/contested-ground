@@ -147,12 +147,12 @@ void main() {
       w0 += gnoise2(w0 * 0.55) * 0.9;
       float f1 = 1.0 - min(abs(gnoise(w0)) * 2.4, 1.0), f2 = 1.0 - min(abs(gnoise(w0 * 2.1 + 9.0)) * 2.4, 1.0);
       float where = clamp(0.35 + gnoise(w0 * 0.23 + 60.0) * 1.3 + (vMat == 4 ? exp(-pow((vRest.y - 0.50) / 0.10, 2.0)) * 0.5 : exp(-pow((vRest.y - 1.02) / 0.07, 2.0)) * 0.5) + sleeve1 * 0.25, 0.08, 1.0);
-      float fold = (f1 * f1 * 0.65 + f2 * f2 * 0.35) * where, bump = fold * 0.0046 * near;
+      float fold = (f1 * f1 * 0.65 + f2 * f2 * 0.35) * where, bump = fold * 0.0019 * near;
       vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx);
       float det = dot(dx, r1);
       vec3 lean = sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2), bent = abs(det) * n - lean;
       if (dot(bent, bent) > 0.0) n = normalize(bent);
-      c *= mix(1.0, 0.76 + 0.40 * fold, near * 0.9);
+      c *= mix(1.0, 0.90 + 0.17 * fold, near * 0.9);
       // Sun and washing have bleached shoulders and ridges, sweat has darkened the armpits and the back.
       c = mix(c, c * vec3(1.16, 1.15, 1.12), fold * 0.4 * near + smoothstep(0.4, 0.9, n.y) * 0.22);
       float wetback = smoothstep(0.35, 1.0, exp(-dot(arm1, arm1) * 90.0) * 0.6 + smoothstep(0.02, 0.09, vRest.z) * 0.35 + (noise(vRest.xy * 9.0 + vLuck * 17.0) - 0.5) * 0.5);
@@ -234,6 +234,14 @@ void main() {
     under = 1.0 - 0.8 * vBrim * smoothstep(1.648, 1.668, vRest.y);
   }
 #endif
+#if CLOSE
+  if (vMat == 0 && !face && uSlot < 0.0 && uDetail > 0.0) {
+    // Hands that dig, carry and clean weapons: blood in the knuckles, earth in every crease.
+    float blood = noise(vRest.xy * 58.0 + vRest.z * 71.0 + vLuck * 13.0), crease = noise(vRest.xy * 260.0 + vRest.z * 310.0), grime = noise(vRest.zy * 83.0 + vRest.x * 67.0 + vLuck * 31.0);
+    c *= mix(vec3(0.80, 0.80, 0.82), vec3(1.0, 0.87, 0.83), blood) * (0.88 + 0.2 * crease);
+    c = mix(c, vec3(0.115, 0.085, 0.062), smoothstep(0.42, 0.85, grime * 0.7 + crease * 0.3) * 0.5);
+  }
+#endif
   // Whitewash on helmets, put on with a rag and half rubbed off again.
   if (vMat == 8 && vWhite > 0.1) {
     // Strokes of a rag around the dome, thin on top where hands and branches rub, chips down to the paint.
@@ -252,7 +260,7 @@ void main() {
   sun *= under;
 #endif
   // Weeks in the open: sunburnt, some paler.
-  if (vKind.x > 0.5) c *= mix(vec3(0.74, 0.66, 0.60), vec3(0.62, 0.52, 0.45), fract(vLuck * 5.3)) * mix(vec3(1.0), vec3(1.42, 1.50, 1.58), vCold); // Winter: pale, and the film is exposed for snow.
+  if (vKind.x > 0.5) c *= mix(vec3(0.70, 0.67, 0.65), vec3(0.58, 0.52, 0.485), fract(vLuck * 5.3)) * mix(vec3(1.0), vec3(1.42, 1.50, 1.58), vCold); // Winter: pale, and the film is exposed for snow.
   vec3 l = lit(c, n, sun, 0.35 + 0.65 * ao, vW);
   vec3 v = normalize(cameraPosition - vW), h = normalize(v + uSunDir);
   float gloss = max(vKind.y, uWet * 0.6);

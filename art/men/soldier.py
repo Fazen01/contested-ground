@@ -97,9 +97,9 @@ def rim_of(m):
     return sorted({i for e, c in count.items() if c == 1 for i in e})
 
 
-def cloth(name, m, bigger, stiff, off, seconds=22):
+def cloth(name, m, bigger, stiff, off, seconds=22, gravity=0.5, calm=0):
     os.makedirs(CACHE, exist_ok=True)
-    path = f'{CACHE}/{nation}-{name}-{bigger}-{stiff}-{off}-{seconds}-{len(m.v)}.npy'
+    path = f'{CACHE}/{nation}-{name}-{bigger}-{stiff}-{off}-{seconds}-{gravity}-{calm}-{len(m.v)}.npy'
     if os.path.exists(path):
         m.v = np.load(path)
         return m
@@ -109,7 +109,12 @@ def cloth(name, m, bigger, stiff, off, seconds=22):
     pin[rim_of(m)] = 1
     for _ in range(3):
         pin = np.maximum(pin, (g @ pin) / d)
-    m = drape(m, tights, pin, frames=seconds, bigger=bigger, stiff=stiff)
+    m = drape(m, tights, pin, frames=seconds, bigger=bigger, stiff=stiff, gravity=gravity)
+    if calm:
+        # Thick cloth has no crumples of a few millimetres.
+        free = (1 - pin)[:, None]
+        for _ in range(calm):
+            m.v = m.v + ((g @ m.v) / d[:, None] - m.v) * 0.5 * free
     np.save(path, m.v)
     return m
 
@@ -131,7 +136,7 @@ def put(m, part=ALWAYS, bone=None, like=None):
 
 # ------------------------------------------------------------------ uniform
 hem = 0.945 if US else 0.93
-jacket = cloth('jacket', divide(part_of('helper-tights', lambda c, f: c[2] > hem or is_arm(f), V), 2), 0.085 if US else 0.045 if SU else 0.07, 3 if US else 9 if SU else 5, 0.021 if SU else 0.012)
+jacket = cloth('jacket', divide(part_of('helper-tights', lambda c, f: c[2] > hem or is_arm(f), V), 2), *((0.095, 22, 0.020) if US else (0.045, 9, 0.021) if SU else (0.085, 18, 0.017)), 22 if SU else 40, 0.5 if SU else 0.8, 0 if SU else 6)
 jacket.mat[:] = JACKET
 trousers = cloth('trousers', divide(part_of('helper-tights', lambda c, f: 0.10 < c[2] < 1.03 and not is_arm(f), V), 2), 0.10, 6 if SU else 3, 0.012 if US else 0.021 if SU else 0.011)
 trousers.mat[:] = TROUSERS
@@ -204,15 +209,14 @@ def strip(points, wide, thick, mat, up=None, like=None, part=ALWAYS, wave=0.0):
         out = up[i] / np.linalg.norm(up[i])
         side = np.cross(d, out)
         side /= np.linalg.norm(side) + 1e-9
-        for a, h in ((-1, 0), (-0.86, 1), (0.86, 1), (1, 0)):
+        # The edges dip into the cloth, and there is no underside: its dark normals would show along the seams.
+        for a, h in ((-1, -1.2), (-0.86, 1), (0.86, 1), (1, -1.2)):
             v.append(p[i] + side * a * wide / 2 + out * (h * thick))
     for i in range(n - 1):
         for k in range(3):
             f.append((i * 4 + k, i * 4 + k + 1, i * 4 + 5 + k, i * 4 + 4 + k))
-        f.append((i * 4 + 3, i * 4, i * 4 + 4, i * 4 + 7))
-    f += [(3, 2, 1, 0), (n * 4 - 4, n * 4 - 3, n * 4 - 2, n * 4 - 1)]
     m = Mesh(v, f, mat)
-    if np.dot(normals(m)[1], up[0]) < 0:
+    if np.dot(normals(m)[5], up[1]) < 0:
         m.flip()
     return put(m, part, like=like if like is not None else jacket)
 
@@ -233,6 +237,29 @@ def cling(points, thing=None, out=0.004, centre=(0, 0.01)):
     for _ in range(3):
         us[1:-1] = (us[:-2] + us[1:-1] * 2 + us[2:]) / 4
     return ps, us / np.linalg.norm(us, axis=1, keepdims=True)
+
+
+def taut(points, out=0.004, centre=(0, 0.01), rounds=60):
+    """Like cling, but the strap is pulled tight: it goes straight from ridge to ridge and does not follow the folds between them."""
+    q, u = cling(points, out=out, centre=centre)
+    s_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+    t = np.linspace(0, s_[-1], max(24, int(s_[-1] / 0.018)))
+    q = np.stack([np.interp(t, s_, q[:, k]) for k in range(3)], 1)
+    for _ in range(rounds):
+        q[1:-1] = q[1:-1] + ((q[:-2] + q[2:]) / 2 - q[1:-1]) * 0.8
+        for i in range(len(q)):
+            loc, nor, _, _ = shell.find_nearest(Vector(q[i]))
+            loc, n = np.array(loc), np.array(nor)
+            o = q[i] - [centre[0], centre[1], q[i][2]]
+            if np.dot(n, o) < 0 and abs(n[2]) < 0.7 or abs(n[2]) >= 0.7 and n[2] < 0:
+                n = -n
+            deep = np.dot(q[i] - loc, n)
+            if deep < out:
+                q[i] = q[i] + n * (out - deep)
+    _, u = cling(q, out=out, centre=centre)
+    for _ in range(6):
+        u[1:-1] = (u[:-2] + u[1:-1] * 2 + u[2:]) / 4
+    return q, u / np.linalg.norm(u, axis=1, keepdims=True)
 
 
 def belt(z, wide, thick, mat, out=0.004):
@@ -259,6 +286,14 @@ def on_belt(m, degrees, line, down=0.0, out=0.0, part=ALWAYS, tilt=0.0):
     m.part = part
     parts.append(m)
     return m
+
+
+# The shirt below it, open at the neck.
+shirt = part_of('body', lambda c, f: 1.40 < c[2] < 1.486 + 0.30 * (c[1] + 0.01) and abs(c[0]) < 0.115 and not is_arm(f), V)
+shirt = divide(shirt, 1)
+shirt.v = shirt.v + normals(shirt) * 0.006
+shirt.mat[:] = TROUSERS
+put(shirt).tint(*((0.92, 0.88, 0.80) if US else (0.80, 0.82, 0.78)))
 
 
 # Collar: grows out of the neck of the jacket, stands up and folds down.
@@ -322,7 +357,7 @@ def front_line(x, z0, z1, wide, mat, thick=0.003, tint=None):
     for z in zs:
         hit = shell.ray_cast(Vector((x, -0.5, z)), Vector((0, 1, 0)))
         pts.append(hit[0] if hit[0] is not None else (x, -0.12, z))
-    p, u = cling(pts, out=0.001)
+    p, u = taut(pts, out=0.002, rounds=24)
     m = strip(p, wide, thick, mat, u)
     if tint:
         m.tint(*tint)
@@ -371,35 +406,87 @@ def around_leg(z0, z1, off, mat, side, rows=9, sag=0.0):
     return put(m)
 
 
-def boot(side, top, sole=0.026):
+def boot(side, top, laced):
+    """Upper of stout leather, a welted sole that stands out all around, a heel, a cap over the toes, laces up the instep."""
     foot = part_of('body', lambda c, f: c[2] < top and (c[0] > 0) == (side == 'l'), V)
     # A leather shoe closes over the toes: remesh the swollen foot into one smooth body.
     m = Mesh(foot.v + normals(foot) * 0.009, foot.f)
-    toe = foot.v[:, 1].min()
     m = modify(m, 'SOLIDIFY', thickness=0.02, offset=-1)
-    m = modify(m, 'REMESH', mode='VOXEL', voxel_size=0.008)
+    m = modify(m, 'REMESH', mode='VOXEL', voxel_size=0.007)
     smooth(m, 14, 0.5)
-    m.v = m.v + normals(m) * 0.007
-    front = np.clip((toe + 0.09 - m.v[:, 1]) / 0.09, 0, 1)
-    m.v[:, 2] = np.maximum(m.v[:, 2], 0.0) + front * 0.006
-    m.v[:, 2] = np.where(m.v[:, 2] < 0.012, 0.012, m.v[:, 2])
-    m = modify(m, 'DECIMATE', ratio=0.42)
+    m.v = m.v + normals(m) * 0.008
+    # Its own direction: feet point a little outwards.
+    low = m.v[m.v[:, 2] < 0.05][:, :2]
+    mid = (low.max(0) + low.min(0)) / 2
+    way = np.linalg.svd(low - low.mean(0), full_matrices=False)[2][0]
+    way = way if way[1] < 0 else -way
+    side_ = np.array([-way[1], way[0]])
+    a, b = (low - mid) @ way, (low - mid) @ side_
+    a0, a1 = a.min(), a.max()
+    long = a1 - a0
+    t = ((m.v[:, :2] - mid) @ way - a0) / long
+    # Room for the toes: the cap is as high as it is wide.
+    box_ = np.clip((t - 0.72) / 0.16, 0, 1) * np.clip((1.0 - t) / 0.05, 0, 1)
+    m.v[:, 2] += box_ * np.clip((m.v[:, 2] - 0.02) / 0.03, 0, 1) * 0.010
+    m.v[:, 2] = np.maximum(m.v[:, 2], 0.020)
+    m = modify(m, 'DECIMATE', ratio=0.40)
     m.mat = np.full(len(m.v), BOOTS)
     m.paint = np.ones((len(m.v), 3))
-    low = m.v[:, 2] < 0.03
-    m.paint[low] *= 0.45
-    m.v[:, 2] -= np.where(low, 0.012, 0)
-    # Sole edge stands out a little.
-    n = normals(m)
-    m.v[low, :2] += n[low, :2] * 0.004
+    t = ((m.v[:, :2] - mid) @ way - a0) / long
+    # Seam of the toe cap, and dirt that stays above the welt.
+    m.paint *= (1 - 0.42 * np.exp(-((t - 0.745) / 0.012) ** 2))[:, None]
+    m.paint *= np.where(m.v[:, 2] < 0.034, 0.72, 1.0)[:, None]
     take_from(m, foot, 4)
     put(m)
+    # Sole and heel, cut along the outline.
+    n = 14
+    edge = []
+    for k in range(n + 1):
+        q = (k / n)
+        near = np.abs((a - a0) / long - q) < 0.045
+        lo, hi = (b[near].min(), b[near].max()) if near.any() else (0, 0)
+        w = 1.0 if 0.04 < q < 0.96 else 0.72
+        c = (lo + hi) / 2
+        edge.append((a0 + long * q, c + (lo - c) * w - 0.004, c + (hi - c) * w + 0.004))
+    ring = [(x, y0) for x, y0, _ in edge] + [(x, y1) for x, _, y1 in reversed(edge)]
+    ring = [(mid + way * (x + (0.005 if x > mid[0] * 0 + a1 - 0.01 else -0.004 if x < a0 + 0.01 else 0)) + side_ * y) for x, y in ring]
+    def slab(points, z0, z1, tone):
+        k = len(points)
+        v = [(p[0], p[1], z0) for p in points] + [(p[0], p[1], z1) for p in points]
+        f = [tuple(range(k - 1, -1, -1)), tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
+        o = Mesh(v, f, BOOTS)
+        if ((o.v - o.v.mean(0)) * normals(o)).sum() < 0:
+            o.flip()
+        o.paint = np.ones((len(o.v), 3)) * tone
+        take_from(o, foot, 4)
+        put(o)
+    slab(ring, 0.012, 0.025, 0.46)
+    along = lambda p: (np.dot(p - mid, way) - a0) / long
+    slab([p for p in ring if along(p) < 0.29], 0.0, 0.012, 0.36)
+    slab([p for p in ring if along(p) > 0.44], 0.004, 0.012, 0.40)
+    if not laced:
+        return
+    # Tongue and laces, from above the cap to where the legging begins.
+    skin_ = tree(m)
+    rows = []
+    for q in np.linspace(0.66, 0.40, 7):
+        o = mid + way * (a0 + long * q)
+        hit = skin_.ray_cast(Vector((o[0], o[1], 0.4)), Vector((0, 0, -1)))
+        if hit[0] is not None:
+            rows.append((np.array(hit[0]), np.array(hit[1])))
+    for k, (p, nn) in enumerate(rows):
+        e = np.array([side_[0], side_[1], 0])
+        pts = []
+        for x in np.linspace(-0.021, 0.021, 5):
+            hit = skin_.ray_cast(Vector(p + e * x + nn * 0.05), Vector(-nn))
+            pts.append(np.array(hit[0]) + nn * 0.001 if hit[0] is not None else p + e * x)
+        strip(pts, 0.0065, 0.0035, LEATHER, np.tile(nn, (5, 1)), like=m).tint(0.55, 0.55, 0.55)
 
 
 for s in 'lr':
     if US:
-        boot(s, 0.16)
-        leg = around_leg(0.10, 0.44, 0.017, LEGGINGS, s, sag=0.0015)
+        boot(s, 0.16, True)
+        leg = around_leg(0.105, 0.44, 0.020, LEGGINGS, s, sag=0.003)
         x = J['calf_' + s][0][0]
         # Laces on the outer side.
         sign = 1 if s == 'l' else -1
@@ -413,8 +500,8 @@ for s in 'lr':
         strip(lace, 0.022, 0.004, LEGGINGS, np.tile([sign, 0, 0], (len(lace), 1)), like=leg).tint(0.62, 0.62, 0.6)
     else:
         # Marching boots: leather for the Germans, rubbered canvas for the Russians. The thaw of 1944 made felt boots useless.
-        boot(s, 0.17)
-        around_leg(0.11, 0.40, 0.020, BOOTS, s, sag=0.0025).tint(1.05, 1.05, 1.05)
+        boot(s, 0.17, False)
+        around_leg(0.11, 0.40, 0.021, BOOTS, s, sag=0.0045).tint(1.05, 1.05, 1.05)
 
 # ------------------------------------------------------------------ head and hands
 head = part_of('body', lambda c, f: c[2] > 1.44 and not is_arm(f), V)
@@ -499,7 +586,7 @@ if US:
     def dome(t):
         return lambda a: (0.1165 * math.sin(t) ** 0.80, blend(a, 0.136, 0.13, 0.140) * math.sin(t) ** 0.80, low(a) + 0.016 + (ztop - low(a) - 0.016) * max(math.cos(t), 0) ** 0.80)
     rows = [dome(0)] + [dome(t) for t in (0.13, 0.28, 0.46, 0.66, 0.86, 1.05, 1.22, 1.38, 1.50)]
-    rim = lambda k, dz: lambda a: (0.1165 + blend(a, 0.004, 0.0075, 0.006) * k, blend(a, 0.136 + 0.020 * k, 0.13, 0.140 + 0.008 * k), low(a) + 0.016 - 0.018 * k + dz)  # noqa: E731
+    rim = lambda k, dz: lambda a: (0.1165 + blend(a, 0.006, 0.0125, 0.010) * k ** 1.5, blend(a, 0.136 + 0.029 * k ** 1.4, 0.13, 0.140 + 0.014 * k ** 1.5), low(a) + 0.016 - blend(a, 0.017, 0.020, 0.020) * k + dz)  # noqa: E731
     rows += [rim(0.12, 0), rim(0.38, 0), rim(0.72, 0), rim(1.0, 0), rim(1.0, -0.003), rim(0.8, -0.001), lambda a: (0.106, blend(a, 0.124, 0.118, 0.128), low(a) + 0.03)]
 elif SU:
     # SSh-40: a plain round dome with a short sloping brim all around and six rivets.
@@ -760,10 +847,10 @@ if SU:
     q, u = cling([(-0.060, -0.10, 1.44), (-0.02, -0.12, 1.42), (0.02, -0.12, 1.42), (0.060, -0.10, 1.44)], out=0.016)
     put(tube(q, 0.005, 6, WEB), P_CAPE, 'spine_03')
 elif US:
-    collar(0.036, 0.030, 0.026, JACKET)
+    collar(0.036, 0.030, 0.026, JACKET).tint(0.90, 0.89, 0.86)
     front_line(0.0, hem + 0.012, 1.455, 0.034, JACKET, 0.0035, (0.93, 0.93, 0.93))
     for s in (-1, 1):
-        front_line(s * 0.088, 1.075, 1.19, 0.018, JACKET, 0.004, (0.82, 0.82, 0.82))
+        front_line(s * 0.096, 1.075, 1.19, 0.024, JACKET, 0.002, (0.84, 0.84, 0.84))
     line, _ = belt(WAIST, 0.055, 0.006, WEB)
     for k in range(10):
         a = 22 + k * 19 if k < 5 else -(22 + (k - 5) * 19)
@@ -782,7 +869,7 @@ elif US:
         front = [(s * 0.105, -0.13, z) for z in np.linspace(WAIST + 0.02, 1.33, 8)]
         top = [(s * (0.105 - 0.012 * k), y, 1.47) for k, y in enumerate((-0.085, -0.045, -0.005, 0.035, 0.075))]
         back = [(s * (0.055 + 0.03 * (1 - k)), 0.14, z) for k, z in zip(np.linspace(0, 1, 8), np.linspace(1.36, WAIST + 0.02, 8))]
-        q, u = cling(front + top + back, out=0.002)
+        q, u = taut(front + top + back, out=0.004)
         strip(q, 0.036, 0.004, WEB, u)
     # Haversack.
     pack = box((0.27, 0.12, 0.33), PACK, 0.035, 0.94)
@@ -872,12 +959,12 @@ else:
         front = [(s * (0.085 + 0.012 * k), -0.13, z) for k, z in zip(np.linspace(0, 1, 14), np.linspace(WAIST + 0.03, 1.36, 14))]
         top2 = [(s * (0.098 - 0.012 * k), y, 1.47) for k, y in enumerate((-0.085, -0.045, -0.005, 0.035, 0.075))]
         back = [(s * 0.045 * (1 - k) + s * 0.006, 0.14, z) for k, z in zip(np.linspace(0, 1, 5), np.linspace(1.36, 1.24, 5))]
-        q, u = cling(front + top2 + back, out=0.002)
-        lift = np.where((q[:, 2] > 1.19) & (q[:, 2] < 1.345) & (q[:, 1] < 0), 0.013, 0)
-        for _ in range(3):
+        q, u = taut(front + top2 + back, out=0.004)
+        # Over the breast pockets.
+        lift = np.where((q[:, 2] > 1.19) & (q[:, 2] < 1.36) & (q[:, 1] < 0), 0.0135, 0)
+        for _ in range(4):
             lift[1:-1] = np.maximum(lift[1:-1], (lift[:-2] + lift[2:]) / 2)
         q = q + u * lift[:, None]
-        q[1:-1] = (q[:-2] + q[1:-1] + q[2:]) / 3
         strip(q, 0.028, 0.0035, LEATHER, u)
     q, u = cling([(0, 0.14, z) for z in np.linspace(1.245, WAIST + 0.02, 8)], out=0.003)
     strip(q, 0.032, 0.0035, LEATHER, u)
@@ -1109,10 +1196,24 @@ def level(n, body_mesh, others):
     out.add('man', n, j, ids)
 
 
+def each(which):
+    """Every piece thinned by itself: thinned together, a strap would take the colour of the cloth below it and a collar would melt into the coat."""
+    done, at = [], 0
+    for p in [p for p in parts if p.part == which]:
+        q = Mesh(p.v, p.f, p.mat, p.w, p.paint)
+        q.ao = groups[which].ao[at:at + len(p.v)]
+        at += len(p.v)
+        many = sum(len(f) - 2 for f in p.f)
+        done.append(thin(q, 1 if many < 260 else max(0.36, 260 / many) if many > 1800 else 0.62))
+    j = join([Mesh(m.v, m.f, m.mat, m.w, m.paint) for m in done])
+    j.ao = np.concatenate([m.ao for m in done])
+    return j
+
+
 extra = [k for k in groups if k != ALWAYS]
 solid = join([closed(p) for p in parts if p.part == ALWAYS])
 solid = Mesh(solid.v, solid.f)
-level(0, thin(groups[ALWAYS], 0.40), [(k, thin(groups[k], 0.75)) for k in extra])
+level(0, each(ALWAYS), [(k, each(k)) for k in extra])
 level(1, skin_over(groups[ALWAYS], 0.010, 2300, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 260, P_PACK: 190}.get(k, 150) / max(1, len(groups[k].f) * 2)))) for k in extra])
 level(2, skin_over(groups[ALWAYS], 0.016, 760, 0.002, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 90, P_PACK: 50}.get(k, 36) / max(1, len(groups[k].f) * 2)))) for k in extra])
 level(3, skin_over(groups[ALWAYS], 0.026, 240, 0.006, shape=solid), [(k, thin(groups[k], min(1, {P_HELMET: 36, P_PACK: 20}.get(k, 12) / max(1, len(groups[k].f) * 2)))) for k in extra if k in (P_HELMET, P_PACK, P_RADIO, P_MEDIC, P_BANDAGE, P_CAP, P_FUR, P_CAPE)])
