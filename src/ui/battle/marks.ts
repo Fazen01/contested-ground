@@ -571,6 +571,9 @@ export class Marks {
     // Men still standing, as small strokes under the tag.
     const n = t.soldiers.length;
     const gap = Math.min(5, w / Math.max(1, n));
+    // On a dark plate, or nobody could count them on snow and stubble.
+    ctx.fillStyle = 'rgb(13 17 15 / .74)';
+    ctx.fillRect(x - w / 2 - 0.6, y + h / 2 + 0.6, w + 1.2, 10.4);
     t.soldiers.forEach((m, i) => {
       ctx.fillStyle = m.health === 'fit' ? INKS.chalk : m.health === 'wounded' ? INKS.pick : 'rgb(240 140 120 / .9)';
       const mx = x + (i - (n - 1) / 2) * gap - 1.2;

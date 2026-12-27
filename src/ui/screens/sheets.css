@@ -56,5 +56,7 @@
 .loading .bar { height: .3rem; background: var(--rule); overflow: hidden; margin-top: 1rem; }
 .loading .bar::after { content: ''; display: block; height: 100%; width: 40%; background: var(--ink); animation: sweep 1.6s infinite ease-in-out; }
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
-.loading .bar.known::after { animation: none; width: var(--share); }
+.loading .bar.known::after { animation: none; width: var(--share); transition: width .4s; }
+/* Its room is kept, so that nothing jumps when the words come. */
+.first-time { min-height: 4.2em; padding-top: .7rem; font-size: .94rem; line-height: 1.4; }
 .margin .not-kept { margin-bottom: 1.4rem; }

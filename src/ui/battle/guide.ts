@@ -28,7 +28,7 @@ const has = (t: TeamView, ...kinds: OrderKind[]) => kinds.includes(t.order as Or
 const STEPS: Step[] = [
   { title: 'Two teams, one hedge', text: () => ['Behind the second hedge lie five Germans, well dug in. The farm behind them is yours to take. First look around: ', k('W'), ' ', k('A'), ' ', k('S'), ' ', k('D'), ' moves the view, and the wheel brings you closer.'],
     done: (g, s) => dist(g.camera.centre, s.camera.centre) > 12 || Math.abs(g.camera.width / s.camera.width - 1) > 0.12 },
-  { title: 'Choose a team', ring: '.roster .team:nth-of-type(2)', text: (g) => ['Click on ', h('b', null, `${leaderOf(g.bar)}'s BAR team`), ', in the list or on the ground. The BAR is an automatic rifle. It keeps heads down while others move.'],
+  { title: 'Choose a team', ring: '.roster .team:nth-of-type(2)', text: (g) => ['Click on ', h('b', null, `${leaderOf(g.bar)}'s BAR team`), ' at the lower edge, or on the ground. The BAR is an automatic rifle. It keeps heads down while others move.'],
     done: (g) => g.selected.has(g.bar.id) },
   { title: 'Send them to the hedge', ring: '.order-bar', spot: { at: { x: 58, y: 65 }, radius: 7 }, text: () => ['Press ', k('M'), ' for Move and click just this side of the first hedge. The line shows the way they will take, and its colour the danger: pale is covered, yellow is open, red is seen by an enemy you know.'],
     done: (g) => g.bar.path.length > 0 && heads(g.bar, (p) => p.y > 52) },

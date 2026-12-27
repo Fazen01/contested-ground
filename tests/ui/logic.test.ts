@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mapgen } from '../../src/mapgen/index.ts';
 import { campaign } from '../../src/campaign/index.ts';
 import { quickSetup, sim } from '../../src/sim/index.ts';
@@ -26,6 +26,7 @@ import { ADVICE, nextAdvice } from '../../src/ui/battle/sergeant.ts';
 import type { Watch } from '../../src/ui/battle/sergeant.ts';
 import type { SideView, TeamView } from '../../src/shared/index.ts';
 import { quickPlan } from '../../src/ui/game/quick.ts';
+import { watchCard } from '../../src/ui/battle/settle.ts';
 import { SOUNDS, WEAPON_SOUND } from '../../src/audio/sounds.ts';
 
 const plan = async (seed: number) => {
@@ -139,6 +140,28 @@ describe('what he had in mind', () => {
     expect(d.who).toBe('A bold commander. His aim was to hold the church.');
     expect(d.notes.map((n) => n.text)).toEqual(['Has the ground near the church shelled before he attacks.', 'Moves a machine gun before we can silence it.', 'Something quite new.']);
     expect(d.notes[1]!.again).toEqual([5400]);
+  });
+});
+
+describe('the bar on the loading page', () => {
+  it('follows the programs of the graphics card, never goes back, and gives the canvas back as it was', () => {
+    vi.useFakeTimers();
+    const ready = new Set<number>();
+    const gl = { getExtension: () => ({ COMPLETION_STATUS_KHR: 1 }), linkProgram: () => undefined, getProgramParameter: (p: number) => ready.has(p) };
+    const canvas = Object.create({ getContext: () => gl }) as HTMLCanvasElement;
+    const told: number[] = [];
+    const end = watchCard(canvas, (x) => told.push(x));
+    const got = canvas.getContext('webgl2')!;
+    for (let i = 1; i <= 8; i++) { got.linkProgram(i as unknown as WebGLProgram); if (i <= 4) ready.add(i); }
+    vi.advanceTimersByTime(250);
+    for (let i = 9; i <= 16; i++) got.linkProgram(i as unknown as WebGLProgram);
+    vi.advanceTimersByTime(250);
+    for (let i = 5; i <= 16; i++) ready.add(i);
+    vi.advanceTimersByTime(250);
+    end();
+    vi.useRealTimers();
+    expect(told).toEqual([0.5, 1]);
+    expect(Object.hasOwn(canvas, 'getContext')).toBe(false);
   });
 });
 

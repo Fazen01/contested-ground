@@ -22,7 +22,7 @@ import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWor
 import { nationOn } from '../game/places.ts';
 import { Guide } from './guide.ts';
 import { Sergeant } from './sergeant.ts';
-import { settle } from './settle.ts';
+import { settle, watchCard } from './settle.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
 import { enemySlip, knownAbout } from './intel.ts';
@@ -69,7 +69,8 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   // The scene needs the size of its canvas, so the page must be in place first. It stays out of sight behind the loading page until all is ready.
   document.body.append(el);
   audio.between(nationOn(map.id, 'allied'), nationOn(map.id, 'axis'));
-  const scene = await render.createBattleScene(canvas, map, o.quality ?? settings.quality);
+  const watched = watchCard(canvas, (share) => o.progress?.(share));
+  const scene = await render.createBattleScene(canvas, map, o.quality ?? settings.quality).finally(watched);
   const screen = new BattleScreen(run, o, el, canvas, top, scene);
   // For tests in the browser: the running battle, only on a developer's machine.
   if (import.meta.env.DEV) (globalThis as { battleScreen?: unknown }).battleScreen = screen;

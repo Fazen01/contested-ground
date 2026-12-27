@@ -39,6 +39,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - After a battle the sergeant says what cost men and what saved them (`src/ui/game/afterwards.ts`), worked out from the recording. A click shows the moment on the map
 - The result page: the frame is as high as the map asks for, and what the enemy had in mind stands under it. Each line shows its moment on the map. A test fails when `src/ai` pushes a note
   that `src/ui/game/enemyplan.ts` has no sentence for
+- The loading page shows how far the graphics card has got with its programs (`watchCard` in `battle/settle.ts`), and says after six seconds why the first time takes long. Browsers that cannot tell keep the moving bar
 - Saved games: the browser is asked to keep them for good, and when it keeps nothing the menu and the area map say so (`cannotKeep` in `saves.ts`)
 - Columns that go on fade out at the end (`.scroll` in `base.css`). A picture that is no longer shown must be given back with `letGo(canvas)` (`parts/dom.ts`), or it stays on the graphics card
 - README.md with three pictures (`docs/pictures`), taken from the real game at 1920x1200
