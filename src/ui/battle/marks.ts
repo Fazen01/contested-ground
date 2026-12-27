@@ -188,9 +188,18 @@ export class Marks {
 
   private places(view: SideView): void {
     const { ctx } = this;
-    for (const p of this.map.places) {
+    // The important names first. A name that would lie on another moves up or down, and a small one that finds no room is left out.
+    const used: { x: number; y: number; w: number; h: number }[] = [];
+    for (const p of [...this.map.places].sort((a, b) => b.value - a.value)) {
       const at = this.px(p.at);
       if (at.x < -200 || at.y < -60 || at.x > this.canvas.clientWidth + 200 || at.y > this.canvas.clientHeight + 60) continue;
+      const size = (1.15 + p.value * 0.16) * this.rem;
+      ctx.font = `italic 400 ${size}px 'Old Standard', serif`;
+      const wide = ctx.measureText(p.name).width + this.rem * 1.6;
+      const y = [0, -1.15, 1.15, -2.3, 2.3].map((k) => at.y + k * size).find((yy) => !used.some((u) => Math.abs(at.x - u.x) < (wide + u.w) / 2 && Math.abs(yy - u.y) < (size + u.h) / 2));
+      if (y === undefined && p.value === 1) continue;
+      at.y = y ?? at.y;
+      used.push({ x: at.x, y: at.y, w: wide, h: size });
       const holder = view.places.find((x) => x.id === p.id)?.holder ?? 'none';
       const colour = holder === view.side ? INKS.own : holder === 'none' ? INKS.chalk : holder === 'disputed' ? INKS.pick : INKS.enemy;
       const width = this.text(p.name, at.x, at.y, { size: 1.15 + p.value * 0.16, weight: 400, italic: true, font: "'Old Standard', serif" });

@@ -3,7 +3,7 @@ import { dist } from '../../shared/index.ts';
 import { sim } from '../../sim/index.ts';
 import { h } from '../parts/dom.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
-import { clock, other, teamLabel } from '../game/words.ts';
+import { clock, nerveLine, other, teamLabel } from '../game/words.ts';
 
 /** What reaches the player: few and important, placed on the map where it happened. */
 export interface Note { tick: number; at: Vec2; title: string; text: string; tone: 'own' | 'enemy' | 'loss' | 'plain'; weight: 1 | 2 | 3; key: string }
@@ -54,8 +54,7 @@ export class Messages {
         const word = e.health === 'dead' ? 'killed' : e.health === 'down' ? 'badly hurt' : 'wounded';
         say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${man?.name ?? 'A man'} ${word}${this.cause(e.at, e.tick)}`, tone: 'loss', weight: e.health === 'wounded' ? 2 : 3, key: `loss-${e.soldier}` }, 1e9);
       } else if (e.type === 'nerve' && e.side === this.side && team && e.to !== 'steady') {
-        const word = { shaken: 'is shaken', frozen: 'has frozen', fleeing: 'is running', surrendered: 'has given up' }[e.to];
-        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: `${word[0]!.toUpperCase()}${word.slice(1)}: ${e.because}`, tone: 'loss', weight: e.to === 'shaken' ? 1 : 3, key: `nerve-${e.team}-${e.to}` }, 60);
+        say({ tick: e.tick, at: e.at, title: teamLabel(team), text: nerveLine(e.to, e.because), tone: 'loss', weight: e.to === 'shaken' ? 1 : 3, key: `nerve-${e.team}-${e.to}` }, 60);
       } else if (e.type === 'shout' && e.side === this.side && team) {
         if (e.importance > 1) say({ tick: e.tick, at: e.at, title: teamLabel(team), text: e.text, tone: 'own', weight: e.importance, key: `shout-${e.team}-${e.text}` }, 30);
       } else if (e.type === 'contact' && e.side === this.side) {

@@ -52,7 +52,12 @@ export const clock = (hour: number): string => {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 };
 export const stopwatch = (ticks: number): string => `${Math.floor(ticks / 600)}:${String(Math.floor(ticks / 10) % 60).padStart(2, '0')}`;
-export const seconds = (s: number): string => (s < 55 ? `${Math.max(5, Math.round(s / 5) * 5)} s` : s < 570 ? `${Math.floor(Math.round(s / 10) * 10 / 60)} min ${String((Math.round(s / 10) * 10) % 60).padStart(2, '0')} s` : `${Math.round(s / 60)} min`);
+export const seconds = (s: number): string => {
+  if (s < 55) return `${Math.max(5, Math.round(s / 5) * 5)} s`;
+  if (s >= 570) return `${Math.round(s / 60)} min`;
+  const whole = Math.round(s / 10) * 10;
+  return `${Math.floor(whole / 60)} min${whole % 60 ? ` ${whole % 60} s` : ''}`;
+};
 export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 export const kindOf = (t: Pick<TeamView, 'template' | 'kind'> | { template: string }): TeamKind => ('kind' in t && t.kind) || sim.templates[t.template]?.kind || 'rifle';
@@ -110,3 +115,10 @@ export function verdict(winner: Side | 'none', player: Side, attacker: Side): st
 /** The narrow column of the team list needs shorter words. The team's own page has the full sentence. */
 export const shortStatus = (text: string): string => text.replace('Stopped by fire, shooting back', 'Stopped, shooting back').replace(/, facing (north|south|east|west)(-(east|west))?$/, (_m, a: string, _b, c?: string) => ` ${a.charAt(0).toUpperCase()}${c ? c.charAt(0).toUpperCase() : ''}`)
   .replace('Has left the field in good order', 'Left in good order').replace(/^They will not move.*/, 'Will not move').replace(/^Broken\. They will not move$/, 'Broken, will not move');
+
+/** One man's nerve is gone, and why. The reasons are the ones in src/sim/nerve.ts. */
+export function nerveLine(to: Exclude<Nerve, 'steady'>, because: string): string {
+  const what = { shaken: 'The men are shaken', frozen: 'One man has frozen', fleeing: 'One man is running', surrendered: 'One man has given up' }[to];
+  const why: Record<string, string> = { 'heavy fire': ' under heavy fire.', alone: '. He was all alone.', 'too many friends lost': '. Too many friends lost.', 'too much': '. It was too much for him.' };
+  return `${what}${why[because] ?? `: ${because}`}`;
+}
