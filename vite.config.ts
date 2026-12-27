@@ -15,5 +15,7 @@ export default defineConfig({
   base: './',
   server: { port: 5173 },
   plugins: [soundFiles],
+  // Battle maps are built in other threads (src/ui/game/mapThreads.ts).
+  worker: { format: 'es' },
   build: { target: 'es2023', chunkSizeWarningLimit: 2000 },
 });

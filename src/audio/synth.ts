@@ -1,11 +1,18 @@
 import type { Recipe } from './sounds.ts';
 
+const RATE = 24000;
+/** Puts samples made by `synth` into a buffer that can be played. */
+export function toBuffer(ctx: BaseAudioContext, samples: Float32Array<ArrayBuffer>): AudioBuffer {
+  const b = ctx.createBuffer(1, samples.length, RATE);
+  b.copyToChannel(samples, 0);
+  return b;
+}
 /**
  * Temporary sounds made with arithmetic, so that the game can be heard before the real recordings exist.
  * They are placeholders on purpose: right length, right place, right loudness, nothing more.
  */
-export function synth(ctx: BaseAudioContext, r: Recipe, loop: boolean, variant: number): AudioBuffer {
-  const rate = 24000;
+export function synth(r: Recipe, loop: boolean, variant: number): Float32Array<ArrayBuffer> {
+  const rate = RATE;
   let seed = 1 + variant * 7919;
   const rnd = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
@@ -173,14 +180,13 @@ export function synth(ctx: BaseAudioContext, r: Recipe, loop: boolean, variant: 
   const k = peak > 0 ? 0.85 / peak : 0;
   const fade = loop ? Math.floor(0.4 * rate) : 0;
   const m = n - fade;
-  const buffer = ctx.createBuffer(1, m, rate);
-  const data = buffer.getChannelData(0);
+  const data = new Float32Array(m);
   for (let i = 0; i < m; i++) {
     // Loops: the last part is mixed into the first, so that nothing clicks at the seam.
     const f = fade && i < fade ? i / fade : 1;
     data[i] = (out[i]! * f + (f < 1 ? out[m + i]! * (1 - f) : 0)) * k * (loop ? 1 : Math.min(1, (n - i) / 300));
   }
-  return buffer;
+  return data;
 }
 
 /** The echo of open country: a few answers from hedges and houses, then a soft tail. */

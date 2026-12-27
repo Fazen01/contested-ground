@@ -22,6 +22,8 @@ import { scaleBar } from '../screens/menu.ts';
 import { paintZones } from '../screens/quick.ts';
 import { sim } from '../../sim/index.ts';
 import { endingScreen } from './ending.ts';
+import { mapsOf, unfoldingScreen } from './intro.ts';
+import { fetchMaps } from '../game/mapThreads.ts';
 import { dateOf } from './names.ts';
 import { campaignScreen } from './screen.ts';
 
@@ -49,12 +51,19 @@ export class CampaignFlow {
     this.host = host;
     this.state = state;
   }
-  static async begin(host: Host, id: string, side: Side): Promise<void> {
-    await loadCampaign(id);
-    new CampaignFlow(host, campaign.start(id, side, Math.floor(Math.random() * 1e9))).go();
+  /** All battle maps, several at a time. A page with a bar comes up only when it takes a moment. */
+  private static async unfold(host: Host, id: string): Promise<void> {
+    const page = unfoldingScreen(id);
+    const soon = setTimeout(() => host.show(page), 180);
+    try { await fetchMaps(mapsOf(id), page.progress); await loadCampaign(id); } finally { clearTimeout(soon); }
+  }
+  /** `state` = the first morning as it was shown on the first page, so that the same men go. */
+  static async begin(host: Host, id: string, side: Side, state?: CampaignState): Promise<void> {
+    await CampaignFlow.unfold(host, id);
+    new CampaignFlow(host, state ?? campaign.start(id, side, Math.floor(Math.random() * 1e9))).go();
   }
   static async resume(host: Host, data: Extract<SaveData, { kind: 'campaign' }>): Promise<void> {
-    await loadCampaign(data.state.def);
+    await CampaignFlow.unfold(host, data.state.def);
     const flow = new CampaignFlow(host, data.state);
     flow.queue = await Promise.all(data.queue.map(async ({ map, setup, ...b }) => ({ ...b, setup: { ...setup, map: await host.map(map) } })));
     const now = flow.queue[0];

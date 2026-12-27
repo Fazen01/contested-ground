@@ -156,7 +156,11 @@ const parts: Record<string, () => Promise<void>> = {
   async campaign() {
     const { page, see } = await open('campaign');
     await page.click('text=One River, One Hill');
+    await page.waitForSelector('.first-page');
+    await see('the first page');
+    await page.click('text=Lead the Germans');
     await page.click('text=Lead the Americans');
+    await page.click('.orders-page .btn.main');
     await page.waitForSelector('.order-line');
     await see('area map');
     await page.click('text=Meet the men');

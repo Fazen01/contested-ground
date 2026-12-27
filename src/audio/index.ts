@@ -1,8 +1,8 @@
 import type { AudioModule, BattleEvent, SideView, Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
-import { SOUNDS, WEAPON_SOUND } from './sounds.ts';
+import { SOUNDS, WEAPON_SOUND, variantsOf } from './sounds.ts';
 import type { Channel, SoundDef } from './sounds.ts';
-import { countryEcho, synth } from './synth.ts';
+import { countryEcho, synth, toBuffer } from './synth.ts';
 
 export { SOUNDS, VOICE_LINES } from './sounds.ts';
 
@@ -56,29 +56,47 @@ class Sound implements AudioModule {
       const room = new ConvolverNode(ctx, { buffer: countryEcho(ctx) });
       this.echo = new GainNode(ctx, { gain: 1 });
       this.echo.connect(room).connect(new GainNode(ctx, { gain: 0.9 })).connect(this.out.battle);
-      for (const d of SOUNDS) if (d.first === 1) this.get(d);
+      this.prepare();
     }
     const silent = this.ctx.state !== 'running';
     if (this.ctx.state === 'suspended') await this.ctx.resume().catch(() => undefined);
     if ((silent || !this.loops.size) && this.moodNow) this.mood(this.moodNow);
   }
 
-  /** The variants of a sound that are ready now. Files load in the background, and the temporary sound fills in until then. */
+  /** Makes every sound ready in another thread, the most important first. On the page it would stop everything for seconds at the first click. */
+  private prepare(): void {
+    const names = [...SOUNDS].sort((a, b) => a.first - b.first).filter((d) => !this.fetch(d)).map((d) => d.name);
+    if (typeof Worker === 'undefined') return;
+    const w = new Worker(new URL('./synthWorker.ts', import.meta.url), { type: 'module' });
+    let left = names.length;
+    w.onmessage = (e: MessageEvent<{ name: string; parts: Float32Array<ArrayBuffer>[] }>) => {
+      if (!this.buffers.has(e.data.name)) this.buffers.set(e.data.name, e.data.parts.map((p) => toBuffer(this.ctx!, p)));
+      if (--left === 0) w.terminate();
+    };
+    // Without the thread every sound is made when it is first heard.
+    w.onerror = () => w.terminate();
+    w.postMessage(names);
+  }
+  /** Loads the recordings of a sound, when there are any. */
+  private fetch(d: SoundDef): boolean {
+    const found = filesFor(d.name);
+    if (!found.length || this.loading.has(d.name)) return found.length > 0;
+    this.loading.add(d.name);
+    const ctx = this.ctx!;
+    void Promise.allSettled(found.map(async (f) => ctx.decodeAudioData(await (await fetch(`./sounds/${f}`)).arrayBuffer()))).then((all) => {
+      const good = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+      if (good.length) this.buffers.set(d.name, good);
+    });
+    return true;
+  }
+  /** The variants of a sound that are ready now. One that is needed before it is ready is made on the spot. */
   private get(d: SoundDef): AudioBuffer[] {
     const ready = this.buffers.get(d.name);
     if (ready) return ready;
-    const ctx = this.ctx!;
-    const found = filesFor(d.name);
-    const temp = Array.from({ length: d.loop ? 1 : Math.min(3, d.variants) }, (_, i) => synth(ctx, d.temp, Boolean(d.loop), i));
-    this.buffers.set(d.name, temp);
-    if (found.length && !this.loading.has(d.name)) {
-      this.loading.add(d.name);
-      void Promise.allSettled(found.map(async (f) => ctx.decodeAudioData(await (await fetch(`./sounds/${f}`)).arrayBuffer()))).then((all) => {
-        const good = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-        if (good.length) this.buffers.set(d.name, good);
-      });
-    }
-    return temp;
+    const made = Array.from({ length: variantsOf(d) }, (_, i) => toBuffer(this.ctx!, synth(d.temp, Boolean(d.loop), i)));
+    this.buffers.set(d.name, made);
+    this.fetch(d);
+    return made;
   }
 
   /** Plays one sound now. Returns false when it was left out because too much is going on. */

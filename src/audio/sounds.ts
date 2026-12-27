@@ -171,6 +171,8 @@ kit('fall-in', 'Four or five men with full kit take their places on a gravel roa
 kit('leave', 'The same men walk off, out of hearing.', '1.5', 2, 0.24, { of: 'steps', rate: 4, soft: 0.8 });
 
 export const SOUNDS: readonly SoundDef[] = list;
+/** How many temporary variants are made. More would only cost time. */
+export const variantsOf = (d: SoundDef): number => (d.loop ? 1 : Math.min(3, d.variants));
 
 /** Which sound a weapon has, how fast it really fires, and how many shots belong to one event of the battle. */
 export const WEAPON_SOUND: Record<string, { sound: string; perSecond?: number; burst?: number }> = {

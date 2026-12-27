@@ -82,3 +82,18 @@
 .kinds-row li { display: flex; align-items: center; gap: .4rem; } .kinds-row .symbol { width: 1.9rem; color: var(--blue); }
 /* A place name is not broken at its hyphen. */
 .map-title .whole { display: inline-block; }
+
+/* The first page of a campaign */
+.first-page .lead { font-size: 1.12rem; line-height: 1.5; }
+.side-choices { display: grid; margin-top: .9rem; border-bottom: .06rem solid var(--rule-2); }
+.side-choice { display: grid; gap: .15rem; padding: .85rem .9rem .7rem; border-top: .06rem solid var(--rule-2); }
+.side-choice b { font: 400 1.5rem/1.2 var(--map); }
+.side-choice span { color: var(--ink-2); line-height: 1.38; }
+.side-choice:hover { background: var(--paper-2); box-shadow: inset .22rem 0 0 var(--yellow-d); }
+.side-choice[aria-pressed=true] { background: var(--ink); color: var(--paper); box-shadow: none; } .side-choice[aria-pressed=true] span { color: var(--paper-3); }
+.who-you-lead article { display: grid; gap: .05rem; padding: .6rem 0 .45rem; border-bottom: .06rem solid var(--rule); }
+.who-you-lead article span { line-height: 1.35; }
+.ground-ready { display: grid; gap: .35rem; transition: opacity .4s; } .ground-ready.done { opacity: 0; }
+.track { display: block; height: .2rem; background: var(--rule); } .share { display: block; width: 0; height: 100%; background: var(--ink-2); transition: width .25s; }
+.unfolding { display: grid; place-items: center; } .unfolding section { width: 30rem; display: grid; gap: .8rem; text-align: center; }
+.unfolding .track { background: var(--line-2); } .unfolding .share { background: var(--paper); }

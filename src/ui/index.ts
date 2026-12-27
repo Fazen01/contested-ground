@@ -1,11 +1,13 @@
 import type { BattleMap, Quality, TeamRecord, UiModule } from '../shared/index.ts';
 import { audio } from '../audio/index.ts';
 import { mapgen } from '../mapgen/index.ts';
+import { buildMapsInThreads } from './game/mapThreads.ts';
 import { quickSetup } from '../sim/index.ts';
 import type { Screen } from './app.ts';
 import { campaign } from '../campaign/index.ts';
 import { battleScreen } from './battle/screen.ts';
 import type { BattleOptions } from './battle/screen.ts';
+import { introScreen } from './area/intro.ts';
 import { CampaignFlow } from './area/flow.ts';
 import type { Host } from './area/flow.ts';
 import { NATION, pointsFor, raise, suggestForce } from './game/forces.ts';
@@ -59,6 +61,7 @@ class App {
     this.query = query;
   }
   async start(): Promise<void> {
+    buildMapsInThreads();
     // For tests: the address decides the detail of every screen, not only of the battle.
     if (this.query.has('quality')) settings.quality = this.quality();
     installTextures();
@@ -115,10 +118,7 @@ class App {
     await this.battle(await this.quickPlan(data.choice, data.teams, data.platoons), { resume: data.battle });
   }
   private newCampaign(id: string): void {
-    const def = campaign.campaigns[id]!;
-    const begin = (side: 'allied' | 'axis') => { audio.ui('stamp'); void CampaignFlow.begin(this.host(), id, side); };
-    this.show({ el: paperPage(def.name, h('div.credits', null, def.intro.split('\n').filter(Boolean).map((t) => h('p', null, t)),
-      h('div.sides', null, h('button.btn.big.main', { type: 'button', onclick: () => begin('allied') }, 'Lead the Americans'), h('button.btn.big', { type: 'button', onclick: () => begin('axis') }, 'Lead the Germans'))), () => void this.menu()) });
+    this.show(introScreen(id, { back: () => void this.menu(), begin: (state) => void CampaignFlow.begin(this.host(), id, state.player, state) }));
   }
   private host(): Host {
     return {

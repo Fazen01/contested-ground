@@ -1,4 +1,4 @@
-import type { CampaignDef, Side, Vec2 } from '../../shared/index.ts';
+import type { CampaignDef, CampaignState, Region, Side, Vec2 } from '../../shared/index.ts';
 import { clamp, createRng } from '../../shared/index.ts';
 
 /**
@@ -308,4 +308,79 @@ export function drawRegions(ctx: CanvasRenderingContext2D, def: CampaignDef, hol
     ctx.stroke();
     ctx.setLineDash([]);
   }
+}
+const nameFont = (r: Region, rem: number): string => `${r.value === 3 ? 700 : 400} ${rem * (1 + r.value * 0.13)}px 'Old Standard', serif`;
+export function nameWidth(ctx: CanvasRenderingContext2D, r: Region, rem: number): number {
+  ctx.font = nameFont(r, rem);
+  return ctx.measureText(r.name).width;
+}
+/** Region names, larger than the printed ones, in ink. The goals are underlined twice with the yellow pencil: this is what it is about. */
+export function drawNames(ctx: CanvasRenderingContext2D, def: CampaignDef, goals: string[], at: (p: Vec2) => Vec2, rem: number): void {
+  const right = at({ x: 1000, y: 0 }).x;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const r of def.regions) {
+    if (r.base) continue;
+    const p = at(r.centre);
+    const half = nameWidth(ctx, r, rem) / 2 + 6;
+    const x = clamp(p.x, half, right - half);
+    ctx.strokeStyle = 'rgb(233 232 218 / .92)';
+    ctx.lineWidth = rem * 0.34;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(r.name, x, p.y);
+    ctx.fillStyle = '#20261f';
+    ctx.fillText(r.name, x, p.y);
+    if (!goals.includes(r.id)) continue;
+    const w = half - 4;
+    for (const [d, a] of [[0.82, 0.95], [1.02, 0.6]] as const) { ctx.beginPath(); ctx.moveTo(x - w, p.y + rem * d); ctx.quadraticCurveTo(x, p.y + rem * (d - 0.1), x + w, p.y + rem * (d + 0.03)); ctx.strokeStyle = `rgb(222 172 40 / ${a})`; ctx.lineWidth = 3.4; ctx.stroke(); }
+  }
+}
+/** A battlegroup: a blue box for our own, a red diamond for the enemy, with the short name on the side away from its neighbours. */
+export function drawMarker(ctx: CanvasRenderingContext2D, p: Vec2, o: { mine: boolean; chosen?: boolean; name: string; rem: number; alpha?: number; bars?: boolean }): void {
+  const { mine, chosen, rem } = o;
+  const w = rem * 2.3;
+  const hgt = rem * 1.5;
+  ctx.globalAlpha = o.alpha ?? 1;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.shadowColor = 'rgb(0 0 0 / .4)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = chosen ? '#f3f1e0' : mine ? BLUE : RED;
+  if (mine) ctx.fillRect(-w / 2, -hgt / 2, w, hgt);
+  else { ctx.beginPath(); ctx.moveTo(0, -hgt * 0.78); ctx.lineTo(w * 0.62, 0); ctx.lineTo(0, hgt * 0.78); ctx.lineTo(-w * 0.62, 0); ctx.closePath(); ctx.fill(); }
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = chosen ? '#c98f00' : '#f3f1e0';
+  ctx.lineWidth = chosen ? 3 : 1.4;
+  if (mine) ctx.strokeRect(-w / 2, -hgt / 2, w, hgt); else ctx.stroke();
+  ctx.strokeStyle = chosen ? '#20261f' : '#fff';
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  const [cx, cy] = mine ? [w / 2, hgt / 2] : [w * 0.2, hgt * 0.26];
+  ctx.moveTo(-cx, -cy); ctx.lineTo(cx, cy); ctx.moveTo(cx, -cy); ctx.lineTo(-cx, cy);
+  ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha = o.alpha ?? 1;
+  ctx.font = `650 ${rem * 0.78}px Overpass, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgb(233 232 218 / .92)';
+  ctx.lineWidth = rem * 0.26;
+  // The region's name stands above our markers and below theirs, so the short name goes to the other side.
+  const label = mine ? p.y + hgt / 2 + (o.bars ? 15 : 4) + rem * 0.72 : p.y - hgt * 0.78 - 5;
+  ctx.strokeText(o.name, p.x, label);
+  ctx.fillStyle = mine ? '#1d4a86' : '#8f2a1c';
+  ctx.fillText(o.name, p.x, label);
+  ctx.globalAlpha = 1;
+}
+/** Where the markers of a phase stand: several in one region beside each other, the enemy below our own, and only enemies we know of. */
+export function groupSpots(def: CampaignDef, state: CampaignState): Map<string, Vec2> {
+  const me = state.player;
+  const out = new Map<string, Vec2>();
+  for (const r of def.regions) for (const mine of [true, false]) {
+    const here = state.groups.filter((g) => g.region === r.id && (g.side === me) === mine && (mine || state.intel[me].some((i) => i.group === g.id && i.region === r.id)));
+    here.forEach((g, i) => out.set(g.id, { x: r.centre.x + (i - (here.length - 1) / 2) * 46, y: r.centre.y + (mine ? -34 : 34) }));
+  }
+  return out;
 }

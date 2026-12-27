@@ -8,7 +8,7 @@ import { everyFrame, h, hideTip } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { WEATHER, count, other, shortTeam } from '../game/words.ts';
-import { BLUE, RED, drawArea, drawFront, drawRegions, frontLines, loadArea, pencil, regionAt, regionGrid } from './areaSheet.ts';
+import { BLUE, RED, drawArea, drawFront, drawMarker, drawNames, drawRegions, frontLines, groupSpots, loadArea, nameWidth, pencil, regionAt, regionGrid } from './areaSheet.ts';
 import { companyBook } from './book.ts';
 import { mapgen } from '../../mapgen/index.ts';
 import { SheetView } from '../parts/sheet.ts';
@@ -70,19 +70,8 @@ export function campaignScreen(o: CampaignOptions): Screen {
   const el = h('main.screen.paper.campaign-screen', null, left, h('figure.neat', null, canvas, slip), right);
   const own = () => state.groups.filter((g) => g.side === me);
   const at = (p: Vec2): Vec2 => ({ x: p.x * scale, y: (1000 - p.y) * scale });
-  /** Where a group's marker stands. Several in one region stand beside each other, the enemy above our own. */
-  const place = (st: CampaignState): Map<string, Vec2> => {
-    const out = new Map<string, Vec2>();
-    for (const r of def.regions) {
-      for (const side of [me, foe]) {
-        const here = st.groups.filter((g) => g.region === r.id && g.side === side && (side === me || st.intel[me].some((i) => i.group === g.id && i.region === r.id)));
-        here.forEach((g, i) => out.set(g.id, { x: r.centre.x + (i - (here.length - 1) / 2) * 46, y: r.centre.y + (side === me ? -34 : 34) }));
-      }
-    }
-    return out;
-  };
-  const spots = place(state);
-  const from = o.before ? place(o.before) : null;
+  const spots = groupSpots(def, state);
+  const from = o.before ? groupSpots(def, o.before) : null;
   const oldFront = o.before ? frontLines(def, grid, o.before.holders) : null;
   /** 0 to 1 while the last phase is played back on the map. */
   const played = () => (o.before ? clamp((clock - 0.35) / 1.5, 0, 1) : 1);
@@ -273,77 +262,27 @@ export function campaignScreen(o: CampaignOptions): Screen {
     const mine = state.groups.find((x) => x.id === chosen);
     const way = mine && campaign.supplyLine?.(state, mine.id);
     if (way && way.length > 1) pencil(ctx, way.map((id) => at(region(id).centre)), BLUE, 4, 0.55);
-    names(ctx);
+    drawNames(ctx, def, goals.regions, at, rem);
+    // Shells wait beside the place they are meant for.
+    for (const r of def.regions) {
+      const shells = [...orders.values()].filter((c) => c.type === 'assignSupport' && c.region === r.id).length;
+      if (!shells) continue;
+      const p = at(r.centre);
+      const x = p.x + nameWidth(ctx, r, rem) / 2 + 6;
+      for (let i = 0; i < shells; i++) { const sx = x + 4 + i * rem * 0.62; ctx.beginPath(); ctx.moveTo(sx - 3.4, p.y + 7); ctx.lineTo(sx - 3.4, p.y - 2); ctx.quadraticCurveTo(sx - 3, p.y - 8, sx, p.y - 11); ctx.quadraticCurveTo(sx + 3, p.y - 8, sx + 3.4, p.y - 2); ctx.lineTo(sx + 3.4, p.y + 7); ctx.closePath(); ctx.fillStyle = BLUE; ctx.fill(); ctx.strokeStyle = '#f3f1e0'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    }
     // What the chosen group may do, and what has been ordered.
     const g = state.groups.find((x) => x.id === chosen);
     if (g) for (const a of allowed) if (a.type === 'move' && a.group === g.id && !(orders.get(g.id) === a)) arrow(ctx, at(spots.get(g.id)!), at(region(a.to).centre), hover === a.to ? '#c98f00' : BLUE, hover === a.to ? 5 : 3, hover === a.to ? 0.9 : 0.5, [9, 9]);
     for (const [id, c] of orders) if (c.type === 'move' && spots.has(id)) arrow(ctx, at(spots.get(id)!), at(region(c.to).centre), BLUE, 8, 1);
     for (const x of state.groups) if (spots.has(x.id)) marker(ctx, x);
   };
-  /** Region names, larger than the printed ones, in ink. */
-  const names = (ctx: CanvasRenderingContext2D) => {
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    for (const r of def.regions) {
-      if (r.base) continue;
-      const p = at(r.centre);
-      ctx.font = `${r.value === 3 ? 700 : 400} ${rem * (1 + r.value * 0.13)}px 'Old Standard', serif`;
-      ctx.strokeStyle = 'rgb(233 232 218 / .92)';
-      ctx.lineWidth = rem * 0.34;
-      ctx.lineJoin = 'round';
-      const half = ctx.measureText(r.name).width / 2 + 6;
-      const x = clamp(p.x, half, 1000 * scale - half);
-      ctx.strokeText(r.name, x, p.y);
-      ctx.fillStyle = '#20261f';
-      ctx.fillText(r.name, x, p.y);
-      if (goals.regions.includes(r.id)) {
-        // Underlined twice with the yellow pencil: this is what it is about.
-        const w = half - 4;
-        for (const [d, a] of [[0.82, 0.95], [1.02, 0.6]] as const) { ctx.beginPath(); ctx.moveTo(x - w, p.y + rem * d); ctx.quadraticCurveTo(x, p.y + rem * (d - 0.1), x + w, p.y + rem * (d + 0.03)); ctx.strokeStyle = `rgb(222 172 40 / ${a})`; ctx.lineWidth = 3.4; ctx.stroke(); }
-      }
-      const shells = [...orders.values()].filter((c) => c.type === 'assignSupport' && c.region === r.id).length;
-      for (let i = 0; i < shells; i++) { const sx = x + half + 4 + i * rem * 0.62; ctx.beginPath(); ctx.moveTo(sx - 3.4, p.y + 7); ctx.lineTo(sx - 3.4, p.y - 2); ctx.quadraticCurveTo(sx - 3, p.y - 8, sx, p.y - 11); ctx.quadraticCurveTo(sx + 3, p.y - 8, sx + 3.4, p.y - 2); ctx.lineTo(sx + 3.4, p.y + 7); ctx.closePath(); ctx.fillStyle = BLUE; ctx.fill(); ctx.strokeStyle = '#f3f1e0'; ctx.lineWidth = 1.2; ctx.stroke(); }
-    }
-  };
   const marker = (ctx: CanvasRenderingContext2D, g: Battlegroup) => {
     const p = at(standing(g.id));
     const mine = g.side === me;
-    const colour = mine ? BLUE : RED;
     const w = rem * 2.3;
     const hgt = rem * 1.5;
-    const k = mine ? 1 : clamp(known(g.id)?.confidence ?? 0.3, 0.35, 1);
-    ctx.globalAlpha = k;
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.shadowColor = 'rgb(0 0 0 / .4)';
-    ctx.shadowBlur = 6;
-    ctx.shadowOffsetY = 2;
-    ctx.fillStyle = g.id === chosen ? '#f3f1e0' : colour;
-    if (mine) ctx.fillRect(-w / 2, -hgt / 2, w, hgt);
-    else { ctx.beginPath(); ctx.moveTo(0, -hgt * 0.78); ctx.lineTo(w * 0.62, 0); ctx.lineTo(0, hgt * 0.78); ctx.lineTo(-w * 0.62, 0); ctx.closePath(); ctx.fill(); }
-    ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = g.id === chosen ? '#c98f00' : '#f3f1e0';
-    ctx.lineWidth = g.id === chosen ? 3 : 1.4;
-    if (mine) ctx.strokeRect(-w / 2, -hgt / 2, w, hgt); else ctx.stroke();
-    ctx.strokeStyle = g.id === chosen ? '#20261f' : '#fff';
-    ctx.lineWidth = 1.7;
-    ctx.beginPath();
-    if (mine) { ctx.moveTo(-w / 2, -hgt / 2); ctx.lineTo(w / 2, hgt / 2); ctx.moveTo(w / 2, -hgt / 2); ctx.lineTo(-w / 2, hgt / 2); } else { ctx.moveTo(-w * 0.2, -hgt * 0.26); ctx.lineTo(w * 0.2, hgt * 0.26); ctx.moveTo(w * 0.2, -hgt * 0.26); ctx.lineTo(-w * 0.2, hgt * 0.26); }
-    ctx.stroke();
-    ctx.restore();
-    // Its short name on the side away from its neighbours.
-    ctx.font = `650 ${rem * 0.78}px Overpass, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgb(233 232 218 / .92)';
-    ctx.lineWidth = rem * 0.26;
-    // The region's name stands above our markers and below theirs, so the short name goes to the other side.
-    const label = mine ? p.y + hgt / 2 + 15 + rem * 0.72 : p.y - hgt * 0.78 - 5;
-    ctx.strokeText(shortGroup(g.name), p.x, label);
-    ctx.fillStyle = mine ? '#1d4a86' : '#8f2a1c';
-    ctx.fillText(shortGroup(g.name), p.x, label);
-    ctx.globalAlpha = 1;
+    drawMarker(ctx, p, { mine, chosen: g.id === chosen, name: shortGroup(g.name), rem, alpha: mine ? 1 : clamp(known(g.id)?.confidence ?? 0.3, 0.35, 1), bars: mine });
     if (mine) {
       // Supply and strength as two short lines under the marker.
       [g.supply, strength(g)].forEach((v, i) => { const y = p.y + hgt / 2 + 5 + i * 5; ctx.fillStyle = 'rgb(233 232 218 / .9)'; ctx.fillRect(p.x - w / 2, y, w, 3.4); ctx.fillStyle = v < 0.35 ? RED : BLUE; ctx.fillRect(p.x - w / 2, y, w * clamp(v, 0, 1), 3.4); });
