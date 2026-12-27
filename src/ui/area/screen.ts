@@ -411,5 +411,5 @@ export function campaignScreen(o: CampaignOptions): Screen {
   window.addEventListener('keydown', key);
   draw();
   const stop = everyFrame(paint);
-  return { el, dispose: () => { stop(); ground?.view.dispose(); watch.disconnect(); window.removeEventListener('keydown', key); } };
+  return { el, mood: { hour: { morning: 6.5, afternoon: 15, night: 23 }[state.phase], weather: state.weather, season: 'summer' }, dispose: () => { stop(); ground?.view.dispose(); watch.disconnect(); window.removeEventListener('keydown', key); } };
 }

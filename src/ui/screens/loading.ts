@@ -19,5 +19,5 @@ export function loadingScreen(plan: BattlePlan): Screen & { progress: (share: nu
       h('p', null, plan.briefing.ground), h('p', { style: 'margin-top:.9rem;font-weight:600' }, plan.briefing.goal),
       bar),
     h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, plan.title)), scaleBar(() => sheet.scale), h('span'))));
-  return { el, dispose: () => sheet.dispose(), progress: (share) => { bar.classList.add('known'); bar.style.setProperty('--share', `${Math.round(share * 100)}%`); } };
+  return { el, mood: { hour: startHour, weather: plan.setup.weather, season: map.season }, dispose: () => sheet.dispose(), progress: (share) => { bar.classList.add('known'); bar.style.setProperty('--share', `${Math.round(share * 100)}%`); } };
 }

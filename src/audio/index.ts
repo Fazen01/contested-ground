@@ -15,6 +15,8 @@ const MAX_VOICES = 44;
 const SPEED_OF_SOUND = 343;
 
 interface Listener { at: Vec2; width: number }
+export interface Mood { hour: number; weather: SideView['weather']; season: SideView['map']['season'] }
+type Wanted = Map<string, { name: string; gain: number; at?: Vec2; rate?: number }>;
 interface Loop { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode; low: BiquadFilterNode; name: string }
 
 /** The page lists the files that exist (see vite.config.ts), so nothing is asked for in vain. */
@@ -56,7 +58,9 @@ class Sound implements AudioModule {
       this.echo.connect(room).connect(new GainNode(ctx, { gain: 0.9 })).connect(this.out.battle);
       for (const d of SOUNDS) if (d.first === 1) this.get(d);
     }
+    const silent = this.ctx.state !== 'running';
     if (this.ctx.state === 'suspended') await this.ctx.resume().catch(() => undefined);
+    if ((silent || !this.loops.size) && this.moodNow) this.mood(this.moodNow);
   }
 
   /** The variants of a sound that are ready now. Files load in the background, and the temporary sound fills in until then. */
@@ -200,19 +204,10 @@ class Sound implements AudioModule {
       this.paused = paused;
       this.out.battle.gain.setTargetAtTime(paused ? this.volume.battle * 0.25 : this.volume.battle, now, 0.12);
     }
-    const want = new Map<string, { name: string; gain: number; at?: Vec2; rate?: number }>();
     // How long it has been quiet. Birds come back slowly.
     const quiet = clamp((now - this.lastNoise - 14) / 40, 0, 1);
-    const h = ((view.hour % 24) + 24) % 24;
-    const night = h < 4.6 || h > 22;
-    const dawn = h >= 4.6 && h < 6;
-    const wet = view.weather === 'rain';
-    const cold = view.map.season === 'winter' || view.map.season === 'thaw' || view.weather === 'snow';
-    const high = clamp(1.25 - listener.width / 900, 0.35, 1);
-    if (!wet && !cold) want.set('birds', { name: night ? 'amb-night' : dawn ? 'amb-dawn' : 'amb-day', gain: (0.06 + 0.94 * quiet) * high });
-    want.set('wind', { name: cold ? 'amb-wind-hard' : 'amb-wind', gain: 0.55 + 0.45 * (1 - high) });
-    if (wet) want.set('rain', { name: 'amb-rain', gain: 1 });
-    want.set('front', { name: 'amb-front', gain: 0.7 });
+    const cold = isCold(view.map.season, view.weather);
+    const want: Wanted = air({ hour: view.hour, weather: view.weather, season: view.map.season }, quiet, clamp(1.25 - listener.width / 900, 0.35, 1));
 
     const reach = Math.max(180, listener.width);
     const near = (at: Vec2) => Math.hypot(at.x - listener.at.x, at.y - listener.at.y);
@@ -291,6 +286,15 @@ class Sound implements AudioModule {
     l.source.stop(t + 1.8);
     l.source.onended = () => l.pan.disconnect();
   }
+  private moodNow: Mood | null = null;
+  /** The quiet sound of a place behind the screens without a battle. null = the battle takes over. */
+  mood(m: Mood | null): void {
+    this.moodNow = m;
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const want: Wanted = m ? air(m, 0.6, 0.7) : new Map();
+    for (const [key, w] of want) this.loop(key, { ...w, gain: w.gain * 0.7 }, { at: { x: 0, y: 0 }, width: 100 });
+    for (const [key, l] of this.loops) if (want.get(key)?.name !== l.name) this.endLoop(key);
+  }
   /** Leaves the battlefield: everything that lasts fades out. */
   leave(): void {
     for (const key of [...this.loops.keys()]) this.endLoop(key);
@@ -311,6 +315,22 @@ class Sound implements AudioModule {
     if (!this.ctx) return;
     (channel === 'master' ? this.master : this.out[channel]).gain.setTargetAtTime(value, this.ctx.currentTime, 0.05);
   }
+}
+
+const isCold = (season: string, weather: string): boolean => season === 'winter' || season === 'thaw' || weather === 'snow';
+/** What the air sounds like: birds or crickets, wind, rain, and the front far away. `high` = how close to the ground one listens. */
+function air(m: Mood, quiet: number, high: number): Wanted {
+  const want: Wanted = new Map();
+  const h = ((m.hour % 24) + 24) % 24;
+  const night = h < 4.6 || h > 22;
+  const dawn = h >= 4.6 && h < 6;
+  const cold = isCold(m.season, m.weather);
+  const wet = m.weather === 'rain';
+  if (!wet && !cold) want.set('birds', { name: night ? 'amb-night' : dawn ? 'amb-dawn' : 'amb-day', gain: (0.06 + 0.94 * quiet) * high });
+  want.set('wind', { name: cold ? 'amb-wind-hard' : 'amb-wind', gain: 0.55 + 0.45 * (1 - high) });
+  if (wet) want.set('rain', { name: 'amb-rain', gain: 1 });
+  want.set('front', { name: 'amb-front', gain: 0.7 });
+  return want;
 }
 
 /** Which shout fits a line of text from the battle. Orders of the checks matter: the first that fits wins. null = nobody shouts that. */

@@ -71,5 +71,5 @@ export async function replayScreen(run: BattleRun, m: Moment, back: () => void):
     marks.draw({ view, selected: new Set(), hover: null, preview: null, sight: null, names: false, quiet: true, zones: [] });
     if ((heard += dt) > 0.25) { heard = 0; audio.follow(view, { at: camera.centre, width: camera.width }, !playing); setText(time, clock(startHour + at / 36000)); }
   });
-  return { el, dispose: () => { stop(); audio.leave(); window.removeEventListener('resize', resize); window.removeEventListener('keydown', key); scene.dispose(); el.remove(); } };
+  return { el, mood: null, dispose: () => { stop(); audio.leave(); window.removeEventListener('resize', resize); window.removeEventListener('keydown', key); scene.dispose(); el.remove(); } };
 }

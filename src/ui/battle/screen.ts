@@ -58,7 +58,7 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   // For tests in the browser: the running battle, only on a developer's machine.
   if (import.meta.env.DEV) (globalThis as { battleScreen?: unknown }).battleScreen = screen;
   if (!same) screen.tell('The rules of the game have changed since this was saved, so the battle went a little differently.');
-  return { el, dispose: () => screen.dispose() };
+  return { el, mood: null, dispose: () => screen.dispose() };
 }
 
 class BattleScreen {

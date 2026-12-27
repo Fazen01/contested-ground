@@ -81,6 +81,7 @@ class App {
     this.now?.dispose?.();
     this.root.replaceChildren(next.el);
     this.now = next;
+    audio.mood(next.mood === undefined ? { hour: 5.5, weather: 'clear', season: 'summer' } : next.mood);
   }
   private async map(id: string): Promise<BattleMap> {
     let m = this.maps.get(id);
