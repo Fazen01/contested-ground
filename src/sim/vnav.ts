@@ -1,6 +1,6 @@
 import type { Vec2, VehicleDef } from '../shared/index.ts';
 import { SURFACES, clamp } from '../shared/index.ts';
-import type { World } from './world.ts';
+import type { Area, World } from './world.ts';
 
 /**
  * Ways for vehicles. The ground is measured once for every kind of vehicle: where it cannot go at all, how far the next obstacle is,
@@ -44,6 +44,9 @@ export class VehicleNav {
   private readonly from: Int32Array;
   private readonly mark: Int32Array;
   private round = 0;
+  private heap = new Int32Array(8192);
+  private key = new Float32Array(8192);
+  private size = 0;
 
   constructor(world: World) {
     this.w = world;
@@ -55,21 +58,84 @@ export class VehicleNav {
     this.mark = new Int32Array(n);
   }
 
+  private push(i: number, k: number): void {
+    if (this.size === this.heap.length) {
+      const h = new Int32Array(this.size * 2);
+      const q = new Float32Array(this.size * 2);
+      h.set(this.heap);
+      q.set(this.key);
+      this.heap = h;
+      this.key = q;
+    }
+    let at = this.size++;
+    while (at > 0) {
+      const up = (at - 1) >> 1;
+      if (this.key[up]! <= k) break;
+      this.heap[at] = this.heap[up]!;
+      this.key[at] = this.key[up]!;
+      at = up;
+    }
+    this.heap[at] = i;
+    this.key[at] = k;
+  }
+  private pop(): number {
+    const out = this.heap[0]!;
+    const i = this.heap[--this.size]!;
+    const k = this.key[this.size]!;
+    let at = 0;
+    for (;;) {
+      let c = at * 2 + 1;
+      if (c >= this.size) break;
+      if (c + 1 < this.size && this.key[c + 1]! < this.key[c]!) c++;
+      if (this.key[c]! >= k) break;
+      this.heap[at] = this.heap[c]!;
+      this.key[at] = this.key[c]!;
+      at = c;
+    }
+    this.heap[at] = i;
+    this.key[at] = k;
+    return out;
+  }
+
   /** What this vehicle can cross: tanks push through garden walls, hedges and young trees, the dozer through banks too. */
   measure(def: VehicleDef): Measured {
     const clean = this.w.version === this.w.cleanVersion;
-    const old = clean ? (this.w.shared.get(`vehicle ${def.id}`) as Measured | undefined) : this.known.get(def.id);
+    const { W, H } = this.w;
+    const first = this.w.shared.get(`vehicle ${def.id}`) as Measured | undefined;
+    const old = clean ? first : this.known.get(def.id) ?? (first ? { ...first, cost: first.cost.slice(), room: first.room.slice() } : undefined);
     if (old && old.version === this.w.version) return old;
+    if (old) {
+      // Something was broken since. Only the ground around it is measured again.
+      const news = this.w.changes.filter((c) => c.version > old.version);
+      old.gates = this.gatesFor(def);
+      for (const { area } of news) {
+        this.fill(def, old, { x0: Math.max(0, area.x0 - FAR), y0: Math.max(0, area.y0 - FAR), x1: Math.min(W - 1, area.x1 + FAR), y1: Math.min(H - 1, area.y1 + FAR) });
+      }
+      old.version = this.w.version;
+      old.sizes = [];
+      this.known.set(def.id, old);
+      return old;
+    }
+    const m: Measured = { version: this.w.version, room: new Float32Array(W * H), cost: new Float32Array(W * H), region: new Int32Array(0), sizes: [], gates: this.gatesFor(def) };
+    this.fill(def, m, { x0: 0, y0: 0, x1: W - 1, y1: H - 1 });
+    if (clean) this.w.shared.set(`vehicle ${def.id}`, m);
+    else this.known.set(def.id, m);
+    return m;
+  }
+
+  /** Works out room and cost for some squares. */
+  private fill(def: VehicleDef, m: Measured, part: Area): void {
     const w = this.w;
     const { W, H, map } = w;
+    const { cost, room, gates } = m;
+    const { x0, y0, x1, y1 } = part;
     const heavy = tracked(def);
-    const cost = new Float32Array(W * H);
-    const room = new Float32Array(W * H).fill(FAR);
-    for (let i = 0; i < W * H; i++) {
+    const outside = (ax: number, ay: number, bx: number, by: number, reach: number): boolean =>
+      Math.max(ax, bx) + reach < x0 || Math.min(ax, bx) - reach > x1 + 1 || Math.max(ay, by) + reach < y0 || Math.min(ay, by) - reach > y1 + 1;
+    for (let y = y0; y <= y1; y++) for (let i = y * W + x0; i <= y * W + x1; i++) {
       cost[i] = SLOW[SURFACES[w.surface[i]!] ?? 'grass'] ?? 1;
-      if (cost[i] === 0) room[i] = 0;
+      room[i] = cost[i] === 0 ? 0 : FAR;
     }
-    const gates = this.gatesFor(def);
     const ofLine = new Map<number, Gate[]>();
     for (const g of gates) ofLine.set(g.line, [...(ofLine.get(g.line) ?? []), g]);
     /** A straight wall of some thickness with square ends. c = 0 blocks, otherwise it is only slow. */
@@ -78,9 +144,10 @@ export class VehicleNav {
       const ux = (bx - ax) / len;
       const uy = (by - ay) / len;
       const reach = c === 0 ? FAR : half + 0.2;
+      if (outside(ax, ay, bx, by, reach)) return;
       const mine = c === 0 && line >= 0 ? ofLine.get(line) : undefined;
-      for (let y = Math.max(0, Math.floor(Math.min(ay, by) - reach)); y <= Math.min(H - 1, Math.max(ay, by) + reach); y++) {
-        for (let x = Math.max(0, Math.floor(Math.min(ax, bx) - reach)); x <= Math.min(W - 1, Math.max(ax, bx) + reach); x++) {
+      for (let y = Math.max(y0, Math.floor(Math.min(ay, by) - reach)); y <= Math.min(y1, Math.max(ay, by) + reach); y++) {
+        for (let x = Math.max(x0, Math.floor(Math.min(ax, bx) - reach)); x <= Math.min(x1, Math.max(ax, bx) + reach); x++) {
           const px = x + 0.5 - ax;
           const py = y + 0.5 - ay;
           const l = px * ux + py * uy;
@@ -96,8 +163,9 @@ export class VehicleNav {
     };
     const post = (px: number, py: number, r: number, c: number) => {
       const reach = c === 0 ? r + FAR : r + 0.3;
-      for (let y = Math.max(0, Math.floor(py - reach)); y <= Math.min(H - 1, py + reach); y++) {
-        for (let x = Math.max(0, Math.floor(px - reach)); x <= Math.min(W - 1, px + reach); x++) {
+      if (outside(px, py, px, py, reach)) return;
+      for (let y = Math.max(y0, Math.floor(py - reach)); y <= Math.min(y1, py + reach); y++) {
+        for (let x = Math.max(x0, Math.floor(px - reach)); x <= Math.min(x1, px + reach); x++) {
           const d = Math.max(0, Math.hypot(x + 0.5 - px, y + 0.5 - py) - r);
           const i = y * W + x;
           if (c > 0) {
@@ -116,7 +184,7 @@ export class VehicleNav {
       const c = s.kind === 'bank' ? (def.hedgeCutter ? 22 : 0) : s.kind === 'wall' ? (heavy && s.solid < 1.7 ? 9 : 0) : s.kind === 'hedge' ? (heavy ? 5 : 0) : 2.5;
       wall(s.ax, s.ay, s.bx, s.by, s.kind === 'bank' ? Math.min(1, s.width * 0.33) : Math.min(0.5, s.width / 2), c, s.line);
     }
-    for (let i = 0; i < W * H; i++) if (w.bld[i]! >= 0 && !(w.houses[w.bld[i]!]!.damage > 0.95 && heavy)) room[i] = 0;
+    for (let y = y0; y <= y1; y++) for (let i = y * W + x0; i <= y * W + x1; i++) if (w.bld[i]! >= 0 && !(w.houses[w.bld[i]!]!.damage > 0.95 && heavy)) room[i] = 0;
     for (const t of map.trees) {
       if (t.kind === 'bush') post(t.at.x, t.at.y, 0.7, 2);
       else post(t.at.x, t.at.y, 0.25, heavy && t.height < 7 && t.kind !== 'oak' ? 6 : 0);
@@ -124,17 +192,26 @@ export class VehicleNav {
     for (const p of map.props) if (p.solid && p.solid.height > 0.4) post(p.at.x, p.at.y, p.solid.radius, heavy && p.solid.height < 1.2 ? 4 : 0);
     // Steep steps: the sides of a sunken lane, a deep ditch, a quarry. And water that is too deep.
     const climb = heavy ? 1.0 : 0.6;
-    for (let y = 1; y < H - 1; y++) {
-      for (let x = 1; x < W - 1; x++) {
+    for (let y = Math.max(1, y0 - FAR); y <= Math.min(H - 2, y1 + FAR); y++) {
+      for (let x = Math.max(1, x0 - FAR); x <= Math.min(W - 2, x1 + FAR); x++) {
         const i = y * W + x;
         if (w.bld[i]! >= 0) continue;
         const g = w.g[i]!;
         const step = Math.max(Math.abs(w.g[i + 1]! - g), Math.abs(w.g[i + W]! - g), Math.abs(w.g[i - 1]! - g), Math.abs(w.g[i - W]! - g));
-        if (step > climb || cost[i] === 0) post(x + 0.5, y + 0.5, 0.5, 0);
-        else if (step > climb * 0.5) cost[i] = Math.max(cost[i]!, 2.5);
+        const deep = SURFACES[w.surface[i]!] === 'deepWater';
+        if (step > climb || deep) post(x + 0.5, y + 0.5, 0.5, 0);
+        else if (step > climb * 0.5 && x >= x0 && x <= x1 && y >= y0 && y <= y1) cost[i] = Math.max(cost[i]!, 2.5);
       }
     }
-    const m: Measured = { version: w.version, room, cost, region: new Int32Array(W * H), sizes: [0], gates };
+  }
+
+  /** Which squares hang together. Only worked out when somebody asks, because it needs the whole map. */
+  private findRegions(def: VehicleDef, m: Measured): void {
+    if (m.sizes.length) return;
+    const { W, H } = this.w;
+    const { room } = m;
+    m.region = new Int32Array(W * H);
+    m.sizes = [0];
     const need = this.need(def);
     const stack: number[] = [];
     for (let start = 0; start < W * H; start++) {
@@ -155,9 +232,6 @@ export class VehicleNav {
       }
       m.sizes.push(n);
     }
-    if (clean) this.w.shared.set(`vehicle ${def.id}`, m);
-    else this.known.set(def.id, m);
-    return m;
   }
 
   private gatesFor(def: VehicleDef): Gate[] {
@@ -202,7 +276,9 @@ export class VehicleNav {
   free(def: VehicleDef, p: Vec2, reach = 40, blocks: Blocker[] = [], region: number | 'large' | 'any' = 'any'): Vec2 | null {
     const m = this.measure(def);
     const need = this.need(def);
-    const enough = Math.max(...m.sizes) * 0.4;
+    if (region !== 'any') this.findRegions(def, m);
+    let enough = 0;
+    for (const n of m.sizes) enough = Math.max(enough, n * 0.4);
     const ok = (x: number, y: number) => this.w.inside(x, y) && x > 2 && y > 2 && x < this.w.W - 2 && y < this.w.H - 2 && m.room[this.w.index(x, y)]! >= need &&
       (region === 'any' || (region === 'large' ? m.sizes[m.region[this.w.index(x, y)]!]! >= enough : m.region[this.w.index(x, y)] === region)) &&
       !blocks.some((b) => Math.hypot(b.x - x, b.y - y) < b.r);
@@ -239,6 +315,7 @@ export class VehicleNav {
   /** A way for this vehicle, or null. danger: known danger per 8 m, avoided. */
   find(def: VehicleDef, start: Vec2, goal: Vec2, blocks: Blocker[] = [], danger?: { grid: Float32Array; cols: number; weight: number }): Vec2[] | null {
     const m = this.measure(def);
+    this.findRegions(def, m);
     const need = this.need(def);
     const w = this.w;
     const others = blocks.filter((b) => Math.hypot(b.x - start.x, b.y - start.y) > 0.5);
@@ -255,43 +332,16 @@ export class VehicleNav {
     const s = cell(start);
     const g = cell(end);
     const round = ++this.round;
-    const heap: [number, number][] = [];
-    const push = (i: number, k: number) => {
-      heap.push([i, k]);
-      let at = heap.length - 1;
-      while (at > 0) {
-        const up = (at - 1) >> 1;
-        if (heap[up]![1] <= heap[at]![1]) break;
-        [heap[up], heap[at]] = [heap[at]!, heap[up]!];
-        at = up;
-      }
-    };
-    const pop = (): number => {
-      const out = heap[0]![0];
-      const last = heap.pop()!;
-      if (heap.length) {
-        heap[0] = last;
-        let at = 0;
-        for (;;) {
-          let c = at * 2 + 1;
-          if (c >= heap.length) break;
-          if (c + 1 < heap.length && heap[c + 1]![1] < heap[c]![1]) c++;
-          if (heap[c]![1] >= heap[at]![1]) break;
-          [heap[c], heap[at]] = [heap[at]!, heap[c]!];
-          at = c;
-        }
-      }
-      return out;
-    };
+    this.size = 0;
     this.cost[s] = 0;
     this.from[s] = -1;
     this.mark[s] = round;
-    push(s, 0);
+    this.push(s, 0);
     const gx = g % cols;
     const gy = (g / cols) | 0;
     let found = s === g;
-    while (heap.length && !found) {
-      const i = pop();
+    while (this.size && !found) {
+      const i = this.pop();
       if (i === g) {
         found = true;
         break;
@@ -321,7 +371,7 @@ export class VehicleNav {
         this.from[j] = i;
         const ax = Math.abs(nx - gx);
         const ay = Math.abs(ny - gy);
-        push(j, total + 0.55 * STEP * (ax > ay ? ax + 0.414 * ay : ay + 0.414 * ax));
+        this.push(j, total + 0.8 * STEP * (ax > ay ? ax + 0.414 * ay : ay + 0.414 * ax));
       }
     }
     if (!found) return null;

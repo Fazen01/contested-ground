@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Nav } from '../../src/sim/nav.ts';
 import { Slots } from '../../src/sim/slots.ts';
+import { vehicles } from '../../src/sim/data/vehicles.ts';
+import { VehicleNav } from '../../src/sim/vnav.ts';
 import { World } from '../../src/sim/world.ts';
 import { bocage, field, house, line } from './ground.ts';
 
@@ -99,4 +101,24 @@ describe('fighting positions', () => {
     expect(new Set(s.map((x) => x.floor))).toEqual(new Set([0, 1]));
     expect(s.length).toBeGreaterThan(8);
   });
+});
+
+it('after a hedge is broken, measuring only that corner gives the same ground as measuring everything', () => {
+  const map = () => field({ lines: [bocage('h', 100, 0, 300, [{ from: 40, to: 44, kind: 'gate' }]), line('w', 'stoneWall', [{ x: 0, y: 200 }, { x: 160, y: 210 }, { x: 300, y: 200 }], 0.5, 1.2)], buildings: [house('b', 145, 215)] });
+  const clean = map();
+  const part = World.of(clean);
+  const tank = vehicles['sherman']!;
+  new VehicleNav(part).measure(tank);
+  const ways = new VehicleNav(part);
+  ways.measure(tank);
+  part.breach({ x: 150, y: 100 }, 3, 4.5);
+  part.breach({ x: 155, y: 209 }, 3, 4.5);
+  const after = ways.measure(tank);
+  const all = new World(map(), { craters: [], buildings: [], wrecks: [], trenches: [], tracks: [], gaps: part.newGaps.map((g) => ({ lineId: part.map.lines[g.line]!.id, from: g.from, to: g.to })) });
+  const fresh = new VehicleNav(all).measure(tank);
+  expect(part.walk).toEqual(all.walk);
+  expect(part.walls).toEqual(all.walls);
+  expect(part.lee).toEqual(all.lee);
+  expect(after.room).toEqual(fresh.room);
+  expect(after.cost).toEqual(fresh.cost);
 });

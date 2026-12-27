@@ -70,6 +70,9 @@ export interface House {
   stairs: Vec2;
 }
 
+/** Squares from x0 to x1 and y0 to y1, both included. */
+export interface Area { x0: number; y0: number; x1: number; y1: number }
+
 export type Hit = 'nothing' | 'ground' | 'bank' | 'wall' | 'house' | 'tree' | 'thing';
 
 export function bankHeight(line: Pick<LineFeature, 'height'>): number {
@@ -106,6 +109,10 @@ export class World {
   /** Things worked out about the untouched ground, shared by all battles on it. Only valid while version is still cleanVersion. */
   readonly shared = new Map<string, unknown>();
   cleanVersion = 0;
+  /** Which part of the ground changed with every new version, so that others need not look at all of it again. */
+  readonly changes: { version: number; area: Area }[] = [];
+  /** Only squares in here are worked out. Normally the whole map. */
+  private part: Area = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
   blockedBy: Hit | 'leaves' | 'crops' | 'smoke' = 'nothing';
   hitKind: Hit = 'nothing';
@@ -148,6 +155,7 @@ export class World {
       this.top[i] = SURFACE_FACTS[s].top;
       this.dense[i] = SURFACE_FACTS[s].dense;
     });
+    this.part = { x0: 0, y0: 0, x1: this.W - 1, y1: this.H - 1 };
     for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) this.g[y * this.W + x] = this.smoothGround(x + 0.5, y + 0.5);
     map.lines.forEach((l, i) => this.lineIndex.set(l.id, i));
     for (const l of map.lines) this.dig(l);
@@ -212,6 +220,7 @@ export class World {
     own.lee = clean.lee.slice();
     own.smoke = new Float32Array(clean.smoke.length);
     own.newGaps = [...clean.newGaps];
+    own.changes = [];
     own.houses = clean.houses.map((h) => ({ ...h }));
     w.seen = new Int32Array(clean.seen.length);
     return w;
@@ -273,10 +282,10 @@ export class World {
       const dy = b.y - a.y;
       const len = Math.hypot(dx, dy);
       if (len === 0) continue;
-      const x0 = Math.max(0, Math.floor(Math.min(a.x, b.x) - reach));
-      const x1 = Math.min(this.W - 1, Math.floor(Math.max(a.x, b.x) + reach));
-      const y0 = Math.max(0, Math.floor(Math.min(a.y, b.y) - reach));
-      const y1 = Math.min(this.H - 1, Math.floor(Math.max(a.y, b.y) + reach));
+      const x0 = Math.max(this.part.x0, Math.floor(Math.min(a.x, b.x) - reach));
+      const x1 = Math.min(this.part.x1, Math.floor(Math.max(a.x, b.x) + reach));
+      const y0 = Math.max(this.part.y0, Math.floor(Math.min(a.y, b.y) - reach));
+      const y1 = Math.min(this.part.y1, Math.floor(Math.max(a.y, b.y) + reach));
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
           const t = clamp(((x + 0.5 - a.x) * dx + (y + 0.5 - a.y) * dy) / (len * len), 0, 1);
@@ -361,8 +370,11 @@ export class World {
   }
 
   /** Makes walls, hedges, ways and hiding places again after something was built or broken. */
-  rebuild(): void {
+  rebuild(area?: Area): void {
     this.version++;
+    const whole = { x0: 0, y0: 0, x1: this.W - 1, y1: this.H - 1 };
+    this.part = area ? { x0: Math.max(0, area.x0), y0: Math.max(0, area.y0), x1: Math.min(this.W - 1, area.x1), y1: Math.min(this.H - 1, area.y1) } : whole;
+    this.changes.push({ version: this.version, area: this.part });
     const segs: Seg[] = [];
     this.map.lines.forEach((l, line) => {
       const add = (kind: Seg['kind'], solid: number, leaf: number, dense: number) =>
@@ -392,6 +404,7 @@ export class World {
     this.segs = segs;
     this.fillBuckets();
     this.fillWalking();
+    this.part = whole;
   }
 
   private waysIn(h: House): { edge: number; at: number; width: number }[] {
@@ -428,8 +441,12 @@ export class World {
 
   private fillWalking(): void {
     const { walk, lee, W } = this;
-    lee.fill(0);
-    for (let i = 0; i < walk.length; i++) walk[i] = SURFACE_FACTS[SURFACES[this.surface[i]!] ?? 'grass'].walk;
+    const { x0, y0, x1, y1 } = this.part;
+    for (let y = y0; y <= y1; y++) {
+      lee.fill(0, y * W + x0, y * W + x1 + 1);
+      this.walls.fill(0, y * W + x0, y * W + x1 + 1);
+      for (let i = y * W + x0; i <= y * W + x1; i++) walk[i] = SURFACE_FACTS[SURFACES[this.surface[i]!] ?? 'grass'].walk;
+    }
     const slow = (points: Vec2[], reach: number, cost: number, s?: Seg) => {
       const len = s ? Math.hypot(s.bx - s.ax, s.by - s.ay) : 0;
       this.alongLine(points, reach, (i) => {
@@ -458,6 +475,8 @@ export class World {
     });
     const trees = this.map.trees.length;
     for (let i = 0; i < this.tx.length; i++) {
+      const reach = this.tr[i]! + 1;
+      if (this.tx[i]! < x0 - reach || this.tx[i]! > x1 + 1 + reach || this.ty[i]! < y0 - reach || this.ty[i]! > y1 + 1 + reach) continue;
       const at = this.index(this.tx[i]!, this.ty[i]!);
       const solid = i >= trees && this.tr[i]! > 0.5;
       if (!solid) {
@@ -472,8 +491,8 @@ export class World {
       }
     }
     // House walls close the way between two neighbouring squares, except through doors.
-    this.walls.fill(0);
     for (const h of this.houses) {
+      if (h.cx + h.radius < x0 - 2 || h.cx - h.radius > x1 + 3 || h.cy + h.radius < y0 - 2 || h.cy - h.radius > y1 + 3) continue;
       const b = h.src;
       const ways = this.waysIn(h);
       const blocked: { a: Vec2; b: Vec2; open: [number, number][] }[] = b.outline.map((p, e) => ({
@@ -487,8 +506,8 @@ export class World {
 
   private closeWall(a: Vec2, b: Vec2, open: [number, number][]): void {
     const len = Math.hypot(b.x - a.x, b.y - a.y);
-    for (let y = Math.max(0, Math.floor(Math.min(a.y, b.y) - 1.5)); y <= Math.min(this.H - 1, Math.max(a.y, b.y) + 1.5); y++) {
-      for (let x = Math.max(0, Math.floor(Math.min(a.x, b.x) - 1.5)); x <= Math.min(this.W - 1, Math.max(a.x, b.x) + 1.5); x++) {
+    for (let y = Math.max(this.part.y0, Math.floor(Math.min(a.y, b.y) - 1.5)); y <= Math.min(this.part.y1, Math.max(a.y, b.y) + 1.5); y++) {
+      for (let x = Math.max(this.part.x0, Math.floor(Math.min(a.x, b.x) - 1.5)); x <= Math.min(this.part.x1, Math.max(a.x, b.x) + 1.5); x++) {
         for (let k = 0; k < 8; k++) {
           const u = crossing(x + 0.5, y + 0.5, x + 0.5 + DIRS[k]![0], y + 0.5 + DIRS[k]![1], a.x, a.y, b.x, b.y);
           if (u < 0) continue;
@@ -539,7 +558,8 @@ export class World {
     const from = Math.max(0, found.along - width / 2);
     const to = found.along + width / 2;
     this.newGaps.push({ line: found.line, from, to });
-    this.rebuild();
+    const r = width + 5;
+    this.rebuild({ x0: Math.floor(found.x - r), y0: Math.floor(found.y - r), x1: Math.ceil(found.x + r), y1: Math.ceil(found.y + r) });
     return { line: this.map.lines[found.line]!, from, to };
   }
 
@@ -549,7 +569,10 @@ export class World {
     const before = h.damage;
     h.damage = clamp(h.damage + amount, 0, 1);
     // Rebuilding is only needed when walls fall or new holes open.
-    if (Math.floor(before * 12) !== Math.floor(h.damage * 12)) this.rebuild();
+    if (Math.floor(before * 12) !== Math.floor(h.damage * 12)) {
+      const r = h.radius + 5;
+      this.rebuild({ x0: Math.floor(h.cx - r), y0: Math.floor(h.cy - r), x1: Math.ceil(h.cx + r), y1: Math.ceil(h.cy + r) });
+    }
     return h.damage;
   }
 

@@ -290,6 +290,8 @@ function stepAside(b: State, v: Vehicle): void {
 
 /** Fences, hedges and walls give way to a tank. The dozer opens the bank. */
 function crush(b: State, v: Vehicle): void {
+  // Fences and hedges are marked as slow ground. Everywhere else there is nothing to look for.
+  if (b.roads.measure(v.def).cost[b.world.index(v.x, v.y)]! < 2) return;
   const line = b.world.lineNear(v, 1.1);
   if (!line) return;
   const gap = b.world.breach(v, 1.1, v.def.size.width + 1.2);
