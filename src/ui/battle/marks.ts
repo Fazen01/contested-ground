@@ -1,16 +1,21 @@
 import type { BattleMap, BattleScene, Contact, OrderKind, SideView, TeamKind, TeamView, Vec2 } from '../../shared/index.ts';
 import { clamp, dist } from '../../shared/index.ts';
 import { GUESS_KIND, GUESS_WORDS, paintOrderGlyph, paintTeamGlyph } from '../parts/icons.ts';
-import { KIND_NAME, ago, clock, kindOf, signOf, standing, teamLabel } from '../game/words.ts';
+import { KIND_NAME, ago, clock, kindOf, signOf, leaderOf, standing, teamLabel } from '../game/words.ts';
 import { staffArrow } from '../game/expected.ts';
 import type { Expected } from '../game/expected.ts';
+import { placeNames } from './naming.ts';
+import type { Box, Naming, Spot } from './naming.ts';
 
 /** Pencil colours for marks on top of the ground. Bright enough for grass, soft enough for a long evening. */
 export const INKS = { own: '#a9cdf5', ownFill: '#245089', enemy: '#ff8f74', enemyFill: '#9c2e20', pick: '#f3cd5c', chalk: '#f1f2e4', dark: 'rgb(13 17 15 / .62)' };
 const DANGER = [{ below: 0.25, colour: '#cfe0c0' }, { below: 0.6, colour: '#f3c650' }, { below: 9, colour: '#ff7a5c' }];
 
 /** Where the name of a place may go when something stands on it, nearest first. */
-const ASIDE = [[0, 0], [0, 1.15], [0, -1.15], [0, 2.3], [0, -2.3], [0.62, 0], [-0.62, 0], [0.62, 1.15], [-0.62, 1.15], [0.62, -1.15], [-0.62, -1.15]] as const;
+const ASIDE = [[0, 0], [0, 1.15], [0, -1.15], [0, 2.3], [0, -2.3], [0.62, 0], [-0.62, 0], [0.62, 1.15], [-0.62, 1.15], [0.62, -1.15], [-0.62, -1.15], [0, 3.4], [0, -3.4], [1.05, 0], [-1.05, 0], [0.8, 2.3], [-0.8, 2.3], [0.8, -2.3], [-0.8, -2.3], [0, 4.5], [0, -4.5]] as const;
+
+/** Size of the names of own teams. */
+const NAME = 0.86;
 
 export interface Preview {
   kind: OrderKind;
@@ -159,7 +164,9 @@ export class Marks {
     ctx.globalAlpha = 1;
     this.tags = [];
     const own = [...s.view.own].sort((a, b) => Number(s.selected.has(a.id)) - Number(s.selected.has(b.id)));
+    this.named = [];
     if (!s.over) for (const t of own) this.team(t, s);
+    this.names();
     if (s.ghost) this.ghost(s.ghost);
   }
 
@@ -251,9 +258,8 @@ export class Marks {
   private places(view: SideView): void {
     const { ctx } = this;
     // The important names first. A name that would lie on another moves up or down, and a small one that finds no room is left out.
-    type Box = { x: number; y: number; w: number; h: number };
     const used: Box[] = [];
-    const signs = [...view.own, ...view.contacts].map((t): Box => { const c = this.px(t.at); return { x: c.x, y: c.y - this.rem * 1.2, w: this.rem * 2.2, h: this.rem * 2.6 }; });
+    const signs = [...view.own, ...view.contacts].map((t): Box => { const c = this.px(t.at); return { x: c.x, y: c.y - this.rem * 1.2, w: this.rem * 2.2, h: this.rem * 2.6 }; }).concat(this.labels);
     const free = (all: Box[], x: number, y: number, w: number, hgt: number) => !all.some((u) => Math.abs(x - u.x) < (w + u.w) / 2 && Math.abs(y - u.y) < (hgt + u.h) / 2);
     // Nothing under the dark panels: a name that shines through makes both hard to read.
     const hidden = (x: number, y: number, w: number) => this.panels.some((p) => y > p.top - 4 && y < p.bottom + 4 && x - w / 2 < p.right - this.rem && x + w / 2 > p.left + this.rem);
@@ -613,9 +619,30 @@ export class Marks {
       ctx.fillRect(x + w / 2 - 1, y - h / 2 - this.rem * 0.22, 2, this.rem * 0.24);
       ctx.fillRect(x + w / 2 - 1, y - h / 2 + this.rem * 0.1, 2, 2);
     }
-    if (chosen || near || (s.names && this.zoom > 6 && !seat)) this.text(teamLabel(t), x, y - h / 2 - this.rem * (t.acting ? 1.35 : 0.72), { size: 0.86, colour: chosen ? INKS.pick : INKS.chalk });
-    if (t.order === 'hold' || t.order === 'ambush') {
-      if (chosen) this.badge({ x: x + w / 2 + this.rem * 1.1, y }, t.order, INKS.pick, true);
+    const badge = chosen && (t.order === 'hold' || t.order === 'ambush') ? t.order : null;
+    if (badge) this.badge({ x: x + w / 2 + this.rem * 1.1, y }, badge, INKS.pick, true);
+    const shown = chosen || near || (s.names && this.zoom > 6 && !seat);
+    // The strokes of the men hang below the sign and belong to it. A sign without a name still keeps its place free from the names of others.
+    const name = shown ? [teamLabel(t), leaderOf(t)] as const : ['', ''] as const;
+    ctx.font = `600 ${NAME * this.rem}px Overpass, sans-serif`;
+    this.named.push({ id: t.id, sign: { x, y: y + 5, w: w + 4, h: h + 12 }, above: -h / 2 - 5 - this.rem * (t.acting ? 1.35 : 0.72), right: this.rem * (badge ? 2.2 : t.status.tone === 'trouble' ? 0.6 : 0.35),
+      wide: shown ? ctx.measureText(name[0]).width : 0, short: shown ? ctx.measureText(name[1]).width : 0, must: near || (chosen && s.selected.size === 1), name, chosen });
+  }
+  private named: (Naming & { name: readonly [string, string]; chosen: boolean })[] = [];
+  private spots = new Map<string, Spot>();
+  /** Where names of own teams stand in this picture. Names of places keep out of their way. */
+  private labels: Box[] = [];
+  private names(): void {
+    const tall = this.rem * NAME * 1.12;
+    // The chosen ones choose first.
+    const list = [...this.named].sort((a, b) => Number(b.must) - Number(a.must) || Number(b.chosen) - Number(a.chosen));
+    const spots = placeNames(list, tall, this.spots);
+    this.labels = [];
+    for (const n of list) {
+      const at = spots.get(n.id);
+      if (!at) continue;
+      this.text(n.name[at.short ? 1 : 0], at.x, at.y, { size: NAME, colour: n.chosen ? INKS.pick : INKS.chalk });
+      this.labels.push({ x: at.x, y: at.y, w: at.short ? n.short : n.wide, h: tall });
     }
   }
 }

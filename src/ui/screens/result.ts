@@ -256,7 +256,7 @@ function findMoments(events: BattleEvent[], me: Side): Moment[] {
   if (shot) out.push({ tick: shot.tick, at: shot.from, title: 'The first shot', text: 'After this nobody could pretend to be alone.' });
   const loss = first('casualty', (e) => e.side === me);
   if (loss) out.push({ tick: loss.tick, at: loss.at, title: 'Our first loss', text: 'A man goes down.' });
-  for (const e of events) if (e.type === 'placeTaken') out.push({ tick: e.tick, at: e.at, title: e.by === me ? 'Ground taken' : 'Ground lost', text: '' });
+  for (const e of events) if (e.type === 'placeTaken' && e.tick > 100) out.push({ tick: e.tick, at: e.at, title: e.by === me ? 'Ground taken' : 'Ground lost', text: '' });
   const falls = events.filter((e) => e.type === 'casualty');
   let worst = { n: 0, i: 0 };
   falls.forEach((e, i) => { const n = falls.filter((f) => f.tick >= e.tick && f.tick < e.tick + 600).length; if (n > worst.n) worst = { n, i }; });

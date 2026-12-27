@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { placeNames } from '../../src/ui/battle/naming.ts';
+import type { Naming, Spot } from '../../src/ui/battle/naming.ts';
+
+const sign = (id: string, x: number, y: number, more: Partial<Naming> = {}): Naming => ({ id, sign: { x, y, w: 33, h: 31 }, wide: 90, short: 50, above: -28, right: 6, must: false, ...more });
+const TALL = 16;
+/** Whether any two names, or a name and a sign, lie on each other. */
+const clash = (list: Naming[], kept = new Map<string, Spot>()): boolean => {
+  const names = [...placeNames(list, TALL, kept)].map(([id, n]) => ({ id, x: n.x, y: n.y, w: n.short ? 50 : 90, h: TALL }));
+  const all = [...names, ...list.map((n) => ({ ...n.sign, id: n.id }))];
+  return names.some((a) => all.some((b) => a !== b && a.id !== b.id && Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2));
+};
+
+describe('names of teams on the map', () => {
+  it('stand above the sign when there is room', () => {
+    expect(placeNames([sign('a', 200, 200), sign('b', 400, 200)], TALL, new Map()).get('b')).toMatchObject({ x: 400, y: 172, short: false });
+  });
+  it('never lie on each other or on a sign', () => {
+    for (let k = 0; k < 40; k++) expect(clash(Array.from({ length: 9 }, (_, i) => sign(`t${i}`, 200 + ((i * 47 + k * 13) % 170), 200 + ((i * 71 + k * 29) % 130))))).toBe(false);
+  });
+  it('stay where they are while others pass, and come back in time', () => {
+    const kept = new Map<string, Spot>();
+    const at = (x: number) => placeNames([sign('first', x, 170), sign('b', 400, 200)], TALL, kept).get('b')!;
+    expect(at(100).spot).toBe(0);
+    const aside = at(400).spot;
+    expect(aside).not.toBe(0);
+    // Just past it is not yet enough to go back.
+    expect(at(338).spot).toBe(aside);
+    expect(at(250).spot).toBe(0);
+  });
+  it('gives the chosen one its name whatever is in the way', () => {
+    const crowd = Array.from({ length: 12 }, (_, i) => sign(`t${i}`, 300 + (i % 4) * 30, 300 + Math.floor(i / 4) * 26));
+    const names = placeNames([{ ...sign('me', 340, 320), must: true }, ...crowd], TALL, new Map());
+    expect(names.has('me')).toBe(true);
+    expect(names.size).toBeLessThan(13);
+  });
+});

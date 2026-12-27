@@ -25,6 +25,8 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Wishes from others
 
+- [screens] A fault: our own bullets shut the hatches of our own tank, and the team that fired is glad about it (`georges`, seed 8, after 18 seconds: the bazooka team beside the Sherman says "They have shut the hatches. Now they hardly see anything", and the Germans have no tank at all). `shutHatch` in `vehicles.ts` does not ask whether `by.side` is the side of the tank. The hatches may shut, but then the shooter should say nothing, or hear "That is one of ours!".
+- [screens] On `georges` the American platoon in the school starts inside a place that counts, and for the first three seconds the rules say that the Germans hold it: a red flag over our own men while one places them, then "Taken". I no longer show a place that changes hands in the first ten seconds. It would be right from the start if `holders` and `believed` in `state.ts` (line 469) gave a place to the side whose teams stand in it, as `ending.ts` does later.
 Nothing open. Of the two ideas from Screens for the minutes after the battle, helpers now carry their wounded to the platoon command. People who come out of their houses would have to be drawn first, and nobody has a figure of one.
 
 Done so far, newest first: teams stay down in sunken lanes, big shells open the line above their hole (`tearLine`), `SoldierView.bleeding`, shorter tests, reeds, deeds, `DeployZone.home`, the Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`,
