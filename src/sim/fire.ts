@@ -164,8 +164,8 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
   }
   const roll = b.rngFire.next();
   // About one in four or five of those hit died, most of them at once.
-  const dead = head ? 0.27 : 0.15;
-  const down = head ? 0.45 : 0.49;
+  const dead = head ? 0.22 : 0.11;
+  const down = head ? 0.5 : 0.53;
   m.health = roll < dead ? 'dead' : roll < dead + down || m.hurt ? 'down' : 'wounded';
   m.hurt = true;
   m.pinned = Math.min(1, m.pinned + 0.6);
@@ -206,8 +206,8 @@ export function fall(b: State, m: Man): void {
     m.slot = null;
     m.inSlot = false;
   }
-  // One in three dies within the battle if nobody helps him. The others hold on.
-  if (m.health === 'down') m.bleedOut = b.rngFire.chance(0.34) ? b.tick + b.rngFire.int(1800, 9000) : -1;
+  // One in four dies within the battle if nobody helps him. The others hold on.
+  if (m.health === 'down') m.bleedOut = b.rngFire.chance(0.25) ? b.tick + b.rngFire.int(1800, 9000) : -1;
 }
 
 // ---------------------------------------------------------------- grenades and shells

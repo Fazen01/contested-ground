@@ -3,7 +3,7 @@ import { clamp, dist, headingTo } from '../shared/index.ts';
 import { weapons } from './data/weapons.ts';
 import { throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
-import { claim, dangerAt, drop, homeOf, leaveSlot, reaches, send, takeCover } from './men.ts';
+import { claim, dangerAt, drop, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
 import { likelySpot, visibleNow } from './see.ts';
@@ -310,7 +310,7 @@ export function stopHere(b: State, t: Team): void {
 const WANTS: Record<string, number> = { gunner: 2.4, marksman: 2.4, leader: 0.9, assistant: 1, rifleman: 1, engineer: 0.8, loader: 0.2, ammoBearer: 0, medic: 0, radioman: 0.1 };
 
 /** Gives every man a place around a point, looking towards the danger. The machine gun chooses first. */
-export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, only?: Man[], reach = 15): void {
+export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, only?: Man[], reach = 11 + t.men.length * 1.2): void {
   const fx = Math.sin(facing);
   const fy = Math.cos(facing);
   const men = (only ?? t.men).filter((m) => able(m));
@@ -319,7 +319,7 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
     (WANTS[p.weapon.kind === 'lmg' || p.weapon.kind === 'mmg' || p.weapon.kind === 'autoRifle' ? 'gunner' : p.rec.role] ?? 0.5) || p.id - q.id);
   const others = b.teams.filter((o) => o !== t && o.side === t.side && !o.gone);
   const all = b.slots.near(at, reach).filter((s) => !s.owner || men.some((m) => m.rec.id === s.owner));
-  const scored = all.map((s) => ({ s, quick: b.slots.score(s, at, fx, fy, 0) })).filter((x) => x.quick > -5).sort((p, q) => q.quick - p.quick).slice(0, 44);
+  const scored = all.map((s) => ({ s, quick: b.slots.score(s, at, fx, fy, 0) })).filter((x) => x.quick > -5).sort((p, q) => q.quick - p.quick).slice(0, 60);
   // Holding a house means holding all of it: the other windows are better than the grass outside.
   const inside = b.world.houseAt(at.x, at.y);
   if (inside >= 0) for (const s of all) if (s.house === inside && !scored.some((x) => x.s === s)) scored.push({ s, quick: 0 });
@@ -341,12 +341,13 @@ export function settle(b: State, t: Team, at: Vec2, facing: number, gait: Gait, 
       for (const g of given) {
         const d = dist(g, s);
         // One shell or one burst must not catch two men.
-        if (d < 6) v -= (6 - d) * (feeds ? 0.13 : 0.3);
+        if (d < 6) v -= (6 - d) * (feeds ? 0.13 : 0.36);
       }
       for (const o of others) v -= Math.max(0, 17 - dist(o.centre, s)) / 12;
       if (s.house >= 0 && m.weapon.kind === 'mortar') v = -9;
-      // The nearer one is taken by the nearer man.
+      // The nearer one is taken by the nearer man, and whoever lies well already stays where he is.
       v -= Math.hypot(s.x - m.x, s.y - m.y) / 45;
+      if (s.owner) v += s === m.slot && m.inSlot ? 0.55 : -0.4;
       if (v > top) {
         top = v;
         best = s;
@@ -508,7 +509,8 @@ function start(b: State, t: Team): void {
   if (!o.path.length) {
     // Hold or ambush where they are.
     t.phase = 'settling';
-    settle(b, t, t.centre, facingFor(b, t, t.centre), b.tick - t.lastFire < 100 ? 'crawl' : 'walk');
+    const watched = o.kind === 'ambush' || t.inFight || b.known[t.side].some((k) => dist(k, t.centre) < 350);
+    settle(b, t, t.centre, facingFor(b, t, t.centre), b.tick - t.lastFire < 100 ? 'crawl' : watched ? 'sneak' : 'walk');
     return;
   }
   // Worked out a moment ago when the order was given. Only look again if they or the ground have moved.
@@ -575,49 +577,77 @@ function gaitFor(b: State, t: Team, m: Man, o: ActiveOrder): Gait {
 export function guide(b: State, t: Team): void {
   if (t.gone || manned(t) || t.phase !== 'moving' || !t.order || !t.track.length || t.delay > 0) return;
   const end = t.track.length - 1;
-  let slowest = Infinity;
-  for (const m of t.men) {
-    if (!able(m) || m.halted || m.dash || m.helps || m.guards) continue;
-    // Back on his feet after freezing or helping: he joins where the others are walking.
-    if (m.track < 0 && !m.way.length && m.busy === 0) m.track = nearestTrack(t, m);
-    if (m.track >= 0) slowest = Math.min(slowest, m.track);
-  }
+  const file: { m: Man; place: number; first: number }[] = [];
   let k = 0;
   for (const m of t.men) {
     if (!able(m)) continue;
-    if (m.dash && !m.way.length) m.dash = false;
     const place = k++;
-    if (m.track < 0 || m.halted || m.busy > 0 || m.way.length || m.dash) continue;
-    if (m.track > slowest + 6) {
-      m.pose = 'crouch';
-      continue;
-    }
+    if (m.dash && !m.way.length) m.dash = false;
+    if (m.halted || m.dash || m.helps || m.guards) continue;
+    // Back on his feet after freezing or helping: he joins where the others are walking.
+    if (m.track < 0 && !m.way.length && m.busy === 0) m.track = nearestTrack(t, m);
+    if (m.track >= 0) file.push({ m, place, first: m.leads ? 1.5 : place });
+  }
+  file.sort((p, q) => q.m.track - p.m.track || p.first - q.first);
+  file.forEach(({ m, place }, i) => {
+    if (m.busy > 0 || m.way.length > 1) return;
+    // The next step is ready before the last one ends, so that he walks on without a stop.
+    if (m.way.length && Math.hypot(m.way[0]!.x - m.x, m.way[0]!.y - m.y) > (m.gait === 'run' ? 2 : 0.8)) return;
     // Caught in the light of a flare: whoever moves is seen, so they lie still until it is dark again.
-    if (t.order.kind === 'sneak' && b.flares.some((f) => Math.hypot(f.x - m.x, f.y - m.y) < f.radius)) {
+    if (t.order!.kind === 'sneak' && b.flares.some((f) => Math.hypot(f.x - m.x, f.y - m.y) < f.radius)) {
+      m.way = [];
       m.pose = 'prone';
       m.up = false;
-      continue;
+      return;
     }
-    // A loose wedge: two files with four or five metres between men, narrower where the ground is narrow.
-    const depth = Math.floor((place + 1) / 2) + (m.leads ? 1 : 0);
-    if (m.track === 0 && b.tick - t.phaseSince < depth * 22) continue;
+    // Two files with four or five metres between men, one file where the ground is narrow. One shell must not catch them all.
     const next = Math.min(end, m.track + 1);
     const p = t.track[next]!;
-    const wish = place === 0 ? 0 : (place % 2 ? 1 : -1) * (2.2 + depth * 1.3);
+    const narrow = p.left + p.right < 5;
+    const ahead = file.slice(0, i).reverse().find((x) => narrow || (x.place - place) % 2 === 0)?.m;
+    const waited = b.tick - Math.max(m.lastMoved, t.phaseSince) - i * 40;
+    const behind = file[i + 1]?.m;
+    if ((ahead && ahead.track <= next && waited < 200) || (behind && m.track - behind.track > 3 && waited < 200) || (waited < 30 && crowded(b, m, p.x, p.y))) {
+      if (!m.way.length && m.pose === 'stand') m.pose = 'crouch';
+      return;
+    }
+    const wish = place === 0 ? 0 : (place % 2 ? 1 : -1) * (2.2 + Math.floor((place + 1) / 2) * 1.3);
     const off = wish > 0 ? Math.min(wish, p.left) : -Math.min(-wish, p.right);
     let x = p.x - p.dy * off;
     let y = p.y + p.dx * off;
-    if (b.nav.straight(m.x, m.y, x, y) > Math.hypot(x - m.x, y - m.y) * 2.2 + 1) {
+    const from = m.way[0] ?? m;
+    const straight = b.nav.straight(from.x, from.y, x, y);
+    if (straight > Math.hypot(x - from.x, y - from.y) * 2.2 + 1) {
       x = p.x;
       y = p.y;
     }
+    if (m.way.length && (m.floor > 0 || straight === Infinity)) return;
     m.track = next;
     if (m.slot) leaveSlot(m);
-    m.gait = gaitFor(b, t, m, t.order);
-    if (b.nav.straight(m.x, m.y, x, y) < Infinity) m.way = [{ x, y, floor: m.floor }];
-    else send(b, m, x, y, 0, m.gait);
-    if (m.floor > 0) send(b, m, x, y, 0, m.gait);
+    m.gait = gaitFor(b, t, m, t.order!);
+    if (m.floor > 0 || b.nav.straight(from.x, from.y, x, y) === Infinity) send(b, m, x, y, 0, m.gait);
+    else m.way.push({ x, y, floor: m.floor });
+  });
+}
+
+/** Is somebody of another team, who goes the same way, still close to the point where this man wants to step next? */
+function crowded(b: State, m: Man, x: number, y: number): boolean {
+  const dx = x - m.x;
+  const dy = y - m.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const room = m.gait === 'run' ? 4.2 : 3.4;
+  for (const o of b.men) {
+    if (o.team === m.team || o.side !== m.side || o.inSlot || o.gone || !able(o) || o.halted || o.inside || o.team.phase !== 'moving') continue;
+    if (Math.hypot(o.x - x, o.y - y) > room) continue;
+    const to = o.way[o.way.length - 1];
+    if (to && Math.hypot(to.x - x, to.y - y) > room) continue;
+    const ahead = ((o.x - m.x) * dx + (o.y - m.y) * dy) / d;
+    if (ahead < -0.4 || (ahead < 0.4 && o.id > m.id)) continue;
+    // Whoever comes the other way is let through.
+    if (Math.sin(o.heading) * dx + Math.cos(o.heading) * dy < -0.2 * d) continue;
+    return true;
   }
+  return false;
 }
 
 function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: number; pinned: number }): void {
@@ -1089,7 +1119,7 @@ function mind(b: State, t: Team, pinned: number): void {
     if (b.tick - t.lastFire < 30 && pinned > 0.35 && t.order?.kind !== 'sneak') t.holdFire = false;
     return;
   }
-  if (t.order?.kind === 'fire' || t.tpl.kind === 'mortar') return;
+  if (t.order?.kind === 'fire' || t.tpl.kind === 'mortar' || staysHidden(b, t)) return;
   if (t.fireAt && t.fireAt.until > b.tick) return;
   t.fireAt = null;
   if (t.phase === 'moving' || t.phase === 'settling') return;

@@ -147,7 +147,7 @@ export function putDown(b: State, t: Team, at: Vec2, facing: number): void {
     if (m.slot) m.slot.owner = '';
     Object.assign(m, { x: at.x, y: at.y, slot: null, inSlot: false, way: [], floor: 0, house: b.world.houseAt(at.x, at.y), z: b.world.ground(at.x, at.y), heading: facing, hole: 0 });
   }
-  settle(b, t, at, facing, 'walk', undefined, 14);
+  settle(b, t, at, facing, 'walk', undefined, 10 + t.men.length * 0.9);
   for (const m of t.men) arriveNow(b, m);
   t.centre = teamCentre(t);
   t.phase = 'rest';

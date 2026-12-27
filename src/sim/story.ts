@@ -12,6 +12,8 @@ const word = (cause: string): string => {
   if (w.kind === 'mortar') return 'mortar fire';
   if (w.kind === 'lmg' || w.kind === 'mmg') return 'machine-gun fire';
   if (w.kind === 'grenade') return 'a hand grenade';
+  if (w.kind === 'rifleGrenade') return 'a rifle grenade';
+  if (w.kind === 'rocket') return 'a rocket';
   if (w.kind === 'tankGun' || w.kind === 'atGun') return 'a shell';
   return `a bullet from ${/^([aeiou]|M\d|MP|MG|FG)/i.test(w.name) ? 'an' : 'a'} ${w.name}`;
 };

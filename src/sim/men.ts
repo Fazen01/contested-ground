@@ -599,12 +599,18 @@ export function canSee(b: State, m: Man, e: Man): number {
   return b.world.clear(m.x, m.y, m.z + eyeOf(b, m), e.x, e.y, e.z + top - Math.min(0.12, top * 0.3), m.house, e.house);
 }
 
+/** Guns, mortars, tank hunters and the command have better things to do than to shoot at riflemen far away and be found for it. */
+export function staysHidden(b: State, t: Team): boolean {
+  const k = t.tpl.kind;
+  return (k === 'gun' || k === 'antiTank' || k === 'mortar' || k === 'companyHq') && t.order?.kind !== 'fire' && b.tick - t.lastFire > 300;
+}
+
 function chooseTarget(b: State, m: Man): Man | null {
   const other = enemyOf(m.side);
   const t = m.team;
   const w = m.weapon;
   const far = Math.min(b.sightRange, w.kind === 'smg' ? 105 : w.kind === 'pistol' ? 40 : w.range.effective * 1.5);
-  const limit = t.order?.kind === 'hold' && t.order.openFireAt ? Math.min(far, t.order.openFireAt) : far;
+  const limit = Math.min(t.order?.kind === 'hold' && t.order.openFireAt ? Math.min(far, t.order.openFireAt) : far, staysHidden(b, t) ? 120 : Infinity);
   const found: { e: Man; v: number }[] = [];
   const ammoLow = (t.ammo[w.id] ?? 0) < (t.start[w.id] ?? 0) * 0.25;
   for (const e of b.men) {

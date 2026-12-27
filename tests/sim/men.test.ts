@@ -49,7 +49,7 @@ describe('sensible men', () => {
   });
 
   it('keeps more than a metre between men', () => {
-    const { battle, b } = duel(twoHedges(), 4, [['usRifle', { x: 150, y: 30 }], ['usBar', { x: 170, y: 30 }]], []);
+    const { battle, b } = duel(twoHedges(), 4, [['usRifle', { x: 150, y: 30 }], ['usBar', { x: 170, y: 30 }]], [['deRifle', { x: 280, y: 290 }]]);
     battle.order('allied', { type: 'team', teams: ['us1', 'us2'], order: 'move', path: [{ x: 150, y: 97 }] });
     run(battle, 120);
     const men = b.men.filter((m) => m.side === 'allied');
@@ -58,6 +58,22 @@ describe('sensible men', () => {
 });
 
 describe('shells and charges', () => {
+  it('a squad on the move spreads out, also in a narrow lane', () => {
+    const lane = field({ lines: [bocage('a', 60, 0, 280), bocage('b', 67, 0, 280), bocage('c', 270)] });
+    for (const [map, from, to] of [[field({ lines: [bocage('c', 270)] }), { x: 60, y: 62 }, { x: 200, y: 62 }], [lane, { x: 20, y: 63.5 }, { x: 160, y: 63.5 }]] as const) {
+      const { battle, team } = duel(map, 5, [['deGrenadier', from]], [['usRifle', { x: 280, y: 290 }]]);
+      const men = team('us1').men;
+      battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [to] });
+      const gaps: number[] = [];
+      run(battle, 100, (t) => {
+        if (t < 450 || t % 10) return;
+        for (const m of men) if (m.way.length) gaps.push(Math.min(...men.filter((o) => o !== m).map((o) => Math.hypot(o.x - m.x, o.y - m.y))));
+      });
+      expect(mean(gaps)).toBeGreaterThan(3.2);
+      expect(gaps.filter((d) => d < 1.5).length / gaps.length).toBeLessThan(0.1);
+    }
+  });
+
   it('a mortar with a spotter gets closer with every shell, without one it does not', () => {
     const error = (seen: boolean) => mean(seeds(6).map((s) => {
       const map = field({ lines: [bocage('h', 200), bocage('g', 100)] });
