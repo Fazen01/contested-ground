@@ -179,6 +179,7 @@ class App {
     if (q.get('seed')) c.seed = Number(q.get('seed'));
     if (q.get('side') === 'german') c.player = 'axis';
     if (q.has('defend')) c.attack = false;
+    if (q.get('hour')) c.hour = Number(q.get('hour'));
     return c;
   }
   private async quickPlan(c: QuickChoice, teams: TeamRecord[], platoons: Record<string, number> | undefined, against?: TeamRecord[]): Promise<BattlePlan> {
