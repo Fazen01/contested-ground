@@ -166,20 +166,35 @@ export class Defence {
 
   /** Watch, fire a little, and be gone before the enemy has them. */
   private outpost(m: Mind, p: Post, u: Unit, near: Track[]): void {
+    const now = seconds(m);
     const close = near.filter((x) => dist(x.at, u.at) < 130);
     const press = close.reduce((a, x) => a + (dist(x.at, u.at) < 80 ? 1 : 0.5) * x.sure, 0);
     const hurt = u.strength < 0.85 || u.pinned > 0.45;
-    if ((press >= 1.5 || hurt) && u.pinned < 0.8) {
-      p.duty = 'line';
+    if ((press >= 1.5 || hurt) && u.pinned < 0.8 && now - (this.lastMove.get(u.id) ?? -1e9) > 60) {
+      const was = p.cell;
       this.leave(m, p, u, 'The outpost has done its work');
+      if (p.cell !== was) p.duty = 'line';
       return;
     }
     this.stand(m, p, u);
   }
 
+  /** Back to a new post, by the way that costs least. Where every way leads through their fire, a hole in the ground is the better place. */
   private leave(m: Mind, p: Post, u: Unit, why: string): void {
-    const cell = p.second ?? pickSpots(m.t, m.ground.places[0]!.at, 60, 1, (i, d) => m.t.cover[i]! - d * 0.004, 14, this.posts.map((q) => q.at))[0];
-    if (cell === undefined) return;
+    const spots = pickSpots(m.t, m.ground.places[0]!.at, 70, 4, (i, d) => m.t.cover[i]! - d * 0.004 - m.beliefs.known[i]! * 0.5, 22, this.posts.map((q) => q.at));
+    const price = carefully(m);
+    let cell: number | undefined;
+    let least = 4.5 * m.style.risk;
+    for (const c of p.second === undefined ? spots : [p.second, ...spots]) {
+      const way = route(m.t, m.t.index(u.at), c, price);
+      if (!way) continue;
+      const bad = legRisk(m, way, 1.6) + way.length * 0.012 + (c === p.second ? 0 : 0.5);
+      if (bad < least) [least, cell] = [bad, c];
+    }
+    if (cell === undefined) {
+      this.lastMove.set(u.id, seconds(m) - 35);
+      return;
+    }
     const site = m.ground.sites.find((s) => s.cell === cell);
     p.cell = cell;
     p.at = m.t.centre(cell);
@@ -259,7 +274,8 @@ export class Defence {
     }
     // A gun that has fired for a while from the same place is known. Move before the shells come.
     const long = now - (this.firstFire.get(u.id) ?? now);
-    const quiet = near.every((x) => dist(x.at, u.at) > 70 || m.t.sees(x.at, u.at) < 0.1);
+    // Not while somebody looks at it: a gun that is carried does not shoot, and everybody shoots at it.
+    const quiet = near.every((x) => m.t.sees(x.at, u.at) < (dist(x.at, u.at) > 260 ? 0.4 : 0.15));
     if (u.kind === 'machineGun' && long > 50 && quiet && u.pinned < 0.25 && now - (this.lastMove.get(u.id) ?? -1e9) > 120) {
       if (this.changePlace(m, p, u)) return;
     }
@@ -274,9 +290,9 @@ export class Defence {
   }
 
   /** Can this team get there without running through the enemy's fire? */
-  private safeWay(m: Mind, u: Unit, cell: number): boolean {
+  private safeWay(m: Mind, u: Unit, cell: number, most = 5): boolean {
     const way = route(m.t, m.t.index(u.at), cell, carefully(m));
-    return !!way && legRisk(m, way) < 5 * m.style.risk;
+    return !!way && legRisk(m, way) < most * m.style.risk;
   }
 
   /** Own tanks wait hidden, then help where the line is pressed, or where the counter-attack goes. */
@@ -314,7 +330,7 @@ export class Defence {
       const d = dist(x.at, p.at);
       return d > 25 && d < 95 && x.score > (now?.score ?? 0.5) * 0.6 && !others.some((o) => dist(o, x.at) < 16) && m.beliefs.known[x.cell]! < 0.5;
     }).sort((a, b) => b.score - a.score)[0];
-    if (!s || !this.safeWay(m, u, s.cell)) {
+    if (!s || !this.safeWay(m, u, s.cell, 1.8)) {
       this.lastMove.set(u.id, seconds(m) - 80);
       return false;
     }

@@ -72,13 +72,15 @@ export class Desk {
     const key = `go:${cell}`;
     const j = this.jobs.get(u.id);
     if (j?.key === key) {
-      if (dist(u.at, to) < 7) return true;
+      if (dist(u.at, to) < 8) return true;
       const age = this.tick - j.tick;
       if (u.moving || age < 60) {
         // Same goal, other pace: only a more urgent one is worth a new order.
         if (URGENT[pace]! <= URGENT[j.kind]! || (age < 80 && !now)) return true;
       } else if (age < 60 * (1 + j.tries)) return true;
     }
+    // They have been there for a while, and are shooting from it. Whoever is told to run where he lies gets up under fire for nothing.
+    if (j && !j.to && !u.moving && dist(u.at, to) < 8 && pace !== 'assault') return true;
     let path: Vec2[] = [...via, to];
     // Drivers find their own way through the gates, they know best how wide their tank is.
     if (u.kind !== 'vehicle') {

@@ -11,6 +11,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
   cover, asks for smoke and fire, moves to a fresh way when stopped, gives up in time
 - A platoon that meets a post: some get into cover without a sound, open fire together and keep it down, one or two go around by a covered way and
   finish it from the side (`src/ai/flank.ts`). When the others get the upper hand it is called off
+- Nobody is told to run to the place where he already lies: a fire order used to wipe out that the team had arrived, so men got up under fire every twenty seconds. No more wins (14 of 24 either way), but no officer would do that
 - Orders stand: a team that fires keeps firing for a while, nobody goes back into hiding in the middle of a fight, a few metres beside the place are good enough. Measured: this alone won
   more battles than any clever plan (14 to 19 of 24)
 - A post that is to be stormed gets all mortars first
@@ -31,6 +32,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Night and fog: he knows how far a man can be seen (`src/ai/light.ts`), crosses open fields in the dark, and puts flares over the enemy and never over himself
 - Mines: known fields are avoided, after the first find every gate in front of the enemy is suspect, and engineers go first
 - Defenders use the trenches that are on the map
+- Machine guns change their place only when nobody can see them, and a team that must fall back takes the way that costs least, or stays in its hole when every way leads through fire. Before, a third of the
+  defenders fell on the way from one post to the next
 - When it stays quiet for some minutes a patrol goes to a place that nobody can see from the line, waits there without a sound and comes back (`patrol` in `defend.ts`), also in the dark
 - Nobody can set his watch by the first mortar shell (`mayFire` in `support.ts`). It costs the defender something: the attacker wins 16 of 24 instead of 13, with 26 instead of 33 men lost
 - Counter-attack: the line shoots from where it stands and keeps them down, the reserve comes in from the side. Only when the odds are good; otherwise it closes the hole
@@ -72,6 +75,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - At night (18 battles, 23:00) the attacker wins 11, losses 33 against 26 men, 31 minutes.
 - One Korsun campaign with every battle fought by the real rules: 16 battles, the road opens on day 6. The attackers won 5 of 16, because the commanders above attack at even strength. No faults.
 - One short campaign with every battle fought by the real rules: the Americans take both goals on day 7, 13 battles, no faults.
+- The same 24 battles with a change that should hardly matter: 20, 16, 14 and 13 wins. So 24 battles tell nothing about differences smaller than six wins. Take 48, and look at the losses as well
 - 24 battles move the wins by about 20% from one set of seeds to the next. Only compare versions with the same seeds, and change one side at a time.
 
 ## Weak right now

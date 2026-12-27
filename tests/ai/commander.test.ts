@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Beliefs } from '../../src/ai/beliefs.ts';
+import { Desk } from '../../src/ai/desk.ts';
+import type { Unit } from '../../src/ai/forces.ts';
 import { route } from '../../src/ai/paths.ts';
 import { appraise } from '../../src/ai/sites.ts';
 import { Terrain } from '../../src/ai/terrain.ts';
@@ -105,6 +107,29 @@ describe('what he believes', () => {
     }
     expect(total()).toBeGreaterThan(before - 1.5);
     expect(total()).toBeLessThan(before);
+  });
+});
+
+describe('orders', () => {
+  it('do not send men again to the place where they already lie and shoot', () => {
+    const t = new Terrain(openGround());
+    const desk = new Desk(t);
+    const goal = t.index({ x: 202, y: 178 });
+    const u = { id: 'r', kind: 'rifle', at: { x: 202, y: 150 }, men: 6, moving: false, view: { order: 'none' } } as unknown as Unit;
+    const tell = (tick: number, what: () => void): string[] => {
+      desk.open({ tick } as unknown as SideView, [u]);
+      what();
+      return desk.orders.map((o) => (o.type === 'team' ? o.order : o.type));
+    };
+    const march = () => void desk.go(u, goal, 'fast', (i) => t.walk[i]!, 0);
+    expect(tell(0, march)).toEqual(['fast']);
+    // They arrive a few metres beside it, open fire, and the group goes on asking for the same place.
+    u.at = { x: 200, y: 171 };
+    expect(tell(300, march)).toEqual(['hold']);
+    expect(tell(310, () => desk.fire(u, { x: 200, y: 300 }))).toEqual(['fire']);
+    for (let tick = 320; tick < 900; tick += 10) expect(tell(tick, march), `${tick / 10} s`).toEqual([]);
+    // Somewhere else is another matter.
+    expect(tell(900, () => void desk.go(u, t.index({ x: 202, y: 230 }), 'move', (i) => t.walk[i]!, 0))).toEqual(['move']);
   });
 });
 
