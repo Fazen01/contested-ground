@@ -92,7 +92,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- **From the player: the white border around the men is too strong.** In the normal view (`RIM_VERTEX`, `this.rim` in `men/men.ts`) one sees white squiggles instead of men, because the border is brighter than anything
+- (Look: done, 27 December, ready to be looked at. Under a pixel wide, warm grey, a third as clear, drawn once per pixel, clearer in the shade and for the chosen team, independent of `keepUp`. The uniforms are a little lighter instead.) **From the player: the white border around the men is too strong.** In the normal view (`RIM_VERTEX`, `this.rim` in `men/men.ts`) one sees white squiggles instead of men, because the border is brighter than anything
   else and nearly as wide as the man himself. Goal: one sees **a soldier** first, and only then that he is easy to find. Ideas: about half as wide and half as clear, a warm pale grey instead of white, only the outer
   silhouette and no lines inside it, fading in slowly with the height, a little stronger on dark ground and for the chosen team, weaker for the rest. It must not grow thicker when `keepUp` lowers the sharpness or
   the picture is small (in pictures from the cloud it is several pixels wide and jagged). Try a darker, softer shade under the man together with a slightly lighter uniform instead of a line. Close up there is no

@@ -291,8 +291,9 @@ void main() {
 }`;
 
 /**
- * A thin rim around each man, so that he is found at a glance when the camera is higher up: pale for one's own men, warm red for the enemy, none for the dead.
- * It is his own outline, grown by a pixel or two and laid on the ground along the line of sight. So it never covers him, and trees and walls hide it as they hide him.
+ * A thin rim around each man, so that he is found when the camera is higher up: a warm pale grey for one's own men, red for the enemy, none for the dead.
+ * One must see a soldier first, and only then that he is easy to find. So it is less than a pixel wide, half clear, and comes slowly with the height.
+ * It is his own outline, grown a little and laid on the ground along the line of sight. So it never covers him, and trees and walls hide it as they hide him.
  */
 const RIM_VERTEX = /* glsl */ `
 in vec2 aPart; in vec4 aBone; in vec4 aWeight;
@@ -301,7 +302,7 @@ in vec4 aFoot;  // x, ground, z
 uniform highp sampler2D uBones;
 uniform vec2 uScreen;
 uniform float uRim;
-flat out vec2 vSide;
+flat out vec2 vSide; out vec3 vW;
 void main() {
   vSide = aMan.zw;
   int row = int(aMan.x + 0.5), part = int(aPart.x + 0.5);
@@ -317,17 +318,22 @@ void main() {
   // Down to the ground, seen from the camera.
   float low = aFoot.y + 0.1;
   w = cameraPosition + (w - cameraPosition) * ((cameraPosition.y - low) / max(cameraPosition.y - w.y, 0.1));
+  vW = w;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   vec2 out1 = (viewMatrix * vec4(n, 0.0)).xy;
   gl_Position.xy += out1 / max(length(out1), 0.2) * uRim * 2.0 / uScreen * gl_Position.w;
+  // All of it at one depth, a little above the ground: so every pixel is coloured once, however many arms and legs lie over each other there.
+  vec4 f = projectionMatrix * viewMatrix * vec4(aFoot.x, aFoot.y + 0.35, aFoot.z, 1.0);
+  gl_Position.z = f.z / f.w * gl_Position.w;
 }`;
 const RIM_FRAGMENT = /* glsl */ `
-flat in vec2 vSide;
+flat in vec2 vSide; in vec3 vW;
 uniform vec3 uOwn, uFoe;
 layout(location = 0) out vec4 o;
 void main() {
   vec3 c = vSide.x > 0.0 ? uOwn : uFoe;
-  o = vec4(c * mix(1.0, 0.62, uNight * (1.0 - uLamp)), vSide.y);
+  // On dark ground a little clearer.
+  o = vec4(c * mix(1.0, 0.62, uNight * (1.0 - uLamp)), min(vSide.y * mix(1.5, 1.0, sunlitStill(vW, vec3(0.0, 1.0, 0.0))), 0.9));
 }`;
 
 interface Mind {
@@ -464,16 +470,18 @@ export class Men {
     const cover = blanket();
     // Pale on green, strong on snow.
     const snow = map.season === 'winter' || map.season === 'thaw';
-    const tones = { uOwn: { value: snow ? new THREE.Vector3(0.10, 0.34, 0.62) : new THREE.Vector3(0.90, 0.93, 0.92) }, uFoe: { value: snow ? new THREE.Vector3(0.80, 0.14, 0.07) : new THREE.Vector3(0.96, 0.42, 0.27) } };
+    const tones = { uOwn: { value: snow ? new THREE.Vector3(0.10, 0.34, 0.62) : new THREE.Vector3(0.84, 0.81, 0.69) }, uFoe: { value: snow ? new THREE.Vector3(0.80, 0.14, 0.07) : new THREE.Vector3(0.90, 0.38, 0.24) } };
     this.enlist = (army) => {
       for (const [n, one] of Object.entries(army.nations) as [Nation, { skeleton: Skeleton; man: Model }][]) {
         this.solvers[n] = new Solver(one.skeleton);
         const c = crowds(n, one.man.levels);
         this.bodies[n] = c.seen;
         this.shades[n] = c.dark;
-        if (!near) this.rims[n] = new Crowd(one.man.levels[one.man.levels.length - 1]!, ROWS, litMaterial(env, {
-          vertex: RIM_VERTEX, fragment: RIM_FRAGMENT, uniforms: { uBones: common.uBones, uRim: this.rim, ...tones }, side: THREE.DoubleSide, alphaToCoverage: true, polygonOffset: -6,
-        }), scene, null, shadows.moving, 2);
+        if (!near) {
+          const line = litMaterial(env, { vertex: RIM_VERTEX, fragment: RIM_FRAGMENT, uniforms: { uBones: common.uBones, uRim: this.rim, ...tones }, side: THREE.DoubleSide, transparent: true });
+          line.depthFunc = THREE.LessDepth;
+          this.rims[n] = new Crowd(one.man.levels[one.man.levels.length - 1]!, ROWS, line, scene, null, shadows.moving, 3);
+        }
         const uniforms = { ...common, uPalette: palette(n), uSlot: { value: SLOT_OTHER }, uQuilt: { value: 0 } };
         this.blankets[n] = new Crowd(cover, 96, litMaterial(env, { vertex: MAN_VERTEX, fragment: MAN_FRAGMENT, uniforms, defines, side: THREE.DoubleSide }), scene, depthMaterial(MAN_VERTEX, uniforms), shadows.moving);
       }
@@ -504,7 +512,7 @@ export class Men {
     return m.seen >= this.frame - 1 ? m.muzzle : null;
   }
 
-  update(view: SideView, blend: number, metresPerPixel: number, box: Box, posts: Map<string, { at: V3; heading: number; hands: Person['hands']; open: boolean }>): void {
+  update(view: SideView, blend: number, metresPerPixel: number, box: Box, posts: Map<string, { at: V3; heading: number; hands: Person['hands']; open: boolean }>, chosen: readonly string[] = [], sharpness = 1): void {
     const time = (view.tick + blend) / 10;
     const dt = clamp(time - this.now, 0, 0.5);
     this.now = time;
@@ -513,15 +521,18 @@ export class Men {
     const level = metresPerPixel < 0.052 ? 0 : metresPerPixel < 0.12 ? 1 : 2;
     // Far away men are drawn a little larger, as on a staff map, so that they can still be found.
     const scale = this.near ? 1 : clamp(1.08 + (metresPerPixel - 0.03) * 8.4, 1.08, 2.5);
-    const clear = this.near ? 0 : clamp((metresPerPixel - 0.036) / 0.03, 0, 1);
-    this.rim.value = clamp(1.9 - metresPerPixel * 3, 1.1, 1.9);
+    // Width and strength follow the size on the screen, not the sharpness of the picture, which changes with the speed of the computer.
+    const rise = clamp((metresPerPixel * sharpness - 0.042) / 0.06, 0, 1);
+    const clear = this.near ? 0 : rise * rise * (3 - 2 * rise);
+    this.rim.value = Math.max(0.75, 0.85 * sharpness);
     this.size = scale;
-    this.boost.value = this.near ? 1 : 1.18 + clamp((metresPerPixel - 0.03) * 4, 0, 0.42);
+    this.boost.value = this.near ? 1 : 1.18 + clamp((metresPerPixel - 0.03) * 6, 0, 0.62);
     this.detail.value = level === 0 ? 1 : 0;
     const all = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...Object.values(this.blankets), ...Object.values(this.rims), ...[...this.arms.values()].flat()];
     for (const c of all) c.count = 0;
     let row = 0;
     const team = (t: TeamView, own: boolean) => {
+      const picked = own && chosen.includes(t.id);
       // Who carries whom: a helper on the move with a fallen man at the same spot.
       const loads = new Map<string, SoldierView>();
       const bearers = new Set<string>();
@@ -579,7 +590,7 @@ export class Men {
         const hidden = s.lift > 0.5 || hatch ? -9 : this.cover(x, y, s) * scale;
         this.bodies[nation]![level]!.add(row, flags, tone, hidden, x, h, -y, tone2);
         this.shades[nation]![Math.min(level, 1)]!.add(row, flags, tone, -9, x, h, -y, tone2);
-        if (clear > 0 && s.health !== 'dead') this.rims[nation]?.add(row, flags, own ? 1 : -1, clear * (s.health === 'down' ? 0.45 : own ? 0.72 : 0.85), x, h, -y, 0);
+        if (clear > 0 && s.health !== 'dead') this.rims[nation]?.add(row, flags, own ? 1 : -1, clear * (own ? (picked ? 0.62 : 0.36) : 0.56) * (s.health === 'down' ? 0.65 : 1), x, h, -y, 0);
         if (s.asleep && this.blankets[nation]!.count < 96) this.blankets[nation]!.add(row, flags, tone, -99, x, h, -y, tone2);
         if (!hatch && !carried) this.arms.get(s.weapon)?.[Math.min(level, 2)]?.add(row, flags, 0, hidden, x, h, -y, tone2);
         row++;

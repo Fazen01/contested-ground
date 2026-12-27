@@ -223,7 +223,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       vehicles.update(view, blend, perPixel, box, (at, speed) => effects.dust(at, speed));
       ground.bake.addMarks(vehicles.takeMarks());
       meter?.cpu('men');
-      men.update(view, blend, perPixel, box, vehicles.posts);
+      men.update(view, blend, perPixel, box, vehicles.posts, wishes.selected, renderer.domElement.width / Math.max(1, canvas.clientWidth));
       ground.bake.addMarks(men.takeTrails().map(({ points, snow, crawl }) => (snow ? { kind: 'steps' as const, points, width: 0.8, strength: 1, crawl } : { kind: 'trod' as const, points, width: 0.75, strength: 0.95 })));
       meter?.cpu('houses');
       const inside = new Map<string, number>();

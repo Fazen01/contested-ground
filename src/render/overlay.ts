@@ -27,9 +27,9 @@ void main() {
     return;
   }
   float px = fwidth(r);
-  float ring = smoothstep(0.80 - px, 0.80, r) * (1.0 - smoothstep(0.93, 0.93 + px * 1.5, r));
+  float ring = smoothstep(0.86 - px, 0.86, r) * (1.0 - smoothstep(0.93, 0.93 + px, r));
   float glow = smoothstep(1.0, 0.72, r) * smoothstep(0.3, 0.86, r);
-  o = vec4(vec3(0.99, 0.94, 0.80), (ring * 0.82 + glow * 0.16) * vLook.y);
+  o = vec4(vec3(0.99, 0.94, 0.80), (ring * 0.70 + glow * 0.16) * vLook.y);
 }`;
 const ZONE_VERTEX = /* glsl */ `
 in vec2 aIn; in vec3 aTone;
