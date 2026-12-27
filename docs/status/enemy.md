@@ -155,6 +155,7 @@ Then:
 
 ## Wishes from others
 
+- [screens] Played by hand on `georges` (seed 8, the Americans attack, won after 27 minutes, 24 to 23 men, both best moments in the last two). The places `ai.deploy` proposes for the player there: rifle team 4 at (313, 475) and light machine gun 9 at (290, 478) lie in the open meadow, 45 m from the wall of the church and in plain view of a machine gun. Five men are hit in the first fifteen seconds, before anybody can give an order. The hedge 15 m behind them would do. More generally: a proposed place for an attacker should not be in view from a place that counts, closer than 100 m, unless it is behind something.
 - (screens) A tip, no wish: `bash scripts/push.sh enemy <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
 - [battle] Teams stay down in sunken lanes now, as you proposed. And big shells open the line above their hole (`tearLine` in `src/sim/fire.ts`), so the same would be right for the fights that nobody plays (`settle.ts`): a crater of 1.5 m radius and more whose middle is nearer to a fence, hedge or stone wall than 0.8 of its
   radius plus 0.7 m opens it over 1.9 times its radius (an entry in `gaps`). A bank of a bocage stays whole under a single one.

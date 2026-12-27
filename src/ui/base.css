@@ -25,7 +25,7 @@
 /* Everything is sized in rem, so the whole interface keeps its proportions like a printed sheet. 17px at 1920x1200. */
 html { overscroll-behavior: none; font-size: calc(clamp(12.5px, min(.885vw, 1.417vh), 26px) * var(--scale)); }
 html, body, #app { margin: 0; height: 100%; overflow: hidden; background: var(--night); }
-body { color: var(--chalk); font: 400 1rem/1.4 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
+body { color: var(--chalk); font: 400 1rem/1.4 var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; user-select: none; cursor: default; text-wrap: pretty; }
 *, *::before, *::after { box-sizing: border-box; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; list-style: none; font-weight: inherit; }
 button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }

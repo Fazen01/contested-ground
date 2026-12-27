@@ -259,7 +259,7 @@ export class Marks {
     const { ctx } = this;
     // The important names first. A name that would lie on another moves up or down, and a small one that finds no room is left out.
     const used: Box[] = [];
-    const signs = [...view.own, ...view.contacts].map((t): Box => { const c = this.px(t.at); return { x: c.x, y: c.y - this.rem * 1.2, w: this.rem * 2.2, h: this.rem * 2.6 }; }).concat(this.labels);
+    const signs = [...view.own, ...view.contacts].map((t): Box => { const c = this.px(t.at); return { x: c.x, y: c.y - this.rem * 1.2, w: this.rem * 2.2, h: this.rem * 2.6 }; }).concat(this.labels, this.reds());
     const free = (all: Box[], x: number, y: number, w: number, hgt: number) => !all.some((u) => Math.abs(x - u.x) < (w + u.w) / 2 && Math.abs(y - u.y) < (hgt + u.h) / 2);
     // Nothing under the dark panels: a name that shines through makes both hard to read.
     const hidden = (x: number, y: number, w: number) => this.panels.some((p) => y > p.top - 4 && y < p.bottom + 4 && x - w / 2 < p.right - this.rem && x + w / 2 > p.left + this.rem);
@@ -633,6 +633,8 @@ export class Marks {
   }
   private named: (Naming & { name: readonly [string, string]; chosen: boolean })[] = [];
   private spots = new Map<string, Spot>();
+  /** The words below the red signs. */
+  private reds(): Box[] { return this.words.map((q) => ({ x: q.x, y: q.y, w: q.w * 2.3, h: this.rem })); }
   /** Slips with news that lie on the map now. Names keep out from under them. */
   slips: Box[] = [];
   /** Where names of own teams stand in this picture. Names of places keep out of their way. */
@@ -641,7 +643,7 @@ export class Marks {
     const tall = this.rem * NAME * 1.12;
     // The chosen ones choose first.
     const list = [...this.named].sort((a, b) => Number(b.must) - Number(a.must) || Number(b.chosen) - Number(a.chosen));
-    const spots = placeNames(list, tall, this.spots, this.slips);
+    const spots = placeNames(list, tall, this.spots, [...this.slips, ...this.reds(), ...this.foes.map((f) => ({ x: f.x + f.w / 2, y: f.y + f.h / 2, w: f.w, h: f.h }))]);
     this.labels = [];
     for (const n of list) {
       const at = spots.get(n.id);
