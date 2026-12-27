@@ -148,8 +148,8 @@ export class Messages {
     this.live.push({ note: n, el, left: offer ? OFFER : SECONDS[n.weight], spot: 0, first: n.key.startsWith('c-') && !this.met, hit: kind === 'loss' ? 1 : 0 });
     if (n.key.startsWith('c-')) this.met = true;
     if (this.live.length > SHOWN) {
-      // An enemy has his marker on the map anyway, so his slip gives way first, also when it is the newest.
-      const worth = (l: (typeof this.live)[number]) => (l.note.key.startsWith('c-') ? 0 : l.note.weight);
+      // An enemy has his marker on the map anyway, so his slip gives way first, also when it is the newest. A question waits for its answer.
+      const worth = (l: (typeof this.live)[number]) => (l.note.key.startsWith('c-') ? 0 : l.note.offer ? 4 : l.note.weight);
       const weakest = this.live.reduce((a, b) => (worth(b) < worth(a) ? b : a));
       this.drop(weakest.el);
     }

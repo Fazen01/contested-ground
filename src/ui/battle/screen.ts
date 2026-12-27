@@ -113,7 +113,7 @@ class BattleScreen {
   private roster: Roster;
   private page = new TeamPage((id) => this.aboutMan(id));
   private bar: OrderBar;
-  private strip = new TeamStrip(() => this.toggleMen(), () => this.askJoin());
+  private strip = new TeamStrip(() => this.toggleMen());
   private phase: 'placing' | 'fighting' | 'over' = 'fighting';
   private speed = 0;
   private lastSpeed = 1;
@@ -169,7 +169,7 @@ class BattleScreen {
     }, (offer) => { this.pointerMoved = true; this.send([offer]); });
     this.moments = new Moments(run.player);
     this.roster = new Roster(run.plan.platoons, (id, add) => this.select(id, add), (ids) => { this.select(null); ids.forEach((i) => this.selected.add(i)); audio.ui('click'); }, (id) => { this.hover = id; }, (id) => this.goToTeam(id));
-    this.bar = new OrderBar(ORDER_ROW, (k) => this.choose(k));
+    this.bar = new OrderBar(ORDER_ROW, (k) => this.choose(k), () => this.askJoin());
     const { teams, reserves } = forces[run.player];
     tellApart([...teams, ...reserves.flatMap((r) => r.teams)]);
     for (const t of [...teams, ...reserves.flatMap((r) => r.teams)]) for (const s of t.soldiers) this.names.set(s.id, s);
@@ -568,8 +568,8 @@ class BattleScreen {
     const chosen = view.own.filter((t) => this.selected.has(t.id));
     if (!chosen.length) this.opened = false;
     this.page.update(chosen, this.names, view.own, this.opened);
-    this.strip.update(chosen, this.opened, this.phase === 'fighting' && chosen.length === 1 && better(chosen[0]!, view.own), this.tool === 'join');
-    this.bar.update(this.selected.size > 0 && this.phase !== 'over', this.tool, smokeLeft(view.own.filter((t) => this.selected.has(t.id))));
+    this.strip.update(chosen, this.opened);
+    this.bar.update(this.selected.size > 0 && this.phase !== 'over', this.tool, smokeLeft(chosen), this.phase === 'fighting' && chosen.length === 1 && better(chosen[0]!, view.own));
     setText(parts.time, clock(view.hour));
     const fog = this.lifting(view);
     const sky = fog ? null : this.nextLight(view.hour, view.weather);

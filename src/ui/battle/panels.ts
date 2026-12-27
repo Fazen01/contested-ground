@@ -4,7 +4,7 @@ import { h, setAttr, setClass, setText, setVar } from '../parts/dom.ts';
 import type { Child } from '../parts/dom.ts';
 import { character, leaderKind } from '../game/people.ts';
 import { keyCap } from '../parts/keys.ts';
-import { orderIcon, teamSymbol } from '../parts/icons.ts';
+import { icon, orderIcon, teamSymbol } from '../parts/icons.ts';
 import { liveArmour, throughArmour } from '../parts/vehicles.ts';
 import { ORDERS, ROLE_NAME, VEHICLE_STATE, count, eyesOf, leaderOf, manState, needsHelp, rankWord, shortRank, shortStatus, signOf, standing, stockOf, teamLabel, weaponName } from '../game/words.ts';
 
@@ -94,19 +94,13 @@ export class TeamStrip {
   private ammo = h('span.ammo');
   private trouble = h('span.command');
   private more: HTMLElement;
-  /** Only for a team that has become small and has others close by. */
-  private join: HTMLElement;
   private shown = '';
-  constructor(open: () => void, join: () => void) {
-    this.join = h('button.more.join', { type: 'button', hidden: true, onclick: join, tip: () => [h('b', null, 'Join another team'), h('br'), 'Too few to cover each other. They take their weapons and cartridges along and are one team with the others until the battle is over.'] }, h('span', null, 'Join others'), keyCap('K'));
+  constructor(open: () => void) {
     this.more = h('button.more', { type: 'button', onclick: open }, h('span'), keyCap('I'));
     this.el = h('section.team-strip.paper', { hidden: true }, h('div', null, this.mark, this.name, this.status),
-      h('div', null, this.figures, h('span.bullets', { tip: 'Ammunition left, of what they started with.' }, 'Ammo', this.ammo), this.trouble, this.join, this.more));
+      h('div', null, this.figures, h('span.bullets', { tip: 'Ammunition left, of what they started with.' }, 'Ammo', this.ammo), this.trouble, this.more));
   }
-  /** `join` = they could become one with others, and it would do them good. `joining` = the player is choosing with whom. */
-  update(teams: TeamView[], opened: boolean, join = false, joining = false): void {
-    if (this.join.hidden === join) this.join.hidden = !join;
-    setClass(this.join, 'on', joining);
+  update(teams: TeamView[], opened: boolean): void {
     if (this.el.hidden === teams.length > 0) this.el.hidden = !teams.length;
     if (!teams.length) return;
     const one = teams.length === 1 ? teams[0]! : null;
@@ -263,16 +257,22 @@ export class TeamPage {
 export class OrderBar {
   readonly el: HTMLElement;
   private buttons = new Map<string, HTMLElement>();
-  constructor(kinds: readonly (keyof typeof ORDERS)[], pick: (kind: keyof typeof ORDERS) => void) {
+  /** Only for a team that has become small and has others close by. It stands at the end, so that no other order changes its place. */
+  private join: HTMLElement;
+  constructor(kinds: readonly (keyof typeof ORDERS)[], pick: (kind: keyof typeof ORDERS) => void, join: () => void) {
+    this.join = h('button.order.join', { type: 'button', hidden: true, onclick: join, tip: () => [h('b', null, 'Join another team'), h('br'), 'Too few to cover each other. They take their weapons and cartridges along and are one team with the others until the battle is over.'] },
+      icon('join'), h('span', null, 'Join'), keyCap('K'));
     this.el = h('div.order-bar.slate', { role: 'toolbar', 'aria-label': 'Orders', hidden: true }, kinds.map((k) => {
       const b = h('button.order', { type: 'button', onclick: () => pick(k), tip: () => [h('b', null, ORDERS[k].name), h('br'), ORDERS[k].does] },
         orderIcon(k), h('span', null, ORDERS[k].name), keyCap(ORDERS[k].key));
       this.buttons.set(k, b);
       return b;
-    }));
+    }), this.join);
   }
-  /** `smoke` = how much smoke the chosen teams have. 0 dims the order, null leaves it as it is. */
-  update(visible: boolean, active: string | null, smoke: number | null): void {
+  /** `smoke` = how much smoke the chosen teams have. 0 dims the order, null leaves it as it is. `join` = they could become one with others, and it would do them good. */
+  update(visible: boolean, active: string | null, smoke: number | null, join = false): void {
+    if (this.join.hidden === join) this.join.hidden = !join;
+    setClass(this.join, 'on', active === 'join');
     if (this.el.hidden === visible) this.el.hidden = !visible;
     for (const [k, b] of this.buttons) setClass(b, 'on', k === active);
     const b = this.buttons.get('smoke');

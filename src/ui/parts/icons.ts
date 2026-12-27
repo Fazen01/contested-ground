@@ -82,6 +82,7 @@ const GLYPHS = {
   sound: { line: 'M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11' },
   full: { line: 'M4 9.500V4h5.500M14.500 4H20v5.500M20 14.500V20h-5.500M9.500 20H4v-5.500' },
   replay: { line: 'M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5' },
+  join: { line: 'M3.5 6c5.500 0 6 6 10.500 6M3.5 18c5.500 0 6-6 10.500-6h6M16.800 8.500 20.300 12l-3.500 3.500' },
   star: { fill: 'M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z' },
 } satisfies Record<string, Glyph>;
 export type IconName = keyof typeof GLYPHS;

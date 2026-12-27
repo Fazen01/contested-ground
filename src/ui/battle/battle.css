@@ -113,7 +113,7 @@
 .ammo.low::after { background: var(--red); }
 .team-strip .command { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: .92rem; font-weight: 600; color: var(--red); padding-top: .1rem; }
 .more { margin-left: auto; display: flex; align-items: center; gap: .4rem; font-size: .92rem; font-weight: 600; }
-.more[hidden], .team[hidden] { display: none; } .more:not([hidden]) + .more { margin-left: .35rem; } .more.join.on span { background: var(--yellow); }
+.order[hidden], .team[hidden] { display: none; }
 .more span { padding-top: .1rem; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: .22em; } .more:hover span { text-decoration-color: var(--yellow-d); }
 .order-bar { display: flex; }
 .order { position: relative; width: 3.8rem; height: 3.7rem; display: grid; justify-items: center; align-content: center; gap: .24rem; color: var(--chalk); }
