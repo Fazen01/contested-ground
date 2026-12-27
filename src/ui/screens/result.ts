@@ -8,7 +8,8 @@ import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan, BattleRun } from '../game/run.ts';
 import { afterwards } from '../game/afterwards.ts';
-import { openSoldier } from '../parts/soldier.ts';
+import { openSoldier, photoOf } from '../parts/soldier.ts';
+import { hasCamera } from '../parts/photo.ts';
 import { causeIn, countCauses } from '../game/causes.ts';
 import { outline, staffArrow } from '../game/expected.ts';
 import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, clock, count, listed, other, rankWord, shortName, shortRank, shortTeam, signOf, tellApart, verdict } from '../game/words.ts';
@@ -97,9 +98,12 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     return [...by].flatMap(([text, who]) => { const t = text.replace(/\.$/, ''); return who.length > 2 ? [{ who: who.join(', '), text: t === 'Took over the team' ? 'Took over their teams' : t }] : who.map((w) => ({ who: w, text: t })); });
   };
   const people = h('div.people.scroll', null,
-    great.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), great.slice(0, 8).map((d) => h('p', null,
-      h('button.his-name', { type: 'button', onclick: () => pageOf(d.m, d.t) }, h('b', null, `${shortRank(d.m.rank)} ${d.m.name}. `)), ' ',
-      h('button.his-deed', { type: 'button', tip: 'Look at it on the map.', onclick: () => { audio.ui('click'); look({ tick: d.tick, at: standing(d.m.id, d.tick) }); } }, whole(`${d.text}.`))))) :
+    great.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), great.slice(0, 8).map((d, i) => {
+      const line = h('p', null, h('button.his-name', { type: 'button', onclick: () => pageOf(d.m, d.t) }, h('b', null, `${shortRank(d.m.rank)} ${d.m.name}. `)), ' ',
+        h('button.his-deed', { type: 'button', tip: 'Look at it on the map.', onclick: () => { audio.ui('click'); look({ tick: d.tick, at: standing(d.m.id, d.tick) }); } }, whole(`${d.text}.`)));
+      // One face for the day: the man who did the most.
+      return i || !hasCamera() ? line : h('div.first-deed', null, h('button', { type: 'button', 'aria-label': `The page of ${d.m.name}`, onclick: () => pageOf(d.m, d.t) }, photoOf({ man: d.m, team: d.t, season: setup.map.season }, (p) => p.closest('.first-deed')?.replaceWith(line))), line);
+    })) :
     deeds.length ? h('section.deeds', null, h('h2.head', null, 'Remembered'), remembered(deeds).slice(0, 8).map((d) => h('p', null, h('b', null, `${d.who}. `), whole(`${d.text}.`)))) : null,
     h('h2.head', null, 'The men'), own.map(team));
 

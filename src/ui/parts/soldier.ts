@@ -27,11 +27,11 @@ export function ribbons(medals: Medal[] | undefined): HTMLElement | null {
   return h('span.ribbons', null, ids.map((id) => { const n = medals.filter((m) => m.id === id).length; return h('span', { tip: `${medalName(id)}${n > 1 ? `, ${times(n)}` : ''}` }, ribbon(id, n)); }));
 }
 
-/** His photograph. Until it is there, and where there is none: an outline, as on a form nobody has filled in yet. */
-export function photoOf(o: Pick<AboutMan, 'man' | 'team' | 'season'>): HTMLElement {
+/** His photograph. Until it is there, and where there is none: an outline, as on a form nobody has filled in yet. `none` is told that there will not be one. */
+export function photoOf(o: Pick<AboutMan, 'man' | 'team' | 'season'>, none?: (frame: HTMLElement) => void): HTMLElement {
   const photo = h('div.photo', null, h('span.no-photo', null, 'Photograph'));
   if (o.team) void photograph(o.man, o.team, o.season).then((print) => {
-    if (!print) return;
+    if (!print) { none?.(photo); return; }
     const copy = h<HTMLCanvasElement>('canvas');
     copy.width = print.width;
     copy.height = print.height;

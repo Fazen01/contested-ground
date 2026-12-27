@@ -21,6 +21,8 @@ function quietly(): boolean {
   }
   return beside;
 }
+/** Whether there will be a photograph at all, for pages that keep a place for it only then. */
+export const hasCamera = (): boolean => settings.quality !== 'low' && !tooSlow && quietly();
 const taken = new Map<string, HTMLCanvasElement>();
 let studio: { stage: TeamStage; canvas: HTMLCanvasElement; close: ReturnType<typeof setTimeout> } | null = null;
 let last: Promise<unknown> = Promise.resolve();
@@ -56,7 +58,7 @@ export function photograph(man: SoldierRecord, team: TeamRecord, season: BattleM
   const key = `${man.id} ${man.name} ${season}`;
   const old = taken.get(key);
   if (old) return Promise.resolve(old);
-  if (settings.quality === 'low' || tooSlow || !quietly()) return Promise.resolve(null);
+  if (!hasCamera()) return Promise.resolve(null);
   const job = last.then(async () => {
     const again = taken.get(key);
     if (again || tooSlow) return again ?? null;

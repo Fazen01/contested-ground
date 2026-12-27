@@ -4,9 +4,11 @@ import { campaign } from '../../campaign/index.ts';
 import type { Screen } from '../app.ts';
 import { ROLE_NAME, count, shortRank } from '../game/words.ts';
 import { everyFrame, h } from '../parts/dom.ts';
+import type { Child } from '../parts/dom.ts';
 import { icon } from '../parts/icons.ts';
 import { drawArea, drawFront, drawRegions, frontLines, loadArea, regionGrid } from './areaSheet.ts';
-import { openSoldier, ribbons } from '../parts/soldier.ts';
+import { hasCamera } from '../parts/photo.ts';
+import { openSoldier, photoOf, ribbons } from '../parts/soldier.ts';
 import { fallenName, listOfNames, pretendTeam } from './fallen.ts';
 import { dateOf, nationIn, seasonIn, whenIn } from './names.ts';
 import { remembered, tellAgain } from './retell.ts';
@@ -116,7 +118,8 @@ export function endingScreen(state: CampaignState, leave: () => void): Screen {
   const known = remembered(state).map(({ man, group, where }) => {
     const deeds = [...new Set(man.history.map((e) => e.text.replace(/\.$/, '')))].slice(-3).join('. ');
     const team = teams.find((t) => t.soldiers.includes(man)) ?? pretendTeam(man, nationIn(def, me));
-    return h('article', null, h('button.known-name', { type: 'button', onclick: () => openSoldier(el, { man, team, season: seasonIn(def), when: whenIn(def.startDate) }) }, h('b', null, `${shortRank(man.rank)} ${man.name}`), ribbons(man.medals)), h('small.quiet', null, `${ROLE_NAME[man.role]}, ${group}, ${man.age} years, from ${man.home}. ${count(man.battles, 'battle')}${where === 'hospital' ? '. In hospital' : ''}.`), h('p.hand', null, `${deeds}.`));
+    const lines: Child[] = [h('button.known-name', { type: 'button', onclick: () => openSoldier(el, { man, team, season: seasonIn(def), when: whenIn(def.startDate) }) }, h('b', null, `${shortRank(man.rank)} ${man.name}`), ribbons(man.medals)), h('small.quiet', null, `${ROLE_NAME[man.role]}, ${group}, ${man.age} years, from ${man.home}. ${count(man.battles, 'battle')}${where === 'hospital' ? '. In hospital' : ''}.`), h('p.hand', null, `${deeds}.`)];
+    return hasCamera() ? h('article.with-photo', null, photoOf({ man, team, season: seasonIn(def) }, (p) => { p.parentElement?.classList.remove('with-photo'); p.remove(); }), h('div', null, lines)) : h('article', null, lines);
   });
   /** The dead by the place where they fell, in the order of the days. */
   const places = new Map<string, Fallen[]>();
