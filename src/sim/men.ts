@@ -280,9 +280,10 @@ function walkOn(b: State, m: Man): void {
   if (m.dash) return;
   const o = m.team.order?.kind;
   const nerveOfSteel = 0.02 * m.level + 0.1 * m.nerve;
-  const limit = (o === 'fast' || o === 'assault' ? 0.45 : o === 'sneak' || o === 'fallBack' ? 0.35 : 0.06) + nerveOfSteel;
+  const escape = m.team.order?.escape;
+  const limit = escape ? 0.9 : (o === 'fast' || o === 'assault' ? 0.45 : o === 'sneak' || o === 'fallBack' ? 0.35 : 0.06) + nerveOfSteel;
   // A friend goes down beside him: nobody walks on as if nothing had happened.
-  const alarm = o !== 'fast' && o !== 'assault' && b.tick - m.team.lastFire < 8 && b.rngMen.chance(0.45);
+  const alarm = o !== 'fast' && o !== 'assault' && b.tick - m.team.lastHit < 12 && b.rngMen.chance(0.45);
   if (m.pinned > limit || alarm) {
     const next = m.way[0]!;
     const d = Math.hypot(next.x - m.x, next.y - m.y) || 1;
@@ -292,7 +293,7 @@ function walkOn(b: State, m: Man): void {
     return;
   }
   // Suddenly face to face: shoot first, walk later.
-  if (m.gait !== 'run' && m.weapon.kind !== 'mortar') {
+  if (m.gait !== 'run' && m.weapon.kind !== 'mortar' && !escape) {
     const e = closest(b, m, 45);
     if (e && b.rngMen.chance(0.35)) {
       m.halted = true;
@@ -440,7 +441,7 @@ function fight(b: State, m: Man): void {
     if (!m.up || b.tick < m.nextShot || m.aimed < steady) return;
     const top = topOf(b, e);
     const z = e.z + (e.inSlot && e.up ? top - 0.14 : e.pose === 'prone' ? 0.17 : top * 0.62);
-    if (friendInWay(b, m, e.x, e.y, z)) {
+    if (friendInWay(b, m, e.x, e.y, z) || (d > 35 && friendThere(b, m, e.x, e.y, m.weapon.roundsPerBurst > 2 ? 4 : 1.5))) {
       m.nextShot = b.tick + 5;
       return;
     }
@@ -472,7 +473,7 @@ function fight(b: State, m: Man): void {
     m.nextShot = b.tick + 12;
     return;
   }
-  if (friendInWay(b, m, x, y, z)) {
+  if (friendInWay(b, m, x, y, z) || friendThere(b, m, x, y, 9)) {
     const p = shiftFire(b, m, f, d);
     if (!p) {
       m.nextShot = b.tick + 12;
@@ -484,6 +485,12 @@ function fight(b: State, m: Man): void {
   shoot(b, m, x, y, z, Math.min(m.mag, burstOf(m, d)));
   const gun = m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle';
   m.nextShot = b.tick + pause(b, m, t.rapid ? (gun ? 0.62 : 0.75) : t.order?.kind === 'fire' ? (gun ? 0.9 : 1.2) : gun ? 1.25 : 2.2);
+}
+
+/** Our own men are already where the bullets would go. */
+function friendThere(b: State, m: Man, x: number, y: number, room: number): boolean {
+  for (const f of b.men) if (f.side === m.side && f !== m && Math.abs(f.x - x) < room && Math.abs(f.y - y) < room && fit(f) && !f.inside && f.mood !== 'surrendered') return true;
+  return false;
 }
 
 /** Friends have run into the line of fire. The fire moves on along the hedge beside them, so that nobody there lifts his head either. */
@@ -499,7 +506,7 @@ function shiftFire(b: State, m: Man, f: { x: number; y: number; z: number }, d: 
       const y = f.y + ny * off * side + b.rngFire.range(-2, 2);
       if (x < 1 || y < 1 || x > w.W - 1 || y > w.H - 1) continue;
       const z = w.ground(x, y) + above;
-      if (!friendInWay(b, m, x, y, z) && reaches(b, m, x, y, z)) return { x, y, z };
+      if (!friendInWay(b, m, x, y, z) && !friendThere(b, m, x, y, 9) && reaches(b, m, x, y, z)) return { x, y, z };
     }
   }
   return null;

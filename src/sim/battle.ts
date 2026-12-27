@@ -11,7 +11,7 @@ import { calmDown, feel } from './nerve.ts';
 import { forget, hearEngines, lookAround, updateDanger, visibleNow } from './see.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
-import { SIDES, State, able, enemyOf, fit } from './state.ts';
+import { SIDES, State, able, enemyOf, fit, passTime } from './state.ts';
 import { callSupport, runCharges, runSupport } from './support.ts';
 import { dropDig, giveSignal, giveTeamOrder, guide, preview, runTeam, share, stopHere } from './teams.ts';
 import { burnOn, runVehicles } from './vehicles.ts';
@@ -55,6 +55,7 @@ export class RealBattle implements Battle {
     if (n % 10 === 0) forget(b);
     if (n % 10 === 5) command(b);
     if (n % 50 === 1) bringReserves(b);
+    if (n % 300 === 0) passTime(b);
     burnOn(b);
     if (n % 5 === 0) {
       drift(b);

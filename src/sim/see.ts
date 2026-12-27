@@ -266,11 +266,10 @@ export function forget(b: State): void {
       }
       // Out of sight: they may have moved, and nobody is sure any more.
       if (k.level === 'identified' || k.level === 'seen') {
-        if (b.tick - k.lastSeen > 40) {
-          k.level = 'suspected';
-          k.announced = 'seen';
-        }
+        if (b.tick - k.lastSeen > 40) k.level = 'suspected';
       }
+      // Heads come up and go down all the time. Only somebody who was gone for a while is news again.
+      if (k.announced === 'identified' && b.tick - k.lastSeen > 900) k.announced = 'seen';
       if (old > 80) k.unc = Math.min(70, k.unc + 0.12);
       return old < (k.level === 'sound' ? 900 : 2400);
     });

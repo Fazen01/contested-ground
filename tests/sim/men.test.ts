@@ -65,8 +65,8 @@ describe('shells and charges', () => {
       const men = team('us1').men;
       battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [to] });
       const gaps: number[] = [];
-      run(battle, 100, (t) => {
-        if (t < 450 || t % 10) return;
+      run(battle, 120, (t) => {
+        if (t < 750 || t % 10) return;
         for (const m of men) if (m.way.length) gaps.push(Math.min(...men.filter((o) => o !== m).map((o) => Math.hypot(o.x - m.x, o.y - m.y))));
       });
       expect(mean(gaps)).toBeGreaterThan(3.2);

@@ -56,10 +56,12 @@ fragments, withdrawing in turns, `Battle.route`, vehicle status texts, own time 
 - For the AI: crossing a bocage bank without a gap takes a man about 10 seconds (cost 9 per metre over 1.5 m), a hedge 5, a stone wall 4,
   a fence 2. Deep water cannot be crossed. An order for a contact uses the contact's id in `targetTeam`.
 - Measured with 16 duels each (27 December): a team that walks over 140 m of open field towards one MG 42 squad loses about one man a minute and
-  stops. Three American teams at 100 m pin a grenadier squad (average 0.3) and wear it down in 6 to 8 minutes. With two teams firing, a third that
-  goes around through a lane wins 13 of 16 times and loses 3 men. Straight across the field without preparation it gets there 2 of 16 times and loses 6 men,
-  after 80 seconds of covering fire 9 of 16, after four minutes 9 of 16 with 3 lost, with a 60 mm mortar on the hedge as well 16 of 16 with 2 lost
-  (against men in foxholes 6 of 16). Teams with an order to fire shoot faster while friends cross and move their fire along the hedge past them.
+  stops. Three American teams at 100 m pin a grenadier squad (average 0.3) and wear it down in 6 to 8 minutes. One team attacks that squad over 100 m of field:
+  straight on without help it gets there 1 of 16 times and loses 7 men; after 80 seconds of covering fire from two teams 7 of 16 and 4 men; after four
+  minutes 8 of 16 and 3 men; with a 60 mm mortar on the hedge as well 14 of 16 and 2 men (9 of 16 against foxholes); around through a lane 16 of 16 and 1.5 men.
+  Teams with an order to fire shoot faster while friends cross, move their fire along the hedge past them and stop shooting where friends already are.
+- An assault gathers under cover first, rushes to where the enemy was last seen near the goal, not to the exact point, and then clears the place
+  step by step. Defenders with their heads down lose nerve fast when men come over the bank.
 - Whole battles, computer against computer with `assault` forces, 29 battles on ten maps: 22 minutes on average, 30 American and 27 German losses,
   attacker wins 20. Hit by rifles and submachine guns 38%, machine guns 22%, mortars 23%, grenades 8%, guns 7%.
 - Things to look for in whole battles: men with a way who do not move, two men in one place, orders without progress, single steps over 60 ms.

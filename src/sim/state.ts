@@ -128,6 +128,8 @@ export interface ActiveOrder {
   signal?: 1 | 2 | 3;
   /** The team gave itself this order. */
   own?: boolean;
+  /** Out from under the shells: nobody stops for a near miss. */
+  escape?: boolean;
   /** The way that was found when the order was given, and what was true then. */
   way?: Way;
   wayAt?: { tick: number; version: number; x: number; y: number };
@@ -168,6 +170,8 @@ export interface Team {
   lastFired: number;
   /** Last tick with bullets close by, and where from. */
   lastFire: number;
+  /** Last tick somebody of the team was hit. */
+  lastHit: number;
   fireFrom: Vec2 | null;
   broken: boolean;
   dig: number;
@@ -445,6 +449,20 @@ export function daylight(hour: number, weather: BattleSetup['weather']): number 
   const sun = Math.min(1, Math.max(0, up));
   const grey = weather === 'clear' ? 1 : weather === 'overcast' ? 0.9 : weather === 'rain' ? 0.75 : weather === 'fog' ? 0.7 : 0.8;
   return Math.max(0.09, sun * grey);
+}
+
+/** Twice a minute: a battle that starts at dawn ends in daylight, and one in the evening ends in the dark. */
+export function passTime(b: State): void {
+  const was = b.light;
+  b.light = daylight(b.setup.startHour + b.tick / 36000, b.setup.weather);
+  b.sightRange = sightRange(b.light, b.setup.weather);
+  for (const [limit, up, down] of [[0.3, 'First light. Soon they can see us, and we them', 'It is dark now'], [0.6, 'It is getting light', 'It is getting dark']] as const) {
+    if (was < limit === b.light < limit) continue;
+    for (const side of SIDES) {
+      const t = b.teams.find((x) => x.side === side && !x.gone && x.tpl.kind === 'platoonHq') ?? b.teams.find((x) => x.side === side && !x.gone);
+      if (t) b.shout(t, b.light > was ? up : down, 1);
+    }
+  }
 }
 
 export function sightRange(light: number, weather: BattleSetup['weather']): number {

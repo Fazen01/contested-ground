@@ -3,7 +3,7 @@ import { clamp, dist, headingTo } from '../shared/index.ts';
 import { weapons } from './data/weapons.ts';
 import { throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
-import { claim, dangerAt, drop, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
+import { canSee, claim, dangerAt, drop, homeOf, leaveSlot, reaches, send, staysHidden, takeCover } from './men.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
 import { likelySpot, visibleNow } from './see.ts';
@@ -392,10 +392,11 @@ export function facingFor(b: State, t: Team, at: Vec2): number {
     y += ((k.y - at.y) / d) * w;
   }
   if (Math.hypot(x, y) > 0.2) return Math.atan2(x, y);
+  // Nobody known yet: towards the enemy's side of the field, leaning the way they were going.
+  const foe = headingTo(at, homeOf(b, t.side === 'allied' ? 'axis' : 'allied'));
   const last = t.track[t.track.length - 1];
-  if (last && t.order && t.order.kind !== 'fallBack') return Math.atan2(last.dx, last.dy);
-  const foe = homeOf(b, t.side === 'allied' ? 'axis' : 'allied');
-  return headingTo(at, foe);
+  if (!last || !t.order || t.order.kind === 'fallBack') return foe;
+  return Math.atan2(Math.sin(foe) + last.dx * 0.6, Math.cos(foe) + last.dy * 0.6);
 }
 
 export function retreatPoint(b: State, t: Team): Vec2 {
@@ -616,17 +617,20 @@ export function guide(b: State, t: Team): void {
     let x = p.x - p.dy * off;
     let y = p.y + p.dx * off;
     const from = m.way[0] ?? m;
-    const straight = b.nav.straight(from.x, from.y, x, y);
-    if (straight > Math.hypot(x - from.x, y - from.y) * 2.2 + 1) {
+    // Free all the way? Walking along inside a bank is as slow as pushing through it.
+    const free = (): boolean => m.floor === 0 && b.nav.straight(from.x, from.y, x, y) < Math.hypot(x - from.x, y - from.y) * 1.4 + 1.2;
+    let direct = free();
+    if (!direct) {
       x = p.x;
       y = p.y;
+      direct = free();
     }
-    if (m.way.length && (m.floor > 0 || straight === Infinity)) return;
+    if (!direct && m.way.length) return;
     m.track = next;
     if (m.slot) leaveSlot(m);
     m.gait = gaitFor(b, t, m, t.order!);
-    if (m.floor > 0 || b.nav.straight(from.x, from.y, x, y) === Infinity) send(b, m, x, y, 0, m.gait);
-    else m.way.push({ x, y, floor: m.floor });
+    if (direct) m.way.push({ x, y, floor: m.floor });
+    else send(b, m, x, y, 0, m.gait);
   });
 }
 
@@ -656,7 +660,7 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
   switch (t.phase) {
     case 'moving': {
       const halted = men.filter((m) => m.halted).length;
-      if (halted >= Math.max(1, men.length * 0.4) || s.pinned > 0.45) {
+      if (o.escape ? s.pinned > 0.85 : halted >= Math.max(1, men.length * 0.4) || s.pinned > 0.45) {
         halt(b, t, men);
         return;
       }
@@ -725,7 +729,8 @@ function resume(b: State, t: Team, men: Man[]): void {
   const at = Math.min(...men.map((m) => m.track));
   let danger = 0;
   for (let i = at; i < Math.min(t.track.length, at + 9); i++) danger = Math.max(danger, dangerAt(b, t.side, t.track[i]!.x, t.track[i]!.y));
-  if (danger > 0.15 && t.order!.kind !== 'fast') {
+  // They have been shot at on the way: from now on in short rushes, while the others cover.
+  if ((danger > 0.15 || b.tick - t.lastFire < 300) && t.order!.kind !== 'fast') {
     t.phase = 'rush';
     t.boundTo = Math.max(...men.map((m) => m.track));
     t.halfSince = b.tick;
@@ -896,22 +901,28 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
     return;
   }
   if (t.tries === 1) {
-    const ready = men.filter((m) => !m.way.length && m.pinned < 0.45).length;
+    // Three men are no assault. They wait under cover until most of the others are there.
+    const close = men.filter((m) => dist(m, goal) < 45);
+    const ready = close.filter((m) => !m.way.length && m.pinned < 0.45).length;
+    const coming = men.filter((m) => !close.includes(m) && m.way.length > 0).length;
     const foes = b.men.filter((e) => e.side !== t.side && fit(e) && visibleNow(b, e) && dist(e, goal) < 14);
     const quiet = foes.length === 0 || foes.every((e) => e.pinned > 0.5);
-    if (waited > 45 && ready >= men.length * 0.6 && (quiet || waited > 110) && s.nerve > 0.25) {
+    if (waited > 45 && ready >= Math.max(1, men.length * 0.6) && (coming === 0 || waited > 260) && (quiet || waited > 110) && s.nerve > 0.25) {
       t.tries = 2;
       t.phaseSince = b.tick;
       b.shout(t, 'Going in!', 2);
       const lead = leaderOf(t);
       if (lead) lead.brave += 1;
-      const facing = headingTo(t.centre, goal);
-      settle(b, t, goal, facing, 'run', undefined, 13);
-      for (const m of men) m.dash = m.way.length > 0;
+      const at = closestKnown(b, t, goal, 26) ?? goal;
+      settle(b, t, at, headingTo(t.centre, at), 'run', undefined, 13);
+      for (const m of men) {
+        m.dash = m.way.length > 0;
+        m.nerve = Math.min(1, m.nerve + 0.08);
+      }
       return;
     }
-    if (waited > 420) {
-      b.shout(t, s.pinned > 0.4 ? 'We cannot get in. They have us pinned' : 'They will not go in', 3);
+    if (waited > 480) {
+      b.shout(t, s.pinned > 0.4 ? 'We cannot get in. They have us pinned' : ready < men.length * 0.6 ? 'Too few of us got here. We cannot go in' : 'They will not go in', 3);
       t.order = null;
       t.phase = 'rest';
     }
@@ -919,14 +930,56 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
   }
   t.fireAt = null;
   for (const m of men) if (m.halted) m.halted = false;
-  if (men.every((m) => !m.way.length) || waited > 300) {
-    t.order = null;
-    t.track = [];
-    t.phase = 'rest';
+  if (t.tries === 2) {
+    if (men.some((m) => m.way.length && dist(m, goal) < 40) && waited < 200) return;
+    t.tries = 3;
     t.phaseSince = b.tick;
-    const foes = b.men.some((e) => e.side !== t.side && fit(e) && dist(e, goal) < 12);
-    if (!foes) b.shout(t, 'We are in', 2);
+    return;
   }
+  // Inside. Now along the hedge or from room to room, until nobody is left there: a burst, a grenade, a few steps.
+  const foes: { x: number; y: number; house: number; floor: number }[] = b.men.filter((e) => e.side !== t.side && fit(e) && !e.captured && e.mood !== 'surrendered' && visibleNow(b, e) && dist(e, goal) < 34);
+  // Nobody in sight, but there was fire from there a moment ago: they go and look.
+  if (!foes.length) {
+    const at = closestKnown(b, t, t.centre, 30);
+    if (at && dist(at, goal) < 34 && !men.some((m) => dist(m, at) < 4)) foes.push({ ...at, house: -1, floor: 0 });
+  }
+  if (foes.length && waited < 700 && s.pinned < 0.75 && s.nerve > 0.15) {
+    for (const m of men) {
+      if (m.way.length || m.busy > 0 || m.pinned > 0.6 || b.tick - m.lastMoved < 22 + (m.id % 4) * 5) continue;
+      const e = foes.reduce((p, q) => (dist(q, m) < dist(p, m) ? q : p));
+      const d = dist(e, m);
+      if (d > 45 || (d < 7 && 'rec' in e && canSee(b, m, e as Man) > 0.3)) continue;
+      const step = Math.max(0, Math.min(d - 3, 9)) / d;
+      const p = b.nav.free({ x: m.x + (e.x - m.x) * step + b.rngMen.range(-1.5, 1.5), y: m.y + (e.y - m.y) * step + b.rngMen.range(-1.5, 1.5) }, 3);
+      if (!p) continue;
+      leaveSlot(m);
+      if (send(b, m, p.x, p.y, e.house >= 0 ? e.floor : 0, 'run', 4000)) m.dash = m.way.length > 0;
+    }
+    return;
+  }
+  if (!foes.length && waited < 40) return;
+  t.order = null;
+  t.track = [];
+  t.phase = 'rest';
+  t.phaseSince = b.tick;
+  const at = men.length ? t.centre : goal;
+  if (!foes.length) b.shout(t, 'We are in', 2);
+  settle(b, t, dist(at, goal) < 25 ? goal : at, facingFor(b, t, goal), foes.length ? 'crawl' : 'sneak');
+}
+
+/** The nearest enemy we know of around a place. That is where the rush must end, not where the finger was on the map. */
+function closestKnown(b: State, t: Team, at: Vec2, reach: number): Vec2 | null {
+  let best: Known | null = null;
+  let top = reach;
+  for (const k of b.known[t.side]) {
+    if (k.lastSign < 0 || k.unc > 12 || k.team.vehicle || b.tick - Math.max(k.lastFire, k.lastSeen) > 400) continue;
+    const d = dist(k, at);
+    if (d < top) {
+      top = d;
+      best = k;
+    }
+  }
+  return best && { x: best.x, y: best.y };
 }
 
 // ---------------------------------------------------------------- fire and smoke
@@ -1047,7 +1100,9 @@ function screen(b: State, t: Team): void {
 function leaveBarrage(b: State, t: Team): boolean {
   t.shelled = t.shelled.filter((x) => b.tick - x < 250);
   const bursts = new Set(t.shelled).size;
-  if (bursts < 3 || t.dig > 0.25 || t.order || b.tick - (t.told['barrage'] ?? -9999) < 600 || teamState(t).pinned > 0.75) return false;
+  if (b.men.some((e) => e.side !== t.side && fit(e) && visibleNow(b, e) && dist(e, t.centre) < 45)) return false;
+  const hurt = t.men.some((m) => !fit(m) && b.tick - m.lastNearMiss < 250);
+  if (bursts < (hurt ? 2 : 3) || t.dig > 0.25 || t.order || b.tick - (t.told['barrage'] ?? -9999) < 350 || teamState(t).pinned > 0.85) return false;
   t.told['barrage'] = b.tick;
   const home = headingTo(t.centre, homeOf(b, t.side));
   let best: Vec2 | null = null;
@@ -1063,8 +1118,10 @@ function leaveBarrage(b: State, t: Team): boolean {
     }
   }
   if (!best) return false;
-  b.shout(t, 'They have the range! Out of here', 2, 60);
-  begin(b, t, { kind: 'fast', path: [best], own: true });
+  const seen = b.known[t.side].some((k) => k.lastSign >= 0 && b.tick - Math.max(k.lastSeen, k.lastFire) < 600 && dist(k, t.centre) < 350 && b.world.clear(k.x, k.y, b.world.ground(k.x, k.y) + 1.5, t.centre.x, t.centre.y, b.world.ground(t.centre.x, t.centre.y) + 1, -1, -1) > 0.1);
+  b.shout(t, seen ? 'They have the range! Out of here' : 'They have the range! Somebody must be watching us. Out of here', 2, 60);
+  begin(b, t, { kind: 'fast', path: [best], own: true, escape: true });
+  t.delay = Math.min(t.delay, 12);
   return true;
 }
 

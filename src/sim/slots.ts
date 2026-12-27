@@ -33,6 +33,9 @@ export class Slots {
   /** Holes that men dug or shells made. */
   private holes: Slot[] = [];
 
+  /** Houses on fire: nobody looks for a place in there. */
+  burning = new Set<number>();
+
   constructor(world: World) {
     this.w = world;
     this.refresh();
@@ -161,7 +164,7 @@ export class Slots {
     const c1 = Math.min(this.cols - 1, Math.floor((at.x + reach) / CELL));
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
-        for (const s of this.cells[r * this.cols + c]!) if (Math.hypot(s.x - at.x, s.y - at.y) <= reach) out.push(s);
+        for (const s of this.cells[r * this.cols + c]!) if (!(s.house >= 0 && this.burning.has(s.house)) && Math.hypot(s.x - at.x, s.y - at.y) <= reach) out.push(s);
       }
     }
     return out;

@@ -93,6 +93,10 @@ export function feel(b: State, m: Man): void {
     const d = Math.hypot(m.fireFrom.x - m.x, m.fireFrom.y - m.y) || 1;
     if ((m.slot.nx * (m.fireFrom.x - m.x) + m.slot.ny * (m.fireFrom.y - m.y)) / d < -0.1) m.nerve -= 0.007;
   }
+  // They are coming over the bank. Men with their heads down feel it first.
+  let upon = 0;
+  for (const e of b.men) if (e.side !== m.side && fit(e) && e.team.phase === 'assault' && e.team.tries >= 2 && Math.abs(e.x - m.x) < 22 && Math.abs(e.y - m.y) < 22 && e.pinned < 0.6) upon++;
+  if (upon && t.phase !== 'assault') m.nerve -= 0.02 * Math.min(3, upon / (friends + 1)) * (0.5 + m.pinned) * (1.3 - m.rec.traits.nerve);
   // A tank close by: terror without something to stop it, comfort when it is ours.
   for (const v of b.vehicles) {
     if (v.state !== 'ok' && v.state !== 'immobilised' && v.state !== 'gunDisabled') continue;

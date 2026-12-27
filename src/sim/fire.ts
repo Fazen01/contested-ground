@@ -172,6 +172,7 @@ export function wound(b: State, m: Man, by: Man | null, fx: number, fy: number, 
   m.fireFrom = { x: fx, y: fy };
   m.lastNearMiss = b.tick;
   m.team.lastFire = b.tick;
+  m.team.lastHit = b.tick;
   m.team.fireFrom = m.fireFrom;
   m.lastCause = cause;
   if (by && by.side !== m.side) {
@@ -347,7 +348,8 @@ export function hurtHouse(b: State, index: number, amount: number): void {
   const mark = b.scars.buildings.find((x) => x.id === h.src.id);
   if (mark) mark.damage = after;
   else b.scars.buildings.push({ id: h.src.id, damage: after });
-  b.tell({ type: 'buildingDamaged', at: { x: h.cx, y: h.cy }, building: h.src.id, damage: after });
+  // A fire eats slowly. Only steps that can be seen are worth a message.
+  if (Math.floor(after * 14) !== Math.floor(before * 14)) b.tell({ type: 'buildingDamaged', at: { x: h.cx, y: h.cy }, building: h.src.id, damage: after });
   if (before < 0.75 && after >= 0.75) {
     for (const m of b.men) {
       if (m.house !== index || !fit(m) || m.inside) continue;

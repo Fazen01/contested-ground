@@ -87,8 +87,10 @@ export function burn(b: State): void {
     const house = w.houses[h]!;
     if (b.tick >= until || house.damage > 0.9) {
       houses.delete(h);
+      b.slots.burning.delete(h);
       continue;
     }
+    b.slots.burning.add(h);
     const i = cellOf(b, house.cx, house.cy);
     w.smoke[i]! += 0.14;
     w.smokeAny = true;
@@ -141,6 +143,11 @@ function inBurningHouse(b: State, m: Man): void {
   }
   shake(b, m, 0.01, 'fire');
   const t = m.team;
+  // Even a man who has gone stiff with fear gets out of the flames.
+  if (m.mood === 'frozen' && b.rngFire.chance(0.05)) {
+    m.mood = 'shaken';
+    m.nerve = Math.max(m.nerve, 0.2);
+  }
   if (!able(m) || t.order?.own || (t.order && t.order.kind !== 'hold' && t.order.kind !== 'ambush' && t.order.kind !== 'fire')) return;
   const h = b.world.houses[m.house]!;
   const away = Math.atan2(t.centre.x - h.cx, t.centre.y - h.cy) + b.rngMen.range(-0.6, 0.6);
