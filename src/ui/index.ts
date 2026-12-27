@@ -28,7 +28,7 @@ import { loadingScreen } from './screens/loading.ts';
 import { manualPage } from './screens/manual.ts';
 import { menuScreen } from './screens/menu.ts';
 import type { QuickChoice } from './game/quick.ts';
-import { clock } from './game/words.ts';
+import { clock, other } from './game/words.ts';
 import { quickScreen } from './screens/quick.ts';
 import { replayScreen } from './screens/replay.ts';
 import { resultScreen } from './screens/result.ts';
@@ -147,8 +147,9 @@ class App {
     const c = this.choice();
     const map = await this.map(c.map);
     const nation = nationOn(c.map, c.player);
-    const officers = () => arrange(raise(suggestForce(nation, c.attack, pointsFor(c.points, c.attack)), 'o', c.seed));
-    const slip = keptForce(nation, c.attack, c.points);
+    const against = nationOn(c.map, other(c.player));
+    const officers = () => arrange(raise(suggestForce(nation, c.attack, pointsFor(c.points, c.attack), against), 'o', c.seed));
+    const slip = keptForce(nation, c.attack, c.points, against);
     const mine = slip && (() => raise(slip.map(([id]) => id), 'o', c.seed).map((team, i) => ({ team, platoon: slip[i]![1] })));
     this.show(armyScreen({
       title: placeText(c.map, map.name).title, nation, map, attack: c.attack, budget: pointsFor(c.points, c.attack), pool: 'free', money: 'points', seed: c.seed,
@@ -177,7 +178,7 @@ class App {
   }
   private async quickBattle(finish = false, company?: ArmyChoice[]): Promise<void> {
     const c = this.choice();
-    const teams = company ? [...company].sort((a, b) => a.platoon - b.platoon).map((x) => x.team) : raise(suggestForce(nationOn(c.map, c.player), c.attack, pointsFor(c.points, c.attack)), 'o', c.seed);
+    const teams = company ? [...company].sort((a, b) => a.platoon - b.platoon).map((x) => x.team) : raise(suggestForce(nationOn(c.map, c.player), c.attack, pointsFor(c.points, c.attack), nationOn(c.map, other(c.player))), 'o', c.seed);
     const plan = await this.quickPlan(c, teams, company && Object.fromEntries(company.map((x) => [x.team.id, x.platoon])));
     if (!finish) return this.battle(plan);
     const run = new BattleRun(plan, true);

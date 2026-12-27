@@ -7,7 +7,11 @@ export const MAX_TEAMS = 16;
 export const SIZES = [{ id: 110, label: 'A platoon' }, { id: 200, label: 'A company' }, { id: 280, label: 'With armour' }] as const;
 export const pointsFor = (points: number, attack: boolean): number => (attack ? points : Math.round(points * 0.67));
 
-export const templatesOf = (nation: Nation): TeamTemplate[] => Object.values(sim.templates).filter((t) => t.nation === nation);
+/** Teams that were only on one front: no Tigers near Saint-Lô, and no paratroopers of the 3rd Division at Korsun. */
+const ONLY_AGAINST: Record<string, Nation> = { deTiger: 'su', deFallschirm: 'us' };
+/** `against` = the army they fight here. */
+export const wasThere = (template: string, against: Nation): boolean => (ONLY_AGAINST[template] ?? against) === against;
+export const templatesOf = (nation: Nation, against: Nation): TeamTemplate[] => Object.values(sim.templates).filter((t) => t.nation === nation && wasThere(t.id, against));
 
 /** Preferred order when officers put a force together. Repeats are taken as long as points remain. */
 const TASTE: Record<string, string[]> = {
@@ -18,17 +22,17 @@ const TASTE: Record<string, string[]> = {
   'su-attack': ['suPlatoonHq', 'suRifle', 'suSmg', 'suRifle', 'suMg', 'suRifle', 'suT34', 'suSmg', 'suMortar82', 'suSapper', 'suAtr', 'suRifle', 'suT34', 'suScout', 'suCompanyHq', 'suRifle', 'suSmg', 'suMg'],
   'su-defend': ['suPlatoonHq', 'suRifle', 'suMg', 'suAtr', 'suRifle', 'suGun45', 'suRifle', 'suMortar50', 'suSmg', 'suMg', 'suScout', 'suRifle', 'suZis3', 'suSniper', 'suCompanyHq', 'suRifle'],
 };
-export function suggestForce(nation: Nation, attack: boolean, points: number): string[] {
+export function suggestForce(nation: Nation, attack: boolean, points: number, against: Nation = nation === 'de' ? 'us' : 'de'): string[] {
   const picks: string[] = [];
   let left = points;
   for (const id of TASTE[`${nation}-${attack ? 'attack' : 'defend'}`] ?? []) {
     const t = sim.templates[id];
-    if (!t || t.cost > left || picks.length >= MAX_TEAMS) continue;
+    if (!t || !wasThere(id, against) || t.cost > left || picks.length >= MAX_TEAMS) continue;
     picks.push(id);
     left -= t.cost;
   }
   // Whatever is left goes to more riflemen.
-  const cheap = templatesOf(nation).filter((t) => t.kind === 'rifle').sort((a, b) => a.cost - b.cost)[0];
+  const cheap = templatesOf(nation, against).filter((t) => t.kind === 'rifle').sort((a, b) => a.cost - b.cost)[0];
   while (cheap && left >= cheap.cost && picks.length < MAX_TEAMS) { picks.push(cheap.id); left -= cheap.cost; }
   return sortTeams(picks, (id) => sim.templates[id]!);
 }

@@ -7,10 +7,10 @@ import { weapons } from './data/weapons.ts';
 import { raiseTeam } from './raise.ts';
 
 /**
- * The Soviet side and the Tiger are for the second campaign. The rules know them, `raiseTeam` makes them and battles run with them, but they are
- * not in the lists yet: every weapon in the lists needs a sound, and every team a picture. Set this to true when they are there.
+ * The Soviet side and the Tiger belong to the second campaign. Turned on when every weapon had a sound and every team a picture (27 December).
+ * Set to false, they disappear from the lists again, and nothing else changes.
  */
-const SECOND_CAMPAIGN = false;
+const SECOND_CAMPAIGN = true;
 const known = <T extends { id: string; nation: string }>(all: Record<string, T>): Record<string, T> =>
   Object.fromEntries(Object.entries(all).filter(([, x]) => SECOND_CAMPAIGN || (x.nation !== 'su' && !['kwk36', 'tiger', 'deTiger'].includes(x.id))));
 

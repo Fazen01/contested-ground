@@ -76,13 +76,18 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
       },
     }, h('b', null, text.title), h('span', null, text.when));
   });
+  // Two fronts, two armies: a heading wherever the next place belongs to another one.
+  const front = (id: string) => (id === 'testfield' ? 'To practise' : placeText(id).against === 'su' ? 'Ukraine' : 'Normandy');
+  const ids = mapgen.mapIds();
+  const mixed = new Set(ids.map(front)).size > 1;
+  const fronts = ids.flatMap((id, i) => (mixed && (i === 0 || front(id) !== front(ids[i - 1]!)) ? [h('p.front', null, front(id)), places[i]!] : [places[i]!]));
   const redraw = () => { void show(); audio.ui('click'); };
   const field = (label: string, ...body: (HTMLElement | null)[]) => h('div.field', null, h('span', null, label), body);
   const el = h('main.screen.paper.sheet-screen', null,
     h('div.margin.form', null,
       h('h1.map-title', null, 'Quick battle'),
       h('div.fields', null,
-        field('Where', h('div.places-list', null, places)),
+        field('Where', h('div.places-list', null, fronts)),
         field('You lead', sides),
         field('Your task', task),
         field('Forces', choice(SIZES.map((s) => ({ id: s.id, label: s.label })), c.points as (typeof SIZES)[number]['id'], (v) => { c.points = v; audio.ui('click'); })),

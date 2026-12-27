@@ -106,8 +106,10 @@ export const HOW: Record<BattleResult['how'], string> = {
 export const leaderOf = (t: Pick<TeamView, 'id' | 'soldiers'>): string => shortName(leaders.get(t.id) ?? t.soldiers[0]?.name ?? '');
 const RANKS: Record<string, string> = {
   'Private First Class': 'Pfc.', Private: 'Pvt.', Corporal: 'Cpl.', Sergeant: 'Sgt.', 'Staff Sergeant': 'S/Sgt.', 'Technical Sergeant': 'T/Sgt.', 'Second Lieutenant': '2nd Lt.', 'First Lieutenant': '1st Lt.', Lieutenant: 'Lt.', Captain: 'Capt.',
-  Obergefreiter: 'Ogefr.', Gefreiter: 'Gefr.', Grenadier: 'Gren.', Unteroffizier: 'Uffz.', Feldwebel: 'Fw.', Oberfeldwebel: 'Ofw.', Leutnant: 'Lt.', Oberleutnant: 'Olt.', Hauptmann: 'Hptm.', Stabsgefreiter: 'Stgefr.', Krasnoarmeyets: 'Kr.', Yefreytor: 'Yefr.',
+  Obergefreiter: 'Ogefr.', Gefreiter: 'Gefr.', Grenadier: 'Gren.', Unteroffizier: 'Uffz.', Feldwebel: 'Fw.', Oberfeldwebel: 'Ofw.', Leutnant: 'Lt.', Oberleutnant: 'Olt.', Hauptmann: 'Hptm.', Stabsgefreiter: 'Stgefr.', Krasnoarmeyets: 'Pvt.', Yefreytor: 'Pfc.',
 };
+/** The Red Army said "Red Army man" and "Yefreytor". The ranks a reader knows say more. */
+export const rankWord = (rank: string): string => ({ Krasnoarmeyets: 'Private', Yefreytor: 'Private First Class' })[rank] ?? rank;
 export const shortRank = (rank: string): string => RANKS[rank] ?? rank;
 /** How long ago, in the words one would use. */
 export const ago = (s: number): string => (s < 75 ? `${Math.max(10, Math.round(s / 10) * 10)} s ago` : `${Math.round(s / 60)} min ago`);

@@ -8,7 +8,7 @@ import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan, BattleRun } from '../game/run.ts';
 import { countCauses } from '../game/causes.ts';
-import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, clock, count, other, shortName, shortRank, shortTeam, tellApart, verdict } from '../game/words.ts';
+import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, clock, count, other, rankWord, shortName, shortRank, shortTeam, tellApart, verdict } from '../game/words.ts';
 import type { Moment } from './replay.ts';
 import './result.css';
 
@@ -64,7 +64,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     const def = sim.templates[t.template];
     const up = t.soldiers.filter((m) => fate(m) === 'ok' || fate(m) === 'light').length;
     return h('section.fate', null, h('header', null, teamSymbol(def?.kind ?? 'rifle'), h('h3', null, h('b', null, shortTeam(def?.name ?? 'Team')), ' ', shortName(t.soldiers[0]?.name ?? '')), h('span.quiet', null, up === t.soldiers.length ? 'all back' : `${up} of ${t.soldiers.length} back`)),
-      h('ul', null, t.soldiers.map((m) => h('li', { 'data-fate': fate(m), tip: () => [h('b', null, m.name), h('br'), `${m.rank}, ${ROLE_NAME[m.role].toLowerCase()}, ${m.age}, from ${m.home}. ${EXPERIENCE[m.experience]}.`, h('br'), RECORD_HEALTH[m.health], '.', today(m).map((e) => [h('br'), e.text])] },
+      h('ul', null, t.soldiers.map((m) => h('li', { 'data-fate': fate(m), tip: () => [h('b', null, m.name), h('br'), `${rankWord(m.rank)}, ${ROLE_NAME[m.role].toLowerCase()}, ${m.age}, from ${m.home}. ${EXPERIENCE[m.experience]}.`, h('br'), RECORD_HEALTH[m.health], '.', today(m).map((e) => [h('br'), e.text])] },
         h('span', null, m.name), h('em', null, m.health === 'fit' ? '' : how(m))))));
   };
   /** The same deed of many men is one line, the names first. */

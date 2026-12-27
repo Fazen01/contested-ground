@@ -13,7 +13,8 @@ import { choice } from '../parts/dom.ts';
 import { armourPlan, hasVehiclePlate, throughArmour, vehiclePlate } from '../parts/vehicles.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { MAX_TEAMS, templatesOf } from '../game/forces.ts';
-import { EXPERIENCE, ROLE_NAME, count, shortName, shortRank, shortTeam, tellApart } from '../game/words.ts';
+import { nationOn } from '../game/places.ts';
+import { EXPERIENCE, ROLE_NAME, count, rankWord, shortName, shortRank, shortTeam, tellApart } from '../game/words.ts';
 import { character } from '../game/people.ts';
 import { paintZones } from './quick.ts';
 import './army.css';
@@ -237,7 +238,7 @@ export function armyScreen(o: ArmyOptions): Screen {
       drag(b, make, false);
       return b;
     };
-    const types = templatesOf(o.nation);
+    const types = templatesOf(o.nation, o.nation === 'de' ? nationOn(o.map.id, 'allied') : 'de');
     pool.replaceChildren(...GROUPS.map((g) => {
       const cards = o.pool === 'free' ? types.filter((t) => g.kinds.includes(t.kind)).map((t) => card(t)) : waiting().filter((t) => g.kinds.includes(def(t).kind)).map((t) => card(def(t), t));
       return cards.length ? h('section', null, h('h3', null, g.name), h('div', null, cards)) : h('section', { hidden: true });
@@ -284,13 +285,13 @@ export function armyScreen(o: ArmyOptions): Screen {
   }
   function manCard(s: SoldierRecord, i: number, small = false): HTMLElement {
     return h('button.man-card.paper', { type: 'button', 'aria-pressed': String(i === man), 'data-health': s.health, onclick: () => { man = i; gun = s.weapon; handle(gun); drawTeam(); drawWeapon(); if (small) stage?.mark?.(s.id); }, onpointerenter: () => { if (small) point(s.id); }, onpointerleave: () => { if (small) point(null); } },
-      h('span.role', null, ROLE_NAME[s.role]), small ? null : h('span.gun-plate', null, standing(s.weapon)), h('b', null, s.name), h('small', null, s.rank),
+      h('span.role', null, ROLE_NAME[s.role]), small ? null : h('span.gun-plate', null, standing(s.weapon)), h('b', null, s.name), h('small', null, (shown?.soldiers.length ?? 0) > 7 ? shortRank(s.rank) : rankWord(s.rank)),
       h('span.level', { title: EXPERIENCE[s.experience] }, [1, 2, 3, 4, 5].map((n) => h(LEVEL[s.experience] >= n ? 'i.full' : 'i'))));
   }
   /** What is known about one man, written as in a notebook. */
   function record(t: TeamRecord, s: SoldierRecord): HTMLElement {
     return h('section.record.paper', null,
-      h('div', null, h('h3.head', null, s.name), h('p.quiet', null, `${s.rank}, ${s.age} years, from ${s.home}`)),
+      h('div', null, h('h3.head', null, s.name), h('p.quiet', null, `${rankWord(s.rank)}, ${s.age} years, from ${s.home}`)),
       h('p.hand', null, character(s)),
       h('dl', null, h('dt', null, 'Role'), h('dd', null, ROLE_NAME[s.role]), h('dt', null, 'Experience'), h('dd', null, `${EXPERIENCE[s.experience]}, ${s.battles ? count(s.battles, 'battle') : 'first battle'}`),
         h('dt', null, 'The team'), h('dd', null, t.fatigue > 0.6 ? 'Worn out' : t.fatigue > 0.3 ? 'Tired' : 'Rested', t.cohesion > 0.65 ? ', knows each other well' : t.cohesion > 0.4 ? ', knows each other' : ', new to each other')),

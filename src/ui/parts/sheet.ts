@@ -6,6 +6,12 @@ import { SURFACES, clamp, createRng } from '../../shared/index.ts';
  * Used by the briefing, the army screen, the placement and the result, so the player always recognises the ground.
  */
 const INK = '#2b2f29';
+/** What is green in summer is bare and brown in winter, on the printed sheet as on the ground. */
+const GROWTH = {
+  summer: { bank: ['#6b8748', '#8ba367'], bush: ['#8aa565', '#a3b981'], edge: 'rgb(66 84 46 / .9)', shade: 'rgb(62 82 44 / .55)', apple: '#b7c990', low: '#a9bd84', tree: '#93ae6d', rim: 'rgb(66 88 44 / .8)' },
+  winter: { bank: ['#8b8471', '#a39c89'], bush: ['#a49c88', '#b7b09d'], edge: 'rgb(84 76 62 / .85)', shade: 'rgb(84 76 62 / .5)', apple: '#cdc8b8', low: '#c2bcaa', tree: '#b4ad9a', rim: 'rgb(92 84 70 / .8)' },
+} as const;
+const growth = (season: string) => GROWTH[season === 'winter' || season === 'thaw' ? 'winter' : 'summer'];
 const NAME = "'Old Standard', Georgia, serif";
 type Rgb = [number, number, number];
 const PAPER: Rgb = [229, 228, 212];
@@ -222,7 +228,7 @@ function paintLines(map: BattleMap, ctx: CanvasRenderingContext2D, ppm: number, 
       const wide = Math.max(l.kind === 'bocage' ? 1.7 : 1.1, l.width * ppm * (l.kind === 'bocage' ? 0.85 : 0.7));
       if (ppm < 1.05) {
         // Too small for bushes: one clean line.
-        ctx.strokeStyle = l.kind === 'bocage' ? '#6b8748' : '#8ba367';
+        ctx.strokeStyle = growth(map.season).bank[l.kind === 'bocage' ? 0 : 1];
         ctx.lineWidth = wide;
         strokeParts(l);
         continue;
@@ -233,12 +239,12 @@ function paintLines(map: BattleMap, ctx: CanvasRenderingContext2D, ppm: number, 
         const side = rng.range(-0.16, 0.16) * wide / ppm;
         tufts.push({ p: { x: p.x - d.y * side, y: p.y + d.x * side }, r: wide * rng.range(0.42, 0.66) });
       });
-      ctx.fillStyle = 'rgb(66 84 46 / .9)';
+      ctx.fillStyle = growth(map.season).edge;
       for (const t of tufts) { dot(t.p, t.r + Math.max(0.55, ppm * 0.28)); ctx.fill(); }
-      ctx.fillStyle = l.kind === 'bocage' ? '#8aa565' : '#a3b981';
+      ctx.fillStyle = growth(map.season).bush[l.kind === 'bocage' ? 0 : 1];
       for (const t of tufts) { dot(t.p, t.r); ctx.fill(); }
       if (l.kind === 'bocage' && ppm > 1.2) {
-        ctx.fillStyle = 'rgb(62 82 44 / .55)';
+        ctx.fillStyle = growth(map.season).shade;
         tufts.forEach((t, i) => { if (i % 2) { dot(t.p, t.r * 0.32); ctx.fill(); } });
       }
     } else if (l.kind === 'stoneWall' || l.kind === 'fence' || l.kind === 'wire' || l.kind === 'trench') {
@@ -306,9 +312,9 @@ function paintThings(map: BattleMap, ctx: CanvasRenderingContext2D, ppm: number,
     if (t.kind === 'stump' || t.kind === 'deadTree' || (ppm < 1.05 && (t.kind === 'apple' || t.kind === 'bush'))) continue;
     ctx.beginPath();
     ctx.arc(X(t.at.x), Y(t.at.y), r, 0, Math.PI * 2);
-    ctx.fillStyle = t.kind === 'apple' ? '#b7c990' : t.kind === 'bush' ? '#a9bd84' : '#93ae6d';
+    ctx.fillStyle = t.kind === 'apple' ? growth(map.season).apple : t.kind === 'bush' ? growth(map.season).low : growth(map.season).tree;
     ctx.fill();
-    ctx.strokeStyle = 'rgb(66 88 44 / .8)';
+    ctx.strokeStyle = growth(map.season).rim;
     ctx.lineWidth = Math.max(0.6, ppm * 0.3);
     ctx.stroke();
     if (r > 3) {
