@@ -130,6 +130,10 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
   pistol who shoot and run back, would make the first ten minutes tense. Your patrol in the valley and the flares over the ravine were excellent
 - [battle] `tikich` played as the Soviet defender (seed 6): your company shot across the river for 25 minutes and never tried to cross, so I won by sitting still. Self-play says the same: 0 of 3 for the
   attacker, with 35 to 37 lost. Smoke on the near bank and three teams through the carts at once, or the willow at night, would be a fight. The night march around `novobuda` (seed 1) was superb
+- [battle] What pays now, measured with 16 duels each (`tests/sim/assault.test.ts`, numbers in battle.md): a squad that gets to the side of a post behind a hedge or bank, lies down there, shoots along the enemy
+  hedge for a minute (`fire`) and only then goes in (`assault`) takes it 16 of 16 times and loses 0.4 men, while another team keeps firing from the front. Charging from the side at once, without that
+  minute, costs about four men when other posts look into the field behind. Straight on after covering fire 8 of 16, with a mortar 13 of 16. A tank alone at a hedge is lost 6 times in 10, with a
+  squad beside it 1 in 10
 - [battle] A contact now stays in `view.contacts` for up to ten minutes (machine guns, guns, tanks), also when all of them are dead and nobody saw it. `lastSeenTick` tells how old it is
 
 ## Notes for whoever continues

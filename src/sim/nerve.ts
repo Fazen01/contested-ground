@@ -91,10 +91,10 @@ export function feel(b: State, m: Man): void {
 
   if (m.pinned > 0.65) m.nerve -= 0.006 * (1.2 - m.rec.traits.nerve);
   if (friends === 0 && underFire && !m.solo) m.nerve -= 0.004;
-  // Fire from the side or from behind is the worst there is.
+  // Fire from the side or from behind is the worst there is. A stray bullet through the back window is not that.
   if (underFire && m.fireFrom && m.inSlot && m.slot && (m.slot.nx || m.slot.ny)) {
     const d = Math.hypot(m.fireFrom.x - m.x, m.fireFrom.y - m.y) || 1;
-    if ((m.slot.nx * (m.fireFrom.x - m.x) + m.slot.ny * (m.fireFrom.y - m.y)) / d < -0.1) m.nerve -= 0.007;
+    if ((m.slot.nx * (m.fireFrom.x - m.x) + m.slot.ny * (m.fireFrom.y - m.y)) / d < -0.1) m.nerve -= 0.008 * Math.min(1, 0.06 + m.pinned * 2.6);
   }
   // They are coming over the bank. Men with their heads down feel it first.
   let upon = 0;

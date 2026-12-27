@@ -9,7 +9,7 @@ import { drift, land, smokeSources } from './fire.ts';
 import { dangerAt, homeOf, moveMan, think } from './men.ts';
 import { layMines, minesOf, runMines } from './mines.ts';
 import { calmDown, feel } from './nerve.ts';
-import { forget, hearEngines, lookAround, updateDanger, visibleNow } from './see.ts';
+import { forget, hearEngines, hearMen, lookAround, updateDanger, visibleNow } from './see.ts';
 import { carryRiders } from './riding.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
@@ -52,6 +52,7 @@ export class RealBattle implements Battle {
     land(b);
     lookAround(b);
     hearEngines(b);
+    hearMen(b);
     b.teams.forEach((t, i) => {
       if ((i + n) % 5 === 0) guide(b, t);
       if ((i * 3 + n) % 10 === 0) runTeam(b, t);

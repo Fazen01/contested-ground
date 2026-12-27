@@ -599,7 +599,7 @@ export function retreatPoint(b: State, t: Team): Vec2 {
 export const smokeGrenade = (t: Team): string => kits[t.tpl.nation].smoke.find((id) => (t.ammo[id] ?? 0) > 0) ?? '';
 
 /** Height and place to aim at for an order to fire. */
-function aimPoint(b: State, t: Team, order: ActiveOrder): { x: number; y: number; z: number; spread: number } {
+function aimPoint(b: State, t: Team, order: ActiveOrder): { x: number; y: number; z: number; spread: number; wide?: number; ax?: number; ay?: number } {
   const k = order.contact ? b.known[t.side].find((x) => x.id === order.contact) : undefined;
   if (k) {
     const s = likelySpot(b, k, t.centre);
@@ -611,7 +611,26 @@ function aimPoint(b: State, t: Team, order: ActiveOrder): { x: number; y: number
     const h = b.world.houses[house]!;
     return { x: p.x, y: p.y, z: h.base + 1.4, spread: Math.min(5, h.radius * 0.7) };
   }
-  return { x: p.x, y: p.y, z: b.world.ground(p.x, p.y) + 1.1, spread: 5 };
+  return { x: p.x, y: p.y, z: b.world.ground(p.x, p.y) + 1.1, spread: 2.5, ...frontage(b, t, p) };
+}
+
+/** A squad behind a hedge lies along twenty metres of it. So that is what they keep under fire, each man his own piece, and not one bush in the middle. */
+const FRONT = 11;
+function frontage(b: State, t: Team, p: Vec2): { wide: number; ax: number; ay: number } {
+  const d = dist(p, t.centre) || 1;
+  let ax = (p.y - t.centre.y) / d;
+  let ay = -(p.x - t.centre.x) / d;
+  let near = 7;
+  for (const s of b.slots.near(p, 7)) {
+    const l = Math.hypot(s.nx, s.ny);
+    if (l < 0.5 || dist(s, p) >= near) continue;
+    near = dist(s, p);
+    // The same way round for everybody, so that the man on the left has the left piece.
+    const turn = (-s.ny * ax + s.nx * ay) / l < 0 ? -1 : 1;
+    ax = (-s.ny / l) * turn;
+    ay = (s.nx / l) * turn;
+  }
+  return { wide: FRONT, ax, ay };
 }
 
 // ---------------------------------------------------------------- once a second

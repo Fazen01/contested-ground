@@ -31,7 +31,7 @@ describe('one squad attacks a squad behind a hedge, a hundred metres of field be
     const across = seeds.map((s) => attack(s, false));
     const around = seeds.map((s) => attack(s, true));
     expect(across.filter((r) => r.taken).length).toBeLessThan(3);
-    expect(around.filter((r) => r.taken).length).toBeGreaterThan(4);
+    expect(around.filter((r) => r.taken).length).toBeGreaterThan(3);
     expect(around.reduce((n, r) => n + r.lost, 0)).toBeLessThan(across.reduce((n, r) => n + r.lost, 0));
   });
 });

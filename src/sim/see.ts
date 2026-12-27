@@ -3,7 +3,7 @@ import { clamp } from '../shared/index.ts';
 import { loudness, weapons } from './data/weapons.ts';
 import { DANGER_CELL } from './nav.ts';
 import type { Known, Man, State, Team } from './state.ts';
-import { SIDES, bodyArea, enemyOf, eyeOf, fit, teamCentre, topOf } from './state.ts';
+import { SIDES, able, bodyArea, enemyOf, eyeOf, fit, teamCentre, topOf } from './state.ts';
 import { noise, stir } from './watch.ts';
 import { compass } from './words.ts';
 
@@ -360,6 +360,51 @@ export function hearEngines(b: State): void {
     noise(b, v.x, v.y, 160);
     const k = note(b, side, v.team, v.x, v.y, clamp(best * 0.25, 15, 80), 'sound', false);
     if (k && k.guess === 'unknown') k.guess = 'vehicle';
+  }
+}
+
+/** How far off men are heard on a quiet night, in metres. By day there is half of it, in rain or beside an engine nothing. */
+const STEPS = { crawl: 5, sneak: 8, walk: 25, run: 45 };
+
+/** Twigs, mess tins, water: whoever lies still and listens hears men who move, long before he sees them in the dark. */
+export function hearMen(b: State): void {
+  if (b.setup.weather === 'rain') return;
+  const quiet = b.light < 0.35 ? 1 : 0.5;
+  for (let i = 0; i < b.teams.length; i++) {
+    const t = b.teams[i]!;
+    if ((b.tick + i * 13) % 30 !== 0 || t.gone || t.vehicle) continue;
+    let loud = 0;
+    let steps = 0;
+    let who: Man | null = null;
+    for (const m of t.men) {
+      if (!fit(m) || m.inside || m.rides || b.tick - m.lastMoved > 5) continue;
+      steps++;
+      const wet = /Water|marsh|snow|Snow|ice/.test(b.world.surfaceAt(m.x, m.y));
+      const r = STEPS[m.gait] * quiet * (wet ? 1.5 : 1);
+      if (r > loud) {
+        loud = r;
+        who = m;
+      }
+    }
+    if (!who || b.vehicles.some((v) => v.state === 'ok' && Math.abs(v.speed) > 0.3 && Math.hypot(v.x - who.x, v.y - who.y) < 100)) continue;
+    loud *= 0.9 + 0.04 * Math.min(6, steps);
+    let ear: Man | null = null;
+    let near = loud;
+    for (const o of b.men) {
+      if (o.side === t.side || !able(o) || o.inside || o.rests || o.pinned > 0.2 || b.tick - o.lastMoved < 20 || b.tick - o.team.lastFired < 100 || b.tick - o.team.lastFire < 100) continue;
+      const d = Math.hypot(o.x - who.x, o.y - who.y) * (o.house >= 0 ? 1.5 : 1);
+      if (d < near) {
+        near = d;
+        ear = o;
+      }
+    }
+    if (!ear || !b.rngSee.chance(0.85 - 0.5 * (near / loud))) continue;
+    const side = enemyOf(t.side);
+    const k = note(b, side, t, who.x, who.y, clamp(near * 0.35, 5, 16), 'sound', false);
+    if (!k) continue;
+    if (k.guess === 'unknown') k.guess = 'infantry';
+    if (ear.team.dozes && near < loud * 0.7) sentry(b, ear.team);
+    else if (k.level === 'sound') b.shout(ear.team, `Listen. Somebody moves out there, to the ${compass(Math.atan2(who.x - ear.x, who.y - ear.y))}`, 2, 60, 'steps');
   }
 }
 

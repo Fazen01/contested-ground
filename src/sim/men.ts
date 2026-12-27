@@ -564,9 +564,10 @@ function fight(b: State, m: Man): void {
   if (!m.up || b.tick < m.nextShot) return;
   const a = b.rngFire.range(0, Math.PI * 2);
   const r = Math.sqrt(b.rngFire.next()) * f.spread;
-  let x = f.x + Math.sin(a) * r;
-  let y = f.y + Math.cos(a) * r;
-  let z = f.z + b.rngFire.range(-0.45, 0.15);
+  const side = f.wide ? pieceOf(b, m, f.wide) : 0;
+  let x = clamp(f.x + Math.sin(a) * r + side * (f.ax ?? 0), 0.5, b.world.W - 0.5);
+  let y = clamp(f.y + Math.cos(a) * r + side * (f.ay ?? 0), 0.5, b.world.H - 0.5);
+  let z = f.z + b.world.ground(x, y) - b.world.ground(f.x, f.y) + b.rngFire.range(-0.45, 0.15);
   if (!reaches(b, m, f.x, f.y, f.z)) {
     m.nextShot = b.tick + 12;
     return;
@@ -584,6 +585,26 @@ function fight(b: State, m: Man): void {
   const gun = m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle';
   m.nextShot = b.tick + pause(b, m, t.rapid ? (gun ? 0.62 : 0.75) : t.order?.kind === 'fire' ? (gun ? 0.9 : 1.2) : gun ? 1.25 : 2.2);
   duckBetween(b, m, d);
+}
+
+/** Each man has his own piece of the hedge, from left to right as they lie. The machine gun walks along all of it. */
+function pieceOf(b: State, m: Man, wide: number): number {
+  if (m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg') {
+    const u = b.rngFire.range(-1, 1);
+    return Math.sign(u) * Math.abs(u) ** 1.5 * wide * 1.1;
+  }
+  const f = m.team.fireAt!;
+  const along = (o: Man): number => o.x * (f.ax ?? 0) + o.y * (f.ay ?? 0);
+  let n = 0;
+  let before = 0;
+  for (const o of m.team.men) {
+    if (!able(o)) continue;
+    n++;
+    if (o !== m && (along(o) < along(m) || (along(o) === along(m) && o.id < m.id))) before++;
+  }
+  // Closer together in the middle, where the enemy is most likely and where friends go in.
+  const u = clamp((2 * (before + 0.5 + b.rngFire.range(-0.75, 0.75))) / Math.max(1, n) - 1, -1.1, 1.1);
+  return Math.sign(u) * Math.abs(u) ** 1.5 * wide * 1.1;
 }
 
 /** Up, shoot, down. While bullets come in, nobody keeps his head over the bank longer than the shot takes. A machine gunner stays at his gun longer. */

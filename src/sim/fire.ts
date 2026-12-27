@@ -4,7 +4,7 @@ import { sparks } from './burning.ts';
 import { spreadMils, weapons } from './data/weapons.ts';
 import { hearCry, hearShot } from './see.ts';
 import type { Man, Shell, State, Team } from './state.ts';
-import { bodyArea, eyeOf, fit, topOf } from './state.ts';
+import { able, bodyArea, eyeOf, fit, topOf } from './state.ts';
 import { shockFriends, shake } from './nerve.ts';
 import { strikeVehicle, vehicleNearLine } from './vehicles.ts';
 import { drowsy, noise } from './watch.ts';
@@ -307,10 +307,30 @@ export function launchGrenade(b: State, m: Man, id: string, x: number, y: number
 /** Shells and grenades that arrive this tick. */
 export function land(b: State): void {
   if (!b.shells.length) return;
+  for (const s of b.shells) {
+    const ahead = s.size === 'heavy' ? 10 : s.size === 'mortar' ? 5 : 0;
+    if (!ahead || s.tick - b.tick !== ahead) continue;
+    b.tell({ type: 'incoming', at: { x: s.x, y: s.y }, size: s.size as 'heavy' | 'mortar', ticks: ahead });
+    if (s.size === 'heavy') duckAll(b, s);
+  }
   const due = b.shells.filter((s) => s.tick <= b.tick);
   if (!due.length) return;
   b.shells = b.shells.filter((s) => s.tick > b.tick);
   for (const s of due) burst(b, s);
+}
+
+/** A heavy shell gives a second of warning. An old hand is on the ground before he has thought about it, a new man looks up. A mortar shell gives none. */
+function duckAll(b: State, s: Shell): void {
+  for (const m of b.men) {
+    if (!able(m) || m.inside || m.rides || m.inSlot || m.house >= 0 || m.pose === 'prone' || Math.hypot(m.x - s.x, m.y - s.y) > 45 || !b.rngFire.chance(0.3 + 0.17 * m.level)) continue;
+    m.pose = 'prone';
+    m.up = false;
+    m.duckUntil = b.tick + 25;
+    if (m.busy === 0) {
+      m.busy = 16;
+      m.then = null;
+    }
+  }
 }
 
 export function burst(b: State, s: Shell): void {

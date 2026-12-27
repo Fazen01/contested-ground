@@ -178,7 +178,7 @@ export interface Team {
   centre: Vec2;
   openFireAt: number;
   holdFire: boolean;
-  fireAt: { x: number; y: number; z: number; spread: number; until: number; contact?: string } | null;
+  fireAt: { x: number; y: number; z: number; spread: number; until: number; contact?: string; /** Along the hedge or wall: half the width they keep under fire, and its direction. */ wide?: number; ax?: number; ay?: number } | null;
   ammo: Record<string, number>;
   start: Record<string, number>;
   status: { text: string; tone: 'calm' | 'busy' | 'trouble' | 'lost' };

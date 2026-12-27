@@ -69,6 +69,12 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Nobody gives himself up to an enemy who is frozen, pinned or cannot see him (`threats` in `nerve.ts`). Whoever sees the enemy run or raise his hands takes heart. A prisoner on his way to the rear is free
   again when only his own people are around him
 - Covering fire keeps half a metre more away from a man who runs: own bullets now cause about one loss in forty assaults through a gate, it was one in ten
+- Stray bullets from behind no longer wear a man down until he freezes: the fear of fire in the back grows with how close it comes (`feel` in `nerve.ts`)
+- Men are heard (`hearMen` in `see.ts`): by somebody who lies still, is not pinned and not in a firefight, on a quiet night at 8 m when they creep, 25 when they walk, 45 when they run, half as far again through
+  water or snow, half of it by day, never in rain or beside a running engine. A contact of level `sound`, and "Listen. Somebody moves out there, to the north". A sentry who hears steps close by wakes the others
+- `incoming` is told a second before a heavy shell lands and half a second before a mortar shell. Men in the open throw themselves down when they hear a heavy one, old hands more often than new ones
+- Covering fire on a hedge is spread along 22 m of it, denser in the middle, each man his own piece, machine guns all of it (`frontage`, `pieceOf`). Before, it all went into five metres and the men at both ends
+  shot undisturbed. How often it opens the way is the same: 45 of 100
 - An officer fires no flare over his own men who creep in the open
 - A charge through snow or a wood goes on until they are there (it used to end after 24 seconds, silently, 40 m short). If it stops short they say so, and "We are in, but there are only 3 of us left"
 - Prisoners (`prisoners.ts`): whoever gives up is waved over instead of being fetched in the fire (half of the guards were shot before), waits behind the line until it is quiet, and walks to the rear alone
@@ -109,23 +115,14 @@ Active run: b7q4 since 2026-12-26T22:45Z
 | `fromond`, American attack in fog | broken off, 13 min, about 22 to 9 | along the river or through the orchards | first no, then yes: a mortar hit us as if there were no fog (mended), then an anti-tank gun at 60 m that nobody had seen | an outpost on each side of the way in | us16: took the gun and its crew, and died to the last man, who gave himself up | yes, scouts first and a tank beside them |
 | `tikich`, Soviet defence of the bend | won, 28 min, 19 to 40 | one squad forward at the carts or everybody on the spur | yes: su2 lay beside the house at the carts, not in it | no, it shot across the river for 25 minutes and never came | Timur Bekov, last of nine, frozen in the road | yes |
 | `ponthebert`, American attack on the church | won, 18 min, 18 to about 25 | left of the hedge, out of sight of the gun across the river, or on through its fire | yes: a machine gun 270 m away on the far bank, along my own hedge | that gun, and a mortar that waited until three scouts lay on its mark | the scouts, all three with one shell | yes |
+| `georges`, German defence against two Shermans | lost, 12 min, 28 to about 14 | hold the church or give up the village at once | yes: I moved a squad across the street in view of a tank, and turned everything to the west too late | came around the west through three fields, tanks on the lane beside it | Oskar Wiese, who joined the gunners when his team was gone | yes, with the gun looking west |
 
 What the noes led to: warnings before a crowd is hit, notes to Enemy about outposts, scouts and the first mortar fire. A good player with smoke, guns and tanks together wins faster and cheaper than the computer does. That is as it should be.
 
 ## Wishes from others
 
-- **A shell that can be heard coming** (screens). The whistle is the most important sound of the game, and nothing in the rules says that a shell is on its way. The event is in `src/shared` already
-  (`incoming`: `at`, `size`, `ticks`), and the sound waits for it. All it needs is a line at the start of `land()` in `fire.ts`, before the shells that are due are taken out:
-  `for (const s of b.shells) if (s.tick - b.tick === (s.size === 'heavy' ? 10 : s.size === 'mortar' ? 5 : 0)) b.tell({ type: 'incoming', at: { x: s.x, y: s.y }, size: s.size as 'heavy' | 'mortar', ticks: s.tick - b.tick });`
-  Shells of a battery are pushed 12 ticks ahead, so 10 always works. It is only for the ear: no man and no commander should act on it (unless you want men to throw themselves down, which would be true to life).
-- **Men who can be heard** (screens). The plan says "you place your men, wait, listen", but only shots, engines and cries are heard, never men. A whole squad can wade through a brook or run through a wood ten
-  steps from a listening post, and nobody notices until somebody sees them. What would fit `hearEngines`: every few seconds a team that moves is heard by an enemy who lies still, is not pinned and is not
-  in a firefight. Rough distances on a quiet night: creeping 8 m, walking 25, running 45, through water or frozen snow half as far again; by day about half of that, and nothing in rain or while an engine runs
-  close by. A contact of level `sound`, guess `infantry`, uncertainty about a third of the distance. It gives sneaking its point for both sides. The screen shows such a contact as it is, and the sound is
-  ready: one small noise from over there each time (`noise-men` in `src/audio`), a twig, a mess tin, a word cut short.
-
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right
-nation in the closing words, places that change hands unseen, one empty weapon that is no alarm). For Korsun there are weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days, ice and white smocks.
+nation in the closing words, places that change hands unseen, one empty weapon that is no alarm, shells one hears coming, men who are heard). For Korsun there are weapons, teams, T-34, SU-76, Tiger, riding on tanks, short winter days, ice and white smocks.
 
 ## Notes for whoever continues
 
@@ -136,6 +133,9 @@ nation in the closing words, places that change hands unseen, one empty weapon t
 - Other building blocks, 10 duels each: falling back 90 m from a hedge under fire costs 1.5 men, behind smoke 1.1, with one team covering 0.7. Crossing 80 m of field at the double 2.6 men, with mortar smoke on
   their hedge 0.7. One mortar on a squad of seven: in the open 4.3 men, behind a bank 1.8, scraped holes 0.9, foxholes 0.5. A squad that walks into an ambush at 40 m is gone, at 80 m it loses 4.5 of 6.
   One stone house: taken 13 of 16 times after covering fire, 5 without; two houses side by side 9 and 1
+- Tanks, 8 to 16 duels each: a Sherman that drives alone over 100 m to a hedge with a grenadier squad is lost 6 times in 10, with a rifle team beside it 1 in 10, and then they take the hedge. Tank against tank
+  over 180 m, both awake: Panther from the front or the side always wins, from behind 4 in 10; Panzer IV wins 6, 3 and 2 in 10. A Sherman in ambush that a Panther drives past at 100 to 200 m knocks it out 7 to 8
+  times in 10 and is hardly ever hit. A bazooka in a hedge gets a Panzer IV at 40 m 4 times in 10, at 90 m never. Hulls turn 13 degrees a second on the spot (Panther, Tiger), others 9
 - Measured on 27 December with 16 duels each: one rifle team attacks a grenadier squad behind a hedge over 100 m of field, a second hedge covers the German rear. Straight on it gets there 0 times and loses 4
   of 6 men. After 80 seconds of covering fire from two teams 8 times and 2.8 men (5 and 4.1 against foxholes), with a 60 mm mortar as well 13 times and 0.8 men, as an `advance` with covering fire 5 times and
   3.9 men. Around the side behind a hedge, a minute of fire along the German line, then the assault: 16 times and 0.4 men. When other Germans look into the back field, the way around fails as often as the

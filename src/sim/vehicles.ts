@@ -247,7 +247,7 @@ function drive(b: State, v: Vehicle): void {
 }
 
 function spin(v: Vehicle, to: number, dt: number): void {
-  const rate = (v.def.canPivot ? 24 : v.def.kind === 'halftrack' ? 9 : 13) * RAD;
+  const rate = (v.def.canPivot ? 13 : v.def.kind === 'halftrack' ? 7 : 9) * RAD;
   const by = clamp(turnBetween(v.heading, to), -rate * dt, rate * dt);
   v.heading += by;
   if (v.def.turret) v.turret += by;
