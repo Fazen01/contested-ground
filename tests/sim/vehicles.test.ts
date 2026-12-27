@@ -4,7 +4,7 @@ import { vehicles } from '../../src/sim/data/vehicles.ts';
 import { weapons } from '../../src/sim/data/weapons.ts';
 import { sim } from '../../src/sim/index.ts';
 import { ownInDanger, strikeVehicle } from '../../src/sim/vehicles.ts';
-import { done, duel, lost, run, until } from './duel.ts';
+import { done, duel, lost, mean, run, until } from './duel.ts';
 import { bocage, field, line } from './ground.ts';
 
 describe('driving', () => {
@@ -171,4 +171,35 @@ it('a gun crew does not shell a yard where its own wounded lie, nor its own men 
   expect(danger()).toBe(false);
   Object.assign(other!, { x: 155, y: 121, z: 0.7, pose: 'prone', up: false, way: [] });
   expect(danger()).toBe(true);
+});
+
+it('a tank whose hatches are shut hardly sees who comes from behind, bullets shut them, and a sniper waits for the head', () => {
+  // How far off a squad that walks up from behind is noticed.
+  const noticed = (shut: boolean): number => mean([1, 2, 3, 4, 5, 6].map((s) => {
+    const { battle, b, team } = duel(field({ lines: [bocage('w', 270)] }), s, [['usRifle', { x: 150, y: 30 }]], [['dePanzer4', { x: 150, y: 210 }, 0], ['deRifle', { x: 5, y: 295 }]]);
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 5, facing: 0 });
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'move', path: [{ x: 150, y: 205 }] });
+    let at = 0;
+    run(battle, 170, () => {
+      team('de1').lastFire = shut ? b.tick : -9999;
+      team('us1').holdFire = true;
+      if (!at && b.known.axis.some((k) => k.team.id === 'us1' && (k.level === 'seen' || k.level === 'identified'))) at = 210 - Math.max(...team('us1').men.map((m) => m.y));
+    });
+    return at;
+  }));
+  expect(noticed(false)).toBeGreaterThan(90);
+  expect(noticed(true)).toBeLessThan(50);
+
+  const words: string[] = [];
+  let shot = 0;
+  for (let s = 1; s <= 8; s++) {
+    const { battle, b, team } = duel(field({ lines: [bocage('g', 100)] }), s, [['usSniper', { x: 150, y: 98 }]], [['dePanzer4', { x: 150, y: 210 }, Math.PI], ['deRifle', { x: 5, y: 295 }]]);
+    expect(battle.view('axis').own[0]!.vehicle?.open).toBe(true);
+    run(battle, 60, () => { for (const e of battle.events()) if (e.type === 'shout') words.push(e.text); });
+    if (team('de1').men.some((m) => m.rec.role === 'vehicleCommander' && m.health !== 'fit')) shot++;
+    expect(b.vehicles[0]!.state).toBe('ok');
+  }
+  expect(words.join()).toMatch(/They have shut the hatches|We have hit the one who looked out/);
+  expect(shot).toBeGreaterThan(0);
+  expect(shot).toBeLessThan(8);
 });

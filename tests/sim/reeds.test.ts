@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { sparks } from '../../src/sim/burning.ts';
-import { duel, run } from './duel.ts';
+import { duel, run, until } from './duel.ts';
 import { field } from './ground.ts';
 
 /** A bog of reeds, 100 m square, with a lane cut through it from south to north. */
@@ -29,7 +29,8 @@ it('men get through reeds, slowly, tanks go around them, and reeds burn', () => 
   expect(team('us1').centre.y).toBeGreaterThan(200);
   expect(b.vehicles[0]!.y).toBeGreaterThan(200);
   expect(inside).toBeLessThan(120);
-  for (let i = 0; i < 300 && !b.blaze.field.size; i++) sparks(b, 130, 130, 1);
-  run(battle, 60);
-  expect(b.world.surfaceAt(130, 130)).toBe('marsh');
+  const dry = duel(bog(), 1, [['usRifle', { x: 20, y: 20 }]], [['deRifle', { x: 280, y: 280 }]]);
+  for (let i = 0; i < 300; i++) sparks(dry.b, 130, 130, 1);
+  until(dry.battle, 120, () => dry.b.world.surfaceAt(130, 130) === 'marsh');
+  expect(dry.b.world.surfaceAt(130, 130)).toBe('marsh');
 });

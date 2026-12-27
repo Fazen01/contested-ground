@@ -907,10 +907,33 @@ export const penetration = (w: WeaponDef, d: number): number => {
 };
 
 /** heading: direction of flight. high: 0 at the ground, 1 at the roof. shell: a burst close by or on top instead of a direct hit. */
+/** The one who looks out over the edge of his hatch. He sees far better so, and he can be hit. When bullets strike he shuts it for a quarter of a minute. */
+export function headOut(b: State, v: Vehicle): Man | null {
+  if (!alive(v) || b.tick - v.team.lastFire <= 150) return null;
+  const all = crew(v);
+  // When he falls, somebody else puts his head out as long as there are enough of them.
+  return all.find((m) => m.rec.role === 'vehicleCommander') ?? (all.length >= 4 ? all.find((m) => m.rec.role === 'loader' || m.rec.role === 'assistant') ?? null : null);
+}
+
+const armoured = (v: Vehicle): boolean => v.def.kind === 'tank' || v.def.kind === 'tankDestroyer' || v.def.kind === 'assaultGun';
+
+/** Bullets on the steel. They do nothing to it, but nobody keeps his head up in that. */
+export function shutHatch(b: State, v: Vehicle, by: Man | null, out: Man, chance: number): void {
+  const roof = v.def.armour.top.mm > 0;
+  if (by && b.rngFire.chance(chance)) {
+    wound(b, out, by, by.x, by.y, true, by.weapon.id);
+    b.shout(v.team, `${out.rec.name} is hit${roof ? ' in the hatch' : ''}!`, 3, 5);
+    for (const m of crew(v)) m.pinned = Math.min(1, m.pinned + 0.3);
+  } else b.shout(v.team, roof ? 'Bullets on the armour. Hatches shut! We hardly see anything' : 'Bullets on the armour. Heads down!', 1, 90, 'shut');
+  if (by) b.shout(by.team, fit(out) ? (roof ? 'They have shut the hatches. Now they hardly see anything' : 'They have their heads down in there. Now they hardly see anything') : 'We have hit the one who looked out!', 2, 60, 'shut');
+}
+
 export function strikeVehicle(b: State, v: Vehicle, by: Man | null, w: WeaponDef | null, heading: number, d: number, high: number, shell?: Shell): void {
   const t = v.team;
   if (!alive(v)) return;
+  const out = w && ['rifle', 'semiRifle', 'autoRifle', 'smg', 'lmg', 'mmg', 'sniper'].includes(w.kind) ? headOut(b, v) : null;
   t.lastFire = b.tick;
+  if (out && armoured(v)) shutHatch(b, v, by, out, 0.03);
   if (shell) {
     const near = 1 - d / 6;
     const big = shell.size === 'heavy' ? 1 : shell.size === 'charge' ? 1.1 : shell.size === 'shell' ? 0.35 : 0.3;

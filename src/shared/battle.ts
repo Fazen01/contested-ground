@@ -152,6 +152,8 @@ export interface VehicleView {
   turretHeading: number;
   speed: number;
   state: 'ok' | 'immobilised' | 'gunDisabled' | 'abandoned' | 'knockedOut' | 'burning';
+  /** Somebody looks out of the hatch: they see about three times as well, and he can be hit. Bullets on the armour make them shut it for a quarter of a minute. */
+  open?: true;
 }
 
 /** An enemy as this side knows it. Never more than its men could know. */

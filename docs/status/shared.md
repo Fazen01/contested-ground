@@ -2,6 +2,7 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [battle] `VehicleView.open` (optional): somebody looks out of the hatch. Missing = shut, and the crew hardly sees anything.
 - 2026-12-27 [battle] `SideView.hearths` (optional): houses where people have stayed (`src/sim/locals.ts`). A thin smoke over the chimney shows it.
 - 2026-12-27 [battle] `Battle.after()` (optional): one tick of the minutes after the battle, instead of `step()`, once `result()` says something. From then on `view()` shows every man of both sides.
 - 2026-12-27 [enemy] `campaign.start(def, player, seed, odds?)` and `CampaignState.odds` (both optional): how strong the other side is in a whole campaign, 0.8 to 1.25, the same numbers as in a quick battle. Without it nothing changes.

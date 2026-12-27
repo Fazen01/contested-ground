@@ -23,6 +23,12 @@ const WORTH: Record<Slot['kind'], number> = { trench: 2.6, house: 2.2, bank: 2, 
 const CELL = 10;
 const SPACING = 2.2;
 
+/** A good place is where a root sticks out or the bank is worn, not every two metres and twenty. Up to 80 cm to one side or the other, always the same for the same spot. */
+function uneven(x: number, y: number): number {
+  const h = Math.imul((Math.round(x * 10) * 73856093) ^ (Math.round(y * 10) * 19349663), 0x9e3779b1) >>> 8;
+  return ((h & 0xffff) / 65536 - 0.5) * 0.72;
+}
+
 export class Slots {
   private cols = 0;
   private rows = 0;
@@ -85,8 +91,8 @@ export class Slots {
       const off = s.kind === 'bank' ? Math.min(1.05, Math.max(0.7, s.width / 2)) : Math.max(0.65, s.width / 2 + 0.3);
       const n = Math.max(1, Math.floor(len / SPACING));
       for (let k = 0; k < n; k++) {
-        const at = ((k + 0.5) / n) * len;
         for (const side of [1, -1]) {
+          const at = ((k + 0.5 + uneven(s.ax * side + k, s.ay)) / n) * len;
           add(s.ax + dx * at - dy * off * side, s.ay + dy * at + dx * off * side, dy * side, -dx * side, s.solid, s.kind === 'bank' ? 'bank' : s.kind === 'wall' ? 'wall' : 'hedge');
         }
       }
@@ -103,7 +109,7 @@ export class Slots {
         const dy = (b.y - a.y) / len;
         const n = Math.max(1, Math.floor(len / SPACING));
         for (let k = 0; k < n; k++) {
-          const at = ((k + 0.5) / n) * len;
+          const at = ((k + 0.5 + uneven(a.x + k, a.y)) / n) * len;
           const x = a.x + dx * at;
           const y = a.y + dy * at;
           if (l.kind === 'trench') {

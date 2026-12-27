@@ -4,6 +4,7 @@ import { loudness, weapons } from './data/weapons.ts';
 import { DANGER_CELL } from './nav.ts';
 import type { Known, Man, State, Team } from './state.ts';
 import { SIDES, able, bodyArea, enemyOf, eyeOf, fit, teamCentre, topOf } from './state.ts';
+import { headOut } from './vehicles.ts';
 import { noise, stir } from './watch.ts';
 import { compass } from './words.ts';
 
@@ -83,16 +84,18 @@ function smock(b: State, e: Man): number {
 function scanFromVehicle(b: State, v: State['vehicles'][number]): void {
   if (v.state === 'knockedOut' || v.state === 'burning' || v.state === 'abandoned') return;
   // Through slits. The commander with his head out sees far better, but only when nobody shoots at him.
-  const open = b.tick - v.team.lastFire > 150;
+  const open = headOut(b, v) !== null;
   // Where the commander is the gunner as well, he sees through his gun sight while he shoots, and nothing else.
   const busy = b.tick - v.team.lastFired < 80 && !v.team.men.some((m) => m.rec.role === 'gunner') ? 0.5 : 1;
-  look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, (open ? 0.65 : 0.22) * busy, 0, null);
+  // Shut, only the gun sight and the driver look ahead. To the sides there are slits, better ones in a German cupola, and behind them hardly anything.
+  const slits = open ? 1 : v.def.armour.top.mm === 0 ? 0.6 : v.def.nation === 'de' ? 0.3 : v.def.nation === 'us' ? 0.2 : 0.14;
+  look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, (open ? 0.65 : 0.18) * busy, 0, null, slits);
 }
 
 /** How fast shapes are lost in fog, as a part of the distance at which nothing is left of them. */
 const HAZE = 0.29;
 
-function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, alert: number, steady: number, who: Man | null): void {
+function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, alert: number, steady: number, who: Man | null, slits = 1): void {
   // Before the first shot both sides lie quietly in cover, sometimes only a street apart. Nobody is found in the first seconds.
   const attention = alert * Math.min(1, 0.08 + (b.tick / 450) ** 2);
   const w = b.world;
@@ -116,7 +119,7 @@ function look(b: State, side: Side, x: number, y: number, eye: number, house: nu
     const dist = Math.max(3, Math.hypot(dx, dy));
     if (dist > far || (dist > b.sightRange && b.lightAt(e.x, e.y) < 0.3)) continue;
     const off = Math.abs(turnBetween(heading, Math.atan2(dx, dy)));
-    const looking = off < 0.9 ? 1 : off < 1.7 ? 0.45 : 0.12;
+    const looking = slits < 1 ? (off < 0.5 ? 1 : off < 1.6 ? 0.45 * slits : 0.05 * slits) : off < 0.9 ? 1 : off < 1.7 ? 0.45 : 0.12;
     const quiet = b.tick - e.lastMoved > 8;
     // In an ambush nobody even scratches his nose.
     const move = b.tick - e.lastShot < 12 ? (e.weapon.kind === 'sniper' ? 1.4 : 5) : quiet ? (t.holdFire ? 0.17 : 0.3) : e.gait === 'run' ? 2.6 : e.gait === 'walk' ? 1.5 : 0.6;

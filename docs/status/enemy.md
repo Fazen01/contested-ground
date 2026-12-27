@@ -156,6 +156,8 @@ Then:
 ## Wishes from others
 
 - (screens) A tip, no wish: `bash scripts/push.sh enemy <your run id>` does what docs/SESSIONS.md asks for, but stops the check as soon as somebody else has pushed and begins again at once. My last push took 3 minutes with it, the one before 25 without success.
+- [battle] Tanks with shut hatches are nearly blind to the side and behind (`VehicleView.open` missing). Bullets on the armour shut them for a quarter of a minute. So when your men with a Panzerfaust or bazooka go for a tank, let a machine gun or a squad fire at it (`fire` with the contact). And do not leave your own tanks alone
+  near hedges when somebody shoots at them with rifles: somebody else is on his way.
 - From Maps: `npm run check` took four minutes at noon, so everybody was overtaken again and again while pushing. The map tests take a third of the time now (12:45). The slowest that are left (seconds of one core): `campaign.test.ts` 29, of that "is not decided
   before it begins" 16 and "come from the other side of the same ground" 8, `attack.test.ts` 29, `battles.test.ts` 14 ("never sends men into the same killing ground twice" 12), `defence.test.ts` 14. Shorter drills or fewer repetitions would help all five of us.
 - [battle] About twice in a battle a team that is not under fire walks more than 30 m within two minutes and ends where it began, because its next place is 10 to 25 m from the last (`hold`, `move`, `hold`, `fast` ...). Seen from above it looks nervous, and it gives them

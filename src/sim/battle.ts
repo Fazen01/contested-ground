@@ -13,6 +13,7 @@ import { calmDown, feel } from './nerve.ts';
 import { forget, hearEngines, hearMen, lookAround, updateDanger, visibleNow, nature } from './see.ts';
 import { carryRiders } from './riding.ts';
 import { afterwards } from './aftermath.ts';
+import { watchFlanks } from './warn.ts';
 import { askLocals, hearths } from './locals.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
@@ -20,7 +21,7 @@ import { SIDES, State, able, enemyOf, fit, passTime } from './state.ts';
 import { whereabouts } from './deeds.ts';
 import { callSupport, runCharges, runSupport } from './support.ts';
 import { dropDig, giveSignal, giveTeamOrder, guide, preview, runTeam, share, stopHere } from './teams.ts';
-import { burnOn, runVehicles } from './vehicles.ts';
+import { burnOn, headOut, runVehicles } from './vehicles.ts';
 import { nightReport } from './watch.ts';
 
 const WORDS: Record<string, string> = {
@@ -82,6 +83,7 @@ export class RealBattle implements Battle {
       askLocals(b);
     }
     if (n % 100 === 83) quietWords(b);
+    if (n % 20 === 11) watchFlanks(b);
     if (n % 10 === 9) {
       for (const m of b.men) if (m.health === 'down' && m.bleedOut > 0 && m.bleedOut < n) m.health = 'dead';
       checkEnd(b);
@@ -327,7 +329,7 @@ function ownView(b: State, t: Team): TeamView {
   };
   if (t.vehicle) {
     const c = t.vehicle;
-    v.vehicle = { type: c.def.id, at: { x: c.x, y: c.y }, heading: c.heading, turretHeading: c.turret, speed: c.speed, state: c.state };
+    v.vehicle = { type: c.def.id, at: { x: c.x, y: c.y }, heading: c.heading, turretHeading: c.turret, speed: c.speed, state: c.state, ...(headOut(b, c) ? { open: true as const } : {}) };
     v.soldiers = t.men.filter((m) => !m.gone).map((m) => soldierView(b, m, true));
   }
   if (t.riding) v.rides = t.riding.team.id;
@@ -398,7 +400,7 @@ function contactsOf(b: State, side: Side): Contact[] {
           id: k.id, template: k.team.rec.template, kind: k.team.tpl.kind, name: k.team.tpl.name, side: k.team.side, at: { x: k.x, y: k.y },
           soldiers: seen.map((m) => ({ ...soldierView(b, m, false), id: `${k.id}-${k.team.men.indexOf(m)}` })), order: 'none', path: [], status: { text: '', tone: 'calm' }, ammo: 1, inCommand: true,
         };
-        if (v) c.team.vehicle = { type: v.def.id, at: { x: v.x, y: v.y }, heading: v.heading, turretHeading: v.turret, speed: v.speed, state: v.state };
+        if (v) c.team.vehicle = { type: v.def.id, at: { x: v.x, y: v.y }, heading: v.heading, turretHeading: v.turret, speed: v.speed, state: v.state, ...(headOut(b, v) ? { open: true as const } : {}) };
       }
     }
     out.push(c);

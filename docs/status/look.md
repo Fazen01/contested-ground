@@ -123,6 +123,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   Not measured yet: a heavy fight with smoke, and Saint-Lô.
   *Look, 27 December 14:20 UTC, ready to be measured:* those "later things" were the banks, walls and fences of the whole map in one piece, worked through in every picture and painted before the leaves that hide them. They are cut into squares of 96 m now
   and come after the leaves: Hill 192, 160 m wide, 362,000 triangles instead of 603,000, the same picture to the pixel, 89 calls instead of 71. `?perf` calls them "banks and walls" and "things" now.
+- [battle] `VehicleView.open` says now whether the commander looks out (own tanks, and enemy ones that are recognised). Please use it instead of guessing from `pinned`: it is the sign by which the player sees that a tank is blind. Where it is missing the hatch is shut.
 - (Look: done, 27 December.) [battle] **A thin smoke over the chimney of some houses** (`SideView.hearths`: id and middle of the house, two to six on a map, left out when there are none). Somebody has stayed at home there, and a team that takes the house in a quiet minute hears from him where the enemy is.
   It should be a sign that an attentive player notices: pale, slow, bent by `view.wind`, gone when the house is badly damaged. Nothing else like it in the picture, and clearly thinner than the smoke of a fire or a shell.
 - (Look: done, 27 December.) From the player: the legs of a soldier who lies down look weird.

@@ -137,6 +137,10 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     if (d > reach) return no('Too far away for our weapons');
     const spot = aimPoint(b, t, order);
     const see = t.men.filter((m) => able(m) && reaches(b, m, spot.x, spot.y, spot.z)).length;
+    const steel = order.contact !== undefined && b.known[t.side].some((k) => k.id === order.contact && k.guess === 'tank');
+    if (steel && !t.men.some((m) => able(m) && (m.weapon.kind === 'rocket' || m.weapon.kind === 'atGun' || m.weapon.penetration.length > 0)) && !(t.ammo[kits[t.tpl.nation].closeTank ?? ''] ?? 0)) {
+      warnings.push('Bullets do nothing to a tank. But it has to shut its hatches, and then it hardly sees anything');
+    }
     if (!see) warnings.push('Nobody has a clear shot from here. They will look for a better spot close by');
     else if (see < s.able / 2) warnings.push(`Only ${see} of ${s.able} men have a clear shot`);
     // From where most of them lie, through a team that is out in front.

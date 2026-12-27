@@ -5,7 +5,7 @@ import { weapons } from './data/weapons.ts';
 import { alone, failed } from './daring.ts';
 import { cutShort, errand } from './errands.ts';
 import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
-import { clearOfMuzzle, fireShell, ownInDanger } from './vehicles.ts';
+import { clearOfMuzzle, fireShell, headOut, ownInDanger, shutHatch } from './vehicles.ts';
 import { BARREL } from './lull.ts';
 import { unseen } from './watch.ts';
 import { DANGER_CELL } from './nav.ts';
@@ -234,7 +234,8 @@ export function takeCover(b: State, m: Man, reach: number, ahead: Vec2 | null, l
     if (ahead && d > 1) v += ((s.x - m.x) * ahead.x + (s.y - m.y) * ahead.y) / 9;
     if (s.floor !== m.floor) v -= 1;
     if (b.fallen.length > 1) v -= 0.8 * Math.max(0, deadly(b, m.side, s.x, s.y, 2.5) - 1);
-    for (const o of m.team.men) if (o !== m && o.slot && Math.hypot(o.slot.x - s.x, o.slot.y - s.y) < 2.5) v -= 0.35;
+    // Not right beside the next one: what hits him would hit both.
+    for (const o of m.team.men) if (o !== m && o.slot) v -= Math.max(0, 4.6 - Math.hypot(o.slot.x - s.x, o.slot.y - s.y)) * 0.24;
     if (v <= top) continue;
     if (b.nav.straight(m.x, m.y, s.x, s.y) > d * 2.6 + 2) continue;
     top = v;
@@ -446,6 +447,19 @@ function stand(b: State, m: Man): void {
   if (t.holdFire && t.order?.kind === 'ambush') m.up = m.leads || m.id % 3 === 0;
   else m.up = true;
   m.act = 'idle';
+  if (m.inSlot && !fighting && !m.rests) watchSector(b, m);
+}
+
+/** When nothing happens nobody stares at the same bush as his neighbour. The man on the left looks to the left, the one on the right to the right, and now and then the head turns. */
+function watchSector(b: State, m: Man): void {
+  const t = m.team;
+  const s = m.slot!;
+  const front = s.nx || s.ny ? Math.atan2(s.nx, s.ny) : t.facing;
+  const right = clamp(((m.x - t.centre.x) * Math.cos(front) - (m.y - t.centre.y) * Math.sin(front)) / 9, -1, 1);
+  const glance = (((Math.imul(m.id * 31 + ((b.tick + m.id * 17) / 90 | 0), 0x9e3779b1) >>> 8) & 0xff) / 255 - 0.5) * 0.55;
+  // At a window he sees no further to the side than the wall lets him.
+  const room = s.house >= 0 ? 0.5 : 1;
+  m.heading += clamp(turnBetween(m.heading, front + (0.32 * right + glance) * room), -0.09, 0.09);
 }
 
 /** Setting up, reloading, changing weapon. True while his hands are full. */
@@ -525,7 +539,7 @@ const liesLow = (m: Man): boolean => m.team.lone && m.nerve < 0.5 && m.team.orde
 function fight(b: State, m: Man): void {
   const t = m.team;
   if (rifleGrenade(b, m)) return;
-  if (b.vehicles.length && antiTank(b, m)) return;
+  if (b.vehicles.length && (antiTank(b, m) || (m.weapon.kind === 'sniper' && atTheHatch(b, m)))) return;
   if (m.weapon.kind === 'rocket' || m.weapon.kind === 'atGun') {
     heavyFire(b, m);
     return;
@@ -661,6 +675,29 @@ function shiftFire(b: State, m: Man, f: { x: number; y: number; z: number }, d: 
     }
   }
   return null;
+}
+
+/** A sniper waits for the head in the hatch. After that shot it is shut, whether he hits or not. */
+function atTheHatch(b: State, m: Man): boolean {
+  const t = m.team;
+  if (t.holdFire || m.mag <= 0) return false;
+  for (const v of b.vehicles) {
+    if (v.team.side === m.side || v.known < 1 || b.tick - v.knownAt > 40 || v.def.kind === 'halftrack') continue;
+    const d = Math.hypot(v.x - m.x, v.y - m.y);
+    const out = d > 40 && d < 350 ? headOut(b, v) : null;
+    if (!out || b.world.clear(m.x, m.y, m.z + eyeOf(b, m), v.x, v.y, v.z + v.def.size.height + 0.2, m.house, -1) < 0.3) continue;
+    m.heading += clamp(turnBetween(m.heading, Math.atan2(v.x - m.x, v.y - m.y)), -0.8, 0.8);
+    m.act = 'aim';
+    m.aimed += 4;
+    if (!m.up || b.tick < m.nextShot || m.aimed < 34) return true;
+    shoot(b, m, v.x, v.y, v.z + v.def.size.height + 0.25, 1);
+    m.nextShot = b.tick + pause(b, m, 1.4);
+    m.aimed = 0;
+    v.team.lastFire = b.tick;
+    shutHatch(b, v, m, out, clamp(0.62 - d / 650, 0.12, 0.6) * (0.55 + 0.6 * m.rec.traits.aim) * (Math.abs(v.speed) > 0.5 ? 0.5 : 1));
+    return true;
+  }
+  return false;
 }
 
 const hitsTanks = (m: Man): boolean => m.weapon.kind === 'rocket' || m.weapon.kind === 'atGun' || (m.weapon.kind === 'rifle' && m.weapon.penetration.length > 0);

@@ -132,6 +132,12 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Guns and tanks do not shell a place where their own wounded or their own men who gave up are, unless an order says so, and not over a crest on which their own men lie just below the line (`menAt`, `ownInDanger`)
 - A search for a way of up to 260 m looks at detours of at most twice that length or 180 m more, and only then at the whole map (`far` in `Nav.find`). The longest searches took 35 ms, now 12
 - Exhausted men who crawl get up and go on bent double as soon as it has been quiet for a while
+- "They are going around us on the left!" (`warn.ts`): a team at rest says when men or a tank it sees have passed from its front to its side within a minute, unless others of ours lie there. About once in a battle
+- **Hatches** (`headOut`, `shutHatch` in `vehicles.ts`): a commander looks out as long as nobody shoots at him. Bullets on the armour do nothing to the tank, but it shuts its hatches for a quarter of a minute, and then it hardly sees to the side and nothing behind it:
+  a squad that walks up from behind is noticed at 115 m when they are open and at 29 m when they are shut (in a German tank with its cupola). So rifles can blind a tank while somebody goes around it. An order to do so says what it is good for, both sides hear that the hatches
+  are shut, and a sniper waits for the head. `VehicleView.open` tells Look and Screens. Before, a shut tank noticed a crawling squad behind it at 68 m
+- Places in a hedge are not exactly 2.2 m apart any more, and men take cover with more room between them: riflemen lie 4 to 8 m apart now, crews still beside their gun
+- At rest nobody stares at the same bush as his neighbour: the man on the left watches the left, the one on the right the right, and now and then the head turns (`watchSector`)
 
 ## Weak right now
 
