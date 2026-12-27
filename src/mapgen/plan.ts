@@ -214,6 +214,8 @@ export interface BuildingPlan {
   at: P;
   /** Metres along the front, and from front to back. */
   size: [long: number, deep: number];
+  /** A wing at the back, at the left or right end as seen from the street: so many metres wide, so many metres out into the yard. The house becomes an L. */
+  wing?: { end: 'left' | 'right'; long: number; deep: number };
   /** The way the front looks, degrees: 0 = north, 90 = east. */
   front: number;
   storeys?: number;

@@ -141,7 +141,7 @@ export const plan: MapPlan = {
     ['calvary', 272, 170, 90], ['signpost', 388, 446, 30], ['signpost', 392, 132, 200], ['pump', 398, 446], ['bench', 418, 440, 200], ['well', 372, 174], ['cart', 376, 164, 60], ['dungHeap', 350, 160], ['well', 632, 200], ['cart', 646, 192, 100], ['dungHeap', 624, 212],
     ['haystack', 290, 330], ['haystack', 330, 316], ['haystack', 270, 300], ['haystack', 350, 340], ['haystack', 430, 220], ['haystack', 452, 196], ['haystack', 440, 170], ['haystack', 260, 112], ['haystack', 230, 118], ['haystack', 300, 108], ['hayWagon', 306, 336, 40],
     ['haystack', 180, 24], ['haystack', 192, 34], ['haystack', 276, 30], ['haystack', 286, 24], ['deadCow', 352, 44, 30], ['deadCow', 340, 108, 160], ['deadCow', 200, 310, 80], ['deadCow', 340, 250, 120], ['roller', 472, 214, 30], ['dungHeap', 500, 171], ['dungHeap', 524, 175], ['haystack', 474, 178],
-    ['washingLine', 300, 412, 90], ['crate', 420, 630, 20], ['crate', 422, 632, 60], ['grave', 350, 600, 0], ['grave', 352.4, 600, 0], ['sandbags', 385, 368, 0],
+    ['washingLine', 306, 404, 90], ['crate', 420, 630, 20], ['crate', 422, 632, 60], ['grave', 350, 600, 0], ['grave', 352.4, 600, 0], ['sandbags', 385, 368, 0],
   ],
   shelled: [
     { at: [394, 400], radius: 70, craters: 30 }, { at: [300, 200], radius: 80, craters: 22 }, { at: [394, 250], radius: 90, craters: 26 }, { at: [330, 500], radius: 90, craters: 14 }, { at: [450, 460], radius: 50, craters: 8 },

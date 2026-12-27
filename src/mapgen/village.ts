@@ -1,5 +1,6 @@
 import type { Rng, Vec2 } from '../shared/index.ts';
-import { length, nearest, pointAt, rectangle, vec, vecs } from './geometry.ts';
+import { boxesOf } from './buildings.ts';
+import { length, nearest, pointAt, vec, vecs } from './geometry.ts';
 import type { P } from './geometry.ts';
 import type { BuildingPlan, LinePlan, MapPlan } from './plan.ts';
 
@@ -24,65 +25,142 @@ export function touch(a: Vec2[], b: Vec2[]): boolean {
   return true;
 }
 
-/** Turns streets into houses, plot walls and gardens. The result is a plan like one written by hand. */
+/** How somebody once built on his plot: along the street, with the gable to it, behind a small yard, or as a farm with a barn across. */
+type Way = 'along' | 'gable' | 'yard' | 'farm';
+
+/**
+ * Turns streets into houses, plot walls and gardens. The result is a plan like one written by hand. No two plots are alike, because no two owners were: houses stand a little
+ * askew, some turn the gable to the street or keep a yard in front, a third have a wing or a lean-to at the back, and small sheds stand at the end of the garden.
+ * Where the houses stand wall to wall (a town), the fronts stay in line and the disorder is behind them.
+ */
 export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
   if (!plan.streets?.length) return plan;
   const buildings: BuildingPlan[] = [...plan.buildings];
+  const taken: Vec2[][] = plan.buildings.flatMap((b) => boxesOf(b));
   const lines: LinePlan[] = [...plan.lines];
   const patches = [...(plan.patches ?? [])];
   const lawns: typeof patches = [];
+  const roads = plan.roads.map((r) => ({ line: vecs(r.points), room: r.width / 2 + 0.7 }));
+  const ways = plan.approaches.map((a) => vecs(a.path));
+  const given = plan.lines.map((l) => ({ line: vecs(l.points), room: (l.width ?? 1.6) / 2 + 0.8 }));
   const p = (x: number, y: number): P => [+x.toFixed(1), +y.toFixed(1)];
+  const crowded = (b: BuildingPlan): boolean => boxesOf(b, 0.1).some((mine) => taken.some((o) => touch(mine, o)));
+  /** Corners and middles of the walls. */
+  const rim = (boxes: Vec2[][]): Vec2[] => boxes.flatMap((o) => o.flatMap((q, i) => [q, { x: (q.x + o[(i + 1) % 4]!.x) / 2, y: (q.y + o[(i + 1) % 4]!.y) / 2 }]));
+  const onRoad = (b: BuildingPlan): boolean => rim(boxesOf(b)).some((q) => roads.some((k) => nearest(k.line, q).d < k.room - 0.6));
+  /** Sheds, barns and wings only go where nothing else is: no road, no way to attack, no hedge that somebody has drawn. */
+  const spare = (b: BuildingPlan, boxes = boxesOf(b)): boolean =>
+    !crowded(b) && rim(boxes).every((q) =>
+      q.x > 2 && q.y > 2 && q.x < plan.width - 2 && q.y < plan.height - 2 && [...roads, ...given].every((r) => nearest(r.line, q).d > r.room) && ways.every((w) => nearest(w, q).d > 2));
+  const build = (b: BuildingPlan): void => {
+    buildings.push(b);
+    taken.push(...boxesOf(b));
+  };
   for (const s of plan.streets) {
     const line = vecs(s.line);
     const total = length(line);
     const r = rng.fork(s.id);
     const side = s.side === 'left' ? 1 : -1;
+    const town = s.between[1] < 1.2;
+    const room = s.plot ?? 0;
     let along = r.range(...s.between) / 2;
     let n = 0;
     while (along < total - s.front[0]) {
-      const front = Math.min(r.range(...s.front), total - along);
-      const mid = pointAt(line, along + front / 2);
-      const back = { x: -mid.dir.y * side, y: mid.dir.x * side };
-      const deep = r.range(...s.deep);
-      const setback = r.range(0, 0.7);
+      const wide = Math.min(r.range(...s.front), total - along);
+      const start = pointAt(line, along + wide / 2);
+      const back = { x: -start.dir.y * side, y: start.dir.x * side };
+      /** u along the street from the middle of the plot, v away from it. */
+      const at = (u: number, v: number): P => p(start.at.x + start.dir.x * u + back.x * v, start.at.y + start.dir.y * u + back.y * v);
+      const facing = (x: number, y: number): number => (Math.atan2(x, y) * 180) / Math.PI;
+      const street = facing(-back.x, -back.y);
       const gone = r.chance(s.empty ?? 0);
       // In a shelled street most gaps are heaps of rubble. The others are yard entrances.
       const heap = gone && s.damage[1] > 0.8 && r.chance(0.6);
-      const house = !gone || heap;
-      const at = { x: mid.at.x + back.x * (deep / 2 + setback), y: mid.at.y + back.y * (deep / 2 + setback) };
-      // Heading of the front: away from the plot, towards the street.
-      const look = (Math.atan2(-back.x, -back.y) * 180) / Math.PI;
-      const mine = rectangle(at, front, deep, (look * Math.PI) / 180);
-      const crowded = buildings.some((b) => touch(mine, rectangle(vec(b.at), b.size[0], b.size[1], (b.front * Math.PI) / 180)));
-      if (crowded && house) {
-        // On the inside of a bend the corners would run into each other: move on a little.
+      const luck = r.next();
+      const way: Way = town || heap || room < 18 || wide < 8 ? 'along' : luck < 0.2 ? 'gable' : luck < 0.36 && room >= 22 ? 'yard' : luck < 0.5 && room >= 22 && wide >= 10 ? 'farm' : 'along';
+      const hand = r.chance(0.5) ? 1 : -1;
+      const deep = +(r.range(...s.deep) * (town ? r.range(0.92, 1.12) : r.range(0.88, 1.1))).toFixed(1);
+      const setback = way === 'yard' ? r.range(4.5, 7) : town ? r.range(0, 0.5) : 0.25 + 1.4 * r.next() ** 2;
+      const askew = town ? 0 : r.range(-3.5, 3.5);
+      // One house is hardly scratched and the next one is gone: shells do not spread their damage evenly.
+      const t = r.next();
+      const spread = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+      const damage = heap ? 0.95 : +(s.damage[0] + (s.damage[1] - s.damage[0]) * spread).toFixed(2);
+      const size = r.next();
+      const storeys = heap ? 1 : town ? (size > 0.8 ? 3 : size > 0.2 ? 2 : 1) : size > 0.93 ? 3 : size > 0.27 ? 2 : 1;
+      const kind = heap ? 'ruin' : s.kinds ? r.pick(s.kinds) : 'house';
+      const roof = r.chance(0.75) ? 'slate' : 'tile';
+      // A small house leaves room for a gate beside it.
+      const long = way === 'gable' ? +Math.min(13, deep * r.range(1.35, 1.7)).toFixed(1) : +(town || heap || wide < 9.5 || !r.chance(0.3) ? wide : wide * r.range(0.68, 0.82)).toFixed(1);
+      const slim = Math.min(deep, 7.2, wide - 2.4);
+      const off = way === 'gable' ? hand * (wide / 2 - slim / 2) : hand * (wide - long) / 2;
+      const house: BuildingPlan = way === 'gable'
+        ? { id: `${s.id}${n + 1}`, kind, at: at(off, setback + long / 2), size: [long, +slim.toFixed(1)], front: +(facing(-hand * start.dir.x, -hand * start.dir.y) + askew).toFixed(1), storeys, damage, roof }
+        : { id: `${s.id}${n + 1}`, kind, at: at(off, setback + deep / 2), size: [long, deep], front: +(street + askew).toFixed(1), storeys, damage, roof };
+      const built = !gone || heap;
+      if (built && (crowded(house) || onRoad(house))) {
+        // On the inside of a bend the corners would run into each other, at a corner into the next street: move on a little.
         along += 1.5;
         continue;
       }
-      if (house) {
+      if (built) {
         n++;
-        const size = r.next();
-        buildings.push({
-          id: `${s.id}${n}`, kind: heap ? 'ruin' : s.kinds ? r.pick(s.kinds) : 'house', at: p(at.x, at.y), size: [+front.toFixed(1), +deep.toFixed(1)], front: +look.toFixed(1),
-          storeys: heap ? 1 : size > 0.8 ? 3 : size > 0.2 ? 2 : 1, damage: heap ? 0.95 : +r.range(...s.damage).toFixed(2), roof: r.chance(0.75) ? 'slate' : 'tile',
-        });
+        const wing = { end: r.chance(0.5) ? 'left' as const : 'right' as const, long: +Math.min(long * 0.45, r.range(3.6, 5)).toFixed(1), deep: +r.range(2.6, town ? 5 : 4.6).toFixed(1) };
+        const winged = { ...house, wing };
+        const grown = way !== 'gable' && !heap && damage < 0.9 && long >= 8 && r.chance(town ? 0.45 : 0.3) && spare(winged, boxesOf(winged).slice(1));
+        build(grown ? winged : house);
+        /** Something small on this plot, if there is room. */
+        const small = (key: string, b: Omit<BuildingPlan, 'id' | 'damage'>): boolean => {
+          const made: BuildingPlan = { id: `${s.id}${n}${key}`, damage: +Math.min(0.95, damage * r.range(0.5, 1.3)).toFixed(2), ...b };
+          if (!spare(made)) return false;
+          build(made);
+          return true;
+        };
+        const end = setback + (way === 'gable' ? long : deep);
+        if (!heap && !town && way !== 'gable' && r.chance(0.34)) {
+          // A lean-to against the back wall, at the end where no wing is.
+          const [l, d] = [+r.range(2.8, 4.4).toFixed(1), +r.range(2.1, 2.8).toFixed(1)];
+          const free = grown ? (wing.end === 'left' ? -1 : 1) : hand;
+          // Placed from the house, which stands askew itself.
+          const h = (house.front * Math.PI) / 180;
+          const [u, v] = [free * (long / 2 - l / 2 - 0.4), -(deep / 2 + 0.22 + d / 2)];
+          small('lean', { kind: 'shed', at: p(house.at[0] + u * Math.cos(h) + v * Math.sin(h), house.at[1] - u * Math.sin(h) + v * Math.cos(h)), size: [l, d], front: +(house.front + 180).toFixed(1), storeys: 1 });
+        }
+        if (way === 'farm' && !heap) {
+          const [l, d] = [+r.range(8.5, 12).toFixed(1), +r.range(5.6, 6.6).toFixed(1)];
+          small('barn', { kind: 'barn', at: at(hand * (wide / 2 - d / 2 - 0.2), end + 2.2 + l / 2), size: [l, d], front: +(facing(-hand * start.dir.x, -hand * start.dir.y) + askew).toFixed(1), storeys: 1 });
+        } else if (room >= 17 && !heap && r.chance(0.5)) {
+          // Wood, tools, a goat: the shed at the end of the garden.
+          const [l, d] = [+r.range(2.8, 5).toFixed(1), +r.range(2.3, 3.1).toFixed(1)];
+          small('shed', { kind: 'shed', at: at(-hand * (wide / 2 - l / 2 - 0.9), room * r.range(0.74, 0.86) - d / 2), size: [l, d], front: +(street + r.range(-6, 6)).toFixed(1), storeys: 1 });
+        }
       }
       if (s.plot) {
         const out = (a: number, d: number): P => {
           const q = pointAt(line, a);
           return p(q.at.x - q.dir.y * side * d, q.at.y + q.dir.x * side * d);
         };
-        const d0 = deep + setback + 1.2;
+        const d0 = (way === 'yard' ? setback : 1) + deep + 1.2;
         const d1 = s.plot * r.range(0.8, 1.1);
         const a0 = along;
-        const a1 = along + front;
+        const a1 = along + wide;
+        if (built && !heap && way === 'yard' && setback > 3) {
+          // A low wall along the street, with a gate, and behind it a yard with stones or a few beds.
+          const gate = a0 + wide * r.range(0.3, 0.7);
+          const half = r.range(0.7, 1.4);
+          const height = +r.range(0.9, 1.5).toFixed(1);
+          if (gate - half - a0 > 1.5) lines.push({ id: `${s.id}-front${lines.length}`, kind: 'stoneWall', straight: true, loose: true, points: [out(a0 + 0.3, 0.6), out(gate - half, 0.6)], height, trees: 0 });
+          if (a1 - gate - half > 1.5) lines.push({ id: `${s.id}-front${lines.length}`, kind: 'stoneWall', straight: true, loose: true, points: [out(gate + half, 0.6), out(a1 - 0.3, 0.6)], height, trees: 0 });
+          patches.push({ outline: [out(a0 + 0.6, 1), out(a1 - 0.6, 1), out(a1 - 0.6, setback - 0.3), out(a0 + 0.6, setback - 0.3)], surface: r.chance(0.6) ? 'courtyard' : 'garden', soft: 0.5 });
+        }
         if (d1 - d0 > 7) {
           lawns.push({ outline: [out(a0 - 3, d0 - 2), out(a1 + 3, d0 - 2), out(a1 + 3, d1 + 1.5), out(a0 - 3, d1 + 1.5)], surface: 'grass', soft: 0.6, overCrops: true });
-          // A yard behind the door, the garden after it.
-          const cut = d0 + Math.min(6, (d1 - d0) * 0.35);
-          patches.push({ outline: [out(a0 + 0.8, d0), out(a1 - 0.8, d0), out(a1 - 0.8, cut), out(a0 + 0.8, cut)], surface: 'courtyard', soft: 0.6 });
-          if (r.chance(0.75)) patches.push({ outline: [out(a0 + 1, cut + 1), out(a1 - 1, cut + 1), out(a1 - 1, d1 - 1), out(a0 + 1, d1 - 1)], surface: 'garden', soft: 0.4 });
-          const kind = r.chance(0.65) ? 'stoneWall' : 'hedge';
+          // A yard behind the door, the garden after it. A farm has a yard as long as its barn.
+          const cut = d0 + (way === 'farm' ? Math.min(13, (d1 - d0) * 0.72) : Math.min(r.range(4, 8), (d1 - d0) * 0.4));
+          const near = way === 'gable' ? setback + 0.4 : d0;
+          patches.push({ outline: [out(a0 + 0.8, near), out(a1 - 0.8, near), out(a1 - 0.8, cut), out(a0 + 0.8, cut)], surface: 'courtyard', soft: 0.6 });
+          if (r.chance(0.75) && d1 - cut > 5) patches.push({ outline: [out(a0 + 1, cut + 1), out(a1 - 1, cut + 1), out(a1 - 1, d1 - 1), out(a0 + 1, d1 - 1)], surface: 'garden', soft: 0.4 });
+          const wall = r.chance(0.65) ? 'stoneWall' : 'hedge';
           // On the inside of a bend the walls run towards each other: stop before they meet.
           let end = d0 + 0.6;
           const gap = (d: number): number => {
@@ -95,13 +173,13 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
           const others = lines.filter((l) => l.id?.startsWith(`${s.id}-side`)).map((l) => vecs(l.points));
           while (end - d0 > 1 && others.some((o) => nearest(o, vec(out(a1 + 0.3, end))).d < 4)) end -= 1;
           if (end - d0 < 5) {
-            along += front + r.range(...s.between);
+            along += wide + r.range(...s.between);
             continue;
           }
-          lines.push({ id: `${s.id}-side${lines.length}`, kind, straight: true, loose: true, points: [out(a1 + 0.3, d0 + 0.6), out(a1 + 0.3, Math.min(end, d1))], height: +r.range(1.1, 1.9).toFixed(1), trees: 0 });
+          lines.push({ id: `${s.id}-side${lines.length}`, kind: wall, straight: true, loose: true, points: [out(a1 + 0.3, d0 + 0.6), out(a1 + 0.3, Math.min(end, d1))], height: +r.range(1.1, 1.9).toFixed(1), trees: 0 });
         }
       }
-      along += front + r.range(...s.between);
+      along += wide + r.range(...s.between);
     }
     if (s.plot) {
       const count = Math.max(2, Math.round(total / 18) + 1);
@@ -113,5 +191,23 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
       lines.push({ id: `${s.id}-back`, kind: 'hedge', points: pts, height: 1.8, trees: 2 });
     }
   }
-  return { ...plan, buildings, lines, patches: [...lawns, ...patches] };
+  // A yard wall ends where a house stands, also at one that was built later.
+  const drawn = lines.slice(plan.lines.length).flatMap((l): LinePlan[] => {
+    if (!l.straight) return [l];
+    const [a, b] = vecs(l.points) as [Vec2, Vec2];
+    const long = Math.hypot(b.x - a.x, b.y - a.y);
+    const hit = (d: number): boolean => {
+      const q = { x: a.x + ((b.x - a.x) * d) / long, y: a.y + ((b.y - a.y) * d) / long };
+      const spot = [[-0.45, -0.45], [0.45, -0.45], [0.45, 0.45], [-0.45, 0.45]].map(([x, y]) => ({ x: q.x + x!, y: q.y + y! }));
+      return taken.some((o) => touch(spot, o));
+    };
+    let from = 0;
+    while (from < long && hit(from)) from += 0.5;
+    let to = from;
+    while (to < long && !hit(Math.min(long, to + 0.5))) to = Math.min(long, to + 0.5);
+    if (to - from < 2.5) return [];
+    const point = (d: number): P => p(a.x + ((b.x - a.x) * d) / long, a.y + ((b.y - a.y) * d) / long);
+    return [from === 0 && to === long ? l : { ...l, points: [point(from), point(to)] }];
+  });
+  return { ...plan, buildings, lines: [...plan.lines, ...drawn], patches: [...lawns, ...patches] };
 }

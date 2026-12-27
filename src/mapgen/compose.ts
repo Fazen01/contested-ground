@@ -1,8 +1,8 @@
 import type { BattleMap, LineFeature, LineKind, MapScars, Prop, Rng, RoadLine, Surface, Tree, Vec2 } from '../shared/index.ts';
 import { SURFACES, clamp, createRng } from '../shared/index.ts';
-import { raiseBuilding } from './buildings.ts';
+import { boxesOf, raiseBuilding } from './buildings.ts';
 import { crossings } from './crossings.ts';
-import { dist, bounds, closed, curve, inside, layers, length, nearest, noise2, offset, pointAt, rectangle, resample, slice, toEdge, vec, vecs } from './geometry.ts';
+import { dist, bounds, closed, curve, inside, layers, length, nearest, noise2, offset, pointAt, resample, slice, toEdge, vec, vecs } from './geometry.ts';
 import { buildGround, carveRiver, heightAt, level, raiseDeck } from './ground.ts';
 import { buildHomesteads } from './homesteads.ts';
 import { laneWidth, sunkenLines } from './lanes.ts';
@@ -155,7 +155,7 @@ export function composeAll(written: MapPlan): Composed {
   };
 
   const villages = (plan.villages ?? []).map(vecs);
-  const houses = plan.buildings.map((b) => rectangle(vec(b.at), b.size[0], b.size[1], (b.front * Math.PI) / 180)).map((shape) => ({ shape, box: bounds(shape, 3) }));
+  const houses = plan.buildings.flatMap((b) => boxesOf(b)).map((shape) => ({ shape, box: bounds(shape, 3) }));
   const pieces: Piece[] = [];
   /** Every line, field and gate draws its own numbers from its name or place, so that a change in one corner leaves the rest alone. */
   const shaped = (id: string, kind: LineKind, style: { width?: number; height?: number; trees?: number }): Pick<Piece, 'width' | 'height' | 'trees'> => {
@@ -343,7 +343,7 @@ export function composeAll(written: MapPlan): Composed {
   const patches = (plan.patches ?? []).map((p) => ({ ...p, shape: vecs(p.outline) }));
   for (const w of woods) fillShape(w.shape, (i) => { area[i] = WOOD; });
   for (const p of patches) if (p.surface === 'courtyard' || p.surface === 'garden') fillShape(p.shape, (i) => { area[i] = YARD; });
-  for (const b of plan.buildings) fillShape(rectangle(vec(b.at), b.size[0], b.size[1], (b.front * Math.PI) / 180), (i) => { area[i] = YARD; }, 3);
+  for (const b of plan.buildings) for (const box of boxesOf(b)) fillShape(box, (i) => { area[i] = YARD; }, 3);
   for (let i = 0; i < shore.length; i++) if (shore[i]! < 0.5) area[i] = WATER;
   for (const r of roads) stamp(r.line, r.width / 2 + 0.8, ROAD);
   for (const b of bridges) stamp([b.a, b.b], b.width / 2, ROAD);
@@ -465,7 +465,7 @@ export function composeAll(written: MapPlan): Composed {
         const kind = plan.divide.kind ?? 'bocage';
         // Room for wheels where it meets a road or a yard.
         const total = dist(best.a, best.b);
-        const back = (p: Vec2): number => ([ROAD, YARD].includes(area[cell(p)]!) ? 1.6 : 0);
+        const back = (p: Vec2): number => ([ROAD, YARD].includes(area[cell(p)]!) ? 2 : 0);
         const ends = slice([best.a, best.b], back(best.a), total - back(best.b));
         const id2 = `field-${Math.round((best.a.x + best.b.x) / 2)}-${Math.round((best.a.y + best.b.y) / 2)}`;
         const piece: Piece = { id: id2, kind, points: natural(bent(ends, id2, (p) => within(p) && area[cell(p)] === id), 1.3, Math.round(best.a.x + best.a.y * 3)), ...shaped(id2, kind, plan.divide.hedge ?? {}), gaps: [] };

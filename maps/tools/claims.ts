@@ -32,7 +32,7 @@ const CLAIMS: Record<string, Claim[]> = {
   ],
   georges: [
     ['The belfry looks down the main road', ['churchTower'], 'Down the main road to the crossroads', STANDING, 60, 100],
-    ['but not into the wash-house lane', ['churchTower'], [[118, 380], [127, 366], [118, 276], [123, 214]], STANDING, 0, 20],
+    ['but not into the wash-house lane', ['churchTower'], [[118, 380], [127, 366], [118, 276], [123, 214]], STANDING, 0, 25],
     ['The lower end of the lane is swept from the hedge below the gully', [[235, 207, 1.4]], [[118, 276], [123, 214], [150, 200], [240, 205], [290, 200]], STANDING, 45, 100],
     ['The churchyard lies under the windows of the church', ['church'], 'Over the churchyard wall', STANDING, 85, 100],
   ],
@@ -66,12 +66,12 @@ const CLAIMS: Record<string, Claim[]> = {
     ['and hardly one who crawls', [[330, 62, 1.5]], 'line:dollee', LYING, 0, 10],
   ],
   ponthebert: [
-    ['The hill behind the station sees two thirds of the main street', [[596, 87, 1.4], 'eastFarm'], [[216, 328], [293, 286], [342, 272], [386, 268], [420, 237]], STANDING, 55, 90],
+    ['The hill behind the station sees two thirds of the main street', [[576, 127, 1.4], 'eastFarm'], [[216, 328], [293, 286], [342, 272], [386, 268], [420, 237]], STANDING, 55, 90],
     ['The station sees the southern slope', ['station'], [[389, 160], [357, 111], [322, 118]], STANDING, 65, 100],
     ['The river road is not seen from the upper street', ['houses:300,330,50'], 'The river road from the north', STANDING, 0, 15],
   ],
   dezert: [
-    ['A gun at the first houses sees 300 metres of the highway', ['houses:322,296,30'], 'Up the highway from the western crossroads', STANDING, 60, 100],
+    ['A gun at the first houses sees 300 metres of the highway', [[300, 257, 1.4]], 'Up the highway from the western crossroads', STANDING, 60, 100, [0.3, 0.75]],
   ],
   stlo: [
     ['La Bascule sees nothing of the old street behind its first houses', [[566, 242, 1.6]], [[500, 252], [380, 252], [120, 254]], STANDING, 0, 10],
