@@ -9,6 +9,9 @@ import type { Expected } from '../game/expected.ts';
 export const INKS = { own: '#a9cdf5', ownFill: '#245089', enemy: '#ff8f74', enemyFill: '#9c2e20', pick: '#f3cd5c', chalk: '#f1f2e4', dark: 'rgb(13 17 15 / .62)' };
 const DANGER = [{ below: 0.25, colour: '#cfe0c0' }, { below: 0.6, colour: '#f3c650' }, { below: 9, colour: '#ff7a5c' }];
 
+/** Where the name of a place may go when something stands on it, nearest first. */
+const ASIDE = [[0, 0], [0, 1.15], [0, -1.15], [0, 2.3], [0, -2.3], [0.62, 0], [-0.62, 0], [0.62, 1.15], [-0.62, 1.15], [0.62, -1.15], [-0.62, -1.15]] as const;
+
 export interface Preview {
   kind: OrderKind;
   lines: { from: Vec2; points: Vec2[]; danger: number[] }[];
@@ -241,10 +244,15 @@ export class Marks {
       if (this.zoom > 2.2) this.text(m.own ? 'Our mines' : 'Mines', c.x, c.y + size + this.rem * 0.85, { size: 0.8, weight: 500, colour: m.own ? INKS.own : '#ffc4b4' });
     }
   }
+  /** How far each place name has moved from its place: in widths of the name and heights of its letters. It stays there until something is in the way. */
+  private moved = new Map<string, readonly [number, number]>();
   private places(view: SideView): void {
     const { ctx } = this;
     // The important names first. A name that would lie on another moves up or down, and a small one that finds no room is left out.
-    const used: { x: number; y: number; w: number; h: number }[] = [];
+    type Box = { x: number; y: number; w: number; h: number };
+    const used: Box[] = [];
+    const signs = [...view.own, ...view.contacts].map((t): Box => { const c = this.px(t.at); return { x: c.x, y: c.y - this.rem * 1.2, w: this.rem * 2.2, h: this.rem * 2.6 }; });
+    const free = (all: Box[], x: number, y: number, w: number, hgt: number) => !all.some((u) => Math.abs(x - u.x) < (w + u.w) / 2 && Math.abs(y - u.y) < (hgt + u.h) / 2);
     // Nothing under the dark panels: a name that shines through makes both hard to read.
     const hidden = (x: number, y: number, w: number) => this.panels.some((p) => y > p.top - 4 && y < p.bottom + 4 && x - w / 2 < p.right - this.rem && x + w / 2 > p.left + this.rem);
     for (const p of [...this.map.places].sort((a, b) => b.value - a.value)) {
@@ -253,9 +261,13 @@ export class Marks {
       const size = (1.15 + p.value * 0.16) * this.rem;
       ctx.font = `italic 400 ${size}px 'Old Standard', serif`;
       const wide = ctx.measureText(p.name).width + this.rem * 1.6;
-      const y = [0, -1.15, 1.15, -2.3, 2.3].map((k) => at.y + k * size).find((yy) => !used.some((u) => Math.abs(at.x - u.x) < (wide + u.w) / 2 && Math.abs(yy - u.y) < (size + u.h) / 2));
-      if (y === undefined && p.value === 1) continue;
-      at.y = y ?? at.y;
+      const ways = [this.moved.get(p.id) ?? [0, 0] as const, ...ASIDE].filter(([a, b]) => free(used, at.x + a * wide, at.y + b * size, wide, size));
+      if (!ways.length && p.value === 1) continue;
+      // Out from under our own signs as well, when there is room.
+      const way = ways.find(([a, b]) => free(signs, at.x + a * wide, at.y + b * size, wide, size)) ?? [0, 0] as const;
+      this.moved.set(p.id, way);
+      at.x += way[0] * wide;
+      at.y += way[1] * size;
       if (hidden(at.x, at.y, wide)) continue;
       used.push({ x: at.x, y: at.y, w: wide, h: size });
       const holder = view.places.find((x) => x.id === p.id)?.holder ?? 'none';

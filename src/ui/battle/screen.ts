@@ -225,7 +225,9 @@ class BattleScreen {
       const ys = own.map((t) => t.at.y);
       const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
       this.camera.width = clamp(Math.max((x1 - x0 + 40) / 0.56, (y1 - y0 + 40) * 2.4), 240, plan.setup.map.width * 1.3);
-      this.camera.centre = { x: (x0 + x1) / 2 + this.camera.width * 0.035, y: (y0 + y1) / 2 };
+      // Beyond the edge of the map lies nothing. Rather more of the ground they come over.
+      const tall = (this.camera.width * this.canvas.clientHeight) / (this.canvas.clientWidth || 1);
+      this.camera.centre = { x: (x0 + x1) / 2 + this.camera.width * 0.035, y: Math.max((y0 + y1) / 2, tall * 0.46) };
     }
     this.scene.overlay.zones = zone.map((z) => ({ outline: z.outline, tone: 'own' }));
     const attack = plan.setup.attacker === player;
