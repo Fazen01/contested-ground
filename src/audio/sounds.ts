@@ -64,11 +64,20 @@ gun('mg34', `MG 34 in a tank. ${one}Slower and rounder than the MG 42, 14 shots 
 gun('fifty', `Browning .50 machine gun. ${one}Deep, slow and frightening, felt in the chest. 8 shots a second.`, 'The .50 from 500 m. Heavy slow thuds.', { first: 2, level: 0.9, variants: 3, temp: { of: 'shot', body: 95, crack: 0.9, length: 0.2, low: 1 } });
 gun('pistol', 'Army pistol. A short, flat bang without much weight.', 'A pistol far away. A small pop.', { first: 3, level: 0.4, variants: 2, temp: { of: 'shot', body: 260, crack: 0.6, length: 0.12, low: 0.3 } });
 
+const east = 'Second campaign: Red Army weapons';
+gun('mosin', 'Mosin-Nagant rifle. A long barrel and a hard, bright crack, sharper than the Karabiner. No action noise.', 'The Mosin from 300 m over snow. A clean crack and hardly any echo.', { group: east, first: 3, level: 0.72, variants: 3, temp: { of: 'shot', body: 180, crack: 1.1, length: 0.24, low: 0.5 } });
+gun('ppsh', `PPSh-41 submachine gun. ${one}Light and very fast, 15 a second. Together a dry, high purr.`, 'The PPSh from 200 m. A quick rattle, like a stick along a fence.', { group: east, first: 3, level: 0.48, variants: 3, temp: { of: 'shot', body: 280, crack: 0.7, length: 0.07, low: 0.25 } });
+gun('dp', `DP light machine gun, also in tanks. ${one}Slow and even, 9 a second, a little hollow.`, 'The DP from 400 m. A calm tapping.', { group: east, first: 3, level: 0.7, variants: 3, temp: { of: 'shot', body: 160, crack: 0.85, length: 0.12, low: 0.6 } });
+gun('sg43', `SG-43 machine gun on wheels. ${one}Heavier and steadier than the DP, 10 a second.`, 'The SG-43 from 500 m. Steady hammering behind a hill.', { group: east, first: 3, level: 0.74, variants: 3, temp: { of: 'shot', body: 150, crack: 0.95, length: 0.11, low: 0.7 } });
+gun('ptrd', 'PTRD anti-tank rifle, 14.5 mm. One enormous crack, more like a small gun than a rifle. Snow jumps from the ground.', 'The anti-tank rifle from 400 m. A crack that stands out from everything else.', { group: east, first: 3, level: 0.92, variants: 2, temp: { of: 'shot', body: 100, crack: 1.2, length: 0.32, low: 1 } });
+gun('gun-su', '76 mm gun of a T-34, an SU-76 or a ZiS-3. A flat, violent bang. At short range the shell strikes before one hears the gun.', 'The 76 mm gun from 600 m over open country. A hard bang, and little roll.', { group: east, first: 3, level: 1, variants: 3, length: '1.5 to 2.5', temp: { of: 'shot', body: 78, crack: 1.1, length: 0.65, low: 1.1 } });
+gun('gun-88', '8.8 cm gun of a Tiger. The heaviest gun in the game: a tearing crack and a blow in the chest.', 'The 8.8 from a kilometre away. Everybody knows what it is.', { group: 'Second campaign: Tiger', first: 3, level: 1, variants: 3, length: '2 to 3', temp: { of: 'shot', body: 66, crack: 1.3, length: 0.95, low: 1.4 } });
+
 add({ name: 'garand-ping', group: 'Small arms', channel: 'battle', like: 'The empty clip leaving an M1 Garand. A clear, small metal ping. Only heard very close.', heard: 'near', seconds: '0.4', variants: 2, first: 2, level: 0.16, temp: { of: 'metal', freq: 3400, length: 0.35 } });
 add({ name: 'bolt', group: 'Small arms', channel: 'battle', like: 'A rifle bolt worked quickly: up, back, forward, down. Oiled steel.', heard: 'near', seconds: '0.6', variants: 3, first: 3, level: 0.12, temp: { of: 'tick', freq: 1500, length: 0.12, noise: 0.8 } });
 add({ name: 'reload', group: 'Small arms', channel: 'battle', like: 'A magazine or belt changed in a hurry. Metal, canvas and a click.', heard: 'near', seconds: '1 to 1.5', variants: 3, first: 3, level: 0.14, temp: { of: 'tick', freq: 900, length: 0.2, noise: 1 } });
 
-gun('gun-light', '37 mm tank gun. A vicious, high crack.', 'The 37 mm gun from 500 m.', { group: 'Guns and rockets', first: 3, level: 0.9, variants: 2, length: '1 to 1.5', temp: { of: 'shot', body: 120, crack: 1, length: 0.4, low: 1 } });
+gun('gun-light', '37 mm tank gun, or the Soviet 45 mm gun. A vicious, high crack.', 'The same gun from 500 m.', { group: 'Guns and rockets', first: 3, level: 0.9, variants: 2, length: '1 to 1.5', temp: { of: 'shot', body: 120, crack: 1, length: 0.4, low: 1 } });
 gun('gun-us', '75 mm gun of a Sherman tank, or the 57 mm anti-tank gun. A hard bang with weight, dust shaken from the ground.', 'The American gun from 600 m. A deep bang and a long roll.', { group: 'Guns and rockets', first: 2, level: 1, variants: 3, length: '1.5 to 2.5', temp: { of: 'shot', body: 75, crack: 1, length: 0.7, low: 1.2 } });
 gun('gun-de', 'Long German 75 mm gun, Panther or PaK 40. Harder and sharper than the American gun. The crack hurts.', 'The German gun from 600 m. A hard crack, then the roll.', { group: 'Guns and rockets', first: 2, level: 1, variants: 3, length: '1.5 to 2.5', temp: { of: 'shot', body: 82, crack: 1.2, length: 0.75, low: 1.2 } });
 gun('rocket', 'Bazooka or Panzerschreck. A bang mixed with a rushing roar as the rocket leaves.', 'A rocket launched far away. A cough and a hiss.', { group: 'Guns and rockets', first: 2, level: 0.8, variants: 2, length: '1 to 2', temp: { of: 'shot', body: 110, crack: 0.5, length: 0.6, low: 0.9 } });
@@ -109,38 +118,41 @@ add({ name: 'engine-us', group: 'Vehicles', channel: 'battle', like: 'Sherman ta
 add({ name: 'engine-us-idle', group: 'Vehicles', channel: 'battle', like: 'The same engine idling. Uneven and slow.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 2, level: 0.35, temp: { of: 'motor', freq: 26, rough: 0.6 } });
 add({ name: 'engine-de', group: 'Vehicles', channel: 'battle', like: 'German tank engine under load. Higher and smoother than the American one, with a growl and squeaking tracks.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 2, level: 0.6, temp: { of: 'motor', freq: 68, rough: 0.35 } });
 add({ name: 'engine-de-idle', group: 'Vehicles', channel: 'battle', like: 'The same engine idling.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 2, level: 0.35, temp: { of: 'motor', freq: 34, rough: 0.4 } });
+add({ name: 'engine-su', group: 'Second campaign: Red Army weapons', channel: 'battle', like: 'T-34 under load. A hard, clattering diesel, and tracks that rattle and shriek. Heard long before it is seen.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 3, level: 0.66, temp: { of: 'motor', freq: 60, rough: 0.8 } });
+add({ name: 'engine-su-idle', group: 'Second campaign: Red Army weapons', channel: 'battle', like: 'The same diesel idling. Uneven knocking.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 3, level: 0.38, temp: { of: 'motor', freq: 30, rough: 0.85 } });
 add({ name: 'engine-light', group: 'Vehicles', channel: 'battle', like: 'Half-track or light tank driving. Lighter engine, rattling body.', heard: 'anywhere', seconds: '6 or more', loop: true, variants: 1, first: 3, level: 0.5, temp: { of: 'motor', freq: 82, rough: 0.5 } });
 add({ name: 'burning', group: 'Vehicles', channel: 'battle', like: 'A burning vehicle or house. Crackling, a low roar, now and then a snap.', heard: 'near', seconds: '10 or more', loop: true, variants: 1, first: 2, level: 0.4, temp: { of: 'fire' } });
 
 add({ name: 'steps-run', group: 'Men moving', channel: 'battle', like: 'Several men running over grass with full gear. Boots, canvas, a canteen. Only heard close.', heard: 'near', seconds: '4 or more', loop: true, variants: 1, first: 2, level: 0.16, temp: { of: 'steps', rate: 9, soft: 0.8 } });
 add({ name: 'steps-walk', group: 'Men moving', channel: 'battle', like: 'Several men walking carefully through grass.', heard: 'near', seconds: '4 or more', loop: true, variants: 1, first: 3, level: 0.09, temp: { of: 'steps', rate: 5, soft: 0.95 } });
+add({ name: 'steps-snow', group: 'Men moving', channel: 'battle', like: 'Several men walking through frozen snow. Every step breaks the crust. On a quiet night this gives them away.', heard: 'near', seconds: '4 or more', loop: true, variants: 1, first: 3, level: 0.15, temp: { of: 'steps', rate: 4, soft: 0.15 } });
 add({ name: 'crawl', group: 'Men moving', channel: 'battle', like: 'Men crawling. Cloth dragged through grass, slow breathing.', heard: 'near', seconds: '4 or more', loop: true, variants: 1, first: 3, level: 0.08, temp: { of: 'steps', rate: 2.4, soft: 1 } });
 add({ name: 'digging', group: 'Men moving', channel: 'battle', like: 'Small shovels in hard earth, stones scraping.', heard: 'near', seconds: '6 or more', loop: true, variants: 1, first: 3, level: 0.12, temp: { of: 'steps', rate: 1.6, soft: 0.3 } });
 
-/** What men shout, with the words. American in English, German in German. */
-export const VOICE_LINES: Record<string, { when: string; us: string[]; de: string[] }> = {
-  yes: { when: 'They got an order and accept it. Short and flat.', us: ['Yes, sir!', 'On it.', 'Moving!'], de: ['Jawohl!', 'Verstanden!', 'Los!'] },
-  no: { when: 'They refuse. Tense, not disrespectful.', us: ["We can't, it's suicide!", 'Not without smoke!', 'No way across!'], de: ['Unmöglich!', 'Nicht ohne Nebel!', 'Da kommen wir nicht rüber!'] },
-  contact: { when: 'They see the enemy.', us: ['Contact front!', 'I see them, by the hedge!', 'Krauts!'], de: ['Feind voraus!', 'Da drüben, an der Hecke!', 'Amis!'] },
-  mg: { when: 'A machine gun opens fire at them.', us: ['Machine gun!', 'MG! Get down!'], de: ['MG-Feuer!', 'Deckung! MG!'] },
-  tank: { when: 'They see a tank.', us: ['Tank!', 'Armor, coming up the lane!'], de: ['Panzer!', 'Panzer von vorn!'] },
-  pinned: { when: 'Pinned down. Shouted over fire.', us: ["We're pinned!", "Can't move, need covering fire!", 'Keep your heads down!'], de: ['Wir liegen fest!', 'Feuerschutz!', 'Köpfe runter!'] },
-  cover: { when: 'The leader wants fire.', us: ['Covering fire!', 'Pour it on!', 'Keep firing!'], de: ['Feuerschutz geben!', 'Feuer frei!', 'Weiterfeuern!'] },
-  hit: { when: 'A friend is hit.', us: ["He's hit!", 'Man down!', 'Medic!'], de: ['Er ist getroffen!', 'Sanitäter!', 'Mann verwundet!'] },
-  pain: { when: 'A man is hit. No words. Short. Never comic, never long.', us: ['(a short cry)', '(a grunt, then breath)', '(a stifled groan)'], de: ['(a short cry)', '(a grunt, then breath)', '(a stifled groan)'] },
-  ammo: { when: 'Nearly out of ammunition.', us: ["I'm low!", 'Need ammo here!'], de: ['Munition!', 'Kaum noch Munition!'] },
-  grenade: { when: 'A grenade is thrown.', us: ['Grenade!', 'Fire in the hole!'], de: ['Handgranate!', 'Achtung, Handgranate!'] },
-  assault: { when: 'They go in. Angry and afraid at once.', us: ['Go, go, go!', 'Come on!'], de: ['Auf! Vorwärts!', 'Drauf!'] },
-  back: { when: 'They leave.', us: ['Fall back!', 'Get out of here!'], de: ['Zurück!', 'Absetzen!'] },
-  panic: { when: 'Nerve is gone.', us: ["I can't, I can't!", 'Let me out of here!'], de: ['Ich kann nicht mehr!', 'Weg hier!'] },
-  surrender: { when: 'They give up.', us: ["Don't shoot!", 'We give up!'], de: ['Nicht schießen!', 'Kamerad!'] },
-  won: { when: 'The enemy runs. Relief, not triumph.', us: ["They're pulling out!", 'We got it.'], de: ['Sie gehen zurück!', 'Geschafft.'] },
+/** What men shout, with the words. American in English, German in German, Soviet in Russian. */
+export const VOICE_LINES: Record<string, { when: string; us: string[]; de: string[]; su: string[] }> = {
+  yes: { when: 'They got an order and accept it. Short and flat.', us: ['Yes, sir!', 'On it.', 'Moving!'], de: ['Jawohl!', 'Verstanden!', 'Los!'], su: ['Есть!', 'Понял!', 'Пошли!'] },
+  no: { when: 'They refuse. Tense, not disrespectful.', us: ["We can't, it's suicide!", 'Not without smoke!', 'No way across!'], de: ['Unmöglich!', 'Nicht ohne Nebel!', 'Da kommen wir nicht rüber!'], su: ['Не пройдём!', 'Без дыма никак!', 'Там верная смерть!'] },
+  contact: { when: 'They see the enemy.', us: ['Contact front!', 'I see them, by the hedge!', 'Krauts!'], de: ['Feind voraus!', 'Da drüben, an der Hecke!', 'Amis!'], su: ['Немцы!', 'Вон они, у хаты!', 'Противник впереди!'] },
+  mg: { when: 'A machine gun opens fire at them.', us: ['Machine gun!', 'MG! Get down!'], de: ['MG-Feuer!', 'Deckung! MG!'], su: ['Пулемёт!', 'Пулемёт! Ложись!'] },
+  tank: { when: 'They see a tank.', us: ['Tank!', 'Armor, coming up the lane!'], de: ['Panzer!', 'Panzer von vorn!'], su: ['Танк!', 'Танки на дороге!'] },
+  pinned: { when: 'Pinned down. Shouted over fire.', us: ["We're pinned!", "Can't move, need covering fire!", 'Keep your heads down!'], de: ['Wir liegen fest!', 'Feuerschutz!', 'Köpfe runter!'], su: ['Прижали нас!', 'Головы не поднять!', 'Прикройте огнём!'] },
+  cover: { when: 'The leader wants fire.', us: ['Covering fire!', 'Pour it on!', 'Keep firing!'], de: ['Feuerschutz geben!', 'Feuer frei!', 'Weiterfeuern!'], su: ['Прикрывай!', 'Огонь!', 'Не прекращать огонь!'] },
+  hit: { when: 'A friend is hit.', us: ["He's hit!", 'Man down!', 'Medic!'], de: ['Er ist getroffen!', 'Sanitäter!', 'Mann verwundet!'], su: ['Ранен!', 'Санитар!', 'Его задело!'] },
+  pain: { when: 'A man is hit. No words. Short. Never comic, never long.', us: ['(a short cry)', '(a grunt, then breath)', '(a stifled groan)'], de: ['(a short cry)', '(a grunt, then breath)', '(a stifled groan)'], su: ['(a short cry)', '(a grunt, then breath)', '(a stifled groan)'] },
+  ammo: { when: 'Nearly out of ammunition.', us: ["I'm low!", 'Need ammo here!'], de: ['Munition!', 'Kaum noch Munition!'], su: ['Патроны!', 'Патроны кончаются!'] },
+  grenade: { when: 'A grenade is thrown.', us: ['Grenade!', 'Fire in the hole!'], de: ['Handgranate!', 'Achtung, Handgranate!'], su: ['Граната!', 'Гранатой его!'] },
+  assault: { when: 'They go in. Angry and afraid at once.', us: ['Go, go, go!', 'Come on!'], de: ['Auf! Vorwärts!', 'Drauf!'], su: ['Вперёд!', 'Ура!'] },
+  back: { when: 'They leave.', us: ['Fall back!', 'Get out of here!'], de: ['Zurück!', 'Absetzen!'], su: ['Отходим!', 'Назад!'] },
+  panic: { when: 'Nerve is gone.', us: ["I can't, I can't!", 'Let me out of here!'], de: ['Ich kann nicht mehr!', 'Weg hier!'], su: ['Не могу больше!', 'Уходим отсюда!'] },
+  surrender: { when: 'They give up.', us: ["Don't shoot!", 'We give up!'], de: ['Nicht schießen!', 'Kamerad!'], su: ['Не стреляйте!', 'Сдаюсь!'] },
+  won: { when: 'The enemy runs. Relief, not triumph.', us: ["They're pulling out!", 'We got it.'], de: ['Sie gehen zurück!', 'Geschafft.'], su: ['Отходят!', 'Взяли.'] },
 };
 for (const [id, v] of Object.entries(VOICE_LINES)) {
-  for (const n of ['us', 'de'] as const) {
-    const first = ['yes', 'contact', 'pinned', 'hit', 'pain'].includes(id) ? 1 : ['mg', 'tank', 'no', 'back', 'cover'].includes(id) ? 2 : 3;
-    add({ name: `voice-${n}-${id}`, group: 'Voices', channel: 'voices', like: `${v.when} ${v[n].map((t) => (t.startsWith('(') ? t : `"${t}"`)).join(' / ')}`, heard: 'near', seconds: '0.5 to 1.5', variants: v[n].length, first, level: id === 'pain' ? 0.4 : 0.5, drift: 0.05,
-      temp: { of: 'voice', pitch: n === 'us' ? 128 : 112, syllables: id === 'pain' ? 1 : 3, urgency: ['yes', 'won', 'no'].includes(id) ? 0.4 : 1 } });
+  for (const n of ['us', 'de', 'su'] as const) {
+    const first = n === 'su' ? 3 : ['yes', 'contact', 'pinned', 'hit', 'pain'].includes(id) ? 1 : ['mg', 'tank', 'no', 'back', 'cover'].includes(id) ? 2 : 3;
+    add({ name: `voice-${n}-${id}`, group: n === 'su' ? 'Second campaign: Red Army voices' : 'Voices', channel: 'voices', like: `${v.when} ${v[n].map((t) => (t.startsWith('(') ? t : `"${t}"`)).join(' / ')}`, heard: 'near', seconds: '0.5 to 1.5', variants: v[n].length, first, level: id === 'pain' ? 0.4 : 0.5, drift: 0.05,
+      temp: { of: 'voice', pitch: { us: 128, de: 112, su: 120 }[n], syllables: id === 'pain' ? 1 : 3, urgency: ['yes', 'won', 'no'].includes(id) ? 0.4 : 1 } });
   }
 }
 
@@ -182,6 +194,9 @@ export const WEAPON_SOUND: Record<string, { sound: string; perSecond?: number; b
   fg42: { sound: 'bar', perSecond: 13, burst: 3 }, mg42: { sound: 'mg42', perSecond: 20, burst: 7 }, mg42heavy: { sound: 'mg42', perSecond: 20, burst: 9 }, mg34tank: { sound: 'mg34', perSecond: 14, burst: 7 },
   mk2: { sound: 'grenade-throw' }, stielhandgranate: { sound: 'grenade-throw' }, m15wp: { sound: 'grenade-throw' }, m8smoke: { sound: 'grenade-throw' }, nebelhandgranate: { sound: 'grenade-throw' },
   satchel: { sound: 'grenade-throw' }, geballte: { sound: 'grenade-throw' }, m9a1: { sound: 'rifle-grenade' }, gewehrgranate: { sound: 'rifle-grenade' },
+  mosin: { sound: 'mosin' }, mosinPu: { sound: 'mosin' }, svt40: { sound: 'mosin' }, ppsh: { sound: 'ppsh', perSecond: 15, burst: 5 }, dp27: { sound: 'dp', perSecond: 9.5, burst: 5 }, dtTank: { sound: 'dp', perSecond: 10, burst: 6 },
+  sg43: { sound: 'sg43', perSecond: 10.5, burst: 9 }, tt33: { sound: 'pistol' }, ptrd: { sound: 'ptrd' }, f1: { sound: 'grenade-throw' }, rdg1: { sound: 'grenade-throw' }, rpg43: { sound: 'grenade-throw' }, charge: { sound: 'grenade-throw' },
+  rm41: { sound: 'mortar-launch' }, bm82: { sound: 'mortar-launch' }, m42: { sound: 'gun-light' }, zis3: { sound: 'gun-su' }, zis3su: { sound: 'gun-su' }, f34: { sound: 'gun-su' }, kwk36: { sound: 'gun-88' },
   bazooka: { sound: 'rocket' }, panzerfaust: { sound: 'rocket' }, panzerschreck: { sound: 'rocket' }, m2mortar: { sound: 'mortar-launch' }, m1mortar: { sound: 'mortar-launch' }, grw34: { sound: 'mortar-launch' },
   m1at57: { sound: 'gun-us' }, m3_75: { sound: 'gun-us' }, m7_76: { sound: 'gun-us' }, m6_37: { sound: 'gun-light' }, pak40: { sound: 'gun-de' }, kwk40: { sound: 'gun-de' }, kwk42: { sound: 'gun-de' },
 };

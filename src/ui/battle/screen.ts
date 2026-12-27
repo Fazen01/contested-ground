@@ -18,6 +18,7 @@ import { manualPage } from '../screens/manual.ts';
 import { paperPage } from '../screens/saves.ts';
 import { settingsPage } from '../screens/settings.ts';
 import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict, SUPPORT_NAME, smokeLeft } from '../game/words.ts';
+import { nationOn } from '../game/places.ts';
 import { Guide } from './guide.ts';
 import { settle } from './settle.ts';
 import { Marks } from './marks.ts';
@@ -59,6 +60,7 @@ export async function battleScreen(plan: BattlePlan, o: BattleOptions): Promise<
   const el = h('main.screen.battle', { tabindex: '-1', style: 'visibility:hidden' }, h('div.battle-view', null, canvas, top));
   // The scene needs the size of its canvas, so the page must be in place first. It stays out of sight behind the loading page until all is ready.
   document.body.append(el);
+  audio.between(nationOn(map.id, 'allied'), nationOn(map.id, 'axis'));
   const scene = await render.createBattleScene(canvas, map, o.quality ?? settings.quality);
   const screen = new BattleScreen(run, o, el, canvas, top, scene);
   // For tests in the browser: the running battle, only on a developer's machine.

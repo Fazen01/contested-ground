@@ -5,7 +5,8 @@ import { sim } from '../../sim/index.ts';
 import type { IconName } from '../parts/icons.ts';
 
 /** Every word the player reads for a game value lives here, so that the same thing always has the same name. */
-export const SIDE_NAME: Record<Side, string> = { allied: 'American', axis: 'German' };
+/** An army by its people: "American side", "Lead the Americans". */
+export const PEOPLE: Record<Nation, { side: string; many: string }> = { us: { side: 'American', many: 'Americans' }, de: { side: 'German', many: 'Germans' }, su: { side: 'Soviet', many: 'Red Army' } };
 export const NATION_NAME: Record<Nation, string> = { us: 'United States', de: 'Germany', su: 'Soviet Union' };
 export const other = (s: Side): Side => (s === 'allied' ? 'axis' : 'allied');
 
@@ -95,7 +96,7 @@ export const HOW: Record<BattleResult['how'], string> = {
 export const leaderOf = (t: Pick<TeamView, 'soldiers'>): string => (t.soldiers[0] ? shortName(t.soldiers[0].name) : '');
 const RANKS: Record<string, string> = {
   'Private First Class': 'Pfc.', Private: 'Pvt.', Corporal: 'Cpl.', Sergeant: 'Sgt.', 'Staff Sergeant': 'S/Sgt.', 'Technical Sergeant': 'T/Sgt.', 'Second Lieutenant': '2nd Lt.', 'First Lieutenant': '1st Lt.', Lieutenant: 'Lt.', Captain: 'Capt.',
-  Obergefreiter: 'Ogefr.', Gefreiter: 'Gefr.', Grenadier: 'Gren.', Unteroffizier: 'Uffz.', Feldwebel: 'Fw.', Oberfeldwebel: 'Ofw.', Leutnant: 'Lt.', Oberleutnant: 'Olt.', Hauptmann: 'Hptm.', Stabsgefreiter: 'Stgefr.',
+  Obergefreiter: 'Ogefr.', Gefreiter: 'Gefr.', Grenadier: 'Gren.', Unteroffizier: 'Uffz.', Feldwebel: 'Fw.', Oberfeldwebel: 'Ofw.', Leutnant: 'Lt.', Oberleutnant: 'Olt.', Hauptmann: 'Hptm.', Stabsgefreiter: 'Stgefr.', Krasnoarmeyets: 'Kr.', Yefreytor: 'Yefr.',
 };
 export const shortRank = (rank: string): string => RANKS[rank] ?? rank;
 /** How long ago, in the words one would use. */

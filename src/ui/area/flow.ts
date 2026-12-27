@@ -3,14 +3,14 @@ import { audio } from '../../audio/index.ts';
 import { campaign, loadCampaign } from '../../campaign/index.ts';
 import type { Screen } from '../app.ts';
 import type { BattleOptions } from '../battle/screen.ts';
-import { MAX_TEAMS, NATION, sortTeams } from '../game/forces.ts';
+import { MAX_TEAMS, sortTeams } from '../game/forces.ts';
 import { expected } from '../game/expected.ts';
 import { enemyText, placeText } from '../game/places.ts';
 import { BattleRun } from '../game/run.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { packBattle } from '../game/saves.ts';
 import type { SaveData, SavedBattle } from '../game/saves.ts';
-import { KIND_NAME, SUPPORT_NAME, WEATHER, clock, count, other, shortRank, times } from '../game/words.ts';
+import { KIND_NAME, PEOPLE, SUPPORT_NAME, WEATHER, clock, count, other, shortRank, times } from '../game/words.ts';
 import { h } from '../parts/dom.ts';
 import { teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
@@ -24,7 +24,7 @@ import { sim } from '../../sim/index.ts';
 import { endingScreen } from './ending.ts';
 import { mapsOf, unfoldingScreen } from './intro.ts';
 import { fetchMaps } from '../game/mapThreads.ts';
-import { dateOf } from './names.ts';
+import { dateOf, nationIn } from './names.ts';
 import { campaignScreen } from './screen.ts';
 
 /** What the campaign needs from the rest of the program. */
@@ -86,7 +86,7 @@ export class CampaignFlow {
   private keep(auto: boolean, battle?: Extract<SaveData, { kind: 'campaign' }>['battle']): Promise<void> {
     const s = this.state;
     const day = dateOf(this.def.startDate, s.day);
-    return this.host.save({ kind: 'campaign', state: s, queue: this.queue.map(packBattle), ...(battle && { battle }) }, `${this.def.name}, ${day}`, battle && this.queue[0] ? `In the battle at ${this.regionName(this.queue[0].region)}` : `${s.player === 'allied' ? 'American' : 'German'} side, day ${s.day}`, auto);
+    return this.host.save({ kind: 'campaign', state: s, queue: this.queue.map(packBattle), ...(battle && { battle }) }, `${this.def.name}, ${day}`, battle && this.queue[0] ? `In the battle at ${this.regionName(this.queue[0].region)}` : `${PEOPLE[nationIn(this.def, s.player)].side} side, day ${s.day}`, auto);
   }
 
   /** The last page: how it ended, and the names of those who did not come home. */
@@ -156,7 +156,7 @@ export class CampaignFlow {
     if (!b.pool) start.length = 0;
     for (const c of arrange(pool)) if (!start.some((s) => s.team.id === c.team.id) && start.length < MAX_TEAMS && cost([...start.map((s) => s.team), c.team]) <= budget) start.push(c);
     this.host.show(armyScreen({
-      title: this.regionName(b.region), nation: NATION[me], map: b.setup.map, scars: b.setup.scars, attack: b.setup.attacker === me, budget, pool, start, seed: b.setup.seed, money: 'supply',
+      title: this.regionName(b.region), nation: nationIn(this.def, me), map: b.setup.map, scars: b.setup.scars, attack: b.setup.attacker === me, budget, pool, start, seed: b.setup.seed, money: 'supply',
       back: () => this.brief(b), next: (company) => void this.lead(b, company.sort((x, y) => x.platoon - y.platoon).map((c) => c.team), Object.fromEntries(company.map((c) => [c.team.id, c.platoon]))),
     }));
   }

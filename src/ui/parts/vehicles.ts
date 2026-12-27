@@ -93,6 +93,30 @@ const SIDES: Record<string, Side> = {
     wheels: wheelRow(960, 4180, 6, 260), small: [[480, -600, 240], [4920, -680, 320], [1500, -960, 110], [2600, -960, 110], [3700, -960, 110]],
     line: 'M80 -1160 H4860 M1760 -1960 L1980 -1540 H4240 M2980 -1960 L3060 -1540 M960 -260 L1100 -520 M1604 -260 L1740 -520 M2248 -260 L2390 -520 M2892 -260 L3030 -520 M3536 -260 L3680 -520',
   },
+  // T-34 of 1943: everything slopes, five large wheels with the track lying on them, the six-sided turret far forward.
+  t34: {
+    size: [6680, 2650], hull: 'M150 -560 L60 -1010 L640 -1700 L2300 -1770 L4560 -1770 L5960 -930 L5640 -520 L620 -470zM2560 -1770 L2440 -1960 L2860 -2430 L4240 -2430 L4700 -2060 L4600 -1770zM2980 -2430 v-190 h480 v190z',
+    track: track([520, 620, 300], [5480, 680, 270], [1020, 5040], 90),
+    dark: 'M4460 -2250 h330 l60 60 v220 l-60 60 h-330zM4850 -2130 L6680 -2110 v92 L4850 -2000zM5160 -1420 l190 114 l-40 70 l-190 -112zM700 -1640 h360 v-90 h-360z',
+    wheels: [[1290, 415], [2190, 415], [3090, 415], [4130, 415], [5010, 415]], small: [[520, -620, 290], [5480, -680, 250]],
+    line: 'M60 -1010 L5880 -980 M640 -1700 L1180 -1010 M2300 -1770 L2420 -1010 M4560 -1770 L4900 -1010 M3300 -2130 a120 120 0 1 0 1 0 M2860 -2430 L3040 -1770 M4240 -2430 L4120 -1770 M1240 -1560 H2080 M1240 -1470 H2080 M1240 -1380 H2080 M4700 -1500 l300 180',
+  },
+  // SU-76: the engine and a gun behind thin sloping plates, the crew stands in the open at the rear.
+  su76: {
+    size: [5000, 2100], hull: 'M90 -560 L60 -1120 L150 -2010 L1560 -2100 L2560 -1560 L2700 -1380 L4400 -1180 L4960 -760 L4700 -440 L420 -430z',
+    track: track([420, 520, 210], [4540, 590, 250], [840, 4020]),
+    dark: 'M2280 -1830 h420 l70 70 v230 l-70 60 h-300zM2770 -1700 L4780 -1680 v74 L2770 -1570zM4760 -1716 h70 v146 h-70zM4870 -1716 h70 v146 h-70z',
+    wheels: wheelRow(960, 3900, 6, 270), small: [[420, -520, 200], [4540, -590, 240], [1500, -900, 95], [2450, -900, 95], [3400, -900, 95]],
+    line: 'M60 -1120 L4460 -1130 M1560 -2100 L1700 -1130 M150 -2010 L330 -1130 M2700 -1380 L2760 -1130 M3300 -1310 h420 M3300 -1240 h420 M900 -1640 h380 M860 -2050 v-90 h260 v80',
+  },
+  // Tiger: a steel box with upright walls on eight rows of overlapping wheels.
+  tiger: {
+    size: [8450, 3000], hull: 'M100 -640 L60 -1220 L180 -1830 L5000 -1830 L5120 -1360 L6060 -1220 L6240 -940 L6020 -560 L640 -470zM1720 -1830 L1640 -2060 L1660 -2640 L1840 -2720 L3560 -2720 L3860 -2620 L3960 -2060 L3900 -1830zM1960 -2720 v-270 h560 v270zM1300 -2080 h360 v-420 h-360z',
+    track: track([560, 640, 310], [5700, 760, 390], [1000, 5060]),
+    dark: 'M3860 -2560 h260 l70 70 v340 l-70 70 h-220zM4190 -2400 L8080 -2360 v110 L4190 -2230zM8050 -2400 h150 v190 h-150zM8260 -2400 h180 v190 h-180zM8180 -2350 h90 v90 h-90z',
+    wheels: wheelRow(1130, 4960, 8, 400), small: [[560, -640, 300], [5700, -760, 370]],
+    line: 'M60 -1220 H6060 M1820 -1830 V-1220 M3700 -1830 V-1220 M300 -1560 h900 M300 -1470 h900 M2300 -2260 a150 150 0 1 0 1 0 M4900 -1610 a110 110 0 1 0 -1 0 M2100 -2900 h300 M4100 -1700 h500 v180 h-500z M1480 -2080 v-420',
+  },
   sdkfz251: {
     size: [5800, 1800], hull: 'M60 -1160 L320 -1750 L2900 -1750 L3420 -1720 L3640 -1420 L5380 -1180 L5520 -900 L5220 -680 L3600 -600 L400 -600z',
     track: track([420, 560, 220], [3260, 640, 260], [760, 2900]),
@@ -103,11 +127,13 @@ const SIDES: Record<string, Side> = {
 };
 
 export const hasVehiclePlate = (id: string): boolean => id in SIDES;
-/** `across`: how many millimetres the picture shows, so that a small tank looks small beside a large one. */
-export function vehiclePlate(id: string, across = 9200): SVGSVGElement {
+/** `width`: how many millimetres the picture shows, so that a small tank looks small beside a large one. */
+export function vehiclePlate(id: string, width = 9200): SVGSVGElement {
   const s = SIDES[id];
   if (!s) return svg('', '0 0 10 4', 'plate');
   const [length, height] = s.size;
+  // Room for the man beside the longest ones.
+  const across = Math.max(width, length + 1900);
   const pen = across / 420;
   const wheel = ([x, r, y]: [number, number, number?]) => `<circle cx="${x}" cy="${-(y ?? r) - (y ? 0 : 60)}" r="${r}"/>${r > 200 ? `<circle cx="${x}" cy="${-(y ?? r) - (y ? 0 : 60)}" r="${r * 0.66}"/>` : ''}<circle cx="${x}" cy="${-(y ?? r) - (y ? 0 : 60)}" r="${Math.max(26, r * 0.2)}" fill="currentColor"/>`;
   const x0 = (length - across) / 2;

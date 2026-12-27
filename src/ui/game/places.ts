@@ -1,4 +1,4 @@
-import type { Side } from '../../shared/index.ts';
+import type { Nation, Side } from '../../shared/index.ts';
 
 /** Words for each battle map: what the ground is like and what each side is there to do. Facts from maps/<id>/NOTES.md. */
 export interface PlaceText {
@@ -8,6 +8,10 @@ export interface PlaceText {
   hour: number;
   /** Who attacked in reality. */
   attacker: Side;
+  /** The army that fights the Germans here. Without it: the Americans. */
+  against?: Nation;
+  /** Snow and frost: other weather to choose from. */
+  winter?: true;
   ground: string;
   attack: Record<Side, string>;
   defend: Record<Side, string>;
@@ -305,7 +309,29 @@ const PLACES: Record<string, PlaceText> = {
       axis: 'Task Force C with tanks, in the ruins. They have the crossroads and want the rest.',
     },
   },
+  novobuda: {
+    title: 'Novo-Buda', where: 'Ukraine, west of Korsun', when: '12 February 1944', hour: 4.5, attacker: 'axis', against: 'su', winter: true,
+    ground: 'Two streets of clay houses under thatch, and between them a ravine fifteen metres deep with one dam across. In the east nothing but snow, and it climbs.',
+    attack: {
+      allied: 'Take the village back. As long as they sit in it, their way out of the pocket is open.',
+      axis: 'No shot before the word is given. Through the first street before anybody finds his boots, then over the ravine, before the other one is awake.',
+    },
+    defend: {
+      allied: 'Hold both streets. If the first one falls, hold the rim of the ravine and let nobody over the dam.',
+      axis: 'Hold the village. The whole pocket has to come through here.',
+    },
+    enemy: {
+      allied: 'The sentries in the east report nothing. It has been too quiet for an hour.',
+      axis: 'They sleep, and their sentries look the other way. Nobody knows how many there are in the second street.',
+    },
+    turned: {
+      allied: 'Grenadiers, hungry and frozen, with nothing behind them but more of the pocket. They will not leave houses with stoves for nothing.',
+      axis: 'Rifle regiments, and more every hour. They have mortars, and they do not wait for the weather.',
+    },
+  },
 };
 export const placeText = (id: string, name?: string): PlaceText => PLACES[id] ?? { ...FALLBACK, title: name ?? id.charAt(0).toUpperCase() + id.slice(1), ground: '' };
 /** What is said about the enemy, by whether the player attacks. */
 export const enemyText = (t: PlaceText, player: Side, attack: boolean): string => ((t.attacker === player) === attack ? t.enemy : t.turned ?? t.enemy)[player];
+/** Which army a side is on this map. */
+export const nationOn = (map: string, side: Side): Nation => (side === 'axis' ? 'de' : PLACES[map]?.against ?? 'us');

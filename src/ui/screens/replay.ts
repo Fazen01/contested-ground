@@ -9,6 +9,7 @@ import { icon } from '../parts/icons.ts';
 import type { BattleRun } from '../game/run.ts';
 import { settings } from '../game/settings.ts';
 import { clock } from '../game/words.ts';
+import { nationOn } from '../game/places.ts';
 import { settle } from '../battle/settle.ts';
 import './replay.css';
 
@@ -24,6 +25,7 @@ export async function replayScreen(run: BattleRun, m: Moment, back: () => void):
     h('header.slate', null, h('span.head', null, m.title), h('span', null, m.text), time, play, h('button.btn', { type: 'button', onclick: () => { audio.ui('page'); back(); } }, 'Back to the report')));
   document.body.append(el);
   const { map, startHour } = run.plan.setup;
+  audio.between(nationOn(map.id, 'allied'), nationOn(map.id, 'axis'));
   const scene = await render.createBattleScene(canvas, map, settings.quality);
   const marks = new Marks(top, scene, map);
   const base = run.view();

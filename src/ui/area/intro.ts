@@ -3,10 +3,10 @@ import { audio } from '../../audio/index.ts';
 import { campaign, goalsOf } from '../../campaign/index.ts';
 import type { Screen } from '../app.ts';
 import { fetchMaps } from '../game/mapThreads.ts';
-import { SUPPORT_NAME, count, times } from '../game/words.ts';
+import { PEOPLE, SUPPORT_NAME, count, times } from '../game/words.ts';
 import { h } from '../parts/dom.ts';
 import { drawArea, drawFront, drawMarker, drawNames, drawRegions, frontLines, groupSpots, loadArea, regionGrid } from './areaSheet.ts';
-import { dateOf, shortGroup } from './names.ts';
+import { dateOf, nationIn, shortGroup } from './names.ts';
 import './campaign.css';
 
 /** Batteries of one kind are one entry. */
@@ -48,7 +48,7 @@ export function introScreen(id: string, o: { back: () => void; begin: (state: Ca
 
   const canvas = h<HTMLCanvasElement>('canvas.area-map');
   const right = h('aside.region-page.scroll');
-  const choices = (['allied', 'axis'] as const).map((s) => h('button.side-choice', { type: 'button', onclick: () => { side = s; audio.ui('page'); draw(); } }, h('b', null, s === 'allied' ? 'Lead the Americans' : 'Lead the Germans'), h('span', null, goals.text[s])));
+  const choices = (['allied', 'axis'] as const).map((s) => h('button.side-choice', { type: 'button', onclick: () => { side = s; audio.ui('page'); draw(); } }, h('b', null, `Lead the ${PEOPLE[nationIn(def, s)].many}`), h('span', null, goals.text[s])));
   const left = h('div.margin.orders-page', null,
     h('header', null, h('p.head', null, `${def.days} days, ${def.regions.filter((r) => !r.base).length} places to fight for`), h('h1.map-title', null, def.name)),
     h('div.middle.scroll', null, def.intro.split('\n').filter(Boolean).map((t) => h('p.lead', null, t)), h('div.side-choices', { role: 'group', 'aria-label': 'Which side to lead' }, choices)),

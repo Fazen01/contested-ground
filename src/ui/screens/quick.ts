@@ -8,9 +8,9 @@ import type { Screen } from '../app.ts';
 import { choice, h } from '../parts/dom.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { SIZES } from '../game/forces.ts';
-import { placeText } from '../game/places.ts';
+import { nationOn, placeText } from '../game/places.ts';
 import type { QuickChoice } from '../game/quick.ts';
-import { WEATHER } from '../game/words.ts';
+import { PEOPLE, WEATHER } from '../game/words.ts';
 import { scaleBar } from './menu.ts';
 import './sheets.css';
 
@@ -49,6 +49,12 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
   };
   const taskChoice = () => choice([{ id: 'a', label: 'Attack' }, { id: 'd', label: 'Defend' }], c.attack ? 'a' : 'd', (v) => { c.attack = v === 'a'; redraw(); });
   const hourChoice = () => choice(HOURS, c.hour, (v) => { c.hour = v; audio.ui('click'); });
+  /** Who fights here depends on the place, and so does the weather one can expect. */
+  const sideChoice = () => choice((['allied', 'axis'] as const).map((id) => ({ id, label: PEOPLE[nationOn(c.map, id)].many })), c.player, (v) => { c.player = v as QuickChoice['player']; redraw(); });
+  const sides = h('div', null, sideChoice());
+  const skies = (id: string): Weather[] => (placeText(id).winter ? ['clear', 'overcast', 'snow', 'fog'] : ['clear', 'overcast', 'rain', 'fog']);
+  const skyChoice = () => choice(skies(c.map).map((w) => ({ id: w, label: WEATHER[w].name })), c.weather, (v) => { c.weather = v; weatherNote.textContent = WEATHER[v].note; audio.ui('click'); });
+  const sky = h('div', null, skyChoice());
   const task = h('div', null, taskChoice());
   const hour = h('div', null, hourChoice());
   const places = mapgen.mapIds().map((id) => {
@@ -60,6 +66,9 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
         c.attack = text.attacker === c.player;
         c.hour = HOURS.reduce((a, b) => (Math.abs(b.id - text.hour) < Math.abs(a.id - text.hour) ? b : a)).id;
         audio.ui('page');
+        if (!skies(id).includes(c.weather)) { c.weather = 'overcast'; weatherNote.textContent = WEATHER.overcast.note; }
+        sides.replaceChildren(sideChoice());
+        sky.replaceChildren(skyChoice());
         task.replaceChildren(taskChoice());
         hour.replaceChildren(hourChoice());
         places.forEach((b, i) => b.setAttribute('aria-pressed', String(mapgen.mapIds()[i] === id)));
@@ -74,12 +83,12 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
       h('h1.map-title', null, 'Quick battle'),
       h('div.fields', null,
         field('Where', h('div.places-list', null, places)),
-        field('You lead', choice([{ id: 'allied', label: 'Americans' }, { id: 'axis', label: 'Germans' }], c.player, (v) => { c.player = v as QuickChoice['player']; redraw(); })),
+        field('You lead', sides),
         field('Your task', task),
         field('Forces', choice(SIZES.map((s) => ({ id: s.id, label: s.label })), c.points as (typeof SIZES)[number]['id'], (v) => { c.points = v; audio.ui('click'); })),
         field('The odds', choice([{ id: 0.8, label: 'For us' }, { id: 1, label: 'Even' }, { id: 1.25, label: 'Against us' }], c.odds, (v) => { c.odds = v; audio.ui('click'); })),
         field('Hour', hour),
-        field('Weather', choice((['clear', 'overcast', 'rain', 'fog'] as Weather[]).map((w) => ({ id: w, label: WEATHER[w].name })), c.weather, (v) => { c.weather = v; weatherNote.textContent = WEATHER[v].note; audio.ui('click'); }), weatherNote),
+        field('Weather', sky, weatherNote),
         field('Enemy commander', choice(STYLES, c.style, (v) => { c.style = v; styleNote.textContent = STYLES.find((s) => s.id === v)!.note; audio.ui('click'); }), styleNote)),
       h('div.actions', null, h('button.btn.big', { type: 'button', onclick: o.back }, 'Back'), h('button.btn.big.main', { type: 'button', onclick: o.next }, 'Choose your men'))),
     figure);

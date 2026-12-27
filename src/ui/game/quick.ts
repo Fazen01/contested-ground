@@ -1,7 +1,7 @@
 import type { Side, TeamRecord, Weather } from '../../shared/index.ts';
 import { mapgen } from '../../mapgen/index.ts';
-import { NATION, pointsFor, raise, suggestForce, supportFor } from './forces.ts';
-import { enemyText, placeText } from './places.ts';
+import { pointsFor, raise, suggestForce, supportFor } from './forces.ts';
+import { enemyText, nationOn, placeText } from './places.ts';
 import type { BattlePlan } from './run.ts';
 import { other } from './words.ts';
 
@@ -30,8 +30,8 @@ export async function quickPlan(c: QuickChoice, teams: TeamRecord[]): Promise<Ba
   const text = placeText(c.map, map.name);
   const foe = other(c.player);
   const attacker = c.attack ? c.player : foe;
-  const enemy = raise(suggestForce(NATION[foe], !c.attack, Math.round(pointsFor(c.points, !c.attack) * (c.odds ?? 1))), 'e', c.seed + 77);
-  const force = (side: Side, t: TeamRecord[]) => ({ teams: t, reserves: [], support: supportFor(NATION[side], attacker === side, c.points), morale: 0.8, digIn: attacker === side ? 0 : 0.5 });
+  const enemy = raise(suggestForce(nationOn(c.map, foe), !c.attack, Math.round(pointsFor(c.points, !c.attack) * (c.odds ?? 1))), 'e', c.seed + 77);
+  const force = (side: Side, t: TeamRecord[]) => ({ teams: t, reserves: [], support: supportFor(nationOn(c.map, side), attacker === side, c.points), morale: 0.8, digIn: attacker === side ? 0 : 0.5 });
   return {
     title: text.title, player: c.player, style: c.style || undefined,
     setup: {

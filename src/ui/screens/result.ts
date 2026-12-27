@@ -8,7 +8,7 @@ import { icon, teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import type { BattlePlan, BattleRun } from '../game/run.ts';
 import { countCauses } from '../game/causes.ts';
-import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, SIDE_NAME, clock, count, other, shortName, shortRank, shortTeam, verdict } from '../game/words.ts';
+import { EXPERIENCE, HOW, RECORD_HEALTH, ROLE_NAME, clock, count, other, shortName, shortRank, shortTeam, verdict } from '../game/words.ts';
 import type { Moment } from './replay.ts';
 import './result.css';
 

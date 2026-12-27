@@ -1,4 +1,4 @@
-import type { AudioModule, BattleEvent, SideView, Vec2 } from '../shared/index.ts';
+import type { AudioModule, BattleEvent, Nation, Side, SideView, Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
 import { SOUNDS, WEAPON_SOUND, variantsOf } from './sounds.ts';
 import type { Channel, SoundDef } from './sounds.ts';
@@ -99,6 +99,11 @@ class Sound implements AudioModule {
     return made;
   }
 
+  private armies: Record<Side, Nation> = { allied: 'us', axis: 'de' };
+  /** Who fights: which language they shout in, and how their tanks sound. */
+  between(allied: Nation, axis: Nation): void {
+    this.armies = { allied, axis };
+  }
   /** Plays one sound now. Returns false when it was left out because too much is going on. */
   private emit(name: string, o: { at?: Vec2; listener?: Listener; gain?: number; delay?: number; rate?: number; keep?: boolean } = {}): boolean {
     const ctx = this.ctx;
@@ -153,9 +158,9 @@ class Sound implements AudioModule {
     this.recent.set(key, now);
     return true;
   }
-  private voice(side: string, line: string, at: Vec2, listener: Listener, wait: number, delay = 0): void {
+  private voice(side: Side, line: string, at: Vec2, listener: Listener, wait: number, delay = 0): void {
     if (listener.width > 420 || !this.seldom(`v-${side}-${line}`, wait) || !this.seldom(`v-${side}`, 1.1)) return;
-    this.emit(`voice-${side === 'allied' ? 'us' : 'de'}-${line}`, { at, listener, delay, keep: true });
+    this.emit(`voice-${this.armies[side]}-${line}`, { at, listener, delay, keep: true });
   }
 
   play(events: BattleEvent[], listener: Listener): void {
@@ -236,7 +241,7 @@ class Sound implements AudioModule {
         if (v.state === 'burning') want.set(`fire-${t.id}`, { name: 'burning', gain: 1, at: v.at });
         else if (v.state === 'ok' || v.state === 'gunDisabled' || v.state === 'immobilised') {
           const light = /half|sdkfz|stuart/i.test(v.type);
-          const base = light ? 'engine-light' : t.side === 'allied' ? 'engine-us' : 'engine-de';
+          const base = light ? 'engine-light' : `engine-${this.armies[t.side]}`;
           const drives = Math.abs(v.speed) > 0.4;
           want.set(`engine-${t.id}`, { name: drives || light ? base : `${base}-idle`, gain: light && !drives ? 0.4 : 1, at: v.at, rate: drives ? 0.9 + clamp(Math.abs(v.speed) / 12, 0, 0.35) : 1 });
         }
@@ -249,7 +254,7 @@ class Sound implements AudioModule {
     if (!paused && listener.width < 200) {
       const moving = view.own.filter((t) => !t.vehicle && near(t.at) < 90).map((t) => {
         const act = t.soldiers.filter((s) => s.health === 'fit').map((s) => s.action);
-        const kind = act.includes('run') ? 'steps-run' : act.includes('crawl') ? 'crawl' : act.includes('walk') ? 'steps-walk' : null;
+        const kind = act.includes('run') ? 'steps-run' : act.includes('crawl') ? 'crawl' : act.includes('walk') ? (cold ? 'steps-snow' : 'steps-walk') : null;
         return kind ? { t, kind } : null;
       }).filter((x) => x !== null).sort((a, b) => near(a.t.at) - near(b.t.at)).slice(0, 3);
       for (const m of moving) want.set(`steps-${m.t.id}`, { name: m.kind, gain: 1, at: m.t.at });

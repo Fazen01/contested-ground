@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-129 sounds, 320 files with all variants. Start with the 42 sounds marked **1** (131 files): they carry most of a battle.
+162 sounds, 396 files with all variants. Start with the 42 sounds marked **1** (131 files): they carry most of a battle.
 
 ## How to add a sound
 
@@ -56,12 +56,38 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `bolt` | A rifle bolt worked quickly: up, back, forward, down. Oiled steel. | near | 0.6 |  | 3 |  |
 | 3 | `reload` | A magazine or belt changed in a hurry. Metal, canvas and a click. | near | 1 to 1.5 |  | 3 |  |
 
+## Second campaign: Red Army weapons
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| 3 | `mosin-near` | Mosin-Nagant rifle. A long barrel and a hard, bright crack, sharper than the Karabiner. No action noise. | near | 0.4 to 1 |  | 3 |  |
+| 3 | `mosin-far` | The Mosin from 300 m over snow. A clean crack and hardly any echo. | far | 1 to 2.5 |  | 2 |  |
+| 3 | `ppsh-near` | PPSh-41 submachine gun. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Light and very fast, 15 a second. Together a dry, high purr. | near | 0.4 to 1 |  | 3 |  |
+| 3 | `ppsh-far` | The PPSh from 200 m. A quick rattle, like a stick along a fence. | far | 1 to 2.5 |  | 2 |  |
+| 3 | `dp-near` | DP light machine gun, also in tanks. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Slow and even, 9 a second, a little hollow. | near | 0.4 to 1 |  | 3 |  |
+| 3 | `dp-far` | The DP from 400 m. A calm tapping. | far | 1 to 2.5 |  | 2 |  |
+| 3 | `sg43-near` | SG-43 machine gun on wheels. One single shot. The game repeats it at the real rate, so it must start at once and end quickly. Heavier and steadier than the DP, 10 a second. | near | 0.4 to 1 |  | 3 |  |
+| 3 | `sg43-far` | The SG-43 from 500 m. Steady hammering behind a hill. | far | 1 to 2.5 |  | 2 |  |
+| 3 | `ptrd-near` | PTRD anti-tank rifle, 14.5 mm. One enormous crack, more like a small gun than a rifle. Snow jumps from the ground. | near | 0.4 to 1 |  | 2 |  |
+| 3 | `ptrd-far` | The anti-tank rifle from 400 m. A crack that stands out from everything else. | far | 1 to 2.5 |  | 2 |  |
+| 3 | `gun-su-near` | 76 mm gun of a T-34, an SU-76 or a ZiS-3. A flat, violent bang. At short range the shell strikes before one hears the gun. | near | 1.5 to 2.5 |  | 3 |  |
+| 3 | `gun-su-far` | The 76 mm gun from 600 m over open country. A hard bang, and little roll. | far | 1 to 2.5 |  | 2 |  |
+| 3 | `engine-su` | T-34 under load. A hard, clattering diesel, and tracks that rattle and shriek. Heard long before it is seen. | anywhere | 6 or more | yes | 1 |  |
+| 3 | `engine-su-idle` | The same diesel idling. Uneven knocking. | anywhere | 6 or more | yes | 1 |  |
+
+## Second campaign: Tiger
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| 3 | `gun-88-near` | 8.8 cm gun of a Tiger. The heaviest gun in the game: a tearing crack and a blow in the chest. | near | 2 to 3 |  | 3 |  |
+| 3 | `gun-88-far` | The 8.8 from a kilometre away. Everybody knows what it is. | far | 1 to 2.5 |  | 2 |  |
+
 ## Guns and rockets
 
 | First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
 |---|---|---|---|---|---|---|---|
-| 3 | `gun-light-near` | 37 mm tank gun. A vicious, high crack. | near | 1 to 1.5 |  | 2 |  |
-| 3 | `gun-light-far` | The 37 mm gun from 500 m. | far | 1 to 2.5 |  | 2 |  |
+| 3 | `gun-light-near` | 37 mm tank gun, or the Soviet 45 mm gun. A vicious, high crack. | near | 1 to 1.5 |  | 2 |  |
+| 3 | `gun-light-far` | The same gun from 500 m. | far | 1 to 2.5 |  | 2 |  |
 | 2 | `gun-us-near` | 75 mm gun of a Sherman tank, or the 57 mm anti-tank gun. A hard bang with weight, dust shaken from the ground. | near | 1.5 to 2.5 |  | 3 |  |
 | 2 | `gun-us-far` | The American gun from 600 m. A deep bang and a long roll. | far | 1 to 2.5 |  | 2 |  |
 | 2 | `gun-de-near` | Long German 75 mm gun, Panther or PaK 40. Harder and sharper than the American gun. The crack hurts. | near | 1.5 to 2.5 |  | 3 |  |
@@ -128,6 +154,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 |---|---|---|---|---|---|---|---|
 | 2 | `steps-run` | Several men running over grass with full gear. Boots, canvas, a canteen. Only heard close. | near | 4 or more | yes | 1 |  |
 | 3 | `steps-walk` | Several men walking carefully through grass. | near | 4 or more | yes | 1 |  |
+| 3 | `steps-snow` | Several men walking through frozen snow. Every step breaks the crust. On a quiet night this gives them away. | near | 4 or more | yes | 1 |  |
 | 3 | `crawl` | Men crawling. Cloth dragged through grass, slow breathing. | near | 4 or more | yes | 1 |  |
 | 3 | `digging` | Small shovels in hard earth, stones scraping. | near | 6 or more | yes | 1 |  |
 
@@ -167,6 +194,27 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `voice-de-surrender` | They give up. "Nicht schießen!" / "Kamerad!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-won` | The enemy runs. Relief, not triumph. "They're pulling out!" / "We got it." | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-won` | The enemy runs. Relief, not triumph. "Sie gehen zurück!" / "Geschafft." | near | 0.5 to 1.5 |  | 2 |  |
+
+## Second campaign: Red Army voices
+
+| First | File name | Sounds like | Heard | Seconds | Loop | Variants | Have |
+|---|---|---|---|---|---|---|---|
+| 3 | `voice-su-yes` | They got an order and accept it. Short and flat. "Есть!" / "Понял!" / "Пошли!" | near | 0.5 to 1.5 |  | 3 |  |
+| 3 | `voice-su-no` | They refuse. Tense, not disrespectful. "Не пройдём!" / "Без дыма никак!" / "Там верная смерть!" | near | 0.5 to 1.5 |  | 3 |  |
+| 3 | `voice-su-contact` | They see the enemy. "Немцы!" / "Вон они, у хаты!" / "Противник впереди!" | near | 0.5 to 1.5 |  | 3 |  |
+| 3 | `voice-su-mg` | A machine gun opens fire at them. "Пулемёт!" / "Пулемёт! Ложись!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-tank` | They see a tank. "Танк!" / "Танки на дороге!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-pinned` | Pinned down. Shouted over fire. "Прижали нас!" / "Головы не поднять!" / "Прикройте огнём!" | near | 0.5 to 1.5 |  | 3 |  |
+| 3 | `voice-su-cover` | The leader wants fire. "Прикрывай!" / "Огонь!" / "Не прекращать огонь!" | near | 0.5 to 1.5 |  | 3 |  |
+| 3 | `voice-su-hit` | A friend is hit. "Ранен!" / "Санитар!" / "Его задело!" | near | 0.5 to 1.5 |  | 3 |  |
+| 3 | `voice-su-pain` | A man is hit. No words. Short. Never comic, never long. (a short cry) / (a grunt, then breath) / (a stifled groan) | near | 0.5 to 1.5 |  | 3 |  |
+| 3 | `voice-su-ammo` | Nearly out of ammunition. "Патроны!" / "Патроны кончаются!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-grenade` | A grenade is thrown. "Граната!" / "Гранатой его!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-assault` | They go in. Angry and afraid at once. "Вперёд!" / "Ура!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-back` | They leave. "Отходим!" / "Назад!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-panic` | Nerve is gone. "Не могу больше!" / "Уходим отсюда!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-surrender` | They give up. "Не стреляйте!" / "Сдаюсь!" | near | 0.5 to 1.5 |  | 2 |  |
+| 3 | `voice-su-won` | The enemy runs. Relief, not triumph. "Отходят!" / "Взяли." | near | 0.5 to 1.5 |  | 2 |  |
 
 ## The place itself
 
