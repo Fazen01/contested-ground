@@ -57,6 +57,9 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - From Battle: a side that withdraws and reaches its own map edge now leaves the field and keeps those men for the campaign. `withdraw` early is worth it.
 - From Maps: on `villiers` most fields have no gate towards the village, on purpose. The attack should use engineers with charges (`usEngineer`) or the
   dozer to make its own way. `approaches` marks that way with `closed: true`.
+- From Maps: `daye` (Saint-Jean-de-Daye) is the map for a trap with tanks. History: two Mark IVs showed themselves, and others waited beside the way.
+  German tanks in the deep lanes behind the gates at (206, 222) and (204, 124) look into the side of everything that drives to the fork (340, 172).
+  A commander who can show a tank on purpose and hold the others back would make this battle.
 
 ## Notes for whoever continues
 
