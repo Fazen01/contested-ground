@@ -1,6 +1,7 @@
 import type { CampaignOrder, CampaignState, Rng, Side } from '../shared/index.ts';
 import type { Board, Piece } from './board.ts';
-import { at, baseOf, chance, conclude, endPhase, move, neighbours, odds, other, refuse, supplyLine, worth } from './board.ts';
+import { at, baseOf, chain, chance, conclude, endPhase, move, neighbours, odds, other, refuse, supplyLine, worth } from './board.ts';
+import type { CampaignPlan } from './plan.ts';
 import { board, dice, planOf } from './turn.ts';
 
 /**
@@ -14,11 +15,10 @@ const AHEAD = 9;
 export function plan(s: CampaignState, side: Side): CampaignOrder[] {
   const rng = dice(s, `plan ${side}`);
   const real = board(s);
-  const goals = planOf(s.def).goals;
-  const days = planOf(s.def).def.days;
-  const guesses = Array.from({ length: FUTURES }, (_, i) => believed(s, real, side, rng.fork(`belief ${i}`)));
-  const tries: CampaignOrder[][] = [habit(guesses[0]!, side, goals, days, rng.fork('habit'), 0)];
-  for (let i = 1; i < PLANS; i++) tries.push(habit(guesses[i % FUTURES]!, side, goals, days, rng.fork(`try ${i}`), 0.35 + (i % 5) * 0.2));
+  const aim = planOf(s.def);
+  const guesses = Array.from({ length: FUTURES }, (_, i) => believed(s, aim, real, side, rng.fork(`belief ${i}`)));
+  const tries: CampaignOrder[][] = [habit(guesses[0]!, side, aim, rng.fork('habit'), 0)];
+  for (let i = 1; i < PLANS; i++) tries.push(habit(guesses[i % FUTURES]!, side, aim, rng.fork(`try ${i}`), 0.35 + (i % 5) * 0.2));
   let best = tries[0]!;
   let top = -Infinity;
   const seen = new Set<string>();
@@ -27,14 +27,14 @@ export function plan(s: CampaignState, side: Side): CampaignOrder[] {
     if (seen.has(key)) return;
     seen.add(key);
     let sum = 0;
-    guesses.forEach((g, i) => (sum += future(g, side, orders, goals, days, rng.fork(`future ${k} ${i}`))));
+    guesses.forEach((g, i) => (sum += future(g, side, orders, aim, rng.fork(`future ${k} ${i}`))));
     if (sum > top) {
       top = sum;
       best = orders;
     }
   });
   // Last question before the order goes out: is there any hope in this attack? If not, they hold instead.
-  const least = side === 'allied' && s.day >= days - 1 ? 0.2 : 0.32;
+  const least = side === aim.conditions.attacker && s.day >= aim.def.days - 1 ? 0.2 : 0.32;
   const kept = best.filter((o) => refuse(guesses[0]!, side, o) === null)
     .map((o): CampaignOrder => (o.type === 'move' && hope(guesses, side, best, o.to) < least ? { type: 'stance', group: o.group, stance: 'hold' } : o));
   return [...kept, ...shells(s, guesses[0]!, side, kept)];
@@ -60,33 +60,35 @@ function hope(guesses: Board[], side: Side, orders: CampaignOrder[], region: str
 }
 
 /** The board as this side imagines it: enemies that were seen, and a guess about those that were not. */
-function believed(s: CampaignState, real: Board, side: Side, rng: Rng): Board {
+function believed(s: CampaignState, aim: CampaignPlan, real: Board, side: Side, rng: Rng): Board {
   const b: Board = { ...real, holders: { ...real.holders }, guns: [], pieces: real.pieces.filter((p) => p.side === side).map((p) => ({ ...p })) };
   const foe = other(side);
   const seen = new Set<string>();
   for (const i of s.intel[side]) {
     if (!rng.chance(0.35 + i.confidence)) continue;
     seen.add(i.region);
-    b.pieces.push(imagined(`seen-${i.group}`, foe, i.region, rng, i.confidence));
+    b.pieces.push(imagined(aim, `seen-${i.group}`, foe, i.region, rng, i.confidence));
   }
   for (const r of b.def.regions) {
     if (r.base || b.holders[r.id] !== foe || seen.has(r.id)) continue;
     const front = neighbours(b.def, r.id).some((n) => b.holders[n.id] === side);
-    if (rng.chance(front ? 0.55 : 0.3)) b.pieces.push(imagined(`guess-${r.id}`, foe, r.id, rng, 0));
+    if (rng.chance(front ? 0.55 : 0.3)) b.pieces.push(imagined(aim, `guess-${r.id}`, foe, r.id, rng, 0));
   }
   return b;
 }
-function imagined(id: string, side: Side, region: string, rng: Rng, sure: number): Piece {
-  const full = side === 'allied' ? 0.95 : 0.68;
-  return { id, side, region, power: full * rng.range(0.75 + 0.1 * sure, 1.05), tired: rng.range(0.1, 0.45), supply: rng.range(0.5, 1), digIn: side === 'axis' ? rng.range(0.3, 0.8) : rng.range(0, 0.4), stance: 'hold' };
+function imagined(aim: CampaignPlan, id: string, side: Side, region: string, rng: Rng, sure: number): Piece {
+  const full = aim.conditions.strength[side];
+  return { id, side, region, power: full * rng.range(0.75 + 0.1 * sure, 1.05), tired: rng.range(0.1, 0.45), supply: rng.range(0.5, 1), digIn: side !== aim.conditions.attacker ? rng.range(0.3, 0.8) : rng.range(0, 0.4), stance: 'hold' };
 }
 
 /** Sensible orders without much thought, and a little different every time. Used for both sides in the imagined futures. */
-export function habit(b: Board, side: Side, goals: string[], days: number, rng: Rng, whim: number): CampaignOrder[] {
-  const attacker = side === 'allied';
+export function habit(b: Board, side: Side, aim: CampaignPlan, rng: Rng, whim: number): CampaignOrder[] {
+  const attacker = side === aim.conditions.attacker;
+  // Where a chain of places decides, the links that matter are other ones after every move.
+  const goals = aim.corridor ? chain(b, aim.corridor.from, aim.corridor.to).way : aim.goals;
   const out: CampaignOrder[] = [];
-  const hurry = attacker ? b.day / days : 0;
-  const dist = distances(b, goals);
+  const hurry = attacker ? b.day / aim.def.days : 0;
+  const dist = distances(b, goals, !aim.corridor);
   const mine = b.pieces.filter((p) => p.side === side && p.power > 0).sort((x, y) => worth(y) - worth(x) || x.id.localeCompare(y.id));
   const sent = new Map<string, number>();
   for (const p of mine) {
@@ -132,8 +134,8 @@ export function habit(b: Board, side: Side, goals: string[], days: number, rng: 
 
 const away = new WeakMap<object, Record<string, number>>();
 /** Steps from every region to the nearest goal. */
-function distances(b: Board, goals: string[]): Record<string, number> {
-  const known = away.get(b.def);
+function distances(b: Board, goals: string[], keep: boolean): Record<string, number> {
+  const known = keep ? away.get(b.def) : undefined;
   if (known) return known;
   const d: Record<string, number> = Object.fromEntries(goals.map((g) => [g, 0]));
   const open = [...goals];
@@ -145,7 +147,7 @@ function distances(b: Board, goals: string[]): Record<string, number> {
       open.push(n.id);
     }
   }
-  away.set(b.def, d);
+  if (keep) away.set(b.def, d);
   return d;
 }
 function value(b: Board, region: string, _side: Side, goals: string[], dist: Record<string, number>): number {
@@ -155,14 +157,15 @@ function value(b: Board, region: string, _side: Side, goals: string[], dist: Rec
 }
 
 /** Plays one imagined future and says how good it looks for this side. */
-function future(start: Board, side: Side, first: CampaignOrder[], goals: string[], days: number, rng: Rng): number {
+function future(start: Board, side: Side, first: CampaignOrder[], aim: CampaignPlan, rng: Rng): number {
+  const { goals, corridor, conditions } = aim;
   const b: Board = { ...start, holders: { ...start.holders }, pieces: start.pieces.map((p) => ({ ...p })), guns: [] };
   const foe = other(side);
   let gain = 0;
-  for (let k = 0; k < AHEAD && b.day <= days; k++) {
+  for (let k = 0; k < AHEAD && b.day <= aim.def.days; k++) {
     const orders = { allied: [] as CampaignOrder[], axis: [] as CampaignOrder[] };
-    orders[side] = k === 0 ? first : habit(b, side, goals, days, rng, 0.25);
-    orders[foe] = habit(b, foe, goals, days, rng, 0.25);
+    orders[side] = k === 0 ? first : habit(b, side, aim, rng, 0.25);
+    orders[foe] = habit(b, foe, aim, rng, 0.25);
     for (const f of move(b, orders)) {
       const won = rng.chance(chance(odds(b, f)));
       const winner = won ? f.attacker : other(f.attacker);
@@ -178,13 +181,18 @@ function future(start: Board, side: Side, first: CampaignOrder[], goals: string[
       }
       conclude(b, f, winner);
     }
-    if (b.phase === 'night') for (const p of b.pieces) if (p.supply > 0.4) p.power = Math.min(p.side === 'allied' ? 1 : 0.72, p.power + (p.side === 'allied' ? 0.07 : 0.025));
+    if (b.phase === 'night') for (const p of b.pieces) if (p.supply > 0.4) p.power = Math.min(conditions.strength[p.side] * 1.05, p.power + conditions.men[p.side][0] * 0.006);
     endPhase(b);
+    if (corridor && chain(b, corridor.from, corridor.to).gap === 0) gain += side === 'axis' ? 3 : -3;
   }
   let v = 0;
+  if (corridor) {
+    const { gap } = chain(b, corridor.from, corridor.to);
+    v += (side === 'axis' ? 1 : -1) * (gap === 0 ? 8 : gap === 1 ? 3 : gap === 2 ? 1.2 : 0);
+  }
   for (const r of b.def.regions) {
     if (r.base) continue;
-    const w = 0.5 * r.value + (goals.includes(r.id) ? 4 : 0);
+    const w = 0.5 * r.value + (!corridor && goals.includes(r.id) ? 4 : 0);
     v += b.holders[r.id] === side ? w : -w;
   }
   for (const p of b.pieces) {

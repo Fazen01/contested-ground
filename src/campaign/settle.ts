@@ -41,7 +41,7 @@ export function settle(s: CampaignState, battle: PendingBattle): BattleResult {
   }
   return {
     winner, how: wins ? 'withdrawal' : 'exhausted',
-    summary: wins ? (ratio > 1.4 ? 'The attack went as planned.' : 'After hours of close fighting the defenders gave way.') : (ratio < 0.7 ? 'The attack never got past the first hedge.' : 'The attack came close, and stopped.'),
+    summary: wins ? (ratio > 1.4 ? 'The attack went as planned.' : 'After hours of close fighting the defenders gave way.') : (ratio < 0.7 ? 'The attack never got past the first field.' : 'The attack came close, and stopped.'),
     durationTicks: 18000, teams, losses, places: battle.setup.map.places.map((p) => ({ id: p.id, holder: p.value === 3 ? winner : 'none' })),
     scars: scarred(battle, rng), highlights: [],
   };

@@ -49,7 +49,10 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Companies for a fair fight (`src/campaign/forces.ts`)
 - Campaign (`src/campaign/`): phases, both sides moving at the same time, one region a day, supply along held roads, support, relief, rest, digging in, patrols,
   wounded who come back, replacements, damage that stays, artillery that must be assigned, reasons for refused orders, a diary, an ending
-- Two campaigns: `firstfive` (4 maps, 6 days) and `saintlo` (14 regions, 13 days). Sources and doubts in `src/campaign/NOTES.md`
+- A third campaign, `korsun`: "The Way out of the Pocket", 12 to 17 February 1944 (`src/campaign/korsun.ts`). Here the Germans attack from both ends, and an unbroken chain of places decides (`chain` in `board.ts`,
+  `corridor` in the plan). Three endings: the ring holds, the road is open, or, as in reality, one place is missing and they go through the river. Computer against computer, 20 times: 9, 3 and 8. Weather, hours, guns,
+  reserves and supply belong to each campaign now (`conditions` in `src/campaign/plan.ts`)
+- Two campaigns in Normandy: `firstfive` (4 maps, 6 days) and `saintlo` (14 regions, 13 days). Sources and doubts in `src/campaign/NOTES.md`
 - Battles last as long as the way to the goal is (`minutesFor` in `src/campaign/field.ts`): 26 minutes for Saint-Georges, 41 for Saint-Jean-de-Daye
 - Quick results lose as many men as the real battles between two officers, and are won as often. Superiority decides: measured with 64 battles, see `chance` in `src/campaign/board.ts`.
   The commander above the companies asks himself once more whether an attack has any hope before the order goes out
@@ -80,7 +83,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 1. `docs/BALANCE.md` shows every map. Lopsided: `madeleine`, `novobuda`, `tikich` too hard, `cavigny`, `daye`, `ponthebert`, `dollee` too easy for the attacker. Make it again when this is better.
 2. Fog (see the wish from Battle). Tried in fog and measured without any use (24 battles each): one team far ahead (6 wins instead of 10), reckoning with more unseen enemies near a known one (9), a wide berth around the place of
    the last losses (8). They were measured with the counting mistake above, so they deserve another try.
-3. The long campaign played with real battles from start to end. Balance for both sides.
+3. The long campaign and `korsun` played with real battles from start to end. Balance for both sides.
 4. Soviet habits, flares at night.
 
 ## Wishes from others
@@ -92,12 +95,6 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
   player who does that. When four of your teams stand within 20 m the order now answers with a warning, and one 81 mm mortar makes 10 to 15 casualties there in two minutes
-- From E: **the area map for a second campaign is ready**, if you want to make one: real ground between Lysyanka and Shanderovka in snow (`public/area/korsun.json`, drawn for every campaign with `korsun`, `pocket` or `breakout` in its id
-  or name). 1000 units = 21 km, the south-west corner is 49.225 N, 30.79 E: `x = (lon - 30.79) * 3456`, `y = (lat - 49.225) * 5295`. Centres: Novo-Buda 865,424. Shanderovka 798,617. Hill 239 255,274. The Gniloy Tikich 345,190.
-  Khilki 612,600. Komarovka 645,447. Pochapintsy 473,250. Zhurzhintsy 300,458. Khizhintsy 134,561. Lysyanka 130,146. Skripchintsy 703,763. Sidorovka 628,927. Morintsy 775,161. Oktyabr 223,276. The river runs from the lower left past Lysyanka to 440,30.
-  A short campaign like `firstfive` (11 to 17 February, four maps of its own, the others borrow) would be the last thing the second front needs. The Germans want a chain of places from the pocket to Lysyanka, the Red Army wants to cut it.
-  My screens are ready: armies, words, winter, the menu and the first page follow from the first battle map of the campaign (`nationIn`, `seasonIn` in `src/ui/area/names.ts`). The staff on the area map says "half a day", so three phases a day would fit as they are.
-
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first

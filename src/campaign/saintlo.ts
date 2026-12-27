@@ -1,37 +1,12 @@
-import type { CampaignDef, Region, Side, Vec2 } from '../shared/index.ts';
-import type { Company } from './forces.ts';
-import { outlines } from './geometry.ts';
+import type { Vec2 } from '../shared/index.ts';
+import type { CampaignPlan, Conditions, Endings, Place, Road } from './plan.ts';
+import { build } from './plan.ts';
 
 /**
  * The Road to Saint-Lô, 7 to 19 July 1944. Places lie where they are: 1000 units = 17.5 km, south-west corner 49.092 N, 1.195 W.
  * What is known about units and dates, and what is not, is in NOTES.md beside this file.
  */
-export interface GroupPlan {
-  id: string;
-  name: string;
-  side: Side;
-  region: string;
-  company: Company;
-  story: string;
-  /** Day of arrival, 1 = the first. Default: there from the start. */
-  day?: number;
-  supply?: number;
-  digIn?: number;
-}
-export interface CampaignPlan {
-  def: CampaignDef;
-  groups: GroupPlan[];
-  /** Regions the allied side must hold at the end, and the points for a clear win. */
-  goals: string[];
-  start: Record<string, Side>;
-  goalText: Record<Side, string>;
-}
-
-/** Maps on which the start areas are laid out for a German attack. On all others the Americans come from the side marked "attacker". */
-export const GERMAN_ATTACK = ['dezert', 'madeleine'];
-
-type R = Omit<Region, 'outline' | 'centre'> & { at: [number, number] };
-const REGIONS: R[] = [
+const REGIONS: Place[] = [
   { id: 'fromond', name: 'Saint-Fromond bridge', battleMap: 'fromond', at: [440, 818], terrain: 'river', value: 2, note: 'The stone bridge over the Vire. Everything west of the river must cross here.' },
   { id: 'jean', name: 'Saint-Jean-de-Daye', battleMap: 'daye', at: [242, 867], terrain: 'village', value: 2, note: 'Crossroads on the main road to Saint-Lô. Open fields, good for tanks.' },
   { id: 'dezert', name: 'Le Dézert', battleMap: 'dezert', at: [122, 712], terrain: 'bocage', value: 1, note: 'Sunken lanes in the west. Whoever holds it covers the flank of the main road.' },
@@ -54,7 +29,6 @@ const REGIONS: R[] = [
 /** The ground of the campaign, inside the sheet. */
 const GROUND: Vec2[] = [[8, 60], [60, 8], [940, 8], [992, 70], [992, 560], [930, 700], [900, 860], [820, 985], [60, 985], [8, 930]].map(([x, y]) => ({ x: x!, y: y! }));
 
-type Road = [string, string, 'main' | 'minor' | 'bridge'];
 const ROADS: Road[] = [
   ['airel', 'fromond', 'bridge'], ['airel', 'jean', 'bridge'], ['airel', 'villiers', 'minor'], ['clair', 'villiers', 'main'], ['clair', 'georges', 'main'], ['clair', 'hill192', 'minor'], ['airel', 'clair', 'main'],
   ['fromond', 'jean', 'main'], ['fromond', 'cavigny', 'main'], ['jean', 'dezert', 'minor'], ['jean', 'hautsvents', 'main'], ['jean', 'cavigny', 'minor'], ['dezert', 'hautsvents', 'minor'],
@@ -64,25 +38,40 @@ const ROADS: Road[] = [
   ['gilles', 'dezert', 'minor'], ['gilles', 'hautsvents', 'main'], ['gilles', 'ponthebert', 'main'], ['gilles', 'saintlo', 'main'], ['south', 'saintlo', 'main'], ['south', 'madeleine', 'minor'], ['south', 'martinville', 'minor'],
 ];
 
-function build(ids: string[], roads: Road[], ground: Vec2[], change: Record<string, Partial<R>> = {}): Pick<CampaignDef, 'regions' | 'roads'> {
-  const list = ids.map((id) => ({ ...REGIONS.find((r) => r.id === id)!, ...change[id] }));
-  const centres = list.map((r) => ({ x: r.at[0], y: r.at[1] }));
-  const shapes = outlines(centres, ground);
-  return {
-    regions: list.map(({ at: _at, ...r }, i) => ({ ...r, centre: centres[i]!, outline: shapes[i]! })),
-    roads: roads.map(([a, b, kind]) => ({ a, b, kind })),
-  };
-}
+const NORMANDY: Conditions = {
+  attacker: 'allied',
+  // July 1944 was unusually wet: low clouds on most days, rain on many.
+  weather: (roll, phase) => (phase === 'morning' && roll < 0.14 ? 'fog' : roll < 0.45 ? 'overcast' : roll < 0.68 ? 'rain' : 'clear'),
+  hours: { morning: 6, afternoon: 14.5, night: 23 },
+  batteries: {
+    allied: [{ id: 'guns1', kind: 'howitzerBattery', missions: 2, delaySeconds: 90 }, { id: 'guns2', kind: 'howitzerBattery', missions: 2, delaySeconds: 90 },
+      { id: 'smoke1', kind: 'smokeBarrage', missions: 2, delaySeconds: 70 }, { id: 'air1', kind: 'airStrike', missions: 1, delaySeconds: 150 }],
+    axis: [{ id: 'mortars1', kind: 'mortarBattery', missions: 1, delaySeconds: 80 }, { id: 'guns1de', kind: 'howitzerBattery', missions: 1, delaySeconds: 110 }],
+  },
+  flares: ['allied'],
+  // The American army sent new men every night. The German one had hardly any left.
+  men: { allied: [10, 4], axis: [5, 2] },
+  tanks: { allied: 0.35, axis: 0.08 },
+  strength: { allied: 0.95, axis: 0.68 },
+};
+const ENDINGS: Endings = {
+  won: '{goals} in American hands. It has cost more than anybody at home will understand.',
+  half: 'Part of the goal is taken, part of it is not. Both sides are too tired to change it now.',
+  lost: '{goals} still in German hands. Time was what they needed, and time is what they got.',
+  broken: { title: 'The attack is broken', text: 'There are not enough men left to go on. Another division will have to do it.' },
+};
 
 const full: CampaignPlan = {
   def: {
     id: 'saintlo', name: 'The Road to Saint-Lô', startDate: '1944-07-07', days: 13,
-    ...build(REGIONS.map((r) => r.id), ROADS, GROUND),
+    ...build(REGIONS, ROADS, GROUND),
     supply: { allied: ['airel', 'clair'], axis: ['gilles', 'south'] },
     intro: 'July 1944. The beaches are full of men and trucks, and all of them must go through one town. Between us and Saint-Lô lie fifteen kilometres '
       + 'of small fields, each closed by an earth bank and a hedge, and behind every hedge there may be a machine gun. Twelve days. One field at a time.',
   },
   goals: ['saintlo'],
+  conditions: NORMANDY,
+  endings: ENDINGS,
   start: { airel: 'allied', clair: 'allied', villiers: 'allied' },
   goalText: {
     allied: 'Hold Saint-Lô on the evening of 19 July. Every hill and bridge counts if the town does not fall.',
@@ -118,17 +107,17 @@ const SHORT = ['fromond', 'ponthebert', 'georges', 'hill192', 'airel', 'clair', 
 const short: CampaignPlan = {
   def: {
     id: 'firstfive', name: 'One River, One Hill', startDate: '1944-07-07', days: 6,
-    ...build(SHORT, [
+    ...build(SHORT.map((id): Place => ({ ...REGIONS.find((r) => r.id === id)!, ...(id === 'saintlo' ? { battleMap: '', base: 'axis', note: 'Too far for now. German supply and reserves come through the town.' } : {}) })), [
       ['airel', 'fromond', 'bridge'], ['fromond', 'ponthebert', 'main'], ['ponthebert', 'saintlo', 'main'], ['airel', 'clair', 'main'], ['clair', 'georges', 'main'], ['clair', 'hill192', 'minor'], ['georges', 'hill192', 'main'],
       ['hill192', 'saintlo', 'main'],
-    ], GROUND, {
-      saintlo: { battleMap: '', base: 'axis', note: 'Too far for now. German supply and reserves come through the town.' },
-    }),
+    ], GROUND),
     supply: { allied: ['airel', 'clair'], axis: ['saintlo'] },
     intro: 'Two ways lead to Saint-Lô. One crosses the Vire at Saint-Fromond and follows the river to Pont-Hébert. The other goes over Hill 192, '
       + 'from which the enemy has watched us for a month. There are not enough men and shells for both at once. Six days.',
   },
   goals: ['hill192', 'ponthebert'],
+  conditions: NORMANDY,
+  endings: ENDINGS,
   start: { airel: 'allied', clair: 'allied' },
   goalText: {
     allied: 'Hold Hill 192 and Pont-Hébert on the evening of 12 July.',
@@ -148,4 +137,4 @@ const short: CampaignPlan = {
   ],
 };
 
-export const PLANS: Record<string, CampaignPlan> = { firstfive: short, saintlo: full };
+export const NORMANDY_PLANS: CampaignPlan[] = [short, full];

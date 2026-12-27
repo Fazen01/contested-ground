@@ -1,6 +1,6 @@
 import type { ForceSetup, Rng, Side, SupportAsset } from '../shared/index.ts';
 import { sim } from '../sim/index.ts';
-import { GERMAN_ATTACK } from './saintlo.ts';
+import { GERMAN_ATTACK } from './plan.ts';
 
 /**
  * What a company brings to one battle map: the men who are there, not the paper strength. An attack was given twice the men and most
@@ -31,6 +31,10 @@ export const COMPANIES = {
   deRelief: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier', 'deRifle', 'dePzGrenadier', 'dePanther', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle'],
   /** Shanderovka, the last village of the pocket. */
   deVillage: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3', 'deGrenadier', 'deRifle', 'deHmg', 'dePanzerschreck', 'deRifle', 'dePak40', 'deHmg'],
+  /** What still has fuel in the pocket, and riflemen around it. */
+  dePocketGuns: ['dePlatoonHq', 'deStug3', 'deGrenadier', 'deRifle', 'deGrenadier', 'deStug3', 'deRifle', 'dePioneer', 'deHmg', 'deRifle', 'deScout', 'deMortar80'],
+  /** Heavy tanks with little infantry: strong on the open snow, helpless in a village at night. */
+  deHeavy: ['dePlatoonHq', 'deTiger', 'dePanther', 'dePzGrenadier', 'dePzGrenadier', 'dePanther', 'dePzGrenadier', 'deScout', 'dePioneer', 'deHmg'],
 } as const;
 export type Company = keyof typeof COMPANIES;
 
@@ -49,6 +53,8 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   dePocket: [],
   suHill: [],
   deVillage: [],
+  dePocketGuns: [],
+  deHeavy: [],
   deRelief: [{ kind: 'mortarBattery', missions: 1, delaySeconds: 100 }],
   suAssault: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 120 }],
 };

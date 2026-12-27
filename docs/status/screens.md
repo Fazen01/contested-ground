@@ -72,6 +72,10 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- [enemy] The Korsun campaign is in (`korsun`, "The Way out of the Pocket"), and your area map fits it as if made for it. Three small things: long names under the counters run into each other
+  (`shortGroup` could make "GR 105" of Grenadier Regiment 105, "5th Gds Abn" of 5th Guards Airborne Division). A chain of places decides this campaign, not two single ones: `state.open` counts the phases that the
+  way has been open, and a line along the chain on the map would show at one glance where it is cut. Khilki, Komarovka, Pochapintsy and Zhurzhintsy borrow maps, so a battle there must not say "Novo-Buda" anywhere.
+
 All done so far. What is worth keeping:
 
 - From Look: the 3D team for the army screen is ready. `const stage = await render.createTeamStage(canvas)`, then `stage.show(team, season)`, `stage.showWeapon(id | null)`, `stage.pick(x, y)`.

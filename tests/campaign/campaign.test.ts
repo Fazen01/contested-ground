@@ -76,6 +76,40 @@ function playOut(id: string, seed: number, each?: (s: CampaignState) => void): C
   return s;
 }
 
+describe('the way out of the pocket', () => {
+  const chainOf = (held: string[], phases: number, day = 3): CampaignState => {
+    let s = campaign.start('korsun', 'axis', 5);
+    for (const r of campaign.campaigns.korsun!.regions) if (!r.base) s.holders[r.id] = held.includes(r.id) ? 'axis' : 'allied';
+    // Everybody stands far behind the front, nobody moves.
+    for (const g of s.groups) g.region = g.side === 'axis' ? 'pocket' : 'morintsy';
+    s.coming = s.coming!.map((c) => ({ ...c, day: 99 }));
+    s.day = day;
+    for (let i = 0; i < phases; i++) s = advance(s, none).state;
+    return s;
+  };
+  it('is open when the chain has no gap, and has to stay open', () => {
+    const way = ['shanderovka', 'komarovka', 'pochapintsy', 'hill239'];
+    const once = chainOf(way, 1);
+    expect(once.open).toBe(1);
+    expect(once.outcome).toBeUndefined();
+    expect(once.diary.some((d) => /is open/.test(d.text))).toBe(true);
+    const twice = chainOf(way, 2);
+    expect(twice.outcome?.winner).toBe('axis');
+  });
+  it('is closed when one place is missing, and then many come out only through the river', () => {
+    const gap = ['shanderovka', 'komarovka', 'hill239'];
+    expect(chainOf(gap, 3).outcome).toBeUndefined();
+    expect(chainOf(gap, 3).open).toBe(0);
+    const end = chainOf(gap, 3, 6);
+    expect(end.outcome?.winner).toBe('none');
+    expect(chainOf(['shanderovka'], 3, 6).outcome?.winner).toBe('allied');
+  });
+  it('is not decided before it begins', () => {
+    const ends = [1, 2, 3, 4].map((seed) => playOut('korsun', seed).outcome!.winner);
+    expect(new Set(ends).size, ends.join(' ')).toBeGreaterThan(1);
+  }, 40000);
+});
+
 describe('a whole campaign', () => {
   it('comes to an end, with everybody in one place at a time', () => {
     for (const seed of [1, 2, 3]) {

@@ -19,7 +19,7 @@ const SKILL: Record<SoldierRecord['experience'], number> = { green: 0.85, traine
 export function raiseGroup(kind: Company, prefix: string, rng: Rng): TeamRecord[] {
   // A little more than one battle can use, so that somebody can rest and the player has a choice.
   const list: string[] = [...COMPANIES[kind]];
-  list.push(...(kind.startsWith('us') ? ['usRifle', 'usBar', 'usBazooka'] : ['deGrenadier', 'deRifle']));
+  list.push(...(kind.startsWith('us') ? ['usRifle', 'usBar', 'usBazooka'] : kind.startsWith('su') ? ['suRifle', 'suSmg', 'suRifle'] : ['deGrenadier', 'deRifle']));
   return list.map((t, i) => sim.raiseTeam(t, `${prefix}-${i + 1}`, rng.fork(`${prefix}${i}`)));
 }
 

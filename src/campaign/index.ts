@@ -1,7 +1,7 @@
 import type { CampaignModule, CampaignOrder, CampaignState, Side } from '../shared/index.ts';
 import { legal, other, refuse, supplyLine } from './board.ts';
 import { plan } from './opponent.ts';
-import { PLANS } from './saintlo.ts';
+import { PLANS } from './plans.ts';
 import { settle } from './settle.ts';
 import { advance, board, finish, loadMaps, start } from './turn.ts';
 

@@ -29,6 +29,8 @@ export interface Board {
   pieces: Piece[];
   /** Asset id to region, for this phase. */
   guns: { side: Side; region: string; weight: number }[];
+  /** Share of the supply that a base can give, where it is not all of it. */
+  lean?: Record<string, number>;
 }
 export interface Fight {
   region: string;
@@ -277,7 +279,7 @@ function supplyWay(b: Board, p: Pick<Piece, 'region' | 'side'>): { way: string[]
     if (b.def.supply[p.side].includes(here)) {
       const way: string[] = [];
       for (let r: string | null = here; r; r = best.get(r)!.from) way.push(r);
-      return { way: way.reverse(), flow: best.get(here)!.flow };
+      return { way: way.reverse(), flow: best.get(here)!.flow * (b.lean?.[here] ?? 1) };
     }
     for (const n of neighbours(b.def, here)) {
       if (b.holders[n.id] !== p.side && baseOf(b.def, n.id) !== p.side) continue;
@@ -288,6 +290,35 @@ function supplyWay(b: Board, p: Pick<Piece, 'region' | 'side'>): { way: string[]
     }
   }
   return null;
+}
+
+/** The best way from one base to another for the axis side: how many places are still missing, and which ones it goes through. */
+export function chain(b: Board, from: string, to: string): { gap: number; way: string[] } {
+  // Asked a few thousand times for every move of the computer.
+  const guard = new Map<string, number>();
+  for (const p of b.pieces) if (p.side === 'allied' && p.power > 0) guard.set(p.region, (guard.get(p.region) ?? 0) + p.power);
+  const cost = new Map<string, { c: number; gap: number; from: string | null; done: boolean }>([[from, { c: 0, gap: 0, from: null, done: false }]]);
+  for (;;) {
+    let here = '';
+    let least = Infinity;
+    for (const [id, x] of cost) if (!x.done && x.c < least) [here, least] = [id, x.c];
+    if (!here || here === to) break;
+    const mine = cost.get(here)!;
+    mine.done = true;
+    for (const n of neighbours(b.def, here)) {
+      const base = baseOf(b.def, n.id);
+      if (base === 'allied' || (base && n.id !== to)) continue;
+      const missing = !base && b.holders[n.id] !== 'axis' ? 1 : 0;
+      // A place with somebody in it is further away than an empty one.
+      const c = mine.c + 0.01 + missing * (1 + 0.35 * (guard.get(n.id) ?? 0));
+      if (c < (cost.get(n.id)?.c ?? Infinity)) cost.set(n.id, { c, gap: mine.gap + missing, from: here, done: false });
+    }
+  }
+  const end = cost.get(to);
+  if (!end) return { gap: 99, way: [] };
+  const way: string[] = [];
+  for (let r = end.from; r && r !== from; r = cost.get(r)!.from) way.push(r);
+  return { gap: end.gap, way: way.reverse() };
 }
 
 /** What a phase does to everyone: marching tires, digging protects, rest restores, and at night the trucks come. */

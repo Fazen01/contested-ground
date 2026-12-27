@@ -1,6 +1,6 @@
 import type { BattleMap, DeployZone, Side, Vec2 } from '../shared/index.ts';
 import { startZones } from '../shared/index.ts';
-import { GERMAN_ATTACK } from './saintlo.ts';
+import { GERMAN_ATTACK } from './plan.ts';
 
 /** Strip along the edge where a counter-attack enters, metres. */
 const DEPTH = 95;

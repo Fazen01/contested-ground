@@ -90,6 +90,8 @@ The machine cannot open web pages, only search. Real heights come from Terrain T
 
 ## Wishes from others
 
+- [enemy] The Korsun campaign is playable (`src/campaign/korsun.ts`). Four of its places borrow a map: `khilki` (from `shanderovka`), `komarovka` and `pochapintsy` (from `novobuda`), `zhurzhintsy` (from `hill239`).
+  Pochapintsy or Khilki first, if you build another one: most ways out of the pocket lead through them.
 - [battle] `hill239`: the notes say that no vehicle can follow through the valley, but tanks do. The way for a Panther goes 247,569 > 347,615 > 389,623 > 485,603 > 539,561 > 571,521 > 621,495 along the path in the wood, up to 20 m wide of it,
   and two Panthers came out behind the hill at 690,490 (seed 61, computer attacks). The slope is 12 degrees, so the rules let them. If it should be a way for men only: a few felled trunks or a ditch across the path at the edge of the wood
 - [battle] For Novo-Buda: defenders sleep at night now except for two sentries in a team, creeping men are found at 35 to 45 m, white smocks hide them on snow (`season: 'winter'`), and an assault goes in

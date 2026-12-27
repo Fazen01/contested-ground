@@ -5,18 +5,14 @@ import { clamp, createRng, startZones } from '../shared/index.ts';
 import { mapgen } from '../mapgen/index.ts';
 import type { BattleMap } from '../shared/index.ts';
 import type { Board, Fight, Piece } from './board.ts';
-import { PHASES, at, baseOf, conclude, endPhase, move, neighbours, other, place } from './board.ts';
+import { PHASES, at, baseOf, chain, conclude, endPhase, move, neighbours, other, place } from './board.ts';
 import { choose, fitMen, force, isVehicle, leaderFirst, learn, led, pointsOf, powerOf, raiseGroup, replace, resupply, tiredOf } from './muster.ts';
 import { fieldFor, minutesFor } from './field.ts';
-import type { CampaignPlan } from './saintlo.ts';
-import { PLANS } from './saintlo.ts';
+import type { CampaignPlan } from './plan.ts';
+import { planOf } from './plans.ts';
 
 export const SIDES: Side[] = ['allied', 'axis'];
-export const planOf = (id: string): CampaignPlan => {
-  const p = PLANS[id];
-  if (!p) throw new Error(`Unknown campaign: ${id}`);
-  return p;
-};
+export { planOf };
 export const EMPTY: MapScars = { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] };
 /** A stream of chance that depends only on the campaign, the moment and the question. */
 export const dice = (s: CampaignState, what: string): Rng => createRng(s.seed).fork(`${s.day}/${s.phase}/${what}`);
@@ -36,7 +32,7 @@ export function start(def: string, player: Side, seed: number): CampaignState {
     def, seed, day: 1, phase: 'morning', weather: 'overcast', player, holders,
     groups: plan.groups.filter((g) => !g.day || g.day <= 1).map(raise),
     coming: plan.groups.filter((g) => g.day && g.day > 1).map((g) => ({ group: raise(g), day: g.day! })),
-    scars: {}, support: { allied: batteries('allied'), axis: batteries('axis') }, intel: { allied: [], axis: [] }, battles: [], diary: [], pending: [], assigned: {}, hospital: [], fallen: [],
+    scars: {}, support: structuredClone(plan.conditions.batteries), intel: { allied: [], axis: [] }, battles: [], diary: [], pending: [], assigned: {}, hospital: [], fallen: [],
   };
   s.weather = weather(s);
   look(s);
@@ -44,20 +40,9 @@ export function start(def: string, player: Side, seed: number): CampaignState {
   return s;
 }
 
-function batteries(side: Side): SupportAsset[] {
-  return side === 'allied'
-    ? [{ id: 'guns1', kind: 'howitzerBattery', missions: 2, delaySeconds: 90 }, { id: 'guns2', kind: 'howitzerBattery', missions: 2, delaySeconds: 90 },
-      { id: 'smoke1', kind: 'smokeBarrage', missions: 2, delaySeconds: 70 }, { id: 'air1', kind: 'airStrike', missions: 1, delaySeconds: 150 }]
-    : [{ id: 'mortars1', kind: 'mortarBattery', missions: 1, delaySeconds: 80 }, { id: 'guns1de', kind: 'howitzerBattery', missions: 1, delaySeconds: 110 }];
-}
 const WEIGHT: Record<SupportAsset['kind'], number> = { howitzerBattery: 0.14, smokeBarrage: 0.08, airStrike: 0.1, mortarBattery: 0.1, flares: 0.03 };
 
-function weather(s: CampaignState): Weather {
-  // July 1944 was unusually wet: low clouds on most days, rain on many.
-  const roll = dice(s, 'weather').next();
-  if (s.phase === 'morning' && roll < 0.14) return 'fog';
-  return roll < 0.45 ? 'overcast' : roll < 0.68 ? 'rain' : 'clear';
-}
+const weather = (s: CampaignState): Weather => planOf(s.def).conditions.weather(dice(s, 'weather').next(), s.phase);
 export function say(s: CampaignState, text: string): void {
   s.diary.push({ day: s.day, phase: s.phase, text });
 }
@@ -76,7 +61,7 @@ export function board(s: CampaignState): Board {
       if (a && a.missions > 0) guns.push({ side, region, weight: WEIGHT[a.kind] });
     }
   }
-  return { def, day: s.day, phase: s.phase, holders: { ...s.holders }, pieces, guns };
+  return { def, day: s.day, phase: s.phase, holders: { ...s.holders }, pieces, guns, ...(planOf(s.def).conditions.lean ? { lean: planOf(s.def).conditions.lean! } : {}) };
 }
 function store(s: CampaignState, b: Board): void {
   s.holders = b.holders;
@@ -95,7 +80,6 @@ function store(s: CampaignState, b: Board): void {
 
 // ---------------------------------------------------------------- one phase
 
-const HOUR: Record<Phase, number> = { morning: 6, afternoon: 14.5, night: 23 };
 const maps = new Map<string, BattleMap>();
 /** Battle maps must be loaded before battles can be built. Regions whose map is not finished yet borrow one of the same kind. */
 export async function loadMaps(def: string): Promise<void> {
@@ -168,14 +152,14 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
       say(s, `${g.name} sends help to ${region.name}.`);
     }
     const support = s.support[side].filter((a) => a.missions > 0 && s.assigned?.[a.id] === f.region && !(a.kind === 'airStrike' && (s.weather !== 'clear' || s.phase === 'night')));
-    if (s.phase === 'night' && side === 'allied') support.push({ id: `flares-${f.region}`, kind: 'flares', missions: 2, delaySeconds: 40 });
+    if (s.phase === 'night' && planOf(s.def).conditions.flares.includes(side)) support.push({ id: `flares-${side}-${f.region}`, kind: 'flares', missions: 2, delaySeconds: 40 });
     const known = Math.max(0, ...f.groups[other(side)].map((id) => s.intel[side].find((i) => i.group === id && i.region === f.region)?.confidence ?? 0));
     const morale = 0.45 + 0.25 * first.cohesion + 0.2 * first.supply - 0.25 * tiredOf(first);
     return [side, force(teams, late.filter((l) => l.teams.length > 0).map((l) => ({ ...l, teams: l.teams.map((t) => ({ ...structuredClone(t), soldiers: structuredClone(fitMen(t)) })) })),
       structuredClone(support), morale, attacks ? 0 : first.digIn, known > 0.5 ? known * 0.8 : 0)] as const;
   });
   const setup: BattleSetup = {
-    seed: dice(s, f.region).int(1, 1e6), map, startHour: HOUR[s.phase], weather: s.weather, minutes: minutesFor(map), attacker: f.attacker,
+    seed: dice(s, f.region).int(1, 1e6), map, startHour: planOf(s.def).conditions.hours[s.phase], weather: s.weather, minutes: minutesFor(map), attacker: f.attacker,
     forces: Object.fromEntries(sides) as BattleSetup['forces'], ...(s.scars[f.region] ? { scars: structuredClone(s.scars[f.region]!) } : {}),
   };
   FIGHTS.set(setup, f);
@@ -301,7 +285,7 @@ function close(s: CampaignState): CampaignState {
       if (group.side === s.player) say(s, `${group.name} has arrived. ${group.story ?? ''}`);
     }
     s.coming = (s.coming ?? []).filter((c) => c.day > s.day);
-    for (const side of SIDES) s.support[side] = batteries(side);
+    s.support = structuredClone(plan.conditions.batteries);
   }
   s.weather = weather(s);
   for (const g of s.groups) if (g.stance === 'attack' || g.stance === 'scout') g.stance = 'hold';
@@ -315,6 +299,7 @@ function close(s: CampaignState): CampaignState {
 /** Light wounds heal, some of the wounded come back, and a group that is supplied gets new men. */
 function dawn(s: CampaignState, b: Board): void {
   const rng = dice(s, 'dawn');
+  const men = planOf(s.def).conditions;
   const back = new Map<string, string[]>();
   for (const h of [...s.hospital!]) {
     const away = s.day - h.day;
@@ -340,13 +325,12 @@ function dawn(s: CampaignState, b: Board): void {
     for (const t of g.teams) for (const m of t.soldiers) if (m.health === 'lightWound' && rng.chance(0.4)) m.health = 'fit';
     const p = b.pieces.find((x) => x.id === g.id)!;
     for (const t of g.teams) {
-      if (!t.vehicleLost || p.supply < 0.6 || !rng.chance(g.side === 'allied' ? 0.35 : 0.08)) continue;
+      if (!t.vehicleLost || p.supply < 0.6 || !rng.chance(men.tanks[g.side])) continue;
       delete t.vehicleLost;
       if (g.side === s.player) say(s, `${g.name} gets a new ${isVehicle(t) ? 'tank' : 'gun'}.`);
     }
     const behind = !!baseOf(b.def, g.region) || neighbours(b.def, g.region).every((n) => s.holders[n.id] === g.side || baseOf(b.def, n.id) === g.side);
-    // The American army sent new men every night. The German one had hardly any left.
-    const most = p.supply < 0.35 ? 0 : g.side === 'allied' ? (behind ? 10 : 4) : behind ? 5 : 2;
+    const most = p.supply < 0.35 ? 0 : men.men[g.side][behind ? 0 : 1];
     const n = replace(g, most, rng.fork(g.id), s.day);
     if (n > 0 && g.side === s.player) say(s, n === 1 ? `One new man joins ${g.name}.` : `${n} new men join ${g.name}.`);
     g.cohesion = clamp(g.teams.reduce((a, t) => a + t.cohesion, 0) / Math.max(1, g.teams.length), 0, 1);
@@ -401,18 +385,29 @@ function scout(s: CampaignState, b: Board): void {
 // ---------------------------------------------------------------- the end
 
 function judge(s: CampaignState, plan: CampaignPlan): void {
-  const def = plan.def;
+  const { def, endings, corridor } = plan;
   const over = s.day > def.days;
-  const held = plan.goals.filter((g) => s.holders[g] === 'allied').length;
   const left = (side: Side) => s.groups.filter((g) => g.side === side).reduce((a, g) => a + powerOf(g), 0) + (s.coming ?? []).filter((c) => c.group.side === side).length;
   const names = plan.goals.map((g) => place(def, g)).join(' and ');
-  const are = plan.goals.length > 1 ? 'are' : 'is';
-  if (!over && left('allied') < 0.4) s.outcome = { winner: 'axis', title: 'The attack is broken', text: 'There are not enough men left to go on. Another division will have to do it.' };
-  else if (!over && left('axis') < 0.25 && held === plan.goals.length) s.outcome = { winner: 'allied', title: 'The road is open', text: `${names} ${are} ours, and there is nobody left to take it back.` };
-  else if (over) {
-    if (held === plan.goals.length) s.outcome = { winner: 'allied', title: 'The road is open', text: `${names} ${are} in American hands. It has cost more than anybody at home will understand.` };
-    else if (held > 0) s.outcome = { winner: 'none', title: 'Half way', text: 'Part of the goal is taken, part of it is not. Both sides are too tired to change it now.' };
-    else s.outcome = { winner: 'axis', title: 'The front holds', text: `${names} ${are} still in German hands. Time was what they needed, and time is what they got.` };
+  const text = (t: string) => t.replace('{goals}', `${names} ${plan.goals.length > 1 ? 'are' : 'is'}`);
+  const titles = endings.titles ?? { won: 'The road is open', half: 'Half way', lost: 'The front holds' };
+  const won = { winner: 'allied' as const, title: titles.won, text: text(endings.won) };
+  const half = { winner: 'none' as const, title: titles.half, text: text(endings.half) };
+  const lost = { winner: 'axis' as const, title: titles.lost, text: text(endings.lost) };
+  if (!over && left('allied') < 0.4) s.outcome = { winner: 'axis', ...endings.broken };
+  else if (corridor) {
+    const { gap, way } = chain(board(s), corridor.from, corridor.to);
+    const before = s.open ?? 0;
+    s.open = gap === 0 ? before + 1 : 0;
+    const far = place(def, corridor.to);
+    if (s.open >= corridor.phases || (over && gap === 0)) s.outcome = lost;
+    else if (over) s.outcome = gap === 1 ? half : won;
+    else if (s.open === 1) say(s, s.player === 'axis' ? `The way to ${far} is open. Now it has to stay open.` : `Their way to ${far} is open. Close it before they have all come through!`);
+    else if (before > 0) say(s, `The way to ${far} is cut again at ${place(def, way.find((r) => s.holders[r] === 'allied') ?? way[0]!)}.`);
+  } else {
+    const held = plan.goals.filter((g) => s.holders[g] === 'allied').length;
+    if (!over && left('axis') < 0.25 && held === plan.goals.length) s.outcome = { ...won, text: `${names} ${plan.goals.length > 1 ? 'are' : 'is'} ours, and there is nobody left to take it back.` };
+    else if (over) s.outcome = held === plan.goals.length ? won : held > 0 ? half : lost;
   }
   if (s.outcome) say(s, `${s.outcome.title}. ${s.outcome.text}`);
 }
