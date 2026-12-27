@@ -160,10 +160,10 @@ Mat stubble(vec2 p, vec4 f) {
   float k = 0.0, up = 0.0, rag = gFine * 0.55 + gnoise(p * 4.1 + 9.0) * 0.5;
   if (f.z < 0.42) {
     float gap = 3.1 + f.w * 1.1, u = q.y / gap + gnoise(vec2(q.x / 5.5, floor(q.y / gap) * 3.7)) * 0.07, row = floor(u);
-    float d = abs(fract(u) - 0.5) * gap, full = smoothstep(-0.34, 0.08, gnoise(vec2(q.x / 6.5, row * 5.3 + 2.0)) + gnoise(vec2(q.x / 2.1, row * 3.1)) * 0.25);
-    float wide = (0.42 + 0.2 * gnoise(vec2(q.x / 1.7, row * 9.1))) * (0.2 + 0.8 * full);
-    k = (1.0 - smoothstep(wide * 0.6, wide * 1.25, d + rag * 0.22)) * smoothstep(-0.1, 0.25, full + rag * 0.3);
-    up = k * (0.16 + 0.14 * full) * (0.8 + rag * 0.5);
+    float d = abs(fract(u) - 0.5) * gap, full = smoothstep(-0.46, -0.26, gnoise(vec2(q.x / 5.2, row * 5.3 + 2.0)) + gnoise(vec2(q.x / 1.3, row * 3.1)) * 0.3 + rag * 0.18);
+    float wide = 0.44 + 0.13 * gnoise(vec2(q.x / 1.9, row * 9.1)) + 0.10 * gnoise(vec2(q.x / 0.6, row * 4.7)) + 0.12 * gnoise(p / 6.0 + 14.0);
+    k = (1.0 - smoothstep(wide * 0.5, wide * 1.35, d + rag * 0.34)) * full;
+    up = k * k * (0.17 + rag * 0.10);
   } else if (f.z < 0.74) {
     vec2 g = vec2(4.6 + f.w * 1.6, 4.2), id = floor(q / g);
     vec3 r = hash3(id + 17.0);

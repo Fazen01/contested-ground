@@ -6,6 +6,7 @@ import { mineSpots } from './buildings/mines.ts';
 import { groundHeight } from './core/height.ts';
 import { createEnv, setLight } from './core/light.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
+import { Crows } from './effects/crows.ts';
 import { Effects } from './effects/effects.ts';
 import { WeatherShow } from './effects/weather.ts';
 import { createGround } from './ground/ground.ts';
@@ -41,10 +42,11 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   const leaves = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/leaves.png`);
   leaves.colorSpace = THREE.NoColorSpace;
   leaves.anisotropy = 4;
-  const plants = new Plants(map, env, scene, shadows, leaves);
+  const plants = new Plants(map, env, scene, shadows, leaves, 1.3, quality !== 'low');
   const puffs = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/puffs.png`);
   puffs.colorSpace = THREE.NoColorSpace;
   const effects = new Effects(map, env, scene, puffs);
+  const crows = new Crows(map, env, scene, shadows);
   const weatherShow = new WeatherShow(map, env, scene, quality);
   const overlay = new Overlay(map, env, scene);
   const wishes: BattleScene['overlay'] = { selected: [], paths: [], zones: [] };
@@ -179,6 +181,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
       buildings.update(inside, view.scars, first ? 0 : dt, effects.blazes.burnt, perPixel);
       effects.update(view, blend, box);
       ground.bake.addMarks(effects.takeMarks());
+      crows.update(view, blend, box, perPixel);
       weatherShow.update(weather, hour, box, perPixel);
       marks(view.scars);
       mines(view.mines ?? []);
@@ -199,6 +202,10 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
     },
     play(events) {
       effects.play(events, (id, weapon) => vehicles.shot(id, weapon) ?? men.shot(id));
+      for (const e of events) {
+        if (e.type === 'explosion') crows.scare(e.at, 150);
+        else if (e.type === 'shot') crows.scare(e.from, 55);
+      }
     },
     pick(px, py) {
       const ndc = new THREE.Vector2((px / canvas.clientWidth) * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);

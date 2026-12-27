@@ -31,6 +31,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - The Red Army: `men-su.bin`, `weapons-su.bin`, `vehicles-east.bin` (T-34, SU-76, Tiger, ZiS-3, 45 mm). Loaded before the battle on maps with snow or thaw, otherwise when the first
   Soviet team shows up. Quilted jackets, fur caps or helmets, tent sheets worn as capes, drum pouches, ribbed tank helmets.
 - Minefields (`buildings/mines.ts`): lids in dug earth, white tape and a board around those of the enemy. Leaves open above men only when the camera is near.
+- Crows (`effects/crows.ts`): three flocks feed on open ground near the camera by day, fly up from people the player can see, shots and shells, circle and come down elsewhere. They follow battle time.
 - Weather and hours: rain, snow, fog, mist in hollows at dawn, moonlight. A flare takes over from the moon and throws shadows that spread out from it
   and wander (`uLamp`, `Shadows.aimLamp`).
 - Vehicles and guns (`art/vehicles/vehicles.py`, `src/render/vehicles`): Sherman, dozer Sherman, Stuart, M10, M3 half-track, Panther, Panzer IV, StuG III,
@@ -45,7 +46,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 - Faces differ in width, length, tone, stubble and dirt, but all come from one head. No full beards
 - Speed has only been counted, never measured on real graphics. At 1920x1200, medium: Hill 192 in the normal view about 44 draws and 1 million triangles,
   the whole of Saint-Lô 96 draws and 1.3 million (with `still` in the address the numbers are in `canvas.dataset.cost`). On the software renderer a steady
-  picture splits into leaves 59 %, ground 25 %, houses 9 %, dawn mist 7 %. Painting a new piece of ground costs as much as two whole pictures, so it is rationed
+  picture (Processor time of the drawing code itself: about 4 ms per picture here, 14 teams on Hill 192.) splits into leaves 59 %, ground 25 %, houses 9 %, dawn mist 7 %. Painting a new piece of ground costs as much as two whole pictures, so it is rationed
 
 ## Next, in this order
 

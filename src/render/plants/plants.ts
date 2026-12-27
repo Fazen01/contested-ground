@@ -72,7 +72,7 @@ in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vData;
 flat in vec2 vTone;
 uniform sampler2D uLeaves;
 uniform vec3 uDark, uLight;
-uniform float uSnow, uBare;
+uniform float uSnow, uBare, uRough;
 layout(location = 0) out vec4 o;
 void main() {
   vec4 t = texture(uLeaves, vUv, -0.4);
@@ -80,7 +80,11 @@ void main() {
   // Keeps leaves crisp at every distance.
   float a = wood ? 1.0 : clamp((t.a - 0.42) / max(fwidth(t.a), 0.08) + 0.5, 0.0, 1.0);
   // Bare twigs are too thin for that: they stay airy, as thick as they are on average.
-  if (!wood && uBare > 0.5) a = clamp(t.a * 1.15 - 0.03, 0.0, 1.0);
+  if (!wood && uBare > 0.5) {
+    a = clamp(t.a * 1.15 - 0.03, 0.0, 1.0);
+    // Without edge smoothing (low detail) a point is there or not, more often the thicker the twigs are.
+    if (uRough > 0.5 && a < fract(52.9829189 * fract(dot(gl_FragCoord.xy + vData.y * 97.0, vec2(0.06711056, 0.00583715))))) discard;
+  }
   if (a < (uBare > 0.5 ? 0.06 : 0.3)) discard;
   vec3 dpx = dFdx(vW), dpy = dFdy(vW);
   vec2 dux = dFdx(vUv), duy = dFdy(vUv);
@@ -271,7 +275,7 @@ export class Plants {
   private beds: Bed[] = [];
   private openings: Openings;
   private lastView = '';
-  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture, fine = 1.3) {
+  constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture, fine = 1.3, smoothed = true) {
     this.openings = new Openings(map);
     const winter = map.season === 'winter' || map.season === 'thaw';
     const lists = new Map<string, Placed[]>();
@@ -329,7 +333,7 @@ export class Plants {
     env.uOpen.value = this.openings.texture;
     env.uOpenBox.value = this.openings.box;
     for (const [key, items] of lists) if (!/^(weed|reed|bramble|stump)/.test(key)) for (const i of items) this.openings.grow(i.x, i.y, Math.max(i.rx, i.rz));
-    const uniforms = { uLeaves: { value: leaves } };
+    const uniforms = { uLeaves: { value: leaves }, uRough: { value: smoothed ? 0 : 1 } };
     const materials = new Map<Plant, [THREE.Material, THREE.Material]>();
     for (const [key, items] of lists) {
       const [plant, variant] = key.split(':') as [Plant, string];

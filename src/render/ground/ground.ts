@@ -54,7 +54,9 @@ ${GROUND_READ_GLSL}
 layout(location = 0) out vec4 o;
 void main() {
   vec4 col, nrm;
-  readGround(vec2(vW.x, -vW.z), col, nrm);
+  // Beyond the edge the land goes on as its own mirror image, until it fades into the dark.
+  vec2 at = abs(vec2(vW.x, -vW.z)), size = vec2(uBounds.z, -uBounds.y);
+  readGround(mix(at, 2.0 * size - at, step(size, at)), col, nrm);
   vec2 g = nrm.xy * 2.0 - 1.0;
   vec3 n = vec3(g.x, sqrt(max(1.0 - dot(g, g), 0.02)), -g.y);
   float wet = col.a;
