@@ -101,7 +101,7 @@ export const plan: MapPlan = {
   buildings: [
     { id: 'church', kind: 'church', at: [454, 477], size: [23, 9.5], front: 208, damage: 0.25 },
     { id: 'churchTower', kind: 'church', at: [438.4, 469], size: [6.4, 6.4], front: 208, storeys: 3, damage: 0.15 },
-    { id: 'townHall', kind: 'manor', at: [414, 414], size: [15, 9], front: 350, storeys: 3, damage: 0.3 },
+    { id: 'townHall', kind: 'manor', alone: true, at: [414, 414], size: [15, 9], front: 350, storeys: 3, damage: 0.3 },
     // The farm at the fork.
     { id: 'forkFarm', kind: 'farmhouse', at: [364, 188], size: [18, 7.5], front: 178, damage: 0.3 },
     { id: 'forkBarn', kind: 'barn', at: [350, 174], size: [16, 7.5], front: 90, damage: 0.4 },

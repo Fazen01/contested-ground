@@ -74,8 +74,11 @@ export function heightAt(g: Ground, x: number, y: number): number {
   return (g.h[i]! * (1 - fx) + g.h[i + 1]! * fx) * (1 - fy) + (g.h[i + g.cols]! * (1 - fx) + g.h[i + g.cols + 1]! * fx) * fy;
 }
 
-/** Levels the ground under a building or yard and blends it into the slope around. `natural` is the ground before anybody built on it. */
-export function level(g: Ground, shape: readonly Vec2[], soft: number, natural: Ground): void {
+/**
+ * Levels the ground under a building or yard and blends it into the slope around. `natural` is the ground before anybody built on it. `room` says how much of that is allowed at a
+ * place, 0 to 1: nobody digs up the road for his yard, or two houses on a slope would turn the street between them into a cliff.
+ */
+export function level(g: Ground, shape: readonly Vec2[], soft: number, natural: Ground, room: (x: number, y: number) => number = () => 1): void {
   const mid = shape.reduce((s, p) => ({ x: s.x + p.x / shape.length, y: s.y + p.y / shape.length }), { x: 0, y: 0 });
   const target = shape.reduce((s, p) => s + heightAt(natural, p.x, p.y), heightAt(natural, mid.x, mid.y)) / (shape.length + 1);
   const reach = Math.max(...shape.map((p) => Math.hypot(p.x - mid.x, p.y - mid.y))) + soft;
@@ -83,7 +86,7 @@ export function level(g: Ground, shape: readonly Vec2[], soft: number, natural: 
     for (let c = Math.max(0, Math.floor((mid.x - reach) / g.cell)); c <= Math.min(g.cols - 1, Math.ceil((mid.x + reach) / g.cell)); c++) {
       const d = toEdge(shape, { x: c * g.cell, y: r * g.cell }) - 1;
       if (d >= soft) continue;
-      const k = d <= 0 ? 1 : 0.5 + 0.5 * Math.cos((Math.PI * d) / soft);
+      const k = (d <= 0 ? 1 : 0.5 + 0.5 * Math.cos((Math.PI * d) / soft)) * room(c * g.cell, r * g.cell);
       const i = r * g.cols + c;
       g.h[i] = g.h[i]! + (target - g.h[i]!) * k;
     }

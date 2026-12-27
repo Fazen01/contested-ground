@@ -95,7 +95,7 @@ export const plan: MapPlan = {
   buildings: [
     { id: 'church', kind: 'church', at: [291, 422.5], size: [22, 9], front: 176, damage: 0.45 },
     { id: 'churchTower', kind: 'church', at: [275.6, 421.6], size: [6.4, 6.4], front: 176, storeys: 3, damage: 0.3 },
-    { id: 'school', kind: 'manor', at: [350, 397], size: [20, 8.5], front: 184, damage: 0.35 },
+    { id: 'school', kind: 'manor', alone: true, at: [350, 397], size: [20, 8.5], front: 184, damage: 0.35 },
     { id: 'maitrerieHouse', kind: 'farmhouse', at: [484, 398], size: [18, 7.5], front: 186, damage: 0.3 },
     { id: 'maitrerieBarn', kind: 'barn', at: [466, 390], size: [17, 8], front: 92, damage: 0.45 },
     { id: 'maitrerieStable', kind: 'barn', at: [486, 374], size: [22, 7], front: 4, damage: 0.4 },

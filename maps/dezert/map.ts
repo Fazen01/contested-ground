@@ -93,7 +93,7 @@ export const plan: MapPlan = {
   ],
   buildings: [
     { id: 'church', kind: 'church', at: [391, 364], size: [24, 9], front: 172, damage: 0.2 },
-    { id: 'townHall', kind: 'manor', at: [361, 344.5], size: [13, 8], front: 199, storeys: 3, damage: 0.2 },
+    { id: 'townHall', kind: 'manor', alone: true, at: [361, 344.5], size: [13, 8], front: 199, storeys: 3, damage: 0.2 },
     { id: 'forge', kind: 'factory', at: [660, 382], size: [16, 8], front: 170, storeys: 1, damage: 0.3 },
     { id: 'forgeHouse', kind: 'house', at: [656, 360], size: [13, 7], front: 175, damage: 0.2 },
     { id: 'westFarm', kind: 'farmhouse', at: [145, 366], size: [17, 7], front: 0, damage: 0.15 },

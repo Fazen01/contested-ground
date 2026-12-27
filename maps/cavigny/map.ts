@@ -100,7 +100,7 @@ export const plan: MapPlan = {
   ],
   buildings: [
     { id: 'church', kind: 'church', at: [76, 278], size: [24, 9], front: 182, damage: 0.2 },
-    { id: 'townHall', kind: 'manor', at: [118, 236], size: [13, 8], front: 270, storeys: 2, damage: 0.2 },
+    { id: 'townHall', kind: 'manor', alone: true, at: [118, 236], size: [13, 8], front: 270, storeys: 2, damage: 0.2 },
     // The cider press in the middle of the orchards.
     { id: 'press', kind: 'barn', at: [378, 344], size: [22, 9], front: 206, walls: 'stone', damage: 0.3 },
     { id: 'pressHouse', kind: 'farmhouse', at: [402, 338], size: [14, 7], front: 118, damage: 0.35 },

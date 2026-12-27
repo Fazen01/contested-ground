@@ -115,7 +115,7 @@ export const plan: MapPlan = {
   ],
   buildings: [
     { id: 'church', kind: 'church', at: [429, 263], size: [22, 9.5], front: 166, damage: 0.35 },
-    { id: 'townHall', kind: 'manor', at: [95, 510], size: [16, 9], front: 208, storeys: 3, damage: 0.3 },
+    { id: 'townHall', kind: 'manor', alone: true, at: [95, 510], size: [16, 9], front: 208, storeys: 3, damage: 0.3 },
     { id: 'cornerHouse', kind: 'house', at: [278, 318], size: [12, 8], front: 138, storeys: 3, damage: 0.4 },
     { id: 'bridgeInn', kind: 'shop', at: [444, 236], size: [12, 8], front: 246, storeys: 3, damage: 0.45 },
     { id: 'station', kind: 'house', at: [465, 60], size: [18, 8], front: 126, storeys: 2, damage: 0.35, walls: 'brick' },

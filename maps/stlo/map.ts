@@ -241,7 +241,7 @@ export const plan: MapPlan = {
     { id: 'studHouse', kind: 'manor', at: [458, 344], size: [24, 10], front: 0, storeys: 3, damage: 0.55 },
     // The prison: thick walls, small windows. Its gate still stands today.
     { id: 'prison', kind: 'factory', at: [46, 270], size: [38, 13], front: 180, storeys: 3, walls: 'stone', roof: 'slate', damage: 0.5 },
-    { id: 'school', kind: 'manor', at: [238, 152], size: [26, 10], front: 180, storeys: 3, damage: 0.6 },
+    { id: 'school', kind: 'manor', alone: true, at: [238, 152], size: [26, 10], front: 180, storeys: 3, damage: 0.6 },
     { id: 'marketHall', kind: 'factory', at: [34, 160], size: [30, 14], front: 0, storeys: 1, walls: 'brick', roof: 'tin', damage: 0.7 },
     { id: 'garage', kind: 'factory', at: [606, 296], size: [18, 11], front: 340, storeys: 1, walls: 'brick', roof: 'tin', damage: 0.4 },
     // The great family vault, and smaller ones.

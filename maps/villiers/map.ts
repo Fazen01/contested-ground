@@ -90,7 +90,7 @@ export const plan: MapPlan = {
   ],
   buildings: [
     { id: 'church', kind: 'church', at: [339, 347], size: [22, 9], front: 196, damage: 0.4 },
-    { id: 'mairie', kind: 'manor', at: [350, 285], size: [14, 8], front: 200, storeys: 2, damage: 0.35 },
+    { id: 'mairie', kind: 'manor', alone: true, at: [350, 283], size: [14, 8], front: 200, storeys: 2, damage: 0.35 },
     { id: 'villageFarm', kind: 'farmhouse', at: [386, 306], size: [18, 7.5], front: 176, damage: 0.3 },
     { id: 'villageBarn', kind: 'barn', at: [408, 298], size: [20, 8.5], front: 268, damage: 0.45 },
     { id: 'durantFarm', kind: 'farmhouse', at: [36, 328], size: [18, 7], front: 92, damage: 0.25 },

@@ -824,13 +824,20 @@ export function composeAll(written: MapPlan): Composed {
   // ------------------------------------------------------------ buildings
   const buildings = plan.buildings.map((b, i) => raiseBuilding(b, b.id ?? `b${i + 1}`, root.fork(`building${i}`)));
   const bare = { ...ground, h: ground.h.slice() };
+  const slopes = roads.map((r) => ({ line: r.line, half: r.width / 2, box: bounds(r.line, r.width / 2 + 7) }));
+  /** The street keeps its slope. */
+  const besideRoads = (x: number, y: number): number => {
+    let room = 1;
+    for (const r of slopes) if (x > r.box.x0 && x < r.box.x1 && y > r.box.y0 && y < r.box.y1) room = Math.min(room, clamp((nearest(r.line, { x, y }).d - r.half - 0.5) / 5, 0, 1));
+    return room;
+  };
   // A farmer levels his yard. Nobody levels a whole quarter of a town.
   for (const p of patches) {
     const b = bounds(p.shape);
-    if (p.surface === 'courtyard' && Math.max(b.x1 - b.x0, b.y1 - b.y0) < 60) level(ground, p.shape, 14, bare);
+    if (p.surface === 'courtyard' && Math.max(b.x1 - b.x0, b.y1 - b.y0) < 60) level(ground, p.shape, 14, bare, besideRoads);
   }
   for (const b of buildings) {
-    level(ground, b.outline, 13, bare);
+    level(ground, b.outline, 13, bare, besideRoads);
     if (b.damage > 0.3) {
       const reach = b.damage * 4;
       fillShape(b.outline, (i, x, y) => {

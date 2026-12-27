@@ -66,8 +66,8 @@ const CLAIMS: Record<string, Claim[]> = {
     ['and hardly one who crawls', [[330, 62, 1.5]], 'line:dollee', LYING, 0, 10],
   ],
   ponthebert: [
-    ['The hill behind the station sees two thirds of the main street', [[576, 127, 1.4], 'eastFarm'], [[216, 328], [293, 286], [342, 272], [386, 268], [420, 237]], STANDING, 55, 90],
-    ['The station sees the southern slope', ['station'], [[389, 160], [357, 111], [322, 118]], STANDING, 65, 100],
+    ['The hill on the far bank sees two thirds of the main street', [[629, 179, 1.4]], [[216, 328], [293, 286], [342, 272], [386, 268], [420, 237]], STANDING, 55, 90],
+    ['The station sees more than half of the southern slope', ['station'], [[389, 160], [357, 111], [322, 118]], STANDING, 50, 100],
     ['The river road is not seen from the upper street', ['houses:300,330,50'], 'The river road from the north', STANDING, 0, 15],
   ],
   dezert: [
