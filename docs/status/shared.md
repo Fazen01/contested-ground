@@ -17,6 +17,7 @@ Changes to `src/shared/`, newest first. One line each: date, tag of the area, wh
   `Building.openings`, from the floor to 2.4 m.
 - 2026-12-26 [maps] `DeployZone.use` (optional) and `startZones(map, role)`: some maps have two start areas for one side (men cut off, men across
   the river). The first zone is always one, others only with `use: 'start'`. All other zones are for reserves.
+- 2026-12-27 [enemy] Optional `CampaignState.open`: phases that the way out of the pocket has been open without a break. Only the campaign needs it.
 - 2026-12-26 [screens] Optional `Battle.route(team, order, path)`: the way a team would really take, for the preview line while the player points. Without it the screen draws straight lines.
 - 2026-12-26 [enemy] For the campaign, all optional: `Region.base`, `Battlegroup.target` and `story`, `CampaignState.pending`, `assigned`, `hospital`, `coming`,
   `fallen`, `outcome`, `ForceSetup.scouted`, `PendingBattle.pool` and `points`, and `explain`, `plan`, `settle`, `supplyLine` in `CampaignModule`.

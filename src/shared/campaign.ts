@@ -81,6 +81,8 @@ export interface CampaignState {
   /** Groups that arrive later: the enemy's are not known to the player. */
   coming?: { group: Battlegroup; day: number }[];
   fallen?: Fallen[];
+  /** For campaigns about a way out: phases that the way has been open without a break. */
+  open?: number;
   /** Set when it is over. */
   outcome?: { winner: Side | 'none'; title: string; text: string };
 }
