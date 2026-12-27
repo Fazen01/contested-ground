@@ -253,32 +253,32 @@ const CASES: [Name[], string][] = [
     // Earth bank: overgrown with grass, ivy and moss, bare earth and roots where it is steep or worn.
     // Its foot frays into the ground (p.y = across the bank, 0 to 6) instead of ending in a straight line.
     if (min(p.y, 6.0 - p.y) < 0.62 + gnoise(vW.xz * 1.7) * 0.42 + gnoise(vW.xz * 5.3 + 9.0) * 0.34 + (fine - 0.5) * 0.12) discard;
-    float side = vW.x * 0.8 + vW.z * 0.6, low = vW.y * 1.7;
-    vec4 t = cells(vec2(side, low) * 2.3, 1.0);
-    float grit = noise(vec2(side, low) * 23.0), blade = noise(vec2(side * 34.0, vW.y * 5.0)) * 0.6 + noise(vec2(side * 75.0 + 9.0, vW.y * 9.0)) * 0.4;
-    float green = smoothstep(-0.3, 0.12, mid * 0.6 + big * 0.5 + gnoise(vec2(side, low) * 1.1) * 0.45 + n.y * 0.55 + 0.06);
-    float root = smoothstep(0.42, 0.5, noise(vec2(side * 3.1 + noise(vec2(vW.y * 3.0, side)) * 1.6, vW.y * 0.9)));
-    vec3 earth = K(94.0, 80.0, 58.0) * (0.55 + 0.35 * t.z + 0.5 * grit) * mix(0.75, 1.0, root);
-    vec4 ivy = cells(vec2(side, low) * 7.5 + 3.0, 1.0);
-    vec3 grass = mix(K(74.0, 88.0, 44.0), K(120.0, 122.0, 66.0), blade * blade) * (0.55 + 0.75 * blade);
-    vec3 leaf = mix(K(48.0, 66.0, 34.0), K(82.0, 100.0, 50.0), ivy.z) * (1.15 - ivy.x * 0.9);
-    if (uSnow > 0.0) { grass = mix(grass, K(138.0, 122.0, 88.0) * (0.5 + 0.7 * blade), uSnow * 0.9); leaf = mix(leaf, K(96.0, 82.0, 60.0) * (1.1 - ivy.x * 0.8), uSnow * 0.8); }
-    c = mix(earth, mix(grass, leaf, smoothstep(0.05, 0.3, gnoise(vec2(side, low) * 0.7 + 8.0))), green);
-    n = normalize(n + (vec3(blade, grit, ivy.w) - 0.5) * 0.7 * (1.0 - smoothstep(0.45, 0.8, n.y)));
-    // The top, where the hedge grows: leaf litter, tufts of grass, old stools cut back every ten years.
-    float flat1 = smoothstep(0.45, 0.8, n.y);
-    if (flat1 > 0.0) {
-      vec4 lit1 = cells(vW.xz * 6.3, 1.0), tuft = cells(vW.xz * 1.9 + mid * 0.4, 1.0), stool = cells(vW.xz * 0.95 + 7.0, 0.8);
-      float straw = noise(vec2(vW.x * 31.0 + mid * 6.0, vW.z * 9.0)) * 0.5 + noise(vec2(vW.x * 8.0, vW.z * 29.0 + mid * 6.0)) * 0.5;
-      vec3 litter = mix(K(112.0, 97.0, 72.0), K(82.0, 76.0, 54.0), lit1.z) * (1.18 - lit1.x * 0.7) * (0.8 + 0.4 * grit);
-      vec3 tufts = mix(mix(K(82.0, 94.0, 48.0), K(126.0, 126.0, 72.0), tuft.w), K(140.0, 124.0, 90.0), min(uSnow, 0.9)) * (0.6 + 0.8 * straw);
-      vec3 upper = mix(litter, tufts, smoothstep(0.55, 0.25, tuft.x + (straw - 0.5) * 0.3) * step(0.25, tuft.z));
-      upper = mix(upper, K(64.0, 54.0, 44.0) * (0.7 + 0.6 * straw), (1.0 - smoothstep(0.10, 0.17, stool.x + grit * 0.05)) * step(0.45, stool.z));
-      c = mix(c, upper, flat1);
-      n = normalize(n + vec3(lit1.z - 0.5, 0.0, lit1.w - 0.5) * 0.5 * flat1);
-    }
-    n = normalize(n + vec3(gnoise(vW.xz * 3.0), 0.0, gnoise(vW.xz * 3.0 + 20.0)) * 0.4);
-    ao = mix(0.72, 0.95, flat1);`],
+    // Laid on from above, as the player looks at it: so nothing is drawn out along the slope.
+    vec2 q = vW.xz;
+    float near1 = max(length(fwidth(q)) * 0.68, 0.003);
+    Look b = litter_(q, near1), g = grass_(q * 1.1 + 4.0, near1 * 1.1);
+    float flat1 = smoothstep(0.45, 0.8, plain.y), grit = noise(q * 23.0);
+    float thick = gnoise(q * 0.75 + 8.0) * 0.6 + gnoise(q * 2.3) * 0.4 + gnoise(q * 6.7 + 3.0) * 0.24 + g.h * 5.0;
+    // On the slope bare earth with roots, washed out by rain, and grass that holds it together. On top last year's leaves with tufts and moss.
+    float green = mix(smoothstep(-0.42, -0.08, thick + big * 0.4), smoothstep(-0.04, 0.26, thick), flat1);
+    float vein = abs(gnoise(q * 1.5 + 21.0) + gnoise(q * 4.7) * 0.35), root = (1.0 - smoothstep(0.015, 0.05, vein)) * smoothstep(-0.1, 0.25, gnoise(q * 0.9 + 60.0)) * vis(0.05);
+    vec3 earth = mix(K(92.0, 77.0, 56.0), K(70.0, 58.0, 43.0), grit) * mix(vec3(1.0), b.c, 0.7);
+    vec3 leaves = mix(K(108.0, 94.0, 66.0), K(86.0, 79.0, 54.0), clamp(0.5 + mid, 0.0, 1.0)) * mix(vec3(1.0), b.c, 0.95);
+    c = mix(earth, leaves, flat1);
+    c = mix(c, K(92.0, 78.0, 60.0) * (0.8 + 0.4 * grit), root * 0.8);
+    vec3 grass = mix(K(74.0, 87.0, 44.0), K(112.0, 114.0, 62.0), clamp(0.5 + thick * 0.6 + mid * 0.4, 0.0, 1.0));
+    // Ivy creeps over it in places, dark and smooth.
+    vec4 ivy = cells(q * 9.0 + gnoise2(q * 5.0) * 0.4, 1.0);
+    float creeps = smoothstep(0.12, 0.34, gnoise(q * 0.6 + 31.0) + gnoise(q * 2.9) * 0.3);
+    vec3 leaf = mix(K(50.0, 66.0, 36.0), K(80.0, 96.0, 52.0), ivy.z) * mix(0.9, 1.12 - ivy.x * 0.7, vis(0.1));
+    if (uSnow > 0.0) { grass = mix(grass, K(138.0, 122.0, 88.0), uSnow * 0.9); leaf = mix(leaf, K(96.0, 82.0, 60.0), uSnow * 0.8); }
+    c = mix(c, mix(grass * mix(vec3(1.0), g.c, 0.95), leaf, creeps * 0.8), green * 0.92);
+    // Old stools, cut back every ten years.
+    vec4 stool = cells(vW.xz * 0.95 + 7.0, 0.8);
+    c = mix(c, K(66.0, 57.0, 47.0) * (0.7 + 0.6 * noise(q * 14.0)), (1.0 - smoothstep(0.08, 0.17, stool.x + (fine - 0.5) * 0.08 + gnoise(q * 5.0) * 0.05)) * step(0.45, stool.z) * flat1 * 0.85);
+    vec2 slope = mix(b.n, g.n, green);
+    n = normalize(n + vec3(slope.x, 0.0, -slope.y) * 0.9 + vec3(gnoise(q * 3.0), 0.0, gnoise(q * 3.0 + 20.0)) * 0.3);
+    ao = mix(0.76, 0.95, flat1);`],
   [['wire', 'iron'], `
     c = K(92.0, 82.0, 72.0) * (0.8 + 0.4 * fine); gloss = 0.3;`],
   [['hay'], `
@@ -363,7 +363,7 @@ const CASES: [Name[], string][] = [
     c = mix(c, K(128.0, 110.0, 74.0) * mix(vec3(1.0), b.c, 1.0), (1.0 - smoothstep(0.0, 0.5, foot)) * 0.6);
     c *= 1.0 - 0.2 * smoothstep(0.0, 0.5, -fork) * vis(0.3);
     n = normalize(n + vec3(b.n.x, 0.0, -b.n.y) * 0.7 + vec3(gnoise(vW.xz * 3.3) + gnoise(vW.xz * 9.0) * 0.8, 0.0, gnoise(vW.zx * 3.3 + 9.0) + gnoise(vW.zx * 9.0 + 5.0) * 0.8) * 0.36);
-    gloss = 0.25 * (1.0 - fresh);`],
+    gloss = 0.08 * (1.0 - fresh);`],
   [['hide'], `
     // Hides: Norman cows are white with brown and brindled patches, some red-brown, some black and white. Horses bay or grey.
     int kind = int(fract(vInfo.x + 0.001) * 10.0);
@@ -393,7 +393,7 @@ const GROUPS: Group[] = [
   { stuffs: ['slate', 'tile', 'thatch', 'tin'], house: true },
   { stuffs: ['wood', 'rail', 'paint', 'planks', 'wattle', 'rug', 'dark', 'wire', 'iron', 'boat', 'cloth', 'sack', 'linen', 'water'], house: true, rooms: true, wet: true, patches: true },
   { stuffs: ['rubble', 'block', 'fallen'], heaps: true, looks: ['rubble'] },
-  { stuffs: ['bank', 'coping'] },
+  { stuffs: ['bank', 'coping'], looks: ['litter', 'grass'] },
   { stuffs: ['hay', 'tomb', 'earth', 'bark', 'dung', 'hide', 'skin'], wet: true, patches: true, looks: ['straw'] },
 ];
 const LOOKUP = new Map<number, number>(GROUPS.flatMap((g, i) => g.stuffs.map((n): [number, number] => [STUFF[n], i])));
