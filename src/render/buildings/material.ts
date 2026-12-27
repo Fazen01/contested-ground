@@ -240,6 +240,11 @@ void main() {
     n = normalize(n + vec3(lock + fine1 * 1.4, 0.0, -lock - fine1 * 1.4) * 0.36 + vec3(mess, 0.0, gnoise(vW.zx * 5.0 + 7.0)) * 0.4);
     ao = loose ? 0.9 : mix(0.62, 1.0, smoothstep(0.0, 1.1, vInfo.w));
   }
+  else if (s == 32) {
+    // Rain water with sky in it, green at the rim.
+    c = mix(K(62.0, 70.0, 48.0), K(128.0, 142.0, 146.0), smoothstep(-0.3, 0.4, gnoise(vW.xz * 1.3 + 9.0) + n.x));
+    gloss = 0.9;
+  }
   else if (s == 31) {
     // Straw and dung, forked up over the winter: dark and wet, steaming, with bright straw from yesterday.
     float st = gnoise(vec2(vW.x * 17.0 + mid * 5.0, vW.z * 5.0)) * 0.5 + gnoise(vec2(vW.x * 5.0, vW.z * 19.0 + mid * 5.0)) * 0.5;
