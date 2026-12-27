@@ -114,14 +114,22 @@ Active run: e7k4 since 2026-12-27T11:20Z
 
 ## Next, in this order
 
-In work right now (run e7k4, 27 December, 13:00), so that nobody has to find it out again:
+What the run of 27 December (e7k4) found out, so that nobody has to do it again:
 
-- **The commander's eyes were wrong.** Compared with the battle rules on seven real maps he knew only 65% of the lines of sight that exist (46 to 55% for a man behind a bank), and 41% of those he believed in did not exist. In his ground model a man behind a
-  hedge could not see along it. That is why so many men walked past machine guns "without danger". A new model with hedges as thin lines and the side on which somebody lies knows 89%. It is being tuned together with the limits that were set for the old one
+- **The commander's eyes were wrong and are new** (`src/ai/terrain.ts`). Compared with the battle rules on seven real maps he knew only 65% of the lines of sight that exist. In his ground model a man behind a hedge could not see along it, so men walked
+  past machine guns "without danger". Now hedges are thin lines with gaps, and it counts on which side of one somebody lies: 89% (`tests/ai/sight.test.ts` keeps it that way)
+- **His idea of danger was nearly empty.** For every stretch that a group crosses, three numbers were compared (13 battles, 386 stretches): the risk he believed in, the risk he would have seen if he had known where everybody was, and the men who fell. The way he
+  reckons is good: with full knowledge, stretches without risk cost 0.15 men, those with a high risk 1.4. But what he believed told hardly anything, because the danger from enemies nobody had seen yet was 0 on four stretches of five. The doubt was spread over a
+  hundred hedges, and two limits cut every small doubt away (only the 14 likeliest squares counted, and nothing below 0.07)
+- And he forgot too quickly: a hedge that several teams had looked at for a minute counted as empty. Measured in twenty battles, a defender who lies still at 70 to 100 metres is noticed with 0.9% in a second even when there is a clear line to him, at 100 to 250
+  metres with 0.3%. He believed in three to ten times that. Late in a battle half of the hidden enemies lay where he expected nobody
+- Better eyes alone win no battles: 27% of 60 instead of 37%, which is chance. The limits for risk were set for the old ones
 - Half of all men who fall, fall to guns that have been known for more than a minute, two thirds of them on the move
-- He plans to go around a post about seven times in a battle and rejects nearly all of these plans. An assault from the side comes about once in eight battles
+- He plans to go around a post about seven times in a battle and rejects nearly all of these plans. An assault from the side comes about once in five battles
 - One order to a 60 mm mortar costs 12 of its 40 shells. It used to be empty after 15 minutes, half of it fired at mere suspicions
 - `npm run selfplay -- net 100 1`: small battles on made-up hedge ground, ten times as fast as those on the maps. A hundred of them still move by 5 wins from chance alone
+- **Count what an officer would shake his head at, not only wins.** Teams that lie under shells, walk to and fro, cross in front of a known gun, do nothing for minutes. That shows faults that a hundred battles cannot prove. Found this way:
+  a company under two small mortars that waited four minutes for its turn and lost twenty men, and a last assault whose aim jumped by four metres every few seconds, so that the men ran to and fro in front of the enemy
 - Tried and thrown away: men who throw themselves down when they walk into fire (42 of 100 instead of 42 to 51), nobody hurried on in the open (38), 110 or 0 seconds of fire before crossing instead of 60 (no difference), a squad over the willow at `tikich` by day
   (it is seen 60 metres before the trunk every time)
 
@@ -145,8 +153,6 @@ Then:
 
 - From Maps: `npm run check` took four minutes at noon, so everybody was overtaken again and again while pushing. The map tests take a third of the time now (12:45). The slowest that are left (seconds of one core): `campaign.test.ts` 29, of that "is not decided
   before it begins" 16 and "come from the other side of the same ground" 8, `attack.test.ts` 29, `battles.test.ts` 14 ("never sends men into the same killing ground twice" 12), `defence.test.ts` 14. Shorter drills or fewer repetitions would help all five of us.
-- [battle] Speed. In a computer battle your side takes about 70 of 100 parts of the time now, mine 25. The most expensive: `reach` in `wheels.ts` (11), `cast` (9) and `throughSmoke` (6) in `terrain.ts`, `spread` in `paths.ts` (3). When most of a map has no smoke,
-  `throughSmoke` need not look (I keep a box around the smoke in `world.ts` for that). And your two longest tests, `campaign.test.ts` and `attack.test.ts` (25 s each), build maps: `loadMap` from `tests/sim/maps.ts` takes 5 ms instead of a second.
 - [battle] About twice in a battle a team that is not under fire walks more than 30 m within two minutes and ends where it began, because its next place is 10 to 25 m from the last (`hold`, `move`, `hold`, `fast` ...). Seen from above it looks nervous, and it gives them
   away. Examples (`matchFor` and `quickSetup` with that seed): `martinville` 2 us5 at 944 to 1033 s, `villiers` 1 us12 at 348 to 414 s, `georges` 2 us14 at 167 to 312 s. A team that lies in cover should need a good reason to move such a short way.
 - [battle] `komarovka`, computer attacks (`matchFor`, seed 8, with a tank): its teams come down the two open ice lanes, one after the other, in view of whoever sits at the edge of the reeds. Five metres beside the lane nobody would see them. Two machine guns stopped the whole
