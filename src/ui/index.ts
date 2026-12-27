@@ -110,7 +110,7 @@ class App {
     const ready = Object.values(campaign.campaigns);
     this.show(menuScreen(map, [
       ...(last ? [{ label: 'Continue', note: `${last.name}. ${last.about}.`, go: () => void goOn(last.id) }] : []),
-      { label: 'The first hedge', note: `${settings.lessonDone ? '' : 'Start here. '}Two teams, one hedge. Learn to lead in ten minutes.`, go: () => void this.lesson() },
+      { label: 'The first hedge', note: `${settings.lessonDone ? '' : 'Start here. '}Two teams, one hedge, ten minutes.`, go: () => void this.lesson() },
       { label: 'Quick battle', note: 'Choose a place, a side and your men, and fight.', go: () => this.quick() },
       ...(ready.length ? ready.map((c) => ({ label: c.name, note: kept.some((s) => s.id === campaignSlot(c.id)) ? 'A campaign. You are in the middle of it.' : `A campaign in ${nationIn(c, 'allied') === 'su' ? 'Ukraine' : 'Normandy'}. ${c.days} days, ${c.regions.filter((r) => !r.base).length} places to fight for.`, go: () => this.newCampaign(c.id) }))
         : [{ label: 'The Road to Saint-Lô', note: 'Twelve days in July 1944, field by field. Not ready yet.', go: () => undefined, off: true }]),

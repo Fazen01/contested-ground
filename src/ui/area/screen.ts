@@ -105,7 +105,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
 
   // ---------------------------------------------------------------- left: the day and its orders
   const words = (c: CampaignOrder): string => {
-    if (c.type === 'move') { const to = region(c.to); if (to.base) return `Goes back to ${to.name.charAt(0).toLowerCase() + to.name.slice(1)}`; return state.holders[c.to] === foe ? `Attacks ${to.name}` : `Moves to ${to.name}`; }
+    if (c.type === 'move') { const to = region(c.to); if (to.base) return `Goes back ${to.name.startsWith('Behind ') ? 'b' + to.name.slice(1) : `to ${to.name.replace(/^The /, 'the ')}`}`; return state.holders[c.to] === foe ? `Attacks ${to.name}` : `Moves to ${to.name}`; }
     if (c.type === 'stance') return `${STANCE[c.stance].name}${c.target ? `: ${region(c.target)?.name ?? c.target}` : ''}`;
     if (c.type === 'relieve') return `Relieves ${state.groups.find((g) => g.id === c.other)?.name ?? 'a group'}`;
     return `Shells for ${region(c.region).name}`;
