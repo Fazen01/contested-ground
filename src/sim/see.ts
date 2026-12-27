@@ -63,9 +63,9 @@ export function lookAround(b: State): void {
 }
 
 function scan(b: State, m: Man): void {
-  // A man who hugs the ground sees nothing. A man who shoots sees little beside his target.
+  // A man who hugs the ground sees nothing. A telescope on a rifle that lies still finds what nobody else does. A man who shoots sees little beside his target.
   const attention = (m.up ? 1 : 0.08) * (1 - 0.85 * m.pinned) * (m.busy > 0 ? 0.4 : 1) * (0.7 + 0.15 * m.level + 0.3 * m.rec.traits.initiative) *
-    (m.team.tpl.kind === 'scout' || m.team.tpl.kind === 'sniper' ? 1.5 : 1) * (b.tick - m.lastMoved < 5 ? (m.gait === 'run' ? 0.25 : 0.65) : 1);
+    (m.team.tpl.kind === 'scout' || m.team.tpl.kind === 'sniper' ? 1.5 : 1) * (m.weapon.kind === 'sniper' && m.inSlot ? 2.4 : 1) * (b.tick - m.lastMoved < 5 ? (m.gait === 'run' ? 0.25 : 0.65) : 1);
   if (attention < 0.05) return;
   look(b, m.side, m.x, m.y, m.z + eyeOf(b, m), m.house, m.heading, attention, m.inSlot ? 1 : 0, m);
 }
@@ -351,7 +351,9 @@ export function updateDanger(b: State, side: Side): void {
   const { x0, y0, x1, y1 } = b.world.smokeBox;
   for (let r = Math.max(0, Math.floor(y0 / DANGER_CELL)); r < Math.min(b.dangerRows, y1 / DANGER_CELL); r++) {
     for (let c = Math.max(0, Math.floor(x0 / DANGER_CELL)); c < Math.min(b.dangerCols, x1 / DANGER_CELL); c++) {
-      const m = b.world.smokeAt((c + 0.5) * DANGER_CELL, (r + 0.5) * DANGER_CELL);
+      const x = c * DANGER_CELL;
+      const y = r * DANGER_CELL;
+      const m = (b.world.smokeAt(x + 2, y + 2) + b.world.smokeAt(x + 6, y + 2) + b.world.smokeAt(x + 2, y + 6) + b.world.smokeAt(x + 6, y + 6)) / 4;
       if (m > 0.02) grid[r * b.dangerCols + c]! *= Math.exp(-m * 6);
     }
   }
@@ -376,8 +378,8 @@ export function likelySpot(b: State, k: Known, towards: Vec2): { x: number; y: n
   return best ?? { x: k.x, y: k.y, z: b.world.ground(k.x, k.y) + 1.2, house: b.world.houseAt(k.x, k.y) };
 }
 
-/** Fields of fire from the same window or bank are the same for everybody, until the ground changes. */
-const fields = new WeakMap<State, { version: number; from: Map<string, Float32Array> }>();
+/** Fields of fire from the same window or bank are the same for everybody, until the ground close to it changes. */
+const fields = new WeakMap<State, { version: number; from: Map<string, { x: number; y: number; field: Float32Array }> }>();
 const BLOCK = 6;
 
 function fieldOf(b: State, k: Known): Float32Array {
@@ -386,10 +388,15 @@ function fieldOf(b: State, k: Known): Float32Array {
   const from = likelySpot(b, k, own ?? { x: w.W / 2, y: w.H / 2 });
   const reach = k.guess === 'machineGun' || k.guess === 'tank' || k.guess === 'gun' ? 420 : 260;
   let kept = fields.get(b);
-  if (!kept || kept.version !== w.version) fields.set(b, (kept = { version: w.version, from: new Map() }));
+  if (!kept) fields.set(b, (kept = { version: w.version, from: new Map() }));
+  if (kept.version !== w.version) {
+    const since = w.changes.filter((c) => c.version > kept!.version);
+    for (const [id, f] of kept.from) if (since.some(({ area: a }) => f.x > a.x0 - 50 && f.x < a.x1 + 50 && f.y > a.y0 - 50 && f.y < a.y1 + 50)) kept.from.delete(id);
+    kept.version = w.version;
+  }
   const key = `${from.x.toFixed(1)} ${from.y.toFixed(1)} ${from.z.toFixed(1)} ${reach}`;
   const old = kept.from.get(key);
-  if (old) return old;
+  if (old) return old.field;
   const out = new Float32Array(cols * rows);
   // Smoke comes and goes. It is counted where the danger of the moment is added up.
   const smoky = w.smokeAny;
@@ -397,9 +404,9 @@ function fieldOf(b: State, k: Known): Float32Array {
   for (let r0 = 0; r0 < rows; r0 += BLOCK) {
     for (let c0 = 0; c0 < cols; c0 += BLOCK) {
       const far = Math.hypot((c0 + BLOCK / 2) * DANGER_CELL - from.x, (r0 + BLOCK / 2) * DANGER_CELL - from.y);
-      if (far > reach + 14) continue;
-      // Every spot close by, one in four further off, one in nine far away.
-      const step = far < 90 ? 1 : far < 200 ? 2 : 3;
+      if (far > reach + 40) continue;
+      // Far away one in four is enough.
+      const step = far < 230 ? 1 : 2;
       for (let r = r0; r < Math.min(rows, r0 + BLOCK); r += step) {
         for (let c = c0; c < Math.min(cols, c0 + BLOCK); c += step) {
           const x = Math.min(w.W - 0.5, (c + step / 2) * DANGER_CELL);
@@ -415,7 +422,7 @@ function fieldOf(b: State, k: Known): Float32Array {
     }
   }
   w.smokeAny = smoky;
-  kept.from.set(key, out);
+  kept.from.set(key, { x: from.x, y: from.y, field: out });
   return out;
 }
 

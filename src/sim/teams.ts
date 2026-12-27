@@ -1144,6 +1144,30 @@ function leaveBarrage(b: State, t: Team): boolean {
   return true;
 }
 
+/** A marksman never shoots four times from the same hole. */
+function changePlace(b: State, t: Team): void {
+  const m = t.men.find((x) => able(x) && x.weapon.kind === 'sniper');
+  if (!m || m.way.length || m.busy > 0 || m.pinned > 0.4 || m.shots - (t.told['shots'] ?? 0) < 3 || b.tick - m.lastShot < 25) return;
+  t.told['shots'] = m.shots;
+  const fx = Math.sin(t.facing);
+  const fy = Math.cos(t.facing);
+  let best: Slot | null = null;
+  let top = 0.5;
+  for (const s of b.slots.near(m, 30)) {
+    const d = dist(s, m);
+    if (s.owner || d < 9 || (s.house >= 0 && s.house !== m.house)) continue;
+    const v = b.slots.score(s, m, fx, fy, 2.4) - d / 40 - (b.nav.straight(m.x, m.y, s.x, s.y) > d * 2 + 2 ? 0.8 : 0);
+    if (v > top) {
+      top = v;
+      best = s;
+    }
+  }
+  if (!best || !claim(b, m, best, 'sneak')) return;
+  const others = t.men.filter((x) => x !== m && able(x) && !x.way.length);
+  if (others.length) settle(b, t, best, t.facing, 'sneak', others, 9);
+  b.shout(t, 'Changing place before they find us', 1, 90);
+}
+
 /** Standing somewhere: shoot back, turn to a new danger, straggling men come in. */
 function idle(b: State, t: Team): void {
   if (t.phase !== 'rest') {
@@ -1169,6 +1193,7 @@ function idle(b: State, t: Team): void {
     }
   }
   seekField(b, t);
+  if (t.tpl.kind === 'sniper' && !t.order) changePlace(b, t);
   for (const m of t.men) {
     if (!able(m) || m.way.length || m.busy > 0 || m.helps || m.guards) continue;
     // Hit from a side his cover does not protect: change place, but not over open ground. A stray bullet is no reason, least of all in an ambush:

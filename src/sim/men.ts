@@ -49,7 +49,7 @@ export function send(b: State, m: Man, x: number, y: number, floor: number, gait
     for (const p of found.points.slice(1)) way.push({ x: p.x, y: p.y, floor: level });
   }
   if (to.x !== x || to.y !== y || level !== floor) way.push({ x: to.x, y: to.y, floor }, { x, y, floor });
-  else way[way.length - 1] = { x, y, floor };
+  else if (b.world.walk[b.world.index(x, y)]! > 0) way[way.length - 1] = { x, y, floor };
   m.way = way;
   return true;
 }

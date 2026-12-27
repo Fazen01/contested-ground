@@ -85,6 +85,18 @@ describe('ways on foot', () => {
     expect(Math.max(...through.points.map((p) => Math.abs(p.x - 150)))).toBeLessThan(15);
   });
 
+  it('a man who starts at the edge of deep water still goes over the bridge, not through the river', () => {
+    const river = (x: number, y: number) => (x > 140 && x < 160 && !(y > 200 && y < 206) ? 'deepWater' as const : 'grass' as const);
+    const w = new World(field({ surface: river }));
+    const way = new Nav(w).find({ x: 141.5, y: 100 }, { x: 260, y: 100 })!;
+    for (let i = 1; i + 1 < way.points.length; i++) {
+      const a = way.points[i]!;
+      const b = way.points[i + 1]!;
+      for (let t = 0; t <= 1; t += 0.02) expect(w.walk[w.index(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)]).toBeGreaterThan(0);
+    }
+    expect(way.points.some((p) => p.y > 199 && p.y < 207)).toBe(true);
+  });
+
   it('goes into a house by the door, never through the wall', () => {
     const w = new World(field({ buildings: [house('b', 145, 100)] }));
     const nav = new Nav(w);

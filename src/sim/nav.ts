@@ -253,7 +253,8 @@ export class Nav {
     const cells: Vec2[] = [];
     for (let i = g; i !== -1; i = this.from[i]!) cells.push({ x: (i % W) + 0.5, y: ((i / W) | 0) + 0.5 });
     cells.reverse();
-    cells[0] = { ...start };
+    if (a.x === start.x && a.y === start.y) cells[0] = { ...start };
+    else cells.unshift({ ...start });
     cells[cells.length - 1] = b;
     return { points: this.pull(cells, wishes), seconds: this.cost[g]! };
   }
@@ -265,7 +266,9 @@ export class Nav {
     for (let i = 1; i < cells.length; i++) {
       const a = cells[i - 1]!;
       const b = cells[i]!;
-      along.push(along[i - 1]! + this.straight(a.x, a.y, b.x, b.y, wishes));
+      const c = this.straight(a.x, a.y, b.x, b.y, wishes);
+      // Somebody who starts in the water or in a wall has to get out of it first. That step counts like any other.
+      along.push(along[i - 1]! + (c < Infinity ? c : 1));
     }
     let i = 0;
     while (i < cells.length - 1) {
@@ -275,7 +278,7 @@ export class Nav {
       for (let j = i + 2; j < cells.length; j += step) {
         const c = this.straight(cells[i]!.x, cells[i]!.y, cells[j]!.x, cells[j]!.y, wishes);
         // Never worse than the way that was found: otherwise the string is pulled right through a hedge beside the gate.
-        if (c > along[j]! - along[i]! + 0.2) {
+        if (c === Infinity || c > along[j]! - along[i]! + 0.2) {
           if (j - best > 8) break;
           continue;
         }
