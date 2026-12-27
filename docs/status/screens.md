@@ -23,6 +23,10 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Tests for my logic in `tests/ui`: saving and going on, the recording, forces, front line, a sound for every weapon
 - Orders one after the other: Shift for corners of a path, Ctrl for a new order after the last one. Reserves are listed and announced
 - Army screen: weapons, boots and hatches are heard, and a team's slip travels to its platoon. The place is heard behind menu, area map and loading (`audio.mood`)
+- Before a battle (`src/ui/game/expected.ts`): a red arrow shows where the enemy comes from, a red line the ground he holds. Texts for the enemy exist for both ways round (`enemy` and `turned` in `places.ts`)
+- The player's teams get a first place from `ai.deploy` with a steady officer (`run.ts`). A saved battle keeps its own placement
+- Key 4 lets time run until something happens or everybody is in place. One slip for each team, with one line each for losses, nerve and shouts
+- The page of a tank shows hull and gun as they point, armour and what still works. `TeamView.stock` is shown as soon as the rules fill it in
 - Sound system with temporary sounds, `docs/SOUNDS.md` (written by `npm run sounds`), `?sounds` page to listen to everything
 
 ## Weak right now

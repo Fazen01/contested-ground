@@ -17,7 +17,7 @@ import { saveSettings, settings } from '../game/settings.ts';
 import { manualPage } from '../screens/manual.ts';
 import { paperPage } from '../screens/saves.ts';
 import { settingsPage } from '../screens/settings.ts';
-import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict } from '../game/words.ts';
+import { ENEMY_MOOD, ORDERS, ORDER_ROW, WEATHER, clock, count, kindOf, moraleWord, seconds, standing, stopwatch, teamLabel, verdict, SUPPORT_NAME } from '../game/words.ts';
 import { Guide } from './guide.ts';
 import { Marks } from './marks.ts';
 import type { Preview, SightLine } from './marks.ts';
@@ -974,7 +974,6 @@ class BattleScreen {
   }
 }
 
-const SUPPORT_NAME = { mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', airStrike: 'Aircraft', smokeBarrage: 'Smoke shells', flares: 'Flares' } as const;
 const KEYS: [string[], string][] = [
   [['Space'], 'Pause and go on'], [['1', '2', '3'], 'Speed'], [['4'], 'Wait until something happens'], [['W', 'A', 'S', 'D'], 'Move the view'], [['Wheel'], 'Closer or further away'],
   [['Left button'], 'Choose a team, or draw a box'], [['Right button'], 'Go there, or fire at an enemy'], [['Hold right'], 'More orders around the pointer'], [['Shift'], 'Add a point on the way'], [['Ctrl'], 'Do it after what they do now'],

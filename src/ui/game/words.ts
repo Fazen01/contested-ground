@@ -129,3 +129,6 @@ export const VEHICLE_STATE: Record<VehicleView['state'], { text: string; bad: bo
   ok: { text: 'Drives, and the gun works', bad: false }, immobilised: { text: 'Cannot drive. The gun still works', bad: true }, gunDisabled: { text: 'The gun is out. It can still drive', bad: true },
   abandoned: { text: 'The crew has left it', bad: true }, knockedOut: { text: 'Knocked out', bad: true }, burning: { text: 'Burning', bad: true },
 };
+/** Help from outside. */
+export const SUPPORT_NAME = { mortarBattery: 'Mortars', howitzerBattery: 'Howitzers', airStrike: 'Aircraft', smokeBarrage: 'Smoke shells', flares: 'Flares' } as const;
+export const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);

@@ -1,16 +1,18 @@
-import type { BattleMap, CampaignOrder, CampaignState, PendingBattle, Side } from '../../shared/index.ts';
+import type { BattleMap, CampaignOrder, CampaignState, PendingBattle, Side, TeamKind } from '../../shared/index.ts';
 import { audio } from '../../audio/index.ts';
 import { campaign, loadCampaign } from '../../campaign/index.ts';
 import type { Screen } from '../app.ts';
 import type { BattleOptions } from '../battle/screen.ts';
 import { MAX_TEAMS, NATION, sortTeams } from '../game/forces.ts';
+import { expected } from '../game/expected.ts';
 import { enemyText, placeText } from '../game/places.ts';
 import { BattleRun } from '../game/run.ts';
 import type { BattlePlan } from '../game/run.ts';
 import { packBattle } from '../game/saves.ts';
 import type { SaveData, SavedBattle } from '../game/saves.ts';
-import { WEATHER, clock, count, other, shortRank } from '../game/words.ts';
+import { KIND_NAME, SUPPORT_NAME, WEATHER, clock, count, other, shortRank, times } from '../game/words.ts';
 import { h } from '../parts/dom.ts';
+import { teamSymbol } from '../parts/icons.ts';
 import { SheetView } from '../parts/sheet.ts';
 import { armyScreen, arrange } from '../screens/army.ts';
 import type { ArmyChoice } from '../screens/army.ts';
@@ -114,14 +116,28 @@ export class CampaignFlow {
     sheet.marks = (ctx, v) => paintZones(ctx, v, map, { attack: attacker === me });
     const name = (id: string) => this.state.groups.find((g) => g.id === id)?.name ?? id;
     const foe = b.groups[other(me)].filter((id) => this.state.intel[me].some((i) => i.group === id && i.region === b.region)).map(name);
-    const men = b.setup.forces[me].teams.reduce((n, t) => n + t.soldiers.length, 0);
+    const force = b.setup.forces[me];
+    const attack = attacker === me;
+    const ways = expected(map, attack);
+    const about = enemyText(text, me, attack);
+    const kinds = new Map<TeamKind, number>();
+    for (const t of force.teams) { const k = sim.templates[t.template]?.kind; if (k) kinds.set(k, (kinds.get(k) ?? 0) + 1); }
+    const men = force.teams.reduce((n, t) => n + t.soldiers.length, 0);
+    const help = force.support.map((s) => `${SUPPORT_NAME[s.kind].toLowerCase()} ${times(s.missions)}`);
+    const later = force.reserves.map((r) => `${count(r.teams.length, 'team')} after ${count(r.afterMinutes, 'minute')}`);
+    const dug = force.digIn ?? 0;
     const el = h('main.screen.paper.sheet-screen', null,
-      h('div.margin.form', null,
-        h('header', null, h('p.head', null, `${dateOf(this.def.startDate, this.state.day)}, ${clock(startHour)}. ${WEATHER[weather].name}.`), h('h1.map-title', null, attacker === me ? `We attack ${this.regionName(b.region)}` : `They attack ${this.regionName(b.region)}`)),
-        h('p', null, text.ground || this.def.regions.find((r) => r.id === b.region)?.note), h('p', null, h('b', null, (attacker === me ? text.attack : text.defend)[me])),
-        h('p', null, `${b.groups[me].map(name).join(' and ')}: ${count(men, 'man', 'men')}. `, foe.length ? `Against them ${foe.join(' and ')}.` : 'We do not know who is against them.'),
+      h('div.margin.form.before-battle', null,
+        h('header', null, h('p.head', null, `${dateOf(this.def.startDate, this.state.day)}, ${clock(startHour)}. ${WEATHER[weather].name}.`), h('h1.map-title', null, attack ? 'We attack ' : 'They attack ', h('span.whole', null, this.regionName(b.region)))),
+        h('dl.scroll', null,
+          h('dt', null, 'The ground'), h('dd', null, text.ground || this.def.regions.find((r) => r.id === b.region)?.note),
+          h('dt', null, 'Our task'), h('dd', null, h('b', null, (attack ? text.attack : text.defend)[me])),
+          h('dt', null, 'The enemy'), h('dd', null, about, about.includes(ways.wind) || !ways.words ? null : ` ${ways.words}`, foe.length ? ` Our patrols name ${foe.join(' and ')}.` : null, (force.scouted ?? 0) > 0.1 ? ' Some of their positions are marked on your map.' : null),
+          h('dt', null, 'We have'), h('dd', null, h('p', null, `${count(men, 'man', 'men')} of ${b.groups[me].map(name).join(' and ')}${attack ? '' : dug < 0.2 ? ', with no time to dig' : dug < 0.7 ? ', in foxholes' : ', in good trenches'}.`),
+            h('ul.kinds-row', null, [...kinds].map(([k, n]) => h('li', { tip: KIND_NAME[k] }, teamSymbol(k), h('b.num', null, n)))),
+            help.length || later.length ? h('p', null, [help.length ? `On call: ${help.join(', ')}.` : '', later.length ? `Reserves: ${later.join(', ')}.` : ''].filter(Boolean).join(' ')) : null)),
         h('div.actions', { style: 'display:grid' }, h('button.btn.big.main', { type: 'button', onclick: () => { audio.ui('page'); this.muster(b); } }, 'Lead them yourself'), h('button.btn.big', { type: 'button', onclick: () => { audio.ui('page'); void this.officers(b); } }, 'Let the officers lead'))),
-      h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, text.title)), scaleBar(() => sheet.scale), h('span', null, attacker === me ? 'You start inside the blue line.' : 'You hold inside the blue line.'))));
+      h('figure.neat', null, sheet.el, h('figcaption', null, h('span', null, h('b', null, text.title)), scaleBar(() => sheet.scale), h('span', null, attack ? 'You start inside the blue line.' : 'You hold inside the blue line. Red shows where they come from.'))));
     this.host.show({ el, dispose: () => sheet.dispose() });
   }
 

@@ -131,5 +131,5 @@ export function paintZones(ctx: CanvasRenderingContext2D, v: SheetView, map: Bat
     }
     ctx.restore();
   }
-  if (!c.attack) paintFoe(ctx, v, expected(map, false), 1);
+  if (!c.attack) paintFoe(ctx, v, expected(map, false), Math.max(1, Math.min(1.7, v.scale * 0.8)));
 }
