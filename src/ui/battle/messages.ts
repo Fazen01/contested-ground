@@ -1,4 +1,4 @@
-import type { BattleEvent, BattleMap, BattleScene, Side, SideView, TeamOrder, Vec2 } from '../../shared/index.ts';
+import type { BattleEvent, BattleMap, BattleScene, Order, Side, SideView, Vec2 } from '../../shared/index.ts';
 import { h } from '../parts/dom.ts';
 import { GUESS_WORDS } from '../parts/icons.ts';
 import { blowOf, struckBy } from '../game/causes.ts';
@@ -8,14 +8,14 @@ import { clock, nerveLine, other, teamLabel, whyNerve } from '../game/words.ts';
 /** What reaches the player: few and important, placed on the map where it happened. */
 export interface Note { tick: number; at: Vec2; title: string; text: string; tone: 'own' | 'enemy' | 'loss' | 'plain'; weight: 1 | 2 | 3; key: string; team?: string;
   /** What they offer to do. */
-  offer?: TeamOrder }
+  offer?: Order }
 
 const SHOWN = 4;
 const SECONDS = { 1: 4, 2: 7, 3: 11 } as const;
 /** An offer waits long enough to be read and thought about. */
 const OFFER = 16;
 /** The yes to an offer, in the word for what happens then. */
-const yes = (o: TeamOrder): string => (o.order === 'fire' ? 'Fire' : o.order === 'smoke' ? 'Smoke' : o.targetTeam ? 'Join them' : 'Go ahead');
+const yes = (o: Order): string => (o.type === 'support' ? 'Fire' : o.type !== 'team' ? 'Go ahead' : o.order === 'fire' ? 'Fire' : o.order === 'smoke' ? 'Smoke' : o.targetTeam ? 'Join them' : 'Go ahead');
 
 /** What a team shouts, without its own name in front: the slip has it already. */
 const spoken = (text: string, name: string): string => {
@@ -40,9 +40,9 @@ export class Messages {
   private go: (at: Vec2, team?: string) => void;
 
   /** The player agrees to what a team has offered. */
-  private agree: (o: TeamOrder) => void;
+  private agree: (o: Order) => void;
 
-  constructor(map: BattleMap, side: Side, go: (at: Vec2, team?: string) => void, agree: (o: TeamOrder) => void = () => {}) {
+  constructor(map: BattleMap, side: Side, go: (at: Vec2, team?: string) => void, agree: (o: Order) => void = () => {}) {
     this.agree = agree;
     this.map = map;
     this.side = side;
@@ -165,9 +165,10 @@ export class Messages {
     this.log.prepend(h('li', { 'data-tone': n.tone, 'data-same': same }, h('time', null, clock(view.hour)), h('button', { type: 'button', onclick: () => this.go(n.at, n.team) }, h('b', null, n.title), ' ', n.text)));
     while (this.log.children.length > 60) this.log.lastElementChild!.remove();
   }
-  /** The team has an order now. What it had offered before is settled. */
-  settled(team: string): void {
-    for (const l of this.live) if (l.note.offer && l.note.team === team) this.drop(l.el);
+  /** Somebody has an order now. What was offered for the same team or the same battery is settled. */
+  settled(by: Order): void {
+    const same = (o: Order) => (o.type === 'team' && by.type === 'team' ? o.teams.some((t) => by.teams.includes(t)) : o.type === 'support' && by.type === 'support' && o.asset === by.asset);
+    for (const l of this.live) if (l.note.offer && same(l.note.offer)) this.drop(l.el);
   }
   /** It is over: what was said in the fight fades away. */
   fade(): void {

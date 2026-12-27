@@ -762,8 +762,8 @@ class BattleScreen {
       const reply = this.run.order(order);
       if (reply.ok) {
         ok++;
+        this.messages.settled(order);
         if (order.type === 'team') for (const id of order.teams) {
-          this.messages.settled(id);
           const end = ON_GROUND.includes(order.order) ? order.path?.at(-1) : undefined;
           if (end) this.ends.set(id, end);
           else if (!order.queue) this.ends.delete(id);
