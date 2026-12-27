@@ -86,15 +86,17 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     }
     front = next;
   }
-  // Small patches of long grass take the tone of the field they stand in.
+  // Small patches of long grass take the tone of the field they stand in. A last bit of ploughland in deep mud is mud: nobody can see furrows there any more.
   const around = new Map<number, number>();
   const long = SURFACES.indexOf('tallGrass');
+  const [ploughed, mire] = [SURFACES.indexOf('ploughed'), SURFACES.indexOf('mud')];
   for (let i = 0; i < w * h; i++) {
     const f = fields[label[i]!];
-    if (!f || f.code !== long || f.area > 130 && f.wide > 5.5) continue;
+    const lost = f?.code === ploughed && f.area < 1100;
+    if (!f || !lost && (f.code !== long || f.area > 130 && f.wide > 5.5)) continue;
     for (const j of [i + 1, i - 1, i + w, i - w]) {
       const o = fields[label[j] ?? -1];
-      if (o && o.id !== f.id && (o.area > (fields[around.get(f.id) ?? -1]?.area ?? 0))) around.set(f.id, o.id);
+      if (o && o.id !== f.id && (!lost || o.code === mire) && (o.area > (fields[around.get(f.id) ?? -1]?.area ?? 0))) around.set(f.id, o.id);
     }
   }
   const sheet = sheets(map, long);
@@ -134,8 +136,9 @@ export function findFields(map: BattleMap): { cells: Uint8Array; fields: Field[]
     const own = fields[label[i]!];
     const edge = wetMap ? fringe(i) : null;
     const host = own && surface[i] === long ? around.get(own.id) : undefined;
-    const f = host === undefined ? own : fields[host];
-    cells[i * 4] = edge !== null ? edge : host !== undefined || surface[i] === long && !sheet[i] ? TUFTS : surface[i] === mud && shore(i) ? SHORE : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : Math.min(surface[i]!, TUFTS - 1);
+    const mired = own && surface[i] === ploughed ? around.get(own.id) : undefined;
+    const f = host !== undefined ? fields[host] : mired !== undefined ? fields[mired] : own;
+    cells[i * 4] = edge !== null ? edge : host !== undefined || surface[i] === long && !sheet[i] ? TUFTS : (surface[i] === mud || mired !== undefined) && shore(i) ? SHORE : mired !== undefined ? mud : surface[i] === yard && f && (f.area > 2600 || f.ruins > 0.04) ? TOWN : Math.min(surface[i]!, TUFTS - 1);
     cells[i * 4 + 1] = Math.round((((f?.angle ?? 0) / Math.PI + 2) % 1) * 255);
     cells[i * 4 + 2] = Math.round((f?.tone ?? 0.5) * 255);
     cells[i * 4 + 3] = Math.round((f?.extra ?? 0.5) * 255);

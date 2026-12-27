@@ -201,15 +201,24 @@ Mat soil(vec2 p, float damp) {
 }
 Mat ploughed(vec2 p, vec4 f) {
   vec2 q = rot(f.y * 3.14159) * p;
-  q.y += gnoise(vec2(q.x / 14.0, q.y / 40.0)) * 0.5;
-  Mat m = soil(p, 0.35 + gMid * 0.7 + gBig * 0.5 + (f.z - 0.5) * 0.5);
-  float u = fract(q.y / 0.36 + gFine * 0.06);
-  float ridge = smoothstep(0.0, 0.55, u) * smoothstep(1.0, 0.7, u) * vis(0.32);
+  // Horses do not walk along a ruler.
+  q.y += gnoise(vec2(q.x / 14.0, q.y / 40.0)) * 0.5 + gnoise(vec2(q.x / 3.3, q.y / 5.0)) * 0.09;
+  float damp = 0.35 + gMid * 0.7 + gBig * 0.5 + (f.z - 0.5) * 0.5;
+  Mat m = soil(p, damp);
+  float line = floor(q.y / 0.36), u = fract(q.y / 0.36 + gFine * 0.08), own = hash1(vec2(line, 4.0)), along = q.x + own * 40.0;
+  // Every slice that the share has turned over breaks into lumps, lies higher or lower than the next, and in places rain and frost have levelled them all.
+  float lump = gnoise(vec2(along / 0.62, line * 3.1)), hold = clamp(0.62 + gnoise(vec2(along / 3.1, line * 1.7)) * 0.75 + gnoise(p / 5.3 + 31.0) * 0.8 + gMid * 0.4, 0.06, 1.15);
+  float ridge = smoothstep(0.0, 0.55 + lump * 0.25, u) * smoothstep(1.0, 0.72, u) * (0.82 + lump * 0.5) * hold * vis(0.32);
   float land = smoothstep(0.42, 0.5, abs(fract(q.y / 9.5) - 0.5));
-  m.c *= 0.88 + ridge * 0.26 - land * 0.16;
-  m.h = m.h * 1.1 + ridge * 0.13 - land * 0.12;
-  float weed = smoothstep(0.5, 0.75, noise(p * 2.7) + gMid * 0.5 - 0.16);
-  m.c = mix(m.c, K(92.0, 98.0, 54.0), weed * 0.25);
+  m.c *= 0.90 + ridge * 0.22 - land * 0.16 + (own - 0.5) * 0.09 * hold;
+  // Dry on top, dark below.
+  m.c = mix(m.c, m.c * vec3(0.78, 0.76, 0.74), (1.0 - ridge) * hold * 0.35 * vis(0.32));
+  m.h = m.h * 1.2 + ridge * 0.12 - land * 0.12;
+  Look rest = straw_(p, uTexel);
+  float weed = smoothstep(0.45, 0.75, noise(p * 2.7) + gMid * 0.5 - 0.14);
+  m.c = mix(m.c, K(92.0, 98.0, 54.0), weed * 0.22);
+  // Stubble that was not turned under.
+  m.c = mix(m.c, K(146.0, 128.0, 90.0) * rest.c, smoothstep(0.32, 0.62, gnoise(vec2(q.x / 2.1, q.y / 0.5) + 17.0) + rest.h * 2.0) * 0.42);
   return m;
 }
 Mat rowCrop(vec2 p, vec4 f, float gap, vec3 leaf, float tall) {
