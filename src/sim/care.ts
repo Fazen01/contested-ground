@@ -60,8 +60,32 @@ function wounded(b: State): void {
   }
 }
 
+/** He runs over to him, takes him on his back and goes after the others. */
+function lift(b: State, m: Man): void {
+  const w = m.helps!;
+  if (able(m) && w.health === 'down' && !w.gone && !w.carriedBy && m.pinned < 0.8) {
+    if (m.way.length || m.busy > 0) return;
+    if (near(m, w) < 2.5) {
+      m.carries = w;
+      w.carriedBy = m;
+      m.x = w.x;
+      m.y = w.y;
+      m.busy = 20;
+      m.act = 'help';
+    }
+  }
+  m.helps = null;
+  m.lifts = false;
+  m.dash = false;
+  m.track = -1;
+}
+
 function assist(b: State, m: Man): void {
   const w = m.helps!;
+  if (m.lifts) {
+    lift(b, m);
+    return;
+  }
   if (fit(w)) {
     comfort(b, m, w);
     return;
@@ -156,16 +180,14 @@ const note = (m: Man, text: string): void => {
 export function takeWounded(b: State, t: Team): number {
   let n = 0;
   for (const w of t.men) {
-    if (w.health !== 'down' || w.gone || w.carriedBy) continue;
-    const h = t.men.filter((m) => able(m) && !m.carries && m.pinned < 0.5 && near(m, w) < 16 && m.weapon.kind !== 'lmg' && m.weapon.kind !== 'mmg').sort((p, q) => near(p, w) - near(q, w))[0];
+    if (w.health !== 'down' || w.gone || w.carriedBy || (t.ducked && watched(b, w))) continue;
+    const h = t.men.filter((m) => able(m) && !m.carries && !m.helps && !m.guards && m.pinned < 0.5 && near(m, w) < 16 && m.weapon.kind !== 'lmg' && m.weapon.kind !== 'mmg').sort((p, q) => near(p, w) - near(q, w))[0];
     if (!h) continue;
     leaveSlot(h);
-    h.carries = w;
-    w.carriedBy = h;
-    h.x = w.x;
-    h.y = w.y;
-    h.busy = 20;
-    h.act = 'help';
+    if (!send(b, h, w.x, w.y, w.floor, 'run', 8000)) continue;
+    h.helps = w;
+    h.lifts = true;
+    h.dash = h.way.length > 0;
     n++;
   }
   if (n) b.shout(t, n === 1 ? 'We take our wounded man along' : `We take our ${n} wounded along`, 1, 30);

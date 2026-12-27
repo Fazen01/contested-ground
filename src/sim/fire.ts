@@ -423,7 +423,9 @@ export function burst(b: State, s: Shell): void {
       const uy = (m.y - y) / d;
       if (w.fly(x, y, z, ux, uy, (middle - z) / d, d - 0.4, house, 1) < d - 0.6) open = 0.05;
     }
-    const low = m.hole > 0 || m.team.dig > 0 ? 1 - 0.88 * Math.max(m.team.dig, m.hole > 0 ? 0.6 : 0) * (m.up ? 0.6 : 1) : 1;
+    // Whoever looks out of his hole offers his head and shoulders. Whoever sits at the bottom of it is only hit by what comes from straight above, or goes off in it.
+    const deep = Math.max(m.team.dig, m.hole > 0 ? 0.6 : 0);
+    const low = m.up ? 1 - 0.53 * deep : d < 1.2 ? 1 - 0.88 * deep : 1 - 1.4 * deep;
     // A tank shell has a direction, that of the tank, and so has a grenade. A mortar shell comes from the sky.
     const gun = s.by && (s.size === 'shell' || s.size === 'grenade') && s.by.side !== m.side ? s.by : null;
     const flat = m.pose === 'prone' && !m.inSlot ? 1 - 0.5 * w.fold(m.x, m.y) : 1;

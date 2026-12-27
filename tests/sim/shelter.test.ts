@@ -13,7 +13,12 @@ it('men in a house that a tank shoots at get out at the back, stay there while i
     const t = team('us1');
     until(battle, 90, () => t.ducked !== null);
     expect(t.ducked, `seed ${seed}`).not.toBe(null);
-    run(battle, 60);
+    run(battle, 20);
+    // "Hold" does not send them back to the windows.
+    if (seed % 2) battle.order('allied', { type: 'team', teams: ['us1'], order: 'hold', path: [] });
+    run(battle, 40);
+    // They are the whole side here, so with two of them down everybody may be on the way home.
+    if (!t.gone && !t.broken && !b.withdrawing.allied) expect(t.ducked, `seed ${seed}`).not.toBe(null);
     down += lost(b, 'allied');
     const men = t.men.filter((m) => m.health === 'fit' && !m.gone);
     if (t.gone || t.broken || men.length < 3) continue;

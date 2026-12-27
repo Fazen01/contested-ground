@@ -60,7 +60,7 @@ function begin(b: State): Calm {
   }
   for (const m of b.men) {
     if (!fit(m)) continue;
-    Object.assign(m, { target: null, spot: null, helps: null, solo: null, errand: null, dash: false, halted: false, then: null, busy: 0, track: -1, rests: false });
+    Object.assign(m, { target: null, spot: null, helps: null, lifts: false, solo: null, errand: null, dash: false, halted: false, then: null, busy: 0, track: -1, rests: false });
     if (!m.carries) m.way = [];
     if (m.act === 'fire' || m.act === 'aim' || m.act === 'throw' || m.act === 'reload') m.act = 'idle';
     c.rest.set(m, { wake: b.tick + rng.int(25, 130) + Math.round(m.pinned * 60), job: 'none', who: null, at: null, until: 0 });

@@ -831,6 +831,13 @@ function start(b: State, t: Team): void {
     if (o.kind === 'fire') openFire(b, t, o);
     return;
   }
+  if (!o.path.length && t.ducked) {
+    // They hold it from behind the house, as long as the tank looks into it.
+    t.ducked.order = o;
+    t.phase = 'rest';
+    t.holdFire = o.kind === 'ambush';
+    return;
+  }
   if (!o.path.length) {
     // Hold or ambush where they are.
     t.phase = 'settling';
@@ -874,7 +881,7 @@ function start(b: State, t: Team): void {
   t.halfSince = b.tick;
   t.boundTo = 0;
   for (const m of t.men) {
-    if (!able(m)) continue;
+    if (!able(m) || m.lifts) continue;
     m.halted = false;
     m.track = 0;
     if (t.phase === 'moving') {
@@ -1010,7 +1017,7 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
   const men = t.men.filter(able);
   if (!men.length) return;
   const end = t.track.length - 1;
-  if (o.kind === 'assault' && t.holdFire && !unseen(b, t) && discovered(b, t, o, men)) return;
+  if (o.kind === 'assault' && t.holdFire && ((!unseen(b, t) && discovered(b, t, o, men)) || begun(b, t, o, men))) return;
   switch (t.phase) {
     case 'moving': {
       const halted = men.filter((m) => m.halted).length;
@@ -1053,7 +1060,12 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
       if (waited > 220 && s.pinned > 0.35) b.shout(t, pinnedBy(b, t, smokeGrenade(t) !== null), 3, 60, 'pinned');
       return;
     }
-    case 'rush': bound(b, t, o, men, s); return;
+    case 'rush': {
+      // Whoever fetches a wounded man comes after them.
+      const free = men.filter((m) => !m.lifts);
+      if (free.length) bound(b, t, o, free, s);
+      return;
+    }
     case 'assault': storm(b, t, o, men, s); return;
     case 'settling': {
       if (lastSteps(b, t, o, men, s)) return;
@@ -1129,6 +1141,23 @@ function discovered(b: State, t: Team, o: ActiveOrder, men: Man[]): boolean {
   b.shout(t, 'They have seen us! Run!', 3, 30);
   rushIn(b, t, goal, men);
   return true;
+}
+
+/** The others beside them are in it already. Then there is nothing left to creep for, and every second alone costs them men over there. True if they go in at once. */
+function begun(b: State, t: Team, o: ActiveOrder, men: Man[]): boolean {
+  if (!b.teams.some((x) => x !== t && x.side === t.side && !x.gone && !x.vehicle && dist(x.centre, t.centre) < 75 && x.order?.kind === 'assault' && x.phase === 'assault' && x.tries >= 2)) return false;
+  const goal = o.target!;
+  t.holdFire = false;
+  b.shout(t, 'It has begun! Up, and run!', 2, 60);
+  if (men.filter((m) => dist(m, goal) < 65).length >= men.length * 0.5) {
+    t.phase = 'assault';
+    t.phaseSince = b.tick;
+    t.tries = 2;
+    rushIn(b, t, goal, men);
+    return true;
+  }
+  for (const m of men) if (m.way.length && (m.gait === 'sneak' || m.gait === 'crawl')) m.gait = 'run';
+  return false;
 }
 
 /** Everybody runs, and nobody stops halfway. */
@@ -1399,7 +1428,9 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
   }
   if (t.tries === 1) {
     // Three men are no assault. They wait under cover until most of the others are there.
-    const close = men.filter((m) => dist(m, goal) < (t.holdFire ? 75 : 45));
+    // In the dark they have lined up further away, and there they still are when the shooting begins.
+    const line = t.track.length ? dist(t.track[t.track.length - 1]!, goal) + 17 : 0;
+    const close = men.filter((m) => dist(m, goal) < Math.max(t.holdFire ? 75 : 45, line));
     const drive = daringOf(t);
     const ready = close.filter((m) => !m.way.length && m.pinned < 0.45 + 0.15 * drive).length;
     const coming = men.filter((m) => !close.includes(m) && m.way.length > 0).length;

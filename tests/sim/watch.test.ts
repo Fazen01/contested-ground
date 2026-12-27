@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RealBattle } from '../../src/sim/battle.ts';
 import type { OrderKind } from '../../src/shared/index.ts';
-import { duel, run } from './duel.ts';
+import { duel, run, until } from './duel.ts';
 import { bocage, field } from './ground.ts';
 
 /** Sleeping defenders, and men who come through the dark. */
@@ -79,4 +79,24 @@ it('nobody sleeps when the whole place stands to', () => {
   expect(b.teams.some((t) => t.dozes)).toBe(true);
   const { state } = new RealBattle({ ...b.setup, forces: { ...b.setup.forces, axis: { ...b.setup.forces.axis, standTo: true } } });
   expect(state.teams.some((t) => t.dozes)).toBe(false);
+});
+
+it('when the first squad goes in, the one beside it stops creeping and comes too', () => {
+  for (const seed of [1, 2, 3]) {
+    const { battle, team } = duel(field({ lines: [bocage('h', 200)] }), seed, [['usRifle', { x: 130, y: 110 }], ['usRifle', { x: 175, y: 95 }]], [['deRifle', { x: 150, y: 203 }, Math.PI]], { startHour: 1 });
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'assault', path: [{ x: 145, y: 203 }] });
+    battle.order('allied', { type: 'team', teams: ['us2'], order: 'assault', path: [{ x: 160, y: 203 }] });
+    const t = team('us2');
+    const rushes = (x: typeof t): boolean => x.phase === 'assault' && x.tries >= 2;
+    until(battle, 300, () => rushes(team('us1')) || rushes(t));
+    expect(rushes(team('us1')) || rushes(t), `seed ${seed}`).toBe(true);
+    const other = rushes(team('us1')) ? t : team('us1');
+    let came = rushes(other) ? 0 : -1;
+    const from = battle.tick;
+    run(battle, 40, (tick) => {
+      if (came < 0 && (rushes(other) || other.men.some((m) => m.way.length && m.gait === 'run'))) came = tick - from;
+    });
+    expect(came, `seed ${seed}`).toBeGreaterThanOrEqual(0);
+    expect(came).toBeLessThan(80);
+  }
 });

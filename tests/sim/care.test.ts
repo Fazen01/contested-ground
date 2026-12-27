@@ -191,3 +191,32 @@ it('one sees who bleeds and how badly, until somebody has helped him', () => {
   // Two of them were looked after, and the third has tied himself up.
   expect([bad, slow, light].map(seen)).toEqual([undefined, undefined, undefined]);
 });
+
+it('when the team falls back somebody runs over to the wounded man and carries him, and nobody jumps through the air', () => {
+  let carried = 0;
+  for (let seed = 1; seed <= 4; seed++) {
+    const { battle, b, team } = duel(field({ lines: [bocage('h', 150)] }), seed, [['usRifle', { x: 150, y: 146 }]], [['deRifle', { x: 20, y: 290 }]]);
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 5 });
+    run(battle, 5);
+    const t = team('us1');
+    const w = t.men[4]!;
+    w.health = 'down';
+    fall(b, w);
+    w.bleedOut = -1;
+    battle.order('allied', { type: 'team', teams: ['us1'], order: 'fallBack', path: [{ x: 150, y: 80 }] });
+    const from = { x: w.x, y: w.y };
+    let jump = 0;
+    const was = new Map(t.men.map((m) => [m, { x: m.x, y: m.y }]));
+    run(battle, 120, () => {
+      for (const m of t.men) {
+        const p = was.get(m)!;
+        // The wounded man is lifted onto somebody's back, that is a step or two.
+        if (m !== w) jump = Math.max(jump, Math.hypot(m.x - p.x, m.y - p.y));
+        Object.assign(p, { x: m.x, y: m.y });
+      }
+    });
+    expect(jump, `seed ${seed}`).toBeLessThan(2.6);
+    if (Math.hypot(w.x - from.x, w.y - from.y) > 30) carried++;
+  }
+  expect(carried).toBeGreaterThanOrEqual(3);
+});

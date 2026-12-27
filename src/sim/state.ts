@@ -114,6 +114,8 @@ export interface Man {
   rests: boolean;
   /** A wounded friend he looks after, or carries. */
   helps: Man | null;
+  /** The team falls back: he does not bandage him here, he picks him up. */
+  lifts: boolean;
   carries: Man | null;
   carriedBy: Man | null;
   /** Prisoner and guard. */
