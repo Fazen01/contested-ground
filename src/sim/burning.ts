@@ -12,7 +12,7 @@ import { begin } from './teams.ts';
  * hides and drives out whoever lies in it, and leaves bare ground behind. A burning house has to be left.
  */
 const CELL = 4;
-const DRY: Partial<Record<(typeof SURFACES)[number], number>> = { wheat: 1, stubble: 0.35, tallGrass: 0.12 };
+const DRY: Partial<Record<(typeof SURFACES)[number], number>> = { wheat: 1, reeds: 0.85, stubble: 0.35, tallGrass: 0.12 };
 
 export interface Blaze {
   /** Square of 4 m: tick when it has burnt out. */
@@ -161,7 +161,9 @@ function scorch(b: State, i: number): void {
   const p = middle(b, i);
   const bare = SURFACES.indexOf('stubble');
   for (let y = Math.floor(p.y - CELL / 2); y < p.y + CELL / 2; y++) for (let x = Math.floor(p.x - CELL / 2); x < p.x + CELL / 2; x++) {
-    if (w.inside(x, y) && DRY[w.surfaceAt(x, y)]) w.surface[w.index(x, y)] = bare;
+    if (!w.inside(x, y) || !DRY[w.surfaceAt(x, y)]) continue;
+    // Under burnt reeds there is the bog again, or its ice.
+    w.surface[w.index(x, y)] = w.surfaceAt(x, y) === 'reeds' ? SURFACES.indexOf(b.map.season === 'winter' ? 'ice' : 'marsh') : bare;
   }
   // Burnt ground does not burn twice.
   b.burnt.add(i);

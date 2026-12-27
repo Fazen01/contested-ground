@@ -35,7 +35,7 @@ const tracked = (d: VehicleDef): boolean => d.kind === 'tank' || d.kind === 'ass
 
 const SLOW: Record<string, number> = {
   dirtRoad: 0.6, pavedRoad: 0.55, track: 0.7, courtyard: 0.75, grass: 1, stubble: 1, orchardFloor: 1.1, garden: 1.2, crops: 1.05, wheat: 1.05, tallGrass: 1.05, ploughed: 1.5, forestFloor: 1.5,
-  mud: 2.8, marsh: 6, shallowWater: 4, rubble: 2.2, sand: 1.4, snow: 1.3, deepSnow: 2.5, ice: 1.3, deepWater: 0,
+  mud: 2.8, marsh: 6, reeds: 6, shallowWater: 4, rubble: 2.2, sand: 1.4, snow: 1.3, deepSnow: 2.5, ice: 1.3, deepWater: 0,
 };
 
 export class VehicleNav {

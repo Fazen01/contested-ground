@@ -21,7 +21,7 @@ const SURFACE: Record<(typeof SURFACES)[number], Ground> = {
   forestFloor: G(1.3, 3, 0.3, 0.7, 0.18), mud: G(1.7, 2.5), shallowWater: G(2.5, 3), deepWater: G(Infinity, Infinity),
   rubble: G(1.8, 2.5, 0.65, 0.6), courtyard: G(0.9, 0.7), sand: G(1.3, 1.3), snow: G(1.5, 1.4), deepSnow: G(2.4, 2.2),
   ice: G(1.6, 2), garden: G(1.2, 1.2, 0.05, 0.4, 0.05), marsh: G(2.3, 6, 0, 0.3), stubble: G(1, 1, 0, 0.08),
-  crops: G(1.2, 1.1, 0, 0.5, 0.02),
+  crops: G(1.2, 1.1, 0, 0.5, 0.02), reeds: G(1.6, 6, 0, 0.9, 0.2),
 };
 /** Extra seconds for a team to get across, one man after the other, and whether a vehicle can. A bank takes each man ten. */
 const LINE: Record<LineFeature['kind'], { cross: number; vehicle: boolean; cover: number; hide: number; blocks: boolean }> = {

@@ -15,7 +15,7 @@ const BUILD: Record<string, { width: number; heavy: boolean; dozer?: boolean }> 
 };
 const SLOW: Partial<Record<Surface, number>> = {
   dirtRoad: 0.6, pavedRoad: 0.55, track: 0.7, courtyard: 0.75, orchardFloor: 1.1, garden: 1.2, ploughed: 1.5, forestFloor: 1.5,
-  mud: 2.8, marsh: 6, shallowWater: 4, rubble: 2.2, sand: 1.4, snow: 1.3, deepSnow: 2.5, ice: 1.3,
+  mud: 2.8, marsh: 6, reeds: 6, shallowWater: 4, rubble: 2.2, sand: 1.4, snow: 1.3, deepSnow: 2.5, ice: 1.3,
 };
 /** Metres per second over a meadow. */
 const PACE = 3;

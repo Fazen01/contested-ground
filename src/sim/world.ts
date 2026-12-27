@@ -36,6 +36,7 @@ const SURFACE_FACTS: Record<Surface, { top: number; dense: number; walk: number;
   marsh: { top: 0.7, dense: 0.12, walk: 2.2, fold: 0.55 },
   stubble: { top: 0.15, dense: 0.05, walk: 1, fold: 0.5 },
   crops: { top: 0.55, dense: 0.18, walk: 1.15, fold: 0.55 },
+  reeds: { top: 2.3, dense: 0.2, walk: 1.6, fold: 0.5 },
 };
 
 const BUCKET = 8;
@@ -764,7 +765,7 @@ export class World {
           this.blockedBy = 'ground';
           return 0;
         }
-        if (over < 1.2) {
+        if (over < 2.4) {
           const c = surface[i]!;
           if (over < top[c]! && near > 1.2) {
             left *= Math.exp(-dense[c]! * step);

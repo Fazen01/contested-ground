@@ -585,7 +585,7 @@ export function eyeOf(b: State, m: Man): number {
   // In tall wheat a man rises just enough to look over it.
   if (m.up && m.pose !== 'stand') {
     const grown = b.world.growth(m.x, m.y);
-    if (grown > eye) return Math.min(1.6, grown + 0.1);
+    if (grown > eye && grown < 1.6) return Math.min(1.6, grown + 0.1);
   }
   return eye;
 }

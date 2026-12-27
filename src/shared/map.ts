@@ -36,6 +36,8 @@ export const SURFACES = [
   'grass', 'tallGrass', 'dirtRoad', 'pavedRoad', 'track', 'ploughed', 'wheat', 'orchardFloor',
   'forestFloor', 'mud', 'shallowWater', 'deepWater', 'rubble', 'courtyard', 'sand', 'snow',
   'deepSnow', 'ice', 'garden', 'marsh', 'stubble', 'crops',
+  /** Taller than a man, on wet ground. Inside nobody sees or is seen. */
+  'reeds',
 ] as const;
 export type Surface = (typeof SURFACES)[number];
 

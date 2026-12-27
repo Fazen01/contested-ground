@@ -106,8 +106,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
-- From Maps: Battle is asked for a new surface `reeds` (taller than a man, see their list). `SURFACE` in `src/ai/terrain.ts` lists every surface, so it needs one line in the same push. Battle may write it: hides standing men like a wood, slow, no way
-  for tanks.
+- [battle] The surface `reeds` is there. I wrote its line in `src/ai/terrain.ts` (`G(1.6, 6, 0, 0.9, 0.2)`: slow, hides standing men like a wood) and in `src/ai/wheels.ts` (6, like `marsh`).
 - From Maps: `khilki` is built (15 February 1944, **16:15**, `attacker: 'allied'`), so the campaign need not borrow `shanderovka` there. Played with `suAssault` against `deReserve: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3',
   'deGrenadier', 'deRifle', 'deHmg', 'deStug3', 'deRifle', 'deHmg']` (dig-in 0.3, no battery): 15 of 24 for the attacker, 40 minutes. The idea is four ways down for tanks and two guns without a turret, so the defender should not put
   both assault guns on the same way. It is in `WAITING`; take the id out when companies and words are there.

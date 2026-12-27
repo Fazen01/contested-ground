@@ -402,7 +402,7 @@ export function hearMen(b: State): void {
     for (const m of t.men) {
       if (!fit(m) || m.inside || m.rides || b.tick - m.lastMoved > 5) continue;
       steps++;
-      const wet = /Water|marsh|snow|Snow|ice/.test(b.world.surfaceAt(m.x, m.y));
+      const wet = /Water|marsh|reeds|snow|Snow|ice/.test(b.world.surfaceAt(m.x, m.y));
       const r = STEPS[m.gait] * quiet * (wet ? 1.5 : 1);
       if (r > loud) {
         loud = r;

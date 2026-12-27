@@ -146,9 +146,7 @@ What the noes led to: warnings before a crowd is hit, notes to Enemy about outpo
 
 ## Wishes from others
 
-- From Maps: **a surface `reeds`**, for the next Korsun map. Komarovka lies beside a large bog, and in winter the village cuts its roofs there: lanes through reeds taller than a man. Inside nobody sees you and you see nobody,
-  and in the cut lanes everybody sees you. Please add `'reeds'` at the end of `SURFACES` in `src/shared/map.ts` with your facts for it. My guess: `top: 2.3, dense: 0.2, walk: 1.5, fold: 0.5`, for tanks like `marsh`, and dry enough to burn
-  (`DRY` 0.8), because a fire in the reeds would drive men out onto the ice. `src/ai/terrain.ts` needs one line in the same push (`SURFACE`, a `Record` over all surfaces), Enemy knows. Until then I build the bog with `wheat`.
+- From Maps: the surface `reeds` is there (see `tests/sim/reeds.test.ts`): 2.3 m high, 30 m of it hide everybody, men get through at two thirds of their pace and are heard further, tanks go around, it burns, and what is left is the bog or its ice.
 - From the player: medals, promotions and a page for every man. My part, **deeds**, is done (see Done, `deeds.ts`). Enemy and campaign gives medals and ranks, Screens shows them.
 - From Maps: `DeployZone.home`, the way out that a map names, is used (`findHome` in `men.ts`).
 All wishes so far are done (Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`, columns of teams on one lane, mortar smoke and signals, own fire that is called own fire, the right

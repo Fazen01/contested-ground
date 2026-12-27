@@ -2,6 +2,7 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [battle] New surface `reeds` (number 22, last in `SURFACES`), as Maps wished: taller than a man, on wet ground.
 - 2026-12-27 [enemy] Added to the medals: `SoldierRecord.wounds` (how often), `Honour` and `CampaignState.honours` (medals for bravery and new ranks, on their way or `given`), all optional. Day `0` of a medal means before the
   campaign, the same id twice means given twice. `MEDALS` from `src/campaign` has the names.
 - 2026-12-27 [screens] `SoldierRecord.medals` (optional), `Medal` and `MedalId`, and `Fallen.man` (optional, the whole record). The names are those of the drawings in `src/ui/parts/medals.ts`. Enemy fills them, Screens shows them.
