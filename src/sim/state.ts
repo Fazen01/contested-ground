@@ -593,7 +593,7 @@ function thinOut(b: State): void {
   const was = b.mist;
   b.mist = Math.max(0, 1 - (b.tick - l.from) / l.over);
   if (b.mist < 0.35) b.weather = l.then;
-  const news = was === 1 ? 'The fog is getting thinner. In a few minutes they can see us, and we them' : was >= 0.5 && b.mist < 0.5 ? 'Now you can see the far hedge again' : b.mist <= 0 ? 'The fog is gone' : '';
+  const news = was === 1 ? 'The fog is getting thinner. In a few minutes they can see us, and we them' : was >= 0.5 && b.mist < 0.5 ? 'It is clearing. Now you can see what is over there' : b.mist <= 0 ? 'The fog is gone' : '';
   if (!news) return;
   for (const side of SIDES) {
     const t = voice(b, side);

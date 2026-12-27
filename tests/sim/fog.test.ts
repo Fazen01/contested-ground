@@ -44,7 +44,7 @@ it('morning fog may lift in the middle of a battle, and whoever is in the open t
   expect(battle.sight({ x: 150, y: 90 }, 1.5, { x: 150, y: 205 }).blockedBy).toBe('the fog');
   const words: string[] = [];
   run(battle, b.lift!.over / 10 + 60, () => { for (const e of battle.events('axis')) if (e.type === 'shout') words.push(e.text); });
-  expect(words.join(' ')).toMatch(/fog is getting thinner.*far hedge.*fog is gone/);
+  expect(words.join(' ')).toMatch(/fog is getting thinner.*It is clearing.*fog is gone/);
   walk(100);
   run(battle, 40);
   expect(seen()).toBe(true);
