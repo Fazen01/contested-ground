@@ -113,6 +113,8 @@ Active run: b7q4 since 2026-12-26T22:45Z
 - Men who are running at the enemy hear no new order until they are there
 - One glance over the bank is not enough to say "They have left": it takes eight quiet seconds, and nobody says it in the middle of an assault. Twice in one battle a prisoner was taken there right after it
 - An order warns when it brings a fourth team to the same corner (`gathering`)
+- **When nobody is left of the platoon command** (`succession` in `battle.ts`), everybody fights for himself for two minutes, then the best sergeant with three men and others around him takes the platoon over and says so. He reaches 55 m
+  instead of 75, can direct mortars and guns, stops men who run and drives a stuck team on like an officer (`commands` in `state.ts`). When he falls the next one takes his place. It is a deed when he does it for two minutes
 
 ## Weak right now
 

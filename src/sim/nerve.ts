@@ -4,7 +4,7 @@ import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { whereabouts } from './deeds.ts';
 import type { Man, State, Team } from './state.ts';
-import { able, enemyOf, fit, leaderOf } from './state.ts';
+import { able, commands, enemyOf, fit, leaderOf } from './state.ts';
 import { lower } from './words.ts';
 
 /**
@@ -27,7 +27,7 @@ export function leaderNear(b: State, m: Man): number {
   let officer = 0;
   for (const t of b.teams) {
     if (t.side !== m.side || t.gone) continue;
-    const command = t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq';
+    const command = commands(b, t);
     if (t !== m.team && !command) continue;
     const l = t.men.find((x) => x.leads);
     if (!l || l === m || !able(l)) continue;

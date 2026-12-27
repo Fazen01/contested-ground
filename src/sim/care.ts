@@ -4,7 +4,7 @@ import { roused } from './deeds.ts';
 import { goOut } from './errands.ts';
 import { prisoners, questions } from './prisoners.ts';
 import type { Man, State, Team } from './state.ts';
-import { able, enemyOf, fit, manned } from './state.ts';
+import { able, commands, enemyOf, fit, manned } from './state.ts';
 
 /** What happens around the fight: the wounded, and the last rounds of the dead. The prisoners are in prisoners.ts. */
 
@@ -96,7 +96,7 @@ function rally(b: State): void {
     if (!runs && (w.id + Math.floor(b.tick / 10)) % 3 !== 0) continue;
     if (b.men.some((h) => h.helps === w)) continue;
     for (const t of b.teams) {
-      if (t.side !== w.side || t.gone || t.vehicle || (t !== w.team && t.tpl.kind !== 'platoonHq' && t.tpl.kind !== 'companyHq')) continue;
+      if (t.side !== w.side || t.gone || t.vehicle || (t !== w.team && !commands(b, t))) continue;
       const h = t.men.find((x) => x.leads);
       if (!h || h === w || !free(h) || h.rec.traits.leadership < 0.3) continue;
       const d = near(h, w);

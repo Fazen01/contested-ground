@@ -14,7 +14,7 @@ import { board, boarding, getOff, ride } from './riding.ts';
 import { deadly, likelySpot, traps, visibleNow } from './see.ts';
 import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
-import { able, daringOf, fit, leaderOf, manned, teamCentre } from './state.ts';
+import { able, commands, daringOf, fit, leaderOf, manned, teamCentre } from './state.ts';
 import { blowGap, mortarOrder } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 import { nightWatch, rouse, unseen } from './watch.ts';
@@ -1058,7 +1058,7 @@ function travel(b: State, t: Team, o: ActiveOrder, s: { able: number; nerve: num
 function drivenOn(b: State, t: Team): boolean {
   if (b.tick - (t.told['driven on'] ?? -9999) < 450) return false;
   for (const q of b.teams) {
-    if (q === t || q.side !== t.side || q.gone || (q.tpl.kind !== 'platoonHq' && q.tpl.kind !== 'companyHq')) continue;
+    if (q === t || q.side !== t.side || q.gone || !commands(b, q)) continue;
     const l = q.men.find((m) => m.leads);
     if (!l || !able(l) || l.inside || l.pinned > 0.55 || l.mood !== 'steady' || dist(l, t.centre) > 32) continue;
     if (!b.rngMen.chance(0.15 + 0.35 * l.rec.traits.leadership)) continue;

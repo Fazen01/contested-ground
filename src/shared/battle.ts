@@ -131,6 +131,8 @@ export interface TeamView {
   /** What is left by weapon id: rounds, shells, grenades. Only for own teams. */
   stock?: Record<string, number>;
   inCommand: boolean;
+  /** The platoon has lost its command, and the sergeant of this team has taken it over. He can direct guns and pull others along like an officer, but only 55 m around him. */
+  acting?: true;
   /** Orders that come after the current one, in turn. Only for own teams. */
   later?: { order: OrderKind; path: Vec2[]; facing?: number; signal?: 1 | 2 | 3 }[];
   /** The own vehicle, by team id, that they ride on. Climbing on is a `move` order with `targetTeam` set to that vehicle's team. */

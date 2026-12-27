@@ -15,6 +15,7 @@ import { carryRiders } from './riding.ts';
 import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
 import { SIDES, State, able, enemyOf, fit, passTime } from './state.ts';
+import { whereabouts } from './deeds.ts';
 import { callSupport, runCharges, runSupport } from './support.ts';
 import { dropDig, giveSignal, giveTeamOrder, guide, preview, runTeam, share, stopHere } from './teams.ts';
 import { burnOn, runVehicles } from './vehicles.ts';
@@ -223,14 +224,52 @@ function leaveField(t: Team): void {
   t.status = { text: 'Has left the field in good order', tone: 'calm' };
 }
 
+/** Nobody of the command is left. For two minutes everybody fights for himself, then the best of the sergeants takes the platoon. Nobody hears him as far as the lieutenant, who had runners. */
+function succession(b: State, side: Side, posts: Team[]): void {
+  if (posts.length) {
+    b.headless[side] = 0;
+    b.acting[side] = null;
+    return;
+  }
+  b.headless[side] ||= b.tick;
+  const old = b.acting[side];
+  if (old && !old.gone && !old.broken && old.men.some((m) => able(m) && m.leads)) {
+    posts.push(old);
+    return;
+  }
+  b.acting[side] = null;
+  if (b.tick - b.headless[side] < 1200 || b.withdrawing[side]) return;
+  let best: Team | null = null;
+  let top = 0;
+  for (const t of b.teams) {
+    if (t.side !== side || t.gone || t.vehicle || t.broken || t.riding || !['rifle', 'machineGun', 'engineer', 'scout', 'antiTank'].includes(t.tpl.kind) || t.men.filter(able).length < 3) continue;
+    const l = t.men.find((m) => able(m) && m.leads);
+    if (!l || l.nerve < 0.35) continue;
+    // Whoever has the others around him can take them over.
+    const near = b.teams.filter((o) => o !== t && o.side === side && !o.gone && !o.vehicle && Math.hypot(o.centre.x - t.centre.x, o.centre.y - t.centre.y) < 90).length;
+    const v = l.rec.traits.leadership + 0.12 * l.level + 0.08 * near;
+    if (v > top) {
+      top = v;
+      best = t;
+    }
+  }
+  if (!best) return;
+  b.acting[side] = best;
+  posts.push(best);
+  const l = best.men.find((m) => able(m) && m.leads)!;
+  l.book.platoon = { tick: b.tick, where: whereabouts(b, l) };
+  b.shout(best, `Nobody is left of the command. ${l.rec.name} takes over the platoon`, 3, 60);
+}
+
 /** Once a second: who is within reach of a commander. */
 function command(b: State): void {
   for (const side of SIDES) {
     const posts = b.teams.filter((t) => t.side === side && (t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq') && t.men.some((m) => able(m) && m.leads));
     const any = b.teams.some((t) => t.side === side && (t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq'));
+    if (any) succession(b, side, posts);
     for (const t of b.teams) {
       if (t.side !== side) continue;
-      t.inCommand = !any || posts.some((p) => p === t || Math.hypot(p.centre.x - t.centre.x, p.centre.y - t.centre.y) < (t.vehicle ? 300 : p.tpl.kind === 'companyHq' ? 90 : 75));
+      t.inCommand = !any || posts.some((p) => p === t || Math.hypot(p.centre.x - t.centre.x, p.centre.y - t.centre.y) < (t.vehicle ? 300 : p.tpl.kind === 'companyHq' ? 90 : p.tpl.kind === 'platoonHq' ? 75 : 55));
     }
     if (b.withdrawing[side] && b.tick % 50 === 5) {
       const since = b.tick - b.withdrawing[side];
@@ -275,7 +314,7 @@ function ownView(b: State, t: Team): TeamView {
   const v: TeamView = {
     id: t.id, template: t.rec.template, kind: t.tpl.kind, name: t.rec.nickname ?? t.tpl.name, side: t.side, at: { ...t.centre },
     soldiers: t.men.filter((m) => !m.gone && !m.inside).map((m) => soldierView(b, m, true)),
-    order: t.order?.kind ?? 'none', path: pathOf(t), status: t.status, ammo: share(t), stock: stockOf(t), inCommand: t.inCommand, dugIn: t.dig,
+    order: t.order?.kind ?? 'none', path: pathOf(t), status: t.status, ammo: share(t), stock: stockOf(t), inCommand: t.inCommand, ...(b.acting[t.side] === t ? { acting: true as const } : {}), dugIn: t.dig,
   };
   if (t.vehicle) {
     const c = t.vehicle;

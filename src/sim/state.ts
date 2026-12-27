@@ -498,6 +498,9 @@ export class State {
 
   /** Men who went at the enemy alone. */
   readonly solos: { side: Side; team: string; tick: number }[] = [];
+  /** The squad whose sergeant leads the platoon since its command is gone, and since when there is none. */
+  readonly acting: Record<Side, Team | null> = { allied: null, axis: null };
+  readonly headless: Record<Side, number> = { allied: 0, axis: 0 };
   /** How often somebody went out for a wounded man. */
   readonly rescues: Record<Side, number> = { allied: 0, axis: 0 };
 
@@ -608,6 +611,9 @@ export function teamCentre(t: Team): Vec2 {
   }
   return n ? { x: x / n, y: y / n } : t.centre;
 }
+
+/** An officer and his men, or the sergeant who has taken his place. */
+export const commands = (b: State, t: Team): boolean => t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq' || b.acting[t.side] === t;
 
 /**
  * What kind of leader he is, from 0 to 1. A careful one takes his men down early, waits until it is quiet and brings them out in time. A bold one goes on under fire and holds on longer. Both are right on some days.

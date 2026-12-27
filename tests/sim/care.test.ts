@@ -153,3 +153,24 @@ it('a man hit behind a hedge calls for help, and the other side hears it when it
   expect(heard(150)).toBeGreaterThanOrEqual(3);
   expect(heard(60)).toBe(0);
 });
+
+it('when nobody is left of the command, a sergeant takes the platoon after two minutes, and those around him hear orders again', () => {
+  const { battle, b, team } = duel(field({ lines: [bocage('g', 100)] }), 2, [['usPlatoonHq', { x: 150, y: 80 }], ['usRifle', { x: 150, y: 97 }], ['usBar', { x: 180, y: 97 }], ['usRifle', { x: 280, y: 20 }]], [['deRifle', { x: 20, y: 290 }], ['deRifle', { x: 280, y: 290 }]]);
+  battle.order('axis', { type: 'team', teams: ['de1', 'de2'], order: 'ambush', path: [], openFireAt: 10 });
+  run(battle, 5);
+  expect(team('us2').inCommand).toBe(true);
+  for (const m of team('us1').men) hurt(b, m);
+  run(battle, 60);
+  expect(team('us2').inCommand).toBe(false);
+  let told = '';
+  run(battle, 80, () => {
+    for (const e of battle.events('allied')) if (e.type === 'shout' && /takes over the platoon/.test(e.text)) told = e.text;
+  });
+  const now = b.acting.allied!;
+  expect(battle.view('allied').own.filter((t) => t.acting).map((t) => t.id)).toEqual([now.id]);
+  expect(told).toContain(now.men.find((m) => m.leads)!.rec.name);
+  expect(['us2', 'us3']).toContain(now.id);
+  expect(team('us2').inCommand && team('us3').inCommand).toBe(true);
+  // The team at the other end of the field is too far away for him.
+  expect(team('us4').inCommand).toBe(false);
+});

@@ -5,7 +5,7 @@ import { gauss } from './fire.ts';
 import { leaveSlot, send, takeCover } from './men.ts';
 import { hearShot } from './see.ts';
 import type { ActiveOrder, Man, State, Team } from './state.ts';
-import { able, eyeOf, leaderOf } from './state.ts';
+import { able, commands, eyeOf, leaderOf } from './state.ts';
 
 export type SupportOrder = Extract<Order, { type: 'support' }>;
 
@@ -60,7 +60,7 @@ function findSpotter(b: State, side: Side, at: Vec2, not: Team | null): Team | n
   let top = -Infinity;
   for (const t of b.teams) {
     if (t.side !== side || t.gone || t === not || t.broken) continue;
-    const command = t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq';
+    const command = commands(b, t);
     // Runners and wires: a team without a commander close by cannot pass on what it sees.
     if (!command && !t.inCommand) continue;
     const v = (command ? 1 : 0) - dist(t.centre, at) / 400;
@@ -214,7 +214,7 @@ export function callSupport(b: State, side: Side, o: SupportOrder): OrderReply {
   const at = { x: clamp(o.at.x, 0, b.world.W), y: clamp(o.at.y, 0, b.world.H) };
   const plan = PLAN[a.asset.kind];
   if (a.asset.kind === 'airStrike' && (b.light < 0.55 || b.setup.weather === 'rain' || b.setup.weather === 'fog' || b.setup.weather === 'snow')) return no('No aircraft in this weather');
-  const hq = spotter.tpl.kind === 'platoonHq' || spotter.tpl.kind === 'companyHq';
+  const hq = commands(b, spotter);
   // An officer can read the grid off the map. The battery then fires at the place and hopes.
   const blind = a.asset.kind !== 'flares' && !overlooks(b, spotter, at);
   if (blind && (!hq || a.asset.kind === 'airStrike')) return no('They cannot see that place from where they are. Choose a team with a view of it, or let an officer shoot by the map');

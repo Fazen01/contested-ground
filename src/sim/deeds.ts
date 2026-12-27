@@ -14,6 +14,8 @@ export interface Book {
   deeds: { tick: number; kind: Deed['kind']; weight: number; text: string; fell: boolean }[];
   /** He had to take the team over. `under` counts the seconds it was fired at since then. */
   led: { tick: number; from: string; where: string; under: number; took: boolean } | null;
+  /** The platoon had nobody left who gave orders, and he did. */
+  platoon: { tick: number; where: string } | null;
   /** He and at most one other are left and still fight. */
   stood: { tick: number; where: string; seconds: number; others: number } | null;
   /** He took up the gun of a fallen man. */
@@ -24,7 +26,7 @@ export interface Book {
   roused: { tick: number; n: number; where: string; text: string } | null;
 }
 
-export const emptyBook = (): Book => ({ deeds: [], led: null, stood: null, gun: null, hit: null, roused: null });
+export const emptyBook = (): Book => ({ deeds: [], led: null, platoon: null, stood: null, gun: null, hit: null, roused: null });
 
 /** "at the church", "150 m north of the crossroads". */
 export function whereabouts(b: State, p: Vec2): string {
@@ -131,6 +133,9 @@ function judge(b: State, m: Man, result: { winner: BattleResult['winner'] }): vo
     const lost = t.men.filter((o) => o.health === 'dead' || o.health === 'down').length;
     const end = k.led.took ? 'led it on into the enemy position' : result.winner === (t.side === 'allied' ? 'axis' : 'allied') ? 'kept it together until the end' : 'led it until the end';
     deed(b, m, 'tookOver', k.led.took || lost >= 3 ? 2 : 1, `took over ${team} ${k.led.where} when ${k.led.from} was hit, and ${end}`, false, k.led.tick);
+  }
+  if (k.platoon && (whole || m.health === 'dead' || m.health === 'down') && b.tick - k.platoon.tick > 1200) {
+    deed(b, m, 'tookOver', 2, `took over the platoon ${k.platoon.where} when nobody was left of its command, and led it for ${minutes(b.tick - k.platoon.tick)}`, !fit(m), k.platoon.tick);
   }
   if (k.gun && k.gun.close >= 30 && m.shots - k.gun.shots >= 40) {
     deed(b, m, 'gun', 1, `took up the ${k.gun.name} of ${k.gun.from}, who had fallen ${k.gun.where}, and kept it firing`, !fit(m), k.gun.tick);

@@ -2,6 +2,7 @@
 
 Changes to `src/shared/`, newest first. One line each: date, tag of the area, what changed and why.
 
+- 2026-12-27 [battle] `TeamView.acting` (optional): the command of a platoon is gone and the sergeant of this team leads it now. Two minutes after the last man of the command fell, with a `shout`.
 - 2026-12-27 [battle] New surface `reeds` (number 22, last in `SURFACES`), as Maps wished: taller than a man, on wet ground.
 - 2026-12-27 [enemy] Added to the medals: `SoldierRecord.wounds` (how often), `Honour` and `CampaignState.honours` (medals for bravery and new ranks, on their way or `given`), all optional. Day `0` of a medal means before the
   campaign, the same id twice means given twice. `MEDALS` from `src/campaign` has the names.
