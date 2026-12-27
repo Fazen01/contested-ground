@@ -12,6 +12,7 @@ import { canSee, claim, dangerAt, drop, GUN_PUSH, gunPace, homeOf, leaveSlot, re
 import { lull, seize } from './lull.ts';
 import type { Way, WayWishes } from './nav.ts';
 import { teamState } from './nerve.ts';
+import { hunts, offerHunt } from './hunt.ts';
 import { join, joining, offerJoin } from './join.ts';
 import { board, boarding, getOff, ride } from './riding.ts';
 import { deadly, likelySpot, traps, visibleNow } from './see.ts';
@@ -19,7 +20,7 @@ import { duck, ducking } from './shelter.ts';
 import type { Slot } from './slots.ts';
 import type { ActiveOrder, Gait, Known, Man, State, Team, TrackPoint } from './state.ts';
 import { able, commands, daringOf, fit, leaderOf, manned, teamCentre } from './state.ts';
-import { blowGap, mortarOrder, offerFire, offerGuns } from './support.ts';
+import { blowGap, mortarOrder, mortarStatus, offerFire, offerGuns } from './support.ts';
 import { stopVehicle, vehicleOrder, vehicleWay } from './vehicles.ts';
 import { nightWatch, rouse, unseen } from './watch.ts';
 import { big, compass, gunName, lower, pinnedBy, whoFires } from './words.ts';
@@ -785,6 +786,7 @@ export function runTeam(b: State, t: Team): void {
   fetchShells(b, t);
   if (t.tpl.kind === 'mortar') offerFire(b, t);
   else if (t.tpl.kind === 'platoonHq' || t.tpl.kind === 'companyHq') offerGuns(b, t);
+  else if (hunts(t)) offerHunt(b, t);
   else offerJoin(b, t);
   watchThem(b, t);
   dig(b, t);
@@ -2138,6 +2140,7 @@ function describe(b: State, t: Team, s: { able: number; left: number; nerve: num
   if (out) return say(t, `${out.rec.name} is out there alone`, 'busy');
   if (o) {
     if (t.phase === 'stopped') return say(t, 'Stopped by fire, shooting back', 'trouble');
+    if ((o.kind === 'fire' || o.kind === 'smoke') && t.tpl.kind === 'mortar') return say(t, mortarStatus(b, t), 'busy');
     if (o.kind === 'fire') {
       if (!t.men.some((m) => b.tick - m.lastShot < 60)) return say(t, 'Looking for a clear shot', 'busy');
       return say(t, b.tick - t.shifted < 40 ? 'Firing past our own men' : t.rapid ? 'Covering our men, firing fast' : 'Firing', 'busy');

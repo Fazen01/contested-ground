@@ -122,3 +122,25 @@ it('what a crew or an officer proposes can be ordered as it is', () => {
     expect(shells).toBeGreaterThan(5);
   }
 });
+
+it('when the men who direct the fire are hit somebody else does it, and when nobody can, no shell falls near own men', () => {
+  for (const second of [true, false]) {
+    const { battle, b, team } = duel(field({}), 4, [['usPlatoonHq', { x: 150, y: 60 }], ['usRifle', { x: 150, y: 150 }], ['usPlatoonHq', { x: 200, y: 60 }]], [['deRifle', { x: 290, y: 290 }]], { support: guns() });
+    battle.order('axis', { type: 'team', teams: ['de1'], order: 'ambush', path: [], openFireAt: 5 });
+    battle.order('allied', { type: 'support', asset: 'guns', at: { x: 150, y: 215 }, spotter: 'us1', radius: 30 });
+    run(battle, 10);
+    for (const id of second ? ['us1'] : ['us1', 'us3', 'us2']) for (const m of team(id).men.slice(0, id === 'us2' ? 1 : 9)) Object.assign(m, { health: 'down', bleedOut: 0, leads: false });
+    const words: string[] = [];
+    let shells = 0;
+    run(battle, 130, () => {
+      for (const e of battle.events('allied')) {
+        if (e.type === 'shout') words.push(e.text);
+        if (e.type === 'explosion') shells++;
+      }
+    });
+    if (second) expect(words.some((w) => w.endsWith('directs the fire now')), words.join('; ')).toBe(true);
+    else expect(shells).toBe(0);
+    expect(words.some((w) => w.startsWith('Check fire'))).toBe(false);
+    expect(b.support.allied[0]!.state).not.toBe('coming');
+  }
+});

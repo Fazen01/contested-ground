@@ -300,6 +300,19 @@ export function callSupport(b: State, side: Side, o: SupportOrder): OrderReply {
   return { ok: true, warnings };
 }
 
+/** Can this team still tell the guns what it sees? */
+const directs = (t: Team): boolean => {
+  const l = t.gone || t.broken ? null : leaderOf(t);
+  return !!l && l.mood !== 'fleeing' && l.mood !== 'frozen';
+};
+
+/** What a mortar crew is doing while it has a target. */
+export function mortarStatus(b: State, t: Team): string {
+  const m = missionsOf(b).find((x) => x.team === t);
+  if (!m || m.phase === 'effect') return m && !m.spotter ? 'Firing, and nobody sees where' : 'Firing';
+  return m.spotter ? 'Finding the range' : 'Finding the range by guess';
+}
+
 /** A team with own men so close to this point. */
 function ownNear(b: State, side: Side, x: number, y: number, reach: number): Team | null {
   for (const m of b.men) if (m.side === side && fit(m) && !m.inside && Math.hypot(m.x - x, m.y - y) < reach) return m.team;
@@ -316,6 +329,14 @@ function runBattery(b: State, m: Mission): boolean {
     return false;
   };
   const g = () => gauss(b.rngFire.next(), b.rngFire.next());
+  if (m.spotter && kind !== 'flares' && !directs(m.spotter)) {
+    // Whoever directed it is hit or runs. The next one who sees the place takes the telephone, if there is one.
+    const next = findSpotter(b, m.side, m.at, m.spotter);
+    m.spotter = next && directs(next) ? next : null;
+    const voice = m.spotter ?? b.teams.find((t) => t.side === m.side && !t.gone && commands(b, t) && leaderOf(t));
+    if (voice) b.shout(voice, m.spotter ? `${leaderOf(voice)!.rec.name} can see the place and directs the fire now` : 'Nobody directs the guns any more', 2, 5);
+    if (!m.spotter && !m.byMap && !m.smoke && ownNear(b, m.side, m.at.x, m.at.y, plan.error * 1.2 + 25)) return done();
+  }
   if (kind === 'flares') {
     b.flares.push({ x: m.at.x + m.ex + g() * 10, y: m.at.y + m.ey + g() * 10, radius: 110, until: b.tick + 420 });
     b.tell({ type: 'flare', at: { ...m.at }, seconds: 42 });
