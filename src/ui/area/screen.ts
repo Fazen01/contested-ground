@@ -1,4 +1,5 @@
 import type { Battlegroup, CampaignOrder, CampaignState, Phase, Region, Side, Vec2 } from '../../shared/index.ts';
+import { freeCorner } from './corner.ts';
 import { StaffOfficer } from './staff.ts';
 import type { Desk } from './staff.ts';
 import { clamp, dist } from '../../shared/index.ts';
@@ -214,7 +215,23 @@ export function campaignScreen(o: CampaignOptions): Screen {
     keepDraft(state, [...orders.values()].map(orderKey));
     draw();
   }
-  function draw(): void { hideTip(); drawLeft(); drawRight(); staff.look(desk()); }
+  function draw(): void { hideTip(); drawLeft(); drawRight(); staff.look(desk()); seatNote(); }
+  /** The staff officer lays his note where it hides least of what the player has to see now, and there it stays until the next one. */
+  let seated = '';
+  function seatNote(): void {
+    const note = staff.el;
+    const said = note.hidden ? '' : note.textContent ?? '';
+    if (said === seated || !canvas.clientWidth) return;
+    seated = said;
+    if (!said) return;
+    const g = state.groups.find((x) => x.id === chosen && x.side === me);
+    const goals = new Set(allowed.flatMap((a) => (a.type === 'move' && a.group === g?.id ? [a.to] : [])));
+    const things = [
+      ...def.regions.filter((r) => r.battleMap).map((r) => ({ ...at(r.centre), worth: goals.has(r.id) ? 4 : 1, wide: 3 * rem })),
+      ...state.groups.filter((x) => x.side === me || known(x.id)).flatMap((x) => { const p = spots.get(x.id); return p ? [{ ...at(p), worth: x.id === g?.id ? 6 : x.side === me ? 3 : 2, wide: 1.5 * rem }] : []; }),
+    ];
+    note.dataset['corner'] = freeCorner(things, { w: note.offsetWidth, h: note.offsetHeight }, canvas.clientWidth, 1.1 * rem, slip?.isConnected ? ['bottom-left'] : []);
+  }
   /** The day as the staff officer sees it: what is ordered, and what is missing. */
   function desk(): Desk {
     const can = (id: string) => allowed.some((a) => groupOf(a) === id);
@@ -263,6 +280,8 @@ export function campaignScreen(o: CampaignOptions): Screen {
     if (!size) return;
     canvas.width = canvas.height = Math.round(size * dpr);
     scale = size / 1000;
+    seated = '';
+    seatNote();
     void loadArea(def).then((area) => { base = drawArea(def, area, canvas.width, rem * dpr); });
   };
   const watch = new ResizeObserver(layout);

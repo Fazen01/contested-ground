@@ -4,6 +4,7 @@ import { mapgen } from '../../src/mapgen/index.ts';
 import { campaign } from '../../src/campaign/index.ts';
 import { quickSetup, sim } from '../../src/sim/index.ts';
 import { remembered, tellAgain } from '../../src/ui/area/retell.ts';
+import { freeCorner } from '../../src/ui/area/corner.ts';
 import { shortGroup } from '../../src/ui/area/names.ts';
 import { newHonours } from '../../src/ui/area/honours.ts';
 import { frontLines, regionAt, regionGrid } from '../../src/ui/area/areaSheet.ts';
@@ -280,6 +281,18 @@ describe('a force that is remembered', () => {
   });
 });
 
+describe('a slip on the sheet', () => {
+  it('lies in the corner where it hides least, and in its usual one when that makes no difference', () => {
+    const slip = { w: 400, h: 200 };
+    const thing = (x: number, y: number, worth: number) => ({ x, y, worth, wide: 40 });
+    expect(freeCorner([], slip, 1000, 20)).toBe('top-left');
+    expect(freeCorner([thing(200, 100, 4), thing(800, 100, 1), thing(800, 900, 2)], slip, 1000, 20)).toBe('bottom-left');
+    expect(freeCorner([thing(200, 100, 4), thing(800, 100, 1), thing(800, 900, 2)], slip, 1000, 20, ['bottom-left'])).toBe('top-right');
+    // A name that reaches under the slip counts as well.
+    expect(freeCorner([thing(450, 100, 1)], slip, 1000, 20)).toBe('top-right');
+  });
+});
+
 describe('the area map', () => {
   it.each(Object.keys(campaign.campaigns))('%s has a front line without gaps, and every place is in its own region', (id) => {
     const def = campaign.campaigns[id]!;
@@ -327,8 +340,8 @@ describe('what hit them', () => {
     ]);
     expect(Object.fromEntries(causes.map((c) => [c.group, [c.hit.allied, c.hit.axis]]))).toEqual({ Mortars: [1, 1], 'Machine guns': [1, 0], 'Something else': [0, 1] });
     expect(causes.at(-1)!.group).toBe('Something else');
-    expect(['badly wounded by a bullet from an MP 40', 'killed by machine-gun fire', 'Hit 2 men, slightly wounded by the fire', 'killed by a bullet from a Karabiner 98k', 'Looked after a friend'].map(causeIn))
-      .toEqual(['Submachine guns', 'Machine guns', 'Burning fields', 'Rifles', null]);
+    expect(['badly wounded by a bullet from an MP 40', 'killed by machine-gun fire', 'Hit 2 men, slightly wounded by the fire', 'killed by a bullet from a Karabiner 98k', 'Looked after a friend', 'badly wounded by a bullet from a Satchel charge', 'killed by a 3 kg charge'].map(causeIn))
+      .toEqual(['Submachine guns', 'Machine guns', 'Burning fields', 'Rifles', null, 'Explosives', 'Explosives']);
   });
 });
 

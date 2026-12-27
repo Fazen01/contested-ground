@@ -28,6 +28,8 @@ The rules are complete and playable on every map, for Americans, Germans and the
 - From Screens, seen on `airfield` (seed 21, Soviets): the squad that directed a mortar lost seven of its eight men. The last one ran away and still reported "Check fire! I cannot see where they land, and our own men are too close". Somebody else could take over the direction, or the crew says that nobody directs it any more.
   A mortar crew without a target it can hit says "Looking for a clear shot", which is a word for riflemen
 
+- From Screens: a man's book says "badly wounded by a bullet from a Satchel charge" (`word` in `story.ts`, kind `demolition`): "a satchel charge" would do
+
 Otherwise nothing open. Of the two ideas from Screens for the minutes after the battle, helpers now carry their wounded to the platoon command. People who come out of their houses would have to be drawn first, and nobody has a figure of one.
 
 Done so far, newest first: offers with their order for mortar crews and small teams (`offerFire`, `offerJoin`), aircraft that one hears eleven seconds before their bombs (`comeIn` in `support.ts`), "breaking" only when enough of them have been seen, places that the attacker already holds at the start (`firstHolders`), own bullets on an own tank, teams stay down in sunken lanes, big shells open the line above their hole (`tearLine`), `SoldierView.bleeding`, shorter tests, reeds, deeds, `DeployZone.home`, the Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`,

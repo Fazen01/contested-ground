@@ -34,11 +34,11 @@ export function struckBy(blows: Blow[], at: Vec2, tick: number): Blow | undefine
   }
   return best;
 }
-const WORDS: [RegExp, string][] = [[/machine-gun fire/, 'Machine guns'], [/mortar fire/, 'Mortars'], [/grenade/, 'Grenades'], [/by the fire/, 'Burning fields'], [/a mine/, 'Mines'], [/a rocket/, 'Rockets'], [/by a shell/, 'Tanks and guns'], [/shell fire|artillery/, 'Shells'], [/explosion/, 'Explosives']];
+const WORDS: [RegExp, string][] = [[/charge|geballte ladung/i, 'Explosives'], [/machine-gun fire/, 'Machine guns'], [/mortar fire/, 'Mortars'], [/grenade/, 'Grenades'], [/by the fire/, 'Burning fields'], [/a mine/, 'Mines'], [/a rocket/, 'Rockets'], [/by a shell/, 'Tanks and guns'], [/shell fire|artillery/, 'Shells'], [/explosion/, 'Explosives']];
 const KINDS: Partial<Record<WeaponKind, string>> = { smg: 'Submachine guns', sniper: 'Snipers', autoRifle: 'Machine guns', pistol: 'Pistols' };
 /** The cause as it stands in a man's book: "badly wounded by a bullet from an MP 40". */
 export function causeIn(text: string): string | null {
-  const gun = /a bullet from an? (.+)$/.exec(text)?.[1];
+  const gun = /charge/i.test(text) ? null : /a bullet from an? (.+)$/.exec(text)?.[1];
   if (gun) return KINDS[Object.values(sim.weapons).find((w) => w.name === gun)?.kind ?? 'rifle'] ?? 'Rifles';
   return WORDS.find(([re]) => re.test(text))?.[1] ?? null;
 }

@@ -53,6 +53,7 @@
 .way-out { margin-top: .35rem; padding-left: .7rem; border-left: .32rem solid var(--yellow-d); font-weight: 600; }
 .staff-note { position: absolute; left: 1.1rem; top: 1.1rem; width: min(25rem, 70%); padding: .7rem 1.2rem .75rem; display: grid; gap: .3rem; border-left: .32rem solid var(--yellow-d); box-shadow: 0 .3rem 1.4rem rgb(0 0 0 / .4); animation: slip .3s ease-out .4s backwards; line-height: 1.4; }
 .staff-note[hidden] { display: none; }
+.staff-note:is([data-corner=top-right], [data-corner=bottom-right]) { left: auto; right: 1.1rem; } .staff-note:is([data-corner=bottom-left], [data-corner=bottom-right]) { top: auto; bottom: 1.1rem; }
 .staff-note .hand { font-size: 1.5rem; line-height: 1.1; }
 .staff-note div { display: flex; gap: 1.4rem; font-size: .9rem; padding-top: .2rem; } .staff-note .quiet { font-weight: 400; }
 .news { position: absolute; left: 1.1rem; bottom: 1.1rem; width: min(21rem, 60%); font-size: .95rem; padding: .9rem 1.1rem .85rem; display: grid; gap: .45rem; justify-items: start; border-left: .32rem solid var(--ink); box-shadow: 0 .3rem 1.4rem rgb(0 0 0 / .4); animation: slip .3s ease-out .2s backwards; line-height: 1.35; }
