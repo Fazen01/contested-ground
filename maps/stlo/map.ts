@@ -283,9 +283,9 @@ export const plan: MapPlan = {
     { id: 'dolleeBridge', name: 'The bridge over the Dollée', at: [342, 600], radius: 24, value: 1 },
   ],
   zones: [
-    { role: 'attacker', name: 'The cemetery', outline: [[582, 302], [640, 316], [720, 340], [720, 574], [604, 546], [574, 516], [578, 482]] },
+    { role: 'attacker', name: 'The cemetery and La Bascule', outline: [[560, 222], [600, 214], [720, 222], [720, 574], [604, 546], [566, 520], [558, 486], [558, 300]] },
     { role: 'attacker', name: 'The road in the valley', use: 'start', outline: [[604, 550], [720, 578], [720, 640], [560, 640], [560, 596], [580, 572]] },
-    { role: 'defender', name: 'The town', outline: [[0, 0], [440, 0], [446, 180], [500, 212], [512, 246], [512, 310], [496, 330], [484, 440], [440, 520], [360, 500], [380, 590], [330, 590], [200, 540], [0, 430]] },
+    { role: 'defender', name: 'The town', outline: [[0, 0], [440, 0], [446, 180], [494, 206], [504, 246], [504, 310], [496, 330], [484, 440], [440, 520], [360, 500], [380, 590], [330, 590], [200, 540], [0, 430]] },
   ],
   views: [
     { name: 'far', at: [360, 320], width: 1100 }, { name: 'normal', at: [440, 260], width: 230 }, { name: 'close', at: [496, 270], width: 85 },
