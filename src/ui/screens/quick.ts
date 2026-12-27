@@ -33,11 +33,13 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
   let sheet: SheetView | null = null;
   const weatherNote = h('p.note', null, WEATHER[c.weather].note);
   const styleNote = h('p.note', null, STYLES.find((s) => s.id === c.style)?.note);
+  const caption = (v?: SheetView) => { const text = placeText(c.map, maps.get(c.map)?.name); return h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), v ? scaleBar(() => v.scale) : null, h('span', null, c.attack ? 'You start inside the blue line.' : 'You hold inside the blue line.'), text.ground ? h('p.lie', null, text.ground) : null); };
   const show = async () => {
     const id = c.map;
     let map = maps.get(id);
     if (!map) {
-      figure.replaceChildren(h('p.quiet', null, 'Unfolding the map…'));
+      // Its name and what is said about the ground can be read before the sheet is open.
+      figure.replaceChildren(h('div.folded', null, h('p', null, placeText(id).title), h('small', null, 'Unfolding the map')), caption());
       await new Promise((r) => setTimeout(r, 30));
       map = await mapgen.loadMap(id);
       maps.set(id, map);
@@ -48,8 +50,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
     const v = new SheetView(m, { scars: m.before });
     sheet = v;
     v.marks = (ctx) => paintZones(ctx, v, m, c);
-    const text = placeText(id, m.name);
-    figure.replaceChildren(v.el, h('figcaption', null, h('span', null, h('b', null, text.title), `  ${text.where}, ${text.when}`), scaleBar(() => v.scale), h('span', null, c.attack ? 'You start inside the blue line.' : 'You hold inside the blue line.'), text.ground ? h('p.lie', null, text.ground) : null));
+    figure.replaceChildren(v.el, caption(v));
   };
   const taskChoice = () => choice([{ id: 'a', label: 'Attack' }, { id: 'd', label: 'Defend' }], c.attack ? 'a' : 'd', (v) => { c.attack = v === 'a'; redraw(); });
   // A place keeps the hour it really happened at. The nearest part of the day is marked.
@@ -74,6 +75,8 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
   const take = (id: string) => {
     const text = placeText(id);
     const moved = front(id) !== front(c.map);
+    // Fog that belonged to the last place does not follow to the next.
+    c.weather = text.weather ?? (placeText(c.map).weather === c.weather ? 'clear' : c.weather);
     c.map = id;
     last.set(front(id), id);
     // Start from what really happened there.
@@ -107,7 +110,7 @@ export function quickScreen(c: QuickChoice, maps: Map<string, BattleMap>, o: { b
     c.attack = any([true, false]);
     if (Math.random() < 0.6) c.hour = any(hours()).id;
     // Fine weather is the rule.
-    c.weather = Math.random() < 0.5 ? 'clear' : any(skies(c.map));
+    if (!placeText(c.map).weather) c.weather = Math.random() < 0.5 ? 'clear' : any(skies(c.map));
     refresh();
   };
   const tasks = (id: string) => (['allied', 'axis'] as const).flatMap((s) => [true, false].map((attack) => ({ who: `${PEOPLE[nationOn(id, s)].many}, ${attack ? 'attacking' : 'defending'}`, f: foughtAt(id, s, attack) }))).filter((x) => x.f);

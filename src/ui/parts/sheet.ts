@@ -300,6 +300,30 @@ function paintLines(map: BattleMap, ctx: CanvasRenderingContext2D, ppm: number, 
   }
 }
 
+/** Half a transport aircraft from above, from the nose along the right side to the tail. Metres, forwards is up. True size: 19 m long, 29 m across. */
+const AIRCRAFT = [[0, 9.4], [0.9, 8.4], [1, 3.9], [14.4, 1.4], [14.6, -0.6], [1, -1.9], [0.7, -6.6], [4.9, -7.3], [4.9, -8.8], [0.6, -8.8], [0, -9.4]] as const;
+/** The wrecked aircraft of an airfield. A surveyor would draw them, and men look for them, because there is nothing else to lie behind. */
+export function paintAircraft(map: BattleMap, ctx: CanvasRenderingContext2D, ppm: number, fill: string, line: string): void {
+  for (const p of map.props) {
+    if (p.kind !== 'ju52' && p.kind !== 'ju52Burnt') continue;
+    const [sin, cos] = [Math.sin(p.heading), Math.cos(p.heading)];
+    ctx.beginPath();
+    for (const [i, [x, y]] of [...AIRCRAFT, ...AIRCRAFT.map(([a, b]) => [-a, b] as const).reverse()].entries()) {
+      const [px, py] = [(p.at.x + x * cos + y * sin) * ppm, (map.height - (p.at.y - x * sin + y * cos)) * ppm];
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+    // Of a burnt one only the shape is left.
+    ctx.fillStyle = fill;
+    if (p.kind === 'ju52') ctx.fill();
+    ctx.strokeStyle = line;
+    ctx.lineWidth = Math.max(0.9, ppm * 0.45);
+    if (p.kind !== 'ju52') ctx.setLineDash([2.6 * ctx.lineWidth, 1.8 * ctx.lineWidth]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
 function paintThings(map: BattleMap, ctx: CanvasRenderingContext2D, ppm: number, scars?: MapScars): void {
   const X = (x: number) => x * ppm;
   const Y = (y: number) => (map.height - y) * ppm;
@@ -328,6 +352,7 @@ function paintThings(map: BattleMap, ctx: CanvasRenderingContext2D, ppm: number,
       ctx.stroke();
     }
   }
+  paintAircraft(map, ctx, ppm, '#55564b', INK);
   for (const b of map.buildings) {
     const damage = Math.max(b.damage, scars?.buildings.find((s) => s.id === b.id)?.damage ?? 0);
     ctx.beginPath();

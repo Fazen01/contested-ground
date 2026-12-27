@@ -5,6 +5,10 @@
 .margin header .head { margin-top: 1.1rem; font-style: italic; color: var(--ink-2); }
 .neat { position: relative; margin: 1.7rem 1.7rem 1.7rem 0; padding: .42rem; border: .2rem solid var(--ink); outline: .07rem solid var(--ink); outline-offset: .32rem; display: grid; grid-template: 1fr auto / minmax(0, 1fr); min-height: 0; min-width: 0; }
 .neat > .sheet { min-height: 0; border: .07rem solid var(--ink); }
+/* A sheet that is not open yet: three creases down, one across, each a line of shade with light beside it. */
+.folded { border: .07rem solid var(--rule-2); display: grid; place-content: center; justify-items: center; gap: .3rem; --crease: transparent calc(50% - .5rem), rgb(60 56 40 / .13) 50%, rgb(255 255 255 / .28) 50%, transparent calc(50% + .5rem);
+  background: linear-gradient(90deg, var(--crease)) 25% 0 / 2rem 100%, linear-gradient(90deg, var(--crease)) 50% 0 / 2rem 100%, linear-gradient(90deg, var(--crease)) 75% 0 / 2rem 100%, linear-gradient(var(--crease)) 0 50% / 100% 2rem; background-repeat: no-repeat; }
+.folded p { font: 400 3rem/1.1 var(--map); color: var(--ink); } .folded small { font: italic 400 1.15rem/1.2 var(--map); color: var(--ink-2); }
 .neat figcaption { display: flex; justify-content: space-between; align-items: center; gap: 2rem; padding: .75rem .7rem .3rem; font-size: .94rem; color: var(--ink-2); }
 /* What kind of ground it is, under the sheet of a quick battle. */
 .neat figcaption:has(.lie) { flex-wrap: wrap; row-gap: .35rem; }

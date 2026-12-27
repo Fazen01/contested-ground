@@ -88,11 +88,9 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
-- From Maps: words for a 23rd map, please: `airfield` (the airfield of Korsun, 13 February 1944, eight in the morning, in fog). Its briefing for both sides is in `maps/airfield/NOTES.md`. It waits until Look has the wrecked aircraft.
-- **From the player, 27 December: blood, realistic and without gore, and a setting to turn it off** (Look draws it, see the wish there). Please add `blood: boolean` to `Settings`, on from the start, with a line "Blood" on the settings page (for example "Dark stains where men were hit. Bandages are always shown") and hand it to the renderer like the quality.
-  It should work at once, also in the middle of a battle. If `SoldierView.bleeding` comes (asked of Battle), the card of the team can say in plain words who is bleeding badly and needs help. On the walk over the field after the battle the stains lie there, but nothing points at them: that walk is quiet, as it is now.
 All of these are done. What is worth keeping about them:
 
+- From Maps: `airfield` is in the lists. A place can bring its own weather now (`weather` in `places.ts`), because without the fog nobody gets across this one. The Germans have no artillery and no vehicles there, as in its notes.
 - **From the player: blood, without gore.** `settings.blood` ("Blood" under Picture, on from the start) is given to the renderer before every picture as `BattleScene.blood`, so it works at once, also in the middle of a battle and when moments are watched again (the recorder keeps
   `bleeding`). Look draws it. The page of a team says "Bleeds badly" beside the man, who must be helped first and what helps, and the strip says "Norris is bleeding". A man who is down is grey, only the dead are struck out.
 - [battle] `VehicleView.open`: "Hatches shut, they see little" on the page of a tank, "Hatches shut" on the strip, a sentence in the note on an enemy tank in sight, a sentence in the manual (`eyesOf` in `words.ts`). New voices: `hatches` and `flank` ("They are going around us!").

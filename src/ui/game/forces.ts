@@ -34,7 +34,7 @@ export function suggestForce(map: string, side: Side, attack: boolean, points: n
   let left = points;
   const taste = TASTE[`${nationOn(map, side)}-${attack ? 'attack' : 'defend'}`] ?? [];
   // With only a platoon to spend, one tank would be all there is.
-  const first = points > 120 ? armourAt(map)?.first[side] ?? [] : [];
+  const first = points > pointsFor(map, 120, attack) && points >= 95 ? armourAt(map)?.first[side] ?? [] : [];
   for (const id of [...first, ...taste]) {
     const t = there.find((x) => x.id === id);
     if (!t || t.cost > left || picks.length >= MAX_TEAMS) continue;

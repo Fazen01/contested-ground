@@ -1,4 +1,4 @@
-import type { Nation, Side, TeamKind } from '../../shared/index.ts';
+import type { Nation, Side, TeamKind, Weather } from '../../shared/index.ts';
 
 /** Words for each battle map: what the ground is like and what each side is there to do. Facts from maps/<id>/NOTES.md. */
 export interface PlaceText {
@@ -6,6 +6,8 @@ export interface PlaceText {
   where: string;
   when: string;
   hour: number;
+  /** The sky to begin with, where the battle depends on it. Without it: whatever was chosen last. */
+  weather?: Weather;
   /** Who attacked in reality. */
   attacker: Side;
   /** The army that fights the Germans here. Without it: the Americans. */
@@ -470,6 +472,29 @@ const PLACES: Record<string, PlaceText> = {
     turned: {
       allied: 'Men who crossed the road in the dark and lie in the snow behind it. They have rifles, and rockets for your tanks.',
       axis: 'The tanks have turned around, and riflemen come along the road from the village.',
+    },
+  },
+  airfield: {
+    title: 'Korsun airfield', where: 'Ukraine, in the pocket', when: '13 February 1944', hour: 8, weather: 'fog', attacker: 'allied', against: 'su', winter: true,
+    gone: { axis: { kinds: ['vehicle', 'mortar'], why: 'The tanks and the artillery have left. This is the rear guard.' } },
+    share: 0.34,
+    armour: { size: 280, first: { allied: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suT34', 'suScout', 'suMg', 'suMg', 'suMortar82'], axis: ['dePlatoonHq', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg'] } },
+    ground: 'It thaws. The runway is the only firm ground for miles, and the fog lies on it. Beside it a man sinks in to the ankle and a tank to the hull. Between the banks of old snow lie the aircraft that will not fly any more.',
+    attack: {
+      allied: 'Take the western end, where the stores are and the road leads out of the town. Down the runway it is short, and there is nothing to lie behind. Along the drain or through the gully nobody sees you, but every minute in the mud is a minute of fog. Nobody knows how many there are.',
+      axis: 'Get the stores back while the fog lasts. Nobody over there knows how many you are.',
+    },
+    defend: {
+      allied: 'Hold the stores. They will come out of the grey, and they will be close when you see them.',
+      axis: 'Hold the western end until noon, says the note. The carts with the last stores left at five and have not come far. In the fog the gun must stand at the runway, and it has one shot. When it clears, it would be better almost anywhere else. Whoever moves in time wins.',
+    },
+    enemy: {
+      allied: 'A few men who still loaded crates yesterday, with a gun and two machine guns. They aim down the runway even when they see nothing. The last aircraft took off three days ago.',
+      axis: 'A rifle company, many submachine guns, two tanks. Somewhere out there an engine is running. In fog nobody can tell where.',
+    },
+    turned: {
+      allied: 'Grenadiers who come back for what they left here. They have worked on this field for two weeks and find their way without seeing it.',
+      axis: 'Riflemen between the crates. They have only just arrived, and have not looked into every shed yet.',
     },
   },
   tikich: {

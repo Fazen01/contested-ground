@@ -1,6 +1,6 @@
 import type { BattleMap, LineFeature, MapScars, SideView, Surface, Vec2 } from '../../shared/index.ts';
 import { SURFACES, clamp } from '../../shared/index.ts';
-import { walkLine } from './sheet.ts';
+import { paintAircraft, walkLine } from './sheet.ts';
 import type { SheetView } from './sheet.ts';
 
 /**
@@ -62,6 +62,7 @@ export function drawPocket(map: BattleMap, ppm: number, scars?: MapScars): HTMLC
     ctx.strokeStyle = tone.house; ctx.lineWidth = 1.9 * FINE; ctx.stroke();
     ctx.setLineDash([4 * FINE, 4 * FINE]); ctx.lineCap = 'butt'; ctx.strokeStyle = tone.road; ctx.lineWidth = 0.9 * FINE; ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'round';
   }
+  paintAircraft(map, ctx, ppm * FINE, tone.house, tone.house);
   // Houses a little larger than they are. A village must be seen as a village.
   for (const b of map.buildings) {
     const ruin = b.kind === 'ruin' || Math.max(b.damage, scars?.buildings.find((s) => s.id === b.id)?.damage ?? 0) > 0.6;

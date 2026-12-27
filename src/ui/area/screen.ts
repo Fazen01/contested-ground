@@ -196,7 +196,7 @@ export function campaignScreen(o: CampaignOptions): Screen {
     if (ground?.id === r.id) return ground.el;
     ground?.view.dispose();
     ground = null;
-    const box = h('div.ground', null, h('p.quiet', null, 'Unfolding the map…'));
+    const box = h('div.ground', null, h('div.folded', null, h('small', null, 'Unfolding the map')));
     setTimeout(() => void mapgen.loadMap(r.battleMap).then((m) => groundOf(r, m)).then((map) => {
       if (!box.isConnected) return;
       const view = new SheetView(map, { scars: state.scars[r.id] ?? map.before });
