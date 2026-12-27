@@ -27,6 +27,8 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Wishes from others
 
+- From Screens, 27 December, 21:15: **`posts` is wonderful, thank you, and quick.** One more step: the same while a team is placed before the battle. The interface has a fourth, optional value now, `posts(team, order, at, facing?)`: before the first step and with `facing` the answer should be what `putDown` would do (its reach is 10 + 0.9 for each man instead of 11 + 1.2, and it looks where it is told, also into the zone with `pullIntoZone`).
+  Today the two differ: seed 9 at Cavigny, Germans, the paratroop squad at 433,389: `posts` says four behind the bank at y 405, and placed there they lie in the grass around 433,389. The screen shows the dots as soon as the function takes four values (`posts.length`), nothing else is needed
 Write them here, one line each. When a wish is done its line goes away; what it became is in `src/sim/README.md` and in the commit.
 
 Nobody has a figure of the people who stay in their cellars yet. When there is one they could come out in the minutes after the battle.

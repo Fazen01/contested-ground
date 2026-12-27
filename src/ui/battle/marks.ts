@@ -5,7 +5,7 @@ import { KIND_NAME, ago, kindOf, signOf, leaderOf, standing, teamLabel } from '.
 import { staffArrow } from '../game/expected.ts';
 import type { Expected } from '../game/expected.ts';
 import { moveApart, placeNames } from './naming.ts';
-import { COVERED } from './posts.ts';
+import { COVERED, placeWords } from './posts.ts';
 import { wayAhead } from './way.ts';
 import type { Box, Naming, Spot } from './naming.ts';
 
@@ -31,9 +31,8 @@ export interface Preview {
   observer?: { from: Vec2; sees: boolean; note: string } | undefined;
   /** The note is a warning. */
   bad?: boolean;
-  /** Where each man would lie, and what that means in words. */
+  /** Where each man would lie. */
   posts?: Post[];
-  place?: { text: string; bad: boolean } | null;
 }
 /** `clear` = how much of the way can be seen, 0 to 1. */
 export interface SightLine { from: Vec2; to: Vec2; clear: number; note: string }
@@ -52,7 +51,7 @@ export interface MarkState {
   /** Which side the enemy is on, while the men are placed. */
   foe?: Expected | undefined;
   /** A team that is being dragged to a new place. */
-  ghost?: { kind: TeamKind; at: Vec2; allowed: boolean } | undefined;
+  ghost?: { kind: TeamKind; at: Vec2; allowed: boolean; posts?: Post[] } | undefined;
   /** Own teams that could fire at the enemy under the pointer. */
   reach?: { at: Vec2; from: { at: Vec2; worth: number }[] } | undefined;
   /** Teams the chosen one could join, while the player says which. */
@@ -441,11 +440,7 @@ export class Marks {
         ctx.fill();
       }
     }
-    if (p.posts) for (const q of p.posts) this.post(q);
-    if (p.place && p.lines.length) {
-      const low = Math.max(this.px(p.lines[0]!.points.at(-1)!).y, ...(p.posts ?? []).map((q) => this.px(q.at).y));
-      this.text(p.place.text, this.px(p.lines[0]!.points.at(-1)!).x, low + this.rem * 1.35, { size: 0.86, weight: 500, colour: p.place.bad ? INKS.enemy : INKS.chalk });
-    }
+    if (p.posts?.length && p.lines.length) this.posts(p.posts, this.px(p.lines[0]!.points.at(-1)!));
     if (p.note && p.lines.length) {
       const end = this.px(p.lines[0]!.points.at(-1)!);
       this.text(p.note, end.x, end.y - this.rem * 1.5, { size: 0.9, colour: p.bad ? INKS.enemy : INKS.pick });
@@ -461,6 +456,12 @@ export class Marks {
     }
   }
 
+  /** Where they would lie around `end`, and below it what kind of place that is. */
+  private posts(all: Post[], end: Vec2): void {
+    for (const q of all) this.post(q);
+    const place = placeWords(all);
+    if (place) this.text(place.text, end.x, Math.max(end.y, ...all.map((q) => this.px(q.at).y)) + this.rem * 1.35, { size: 0.86, weight: 500, colour: place.bad ? INKS.enemy : INKS.chalk });
+  }
   /** One man at the end of the way: full when something solid is in front of him, a ring when there is nothing but grass. */
   private post(q: Post): void {
     const { ctx } = this;
@@ -568,6 +569,8 @@ export class Marks {
   private ghost(g: NonNullable<MarkState['ghost']>): void {
     const { ctx } = this;
     const p = this.px(g.at);
+    // The sign goes up a little, so that it does not lie on the men.
+    if (g.allowed && g.posts?.length) { this.posts(g.posts, p); p.y -= this.rem * 1.9; }
     const w = this.rem * 2.3;
     ctx.strokeStyle = ctx.fillStyle = g.allowed ? '#f1efdd' : '#5a1a10';
     ctx.globalAlpha = 0.94;

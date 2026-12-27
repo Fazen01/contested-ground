@@ -32,7 +32,6 @@ import { byCover, looks, teamLooks } from './look.ts';
 import { Messages } from './messages.ts';
 import { Moments } from './moments.ts';
 import { Passer, endingStrip } from './quietField.ts';
-import { placeWords } from './posts.ts';
 import { OrderBar, Roster, TeamPage, TeamStrip } from './panels.ts';
 import { drawPocket, paintPocket } from '../parts/pocket.ts';
 import { openSoldier } from '../parts/soldier.ts';
@@ -431,12 +430,12 @@ class BattleScreen {
     void this.o.save?.(this.run, true).catch(() => undefined);
   }
   /** The team in the player's hand while placing. */
-  private ghost(view: SideView): { kind: TeamKind; at: Vec2; allowed: boolean } | undefined {
+  private ghost(view: SideView): { kind: TeamKind; at: Vec2; allowed: boolean; posts: Post[] } | undefined {
     const p = this.press;
     if (p?.kind !== 'team' || !p.moved || !this.ground) return undefined;
     const team = view.own.find((t) => t.id === p.team);
     const at = this.ground.at;
-    return team && { kind: kindOf(team), at, allowed: this.zone().some((z) => inside(at, z.outline)) };
+    return team && { kind: kindOf(team), at, allowed: this.zone().some((z) => inside(at, z.outline)), posts: this.postsAt([team], 'move', new Map([[team.id, at]]), this.towardsThem(at)) };
   }
   private quality: Quality = settings.quality;
   private building = false;
@@ -908,7 +907,7 @@ class BattleScreen {
     const mines = (this.run.view().mines ?? []).filter((m) => !m.own);
     if (!blocked && mines.some((m) => lines.some((l) => crosses([l.from, ...l.points], m.at, m.radius)))) return { kind, lines, note: 'Through the mines!', bad: true };
     const posts = blocked ? [] : this.postsAt(teams, kind, ends);
-    return { kind, lines, note: blocked ? 'No way there' : `${Math.round(far)} m, about ${seconds(time || far / (PACE[kind] ?? 1.2))}`, ...(posts.length ? { posts, place: placeWords(posts) } : {}) };
+    return { kind, lines, note: blocked ? 'No way there' : `${Math.round(far)} m, about ${seconds(time || far / (PACE[kind] ?? 1.2))}`, ...(posts.length ? { posts } : {}) };
   }
   /** What a team offers, drawn on the map as long as the pointer rests on its slip: the way they would take, or where the shells would fall. */
   private meant(view: SideView): Preview | null {
@@ -932,8 +931,10 @@ class BattleScreen {
   private shown: { offer: Order; preview: Preview | null } | null = null;
   /** Where each man would lie at the end. Asked a few times a second and only for the place the pointer rests on, because the rules have to look at every bank around it. */
   private laid: { key: string; at: Vec2; when: number; posts: Post[] } | null = null;
-  private postsAt(teams: TeamView[], kind: OrderKind, ends: Map<string, Vec2>): Post[] {
+  private postsAt(teams: TeamView[], kind: OrderKind, ends: Map<string, Vec2>, facing?: number): Post[] {
     const { battle } = this.run;
+    // While the men are placed only when the rules know what that means.
+    if (facing !== undefined && (battle.posts?.length ?? 0) < 4) return [];
     const first = ends.get(teams[0]!.id)!;
     const key = `${teams.map((t) => t.id).join()}${kind}`;
     const now = performance.now();
@@ -941,7 +942,7 @@ class BattleScreen {
     if (old && dist(old.at, first) < 0.8 && now - old.when < 1000) return old.posts;
     if (!battle.posts || !SETTLES.includes(kind) || teams.length > 4) return [];
     if (old && now - old.when < 70) return dist(old.at, first) < 6 ? old.posts : [];
-    const posts = teams.filter((t) => !t.vehicle).flatMap((t) => battle.posts!(t.id, kind, ends.get(t.id)!));
+    const posts = teams.filter((t) => !t.vehicle).flatMap((t) => battle.posts!(t.id, kind, ends.get(t.id)!, facing));
     this.laid = { key, at: first, when: now, posts };
     return posts;
   }
@@ -1202,13 +1203,17 @@ class BattleScreen {
     this.parts.wheel.hidden = true;
     this.pointerMoved = true;
   }
-  private dropTeam(id: string, at: Vec2): void {
+  /** Where men look who are placed here: towards the ground the others come from. */
+  private towardsThem(at: Vec2): number {
     const { map } = this.run.plan.setup;
     const goal = map.places.reduce((a, b) => (b.value > a.value ? b : a), map.places[0]!);
     const attack = this.run.plan.setup.attacker === this.run.player;
     const foe = map.zones.filter((z) => z.role === (attack ? 'defender' : 'attacker')).flatMap((z) => z.outline);
     const away = foe.length ? { x: foe.reduce((s, q) => s + q.x, 0) / foe.length, y: foe.reduce((s, q) => s + q.y, 0) / foe.length } : goal.at;
-    const { ok, note } = this.run.place(id, { at, facing: headingTo(at, away) });
+    return headingTo(at, away);
+  }
+  private dropTeam(id: string, at: Vec2): void {
+    const { ok, note } = this.run.place(id, { at, facing: this.towardsThem(at) });
     if (note) this.say(note);
     audio.ui(ok ? 'confirm' : 'refuse');
   }
