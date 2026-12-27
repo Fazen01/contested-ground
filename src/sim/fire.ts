@@ -36,7 +36,7 @@ export function hitChance(b: State, m: Man, e: Man, d: number): number {
 /** Is a friend in the way of a shot at this point? */
 export function friendInWay(b: State, m: Man, x: number, y: number, z: number): boolean {
   // A burst scatters more, and what misses flies on behind the target.
-  return friendOnLine(b, m.side, m.x, m.y, m.z + eyeOf(b, m), x, y, z, m.weapon.roundsPerBurst > 2 ? 0.026 : 0.012, m, null, 25);
+  return friendOnLine(b, m.side, m.x, m.y, m.z + eyeOf(b, m), x, y, z, m.weapon.kind === 'smg' ? 0.05 : m.weapon.roundsPerBurst > 2 ? 0.026 : 0.012, m, null, 120);
 }
 
 /** Does a flat shot from one point to another go through one of our own men, or a prisoner? grow: how fast the shots of this weapon scatter. */
@@ -55,7 +55,10 @@ export function friendOnLine(b: State, side: Man['side'], ax: number, ay: number
     // Somebody who runs is not where he was when the shot breaks. Give him another step.
     if (off > 0.5 + s * grow + (f.way.length ? 0.6 : 0)) continue;
     const at = az + ((z - az) * s) / d;
-    if (at < f.z + topOf(b, f) + 0.35 && at > f.z - 0.3) return true;
+    // Over their heads only with room to spare: what scatters to the sides falls short as well.
+    if (at > f.z + topOf(b, f) + 0.35 + s * grow * 0.8 || at < f.z - 0.3) continue;
+    // What misses flies on, a hundred metres and more, unless something stops it.
+    if (s < d + 15 || b.world.clear(ax, ay, az, f.x, f.y, f.z + topOf(b, f) * 0.7, by?.house ?? -1, f.house) > 0.05) return true;
   }
   return false;
 }

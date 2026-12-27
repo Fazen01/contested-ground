@@ -2,7 +2,7 @@ import type { OrderKind, OrderReply, Side, TeamOrder, Vec2 } from '../shared/ind
 import { clamp, dist, headingTo } from '../shared/index.ts';
 import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
-import { throwGrenade } from './fire.ts';
+import { friendInWay, throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
 import { dare } from './daring.ts';
 import { count, roused, tookIt, watchThem, whereabouts } from './deeds.ts';
@@ -138,6 +138,9 @@ function orderOne(b: State, t: Team, o: TeamOrder, place: number, of: number): O
     const see = t.men.filter((m) => able(m) && reaches(b, m, spot.x, spot.y, spot.z)).length;
     if (!see) warnings.push('Nobody has a clear shot from here. They will look for a better spot close by');
     else if (see < s.able / 2) warnings.push(`Only ${see} of ${s.able} men have a clear shot`);
+    // From where most of them lie, through a team that is out in front.
+    const men = t.men.filter(able);
+    if (men.filter((m) => friendInWay(b, m, spot.x, spot.y, spot.z)).length > men.length * 0.6) warnings.push('Our own men are in between. They wait until these are out of the way');
   } else if (o.order === 'smoke') {
     const id = smokeGrenade(t);
     if (!id) return no('No smoke left');

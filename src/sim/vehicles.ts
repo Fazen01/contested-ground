@@ -51,6 +51,10 @@ export function vehicleOrder(b: State, t: Team, o: ActiveOrder, queue: boolean):
   if (o.kind === 'fire' && !mainGun(v) && v.def.guns.length === 0) return no('It has no gun');
   if (o.kind === 'fire' && v.state === 'gunDisabled') return no('The gun is out of action');
   if (o.kind === 'smoke') return no('It carries no smoke');
+  if (o.kind === 'fire' && o.target) {
+    const g = b.world.ground(o.target.x, o.target.y) + 0.8;
+    if (friendOnLine(b, t.side, v.x, v.y, muzzle(v), o.target.x, o.target.y, g, 0.02, null, v, 5)) warnings.push('Our own men are in front of its guns. It fires past them, or waits until they are out of the way');
+  }
   if (queue && (t.order || t.queue.length)) {
     t.queue.push(o);
     return { ok: true, warnings };
@@ -659,7 +663,8 @@ function shootAll(b: State, v: Vehicle): void {
     if (!by) return;
     const z = v.z + v.def.size.height * (bow ? 0.55 : 0.78);
     // Not through our own men, and not where they already are.
-    if (friendOnLine(b, t.side, v.x, v.y, z, a.x, a.y, a.z, 0.02, null, v, 25) || menAt(b, t.side, a, a.spot ? 8 : d > 40 ? 4 : 2)) {
+    // Fire at a mere place is spread over some metres, and just as wide on the way there.
+    if (friendOnLine(b, t.side, v.x, v.y, z, a.x, a.y, a.z, a.spot ? 0.02 + 4.5 / d : 0.02, null, v, 120) || menAt(b, t.side, a, a.spot ? 8 : d > 40 ? 4 : 2)) {
       if (a.spot) stepAside(b, v, a, weapons[id]!, 8);
       v.mgNext[slot] = b.tick + 8;
       v.masked = b.tick;
