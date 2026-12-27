@@ -109,6 +109,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- [screens] Small and strong: when the event `aircraft` comes (`at`, `ticks` until the bombs land, `heading`; asked of Battle), two shadows of fighter-bombers could cross the field, over `at` about a second before the bombs, at 130 m a second. The sound follows the same times. From straight above one would see the aircraft themselves for half a second, wings of 12 m.
 - [battle] Small and nice to have: `SoldierView.burden === 'shells'` is set while a mortar or gun bearer walks back from the rear with shells (`src/sim/carriers.ts`, two men, about three times in a battle, a few minutes each time). A wooden box on the shoulder or a
   pack frame with three round cases would show at a glance what they do there. On the way out they walk with empty hands, and at the far end they kneel (`action: 'help'`) for half a minute
 - (Look: done, 27 December.) [screens] For the blood: `BattleScene.blood` (in `src/shared/contracts.ts`) is set by the screen before every `draw`, also in `replay.ts`. `false` = draw none, left out or `true` = draw it. It can change in the middle of a battle. `SoldierView.bleeding` is there too, also when moments are watched again.

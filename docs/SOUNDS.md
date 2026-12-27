@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-195 sounds, 464 files with all variants. Start with the 42 sounds marked **1** (124 files): they carry most of a battle.
+196 sounds, 466 files with all variants. Start with the 42 sounds marked **1** (124 files): they carry most of a battle.
 
 ## Make these next
 
@@ -125,6 +125,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `grenade-throw` | A pin pulled and an arm swung. Metal click and cloth. | near | 0.7 |  | 2 |  |
 | 2 | `smoke-pop` | A smoke grenade or shell: a small pop, then a long hiss that fades. | near | 4 to 6 |  | 2 |  |
 | 3 | `flare` | A flare: pop high in the air, then faint fizzing. | far | 4 |  | 2 |  |
+| 2 | `aircraft` | A fighter-bomber comes in low. Far away at first, then an engine that swells to a roar, tears over your head after about six of the ten seconds, drops in pitch and is gone. No bombs and no guns in it. | anywhere | 9 to 11 |  | 2 |  |
 
 ## Explosions
 

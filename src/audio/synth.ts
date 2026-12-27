@@ -19,7 +19,7 @@ export function synth(r: Recipe, loop: boolean, variant: number): Float32Array<A
     return (seed >>> 0) / 4294967296;
   };
   const white = () => rnd() * 2 - 1;
-  const length = loop ? 8 : Math.max(0.08, 'length' in r ? r.length * 2.2 + 0.1 : r.of === 'voice' ? 0.25 + r.syllables * 0.17 : 1.6);
+  const length = loop ? 8 : Math.max(0.08, 'length' in r ? r.length * 2.2 + 0.1 : r.of === 'aircraft' ? r.seconds : r.of === 'voice' ? 0.25 + r.syllables * 0.17 : 1.6);
   const n = Math.floor(length * rate);
   const out = new Float32Array(n);
   /** One-pole low-pass filters as closures. */
@@ -65,6 +65,20 @@ export function synth(r: Recipe, loop: boolean, variant: number): Float32Array<A
       const x = a(white(), f) - b(white(), f * 0.4);
       const env = Math.sin(Math.PI * Math.min(1, t * 1.02)) ** 0.8;
       out[i] = (x * 0.9 + Math.sin(phase) * (r.tone ?? 0) * 0.35) * env;
+    }
+  } else if (r.of === 'aircraft') {
+    // It flies past at 130 m a second and 90 m away: louder, higher and clearer while it comes, and all of that at once the other way round.
+    const a = low(1500);
+    const b = low(1500);
+    let phase = 0;
+    for (let i = 0; i < n; i++) {
+      const s = 130 * (i / rate - r.seconds * 0.62);
+      const d = Math.hypot(90, s);
+      phase += (2 * Math.PI * r.freq * v) / (1 + ((130 * s) / d) / 343) / rate;
+      let engine = 0;
+      for (let k = 1; k <= 9; k++) engine += Math.sin(phase * k + k * k) / k ** 0.6;
+      const cut = 6500 * Math.exp(-d / 330) + 220;
+      out[i] = b(a(engine * 0.5 + white() * 0.9, cut), cut) * (90 / d) * Math.min(1, i / rate / 0.6, (n - i) / rate / 0.6);
     }
   } else if (r.of === 'tick') {
     const a = low(r.freq * 1.6);

@@ -19,7 +19,8 @@ export type Recipe =
   | { of: 'fire' }
   | { of: 'voice'; pitch: number; syllables: number; urgency: number }
   | { of: 'steps'; rate: number; soft: number }
-  | { of: 'paper'; length: number };
+  | { of: 'paper'; length: number }
+  | { of: 'aircraft'; freq: number; seconds: number };
 
 export interface SoundDef {
   name: string;
@@ -114,6 +115,7 @@ add({ name: 'collapse', group: 'Explosions', channel: 'battle', like: 'Part of a
 
 add({ name: 'incoming', group: 'Passing and hitting', channel: 'battle', like: 'An artillery shell coming down near you. A rushing, falling whistle that gets louder and then stops, just before the explosion.', heard: 'anywhere', seconds: '1.2 to 2', variants: 3, first: 1, level: 0.6, temp: { of: 'whoosh', from: 1900, to: 700, length: 1.3, tone: 0.4 } });
 add({ name: 'mortar-incoming', group: 'Passing and hitting', channel: 'battle', like: 'A mortar bomb in the last half second: a short fluttering whisper.', heard: 'near', seconds: '0.5', variants: 3, first: 2, level: 0.35, temp: { of: 'whoosh', from: 2400, to: 1500, length: 0.45 } });
+add({ name: 'aircraft', group: 'Guns and rockets', channel: 'battle', like: 'A fighter-bomber comes in low. Far away at first, then an engine that swells to a roar, tears over your head after about six of the ten seconds, drops in pitch and is gone. No bombs and no guns in it.', heard: 'anywhere', seconds: '9 to 11', variants: 2, first: 2, level: 0.8, drift: 0.04, temp: { of: 'aircraft', freq: 118, seconds: 10 } });
 add({ name: 'overhead', group: 'Passing and hitting', channel: 'battle', like: 'Shells passing high above on their way to somebody else. Like a slow train or torn silk.', heard: 'anywhere', seconds: '3 to 5', variants: 3, first: 2, level: 0.4, temp: { of: 'whoosh', from: 500, to: 260, length: 3.4 } });
 add({ name: 'crack', group: 'Passing and hitting', channel: 'battle', like: 'A bullet passing close: a sharp dry snap in the air, like a whip. No whistle.', heard: 'near', seconds: '0.15', variants: 6, first: 1, level: 0.42, drift: 0.12, temp: { of: 'tick', freq: 3800, length: 0.025, noise: 1 } });
 add({ name: 'whiz', group: 'Passing and hitting', channel: 'battle', like: 'A slower or tumbling bullet passing: a short buzz or zip.', heard: 'near', seconds: '0.4', variants: 5, first: 1, level: 0.25, drift: 0.15, temp: { of: 'whoosh', from: 4200, to: 1800, length: 0.22, tone: 0.3 } });

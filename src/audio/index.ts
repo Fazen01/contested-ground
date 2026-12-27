@@ -301,6 +301,11 @@ class Sound implements AudioModule {
         if (!v || e.side !== v.side || (e.level !== 'seen' && e.level !== 'identified') || this.hushed()) continue;
         const who = v.own.filter((t) => t.soldiers.some((s) => s.health === 'fit')).sort((a, b) => Math.hypot(a.at.x - e.at.x, a.at.y - e.at.y) - Math.hypot(b.at.x - e.at.x, b.at.y - e.at.y))[0];
         if (who) this.voice(e.side, 'contact', who.at, listener, 25, 0.4);
+      } else if (e.type === 'aircraft') {
+        // They are over the place a second before the bombs land, and that is after six of the ten seconds of the sound.
+        const lands = e.ticks / 10 / Math.max(1, listener.pace ?? 1);
+        const far = Math.hypot(e.at.x - listener.at.x, e.at.y - listener.at.y);
+        this.emit('aircraft', { gain: 1 / (1 + (far / 450) ** 1.4), until: lands + 2.8, keep: true });
       } else if (e.type === 'incoming') {
         // It is heard until the very moment it lands. Time may run faster than the sound does.
         const until = e.ticks / 10 / Math.max(1, listener.pace ?? 1);

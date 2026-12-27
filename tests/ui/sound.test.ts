@@ -70,6 +70,10 @@ describe('what is heard', () => {
     audio.play([shell(400), shell(410)], listener);
     expect(names()).toEqual(['overhead']);
   });
+  it('aircraft are over the place a moment before their bombs', () => {
+    audio.play([{ type: 'aircraft', tick: 1, at: { x: 100, y: 300 }, ticks: 110, heading: 0 }], listener);
+    expect(heard).toMatchObject([{ name: 'aircraft', until: 13.8 }]);
+  });
   it('a tank in a hedge, a wall that falls, and nothing twice when it was blown open', () => {
     audio.follow(look(1), listener, false);
     const broken = (line: string): BattleEvent => ({ type: 'lineBroken', tick: 1, at: { x: 90, y: 150 }, line, from: 0, to: 4 });
