@@ -18,7 +18,9 @@ export interface MapPlan {
   /** Hedges, walls, fences, ditches, streams, trenches. In order: a later line may end on an earlier one. */
   lines: LinePlan[];
   /** How closed areas larger than this are divided by themselves (square metres). 0 = never. */
-  divide: { largest: number; smallest: number; kind?: LineKind };
+  divide: { largest: number; smallest: number; kind?: LineKind; hedge?: Partial<HedgeStyle> };
+  /** 'few': no extra holes between fields, only what is needed to reach every field, and from the lanes where possible. */
+  openings?: 'normal' | 'few';
   fields: FieldPlan[];
   /** Open ground (flood meadows, commons) that is never divided by hedges, whatever its size. */
   open?: P[][];
@@ -52,8 +54,11 @@ export interface MapPlan {
   /** The first zone of each role is the main one. `use: 'start'` lets teams start in another one too. */
   zones: { role: 'attacker' | 'defender'; name: string; outline: P[]; use?: 'start' | 'reserves' }[];
   views: { name: string; at: P; width: number }[];
-  /** Ways to attack, for the checker and for people. Each needs a real drawback. */
-  approaches: { name: string; path: P[]; drawback: string; vehicles?: boolean }[];
+  /**
+   * Ways to attack, for the checker and for people. Each needs a real drawback. Where a way crosses a hedge or wall without an opening
+   * nearby, one is made (a gate for vehicles, a hole for men), unless the way is `closed`: then breaking through is the point.
+   */
+  approaches: { name: string; path: P[]; drawback: string; vehicles?: boolean; closed?: boolean }[];
   /**
    * Long views that are there on purpose: from here you may see far. With `eye` (metres above the ground) it is also a place
    * where the defender watches from, and the checker counts how much of each way to attack it sees.

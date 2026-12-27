@@ -212,8 +212,8 @@ export const plan: MapPlan = {
     { name: 'top', at: [500, 230], width: 200 }, { name: 'parc', at: [190, 710], width: 130 }, { name: 'fold', at: [270, 300], width: 160 },
   ],
   approaches: [
-    { name: 'The draw to Cloville', path: [[105, 610], [120, 540], [122, 490], [116, 430], [104, 392], [70, 340], [92, 236], [150, 200], [330, 225]],
-      drawback: 'Hidden from the farm on the shoulder, but Kraut Corner fires into its side, and the rubble of Cloville costs time', vehicles: true },
+    { name: 'The draw to Cloville', path: [[105, 610], [120, 540], [122, 490], [116, 446], [102, 416], [94, 384], [68, 352], [64, 330], [80, 285], [94, 236], [150, 200], [330, 225]],
+      drawback: 'Hidden from the farm on the shoulder, but Kraut Corner fires into its side, the rubble of Cloville costs time, and tanks must take the open road beside it' },
     { name: 'The middle, field by field', path: [[343, 580], [346, 500], [348, 412], [400, 390], [440, 330], [470, 260]],
       drawback: 'Shortest, and tanks can follow, but the loft of la Taille sees every field and the four fields support each other' },
     { name: 'The hollow lane', path: [[620, 590], [611, 545], [612, 490], [612, 440], [580, 390], [563, 322], [548, 240]],

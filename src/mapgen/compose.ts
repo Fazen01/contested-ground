@@ -1,6 +1,7 @@
 import type { BattleMap, LineFeature, LineKind, MapScars, Prop, Rng, RoadLine, Surface, Tree, Vec2 } from '../shared/index.ts';
 import { SURFACES, clamp, createRng } from '../shared/index.ts';
 import { raiseBuilding } from './buildings.ts';
+import { crossings } from './crossings.ts';
 import { dist, bounds, closed, curve, inside, layers, length, nearest, noise2, offset, pointAt, rectangle, resample, slice, toEdge, vec, vecs } from './geometry.ts';
 import { buildGround, carveRiver, heightAt, level, raiseDeck } from './ground.ts';
 import type { FieldPlan, FieldUse, MapPlan } from './plan.ts';
@@ -365,7 +366,7 @@ export function composeAll(written: MapPlan): Composed {
         const back = (p: Vec2): number => ([ROAD, YARD].includes(area[cell(p)]!) ? 1.6 : 0);
         const ends = slice([best.a, best.b], back(best.a), total - back(best.b));
         const id2 = `field-${Math.round((best.a.x + best.b.x) / 2)}-${Math.round((best.a.y + best.b.y) / 2)}`;
-        const piece: Piece = { id: id2, kind, points: natural(ends, 1.3, Math.round(best.a.x + best.a.y * 3)), ...shaped(id2, kind, {}), gaps: [] };
+        const piece: Piece = { id: id2, kind, points: natural(ends, 1.3, Math.round(best.a.x + best.a.y * 3)), ...shaped(id2, kind, plan.divide.hedge ?? {}), gaps: [] };
         pieces.push(piece);
         stamp(piece.points, Math.max(1, piece.width / 2), LINE);
         const parts = cells.filter((i) => area[i] === id);
@@ -530,7 +531,7 @@ export function composeAll(written: MapPlan): Composed {
   // Now and then a second way: a gap where cows broke through, wide enough for one man.
   for (const b of candidates) {
     const gateRng = rngOf(b).fork('second');
-    if (b.to - b.from > 22 && gateRng.chance(0.22)) open(b.p, b.from + (b.to - b.from) * gateRng.range(0.2, 0.8), +gateRng.range(2.4, 2.9).toFixed(1), 'hole');
+    if (plan.openings !== 'few' && b.to - b.from > 22 && gateRng.chance(0.22)) open(b.p, b.from + (b.to - b.from) * gateRng.range(0.2, 0.8), +gateRng.range(2.4, 2.9).toFixed(1), 'hole');
   }
 
   // Weeks of shelling: hedges are cut down to the bank in places, and torn open.
@@ -547,6 +548,15 @@ export function composeAll(written: MapPlan): Composed {
       if (gateRng.chance(b * 0.05)) open(p, s, +gateRng.range(2.4, 3.6).toFixed(1), 'hole');
     }
     if (n) p.height = +Math.max(1.5, p.height * (1 - 0.4 * (sum / n))).toFixed(2);
+  }
+  // The described ways are true: where one meets a closed hedge, there is an opening.
+  for (const a of plan.approaches) {
+    if (a.closed) continue;
+    for (let round = 0; round < 3; round++) {
+      const closedAt = crossings(pieces, vecs(a.path));
+      if (!closedAt.length) break;
+      for (const c of closedAt) open(c.line, c.along, a.vehicles ? 4 : 2.7, a.vehicles ? 'gate' : 'hole');
+    }
   }
   for (const [k, d] of (plan.dugIn ?? []).entries()) {
     const at = vec(d.at);

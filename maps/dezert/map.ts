@@ -158,7 +158,7 @@ export const plan: MapPlan = {
       drawback: 'Hidden and shortest, but no tank can turn in it, and the first one that burns closes it', vehicles: true },
     { name: 'Over the ford and up the eastern lane', path: [[596, 40], [572, 128], [576, 200], [557, 262], [552, 330], [546, 378], [480, 356]],
       drawback: 'Comes in at the weak end of the village, but the brook is wet ground, and the way back is the same ford', vehicles: true },
-    { name: 'Through the gap to the supply road', path: [[110, 110], [88, 177], [81, 249], [63, 310], [75, 351], [32, 408], [44, 470], [110, 520], [300, 520], [454, 515]],
+    { name: 'Through the gap to the supply road', path: [[126, 84], [104, 129], [88, 177], [81, 249], [63, 310], [75, 351], [58, 368], [32, 408], [21, 418], [44, 470], [110, 520], [200, 530], [300, 520], [380, 522], [454, 515]],
       drawback: 'Nobody guards it, but it is three times as long, and the tanks end up alone behind the village without infantry', vehicles: true },
   ],
   longViews: [

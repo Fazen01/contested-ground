@@ -2,6 +2,7 @@ import type { BattleMap, LineFeature, Vec2 } from '../shared/index.ts';
 import { SURFACES, startZones } from '../shared/index.ts';
 import type { Composed } from './compose.ts';
 import { dist, inside, length, nearest, pointAt, toEdge, vec, vecs } from './geometry.ts';
+import { crossings } from './crossings.ts';
 import type { MapPlan } from './plan.ts';
 import { createSight } from './sight.ts';
 import type { Sight } from './sight.ts';
@@ -13,7 +14,7 @@ export interface Report {
   /** Worth a look. */
   notes: string[];
   numbers: Record<string, number>;
-  approaches: { name: string; metres: number; seenShare: number; longestSeen: number; worst: string }[];
+  approaches: { name: string; metres: number; banks: number; seenShare: number; longestSeen: number; worst: string }[];
 }
 
 const CLOSED = ['bocage', 'hedge', 'stoneWall'];
@@ -147,6 +148,14 @@ function drive(plan: MapPlan, map: BattleMap, roads: Composed['roads'], r: Repor
   const linked = roads.map((_, i) => i);
   const find = (i: number): number => (linked[i] === i ? i : (linked[i] = find(linked[i]!)));
   roads.forEach((road, i) => {
+    for (let s = 0, end = length(road.line); s <= end; s += 1.5) {
+      const { at: p } = pointAt(road.line, s);
+      const b = map.buildings.find((x) => toEdge(x.outline, p) < road.width / 2 - 0.4);
+      if (b) {
+        r.faults.push(`${road.id} runs through ${b.id} at ${at(p)}`);
+        break;
+      }
+    }
     if (!road.vehicles) return;
     const total = length(road.line);
     const hits = new Set<string>();
@@ -291,6 +300,8 @@ function ways(plan: MapPlan, map: BattleMap, sight: Sight, walk: Uint8Array, r: 
     let run = 0;
     let longest = 0;
     let shut = 0;
+    const banks = crossings(map.lines, line).length;
+    if (banks && !a.closed) r.faults.push(`"${a.name}" crosses ${banks} closed hedges or walls`);
     const by = new Map<string, number>();
     for (let s = 0; s <= total; s += 4) {
       const p = pointAt(line, s).at;
@@ -304,6 +315,6 @@ function ways(plan: MapPlan, map: BattleMap, sight: Sight, walk: Uint8Array, r: 
     }
     if (shut > 1) r.notes.push(`"${a.name}" runs through a building or deep water`);
     const worst = [...by].sort((x, y) => y[1] - x[1])[0];
-    r.approaches.push({ name: a.name, metres: Math.round(total), seenShare: +(seen / steps).toFixed(2), longestSeen: longest, worst: worst ? `${worst[0]} (${worst[1] * 4} m)` : 'nobody' });
+    r.approaches.push({ name: a.name, metres: Math.round(total), banks, seenShare: +(seen / steps).toFixed(2), longestSeen: longest, worst: worst ? `${worst[0]} (${worst[1] * 4} m)` : 'nobody' });
   }
 }

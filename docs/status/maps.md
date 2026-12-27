@@ -15,12 +15,13 @@ Active run: m5w2 since 2026-12-26T22:48Z
 - **Le Dézert** (`dezert`): full version. The Germans attack here (`attacker: 'axis'`), with tanks
 - **Les Hauts-Vents** (`hautsvents`): full version. Easy to take, hard to hold
 - **Martinville ridge** (`martinville`): full version. One ridge, three kinds of battle
+- **Villiers-Fossard** (`villiers`): full version. No gate leads where you want to go. Needs engineers with charges, or the dozer
 - **La Madeleine** (`madeleine`): full version. The Germans attack from three sides (`attacker: 'axis'`)
 
 ## Map ids
 
-`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`. Then `daye`, `cavigny`,
-`villiers`, `hill122`, `dollee`, `stlo`.
+`hill192`, `fromond` (Saint-Fromond), `georges` (Saint-Georges-d'Elle), `ponthebert` (Pont-Hébert), `dezert` (Le Dézert), `madeleine` (La Madeleine), `hautsvents` (Les Hauts-Vents), `martinville`, `villiers`. Then `daye`, `cavigny`,
+`hill122`, `dollee`, `stlo`.
 
 ## Weak right now
 
@@ -34,6 +35,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `fromond` | American | 1 to 3 | 12 | Decided by mortar shells in 5 minutes, a matter of the rules |
   | `dezert` | German | 1 to 3 | 26 | Still without tanks |
   | `hautsvents` | American | 1 to 3 | 29 | |
+  | `martinville` | American | 0 to 4 | 34 | Few losses, out of time: the main objective was too far. Moved to the crest farm, not played again yet |
   | `madeleine` | German | 0 to 4 | 32 | The attacker only comes from the west. Three sides are possible |
 
 - Props are only names until Look has models for them
@@ -55,6 +57,7 @@ Active run: m5w2 since 2026-12-26T22:48Z
 | `node maps/tools/posts.ts <map> 640,350,90` | Where would you put the machine gun? The ten spots that see most of the 90 m around (640, 350) |
 | `node maps/tools/preview.ts <map> out.png --seen 552,452,6.6` | What can be seen from x, y with the eyes at this height |
 
+The ways in `approaches` are true by construction: where one meets a closed hedge, the tools open it (not with `closed: true`).
 Every line and field draws its random numbers from its own name or place, so a change in one corner leaves the rest of the map alone.
 The machine cannot open web pages, only search. Real heights come from Terrain Tiles on AWS, real roads from Overture Maps on AWS (see CREDITS).
 

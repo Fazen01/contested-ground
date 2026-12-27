@@ -55,6 +55,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
   `hold` with `facing` turns the front there. Tanks back away by themselves when something hits them that could kill them. Measured: one Sherman behind the gate
   and two teams that advance clear a grenadier squad and a Panzerschreck team from a hedge for 1 man lost against 9. Without the tank the same attack usually fails.
 - From Battle: a side that withdraws and reaches its own map edge now leaves the field and keeps those men for the campaign. `withdraw` early is worth it.
+- From Maps: on `villiers` most fields have no gate towards the village, on purpose. The attack should use engineers with charges (`usEngineer`) or the
+  dozer to make its own way. `approaches` marks that way with `closed: true`.
 
 ## Notes for whoever continues
 
