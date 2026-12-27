@@ -26,12 +26,13 @@ export function keepChoice(c: QuickChoice): void {
   try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* Not important. */ }
 }
 
-export async function quickPlan(c: QuickChoice, teams: TeamRecord[]): Promise<BattlePlan> {
+/** `against`: who stands on the other side. Left out = what officers would send there. */
+export async function quickPlan(c: QuickChoice, teams: TeamRecord[], against?: TeamRecord[]): Promise<BattlePlan> {
   const map = await mapgen.loadMap(c.map);
   const text = placeText(c.map, map.name);
   const foe = other(c.player);
   const attacker = c.attack ? c.player : foe;
-  const enemy = raise(suggestForce(c.map, foe, !c.attack, Math.round(pointsFor(c.map, c.points, !c.attack) * (c.odds ?? 1))), 'e', c.seed + 77);
+  const enemy = against ?? raise(suggestForce(c.map, foe, !c.attack, Math.round(pointsFor(c.map, c.points, !c.attack) * (c.odds ?? 1))), 'e', c.seed + 77);
   const force = (side: Side, t: TeamRecord[]) => ({ teams: t, reserves: [], support: supportFor(c.map, side, attacker === side, c.points), morale: 0.8, digIn: attacker === side ? 0 : 0.5 });
   return {
     title: text.title, player: c.player, style: c.style || undefined,

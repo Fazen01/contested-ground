@@ -31,7 +31,7 @@ const whole = (text: string): string => text.replace(/([A-Za-z])-(?=\d)/g, '$1-\
 const many = (text: string): string => text.replace(/(most of them by )(an? .+?)(\.?)$/, (all, start: string, cause: string, end: string) => { const g = causeIn(cause); return g ? `${start}${g.toLowerCase()}${end}` : all; });
 
 /** After the battle: what happened, who lived, and the whole fight drawn again on the map. */
-export function resultScreen(run: BattleRun | Report, change: Change, o: { menu: () => void; again: () => void; watch: (m: Moment) => void }): Screen {
+export function resultScreen(run: BattleRun | Report, change: Change, o: { menu: () => void; again: () => void; turn?: () => void; watch: (m: Moment) => void }): Screen {
   const r = 'settled' in run ? run.settled : run.battle.result()!;
   const { setup, title } = run.plan;
   const me = run.player;
@@ -70,7 +70,7 @@ export function resultScreen(run: BattleRun | Report, change: Change, o: { menu:
     change?.lines.length ? h('div.changed', null, h('h2.head', null, 'What it changed'), change.lines.map((l) => h('p', null, l))) : null,
     ),
     h('div.actions', null, change ? h('button.btn.big.main', { type: 'button', onclick: change.next }, change.label)
-      : [h('button.btn.big', { type: 'button', onclick: o.again }, 'Fight it again'), h('button.btn.big.main', { type: 'button', onclick: o.menu }, 'Main menu')]));
+      : [h('button.btn.big', { type: 'button', onclick: o.again }, 'Fight it again'), o.turn ? h('button.btn.big', { type: 'button', tip: 'The same place at the same hour, from the other side: against the men you have just led.', onclick: o.turn }, 'Change sides') : null, h('button.btn.big.main', { type: 'button', onclick: o.menu }, 'Main menu')]));
 
   // ---- the men
   const today = (m: SoldierRecord) => m.history.slice(before.flatMap((t) => t.soldiers).find((x) => x.id === m.id)?.history.length ?? 0);

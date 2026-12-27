@@ -10,7 +10,7 @@ export interface SavedBattle {
   checksum: number | null;
 }
 export type SaveData =
-  | { kind: 'quick'; choice: QuickChoice; teams: TeamRecord[]; platoons: Record<string, number> | undefined; battle: SavedBattle }
+  | { kind: 'quick'; choice: QuickChoice; teams: TeamRecord[]; platoons: Record<string, number> | undefined; against?: TeamRecord[] | undefined; battle: SavedBattle }
   | { kind: 'campaign'; state: CampaignState; queue: PackedBattle[]; battle?: { teams: TeamRecord[]; platoons: Record<string, number> | undefined; run: SavedBattle } };
 /** A battle of the campaign without its map, which is large and can be built again from its name. */
 export type PackedBattle = Omit<PendingBattle, 'setup'> & { map: string; setup: Omit<PendingBattle['setup'], 'map'> };

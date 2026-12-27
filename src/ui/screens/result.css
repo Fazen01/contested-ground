@@ -12,8 +12,8 @@
 .sergeant-says [data-tone=good] { color: var(--ink-2); }
 .told { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1rem; margin-right: -.9rem; padding: 0 .9rem .6rem 0; }
 .told > * { flex: none; }
-.outcome .actions { margin-top: auto; display: flex; gap: .7rem; }
-.outcome .actions .main { flex: 1; }
+.outcome .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: .7rem; }
+.outcome .actions .main { flex: 1; } .outcome .actions:has(:nth-child(3)) > * { flex: 1 1 40%; padding-inline: .5rem; min-height: 2.9rem; } .outcome .actions:has(:nth-child(3)) .main { flex-basis: 100%; }
 .count { border-collapse: collapse; width: 100%; margin-top: .4rem; }
 .count th { font-weight: 400; text-align: left; padding: .4rem 0 .26rem; }
 .count thead th { text-align: right; font-weight: 650; border-bottom: .09rem solid var(--ink); }

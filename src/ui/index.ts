@@ -31,7 +31,7 @@ import { loadingScreen } from './screens/loading.ts';
 import { manualPage } from './screens/manual.ts';
 import { menuScreen } from './screens/menu.ts';
 import type { QuickChoice } from './game/quick.ts';
-import { clock } from './game/words.ts';
+import { clock, other } from './game/words.ts';
 import { quickScreen } from './screens/quick.ts';
 import { replayScreen } from './screens/replay.ts';
 import { resultScreen } from './screens/result.ts';
@@ -126,7 +126,7 @@ class App {
   private async load(save: Save): Promise<void> {
     const { data } = save;
     if (data.kind === 'campaign') return CampaignFlow.resume(this.host(), data);
-    await this.battle(await this.quickPlan(data.choice, data.teams, data.platoons), { resume: data.battle });
+    await this.battle(await this.quickPlan(data.choice, data.teams, data.platoons, data.against), { resume: data.battle });
   }
   private async newCampaign(id: string): Promise<void> {
     const old = await readSave(campaignSlot(id)).catch(() => undefined);
@@ -179,14 +179,21 @@ class App {
     if (q.has('defend')) c.attack = false;
     return c;
   }
-  private async quickPlan(c: QuickChoice, teams: TeamRecord[], platoons: Record<string, number> | undefined): Promise<BattlePlan> {
+  private async quickPlan(c: QuickChoice, teams: TeamRecord[], platoons: Record<string, number> | undefined, against?: TeamRecord[]): Promise<BattlePlan> {
     // The battle changes nothing in these records, but the saved copy must be the men as they were at the start.
     const start = structuredClone(teams);
-    const plan = await quickPlan(c, teams);
+    const plan = await quickPlan(c, teams, structuredClone(against));
     if (platoons) plan.platoons = platoons;
-    plan.keep = (battle) => ({ kind: 'quick', choice: c, teams: start, platoons, battle });
+    const foe = other(c.player);
+    const theirs = structuredClone(plan.setup.forces[foe].teams);
+    plan.keep = (battle) => ({ kind: 'quick', choice: c, teams: start, platoons, against, battle });
     plan.ended = (result) => noteBattle(c, result);
-    plan.again = () => this.quickPlan({ ...c, seed: c.seed + 1 }, structuredClone(start), platoons);
+    plan.again = () => this.quickPlan({ ...c, seed: c.seed + 1 }, structuredClone(start), platoons, against);
+    plan.turn = () => {
+      const turned: QuickChoice = { ...c, player: foe, attack: !c.attack, odds: 1 / (c.odds || 1), seed: c.seed + 1 };
+      keepChoice(turned);
+      return this.quickPlan(turned, theirs, Object.fromEntries(arrange(theirs).map((x) => [x.team.id, x.platoon])), start);
+    };
     return plan;
   }
   private async quickBattle(finish = false, company?: ArmyChoice[]): Promise<void> {
@@ -228,6 +235,7 @@ class App {
     const change = plan.finish?.('settled' in run ? run.settled : run.battle.result()!) ?? null;
     const report = () => this.show(resultScreen(run, change, {
       menu: () => void this.menu(), again: () => void (plan.again?.() ?? Promise.resolve({ ...plan, setup: { ...plan.setup, seed: plan.setup.seed + 1 } })).then((p) => this.battle(p)),
+      ...(plan.turn ? { turn: () => void plan.turn!().then((p) => this.battle(p)) } : {}),
       watch: (m) => { if ('settled' in run) return; this.show(loadingScreen(plan)); setTimeout(() => void replayScreen(run, m, report).then((s) => this.show(s)), 60); },
     }));
     report();

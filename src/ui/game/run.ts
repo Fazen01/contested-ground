@@ -27,6 +27,8 @@ export interface BattlePlan {
   keep?: (battle: SavedBattle) => SaveData;
   /** The same battle again with new chances: the enemy lies somewhere else. Without it the battle is repeated as it is. */
   again?: () => Promise<BattlePlan>;
+  /** The same place and hour from the other side, against the men one has just led. */
+  turn?: () => Promise<BattlePlan>;
   /** Hears how it ended, before the result is shown. */
   ended?: (result: BattleResult) => void;
   /** Ends the battle without fighting it: the officers judge how it went. Only in a campaign. */

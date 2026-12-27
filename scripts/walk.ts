@@ -187,8 +187,10 @@ const parts: Record<string, () => Promise<void>> = {
     await page.waitForSelector('.replay header');
     await see('a moment again');
     await page.click('text=Back to the report');
-    await page.click('.outcome .main');
-    await page.waitForSelector('.big-menu');
+    // The same place from the other side.
+    await page.click('text=Change sides');
+    await page.waitForSelector('.brief .btn.main');
+    await see('from the other side');
   },
   async save() {
     const { page, see } = await open('save');

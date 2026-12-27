@@ -31,6 +31,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Water is heard where it lies (`nearWater` in `src/audio/index.ts`), men wade through fords, crows in winter and owls at night
 - A staff officer helps new players on the area map (`src/ui/area/staff.ts`), like the sergeant in a battle: one word at a time, each once
 - When the rules throw an error, the player gets a page with a way on: back one minute, let the officers finish it (campaign), or the menu (`stuck()` in `battle/screen.ts`). The walk part `save` tries it
+- After a quick battle "Change sides" fights it from over there, against the men one has just led (`plan.turn` in `src/ui/index.ts`, saved as `against`)
 - Quick battle: every place of a front in sight, ticks where something has been won (`game/record.ts`), "Surprise me"
 - **`npm run monkey`**: random player orders on every map. It found two crashes in the rules on its first morning
 - Second campaign, `korsun`: real ground in snow (`public/area/korsun.json`), the way out as a yellow line that is barred where a place is missing (`wayOut` in `src/ui/area/ground.ts`, only from what everybody can see), short names for divisions,
