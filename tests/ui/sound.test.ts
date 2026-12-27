@@ -84,6 +84,17 @@ describe('what is heard', () => {
     expect(heard).toMatchObject([{ name: 'voice-de-hit' }]);
     expect(heard[0]!.at!.y).toBeGreaterThan(140);
   });
+  it('close to the shooting the wind goes, and it comes back slowly afterwards', () => {
+    const asked: number[] = [];
+    inside.out['ambient'] = { gain: { setTargetAtTime: (v?: number) => { asked.push(v!); } } } as never;
+    audio.follow(look(1), listener, false);
+    audio.play([{ type: 'shot', tick: 1, at: { x: 0, y: 0 }, weapon: 'm1', from: { x: 100, y: 90 }, to: { x: 0, y: 0 }, fromLift: 1, toLift: 1, hit: false, shooter: 's' }], listener);
+    audio.follow(look(2), listener, false);
+    inside.ctx.currentTime += 4;
+    audio.follow(look(42), listener, false);
+    expect(asked[1]!).toBeLessThan(asked[0]! / 2);
+    expect(asked[2]).toBe(asked[0]);
+  });
   it('a man who is hit cries out first, and then somebody calls for help', () => {
     const luck = vi.spyOn(Math, 'random').mockReturnValue(0.3);
     audio.play([{ type: 'casualty', tick: 1, at: { x: 100, y: 100 }, side: 'allied', team: 't', soldier: 's', health: 'down' }], listener);

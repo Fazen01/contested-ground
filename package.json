@@ -15,7 +15,8 @@
     "sounds": "node scripts/sounds.ts",
     "walk": "node scripts/walk.ts",
     "monkey": "node scripts/monkey.ts",
-    "clicks": "node scripts/clicks.ts"
+    "clicks": "node scripts/clicks.ts",
+    "listen": "node scripts/listen.ts"
   },
   "dependencies": {
     "three": "^0.188.0"

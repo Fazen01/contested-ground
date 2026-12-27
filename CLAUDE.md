@@ -15,6 +15,7 @@ Read in this order: `docs/PLAN.md` (what the game is), `docs/REALISM.md` (how it
 | `npm run walk` | Goes through the whole game with a real mouse, fails on any error in the page. After changes to a screen |
 | `npm run monkey` | Random player orders on every map, a minute. Finds crashes that computer against computer does not. After changes to rules or orders |
 | `npm run clicks` | Random clicks on every button of every screen, a minute, with a flat picture instead of the 3D one. Finds errors in the page and dead ends. After changes to a screen |
+| `npm run listen` | Says how loud things in a battle come out of the game, with the real sound files, for those who cannot hear them. After changes to sounds |
 | `npm run selfplay -- <map> <battles>` | Computer against computer |
 
 ## Rules that are easy to break

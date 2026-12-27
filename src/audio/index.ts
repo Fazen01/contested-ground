@@ -26,6 +26,8 @@ export const temporary = (d: SoundDef): { parts: Float32Array[]; rate: number }[
  */
 const DEFS = new Map(SOUNDS.map((s) => [s.name, s]));
 const MAX_VOICES = 44;
+/** How much more room weapons and explosions get than everything else. */
+export const BATTLE = 1.6;
 const SPEED_OF_SOUND = 343;
 
 /** `pace` = how much faster than real time the battle runs. */
@@ -46,12 +48,16 @@ class Sound implements AudioModule {
   private shock!: BiquadFilterNode;
   private echo!: GainNode;
   private volume = { master: 0.8, battle: 0.9, voices: 0.8, ambient: 0.55, ui: 0.5 };
+  /** What the player has set, and more room for weapons than for everything else: a shot is a hundred times stronger than a voice. */
+  private level(channel: 'master' | Channel): number { return this.volume[channel] * (channel === 'battle' ? BATTLE : 1); }
   private buffers = new Map<string, AudioBuffer[]>();
   private loading = new Set<string>();
   private lastVariant = new Map<string, number>();
   private playing = 0;
   private recent = new Map<string, number>();
   private lastNoise = -1e9;
+  /** The same, only for what goes off close to the one who listens. */
+  private lastClose = -1e9;
   /** What the side of the player knew the last time it was asked. */
   private view: SideView | null = null;
   /** When each unseen enemy was heard last, by the number of the contact. */
@@ -65,16 +71,20 @@ class Sound implements AudioModule {
       if (typeof AudioContext === 'undefined') return;
       const ctx = new AudioContext({ latencyHint: 'interactive' });
       this.ctx = ctx;
-      const limit = new DynamicsCompressorNode(ctx, { threshold: -14, knee: 8, ratio: 9, attack: 0.002, release: 0.22 });
+      // A bomb must stay much louder than a rifle, and a rifle much louder than the wind. So only the loudest moments are held back, and gently. A hard
+      // limiter makes everything equally loud, and lifts what is quiet. What still goes over the top is rounded off.
+      const limit = new DynamicsCompressorNode(ctx, { threshold: -9, knee: 9, ratio: 3, attack: 0.003, release: 0.18 });
+      const round = new WaveShaperNode(ctx, { curve: Float32Array.from({ length: 2049 }, (_, i) => { const v = ((i - 1024) / 1024) * 2; const a = Math.abs(v); return a < 0.7 ? v : Math.sign(v) * (0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); }) });
+      const half = new GainNode(ctx, { gain: 0.5 });
       this.master = new GainNode(ctx, { gain: this.volume.master });
-      this.master.connect(limit).connect(ctx.destination);
+      this.master.connect(limit).connect(half).connect(round).connect(ctx.destination);
       this.shock = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 20000, Q: 0.4 });
       this.shock.connect(this.master);
       const bus = (v: number, to: AudioNode) => { const g = new GainNode(ctx, { gain: v }); g.connect(to); return g; };
-      this.out = { battle: bus(this.volume.battle, this.shock), voices: bus(this.volume.voices, this.shock), ambient: bus(this.volume.ambient, this.shock), ui: bus(this.volume.ui, this.master) };
+      this.out = { battle: bus(this.level('battle'), this.shock), voices: bus(this.volume.voices, this.shock), ambient: bus(this.volume.ambient, this.shock), ui: bus(this.volume.ui, this.master) };
       const room = new ConvolverNode(ctx, { buffer: countryEcho(ctx) });
       this.echo = new GainNode(ctx, { gain: 1 });
-      this.echo.connect(room).connect(new GainNode(ctx, { gain: 0.9 })).connect(this.out.battle);
+      this.echo.connect(room).connect(new GainNode(ctx, { gain: 1.7 })).connect(this.out.battle);
       // Nobody wants to hear a battle from behind another page.
       document.addEventListener('visibilitychange', () => {
         this.master.gain.setTargetAtTime(document.hidden ? 0 : this.volume.master, ctx.currentTime, 0.08);
@@ -267,6 +277,7 @@ class Sound implements AudioModule {
         if (beside && /^(kar98k|mosin)$/.test(w.sound) && Math.random() < 0.5) this.emit('bolt', { at: e.from, listener, delay: base + 0.5 + Math.random() * 0.5 });
         if (w.sound === 'm1' && Math.random() < 0.12) this.emit('garand-ping', { at: e.from, listener, delay: delay + 0.12 });
         this.lastNoise = this.ctx.currentTime;
+        if (Math.hypot(e.from.x - listener.at.x, e.from.y - listener.at.y) < 230) this.lastClose = this.ctx.currentTime;
         if (!soft && Math.hypot(e.to.x - listener.at.x, e.to.y - listener.at.y) < listener.width * 0.55 && Math.random() < 0.5) {
           const flight = Math.hypot(e.to.x - e.from.x, e.to.y - e.from.y) / 760;
           const r = Math.random();
@@ -274,9 +285,11 @@ class Sound implements AudioModule {
           for (let n = 0; n < Math.min(3, rounds); n++) this.emit(pass, { at: e.to, listener, delay: base + flight + (w.perSecond ? n / w.perSecond : 0) });
         }
       } else if (e.type === 'explosion') {
-        this.spatial(`blast-${e.size}`, e.at, listener);
+        // Louder than its recording says: nothing on a battlefield may cover it.
+        this.spatial(`blast-${e.size}`, e.at, listener, 0, e.size === 'grenade' ? 1.2 : 1.5);
         if (e.size !== 'grenade') this.emit('debris', { at: e.at, listener, delay: 0.5 });
         this.lastNoise = this.ctx.currentTime;
+        if (Math.hypot(e.at.x - listener.at.x, e.at.y - listener.at.y) < 400) this.lastClose = this.ctx.currentTime;
         const far = Math.hypot(e.at.x - listener.at.x, e.at.y - listener.at.y);
         if (far < 45 && listener.width < 220 && e.size !== 'grenade') this.stun(far);
       } else if (e.type === 'contact') {
@@ -343,8 +356,11 @@ class Sound implements AudioModule {
     this.side = view.side;
     if (paused !== this.paused) {
       this.paused = paused;
-      this.out.battle.gain.setTargetAtTime(paused ? this.volume.battle * 0.25 : this.volume.battle, now, 0.12);
+      this.out.battle.gain.setTargetAtTime(this.level('battle') * (paused ? 0.25 : 1), now, 0.12);
     }
+    // Ears that have just heard shots do not hear the wind. It comes back slowly, and that is how one notices that it is quiet.
+    const loud = now - this.lastClose < 2.5 && !paused;
+    this.out.ambient.gain.setTargetAtTime(this.volume.ambient * (loud ? 0.4 : 1), now, loud ? 0.5 : 3.5);
     // How long it has been quiet. Birds come back slowly.
     const quiet = clamp((now - this.lastNoise - 14) / 40, 0, 1);
     const cold = isCold(view.map.season, view.weather);
@@ -475,14 +491,16 @@ class Sound implements AudioModule {
   over(): void {
     const now = this.ctx?.currentTime ?? 0;
     this.lastNoise = Math.min(this.lastNoise, now - 9);
+    this.lastClose = -1e9;
     this.nextOnce = now + 39;
   }
   /** Leaves the battlefield: everything that lasts fades out. */
   leave(): void {
     for (const key of [...this.loops.keys()]) this.endLoop(key);
-    if (this.ctx) this.out.battle.gain.setTargetAtTime(this.volume.battle, this.ctx.currentTime, 0.1);
+    if (this.ctx) this.out.battle.gain.setTargetAtTime(this.level('battle'), this.ctx.currentTime, 0.1);
     this.paused = false;
-    this.lastNoise = -1e9;
+    this.lastNoise = this.lastClose = -1e9;
+    if (this.ctx) this.out.ambient.gain.setTargetAtTime(this.volume.ambient, this.ctx.currentTime, 0.6);
     this.speaking.clear();
     this.view = null;
     this.known.clear();
@@ -567,7 +585,7 @@ class Sound implements AudioModule {
   setVolume(channel: 'master' | Channel, value: number): void {
     this.volume[channel] = value;
     if (!this.ctx) return;
-    (channel === 'master' ? this.master : this.out[channel]).gain.setTargetAtTime(value, this.ctx.currentTime, 0.05);
+    (channel === 'master' ? this.master : this.out[channel]).gain.setTargetAtTime(this.level(channel), this.ctx.currentTime, 0.05);
   }
 }
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { examine, lengthOf, split, tidy } from '../../src/audio/check.ts';
 import type { Take } from '../../src/audio/check.ts';
 import { fromNear } from '../../src/audio/far.ts';
+import { BATTLE } from '../../src/audio/index.ts';
 import { losesOnSmall, withOvertones } from '../../src/audio/small.ts';
 import { loudness, weigh } from '../../src/audio/loud.ts';
 import { credit } from '../../src/audio/credits.ts';
@@ -145,7 +146,7 @@ describe('a far shot made from a near one', () => {
 
 describe('the mix', () => {
   /** How loud the game plays it to somebody beside it, for an ear. Finished recordings are brought to the same (loud.ts). */
-  const heard = (name: string) => { const d = sound(name); return loudness(synth(d.temp, Boolean(d.loop), 0), MADE, Boolean(d.loop)) + 20 * Math.log10(d.level); };
+  const heard = (name: string) => { const d = sound(name); return loudness(synth(d.temp, Boolean(d.loop), 0), MADE, Boolean(d.loop)) + 20 * Math.log10(d.level * (d.channel === 'battle' ? BATTLE : 1)); };
   it('keeps the order things have out there', () => {
     const order = ['blast-shell-near', 'blast-mortar-near', 'blast-grenade-near', 'm1-near', 'carbine-near', 'mp40-near', 'crack', 'hit-earth', 'steps-run', 'steps-walk', 'crawl'];
     for (let i = 1; i < order.length; i++) expect(heard(order[i]!), `${order[i]} against ${order[i - 1]}`).toBeLessThan(heard(order[i - 1]!));
