@@ -17,7 +17,7 @@ Active run: s5m2 since 2026-12-26T22:48Z
 - Army screen shows the 3D team from Look (`TeamStage`), with a switch to drawings of the weapons or the armour
 - Result screen tells what the enemy commander had in mind (`src/ui/game/enemyplan.ts`, only after the battle)
 - Field manual in the menu and in the pause menu (`src/ui/screens/manual.ts`)
-- **`npm run walk`** goes through the whole game with a real mouse and fails on any error in the page (parts: menu, quick, save, campaign; add a folder name for pictures). Run it before every push that touches a screen: types and tests cannot see a broken layout
+- **`npm run walk`** goes through the whole game with a real mouse and fails on any error in the page, and on anything that runs out of its frame or the window at 1280x720, 1536x960 and 1920x1080 (parts: menu, quick, save, campaign; add a folder name for pictures). Run it before every push that touches a screen: types and tests cannot see a broken layout
 - The company's book and the ground of each place on the area map
 - Detail can change in the middle of a battle, and the game offers less detail when the picture stays slow
 - Tests for my logic in `tests/ui`: saving and going on, the recording, forces, front line, a sound for every weapon

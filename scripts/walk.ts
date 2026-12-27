@@ -1,5 +1,6 @@
 /**
- * Walks through the whole game with a real mouse and keyboard, and fails on any error in the page.
+ * Walks through the whole game with a real mouse and keyboard, and fails on any error in the page, and on anything that runs out of its
+ * frame or the window at three sizes.
  * Usage: npm run walk            everything, about a minute
  *        npm run walk -- quick   only one part: menu, quick, save, campaign
  *        npm run walk -- quick shots   also saves a picture of every screen in that folder
@@ -43,11 +44,33 @@ async function open(name: string): Promise<{ page: Page; see: (what: string) => 
   let n = 0;
   return { page, see: async (what) => {
     console.log(`${name}: ${what}`);
+    for (const [width, height] of [[1280, 720], [1920, 1080], [1536, 960]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(150);
+      for (const fault of await page.evaluate(untidy)) faults.push(`${name}, ${what}, ${width} x ${height}: ${fault}`);
+    }
     if (!folder) return;
     mkdirSync(folder, { recursive: true });
     await page.waitForTimeout(400);
     await page.screenshot({ path: join(folder, `${name}-${++n}.png`) });
   } };
+}
+/** Runs in the page. What lies outside the window, runs out of its frame, or is wider than its button. */
+function untidy(): string[] {
+  const bad = new Set<string>();
+  const word = (e: Element) => `<${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? `.${e.className.split(' ').join('.')}` : ''}> ${(e.textContent ?? '').trim().slice(0, 30)}`;
+  const clipped = (e: Element) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p); if (o.overflowX !== 'visible' || o.overflowY !== 'visible') return true; } return false; };
+  const page = document.documentElement;
+  if (page.scrollWidth > innerWidth + 1 || page.scrollHeight > innerHeight + 1) bad.add('the page is larger than the window');
+  for (const e of document.querySelectorAll('button, h1, h2, h3, p, figure, canvas, input')) {
+    const r = e.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (!clipped(e) && (r.left < -2 || r.top < -2 || r.right > innerWidth + 2 || r.bottom > innerHeight + 2)) bad.add(`outside the window: ${word(e)}`);
+    const f = e.parentElement!.getBoundingClientRect();
+    if (e.tagName === 'CANVAS' && (r.right > f.right + 2 || r.bottom > f.bottom + 2)) bad.add(`out of its frame: ${word(e)}`);
+    if (e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 2) bad.add(`text wider than its button: ${word(e)}`);
+  }
+  return [...bad].slice(0, 5);
 }
 /** Waits for the battle, then lets the picture be drawn only a few times. */
 async function battle(page: Page): Promise<void> {
