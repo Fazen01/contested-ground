@@ -32,7 +32,7 @@ function clicks(run: BattleRun, rng: Rng): Order {
   if (dice < 0.101) return { type: 'offerTruce' };
   const order = rng.pick(KINDS);
   const teams = Array.from({ length: rng.chance(0.25) ? 4 : 1 }, () => rng.pick(view.own).id);
-  const target = order === 'fire' && foe && rng.chance(0.6) ? foe.id : order === 'move' && rng.chance(0.15) ? view.own.find((t) => t.vehicle)?.id : undefined;
+  const target = order === 'fire' && foe && rng.chance(0.6) ? foe.id : order === 'move' && rng.chance(0.3) ? (rng.chance(0.5) ? view.own.find((t) => t.vehicle) : rng.pick(view.own))?.id : undefined;
   return { type: 'team', teams: [...new Set(teams)], order, path: Array.from({ length: rng.chance(0.2) ? 3 : 1 }, place), queue: rng.chance(0.15), ...(target && { targetTeam: target }), ...(rng.chance(0.08) && { signal: rng.pick([1, 2, 3] as const) }),
     ...((order === 'hold' || order === 'ambush') && { facing: rng.range(0, 6.28) }) };
 }
@@ -64,7 +64,7 @@ for (let seed = Number(from); seed < Number(from) + Number(many); seed++) {
     while (!run.battle.result() && run.battle.tick < LONGEST) {
       if (run.battle.tick % 40 === 0 && run.view().own.length) run.order(clicks(run, rng));
       run.step();
-      if (run.battle.tick % 10 === 0) { run.view(); run.events(); }
+      if (run.battle.tick % 10 === 0) { run.view(); for (const e of run.events()) if (e.type === 'shout' && e.side === player && e.offer && rng.chance(0.6)) run.order(e.offer); }
     }
   } catch (error) {
     broke++;
