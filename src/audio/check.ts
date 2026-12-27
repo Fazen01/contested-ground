@@ -80,6 +80,14 @@ function seam(p: Float32Array, rate: number): boolean {
   return Math.abs(p[0]! - p[p.length - 1]!) > step * 8 + all * 0.08 || lo < hi * 0.4;
 }
 
+/** A shot that is over at once is a click. After how many seconds, or null when it is a real shot. The game does not play such a file as long as there is another one. */
+export function onlyClick(parts: Float32Array[], rate: number, d: SoundDef): number | null {
+  if (d.temp.of !== 'shot' || (d.temp.crack <= 0.1 && d.heard !== 'far')) return null;
+  const top = peakOf(parts);
+  const [a] = span(parts, top * BEGINS, top * ENDS);
+  const body = over(parts[0]!.subarray(a), rate);
+  return body < Math.min(d.heard === 'far' ? 0.04 : 0.016, d.temp.length * 0.2) ? body : null;
+}
 /** Everything that is worth saying about a file, the worst first. */
 export function examine(t: Take, d: SoundDef): Remark[] {
   const out: Remark[] = [];
@@ -104,11 +112,8 @@ export function examine(t: Take, d: SoundDef): Remark[] {
     if (long < least * 0.45) say(`Only ${secs(long)} long, and the game would like ${d.seconds} s`, false);
   }
   // Behind the crack of a shot there is a body, even when everything is over in a tenth of a second.
-  if (d.temp.of === 'shot' && (d.temp.crack > 0.1 || d.heard === 'far')) {
-    const [a] = span(t.parts, top * BEGINS, top * ENDS);
-    const body = over(t.parts[0]!.subarray(a), t.rate);
-    if (body < Math.min(d.heard === 'far' ? 0.04 : 0.016, d.temp.length * 0.2)) say(`Nearly all of it is over after ${secs(body)}. That is heard as a click and not as a shot: it needs a low body behind the crack`, false);
-  }
+  const click = onlyClick(t.parts, t.rate, d);
+  if (click !== null) say(`Nearly all of it is over after ${secs(click)}. That is heard as a click and not as a shot: it needs a low body behind the crack`, false);
   const less = fallsShort(d.name, t.parts[0]!, t.rate);
   if (less > 4) say(`Too thin for its place. The game turns it up as far as it can, and it is still ${Math.round(less)} dB quieter than it should be`, false);
   if (t.parts.length > 1 && !mayBeWide(d)) say('Two channels. The game puts it in its place by itself, so one is enough', true);

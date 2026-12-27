@@ -5,6 +5,7 @@ import type { Channel, SoundDef } from './sounds.ts';
 import { lineFor } from './lines.ts';
 import { countryEcho, synth, toBuffer } from './synth.ts';
 import { makeScene } from './scenes.ts';
+import { onlyClick } from './check.ts';
 import { weigh } from './loud.ts';
 import type { Ready } from './loudWorker.ts';
 
@@ -120,17 +121,20 @@ class Sound implements AudioModule {
     const ctx = this.ctx!;
     void Promise.allSettled(found.map(async (f) => ctx.decodeAudioData(await (await fetch(`./sounds/${f}`)).arrayBuffer()))).then((all) => {
       const good = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+      for (const b of good) if (onlyClick([b.getChannelData(0)], b.sampleRate, d) !== null) this.clicks.add(b);
       if (good.length && !this.borrowed.has(d.name)) { this.buffers.set(d.name, good); this.balance(d.name, good); }
     });
     return true;
   }
   /** What each finished recording is multiplied with to fit in among the others (loud.ts). Known a moment after it is there. */
   private trims = new WeakMap<AudioBuffer, number>();
+  /** Recordings that are over before one has heard them (check.ts). They stay in the list, so that the numbers of the files are right, but as long as there is another one they are not played. */
+  private clicks = new WeakSet<AudioBuffer>();
   private scales: Worker | null = null;
   private onScales = new Map<string, AudioBuffer[]>();
   private balance(name: string, takes: AudioBuffer[]): void {
     const what = { name, parts: takes.map((t) => t.getChannelData(0).slice()), rate: takes[0]!.sampleRate, bang: DEFS.get(name)!.channel === 'battle' && !DEFS.get(name)!.loop, far: this.farOf(name) };
-    const note = (list: AudioBuffer[], trims: number[]) => list.forEach((t, i) => this.trims.set(t, trims[i] ?? 1));
+    const note = (list: AudioBuffer[], trims: number[]) => list.forEach((t, i) => { this.trims.set(t, trims[i] ?? 1); });
     if (typeof Worker === 'undefined') { note(takes, weigh(what)); return; }
     if (!this.scales) {
       this.scales = new Worker(new URL('./loudWorker.ts', import.meta.url), { type: 'module' });
@@ -141,6 +145,8 @@ class Sound implements AudioModule {
         // On the bench something else may have taken its place meanwhile.
         if (sent && sent !== this.buffers.get(of)) return;
         const list = made ? made.map((m) => asBuffer(this.ctx!, [m], rate)) : sent ?? [];
+        // Overtones do not make a shot out of a click.
+        list.forEach((b, i) => { if (sent?.[i] && this.clicks.has(sent[i])) this.clicks.add(b); });
         if (made) this.buffers.set(of, list);
         note(list, trims);
       };
@@ -200,7 +206,9 @@ class Sound implements AudioModule {
     if (o.dull) { cut = Math.min(cut, o.dull); echo += 0.25; }
     if (gain < 0.002) return false;
     if (this.playing > MAX_VOICES && !o.keep) return false;
-    const variants = this.get(d);
+    const all = this.get(d);
+    const shots = all.filter((b) => !this.clicks.has(b));
+    const variants = shots.length ? shots : all;
     let i = Math.floor(Math.random() * variants.length);
     if (variants.length > 1 && i === this.lastVariant.get(name)) i = (i + 1) % variants.length;
     this.lastVariant.set(name, i);
