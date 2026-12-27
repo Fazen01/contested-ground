@@ -38,6 +38,7 @@ the hamlet could be Oktyabr. A map of the time would settle it.
 - The wrecks, the straw stacks, the trenches, and every single homestead.
 - The post at the edge of the wood.
 - The gully (a *yar*) in the bottom of the valley, three metres deep. The country is full of them, but this one is ours. Without it a Panther drove through the valley as on a road, and the decision below was none.
+  A tank that wants into the wood all the same has to climb around the head of the gully at (439, 453), over the shoulder and in front of every gun.
 
 ## Briefing
 
