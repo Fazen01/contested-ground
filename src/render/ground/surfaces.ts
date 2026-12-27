@@ -499,6 +499,21 @@ Mat sand(vec2 p) {
   m.c = K(196.0, 176.0, 136.0) * (1.0 + gSm * 0.1 + gFine * 0.06);
   return m;
 }
+/** A bed of winter reeds, two metres high: pale straw and grey, feathery plumes that lean with the wind, ice between the stalks where it is thin. */
+Mat reeds(vec2 p, vec4 f) {
+  Look b = meadow_(p * 0.55, uTexel * 0.55), t = meadow_(p * 1.1 + 9.0, uTexel * 1.1);
+  float bed = gnoise(p / 5.5 + 71.0) * 0.7 + gnoise(p / 1.9 + 14.0) * 0.5 + gSm * 0.2;
+  vec3 c = mix(K(150.0, 134.0, 104.0), K(196.0, 178.0, 142.0), clamp(0.5 + bed * 0.7 + gMid * 0.4, 0.0, 1.0));
+  c *= mix(vec3(1.0), vec3(dot(b.c, vec3(0.3, 0.6, 0.1))), 1.1) * mix(1.0, dot(t.c, vec3(0.3, 0.6, 0.1)), 0.5);
+  // The plumes: brown and grey tufts, lighter where the sun shines through them.
+  float plume = smoothstep(0.62, 0.86, noise(p * 6.3 + gSm)) * vis(0.12);
+  c = mix(c, mix(K(134.0, 112.0, 88.0), K(206.0, 194.0, 170.0), noise(p * 2.7)), plume * 0.55);
+  float h = 1.35 + bed * 0.35 + b.h * 1.1 + t.h * 0.3 + plume * 0.12;
+  float open = smoothstep(0.34, 0.52, -bed - gFine * 0.1);
+  vec3 floor1 = mix(K(116.0, 130.0, 136.0), K(168.0, 178.0, 180.0), 0.5 + gSm * 0.5);
+  if (uWinter <= 0.0) floor1 = K(70.0, 64.0, 44.0);
+  return Mat(mix(c, floor1, open), mix(h, 0.04, open), mix(0.04, 0.55, open));
+}
 Mat marsh(vec2 p, vec4 f) {
   Mat m = meadow(p, f), e = verge(p, f);
   Mat w = water(p, f, 0.92);

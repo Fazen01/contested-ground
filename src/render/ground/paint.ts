@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { BattleMap } from '../../shared/index.ts';
 import { SURFACES } from '../../shared/index.ts';
 import { NOISE_GLSL, folded, noiseUniforms } from '../core/noise.ts';
+import { SHORE, TOWN, TUFTS } from './fields.ts';
 import type { Looks } from './looks.ts';
 import { LOOKS_GLSL, lookUniforms } from './looks.ts';
 import { SURFACES_GLSL } from './surfaces.ts';
@@ -65,7 +66,7 @@ layout(location = 0) out vec4 oNoise;
 layout(location = 1) out vec4 oWho;
 layout(location = 2) out vec4 oWho2;
 /** Grass runs into long grass gradually, a field of corn ends sharply. */
-bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 16 || code == 19 || code == 22 || code == 23; }
+bool soft(int code) { return code <= 1 || code == 7 || code == 8 || code == 15 || code == 16 || code == 19 || code == ${TUFTS} || code == ${SHORE}; }
 float packUp(int code, vec4 c) { return float(code + (int(c.g * 127.0 + 0.5) << 5) + (int(c.b * 63.0 + 0.5) << 12) + (int(c.a * 63.0 + 0.5) << 18)); }
 void main() {
   vec2 p = vP;
@@ -106,7 +107,7 @@ void main() {
   for (int k = 0; k < 3; k++) {
     // Snow is blown thin at its edges and lies in every furrow and between the tufts.
     float blown = drifts ? gSm * 0.4 : gnoise(p / 0.42 + 5.0) * 0.75 + gnoise(p / 1.3 + 15.0) * 0.9 + gSm * 0.5;
-    if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : code[k] == 16 ? gnoise(p / 2.3 + 25.0) * 0.5 : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == 22 || code[k] == 23 ? 0.9 : -0.3) : gFine * 0.25), 0.02);
+    if (n > 1) wgt[k] *= max(1.0 + (code[k] == 15 ? blown : code[k] == 16 ? gnoise(p / 2.3 + 25.0) * 0.5 : soft(code[k]) ? tufts * (code[k] == 1 || code[k] == ${TUFTS} || code[k] == ${SHORE} ? 0.9 : -0.3) : gFine * 0.25), 0.02);
     best = max(best, wgt[k]);
   }
   for (int k = 0; k < 3; k++) {
@@ -121,12 +122,13 @@ void main() {
 
 /** Surfaces that differ from another one only by a number share its program. */
 const TWINS: Record<number, number> = { 4: 2, 7: 0, 11: 10, 16: 15 };
-/** How each surface is called. Same numbers as SURFACES. */
+/** How each surface is called. Same numbers as SURFACES, 22 = reeds, and from 28 on the grounds that only the look knows (fields.ts). */
 const CALLS = [
   'grass(p, f, uCode == 7 ? 0.16 : 0.0)', 'meadow(p, f)', 'dirt(p, f, 0.8 + gSm * 0.6, p.x + p.y, 2.0, uCode == 2 ? 0.6 : 0.2)', 'square(p, f)', '',
   'ploughed(p, f)', 'wheat(p, f)', '', 'forest(p, f)', 'mud(p, f)', 'water(p, f, uCode == 11 ? 1.0 : 0.35 + gSm * 0.1)', '',
   'debris(p, f)', 'yard(p, f)', 'sand(p)', 'snow(p, uCode == 16 ? 1.0 : 0.0)', '', 'ice(p)', 'garden(p, f)', 'marsh(p, f)', 'stubble(p, f)',
-  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'tufty(p, f)', 'shore(p, f)', 'town(p, f)',
+  'rowCrop(p, f, 0.66, f.z > 0.5 ? K(82.0, 104.0, 52.0) : K(66.0, 92.0, 48.0), 0.34)', 'reeds(p, f)', '', '', '', '', '',
+  'tufty(p, f)', 'shore(p, f)', 'town(p, f)',
 ];
 const surfaceStep = (code: number) => /* glsl */ `${HEAD}
 uniform int uCode;
@@ -141,7 +143,7 @@ void main() {
   if (w <= 0.0) discard;
   begin(px);
   vec2 p = vP;
-  Mat s = ${CALLS[code] ?? CALLS[0]!};
+  Mat s = ${CALLS[code] || CALLS[0]!};
   // Corn and grass lean outwards at the rim of a field instead of ending like a cliff.
   s.h *= mix(0.30, 1.0, smoothstep(0.0, 0.62, who2.z + gFine * 0.12));
   w *= max(0.4 + s.h, 0.12);
@@ -151,12 +153,12 @@ void main() {
 
 /** Average colour and height of every surface, for the first seconds of a first start, while Windows is still preparing the programs. */
 const PLAIN = /* glsl */ `${HEAD}
-uniform vec4 uAverage[25];
+uniform vec4 uAverage[31];
 uniform int uLate;
 layout(location = 0) out vec4 o0;
 layout(location = 1) out vec4 o1;
 void add(int k, float w) {
-  if (w <= 0.0 || k > 24 || ((uLate >> k) & 1) == 0) return;
+  if (w <= 0.0 || k > 30 || ((uLate >> k) & 1) == 0) return;
   vec4 s = uAverage[k];
   w *= max(0.4 + s.w, 0.12);
   o0 += vec4(s.rgb * (1.0 + gMid * 0.18 + gSm * 0.14 + gFine * 0.1) * w, 0.0);
@@ -174,7 +176,9 @@ const AVERAGES: [number, number, number, number][] = [
   [0.17, 0.13, 0.072, 0.05], [0.29, 0.25, 0.069, 1.02], [0.076, 0.096, 0.03, 0.01], [0.063, 0.074, 0.024, 0.16], [0.12, 0.09, 0.047, 0],
   [0.10, 0.09, 0.038, -0.2], [0.045, 0.05, 0.03, -0.42], [0.33, 0.27, 0.193, 0.08], [0.23, 0.19, 0.117, 0.01], [0.45, 0.38, 0.25, 0.03],
   [0.75, 0.79, 0.853, 0.11], [0.62, 0.70, 0.813, 0.41], [0.39, 0.44, 0.476, 0.05], [0.17, 0.145, 0.067, 0.15], [0.12, 0.14, 0.032, 0.34],
-  [0.27, 0.23, 0.097, 0.07], [0.11, 0.11, 0.046, 0.19], [0.096, 0.114, 0.035, 0.07], [0.104, 0.097, 0.038, -0.03], [0.26, 0.22, 0.15, 0.03],
+  [0.27, 0.23, 0.097, 0.07], [0.11, 0.11, 0.046, 0.19], [0.36, 0.29, 0.17, 1.3],
+  [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01], [0.08, 0.10, 0.032, 0.01],
+  [0.096, 0.114, 0.035, 0.07], [0.104, 0.097, 0.038, -0.03], [0.26, 0.22, 0.15, 0.03],
 ];
 const SETTLE = /* glsl */ `${HEAD}
 uniform sampler2D uSum0, uSum1, uMark0, uMark1;
@@ -259,7 +263,7 @@ void main() {${START}
   for (int i = 0; i < 8; i++) {
     vec2 at = p + vec2(cos(float(i) * 0.7854), sin(float(i) * 0.7854)) * (hw + 1.8);
     int k = int(texelFetch(uCells, clamp(ivec2(floor(at)), ivec2(0), ivec2(uSize) - 1), 0).r * 255.0 + 0.5);
-    if (k == 12 || k == 13 || k == 24) town += 0.125;
+    if (k == 12 || k == 13 || k == ${TOWN}) town += 0.125;
   }
   // Towards a paved square the street has no edge.
   vec4 who = texelFetch(uWho, px, 0), spare;
@@ -445,7 +449,7 @@ void main() {${START}
   lay(e, clamp(m0.g * 1.25 + gFine * 0.3 * step(0.05, m0.g), 0.0, 1.0));
   // Older ones: grass comes back from the edge, and ground water stands in the deepest.
   float place = noise(p * 0.055 + 13.0);
-  bool turf = under <= 1 || under == 6 || under == 7 || under == 8 || under >= 18 && under <= 23;
+  bool turf = under <= 1 || under == 6 || under == 7 || under == 8 || under >= 18 && under <= 21 || under == ${TUFTS} || under == ${SHORE};
   if (uWinter <= 0.0 && turf) {
     float weeds = smoothstep(0.48, 0.62, place + gSm * 0.12 + gFine * 0.1) * smoothstep(0.9, 0.2, deep);
     Mat g = grass(p, middle, 0.12);

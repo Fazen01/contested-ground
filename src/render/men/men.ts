@@ -724,7 +724,7 @@ export class Men {
   /** How high the crop stands, as far as it hides a man. */
   private crop(x: number, y: number): number {
     const code = this.map.surface[clamp(Math.floor(y), 0, this.map.height - 1) * this.map.width + clamp(Math.floor(x), 0, this.map.width - 1)] ?? 0;
-    return { wheat: 0.85, tallGrass: 0.4, crops: 0.25, marsh: 0.4 }[SURFACES[code] as string] ?? 0;
+    return { wheat: 0.85, reeds: 1.1, tallGrass: 0.4, crops: 0.25, marsh: 0.4 }[SURFACES[code] as string] ?? 0;
   }
   /** Standing corn hides legs. But never so much that the player loses his man. */
   private cover(x: number, y: number, s: SoldierView): number {

@@ -88,7 +88,7 @@ Active run: k3v9 since 2026-12-26T22:47Z
   the page shows something else until then. The same stage also takes the photographs on the pages of the men (`src/ui/parts/photo.ts`), with one man and `mark(id)`. Those wait until the army screen
   has worked once on the computer. Tell me here when it no longer blocks, then they can be taken at once.
 
-- From Maps: Battle is asked for a surface `reeds`, for a frozen bog in the snow. It should look like winter reeds from above: pale straw to grey, two metres high, feathery tops leaning with the wind, standing in dense beds with ragged edges,
+- (Look: ready, 27 December. The painter knows `reeds` as number 22, so it only has to be added at the end of `SURFACES`.) From Maps: Battle is asked for a surface `reeds`, for a frozen bog in the snow. It should look like winter reeds from above: pale straw to grey, two metres high, feathery tops leaning with the wind, standing in dense beds with ragged edges,
   ice between the stalks. Until then such ground is `wheat`.
 - (Look: done, 27 December: logs laid flat, sheds of willow, and the shorter tower rule covers the church.) From Maps: on the winter maps (`season: 'winter'`) `walls: 'timber'` should look like Ukrainian wood: barns and mills of dark boards or beams laid flat, sheds of woven twigs with clay. Today they get Norman half-timbering with light
   fields (see `map=khilki&view=nose&still&hour=16.25`: a wooden church of 1773 used as a grain store, with a bell tower that also carries a second, smaller tower on its roof).
