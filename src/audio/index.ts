@@ -230,6 +230,9 @@ class Sound implements AudioModule {
       }
     }
     for (const w of view.scars.wrecks) if (w.burnt && near(w.at) < reach) want.set(`wreck-${Math.round(w.at.x)}-${Math.round(w.at.y)}`, { name: 'burning', gain: 0.7, at: w.at });
+    // Burning fields and houses: the few closest ones, as one voice each. Their number and size changes, so they are named by place.
+    const fires = [...(view.fires ?? [])].sort((a, b) => near(a.at) - near(b.at)).slice(0, 4);
+    for (const f of fires) if (near(f.at) < reach) want.set(`blaze-${Math.round(f.at.x / 15)}-${Math.round(f.at.y / 15)}`, { name: 'burning', gain: 0.6 + Math.min(0.8, f.radius / 14), at: f.at });
     if (!paused && listener.width < 200) {
       const moving = view.own.filter((t) => !t.vehicle && near(t.at) < 90).map((t) => {
         const act = t.soldiers.filter((s) => s.health === 'fit').map((s) => s.action);
@@ -238,7 +241,7 @@ class Sound implements AudioModule {
       }).filter((x) => x !== null).sort((a, b) => near(a.t.at) - near(b.t.at)).slice(0, 3);
       for (const m of moving) want.set(`steps-${m.t.id}`, { name: m.kind, gain: 1, at: m.t.at });
     }
-    if (paused) for (const [k, w] of want) if (w.at && !k.startsWith('fire') && !k.startsWith('wreck')) want.delete(k);
+    if (paused) for (const [k, w] of want) if (w.at && !/^(fire|wreck|blaze)/.test(k)) want.delete(k);
 
     for (const [key, w] of want) this.loop(key, w, listener);
     for (const [key, l] of this.loops) if (want.get(key)?.name !== l.name) this.endLoop(key);
@@ -316,7 +319,7 @@ function lineFor(text: string): string | null {
     [/nothing moves|saving|holding fire|mission done|smoke is down|smoke on the way|called$/i, null],
     [/is hit|takes over|wounded|medic/i, 'hit'], [/ runs$|running away/i, 'panic'], [/surrender|give up|hands up/i, 'surrender'],
     [/no shells|out of ammunition|ammo|ammunition/i, 'ammo'], [/tank|armou?r|panzer/i, 'tank'], [/grenade/i, 'grenade'],
-    [/pinned|under fire|taking cover|heads down/i, 'pinned'], [/cannot|can't|need|exposed|no way|will not|refus/i, 'no'],
+    [/burning|have the range|out of here/i, 'back'], [/pinned|under fire|taking cover|heads down/i, 'pinned'], [/cannot|can't|need|exposed|no way|will not|refus/i, 'no'],
     [/machine gun|\bmg\b/i, 'mg'], [/open fire|for effect|covering/i, 'cover'], [/going in|assault|charge/i, 'assault'],
     [/fall(ing)? back|pull(ing)? (back|out)|withdraw/i, 'back'], [/see|enemy|movement/i, 'contact'], [/we are in|we have it/i, 'won'],
   ];

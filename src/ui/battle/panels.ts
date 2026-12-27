@@ -9,7 +9,9 @@ export class Roster {
   private list = h('div');
   /** Below the teams: artillery and other help from outside. */
   readonly support = h('section.support', { hidden: true });
-  readonly el = h('nav.roster.slate', { 'aria-label': 'Your teams' }, this.list, this.support);
+  /** Reserves on their way. */
+  readonly coming = h('p.coming-up', { hidden: true }, h('b', null, 'Reserves: '), h('span'));
+  readonly el = h('nav.roster.slate', { 'aria-label': 'Your teams' }, this.list, this.coming, this.support);
   private rows = new Map<string, { row: HTMLElement; text: HTMLElement; men: HTMLElement; ammo: HTMLElement; order: HTMLElement; orderKind: string }>();
   private pick: (id: string, add: boolean) => void;
   private hover: (id: string | null) => void;
@@ -26,13 +28,13 @@ export class Roster {
   }
   /** The name of a platoon chooses all its teams at once. */
   private heading(p: number, view: SideView): HTMLElement {
-    const ids = view.own.filter((t) => this.platoons?.[t.id] === p).map((t) => t.id);
-    return h('button.platoon-name', { type: 'button', tip: 'Choose them all', onclick: () => this.group(ids) }, ['1st platoon', '2nd platoon', '3rd platoon', 'Support'][p] ?? 'Reserve');
+    const ids = view.own.filter((t) => (this.platoons?.[t.id] ?? 4) === p).map((t) => t.id);
+    return h('button.platoon-name', { type: 'button', tip: 'Choose them all', onclick: () => this.group(ids) }, ['1st platoon', '2nd platoon', '3rd platoon', 'Support'][p] ?? 'Reserves');
   }
   update(view: SideView, selected: Set<string>, hovered: string | null): void {
     let before = -1;
     for (const t of view.own) {
-      const p = this.platoons?.[t.id];
+      const p = this.platoons ? this.platoons[t.id] ?? 4 : undefined;
       if (p !== undefined && p !== before && !this.rows.has(t.id)) this.list.append(this.heading(p, view));
       if (p !== undefined) before = p;
       let r = this.rows.get(t.id);

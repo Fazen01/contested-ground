@@ -99,7 +99,7 @@ class BattleScreen {
   private lastPanel = -1;
   private parts: {
     time: HTMLElement; left: HTMLElement; speeds: HTMLElement[]; why: HTMLElement; places: HTMLElement; own: HTMLElement; foe: HTMLElement; hint: HTMLElement; box: HTMLElement;
-    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement; corner: HTMLElement; fps: HTMLElement;
+    wheel: HTMLElement; signals: HTMLElement[]; support: HTMLElement; side: HTMLElement; veil: HTMLElement | null; refuse: HTMLElement; corner: HTMLElement; fps: HTMLElement; coming: HTMLElement;
   };
 
   constructor(run: BattleRun, o: BattleOptions, el: HTMLElement, canvas: HTMLCanvasElement, top: HTMLCanvasElement, scene: BattleScene) {
@@ -115,7 +115,8 @@ class BattleScreen {
     this.messages = new Messages(map, run.player, (at) => this.lookAt(at));
     this.roster = new Roster(run.plan.platoons, (id, add) => this.select(id, add), (ids) => { this.select(null); ids.forEach((i) => this.selected.add(i)); audio.ui('click'); }, (id) => { this.hover = id; }, (id) => this.goToTeam(id));
     this.bar = new OrderBar(ORDER_ROW, (k) => this.choose(k));
-    for (const t of forces[run.player].teams) for (const s of t.soldiers) this.names.set(s.id, { rank: s.rank });
+    const { teams, reserves } = forces[run.player];
+    for (const t of [...teams, ...reserves.flatMap((r) => r.teams)]) for (const s of t.soldiers) this.names.set(s.id, { rank: s.rank });
     const start = map.views.find((v) => v.name === (o.view ?? 'normal')) ?? map.views[0];
     this.camera = { centre: start ? { ...start.at } : { x: map.width / 2, y: map.height / 2 }, width: start?.width ?? 160, tilt: 15 };
     this.sheet = new SheetView(map, { scars: run.plan.setup.scars ?? map.before, names: false });
@@ -152,7 +153,7 @@ class BattleScreen {
       type: 'button', tip: () => this.waiting(n) ? `Send signal ${n}: everyone who waits for it starts now.` : `With an order chosen: let the teams wait for signal ${n}. Then start them together.`,
       onclick: () => this.signalButton(n as 1 | 2 | 3),
     }, icon('flare'), h('b', null, String(n)), h('span')));
-    const { support } = this.roster;
+    const { support, coming } = this.roster;
     const hint = h('p.hint.slate', { hidden: true });
     const refuse = h('p.refuse.paper', { hidden: true, role: 'status' });
     const box = h('div.box', { hidden: true });
@@ -166,7 +167,7 @@ class BattleScreen {
     const corner = h('div.corner', null, this.messages.log, mini);
     const bottom = h('div.bottom', null, this.page.el, h('div.command-row', null, h('div.notes', null, h('div.signals.slate', null, signals), hint), this.bar.el));
     this.el.append(this.messages.layer, strip, this.roster.el, bottom, side, corner, refuse, box, wheel);
-    return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, corner, fps };
+    return { time, left, speeds, why, places, own, foe, hint, box, wheel, signals, support, side, veil: null, refuse, corner, fps, coming };
   }
 
   private startPlacing(): void {
@@ -371,6 +372,12 @@ class BattleScreen {
           svg('<path fill="currentColor" d="M3 1h1.600v1h9l-3 3.500 3 3.500h-9v8H3z"/>', '0 0 15 18'));
       }));
     }
+    // Reserves that have not arrived yet: how many teams, when and where.
+    const later = setup.forces[run.player].reserves.filter((r) => r.teams.length && !r.teams.some((t) => view.own.some((o) => o.id === t.id)))
+      .map((r) => { const left = r.afterMinutes * 60 - view.tick / 10; return `${count(r.teams.length, 'team')} ${left > 0 ? `in ${seconds(left)}` : 'any moment'}${r.zone ? `, ${r.zone}` : ''}`; });
+    const text = later.join('. ');
+    if (parts.coming.hidden === Boolean(text)) parts.coming.hidden = !text;
+    setText(parts.coming.lastElementChild!, text);
     const waiting = [1, 2, 3].map((n) => this.waiting(n));
     const signals = parts.signals[0]!.parentElement!;
     signals.hidden = this.phase === 'over' || (!this.selected.size && !waiting.some(Boolean));
