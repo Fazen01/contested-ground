@@ -23,7 +23,9 @@ export function leaveSlot(m: Man): void {
 }
 
 /** Sends one man somewhere on his own. False if there is no way. */
-export function send(b: State, m: Man, x: number, y: number, floor: number, gait: Gait, limit = 30000): boolean {
+export function send(b: State, m: Man, toX: number, toY: number, floor: number, gait: Gait, limit = 30000): boolean {
+  const x = clamp(toX, 0.5, b.world.W - 0.5);
+  const y = clamp(toY, 0.5, b.world.H - 0.5);
   m.gait = gait;
   m.inSlot = false;
   const near = Math.hypot(x - m.x, y - m.y);
@@ -150,6 +152,9 @@ export function moveMan(b: State, m: Man): void {
     }
   }
   if (d > 0.01) m.heading += clamp(turnBetween(m.heading, Math.atan2(dx, dy)), -0.45, 0.45);
+  // Uphill it goes slowly, and it costs breath. Over a bank or a wall the way itself is already slow.
+  const rise = d > 1.5 && cost < 3 && m.house < 0 ? clamp((w.ground(m.x + (dx / d) * 3, m.y + (dy / d) * 3) - w.ground(m.x, m.y)) / 3, 0, 0.5) : 0;
+  speedDown *= 1 - 1.1 * rise;
   if (d <= speed * speedDown) {
     m.x = step.x;
     m.y = step.y;
@@ -163,6 +168,9 @@ export function moveMan(b: State, m: Man): void {
     m.x += (dx / d) * speed * speedDown;
     m.y += (dy / d) * speed * speedDown;
   }
+  // Nobody walks off the map beside somebody else.
+  m.x = clamp(m.x, 0.1, w.W - 0.1);
+  m.y = clamp(m.y, 0.1, w.H - 0.1);
   if (!m.inSlot) {
     m.house = w.houseAt(m.x, m.y);
     if (m.house < 0) m.floor = 0;
@@ -176,7 +184,7 @@ export function moveMan(b: State, m: Man): void {
   m.act = gait === 'run' ? 'run' : gait === 'crawl' ? 'crawl' : 'walk';
   m.pose = gait === 'crawl' ? 'prone' : gait === 'sneak' ? 'crouch' : 'stand';
   const effort = gait === 'run' ? 0.0011 * (1 + Math.min(m.weapon.weightKg, 60) / 30) : gait === 'crawl' ? 0.0004 : gait === 'sneak' ? 0.00012 : 0.00006;
-  m.tired = Math.min(1, m.tired + (effort * Math.min(cost, 3)) / (0.55 + m.rec.traits.fitness));
+  m.tired = Math.min(1, m.tired + (effort * (1 + 5 * rise) * Math.min(cost, 3)) / (0.55 + m.rec.traits.fitness));
 }
 
 // ---------------------------------------------------------------- cover

@@ -469,8 +469,9 @@ function command(b: State, v: Vehicle): void {
     // Stay with the infantry, and stop to shoot.
     if (v.aim && !v.back && o.kind === 'advance' && b.tick >= v.halt) v.halt = b.tick + 30;
     else if (v.aim?.vehicle && !v.back) v.halt = b.tick + 15;
-    if (o.kind === 'advance') {
-      const next = v.way[0]!;
+    // It may just have pulled aside for another one and stand there without a way.
+    const next = v.way[0];
+    if (o.kind === 'advance' && next) {
       const ux = Math.sin(headingTo(v, next));
       const uy = Math.cos(headingTo(v, next));
       let behind = 0;
