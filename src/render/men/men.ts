@@ -5,6 +5,7 @@ import { Banks, floorHeight, groundHeight } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 import { hash01 } from '../core/noise.ts';
+import { Blood } from './blood.ts';
 import type { Shadows } from '../core/shadows.ts';
 import { depthMaterial } from '../core/shadows.ts';
 import type { Box } from '../plants/plants.ts';
@@ -30,6 +31,9 @@ export const nationOf = (template: string, side = 'allied'): Nation => (template
 const PART = { helmet: 1, pack: 2, medic: 3, radio: 4, leader: 5, belt: 6, bandage: 7, sling: 8, cap: 9, fur: 10, cape: 11, drum: 12 } as const;
 const ROWS = 512;
 
+/** Where somebody was hit, on the resting body: height and to the side. Chest, belly, shoulder, thighs, arm, lower leg. */
+const WOUNDS = [[0.09, 1.27], [-0.10, 1.20], [0.05, 1.07], [-0.17, 1.38], [0.12, 0.80], [-0.12, 0.72], [0.30, 1.31], [0.15, 0.42]] as const;
+
 export const MAN_VERTEX = /* glsl */ `
 in vec2 aPart; in vec4 aPaint;
 in vec4 aMan;   // row, optional parts, tone, hidden height
@@ -42,7 +46,8 @@ in vec4 aBone; in vec4 aWeight;
 #if defined(CLOSE) && CLOSE
 ${FACE_GLSL}
 #endif
-out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite; flat out float vLuck; flat out float vBrim; flat out float vCold; flat out vec3 vHair;
+out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vRest; out vec3 vKind; out float vOver; flat out int vMat; flat out float vWhite; flat out float vLuck; flat out float vBrim; flat out float vCold; flat out vec3 vHair; flat out vec3 vWound;
+const vec2 wounds[8] = vec2[8](${WOUNDS.map(([x, y]) => `vec2(${x.toFixed(3)}, ${y.toFixed(3)})`).join(', ')});
 void main() {
   vLuck = fract(aMan.z * 43.7 + aFoot.w * 17.3 + 3.0);
   // Something on his head that shades the face, and the colour of his eyebrows.
@@ -85,12 +90,15 @@ void main() {
   if (mat == 1) vC *= mix(vec3(0.35), vec3(2.0, 2.35, 2.9), smoothstep(-0.6, 1.0, aMan.z));
   vKind = vec3(mat <= 2 ? 1.0 : 0.0, mat == 8 || mat == 9 ? 1.0 : mat == 6 || mat == 11 || mat == 10 ? 0.55 : 0.0, aPaint.a);
   vRest = position;
+  // Bits 16 to 21: he has been hit, where, and how much of it has come through the cloth.
+  int hit = int(aMan.y + 0.5) >> 16;
+  vWound = uSlot < 0.0 && (hit & 1) == 1 ? vec3(wounds[(hit >> 1) & 7], 0.055 + 0.022 * float((hit >> 4) & 3)) : vec3(0.0);
   vOver = vW.y - aFoot.y - aMan.w;
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 /** CLOSE: for the army screen, where a man fills the picture. From the air none of that could be seen, so there it is left out of the program. */
 export const MAN_FRAGMENT = /* glsl */ `
-in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat; flat in float vWhite; flat in float vLuck; flat in float vBrim; flat in float vCold; flat in vec3 vHair;
+in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vRest; in vec3 vKind; in float vOver; flat in int vMat; flat in float vWhite; flat in float vLuck; flat in float vBrim; flat in float vCold; flat in vec3 vHair; flat in vec3 vWound;
 uniform float uBoost, uDetail, uQuilt, uSlot;
 layout(location = 0) out vec4 o;
 void main() {
@@ -172,6 +180,12 @@ void main() {
 #endif
     c = mix(c, vec3(0.120, 0.094, 0.062), smoothstep(0.62, 0.0, vRest.y) * smoothstep(0.25, 0.8, blot) * 0.62);
     }
+  }
+  if (vWound.z > 0.0 && (vMat == 3 || vMat == 4 || vMat == 5)) {
+    // Wool drinks it: a dark, damp stain without a sharp edge, on both sides of the body.
+    vec2 q = (vRest.xy - vWound.xy) * vec2(1.15, 0.85);
+    float stain = smoothstep(vWound.z, vWound.z * 0.35, length(q) + gnoise(vRest.xy * 13.0 + vWound.xy * 40.0) * 0.045);
+    c = mix(c, c * vec3(0.30, 0.09, 0.08) + vec3(0.010, 0.0008, 0.0008), stain * 0.88);
   }
   float matt = vMat == 8 && uSlot < 0.0 ? 0.34 : 1.0;
 #if CLOSE
@@ -424,6 +438,8 @@ export interface Trail { points: Vec2[]; snow: boolean; crawl: boolean }
 export class Men {
   /** Where everybody on the screen is right now, for the pointer, the marks on the ground and the leaves. */
   readonly seen: Seen[] = [];
+  readonly blood: Blood;
+  private env: Env;
   private minds = new Map<string, Mind>();
   private bones = new Float32Array(ROWS * SLOTS * 12);
   private picture: THREE.DataTexture;
@@ -453,6 +469,8 @@ export class Men {
   /** Near: true on the army screen, where faces are close enough to look at. */
   constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, a: MenAssets, near = false, faces: Faces | null = null) {
     this.map = map;
+    this.env = env;
+    this.blood = new Blood(map, env, scene);
     this.banks = new Banks(map);
     for (const b of map.buildings) this.floors.set(b.id, floorHeight(map, b.outline) + 0.03);
     this.near = near;
@@ -518,6 +536,7 @@ export class Men {
     this.now = time;
     this.frame++;
     this.seen.length = 0;
+    this.blood.begin(time);
     const level = metresPerPixel < 0.052 ? 0 : metresPerPixel < 0.12 ? 1 : 2;
     // Far away men are drawn a little larger, as on a staff map, so that they can still be found.
     const scale = this.near ? 1 : clamp(1.08 + (metresPerPixel - 0.03) * 8.4, 1.08, 2.5);
@@ -563,10 +582,12 @@ export class Men {
         if (!hatch) this.seen.push({ id: s.id, team: t.id, own, x, y, h });
         mind.person.hands = hatch?.hands;
         this.advance(mind, hatch ? { ...s, posture: 'stand', action: 'idle', heading: hatch.heading, weapon: '', inBuilding: 'hatch' } : loads.has(s.id) ? { ...s, heading: loads.get(s.id)!.heading } : s, dt, loads.has(s.id) ? 'load' : bearers.has(s.id) ? 'bearer' : null);
+        if (!hatch && s.health !== 'fit') this.blood.man(s, mind.person.luck, x, y, h, loads.has(s.id), dt);
         if (x < box.x0 - 3 || x > box.x1 + 3 || y < box.y0 - 3 || y > box.y1 + 3 || row >= ROWS) continue;
         mind.seen = this.frame;
         this.place(mind, mind.person.view, nation, x, y, h, hatch ? 1 : scale, row);
         const luck = mind.person.luck;
+        const lame = s.health !== 'fit';
         const carried = loads.has(s.id);
         // Red Army: some in fur caps, some wrapped in their tent sheets.
         const fur = nation === 'su' && !tank && (luck * 17) % 1 < (s.role === 'leader' ? 0.65 : 0.36);
@@ -585,6 +606,7 @@ export class Men {
         if ((s.role === 'loader' || s.role === 'ammoBearer' || s.role === 'gunner') && /mg42|m19/.test(s.weapon)) flags |= 1 << PART.belt;
         if (s.health === 'wounded' || carried) flags |= 1 << PART.bandage;
         if (mind.person.slung) flags |= 1 << PART.sling;
+        if (lame && this.blood.show && !hatch) flags |= (1 | (Math.floor((luck * 101) % 1 * 8) << 1) | (Math.floor((luck * 47) % 1 * 4) << 4)) << 16;
         const tone = ((luck * 7) % 1) * 2 - 1;
         const tone2 = ((luck * 31) % 1) * 2 - 1;
         const hidden = s.lift > 0.5 || hatch ? -9 : this.cover(x, y, s) * scale;
@@ -599,6 +621,7 @@ export class Men {
     for (const t of view.own) team(t, true);
     for (const c of view.contacts) if (c.team) team(c.team, false);
     for (const c of all) c.done();
+    this.blood.end(box, metresPerPixel, this.env.uWet.value, dt);
     if (row > 0) this.picture.needsUpdate = true;
     if (this.frame % 600 === 0) for (const [id, m] of this.minds) if (m.tick < view.tick - 600) this.minds.delete(id);
   }

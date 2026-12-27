@@ -194,6 +194,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   };
 
   return {
+    get blood() { return men.blood.show; },
+    set blood(v) { men.blood.show = v !== false; },
     camera: cam,
     overlay: wishes,
     draw(view, blend, dt) {
