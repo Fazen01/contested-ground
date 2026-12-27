@@ -24,8 +24,6 @@ export interface Post {
   openFireAt: number;
   /** Where the team goes when this post is given up. */
   second?: number;
-  /** Out of sight for a while, because of somebody they cannot answer. The real post waits. */
-  duck?: { home: number; until: number };
   /** A tank that waits beside the way the enemy's tanks must take. */
   trap?: boolean;
 }
@@ -106,14 +104,14 @@ export function layOut(t: Terrain, g: Appraisal, teams: { id: string; kind: Team
     const s = best((x) => depthFit(x) * (0.6 + x.flank) * (x.cover + 0.3)) ?? best((x) => x.score + 0.1);
     if (!s) continue;
     cover(s, 1);
-    add(u.id, u.kind, 'line', s.cell, s.facing, style.openFire * 1.15);
+    add(u.id, u.kind, 'line', s.cell, s.facing, style.openFire * 1.35);
   }
   for (const u of line) {
     const guard = (x: Site) => (posts.some((p) => p.kind === 'machineGun' && dist(p.at, x.at) < 60) ? 1.15 : 1);
     const s = best((x) => depthFit(x) * (x.cover + 0.3) * guard(x)) ?? best((x) => x.score + 0.1);
     if (!s) continue;
     cover(s, 0.6);
-    add(u.id, u.kind, 'line', s.cell, s.facing, style.openFire);
+    add(u.id, u.kind, 'line', s.cell, s.facing, style.openFire * 1.1);
   }
   closeTheHoles(t, g, posts, sites, taken);
   const lineDepth = posts.reduce((a, p) => a + g.toGoal.cost[p.cell]!, 0) / Math.max(1, posts.length);

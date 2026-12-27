@@ -33,6 +33,8 @@ export const COMPANIES = {
   deRelief: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier', 'deRifle', 'dePzGrenadier', 'dePanther', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle'],
   /** Shanderovka, the last village of the pocket. */
   deVillage: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3', 'deGrenadier', 'deRifle', 'deHmg', 'dePanzerschreck', 'deRifle', 'dePak40', 'deHmg'],
+  /** Armoured infantry on the open steppe: their half-tracks take them to the last cover. */
+  deHalftracks: ['dePlatoonHq', 'dePlatoonHq', 'deSdkfz251', 'dePzGrenadier', 'dePzGrenadier', 'deRifle', 'deSdkfz251', 'dePzGrenadier', 'deRifle', 'dePzGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deRifle', 'deMortar80'],
   /** What still has fuel in the pocket, and riflemen around it. */
   dePocketGuns: ['dePlatoonHq', 'deStug3', 'deGrenadier', 'deRifle', 'deGrenadier', 'deStug3', 'deRifle', 'dePioneer', 'deHmg', 'deRifle', 'deScout', 'deMortar80'],
   /** Heavy tanks with little infantry: strong on the open snow, helpless in a village at night. */
@@ -57,6 +59,7 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   suHill: [],
   deVillage: [],
   dePocketGuns: [],
+  deHalftracks: [{ kind: 'mortarBattery', missions: 1, delaySeconds: 90 }],
   deHeavy: [],
   deRelief: [{ kind: 'mortarBattery', missions: 1, delaySeconds: 100 }],
   suAssault: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 120 }],

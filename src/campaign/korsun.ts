@@ -77,7 +77,7 @@ const pocket: CampaignPlan = {
     { id: 'gr217', name: 'Grenadier Regiment 217', side: 'axis', region: 'pocket', company: 'dePocket', story: 'Has held the eastern side until now. 57th Division.', supply: 0.7, day: 2 },
     { id: 'pz1', name: 'Battlegroup of the 1st Panzer Division', side: 'axis', region: 'lysyanka', company: 'deRelief', story: 'First at the river, with tanks that nobody can tow away when they break down.', supply: 0.9, day: 2 },
     { id: 'baeke', name: 'Heavy Tank Regiment Bäke', side: 'axis', region: 'lysyanka', company: 'deHeavy', story: 'Tigers and Panthers thrown together for this one road.', supply: 0.9, day: 2 },
-    { id: 'pz16', name: 'Battlegroup of the 16th Panzer Division', side: 'axis', region: 'lysyanka', company: 'deAssault', story: 'Armoured infantry who have come from the other end of the front.', supply: 0.9, day: 3 },
+    { id: 'pz16', name: 'Battlegroup of the 16th Panzer Division', side: 'axis', region: 'lysyanka', company: 'deHalftracks', story: 'Armoured infantry who have come from the other end of the front, with half-tracks up to the axles in mud.', supply: 0.9, day: 3 },
     { id: 'gvd5', name: '5th Guards Airborne Division', side: 'allied', region: 'komarovka', company: 'suDefence', story: 'Paratroopers who have never jumped, in the last warm houses.', digIn: 0.2 },
     { id: 'rd180', name: '180th Rifle Division', side: 'allied', region: 'khilki', company: 'suDefence', story: 'From the 27th Army, thin after three weeks of fighting.', digIn: 0.3, supply: 0.8 },
     { id: 'cav11', name: '11th Guards Cavalry Division', side: 'allied', region: 'morintsy', company: 'suDefence', story: 'Riders who fight on foot. The horses stand in the ravine. 5th Guards Cavalry Corps.', day: 2 },

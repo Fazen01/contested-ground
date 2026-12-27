@@ -40,12 +40,16 @@ export class Ride {
       const team = squads.filter((u) => !pairs.some((p) => p.team === u.id) && dist(u.at, tank.at) < 160)
         .sort((x, y) => dash(y) - dash(x) || dist(x.at, tank.at) - dist(y.at, tank.at) || x.id.localeCompare(y.id))[0];
       if (!team || dist(tank.at, goal) < 260) continue;
-      const reach = drivable(m, tank);
-      const drop = pickSpots(t, goal, 175, 1, (i, d) => (d < 70 || !Number.isFinite(reach.cost[i]!) ? -Infinity
-        : t.hide[i]! * 0.3 - b.known[i]! * 2 - b.guess[i]! * 1.2 - m.ground.watched[i]! * 0.5 - Math.abs(d - 110) * 0.005 - reach.cost[i]! * 0.003), 16, taken)[0];
+      // Around everything that might shoot: on the back of a tank there is no cover, and a half-track keeps out bullets and nothing else.
+      const open = /t34/i.test(tank.view.vehicle!.type);
+      const hot = (i: number) => b.known[i]! + b.guess[i]! * 0.8;
+      const reach = t.wheels(tank.view.vehicle!.type).reach([t.index(tank.at)], (i) => 1 + 5 * hot(i));
+      const drop = pickSpots(t, goal, open ? 175 : 260, 1, (i, d) => (d < (open ? 70 : 120) || !Number.isFinite(reach.cost[i]!) ? -Infinity
+        : t.hide[i]! * 0.3 - hot(i) * 1.8 - m.ground.watched[i]! * 0.5 - Math.abs(d - (open ? 110 : 170)) * 0.005 - reach.cost[i]! * 0.005), 16, taken)[0];
       if (drop === undefined) continue;
       const way = reach.way(drop);
-      if (way.filter((c) => b.known[c]! > 0.25).length > 5) continue;
+      // The Red Army went in when somebody might be there. Half-tracks stop where somebody might be.
+      if (way.filter((c) => (open ? b.known[c]! > 0.25 : hot(c) > 0.35)).length > 5) continue;
       taken.push(t.centre(drop));
       pairs.push({ tank: tank.id, team: team.id, drop });
     }

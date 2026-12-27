@@ -32,8 +32,10 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Night and fog: he knows how far a man can be seen (`src/ai/light.ts`), crosses open fields in the dark, and puts flares over the enemy and never over himself
 - Mines: known fields are avoided, after the first find every gate in front of the enemy is suspect, and engineers go first
 - Defenders use the trenches that are on the map
-- Machine guns change their place only when nobody can see them, and a team that must fall back takes the way that costs least, or stays in its hole when every way leads through fire. Before, a third of the
-  defenders fell on the way from one post to the next
+- The main line gets only two orders: hold your fire until they are close, and get out when shells find a hedge without foxholes. **A defence that was led by the computer used to be worse than one that got no orders
+  at all**: 14 to 18 of 24 attacks succeeded against it, and only 6 when nobody said a word. Now 9 succeed, with 34 against 20 men lost (08:20). Three things did the damage: "open fire at 115 metres" stayed in force, so nobody could answer fire from further away. Every
+  move out of a foxhole cost men. And men who are told what to shoot at choose worse than men who choose themselves. Each behaviour was then added again by itself and stayed only if it did no harm
+  (`IDLE` in the measuring script: a side without orders is the honest reference for every defence)
 - When it stays quiet for some minutes a patrol goes to a place that nobody can see from the line, waits there without a sound and comes back (`patrol` in `defend.ts`), also in the dark
 - Nobody can set his watch by the first mortar shell (`mayFire` in `support.ts`). It costs the defender something: the attacker wins 16 of 24 instead of 13, with 26 instead of 33 men lost
 - Counter-attack: the line shoots from where it stands and keeps them down, the reserve comes in from the side. Only when the odds are good; otherwise it closes the hole
@@ -48,7 +50,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - A post that wakes up in the night is stormed at once, before it is dressed
 - Tanks and guns in defence wait beside the way the enemy's tanks must take (`src/ai/ambush.ts`), fire a few shots and are gone
 - The reserve goes in when a push succeeds, and nobody opens fire on a quiet enemy without enough guns to win
-- Defence: outposts, main line with fire from the side, reserve, holding fire, moving guns, counter-attack, closing holes
+- Defence: outposts, main line with fire from the side, reserve, holding fire, counter-attack, closing holes
 - Placement before the battle follows the same plan (`ai.deploy`)
 - Four styles (steady, careful, bold, stubborn) and first national habits
 - Drill field for quick tests (`tests/ai/drill.ts`), 15 tests with a right answer, self-play with after-action pictures
@@ -113,6 +115,7 @@ two minutes and never on mere noise)
 (also done: `tikich` and `novobuda` in `matchFor`, the hour of winter mornings, narrow ways over water: officers find the fallen willow now, but take it only when there is no other way over. As the
 way of a whole company it won 2 of 24 battles, right below the machine gun)
 (also done: American howitzers. In hedge country the enemy is met at less than a hundred metres, too close for shells, so the first mission is fired by the map now, before the company gets there)
+(also done: leading a defence pays now, see above)
 (also done: the first mortar shell comes at any time between two and eight minutes, earlier when the fight begins, and in three battles of ten not before that; a patrol goes to look when it stays quiet)
 (also done: `hill239` and `shanderovka` in `matchFor`; on `hill239` the trench at the edge of the wood is still empty)
 (also done: shorter tests, a tank for the defender of `daye`, tanks for the German attacks on `dezert` and `madeleine`: `matchFor` in `src/campaign/forces.ts`)
@@ -123,8 +126,6 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 - [battle] New teams for the Panzer Lehr companies: `dePzGrenadier` (armoured infantry, two machine guns) and `deSdkfz251` (half-track with a machine gun, carries ten). For the Americans `usHalftrack`.
   Men in a half-track are safe from rifles and get out by themselves close to the enemy.
 
-- [battle] Measured on 27 December, seeds 5 and 6 on six maps: a defender who gets no orders at all loses 6 of 12 against your attack, a defender led by you loses 6 of 12 as well. Leading a defence should pay.
-  What cost most when I looked: teams that are walked out of dug-in posts under fire. Holding still in good holes, one reserve for the counter-attack and mortar fire on known places would already be better
 - [battle] Played by hand on `novobuda` (seed 5, German attack at 4:30): nobody at all was in the eastern street, so I had two places after five minutes without a shot. One outpost there, two men with a flare
   pistol who shoot and run back, would make the first ten minutes tense. Your patrol in the valley and the flares over the ravine were excellent
 - [battle] `tikich` played as the Soviet defender (seed 6): your company shot across the river for 25 minutes and never tried to cross, so I won by sitting still. Self-play says the same: 0 of 3 for the

@@ -23,10 +23,8 @@ export class Defence {
   private readonly support = new Support();
   private firstFire = new Map<string, number>();
   private lastMove = new Map<string, number>();
-  private men = new Map<string, number>();
   private lastLook = 0;
   private lastStrike = -1e9;
-  private lastShift = 0;
   private opened = 0;
   private quietSince = 0;
   /** A team that has gone out to look, and where it belongs. */
@@ -78,12 +76,12 @@ export class Defence {
       if (!u || u.men === 0 || u.broken || this.strike?.flankers.includes(u.id) || this.strike?.fixers.includes(u.id)) continue;
       if (u.kind === 'antiTank' && this.support.hunt(m, u)) continue;
       if (u.kind === 'vehicle' && this.armour(m, p, u, near)) continue;
+      if (this.away?.id === p.id) continue;
       if (p.duty === 'outpost') this.outpost(m, p, u, near);
       else if (p.duty === 'line') this.line(m, p, u, near);
       else this.stand(m, p, u);
     }
     this.reserve(m, near);
-    this.shift(m, near);
     this.guns(m, near);
     const spare = this.posts.filter((p) => p.duty === 'reserve').length;
     this.plan = this.strike ? 'Hitting back' : this.open ? 'Main line in action' : near.length > 0 ? 'Letting them come' : 'Waiting and watching';
@@ -206,80 +204,27 @@ export class Defence {
   }
 
   /**
-   * Under fire from somebody too far away to answer, a tank or a gun on the other slope: go down behind the bank for a
-   * minute, and be back when the infantry comes.
+   * The main line. Men who lie in good holes with a view know best themselves whom to shoot at, and every step out of the hole costs more
+   * than any better place is worth. Measured in 24 battles each: with orders for every little thing the attackers won 12 to 14, with
+   * these few 5 or 6. So there are only two orders left: hold your fire until they are close, and get out of there when shells find an open hedge.
    */
-  private takeCover(m: Mind, p: Post, u: Unit, near: Track[]): boolean {
-    const now = seconds(m);
-    const was = this.men.get(u.id) ?? u.men;
-    this.men.set(u.id, u.men);
-    if (p.duck) {
-      const home = m.t.centre(p.duck.home);
-      const close = near.some((x) => x.guess !== 'tank' && dist(x.at, home) < p.openFireAt + 40);
-      if (now < p.duck.until && !close) return false;
-      p.cell = p.duck.home;
-      p.at = home;
-      delete p.duck;
-      return false;
-    }
-    if (u.men >= was && u.pinned < 0.4) return false;
-    const seen = near.filter((x) => m.t.sees(x.at, u.at) > 0.15);
-    if (seen.length === 0 || near.some((x) => x.guess !== 'tank' && dist(x.at, u.at) < p.openFireAt + 45) || u.pinned > 0.8) return false;
-    const cell = pickSpots(m.t, u.at, 45, 1, (i, d) => (m.beliefs.known[i]! > 0.05 ? -Infinity : m.t.cover[i]! * 0.6 + m.t.hide[i]! * 0.3 - d * 0.015), 8,
-      this.posts.filter((q) => q !== p).map((q) => q.at))[0];
-    if (cell === undefined) return false;
-    p.duck = { home: p.cell, until: now + 75 };
-    p.cell = cell;
-    p.at = m.t.centre(cell);
-    this.lastMove.set(u.id, now);
-    m.notes.push('A team ducks away from fire it cannot answer');
-    this.walk(m, u, cell, 'fast', p.facing);
-    return true;
-  }
-
   private line(m: Mind, p: Post, u: Unit, near: Track[]): void {
     const now = seconds(m);
-    if (this.takeCover(m, p, u, near)) return;
-    this.accept(m, p, u);
-    if (dist(u.at, p.at) > this.slack(m, u) && !m.desk.stuck(u)) {
-      this.walk(m, u, p.cell, now - (this.lastMove.get(u.id) ?? -1e9) < 60 ? 'fallBack' : 'move', p.facing, p.openFireAt);
-      return;
-    }
-    const cost = m.ground.toGoal.cost;
-    const mine = cost[m.t.index(u.at)]!;
-    const seen = near.filter((x) => m.t.sees(u.at, x.at) > 0.2);
     // Two or three men alone are scouts. Shooting them tells the main body where we are. Let them pass, unless they step on us.
-    const patrol = this.quietly(near) ? 32 : Infinity;
-    const range = Math.min(p.openFireAt, patrol);
-    const inReach = seen.filter((x) => dist(x.at, u.at) < range);
-    if (inReach.length > 0 || u.pinned > 0.35) {
+    const range = Math.min(p.openFireAt, this.quietly(near) ? 32 : Infinity);
+    if (u.pinned > 0.35 || near.some((x) => dist(x.at, u.at) < range && m.t.sees(u.at, x.at) > 0.2)) {
       if (!this.open) this.opened = now;
       this.open = true;
       if (!this.firstFire.has(u.id)) this.firstFire.set(u.id, now);
     }
-    // Turned: someone stands between this post and the goal, or it is worn down and alone against several.
-    // A single squad that has slipped through is the business of the reserve: who leaves the line for that opens it for the others.
-    const behind = near.filter((x) => dist(x.at, u.at) < 90 && cost[m.t.index(x.at)]! < mine - 18);
-    const backed = this.strike !== null || this.posts.some((q) => q.duty === 'reserve' && (m.units.get(q.id)?.strength ?? 0) > 0.5);
-    const turned = behind.reduce((a, x) => a + x.sure * x.strength, 0) > (backed ? 1.4 : 0) ? behind.length : 0;
-    const against = near.filter((x) => dist(x.at, u.at) < 110).reduce((a, x) => a + x.sure * x.strength, 0);
-    const friends = [...m.units.values()].filter((o) => o !== u && o.men > 0 && !o.broken && dist(o.at, u.at) < 70).length;
-    const weak = u.strength < 0.55 && against > 1.5 + friends;
-    if ((turned > 0 || weak) && u.pinned < 0.6 && p.second !== undefined && now - (this.lastMove.get(u.id) ?? -1e9) > 60) {
-      return this.leave(m, p, u, turned > 0 ? 'Turned, falling back' : 'Worn down, falling back');
-    }
-    // Shells are finding the range. Foxholes protect, a bare hedge does not.
-    if (m.beliefs.shelling(u.at, 25) > 0.25 && (u.view.dugIn ?? 0) < 0.5 && u.pinned < 0.7 && near.every((x) => dist(x.at, u.at) > 60) && now - (this.lastMove.get(u.id) ?? -1e9) > 75) {
-      if (this.changePlace(m, p, u)) return;
-    }
-    // A gun that has fired for a while from the same place is known. Move before the shells come.
-    const long = now - (this.firstFire.get(u.id) ?? now);
-    // Not while somebody looks at it: a gun that is carried does not shoot, and everybody shoots at it.
-    const quiet = near.every((x) => m.t.sees(x.at, u.at) < (dist(x.at, u.at) > 260 ? 0.4 : 0.15));
-    if (u.kind === 'machineGun' && long > 50 && quiet && u.pinned < 0.25 && now - (this.lastMove.get(u.id) ?? -1e9) > 120) {
-      if (this.changePlace(m, p, u)) return;
-    }
-    if (!m.desk.firing(u)) m.desk.hold(u, p.facing, range, this.firstFire.has(u.id) && inReach.length > 0 ? 'hold' : 'ambush');
+    // When the shooting has begun everybody shoots at whatever he can hit. Who may not answer somebody at two hundred metres is a target.
+    if (!this.open && !this.firstFire.has(u.id)) m.desk.hold(u, p.facing, range, 'ambush');
+    else if (m.desk.job(u.id)?.kind === 'ambush') m.desk.hold(u, p.facing);
+    // Foxholes protect, a bare hedge does not. And a gun that has fired for a while is known: it moves, but only while nobody looks.
+    const shelled = m.beliefs.shelling(u.at, 25) > 0.25;
+    const deep = (u.view.dugIn ?? 0) >= 0.4;
+    const known = u.kind === 'machineGun' && now - (this.firstFire.get(u.id) ?? now) > 50 && (!deep || shelled) && u.pinned < 0.25 && near.every((x) => m.t.sees(x.at, u.at) < 0.15);
+    if ((known || (shelled && !deep && u.pinned < 0.7 && near.every((x) => dist(x.at, u.at) > 60))) && now - (this.lastMove.get(u.id) ?? -1e9) > (known ? 120 : 75)) this.changePlace(m, p, u);
   }
 
   /** Only a patrol in sight, and the line has not shown itself yet. */
@@ -411,28 +356,6 @@ export class Defence {
     this.strike = null;
   }
 
-  /** The attack comes on one side: take someone from the quiet side. */
-  private shift(m: Mind, near: Track[]): void {
-    const now = seconds(m);
-    if (!this.open || now < 240 || now - this.lastShift < 80 || near.length < 3) return;
-    const middle = centre(near.map((x) => x.at));
-    const idle = this.posts.filter((p) => p.duty === 'line' && !this.firstFire.has(p.id)).map((p) => ({ p, u: m.units.get(p.id) }))
-      .filter((x): x is { p: Post; u: Unit } => !!x.u && x.u.men > 0 && !x.u.broken && !x.u.moving && near.every((e) => dist(e.at, x.u!.at) > 150) && m.beliefs.enemyNear(x.u.at, 120) < 0.7);
-    // Never strip a side completely: someone must still watch it.
-    if (idle.length < 2) return;
-    const { p, u } = idle.sort((a, b) => dist(a.u.at, middle) - dist(b.u.at, middle))[0]!;
-    const deepest = Math.max(...this.posts.filter((q) => q.duty === 'line').map((q) => m.ground.toGoal.cost[q.cell]!));
-    const ahead = m.ground.sites.filter((s) => s.depth < deepest + 10 && dist(s.at, middle) < 170 && dist(s.at, middle) > 45 && !this.posts.some((q) => dist(q.at, s.at) < 16) && m.beliefs.known[s.cell]! < 0.6)
-      .map((s) => ({ s, v: s.score * (0.3 + m.t.sees(s.at, middle)) - dist(s.at, u.at) * 0.002 })).sort((a, b) => b.v - a.v)[0];
-    this.lastShift = now;
-    if (!ahead || !this.safeWay(m, u, ahead.s.cell)) return;
-    p.cell = ahead.s.cell;
-    p.at = ahead.s.at;
-    p.facing = headingTo(ahead.s.at, middle);
-    this.lastMove.set(u.id, now);
-    m.notes.push('One team moves to the threatened side');
-  }
-
   private guns(m: Mind, near: Track[]): void {
     const targets = near.filter((x) => x.loose < 30).map((x) => ({ id: x.id, at: x.at, cell: m.t.index(x.at), w: (0.3 + 0.7 / (1 + m.ground.toGoal.cost[m.t.index(x.at)]! / 60)) * (this.strike && dist(this.strike.at, x.at) < 40 ? 1.8 : 1), sure: true }));
     const threats = threatsTo(m, this.posts.filter((p) => p.duty === 'line').map((p) => p.cell)).filter((x) => x.track);
@@ -442,10 +365,6 @@ export class Defence {
     });
     this.support.barrage(m, targets.map((x) => ({ at: x.at, w: x.w * (m.beliefs.tracks.filter((o) => dist(o.at, x.at) < 45).length > 1 ? 1.3 : 0.7) })));
     this.support.flares(m, near.map((x) => x.at));
-    if (this.open) {
-      const active = this.posts.filter((p) => p.duty === 'line' && this.firstFire.has(p.id)).map((p) => m.units.get(p.id)).filter((u): u is Unit => !!u && u.men > 0 && !u.broken);
-      this.support.shootAt(m, active, targets.filter((x) => active.some((u) => dist(u.at, x.at) < 260)));
-    }
     if (this.open && near.length === 0 && seconds(m) - this.quietSince > 60) {
       this.open = false;
       this.firstFire.clear();
