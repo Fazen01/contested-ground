@@ -120,8 +120,8 @@ export const plan: MapPlan = {
   ],
   dugIn: [
     // Behind the hedges behind the edges.
-    { at: [400, 504], long: 14 }, { at: [520, 420], long: 12 }, { at: [250, 470], long: 16 }, { at: [326, 398], long: 16 }, { at: [470, 316], long: 14 }, { at: [600, 270], long: 14 },
-    { at: [100, 382], long: 14 }, { at: [200, 306], long: 16 }, { at: [300, 256], long: 14 }, { at: [410, 206], long: 14 }, { at: [560, 144], long: 14 },
+    { at: [520, 420], long: 12 }, { at: [326, 398], long: 16 }, { at: [470, 316], long: 14 },
+    { at: [200, 306], long: 16 }, { at: [410, 206], long: 14 },
   ],
   paths: [[[352, 322], [344, 334], [342, 342]], [[318, 128], [326, 128]]],
   rows: [{ line: [[296, 88], [262, 20]], kind: 'elm', every: 12 }, { line: [[600, 618], [640, 676]], kind: 'elm', every: 12 }],

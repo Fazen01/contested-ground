@@ -62,3 +62,12 @@ is on the edge, and from there on sees him all the way, 45 to 65 metres.
 
 **The defender** fights from behind every edge, for ten minutes each. The hard decision: leave early and lose little, or stay until they come over in
 strength?
+
+## Played
+
+**Twice by hand**, as the Americans (seed 5). First straight on: twelve quiet minutes up to the crossroads, then the guns on the hedge behind it, then three squads over the edge. Four minutes later all three were broken, by a machine gun and a mortar that somebody at the
+farm directed. That is the idea of the map, and it happened to somebody who had written it down himself. Then around: noise in the north, the main body one team after the other down the sunken path in the east. After thirteen minutes it stood a hundred metres east of the farm, and
+nobody had seen it. Then the corn caught fire, the mortar found it, and it had to go on through the open orchard. After thirty-six minutes five of ten German teams were broken and thirty-seven Americans hit, and the farm still held. What was missing: smoke before the last field, not after it.
+
+By computer with the rules of 27 December, 19:00, the attack fails nearly every time (0 of 12, with the attacker of 16:20 3 of 12), mostly because the time runs out while he goes around one post after the other. Of eleven prepared trenches five are left: the Germans had
+lost Emélie only that afternoon.
