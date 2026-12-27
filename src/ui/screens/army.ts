@@ -224,7 +224,7 @@ export function armyScreen(o: ArmyOptions): Screen {
   const row = (c: ArmyChoice) => {
     const d = def(c.team);
     const r = h('button.row', { type: 'button', 'data-team': c.team.id, 'aria-pressed': String(shown?.id === c.team.id), onclick: () => look(c.team), ondblclick: () => leave(c.team.id) },
-      teamSymbol(signOf(c.team)), h('span', null, h('b', null, shortTeam(d.name)), ' ', shortName(c.team.soldiers[0]!.name), kindOfLeader(c.team)), h('i.num', null, d.cost));
+      teamSymbol(signOf(c.team)), h('span', null, h('span', null, h('b', null, shortTeam(d.name)), ' ', shortName(c.team.soldiers[0]!.name)), kindOfLeader(c.team)), h('i.num', null, d.cost));
     drag(r, () => c.team, true);
     return r;
   };
