@@ -103,6 +103,7 @@ export function manState(s: SoldierView): { text: string; tone: 'calm' | 'busy' 
   const doing: Partial<Record<SoldierView['action'], string>> = {
     fire: 'Firing', aim: 'Aiming', reload: 'Reloading', throw: 'Throwing', setup: 'Setting up', help: 'Helping', walk: 'Moving', run: 'Running', crawl: 'Crawling', hide: 'Taking cover',
   };
+  if (s.burden === 'shells') return { text: 'Brings shells', tone: 'busy' };
   if (s.tired > 0.75) return { text: 'Exhausted', tone: 'busy' };
   return { text: doing[s.action] ?? 'Ready', tone: s.action === 'idle' || s.action === 'aim' ? 'calm' : 'busy' };
 }
