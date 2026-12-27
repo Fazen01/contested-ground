@@ -66,7 +66,7 @@ export class Beliefs {
   private craters = -1;
   /** How many enemy teams we reckon with, seen and unseen. */
   expected: number;
-  private readonly defending: boolean;
+  readonly defending: boolean;
   /** How many of them must still be somewhere, because nobody has seen them yet. */
   private hidden: number;
   private counted = new Set<string>();

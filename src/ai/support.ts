@@ -8,7 +8,7 @@ import type { Mover } from './mover.ts';
 import { byWay, carefully, drivable, pickSpots, seconds, smokePoints, threatsTo } from './mind.ts';
 import { spread } from './paths.ts';
 
-/** Seconds without shells at the start of a battle. */
+/** Seconds without shells at the start of a battle: that time belongs to the plans, on both sides. */
 export const QUIET = 120;
 
 /** Something worth seeing and shooting at from the base of fire. */
@@ -20,6 +20,8 @@ export class Support {
   /** Places a driver could not reach. */
   private noWay = new Map<string, Vec2[]>();
   private asked = new Map<string, number>();
+  /** When the tubes speak for the first time. Nobody should be able to set his watch by it. */
+  private first: { at: number; patient: boolean } | null = null;
   private smokeAt: { at: Vec2; sec: number; by: string }[] = [];
 
   /**
@@ -224,14 +226,32 @@ export class Support {
     return firing;
   }
 
+  /** Is it time for shells? */
+  mayFire(m: Mind): boolean {
+    const now = seconds(m);
+    if (now < QUIET) return false;
+    if (!this.first) {
+      const rng = m.rng.fork('first shell');
+      const waits = m.beliefs.defending;
+      this.first = { at: rng.range(QUIET, waits ? 480 : 210), patient: waits && rng.chance(0.3) };
+    }
+    if (now >= this.first.at && !this.first.patient) return true;
+    // The fight has begun without them. Or, for those who are not saving it all for the attack: men stand close together in plain sight.
+    const fight = [...m.units.values()].some((u) => u.pinned > 0.25 || u.view.order === 'fire' || u.strength < 0.85);
+    const seen = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.8 && x.loose < 20 && m.view.tick - x.firstTick > 300);
+    const crowd = !this.first.patient && now > (QUIET + this.first.at) / 2 && seen.some((x) => seen.filter((o) => dist(o.at, x.at) < 35).length > 2);
+    if (!fight && !crowd) return false;
+    this.first = { at: 0, patient: false };
+    return true;
+  }
+
   /** Mortars: known machine guns and guns first, then where the enemy has stayed too long, then suspicion. */
   mortars(m: Mind, threats: Threat[], moved?: (u: Unit, cell: number) => void, focus?: { at: Vec2; id: string }): void {
     this.displace(m, moved);
     const tubes = [...m.units.values()].filter((u) => u.kind === 'mortar' && u.men > 0 && !u.broken && !u.moving);
     if (tubes.length === 0) return;
     const now = seconds(m);
-    // Nobody shells an army that is still lining up: the first two minutes belong to the plans, on both sides.
-    if (now < QUIET) return;
+    if (!this.mayFire(m)) return;
     const own = [...m.units.values()].filter((u) => u.men > 0);
     const clear = (p: Vec2) => own.every((u) => dist(u.at, p) > 45);
     const goals: { at: Vec2; w: number; id?: string }[] = [];
@@ -244,7 +264,7 @@ export class Support {
     for (const th of threats) if (!th.track && clear(th.at)) goals.push({ at: th.at, w: th.weight * m.style.shelling });
     goals.sort((a, b) => b.w - a.w);
     for (const u of tubes) {
-      if (focus && now >= QUIET && own.every((o) => dist(o.at, focus.at) > 34) && u.ammo > 0.05) {
+      if (focus && own.every((o) => dist(o.at, focus.at) > 34) && u.ammo > 0.05) {
         // Everything on the one post that somebody is waiting to storm.
         const aim = m.desk.job(u.id)?.aim;
         if (!aim || dist(aim, focus.at) > 20) m.desk.forget(u.id);
@@ -351,7 +371,7 @@ export class Support {
    */
   barrage(m: Mind, goals: { at: Vec2; w: number }[]): void {
     const now = seconds(m);
-    if (now < QUIET || now - (this.asked.get('barrage') ?? -1e9) < 60) return;
+    if (!this.mayFire(m) || now - (this.asked.get('barrage') ?? -1e9) < 60) return;
     const ready = m.view.support.find((s) => s.state === 'ready' && s.asset.missions > 0 && s.asset.kind !== 'flares' && s.asset.kind !== 'smokeBarrage');
     if (!ready) return;
     const own = [...m.units.values()].filter((u) => u.men > 0);

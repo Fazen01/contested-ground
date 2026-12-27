@@ -1,4 +1,4 @@
-import type { Vec2 } from '../shared/index.ts';
+import type { Rng, Vec2 } from '../shared/index.ts';
 import { dist, headingTo } from '../shared/index.ts';
 import type { Track } from './beliefs.ts';
 import { Flank } from './flank.ts';
@@ -29,8 +29,15 @@ export class Defence {
   private lastShift = 0;
   private opened = 0;
   private quietSince = 0;
+  /** A team that has gone out to look, and where it belongs. */
+  private away: { id: string; until: number; home: Pick<Post, 'cell' | 'at' | 'facing' | 'duty' | 'openFireAt'> } | null = null;
+  private nextLook: number;
+  private readonly lookedAt: Vec2[] = [];
+  private readonly rng: Rng;
 
   constructor(m: Mind) {
+    this.rng = m.rng.fork('defence');
+    this.nextLook = this.rng.range(200, 480);
     const teams = [...m.units.values()].filter((u) => u.men > 0).map((u) => ({ id: u.id, kind: u.kind, at: u.at }));
     this.posts = layOut(m.t, m.ground, teams, m.style, m.rng.fork('posts'));
   }
@@ -54,6 +61,7 @@ export class Defence {
     this.join(m);
     const near = m.beliefs.tracks.filter((x) => !x.beaten && x.sure > 0.35);
     if (near.length > 0) this.quietSince = now;
+    this.patrol(m, near);
     // At night most of them sleep. An order would only wake them and make them tired.
     if (m.t.sight < 160 && !this.open && near.length === 0 && [...m.units.values()].every((u) => u.pinned < 0.1)) {
       if (now < 5) for (const p of this.posts) {
@@ -109,6 +117,51 @@ export class Defence {
     this.accept(m, p, u);
     if (dist(u.at, p.at) > this.slack(m, u) && !m.desk.stuck(u)) this.walk(m, u, p.cell, 'move', p.facing, p.openFireAt);
     else if (!u.moving && !(m.desk.firing(u))) m.desk.hold(u, p.facing, p.openFireAt, 'ambush');
+  }
+
+  /**
+   * It has been quiet for too long. Somebody goes and looks where nobody can see from here, waits there for a while without a sound,
+   * and comes back. Otherwise a whole company can walk through the next street unseen.
+   */
+  private patrol(m: Mind, near: Track[]): void {
+    const now = seconds(m);
+    if (this.away) {
+      const a = this.away;
+      const p = this.posts.find((q) => q.id === a.id);
+      const u = m.units.get(a.id);
+      const met = !!u && (u.pinned > 0.3 || u.strength < 0.9 || near.some((x) => dist(x.at, u.at) < 150 && m.t.sees(u.at, x.at) > 0.2));
+      if (!p || !u || u.men === 0 || p.at === a.home.at || p.duty !== 'outpost') this.away = null;
+      else if (met || now > a.until) {
+        Object.assign(p, a.home);
+        this.away = null;
+        this.nextLook = now + this.rng.range(240, 540);
+        m.notes.push(met ? 'The patrol has met somebody and comes back' : 'The patrol comes back, nothing seen');
+        this.walk(m, u, p.cell, met ? 'fallBack' : 'move', p.facing, p.openFireAt);
+      } else this.stand(m, p, u);
+      return;
+    }
+    if (now < this.nextLook || this.open || this.strike || near.length > 0) return;
+    this.nextLook = now + 120;
+    const cost = m.ground.toGoal.cost;
+    const free = this.posts.filter((p) => p.duty !== 'rear' && !p.trap && p.kind !== 'machineGun' && p.kind !== 'vehicle' && p.kind !== 'gun' && p.kind !== 'antiTank' && p.kind !== 'platoonHq');
+    const spare = this.posts.filter((p) => p.duty === 'reserve').length;
+    const rank = (p: Post) => (p.kind === 'scout' ? 3 : 0) + (p.duty === 'outpost' ? 1 : p.duty === 'reserve' ? (spare > 1 ? 2 : 0.5) : 0);
+    // Nobody is taken from a thin line for this.
+    const thin = free.filter((q) => q.duty === 'line').length < 5;
+    const p = free.filter((q) => (q.duty !== 'line' || !thin || q.kind === 'scout') && (m.units.get(q.id)?.men ?? 0) >= 3 && !m.units.get(q.id)!.moving).sort((a, b) => rank(b) - rank(a) || a.id.localeCompare(b.id))[0];
+    if (!p || free.length < 3) return;
+    const u = m.units.get(p.id)!;
+    const watched = new Set(this.posts.flatMap((q) => m.ground.sites.find((s) => dist(s.at, q.at) < 20)?.covers.map((c) => c.cell) ?? []));
+    const line = this.posts.filter((q) => q.duty === 'line').reduce((a, q) => Math.max(a, cost[q.cell]!), 40);
+    const to = m.ground.sites.filter((s) => s.depth > line + 15 && s.depth < line + 230 && m.ground.fromStart.cost[s.cell]! > 70 && !this.lookedAt.some((q) => dist(q, s.at) < 60))
+      .map((s) => ({ s, v: s.covers.reduce((a, c) => a + (watched.has(c.cell) ? 0 : c.w), 0) * (0.3 + s.cover) * this.rng.range(0.7, 1.3) - m.t.gap(s.cell, p.cell) * 0.002 }))
+      .sort((a, b) => b.v - a.v)[0];
+    if (!to || !this.safeWay(m, u, to.s.cell)) return;
+    this.lookedAt.push(to.s.at);
+    this.away = { id: p.id, until: now + dist(u.at, to.s.at) * 1.7 + this.rng.range(90, 200), home: { cell: p.cell, at: p.at, facing: p.facing, duty: p.duty, openFireAt: p.openFireAt } };
+    Object.assign(p, { cell: to.s.cell, at: to.s.at, facing: to.s.facing, duty: 'outpost', openFireAt: 35 });
+    m.notes.push(`Too quiet. A patrol goes to ${Math.round(to.s.at.x)}, ${Math.round(to.s.at.y)}`);
+    this.stand(m, p, u);
   }
 
   /** Watch, fire a little, and be gone before the enemy has them. */

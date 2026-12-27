@@ -28,6 +28,8 @@ Active run: d5m2 since 2026-12-26T22:47Z
 - Night and fog: he knows how far a man can be seen (`src/ai/light.ts`), crosses open fields in the dark, and puts flares over the enemy and never over himself
 - Mines: known fields are avoided, after the first find every gate in front of the enemy is suspect, and engineers go first
 - Defenders use the trenches that are on the map
+- When it stays quiet for some minutes a patrol goes to a place that nobody can see from the line, waits there without a sound and comes back (`patrol` in `defend.ts`), also in the dark
+- Nobody can set his watch by the first mortar shell (`mayFire` in `support.ts`). It costs the defender something: the attacker wins 16 of 24 instead of 13, with 26 instead of 33 men lost
 - Counter-attack: the line shoots from where it stands and keeps them down, the reserve comes in from the side. Only when the odds are good; otherwise it closes the hole
 - Tanks: the commander knows square metre by square metre where each kind of tank fits through (`src/ai/wheels.ts`, the same rules as the drivers). They start where a way leads to the front, stay
   beside or behind the infantry and only use ground that has been searched. Before, half of the reachable ground counted as closed, and orders for closed places were given again and again.
@@ -76,8 +78,7 @@ Active run: d5m2 since 2026-12-26T22:47Z
 ## Next, in this order
 
 1. `docs/BALANCE.md` shows every map. Lopsided: `madeleine`, `novobuda`, `tikich` too hard, `cavigny`, `daye`, `ponthebert`, `dollee` too easy for the attacker. Make it again when this is better.
-2. The wishes from Battle: the first mortar shell at a time nobody can guess, somebody who goes to look when it stays quiet, fog.
-   Tried in fog and measured without any use (24 battles each): one team far ahead (6 wins instead of 10), reckoning with more unseen enemies near a known one (9), a wide berth around the place of
+2. Fog (see the wish from Battle). Tried in fog and measured without any use (24 battles each): one team far ahead (6 wins instead of 10), reckoning with more unseen enemies near a known one (9), a wide berth around the place of
    the last losses (8). They were measured with the counting mistake above, so they deserve another try.
 3. The long campaign played with real battles from start to end. Balance for both sides.
 4. Soviet habits, flares at night.
@@ -93,19 +94,6 @@ Active run: d5m2 since 2026-12-26T22:47Z
   A short campaign like `firstfive` (11 to 17 February, four maps of its own, the others borrow) would be the last thing the second front needs. The Germans want a chain of places from the pocket to Lysyanka, the Red Army wants to cut it.
   My screens are ready: armies, words, winter, the menu and the first page follow from the first battle map of the campaign (`nationIn`, `seasonIn` in `src/ui/area/names.ts`). The staff on the area map says "half a day", so three phases a day would fit as they are.
 
-- From Maps: `shanderovka` is the fourth Korsun map (16 February 1944, 17:30, `attacker: 'allied'`, the Red Army attacks at dusk). Please add it to `matchFor`. I played it with your `suAssault` as it is, and
-  `deVillage: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deStug3', 'deGrenadier', 'deRifle', 'deHmg', 'dePanzerschreck', 'deRifle', 'dePak40', 'deHmg']` (dig-in 0.3, no battery): 5 to 7. The hour matters: at 15:00 it is 11 to 1,
-  because the T-34s shoot from the hill at everything they see.
-- From Maps: `hill239` is the third Korsun map, for tanks (16 February 1944, 10:00, `attacker: 'axis'`). Please add it to `matchFor`. I played it with
-  `suHill: ['suPlatoonHq', 'suRifle', 'suMg', 'suT34', 'suRifle', 'suSmg', 'suAtr', 'suMg', 'suT34', 'suMortar82', 'suSmg']` (dig-in 0.3, no battery) and `deRelief: ['dePlatoonHq', 'dePlatoonHq', 'dePanther', 'dePzGrenadier',
-  'deRifle', 'dePzGrenadier', 'dePanther', 'deRifle', 'deGrenadier', 'deScout', 'dePanzer4', 'dePioneer', 'deHmg', 'deMortar80', 'deRifle']` with one mission of a `mortarBattery`: 5 to 7. Your tanks stop at the edge and
-  your infantry goes around through the valley, just as I hoped. Nobody ever sits in the trench at the edge of the wood (389, 566), although that is the way everybody comes.
-- [battle] Played by hand on `shanderovka` (seed 55, `matchFor`, Soviet attack from the south-east end of the village): the whole company walked 350 metres through the houses and took "the full street" in twenty
-  minutes without meeting a single German. All eleven teams waited in ambush around the crossroads and the western road and never sent anybody to look. One pair of eyes in the southern houses, a listening
-  post that falls back, or a team that looks in the street when it has been quiet for ten minutes would make those twenty minutes tense. From the first shot at the crossroads on it was one of the best battles so far
-- [battle] In every one of the nine battles I played by hand as the attacker (`stlo`, `villiers`, `hautsvents`, `martinville`, `tikich`...) the first enemy mortar shell left the tube at 2:04, and it cost me 10 to 15 men
-  before the attack began. It is fair, but after three battles a player knows it by the clock. Please let the first fire mission come at a time nobody can guess (between one and eight minutes, or when men gather or
-  stand still in sight), and now and then let the mortar keep silent until the attack itself, which would hurt more and surprise more
 (done so far: shorter repeat test, first orders at tick 0, `commanderStyles`, regions in the frame of the area map, reasons for refused orders)
 
 (also done: teams in every start area, German attacks on `dezert` and `madeleine`, tanks beside the infantry, engineers who open banks for tanks, no shells in the first
@@ -116,6 +104,7 @@ two minutes and never on mere noise)
 (also done: defenders in the trenches of `hill122`, a new leader stands first in his team, teams that cannot reach a post no longer get up every six seconds, mines, artillery by the map)
 (also done: `tikich` and `novobuda` in `matchFor`, the hour of winter mornings, narrow ways over water: officers find the fallen willow now, but take it only when there is no other way over. As the
 way of a whole company it won 2 of 24 battles, right below the machine gun)
+(also done: the first mortar shell comes at any time between two and eight minutes, earlier when the fight begins, and in three battles of ten not before that; a patrol goes to look when it stays quiet)
 (also done: `hill239` and `shanderovka` in `matchFor`; on `hill239` the trench at the edge of the wood is still empty)
 (also done: shorter tests, a tank for the defender of `daye`, tanks for the German attacks on `dezert` and `madeleine`: `matchFor` in `src/campaign/forces.ts`)
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { layOut } from '../../src/ai/layout.ts';
 import { appraise } from '../../src/ai/sites.ts';
+import type { Mind } from '../../src/ai/mind.ts';
 import { STYLES } from '../../src/ai/styles.ts';
+import { Support } from '../../src/ai/support.ts';
 import { Terrain } from '../../src/ai/terrain.ts';
 import { createRng, dist } from '../../src/shared/index.ts';
 import { bocageGround, ground, openGround, ridgeGround } from './grounds.ts';
@@ -43,6 +45,45 @@ describe('defence', () => {
       expect(Math.abs(Math.sin(tank.facing)), `seed ${seed} looks along the road`).toBeGreaterThan(0.55);
       expect(t.sees({ x: 200, y: 30 }, tank.at)).toBeLessThan(0.1);
     }
+  });
+  it('sends somebody to look when it stays quiet, and he comes back', () => {
+    const map = bocageGround();
+    often(4, 4, (seed) => {
+      const own = line(map, seed).filter((x) => x.side === 'axis');
+      const start = new Map<string, { x: number; y: number }>();
+      const out = new Set<string>();
+      let back = false;
+      // Nobody attacks at all. One man sits in the far corner, so that the battle goes on.
+      const { battle } = play({ map, seed, teams: [...own, { id: 'x', side: 'allied', kind: 'rifle', men: 1, at: { x: 6, y: 6 } }] }, { axis: 'steady' }, 22, (b) => {
+        const posts = b.pieces.filter((p) => p.side === 'axis');
+        // Where they have settled down after two minutes.
+        if (b.tick === 1200) for (const p of posts) start.set(p.id, { ...p.at });
+        if (b.tick <= 1200) return;
+        for (const p of posts) {
+          const d = dist(start.get(p.id)!, p.at);
+          if (d > 50) out.add(p.id);
+          if (d < 25 && out.has(p.id)) back = true;
+        }
+      });
+      return battle.losses.length === 0 && back;
+    });
+  }, LIMIT);
+  it('opens with its mortars at a time that nobody can guess', () => {
+    const first: number[] = [];
+    for (let seed = 1; seed <= 30; seed++) {
+      const support = new Support();
+      let at = Infinity;
+      for (let tick = 0; tick < 9000 && at === Infinity; tick += 10) {
+        if (support.mayFire({ view: { tick }, rng: createRng(seed), units: new Map(), beliefs: { defending: true, tracks: [] } } as unknown as Mind)) at = tick / 10;
+      }
+      first.push(at);
+    }
+    const some = first.filter((x) => x < Infinity).sort((x, y) => x - y);
+    expect(some[0]).toBeGreaterThanOrEqual(120);
+    expect(some[some.length - 1]! - some[0]!).toBeGreaterThan(200);
+    // Now and then they keep silent until the attack itself.
+    expect(first.length - some.length).toBeGreaterThan(2);
+    expect(first.length - some.length).toBeLessThan(18);
   });
   it('destroys a squad that has slipped in, but does not charge a platoon that is ready for it', () => {
     const map = bocageGround();
