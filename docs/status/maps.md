@@ -36,8 +36,8 @@ Active run: m5w2 since 2026-12-26T22:48Z
   | `hill192` | American | 4 to 5 | 33 | Measured by Enemy |
   | `georges` | American | 6 to 2 | 14 | Short and bloody around the church |
   | `ponthebert` | American | 6 to 2 | 25 |  |
-  | `fromond` | American | 8 to 0 | 16 | Defenders gathered at the bridge, in full view of the east bank. Main objective moved to the crossroads behind the first row. Not played again yet |
-  | `dezert` | German | 1 to 7 | 22 | Without tanks. The place needs them |
+  | `fromond` | American | 4 to 4 | 14 | Since the crossroads behind the first row of houses decides. At the bridge itself it was 8 to 0 |
+  | `dezert` | German | 4 to 4 | 29 | With tanks (`--armour`). Without them 1 to 7: the place needs them |
   | `hautsvents` | American | 2 to 6 | 31 | Four different plans in four pictures, good |
   | `martinville` | American | 2 to 6 | 30 |  |
   | `villiers` | American | 2 to 6 | 25 |  |
