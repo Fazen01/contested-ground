@@ -72,6 +72,12 @@ export function say(s: CampaignState, text: string): void {
   s.diary.push({ day: s.day, phase: s.phase, text: text.replace(/([a-z]) The /g, '$1 the ') });
 }
 
+/** Some groups have a name without being one: in a sentence they are "the assault guns". */
+const called = (s: CampaignState, id: string): string => {
+  const name = s.groups.find((g) => g.id === id)?.name ?? id;
+  return /^[A-Z][a-z]+ guns$/.test(name) ? `The ${name[0]!.toLowerCase()}${name.slice(1)}` : name;
+};
+
 // ---------------------------------------------------------------- between the full state and the light board
 
 export function board(s: CampaignState): Board {
@@ -141,13 +147,25 @@ export function advance(old: CampaignState, orders: Record<Side, CampaignOrder[]
     const from = before.get(p.id)!;
     if (p.region === from || p.side !== s.player) continue;
     const taken = old.holders[p.region] !== p.side;
-    say(s, `${s.groups.find((g) => g.id === p.id)!.name} ${taken ? 'takes' : 'moves to'} ${place(b.def, p.region)}${taken ? ' without a fight' : ''}.`);
+    say(s, `${called(s, p.id)} ${taken ? 'takes' : 'moves to'} ${place(b.def, p.region)}${taken ? ' without a fight' : ''}.`);
   }
+  for (const o of orders[s.player]) if (o.type === 'move') missed(s, b, o.group, o.to, before, fights);
   const battles = fights.map((f) => prepare(s, b, f));
   s.pending = battles.map((x) => x.region);
   s.busy = [...new Set([...b.pieces.filter((p) => p.busy).map((p) => p.id), ...fights.flatMap((f) => [...f.groups.allied, ...f.groups.axis, ...f.helpers.allied, ...f.helpers.axis])])];
   if (battles.length === 0) return { state: close(s), battles };
   return { state: s, battles };
+}
+
+/** An order that came to nothing is in the diary as well. Otherwise the player looks for his battle, and finds no word about it. */
+function missed(s: CampaignState, b: Board, group: string, to: string, before: Map<string, string>, fights: Fight[]): void {
+  const p = b.pieces.find((x) => x.id === group);
+  if (!p || p.region === to || fights.some((f) => f.region === to && f.groups[p.side].includes(group))) return;
+  const own = fights.find((f) => f.region === p.region);
+  const foes = b.pieces.filter((x) => x.side !== p.side && before.get(x.id) === to).map((x) => x.id);
+  const gone = fights.find((f) => f.groups[other(p.side)].some((id) => foes.includes(id)) && f.region !== to);
+  const why = own ? `The enemy struck first at ${place(b.def, own.region)}.` : gone ? `The enemy came out and struck first at ${place(b.def, gone.region)}.` : 'The road was full.';
+  say(s, `${called(s, group)} did not get to ${place(b.def, to)}. ${why}`);
 }
 
 /** Everything the battle needs: who, with what, on which ground, in what light. */
@@ -175,7 +193,7 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
     for (const id of f.helpers[side].slice(0, 2)) {
       const g = s.groups.find((x) => x.id === id)!;
       late.push({ teams: choose(g.teams, 40, 3), afterMinutes: 8, zone });
-      say(s, `${g.name} sends help to ${region.name}.`);
+      say(s, `${called(s, id)} ${g.name.endsWith('guns') ? 'send' : 'sends'} help to ${region.name}.`);
     }
     const support = s.support[side].filter((a) => a.missions > 0 && s.assigned?.[a.id] === f.region && !(a.kind === 'airStrike' && (s.weather !== 'clear' || s.phase === 'night')));
     if (s.phase === 'night' && planOf(s.def).conditions.flares.includes(side)) support.push({ id: `flares-${side}-${f.region}`, kind: 'flares', missions: 2, delaySeconds: 40 });
@@ -189,8 +207,8 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
     forces: Object.fromEntries(sides) as BattleSetup['forces'], ...(s.scars[f.region] ? { scars: structuredClone(s.scars[f.region]!) } : {}),
   };
   FIGHTS.set(setup, f);
-  const own = f.groups[s.player].map((id) => s.groups.find((g) => g.id === id)!.name).join(' and ');
-  const many = f.groups[s.player].length > 1;
+  const own = f.groups[s.player].map((id) => called(s, id)).join(' and ');
+  const many = f.groups[s.player].length > 1 || own.endsWith('guns');
   say(s, f.attacker === s.player ? `${own} ${many ? 'attack' : 'attacks'} ${region.name}.` : `The enemy attacks ${own} at ${region.name}.`);
   return { region: f.region, groups: structuredClone(f.groups), setup, pool, points };
 }
@@ -246,7 +264,7 @@ export function finish(old: CampaignState, battle: PendingBattle, result: Battle
   }
   s.groups = s.groups.filter((g) => !caught.includes(g.id) && g.teams.some((t) => fitMen(t).length > 0));
   const loss = (x: Side) => result.losses[x].dead + result.losses[x].wounded + result.losses[x].captured;
-  say(s, `${where}: ${result.summary} We lost ${loss(s.player)} men, they lost about ${Math.round(loss(other(s.player)) / 5) * 5}.`);
+  say(s, `${where}: ${result.summary} ${loss(s.player) || 'None'} of ours ${loss(s.player) === 1 ? 'was' : 'were'} hit or taken, and about ${Math.round(loss(other(s.player)) / 5) * 5} of theirs.`);
   s.pending = (s.pending ?? []).filter((r) => r !== battle.region);
   if (s.pending.length > 0) return s;
   return close(s);

@@ -158,6 +158,12 @@ describe('what makes the choices matter', () => {
     tear(map, scars, { x: 20, y: 34 }, 1.7);
     expect(scars.gaps.length).toBe(2);
   });
+  it('says in the diary why an order came to nothing', () => {
+    const s = campaign.start('korsun', 'axis', 7);
+    const r = advance(s, { axis: [{ type: 'move', group: 'kab', to: 'komarovka' }], allied: [{ type: 'move', group: 'gvd5', to: 'novobuda' }, { type: 'move', group: 'gvd7', to: 'shanderovka' }] });
+    expect(r.battles.some((b) => b.region === 'komarovka')).toBe(false);
+    expect(r.state.diary.map((d) => d.text)).toContain('Corps Detachment B did not get to Komarovka. The enemy struck first at Shanderovka.');
+  });
   it('rewards rest, digging in and patrols', () => {
     const s = campaign.start('firstfive', 'allied', 5);
     for (const t of s.groups.find((g) => g.id === 'e38')!.teams) t.fatigue = 0.8;
