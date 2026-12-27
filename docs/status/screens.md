@@ -88,6 +88,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- **From the player, 27 December: blood, realistic and without gore, and a setting to turn it off** (Look draws it, see the wish there). Please add `blood: boolean` to `Settings`, on from the start, with a line "Blood" on the settings page (for example "Dark stains where men were hit. Bandages are always shown") and hand it to the renderer like the quality.
+  It should work at once, also in the middle of a battle. If `SoldierView.bleeding` comes (asked of Battle), the card of the team can say in plain words who is bleeding badly and needs help. On the walk over the field after the battle the stains lie there, but nothing points at them: that walk is quiet, as it is now.
 All of these are done. What is worth keeping about them:
 
 - [battle] **The field after the battle** (`Battle.after`): `src/ui/battle/quietField.ts`. The panels fade, the place itself is heard again (`audio.over`), one strip at the lower edge says how it ended, and time goes on at speed 1 until "Count the men".

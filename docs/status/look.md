@@ -97,6 +97,12 @@ Active run: k3v9 since 2026-12-26T22:47Z
 
 ## Wishes from others
 
+- **From the player, 27 December: blood, as it really looks from above, and no gore.** The old games had bright red patches of one size under every man. Ours should be quiet and true. After the hedges over craters, and never at the cost of speed.
+  (1) A dark, wet stain on the uniform of a man who is hit, a small red spot on the white bandage of one who has been helped. (2) Under a man who is badly hurt or dead a small dark patch, uneven, 0.2 to 0.5 m wide, that grows slowly while he bleeds (`SoldierView.bleeding`, asked of Battle) and stops when he is helped.
+  Not under everybody: wool and earth soak up most of it, about a third show nothing on the ground, a few show much. (3) Broken, faint drops or a smear where a wounded man crawls, is dragged or is carried. (4) Colour: dark red when fresh, brown within minutes, never bright. Hardly visible on earth, grass and corn, clear on stone,
+  cobbles and wooden floors, clearest on snow, where it soaks in with a soft edge and stays red longer. Rain washes it away. (5) Nothing else: no torn bodies, no splashes, no fountains.
+  Paint it into the ground like craters and footprints (a new kind of `Mark`), and let a patch grow in three or four steps instead of all the time, because each step paints the tile again. Only from men the player can see, like the trails, so that no blood gives away a hidden enemy.
+  The coloured outlines of the old game (green, yellow, red for the health of a man) are not wanted: the fine border stays as the player decided. The setting `blood` (Screens) turns all of it off, bandages stay.
 - **From the player, 27 December: a big crater, and the hedge goes on over it as if nothing had happened** (`docs/pictures/hedge-over-crater.webp`, the player's own picture; delete it when this is done). A shell that digs a hole of six metres leaves no hedge above it.
   Read in the code of `889ec0d`, not tried out: `Plants` is planted once from the map and never hears of `scars.gaps`, `scars.craters` or `lineBroken`. So the leaves also seem to stay where a tank, a charge or the dozer has opened a hedge, while `buildLines` takes the bank below them away.
   Wanted: (1) no clump, bramble or bush inside a gap from `scars.gaps`, from the first picture and within a moment during the battle, shadows and `uOpen` too. (2) The ends of the gap look torn, not cut: broken stems, bare and bent twigs, leaves and branches thrown outwards, the bank slumped into the hole
