@@ -62,7 +62,7 @@ export interface CampaignPlan {
 }
 
 /** Maps on which the start areas are laid out for a German attack. On all others the Allies come from the side marked "attacker". */
-export const GERMAN_ATTACK = ['dezert', 'madeleine', 'novobuda', 'tikich', 'hill239', 'pochapintsy'];
+export const GERMAN_ATTACK = ['dezert', 'madeleine', 'novobuda', 'tikich', 'hill239', 'pochapintsy', 'zhurzhintsy'];
 
 export type Place = Omit<Region, 'outline' | 'centre'> & { at: [number, number] };
 export type Road = [string, string, 'main' | 'minor' | 'bridge'];

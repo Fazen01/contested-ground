@@ -166,6 +166,24 @@ describe('what makes the choices matter', () => {
     expect(swapped.groups.find((g) => g.id === 'g23')!.region).toBe('georges');
     expect(swapped.groups.find((g) => g.id === 'e38')!.region).toBe('clair');
   });
+  it('keeps the defenders awake at night where there was a fight a few hours before', () => {
+    const attack = (region: string) => {
+      const s: CampaignState = { ...campaign.start('firstfive', 'allied', 3), phase: 'night' };
+      s.battles = [{ day: 1, phase: 'afternoon', region, result: {} as never }];
+      return advance(s, { allied: [{ type: 'move', group: 'e38', to: 'hill192' }], axis: [] }).battles[0]!.setup.forces;
+    };
+    expect(attack('hill192').axis.standTo).toBe(true);
+    expect(attack('hill192').allied.standTo).toBeUndefined();
+    expect(attack('georges').axis.standTo).toBeUndefined();
+  });
+  it('gives the other side more or fewer men and shells, as chosen at the start, and leaves ours alone', () => {
+    const [weak, even, strong] = [0.8, 1, 1.25].map((odds) => campaign.start('firstfive', 'allied', 3, odds)) as [CampaignState, CampaignState, CampaignState];
+    const teams = (s: CampaignState, side: Side): number => s.groups.filter((g) => g.side === side).reduce((a, g) => a + g.teams.length, 0);
+    expect(teams(weak, 'axis')).toBeLessThan(teams(even, 'axis'));
+    expect(teams(strong, 'axis')).toBeGreaterThan(teams(even, 'axis'));
+    for (const s of [weak, strong]) expect(teams(s, 'allied')).toBe(teams(even, 'allied'));
+    expect(campaign.start('firstfive', 'allied', 3)).toEqual(even);
+  });
   it('gives a reason for every order it refuses, and allows what it lists', () => {
     const s = campaign.start('firstfive', 'allied', 1);
     for (const o of campaign.allowed(s, 'allied')) expect(campaign.explain!(s, o), JSON.stringify(o)).toBeNull();

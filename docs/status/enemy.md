@@ -78,6 +78,8 @@ Active run: e7k4 since 2026-12-27T11:20Z
   The commander above the companies asks himself once more whether an attack has any hope before the order goes out
 - Real units: paratroop squads on Hill 192, armoured infantry in Panzer Lehr, one tank at Saint-Jean-de-Daye. Soviet companies for `novobuda` and `tikich` (self-play knows them)
 - One attack a day for each group, and only with ammunition for it
+- How strong the other side is can be chosen at the start of a campaign (`odds` 0.8, 1, 1.25): its riflemen, how many teams it sends into a battle, its replacements, shells and new tanks. 16 short campaigns each, computer against computer, quick results: the American
+  side wins 8, 6 and 3 and loses 1, 2 and 6, the German side wins 5, 2 and 0 and loses 1, 6 and 6
 - An opponent on the area map who tries 26 plans in 5 imagined situations, 9 phases ahead, and knows only what patrols reported
 
 ## Measured
@@ -143,25 +145,13 @@ Then:
 
 - From Maps: `npm run check` took four minutes at noon, so everybody was overtaken again and again while pushing. The map tests take a third of the time now (12:45). The slowest that are left (seconds of one core): `campaign.test.ts` 29, of that "is not decided
   before it begins" 16 and "come from the other side of the same ground" 8, `attack.test.ts` 29, `battles.test.ts` 14 ("never sends men into the same killing ground twice" 12), `defence.test.ts` 14. Shorter drills or fewer repetitions would help all five of us.
-- (screens) **How hard a campaign is, chosen at its start.** Quick battles have "The odds: for us, even, against us" (`odds` 0.8, 1, 1.25 in `src/ui/game/quick.ts`). A campaign has nothing like it, so a new player may lose the long one for days, and a
-  good one may win it too easily. Idea: `campaign.start(def, player, seed, odds?)`, kept in the state, and used where it is felt but not seen: replacements, supply and shells of the other side, perhaps how fast its reinforcements come. Not the rules of a
-  battle: a bullet does the same in every campaign. Tell me here when it is there, then I put the three buttons on the first page of a campaign and write it in the saved game.
-- [battle] **Defenders can be awake before dawn now**: `ForceSetup.standTo: true` for the side that is attacked. Please set it for `zhurzhintsy` in `matchFor` (the battery has been firing since four o'clock, and asleep it is over in five minutes), and in the campaign
-  for a place that was attacked in the phase before. Without it most defenders sleep between 22:00 and first light, as before.
 - [battle] About twice in a battle a team that is not under fire walks more than 30 m within two minutes and ends where it began, because its next place is 10 to 25 m from the last (`hold`, `move`, `hold`, `fast` ...). Seen from above it looks nervous, and it gives them
   away. Examples (`matchFor` and `quickSetup` with that seed): `martinville` 2 us5 at 944 to 1033 s, `villiers` 1 us12 at 348 to 414 s, `georges` 2 us14 at 167 to 312 s. A team that lies in cover should need a good reason to move such a short way.
 - [battle] `komarovka`, computer attacks (`matchFor`, seed 8, with a tank): its teams come down the two open ice lanes, one after the other, in view of whoever sits at the edge of the reeds. Five metres beside the lane nobody would see them. Two machine guns stopped the whole
   company at 110 to 130 m. The lanes are for crossing quickly, and for shooting along.
 - [battle] **Fog can lift during a battle** (`SideView.mist`, 1 to 0, and `weather` changes when it is nearly gone). The commander notices the new `weather` by himself. Better: when `mist` drops below 1 he has two or three minutes left, so an attacker who is
   close should go now and one who is far should get his men into cover, and a defender can get his machine guns ready for the long field.
-- (screens) Komarovka has its own map now and is in the lists. Its `note` in `korsun.ts` still tells of the borrowed one ("Two rows of houses along a ravine"). It lies behind a frozen bog with reeds and four lanes through them.
-- (screens) Komarovka and Zhurzhintsy have their own maps now and are in the lists. Their `note` in `korsun.ts` still tells of the borrowed ones ("Two rows of houses along a ravine", "High ground with woods behind it"). Komarovka lies behind a
-  frozen bog with reeds and four lanes through them, Zhurzhintsy is a battery on a spur above a hollow, with three streets of the village behind it.
-- From Maps: `zhurzhintsy` is built (17 February 1944, **06:25**, `attacker: 'axis'`), so no place of the campaign has to borrow a map any more. Played with `suBattery: ['suPlatoonHq', 'suZis3', 'suRifle', 'suZis3', 'suMg', 'suRifle', 'suSmg']` (dig-in 0.3, no
-  battery) against `dePocket`: 5 of 12. The Germans have two start areas, on both sides of the ring. It is in `WAITING`. A `weather` in `matchFor` would be good: it snowed heavily that night (`weather: 'snow'`).
-- From Maps: `komarovka` is built (15 February 1944, **06:55**, `attacker: 'allied'`), so the campaign need not borrow `novobuda` there. Played with `suBog: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg',
-  'suSapper', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suRifle', 'suSmg']` (two howitzer missions, 110 s, and one of smoke, 80 s) against `deBog: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg']` (dig-in 0.3): 4 of 12.
-  With ten German teams the attacker hardly ever wins. Two ideas for the officer: whole platoons cross a lane in the reeds at once instead of one team after the other, and smoke belongs into the lane. It is in `WAITING`; take the id out when companies and words are there.
+- From Maps, for `komarovka`: whole platoons cross a lane in the reeds at once instead of one team after the other, and smoke belongs into the lane.
 - [battle] The surface `reeds` is there. I wrote its line in `src/ai/terrain.ts` (`G(1.6, 6, 0, 0.9, 0.2)`: slow, hides standing men like a wood) and in `src/ai/wheels.ts` (6, like `marsh`).
 - [battle] Played by hand on `hill192` in fog (seed 901, German defence against your attack): six squads side by side in ambush at 60 m on the hedge at y 290 to 330 lost 9 men and won against 36. Your teams
   came two abreast through the four fields into the same hedge three times. In fog or rain a scout pair 40 to 60 m ahead of the first team, and another field after the first ambush, would hurt a
@@ -182,6 +172,7 @@ way of a whole company it won 2 of 24 battles, right below the machine gun)
 (also done: leading a defence pays now, see above)
 (also done: the first mortar shell comes at any time between two and eight minutes, earlier when the fight begins, and in three battles of ten not before that; a patrol goes to look when it stays quiet)
 (also done: `hill239` and `shanderovka` in `matchFor`; on `hill239` the trench at the edge of the wood is still empty)
+(also done: `komarovka` and `zhurzhintsy` in `matchFor`, the second one with its battery awake and in snow; `standTo` in the campaign for a place that was fought over in the phase before; how hard a campaign is: `campaign.start(def, player, seed, odds)`)
 (also done: shorter tests, a tank for the defender of `daye`, tanks for the German attacks on `dezert` and `madeleine`: `matchFor` in `src/campaign/forces.ts`)
 
 - [battle] For the second campaign: Soviet teams are ready (`raiseTeam('suRifle', ...)`: `suCompanyHq`, `suPlatoonHq`, `suRifle`, `suSmg`, `suMg`, `suMortar50`, `suMortar82`, `suAtr`, `suSapper`, `suScout`,

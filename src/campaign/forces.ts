@@ -1,4 +1,4 @@
-import type { ForceSetup, Rng, Side, SupportAsset } from '../shared/index.ts';
+import type { ForceSetup, Rng, Side, SupportAsset, Weather } from '../shared/index.ts';
 import { sim } from '../sim/index.ts';
 import { GERMAN_ATTACK } from './plan.ts';
 
@@ -41,6 +41,8 @@ export const COMPANIES = {
   /** Komarovka, 15 February, before it is light: many submachine gunners for the reeds, one tank for the causeway. */
   suBog: ['suPlatoonHq', 'suPlatoonHq', 'suT34', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suRifle', 'suSmg', 'suSapper', 'suScout', 'suMg', 'suMg', 'suMortar82', 'suRifle', 'suSmg'],
   deBog: ['dePlatoonHq', 'deGrenadier', 'deRifle', 'deHmg', 'deRifle', 'dePak40', 'deRifle', 'deHmg'],
+  /** Zhurzhintsy, 17 February: a battery that has to defend itself, with drivers and clerks in the line. */
+  suBattery: ['suPlatoonHq', 'suZis3', 'suRifle', 'suZis3', 'suMg', 'suRifle', 'suSmg'],
   /** Armoured infantry on the open steppe: their half-tracks take them to the last cover. */
   deHalftracks: ['dePlatoonHq', 'dePlatoonHq', 'deSdkfz251', 'dePzGrenadier', 'dePzGrenadier', 'deRifle', 'deSdkfz251', 'dePzGrenadier', 'deRifle', 'dePzGrenadier', 'deScout', 'dePioneer', 'deHmg', 'deRifle', 'deMortar80'],
   /** What still has fuel in the pocket, and riflemen around it. */
@@ -76,6 +78,7 @@ export const BATTERIES: Record<Company, Omit<SupportAsset, 'id'>[]> = {
   suAssault: [{ kind: 'howitzerBattery', missions: 1, delaySeconds: 120 }],
   suBog: [{ kind: 'howitzerBattery', missions: 2, delaySeconds: 110 }, { kind: 'smokeBarrage', missions: 1, delaySeconds: 80 }],
   deBog: [],
+  suBattery: [],
 };
 
 export function company(kind: Company, prefix: string, rng: Rng, morale = 0.8, digIn = 0): ForceSetup {
@@ -98,7 +101,7 @@ export function assault(attacker: Side, rng: Rng, armour = false): Record<Side, 
 }
 
 /** Who attacked on this map in reality, and with what. The Germans came with tanks, or not at all. */
-export function matchFor(map: string, rng: Rng, armour = false): { attacker: Side; forces: Record<Side, ForceSetup>; hour?: number } {
+export function matchFor(map: string, rng: Rng, armour = false): { attacker: Side; forces: Record<Side, ForceSetup>; hour?: number; weather?: Weather } {
   // A night in the snow before the breakout from the Korsun pocket.
   if (map === 'novobuda') return { attacker: 'axis', forces: { allied: company('suOutpost', 'su', rng, 0.8, 0.3), axis: company('deAssault', 'de', rng) }, hour: 4.5 };
   if (map === 'tikich') return { attacker: 'axis', forces: { allied: company('suRiver', 'su', rng, 0.8, 0.3), axis: company('dePocket', 'de', rng) }, hour: 7 };
@@ -107,6 +110,8 @@ export function matchFor(map: string, rng: Rng, armour = false): { attacker: Sid
   if (map === 'khilki') return { attacker: 'allied', forces: { allied: company('suAssault', 'su', rng), axis: company('deReserve', 'de', rng, 0.8, 0.3) }, hour: 16.25 };
   if (map === 'pochapintsy') return { attacker: 'axis', forces: { allied: company('suRoad', 'su', rng, 0.8, 0.3), axis: company('deColumn', 'de', rng) }, hour: 6 };
   if (map === 'komarovka') return { attacker: 'allied', forces: { allied: company('suBog', 'su', rng), axis: company('deBog', 'de', rng, 0.8, 0.3) }, hour: 6.92 };
+  // The guns have been firing into the hollow since four o'clock, so nobody up there is asleep.
+  if (map === 'zhurzhintsy') return { attacker: 'axis', forces: { allied: { ...company('suBattery', 'su', rng, 0.8, 0.3), standTo: true }, axis: company('dePocket', 'de', rng) }, hour: 6.42, weather: 'snow' };
   // Fifteen kilometres short of the pocket, in the morning before the breakout.
   if (map === 'hill239') return { attacker: 'axis', forces: { allied: company('suHill', 'su', rng, 0.8, 0.3), axis: company('deRelief', 'de', rng) }, hour: 10 };
   const attacker: Side = GERMAN_ATTACK.includes(map) ? 'axis' : 'allied';

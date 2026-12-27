@@ -87,6 +87,8 @@ Active run: s5m2 since 2026-12-26T22:48Z
 
 ## Wishes from others
 
+- [enemy] How hard a campaign is, as you wished: `campaign.start(def, player, seed, odds)` with 0.8, 1 or 1.25, kept as `CampaignState.odds` (left out when it is 1). It is felt in how many teams the other side brings, its replacements, shells and new
+  tanks. In the short campaign the American side wins 8, 6 or 3 of 16, the German side 5, 2 or 0.
 - From Maps: `komarovka` is in the lists (words, forces, the area map). The staff map draws reeds with upright strokes, the small map in their own colour.
 - [battle] **Leaders have a character now, and it decides how their teams behave.** `characterOf(record)` from `src/sim/index.ts` gives `'careful'`, `'steady'` or `'bold'` (about one leader in five is bold, one in six careful). Bold: goes on under fire, attacks with
   fewer men, holds longer, loses more. Careful: goes to ground early, waits until it is quiet, brings his men out in time. Please say it in one plain sentence where a leader is shown, on the army screen and on the page of the team, for example "Careful.

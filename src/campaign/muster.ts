@@ -58,8 +58,8 @@ export function choose(pool: TeamRecord[], points: number, most = MAX_TEAMS): Te
 export function forBattle(t: TeamRecord): TeamRecord {
   return { ...structuredClone(t), soldiers: structuredClone(fitMen(t)) };
 }
-export function force(teams: TeamRecord[], reserves: ForceSetup['reserves'], support: SupportAsset[], morale: number, digIn: number, scouted: number): ForceSetup {
-  return { teams: teams.map(forBattle), reserves, support, morale: clamp(morale, 0.2, 1), digIn: clamp(digIn, 0, 1), scouted: clamp(scouted, 0, 1) };
+export function force(teams: TeamRecord[], reserves: ForceSetup['reserves'], support: SupportAsset[], morale: number, digIn: number, scouted: number, standTo = false): ForceSetup {
+  return { teams: teams.map(forBattle), reserves, support, morale: clamp(morale, 0.2, 1), digIn: clamp(digIn, 0, 1), scouted: clamp(scouted, 0, 1), ...(standTo ? { standTo } : {}) };
 }
 
 export function resupply(t: TeamRecord, share: number): void {

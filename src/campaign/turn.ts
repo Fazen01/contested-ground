@@ -3,6 +3,7 @@ import type {
 } from '../shared/index.ts';
 import { clamp, createRng, startZones } from '../shared/index.ts';
 import { mapgen } from '../mapgen/index.ts';
+import { sim } from '../sim/index.ts';
 import type { BattleMap } from '../shared/index.ts';
 import type { Board, Fight, Piece } from './board.ts';
 import { PHASES, at, baseOf, chain, conclude, endPhase, move, neighbours, other, place } from './board.ts';
@@ -20,27 +21,48 @@ export const dice = (s: CampaignState, what: string): Rng => createRng(s.seed).f
 
 // ---------------------------------------------------------------- start
 
-export function start(def: string, player: Side, seed: number): CampaignState {
+export function start(def: string, player: Side, seed: number, odds = 1): CampaignState {
   const plan = planOf(def);
   const rng = createRng(seed);
   const holders: CampaignState['holders'] = {};
   for (const r of plan.def.regions) holders[r.id] = r.base ?? plan.start[r.id] ?? 'axis';
   const raise = (p: (typeof plan.groups)[number]): Battlegroup => {
-    const teams = raiseGroup(p.company, p.id, rng.fork(p.id));
+    const teams = sized(raiseGroup(p.company, p.id, rng.fork(p.id)), p.side === player ? 1 : odds, p.id, rng);
     past(teams, rng.fork(`${p.id} before`));
     return { id: p.id, name: p.name, side: p.side, region: p.region, teams, supply: p.supply ?? 1, cohesion: 0.75, digIn: p.digIn ?? 0, stance: 'hold', story: p.story };
   };
   const s: CampaignState = {
-    def, seed, day: 1, phase: 'morning', weather: 'overcast', player, holders,
+    def, seed, day: 1, phase: 'morning', weather: 'overcast', player, ...(odds !== 1 ? { odds } : {}), holders,
     groups: plan.groups.filter((g) => !g.day || g.day <= 1).map(raise),
     coming: plan.groups.filter((g) => g.day && g.day > 1).map((g) => ({ group: raise(g), day: g.day! })),
     scars: {}, support: structuredClone(plan.conditions.batteries), intel: { allied: [], axis: [] }, battles: [], diary: [], pending: [], assigned: {}, hospital: [], fallen: [], honours: [],
   };
+  s.support = shells(s);
   s.weather = weather(s);
   look(s);
   say(s, plan.goalText[player]);
   return s;
 }
+
+/** The same company, with fewer or more riflemen than it really had. Tanks, guns and leaders stay as they were. */
+function sized(teams: TeamRecord[], odds: number, id: string, rng: Rng): TeamRecord[] {
+  const plain = teams.filter((t) => ['rifle', 'machineGun'].includes(sim.templates[t.template]?.kind ?? ''));
+  const n = Math.round(teams.length * Math.abs(odds - 1) * 0.6);
+  if (odds < 1) {
+    const gone = plain.slice(-Math.min(n, Math.max(0, plain.length - 3)));
+    return n > 0 ? teams.filter((t) => !gone.includes(t)) : teams;
+  }
+  const more = Array.from({ length: n }, (_, i) => plain[i % Math.max(1, plain.length)]!.template);
+  return [...teams, ...more.map((t, i) => sim.raiseTeam(t, `${id}-${teams.length + i + 1}`, rng.fork(`${id} more ${i}`)))];
+}
+/** What the batteries have today. Shells are what a weaker army misses first. */
+function shells(s: CampaignState): CampaignState['support'] {
+  const all = structuredClone(planOf(s.def).conditions.batteries);
+  const rng = dice(s, 'shells');
+  if (s.odds) for (const a of all[other(s.player)]) a.missions = Math.floor(a.missions * s.odds + rng.next());
+  return all;
+}
+const oddsOf = (s: CampaignState, side: Side): number => (side === s.player ? 1 : (s.odds ?? 1));
 
 const WEIGHT: Record<SupportAsset['kind'], number> = { howitzerBattery: 0.14, smokeBarrage: 0.08, airStrike: 0.1, mortarBattery: 0.1, flares: 0.03 };
 
@@ -140,9 +162,10 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
     const [first, second] = f.groups[side].map((id) => s.groups.find((g) => g.id === id)!);
     if (!first) throw new Error(`Nobody to fight for ${side} in ${f.region}`);
     const attacks = side === f.attacker;
-    const teams = choose(first.teams, pointsOf(first), attacks ? 16 : 14);
+    const most = Math.round(pointsOf(first) * oddsOf(s, side));
+    const teams = choose(first.teams, most, attacks ? 16 : 14);
     pool[side].push(...first.teams.filter((t) => fitMen(t).length > 0));
-    points[side] = pointsOf(first);
+    points[side] = most;
     const role = attacks ? 'attacker' : 'defender';
     const open = startZones(map, role);
     const zone = (map.zones.find((z) => z.role === role && !open.includes(z)) ?? open[0]!).name;
@@ -159,7 +182,7 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
     const known = Math.max(0, ...f.groups[other(side)].map((id) => s.intel[side].find((i) => i.group === id && i.region === f.region)?.confidence ?? 0));
     const morale = 0.45 + 0.25 * first.cohesion + 0.2 * first.supply - 0.25 * tiredOf(first);
     return [side, force(teams, late.filter((l) => l.teams.length > 0).map((l) => ({ ...l, teams: l.teams.map((t) => ({ ...structuredClone(t), soldiers: structuredClone(fitMen(t)) })) })),
-      structuredClone(support), morale, attacks ? 0 : first.digIn, known > 0.5 ? known * 0.8 : 0)] as const;
+      structuredClone(support), morale, attacks ? 0 : first.digIn, known > 0.5 ? known * 0.8 : 0, !attacks && shaken(s, f.region))] as const;
   });
   const setup: BattleSetup = {
     seed: dice(s, f.region).int(1, 1e6), map, startHour: planOf(s.def).conditions.hours[s.phase], weather: s.weather, minutes: minutesFor(map), attacker: f.attacker,
@@ -170,6 +193,13 @@ function prepare(s: CampaignState, b: Board, f: Fight): PendingBattle {
   const many = f.groups[s.player].length > 1;
   say(s, f.attacker === s.player ? `${own} ${many ? 'attack' : 'attacks'} ${region.name}.` : `The enemy attacks ${own} at ${region.name}.`);
   return { region: f.region, groups: structuredClone(f.groups), setup, pool, points };
+}
+
+/** Was there a fight for this place in the phase before? Then nobody there takes his boots off tonight. */
+function shaken(s: CampaignState, region: string): boolean {
+  const k = PHASES.indexOf(s.phase);
+  const [day, phase] = k > 0 ? [s.day, PHASES[k - 1]!] : [s.day - 1, 'night'];
+  return s.battles.some((x) => x.region === region && x.day === day && x.phase === phase);
 }
 
 /** The fight behind a battle. After loading a saved game it is worked out again from what the battle itself says. */
@@ -294,7 +324,7 @@ function close(s: CampaignState): CampaignState {
       if (group.side === s.player) say(s, `${group.name} has arrived. ${group.story ?? ''}`);
     }
     s.coming = (s.coming ?? []).filter((c) => c.day > s.day);
-    s.support = structuredClone(plan.conditions.batteries);
+    s.support = shells(s);
   }
   s.weather = weather(s);
   for (const g of s.groups) if (g.stance === 'attack' || g.stance === 'scout') g.stance = 'hold';
@@ -335,12 +365,12 @@ function dawn(s: CampaignState, b: Board): void {
     for (const t of g.teams) for (const m of t.soldiers) if (m.health === 'lightWound' && rng.chance(0.4)) m.health = 'fit';
     const p = b.pieces.find((x) => x.id === g.id)!;
     for (const t of g.teams) {
-      if (!t.vehicleLost || p.supply < 0.6 || !rng.chance(men.tanks[g.side])) continue;
+      if (!t.vehicleLost || p.supply < 0.6 || !rng.chance(men.tanks[g.side] * oddsOf(s, g.side))) continue;
       delete t.vehicleLost;
       if (g.side === s.player) say(s, `${g.name} gets a new ${isVehicle(t) ? 'tank' : 'gun'}.`);
     }
     const behind = !!baseOf(b.def, g.region) || neighbours(b.def, g.region).every((n) => s.holders[n.id] === g.side || baseOf(b.def, n.id) === g.side);
-    const most = p.supply < 0.35 ? 0 : men.men[g.side][behind ? 0 : 1];
+    const most = p.supply < 0.35 ? 0 : Math.round(men.men[g.side][behind ? 0 : 1] * (1 + 2 * (oddsOf(s, g.side) - 1)));
     const n = replace(g, most, rng.fork(g.id), s.day);
     if (n > 0 && g.side === s.player) fresh.push({ n, group: g.name });
     g.cohesion = clamp(g.teams.reduce((a, t) => a + t.cohesion, 0) / Math.max(1, g.teams.length), 0, 1);

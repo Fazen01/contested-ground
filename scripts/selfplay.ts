@@ -110,6 +110,7 @@ async function fight(seed: number, id: string): Promise<Line> {
     setup.minutes = minutesFor(map);
     const match = matchFor(id, createRng(seed), args.includes('--armour'));
     setup.startHour = Number(option('hour', String(match.hour ?? setup.startHour)));
+    if (match.weather) setup.weather = match.weather;
     setup.attacker = option('attacker', match.attacker) as Side;
     setup.forces = setup.attacker === match.attacker ? match.forces : assault(setup.attacker, createRng(seed), args.includes('--armour'));
   }
