@@ -158,6 +158,8 @@ export interface LinePlan extends Partial<HedgeStyle> {
   points: P[];
   /** Keep it exactly straight between the points (walls, wire, trenches). Default: only hedges and streams bend. */
   straight?: boolean;
+  /** The ends stay exactly here. Without it they are pulled to the nearest line, so that no accidental slit is left. */
+  loose?: boolean;
   /** Soft curve through the points. */
   curved?: boolean;
   /** Do not cut it where a road crosses. */

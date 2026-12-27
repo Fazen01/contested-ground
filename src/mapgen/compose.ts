@@ -286,7 +286,7 @@ export function composeAll(written: MapPlan): Composed {
     const kind = l.kind ?? 'bocage';
     const wild = !l.straight && (GREEN.includes(kind) || kind === 'stream' || kind === 'ditch');
     let pts = vecs(l.points);
-    if (GREEN.includes(kind) || kind === 'stoneWall' || kind === 'fence') pts = join(pts);
+    if (!l.loose && (GREEN.includes(kind) || kind === 'stoneWall' || kind === 'fence')) pts = join(pts);
     if (l.curved) pts = curve(pts, 5);
     pts = wild ? natural(pts, 1.1, 40 + i) : pts;
     if (kind === 'stream' && !l.overRoads) pieces.push(...parapets(l.id ?? `line${i + 1}`, pts, l.width ?? SHAPE.stream.width));

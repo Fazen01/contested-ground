@@ -1,5 +1,5 @@
 import type { Rng, Vec2 } from '../shared/index.ts';
-import { length, pointAt, rectangle, vec, vecs } from './geometry.ts';
+import { length, nearest, pointAt, rectangle, vec, vecs } from './geometry.ts';
 import type { P } from './geometry.ts';
 import type { BuildingPlan, LinePlan, MapPlan } from './plan.ts';
 
@@ -91,11 +91,14 @@ export function buildStreets(plan: MapPlan, rng: Rng): MapPlan {
             return Math.hypot(u[0] - v[0], u[1] - v[1]);
           };
           while (end < d1 && gap(end) > 4.5) end += 1;
+          // Neither may a wall run into the one its neighbour has built: no gardener would dig in such a wedge.
+          const others = lines.filter((l) => l.id?.startsWith(`${s.id}-side`)).map((l) => vecs(l.points));
+          while (end - d0 > 1 && others.some((o) => nearest(o, vec(out(a1 + 0.3, end))).d < 4)) end -= 1;
           if (end - d0 < 5) {
             along += front + r.range(...s.between);
             continue;
           }
-          lines.push({ id: `${s.id}-side${lines.length}`, kind, straight: true, points: [out(a1 + 0.3, d0 + 0.6), out(a1 + 0.3, Math.min(end, d1))], height: +r.range(1.1, 1.9).toFixed(1), trees: 0 });
+          lines.push({ id: `${s.id}-side${lines.length}`, kind, straight: true, loose: true, points: [out(a1 + 0.3, d0 + 0.6), out(a1 + 0.3, Math.min(end, d1))], height: +r.range(1.1, 1.9).toFixed(1), trees: 0 });
         }
       }
       along += front + r.range(...s.between);
