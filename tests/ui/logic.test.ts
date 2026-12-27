@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mapgen } from '../../src/mapgen/index.ts';
-import { campaign, loadCampaign } from '../../src/campaign/index.ts';
+import { campaign } from '../../src/campaign/index.ts';
 import { quickSetup, sim } from '../../src/sim/index.ts';
 import { remembered, tellAgain } from '../../src/ui/area/retell.ts';
 import { shortGroup } from '../../src/ui/area/names.ts';
@@ -146,22 +146,28 @@ describe('what is said before a battle', () => {
 });
 
 describe('the last page of a campaign', () => {
-  it('tells every battle once and ends with the front where it stands', async () => {
-    await loadCampaign('firstfive');
+  it('tells every battle once, in words from our side, and ends with the front where it stands', () => {
     const start = campaign.start('firstfive', 'allied', 4);
-    let s = start;
-    // Two days are enough, a whole campaign would keep everybody waiting.
-    for (let i = 0; i < 6; i++) {
-      const next = campaign.advance(s, campaign.plan!(s, 'allied'));
-      s = next.state;
-      for (const b of next.battles) s = campaign.finish(s, b, campaign.settle!(s, b));
-    }
-    expect(s.battles.length).toBeGreaterThan(0);
-    const days = tellAgain(s, start.holders);
-    expect(days.flatMap((d) => d.fights).length).toBe(s.battles.length);
+    const theirs = campaign.campaigns['firstfive']!.regions.filter((r) => !r.base && start.holders[r.id] === 'axis').map((r) => r.id);
+    const [a, b] = [theirs[0]!, theirs[1]!];
+    const losses = { dead: 2, wounded: 3, captured: 1, vehicles: 0 };
+    const fight = (day: number, region: string, winner: 'allied' | 'axis' | 'none') => ({ day, phase: 'morning' as const, region, result: {
+      winner, how: 'withdrawal' as const, summary: 'It was hard.', durationTicks: 9000, teams: { allied: [], axis: [] }, losses: { allied: losses, axis: { ...losses, dead: 5 } }, places: [], highlights: [],
+      scars: { craters: [], buildings: [], gaps: [], wrecks: [], trenches: [], tracks: [] } } });
+    const end = { ...start, day: 5, holders: { ...start.holders, [a]: 'axis' as const, [b]: 'allied' as const }, battles: [fight(1, a, 'axis'), fight(2, a, 'allied'), fight(2, b, 'none'), fight(3, a, 'allied'), fight(4, a, 'axis')] };
+    const days = tellAgain(end, start.holders);
+    expect(days.map((d) => d.fights.map((f) => f.word))).toEqual([['not taken'], ['taken', 'undecided'], ['held'], ['lost'], []]);
     expect(days[0]!.before).toEqual(start.holders);
-    expect(days.at(-1)!.after).toMatchObject(s.holders);
-    for (const f of days.flatMap((d) => d.fights)) expect(['taken', 'not taken', 'held', 'lost', 'undecided']).toContain(f.word);
-    expect(new Set(remembered(s).map((x) => x.man.id)).size).toBe(remembered(s).length);
+    expect(days[2]!.after[a]).toBe('allied');
+    expect(days.at(-1)!.after).toMatchObject(end.holders);
+    expect(days[1]!.fights[0]).toMatchObject({ ours: 6, theirs: 9, tone: 'good' });
+  });
+  it('remembers those with the most in their books, each once', () => {
+    const s = structuredClone(campaign.start('firstfive', 'allied', 4));
+    const men = s.groups.filter((g) => g.side === 'allied').flatMap((g) => g.teams.flatMap((t) => t.soldiers));
+    const deed = (text: string) => ({ day: '2', place: 'Hill 192', text });
+    men[7]!.history.push(deed('Hit 4 men'), deed('Took over the team'), deed('Brought in a prisoner'));
+    men[3]!.history.push(deed('Hit, but stayed with the company'), deed('Hit, but stayed with the company'));
+    expect(remembered(s).map((x) => x.man.id)).toEqual([men[7]!.id, men[3]!.id]);
   });
 });
