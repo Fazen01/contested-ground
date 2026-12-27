@@ -603,6 +603,18 @@ export function composeAll(written: MapPlan): Composed {
       wantedGaps.push({ at: best.n.at, piece: best.p });
     }
   }
+  // Where people have trodden a path there is a way through: a stile, two steps, a hole that everybody uses.
+  for (const path of (plan.paths ?? []).map(vecs)) {
+    for (const p of pieces) {
+      if (!closes(p.kind)) continue;
+      let best = { d: 0.7, along: -1 };
+      for (let s = 0, total = length(path); s <= total; s += 0.5) {
+        const n = nearest(p.points, pointAt(path, s).at);
+        if (n.d < best.d) best = { d: n.d, along: n.along };
+      }
+      if (best.along > 1 && best.along < length(p.points) - 1 && !p.gaps.some((g) => best.along > g.from - 2 && best.along < g.to + 2)) open(p, best.along, 1.6, 'hole');
+    }
+  }
   /** Stretches of a line with the same area on each side. */
   interface Border { p: Piece; from: number; to: number; l: number; r: number }
   const borders: Border[] = [];
@@ -841,6 +853,9 @@ export function composeAll(written: MapPlan): Composed {
       const mid = { x: (a.x + b.x) / 2 + (f.centre.x - (a.x + b.x) / 2) * pull, y: (a.y + b.y) / 2 + (f.centre.y - (a.y + b.y) / 2) * pull };
       // Worn through in some stretches, grown over in others.
       const way = natural(curve([a, mid, b], 4), 1.4, f.id);
+      // Cows do not walk through walls. A field can lie around one.
+      const long = length(way);
+      if (way.some((p) => { const { along } = nearest(way, p); return along > 4 && along < long - 4 && area[cell(p)] === LINE; })) continue;
       for (let s = 0, total = length(way); s < total; s += 6) {
         if (noise2(s / 19, f.id * 1.7, seed + 81) > -0.25) brush(slice(way, s, Math.min(total, s + 6.5)), 0.62, 'track', 0.18, grazed);
       }
