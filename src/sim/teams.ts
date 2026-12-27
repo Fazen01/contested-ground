@@ -1,5 +1,6 @@
 import type { OrderKind, OrderReply, Side, TeamOrder, Vec2 } from '../shared/index.ts';
 import { clamp, dist, headingTo } from '../shared/index.ts';
+import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { throwGrenade } from './fire.ts';
 import { takeWounded } from './care.ts';
@@ -416,7 +417,7 @@ export function retreatPoint(b: State, t: Team): Vec2 {
   return best;
 }
 
-export const smokeGrenade = (t: Team): string => ['m8smoke', 'nebelhandgranate', 'm15wp'].find((id) => (t.ammo[id] ?? 0) > 0) ?? '';
+export const smokeGrenade = (t: Team): string => kits[t.tpl.nation].smoke.find((id) => (t.ammo[id] ?? 0) > 0) ?? '';
 
 /** Height and place to aim at for an order to fire. */
 function aimPoint(b: State, t: Team, order: ActiveOrder): { x: number; y: number; z: number; spread: number } {
@@ -557,7 +558,7 @@ function leaveGun(b: State, t: Team, o: ActiveOrder, way: Way): void {
   const hands = t.men.filter((x) => x !== m && able(x)).length;
   const hurry = o.kind === 'fast' || o.kind === 'fallBack' || o.kind === 'assault' || o.kind === 'sneak';
   if (hands >= 3 && !hurry && way.seconds < 130) return;
-  const id = m.rec.sidearm && weapons[m.rec.sidearm] ? m.rec.sidearm : t.tpl.nation === 'us' ? 'm1Carbine' : 'p38';
+  const id = m.rec.sidearm && weapons[m.rec.sidearm] ? m.rec.sidearm : kits[t.tpl.nation].gunner;
   m.weapon = weapons[id]!;
   m.mag = Math.min(m.weapon.magazine, t.ammo[id] ?? m.weapon.magazine);
   m.ready = true;
@@ -981,7 +982,7 @@ function storm(b: State, t: Team, o: ActiveOrder, men: Man[], s: { nerve: number
 
 /** A hand grenade over the bank, when none of ours is on the other side. */
 function lob(b: State, t: Team, m: Man, e: Vec2): boolean {
-  const id = t.tpl.nation === 'us' ? 'mk2' : 'stielhandgranate';
+  const id = kits[t.tpl.nation].grenade;
   if ((t.ammo[id] ?? 0) <= 0 || !m.up || b.tick - (t.told['lob'] ?? -999) < 30) return false;
   for (const f of b.men) if (f !== m && f.side === m.side && fit(f) && !f.inSlot && dist(f, e) < 5) return false;
   t.told['lob'] = b.tick;

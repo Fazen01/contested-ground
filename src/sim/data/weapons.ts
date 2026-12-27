@@ -8,6 +8,8 @@ import type { Nation, WeaponDef, WeaponKind } from '../../shared/index.ts';
  * [75M3]     Sherman specification booklet as quoted by Wikipedia: M61 goes through 88/81/73 mm at 100/500/1000 m, flat plate.
  * [PzB]      German firing tables as commonly quoted: KwK 40 / PaK 40 about 123 mm at 500 m and 110 mm at 1000 m, flat plate.
  * [know]     Commonly published figure (field manuals FM 23-5, 23-15, 23-45, 23-85, 23-30), not looked up again here.
+ * [wiki]     Wikipedia, read as search excerpts on 27 December 2026: PTRD-41 17.3 kg, 40 mm at 100 m and 30 mm at 500 m. ZiS-3 with BR-350A
+ *            75/67 mm at 500/1000 m, flat plate. DP 11.5 kg, 47 rounds. SG-43 41 kg on its wheels. 45 mm M-42 15 to 20 rounds a minute.
  * [play]     Our own choice, tuned by playing. The reason is beside it.
  *
  * practicalRate [play]: rifles about half of what the manuals ask for, because frightened men look for a target first. Machine guns close to the
@@ -60,7 +62,28 @@ const rows: Record<string, Short> = {
   pak40: ['7.5 cm PaK 40', 'de', 'atGun', 0, 1000, 2500, 9, 1, 1, 5, 45, 9, 1425], // [PzB]
   kwk40: ['7.5 cm KwK 40', 'de', 'tankGun', 0, 1000, 2500, 8, 1, 1, 6, 0, 9, 750], // [PzB]
   kwk42: ['7.5 cm KwK 42', 'de', 'tankGun', 0, 1300, 3000, 8, 1, 1, 6, 0, 9, 1000], // [know]
+  kwk36: ['8.8 cm KwK 36', 'de', 'tankGun', 0, 1500, 3500, 7, 1, 1, 7, 0, 10, 1330], // [know]
   mg34tank: ['Coaxial MG 34', 'de', 'lmg', 0, 700, 1500, 20, 7, 150, 7, 0, 1.2, 12], // [TM30-451]
+  // Soviet Union
+  mosin: ['Mosin-Nagant rifle', 'su', 'rifle', 0, 400, 900, 6, 1, 5, 5.5, 0, 1, 4], // [know] bolt action, a little slower to work than the 98k
+  svt40: ['SVT-40 rifle', 'su', 'semiRifle', 0, 400, 900, 9, 1, 10, 4, 0, 1, 4.1], // [know]
+  mosinPu: ['Mosin-Nagant with PU scope', 'su', 'sniper', 0, 550, 1000, 5, 1, 5, 7, 0, 1.3, 4.5], // [know] loaded one round at a time under the scope
+  ppsh: ['PPSh-41', 'su', 'smg', 0, 90, 250, 16, 5, 71, 6, 0, 0.7, 5.4], // [know] 71 round drum, 900 a minute
+  dp27: ['DP light machine gun', 'su', 'lmg', 0, 500, 1400, 17, 5, 47, 7, 2, 1.15, 11.5], // [wiki][know] about 80 rounds a minute in short bursts
+  sg43: ['SG-43 machine gun', 'su', 'mmg', 0, 1000, 2400, 27, 9, 250, 8, 12, 1.25, 41], // [wiki][know] on wheels
+  tt33: ['TT pistol', 'su', 'pistol', 0, 25, 60, 12, 1, 8, 3, 0, 0.5, 0.9], // [know]
+  ptrd: ['PTRD anti-tank rifle', 'su', 'rifle', 0, 250, 800, 5, 1, 1, 4, 2, 1.8, 17.3], // [wiki] single shots of 14.5 mm
+  f1: ['F-1 hand grenade', 'su', 'grenade', 4, 26, 35, 8, 1, 1, 2, 0, 1, 0.6], // [know] thrown from cover, heavy fragments
+  rdg1: ['RDG-1 smoke grenade', 'su', 'smokeGrenade', 4, 22, 30, 6, 1, 1, 2, 0, 0, 0.5], // [know]
+  rpg43: ['RPG-43 anti-tank grenade', 'su', 'rocket', 4, 13, 20, 4, 1, 1, 3, 0, 6, 1.2], // [know] thrown by hand, about 75 mm
+  rm41: ['50 mm mortar', 'su', 'mortar', 60, 500, 800, 14, 1, 1, 0, 12, 5, 10], // [know] shell of 0.85 kg
+  bm82: ['82 mm mortar', 'su', 'mortar', 85, 1800, 3000, 9, 1, 1, 0, 45, 9, 58], // [know] shell of 3.1 kg
+  charge: ['Demolition charge', 'su', 'demolition', 0, 3, 8, 1, 1, 1, 6, 0, 10, 6], // [know]
+  m42: ['45 mm gun M-42', 'su', 'atGun', 0, 600, 1500, 11, 1, 1, 3.5, 25, 6, 625], // [wiki][know] light enough to be pushed along by its crew
+  zis3: ['76 mm gun ZiS-3', 'su', 'atGun', 0, 1000, 2500, 10, 1, 1, 4.5, 40, 9, 1116], // [wiki][know]
+  f34: ['76 mm gun F-34', 'su', 'tankGun', 0, 900, 2500, 6, 1, 1, 7.5, 0, 9, 455], // [know] the commander aims it himself, so it is slower
+  zis3su: ['76 mm gun of the SU-76', 'su', 'tankGun', 0, 1000, 2500, 8, 1, 1, 6, 0, 9, 1116], // [know]
+  dtTank: ['Coaxial DT', 'su', 'lmg', 0, 700, 1400, 17, 6, 63, 7, 0, 1.15, 10], // [know] 63 round drum
 };
 
 const armourPiercing: Record<string, [at: number, mm: number][]> = {
@@ -74,7 +97,13 @@ const armourPiercing: Record<string, [at: number, mm: number][]> = {
   pak40: [[100, 135], [500, 123], [1000, 110], [1500, 97]], // [PzB]
   kwk40: [[100, 135], [500, 123], [1000, 110], [1500, 97]], // [PzB]
   kwk42: [[100, 185], [500, 168], [1000, 149], [1500, 132]], // [know]
-  mk2: [], stielhandgranate: [],
+  kwk36: [[100, 160], [500, 148], [1000, 134], [1500, 121]], // [know]
+  ptrd: [[0, 42], [100, 40], [300, 35], [500, 30]], // [wiki]
+  rpg43: [[0, 75]], charge: [[0, 60]], // [know]
+  m42: [[100, 78], [500, 66], [1000, 54]], // [know]
+  zis3: [[100, 84], [500, 75], [1000, 67], [1500, 60]], zis3su: [[100, 84], [500, 75], [1000, 67], [1500, 60]], // [wiki]
+  f34: [[100, 82], [500, 73], [1000, 65], [1500, 58]], // [know] slightly slower shell than the ZiS-3
+  mk2: [], stielhandgranate: [], f1: [],
 };
 
 /**
@@ -86,6 +115,7 @@ const blasts: Record<string, [radius: number, fragments: number]> = {
   mk2: [14, 60], stielhandgranate: [10, 44], m9a1: [8, 22], gewehrgranate: [9, 26], bazooka: [8, 24], panzerfaust: [8, 24], panzerschreck: [9, 28],
   m15wp: [8, 14], m2mortar: [22, 130], m1mortar: [30, 270], grw34: [30, 270], satchel: [14, 90], geballte: [10, 55],
   m1at57: [9, 28], m3_75: [30, 330], m7_76: [26, 220], m6_37: [8, 24], pak40: [30, 320], kwk40: [30, 320], kwk42: [30, 320],
+  f1: [15, 66], rpg43: [8, 24], rm41: [17, 80], bm82: [30, 265], charge: [13, 80], m42: [11, 46], zis3: [30, 320], zis3su: [30, 320], f34: [30, 320], kwk36: [34, 400],
 };
 
 export const weapons: Record<string, WeaponDef> = Object.fromEntries(Object.entries(rows).map(([id, r]) => {

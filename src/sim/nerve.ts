@@ -1,5 +1,6 @@
 import type { Nerve } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
+import { kits } from './data/kit.ts';
 import type { Man, State, Team } from './state.ts';
 import { able, enemyOf, fit, leaderOf } from './state.ts';
 
@@ -104,7 +105,7 @@ export function feel(b: State, m: Man): void {
     if (v.team.side === m.side) {
       if (d < 40 && m.nerve < m.base) m.nerve += 0.0012;
     } else if (d < 70 && v.known >= 1) {
-      const armed = t.men.some((o) => fit(o) && (o.weapon.kind === 'rocket' || o.weapon.kind === 'atGun')) || (t.ammo['panzerfaust'] ?? 0) > 0;
+      const armed = t.men.some((o) => fit(o) && (o.weapon.kind === 'rocket' || o.weapon.kind === 'atGun')) || (t.ammo[kits[t.tpl.nation].closeTank ?? ''] ?? 0) > 0;
       m.nerve -= (armed ? 0.001 : 0.005) * (1 - d / 80) * (covered ? 0.6 : 1);
     }
   }

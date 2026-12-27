@@ -381,7 +381,7 @@ export class State {
     const angle = blow.range(0, Math.PI * 2);
     const force = blow.range(0.3, 1.6);
     this.wind = { x: Math.sin(angle) * force, y: Math.cos(angle) * force };
-    this.light = daylight(setup.startHour, setup.weather);
+    this.light = daylight(setup.startHour, setup.weather, setup.map.season);
     this.sightRange = sightRange(this.light, setup.weather);
     this.support = { allied: [], axis: [] };
     for (const side of SIDES) this.support[side] = setup.forces[side].support.map((asset) => ({ asset, state: 'ready', missions: asset.missions }));
@@ -452,10 +452,12 @@ export const manned = (t: Team): boolean => t.vehicle !== null && t.men.some((m)
 /** Can carry out orders. */
 export const able = (m: Man): boolean => fit(m) && (m.mood === 'steady' || m.mood === 'shaken') && !m.inside;
 
-export function daylight(hour: number, weather: BattleSetup['weather']): number {
+export function daylight(hour: number, weather: BattleSetup['weather'], season: BattleMap['season'] = 'summer'): number {
   const h = ((hour % 24) + 24) % 24;
   // Normandy in July on double summer time: first light about 05:15, sunrise 06:10, sunset 22:00.
-  const up = h < 12 ? (h - 4.9) / 1.4 : (22.9 - h) / 1.4;
+  // Central Ukraine in February, local time: sunrise about 7:15, sunset about 17:00.
+  const cold = season === 'winter' || season === 'thaw';
+  const up = h < 12 ? (h - (cold ? 6.5 : 4.9)) / 1.4 : ((cold ? 17.7 : 22.9) - h) / 1.4;
   const sun = Math.min(1, Math.max(0, up));
   const grey = weather === 'clear' ? 1 : weather === 'overcast' ? 0.9 : weather === 'rain' ? 0.75 : weather === 'fog' ? 0.7 : 0.8;
   return Math.max(0.09, sun * grey);
@@ -464,7 +466,7 @@ export function daylight(hour: number, weather: BattleSetup['weather']): number 
 /** Twice a minute: a battle that starts at dawn ends in daylight, and one in the evening ends in the dark. */
 export function passTime(b: State): void {
   const was = b.light;
-  b.light = daylight(b.setup.startHour + b.tick / 36000, b.setup.weather);
+  b.light = daylight(b.setup.startHour + b.tick / 36000, b.setup.weather, b.map.season);
   b.sightRange = sightRange(b.light, b.setup.weather);
   for (const [limit, up, down] of [[0.3, 'First light. Soon they can see us, and we them', 'It is dark now'], [0.6, 'It is getting light', 'It is getting dark']] as const) {
     if (was < limit === b.light < limit) continue;

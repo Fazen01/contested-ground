@@ -74,7 +74,9 @@ function scanFromVehicle(b: State, v: State['vehicles'][number]): void {
   if (v.state === 'knockedOut' || v.state === 'burning' || v.state === 'abandoned') return;
   // Through slits. The commander with his head out sees far better, but only when nobody shoots at him.
   const open = b.tick - v.team.lastFire > 150;
-  look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, open ? 0.65 : 0.22, 0, null);
+  // Where the commander is the gunner as well, he sees through his gun sight while he shoots, and nothing else.
+  const busy = b.tick - v.team.lastFired < 80 && !v.team.men.some((m) => m.rec.role === 'gunner') ? 0.5 : 1;
+  look(b, v.team.side, v.x, v.y, v.z + v.def.size.height + (open ? 0.3 : 0), -1, v.turret, (open ? 0.65 : 0.22) * busy, 0, null);
 }
 
 function look(b: State, side: Side, x: number, y: number, eye: number, house: number, heading: number, alert: number, steady: number, who: Man | null): void {

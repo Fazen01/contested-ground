@@ -1,6 +1,7 @@
 import type { OrderReply, Vec2, WeaponDef } from '../shared/index.ts';
 import { clamp, dist, headingTo } from '../shared/index.ts';
 import { sparks } from './burning.ts';
+import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { bullet, burst, frighten, gauss, openWall, wound } from './fire.ts';
 import { homeOf, nearestSafe } from './men.ts';
@@ -899,7 +900,7 @@ export function bail(b: State, v: Vehicle, state: Vehicle['state']): void {
   t.order = null;
   t.queue = [];
   t.fireAt = null;
-  const us = t.tpl.nation === 'us';
+  const kit = kits[t.tpl.nation];
   let k = 0;
   for (const m of t.men) {
     if (!m.inside) continue;
@@ -908,7 +909,7 @@ export function bail(b: State, v: Vehicle, state: Vehicle['state']): void {
     const r = v.def.size.length / 2 + 1;
     const p = b.nav.free({ x: v.x + Math.sin(a) * r, y: v.y + Math.cos(a) * r }, 6) ?? { x: v.x, y: v.y };
     Object.assign(m, { x: p.x, y: p.y, z: b.world.ground(p.x, p.y), house: -1, floor: 0, pose: 'prone', up: false, pinned: Math.max(m.pinned, 0.4) });
-    const id = k === 0 ? (us ? 'thompson' : 'mp40') : us ? 'colt45' : 'p38';
+    const id = k === 0 ? kit.crewLeader : kit.crew;
     m.weapon = weapons[id]!;
     m.mag = m.weapon.magazine;
     m.ready = true;

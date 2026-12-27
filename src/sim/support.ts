@@ -291,7 +291,7 @@ export function runSupport(b: State): void {
 
 /** An engineer runs forward, lays the charge and runs back. False if there is nothing here to blow up, or nothing to do it with. */
 export function blowGap(b: State, t: Team, goal: Vec2): boolean {
-  const id = ['satchel', 'geballte'].find((x) => (t.ammo[x] ?? 0) > 0);
+  const id = ['satchel', 'geballte', 'charge'].find((x) => (t.ammo[x] ?? 0) > 0);
   if (!id) return false;
   const house = nearHouse(b, goal);
   const line = b.world.lineNear(goal, 6);

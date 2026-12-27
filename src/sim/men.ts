@@ -1,5 +1,6 @@
 import type { Vec2 } from '../shared/index.ts';
 import { clamp } from '../shared/index.ts';
+import { kits } from './data/kit.ts';
 import { weapons } from './data/weapons.ts';
 import { friendInWay, gauss, hitChance, launchGrenade, shoot, throwGrenade } from './fire.ts';
 import { clearOfMuzzle, fireShell } from './vehicles.ts';
@@ -513,15 +514,16 @@ function shiftFire(b: State, m: Man, f: { x: number; y: number; z: number }, d: 
   return null;
 }
 
-const hitsTanks = (m: Man): boolean => m.weapon.kind === 'rocket' || m.weapon.kind === 'atGun';
+const hitsTanks = (m: Man): boolean => m.weapon.kind === 'rocket' || m.weapon.kind === 'atGun' || (m.weapon.kind === 'rifle' && m.weapon.penetration.length > 0);
 
 /** A tank in reach: the bazooka, the gun, or any brave man with a Panzerfaust. */
 function antiTank(b: State, m: Man): boolean {
   const own = hitsTanks(m);
   const t = m.team;
-  const faust = !own && (t.ammo['panzerfaust'] ?? 0) > 0 && m.pinned < 0.4 && (m.rec.traits.initiative > 0.45 || m.level > 1);
+  const close = kits[t.tpl.nation].closeTank;
+  const faust = !own && close !== null && (t.ammo[close] ?? 0) > 0 && m.pinned < 0.4 && (m.rec.traits.initiative > 0.45 || m.level > 1);
   if (!own && !faust) return false;
-  const w = own ? m.weapon : weapons['panzerfaust']!;
+  const w = own ? m.weapon : weapons[close!]!;
   const reach = w.kind === 'atGun' ? Math.min(b.sightRange, w.range.max) : w.range.effective * 1.25;
   let best = null;
   let top = Infinity;
@@ -542,7 +544,7 @@ function antiTank(b: State, m: Man): boolean {
   const mils = (w.kind === 'atGun' ? 1.6 : 15) * (1.4 - 0.6 * m.rec.traits.aim) * (1 + 2 * m.pinned) * (Math.abs(best.speed) > 0.5 ? 1.5 : 1);
   if (!clearOfMuzzle(b, { x: m.x, y: m.y, z: m.z + eyeOf(b, m), house: m.house }, { x: best.x, y: best.y, z: best.z + best.def.size.height * 0.5 })) return true;
   if (own) m.mag--;
-  else t.ammo['panzerfaust']!--;
+  else t.ammo[close!]!--;
   t.holdFire = false;
   m.nextShot = b.tick + pause(b, m, 1);
   m.aimed = 0;
@@ -646,7 +648,7 @@ function chooseTarget(b: State, m: Man): Man | null {
 
 function tryGrenade(b: State, m: Man, x: number, y: number, d: number, house: number): boolean {
   if (d < 6 || d > 30 || m.pinned > 0.55 || !m.up) return false;
-  const id = m.team.tpl.nation === 'us' ? 'mk2' : 'stielhandgranate';
+  const id = kits[m.team.tpl.nation].grenade;
   if ((m.team.ammo[id] ?? 0) <= 0) return false;
   if (!b.rngMen.chance(m.team.order?.kind === 'assault' ? 0.12 : 0.05)) return false;
   if (house >= 0 && d > 13) return false;
