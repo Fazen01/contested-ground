@@ -408,7 +408,7 @@ class Sound implements AudioModule {
       if (c.team || !/tank|vehicle/.test(c.guess) || view.tick - c.lastSeenTick > 70 || near(c.at) > 480) continue;
       want.set(`heard-${c.id}`, { name: `engine-${this.armies[view.side === 'allied' ? 'axis' : 'allied']}`, gain: 1.8, at: c.at });
     }
-    if (!paused) this.listenForMen(view, listener);
+    if (!paused) { this.listenForMen(view, listener); this.wounded(view, listener); }
     for (const w of view.scars.wrecks) if (w.burnt && near(w.at) < reach) want.set(`wreck-${Math.round(w.at.x)}-${Math.round(w.at.y)}`, { name: 'burning', gain: 0.7, at: w.at });
     // Burning fields and houses: the few closest ones, as one voice each. Their number and size changes, so they are named by place.
     const fires = [...(view.fires ?? [])].sort((a, b) => near(a.at) - near(b.at)).slice(0, 4);
@@ -441,6 +441,21 @@ class Sound implements AudioModule {
         this.emit(pick, { at: { x: listener.at.x + Math.cos(a) * 260, y: listener.at.y + Math.sin(a) * 260 }, listener, gain: 2 });
       }
       this.nextOnce = now + 35 + Math.random() * 70;
+    }
+  }
+  /** Men who bleed and to whom nobody has come yet. Heard only between the shots and from close by, and it stops when somebody is with them. */
+  private wounded(view: SideView, listener: Listener): void {
+    const now = this.ctx!.currentTime;
+    // One after the other.
+    if (listener.width > 260 || now - this.lastNoise < 3 || now - (this.recent.get('groan') ?? -1e9) < 5) return;
+    for (const t of [...view.own, ...view.contacts.flatMap((c) => (c.team ? [c.team] : []))]) {
+      for (const s of t.soldiers) {
+        if (s.health !== 'down' || !s.bleeding || Math.hypot(s.at.x - listener.at.x, s.at.y - listener.at.y) > 90) continue;
+        if (!this.seldom(`groan-${s.id}`, s.bleeding === 'bad' ? 13 : 21)) continue;
+        this.recent.set('groan', now);
+        this.emit('groan', { at: s.at, listener, keep: true, delay: Math.random() * 1.5 });
+        return;
+      }
     }
   }
   /** Somebody is over there. Each noise our men notice is one small sound, and then it is quiet again. Shots speak for themselves. */

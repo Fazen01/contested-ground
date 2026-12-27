@@ -2,7 +2,7 @@
 
 Written by `npm run sounds` from `src/audio/sounds.ts`. Change the list there, not here.
 
-197 sounds, 469 files with all variants. Start with the 42 sounds marked **1** (124 files): they carry most of a battle.
+198 sounds, 473 files with all variants. Start with the 42 sounds marked **1** (124 files): they carry most of a battle.
 
 ## Make these next
 
@@ -241,6 +241,7 @@ As many or as few variants as you like: the game uses the numbers it finds. A so
 | 3 | `voice-de-lead` | The officer is gone, and a sergeant takes the platoon. Loud enough for thirty men, and calm enough to be believed. "Auf mein Kommando!" / "Ich übernehme den Zug!" | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-us-won` | The enemy runs. Relief, not triumph. "They're pulling out!" / "We got it." | near | 0.5 to 1.5 |  | 2 |  |
 | 3 | `voice-de-won` | The enemy runs. Relief, not triumph. "Sie gehen zurück!" / "Geschafft." | near | 0.5 to 1.5 |  | 2 |  |
+| 2 | `groan` | A badly wounded man lies in the grass and nobody has come yet. One long, low breath with a voice in it, through closed teeth. No word, no scream, never comic. Heard between two shots, when it is quiet. | near | 1.5 |  | 4 |  |
 
 ## Second campaign: Red Army voices
 

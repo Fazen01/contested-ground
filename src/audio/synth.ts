@@ -19,7 +19,7 @@ export function synth(r: Recipe, loop: boolean, variant: number): Float32Array<A
     return (seed >>> 0) / 4294967296;
   };
   const white = () => rnd() * 2 - 1;
-  const length = loop ? 8 : Math.max(0.08, 'length' in r ? r.length * 2.2 + 0.1 : r.of === 'aircraft' || r.of === 'whisper' ? r.seconds : r.of === 'voice' ? 0.25 + r.syllables * 0.17 : 1.6);
+  const length = loop ? 8 : Math.max(0.08, 'length' in r ? r.length * 2.2 + 0.1 : r.of === 'aircraft' || r.of === 'whisper' || r.of === 'groan' ? r.seconds : r.of === 'voice' ? 0.25 + r.syllables * 0.17 : 1.6);
   const n = Math.floor(length * rate);
   const out = new Float32Array(n);
   /** One-pole low-pass filters as closures. */
@@ -166,6 +166,20 @@ export function synth(r: Recipe, loop: boolean, variant: number): Float32Array<A
       }
       env *= 1 - 1 / (0.045 * rate * (0.6 + r.soft));
       out[i] = a(white()) * env * 1.6 * (loop ? 1 : Math.exp((-i / n) * 3));
+    }
+  } else if (r.of === 'groan') {
+    // A voice that sinks, trembles a little and ends in breath.
+    const mouth = low(620);
+    const chest = low(900);
+    const air = low(1800);
+    let phase = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / rate;
+      const k = t / r.seconds;
+      phase = (phase + (r.pitch * v * (1.12 - 0.3 * k) * (1 + 0.025 * Math.sin(t * 34 + variant))) / rate) % 1;
+      const tone = chest(mouth(phase * 2 - 1, 560 - 200 * k));
+      const env = Math.min(1, t / 0.16) * Math.max(0, 1 - k) ** 0.8;
+      out[i] = (tone * (1 - 0.5 * k) + air(white()) * (0.1 + 0.3 * k)) * env * 1.5;
     }
   } else if (r.of === 'whisper') {
     // Breath without a voice: noise that opens and closes five times a second, brighter for the hissing sounds. The second man answers after a pause, further away.

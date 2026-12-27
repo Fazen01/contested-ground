@@ -11,6 +11,7 @@ const RULES: [RegExp, string | null][] = [
   [/is whispering in /i, null], [/pins? out\. one, two|^grenades! they are/i, 'grenade'],
   // Men who may go back, and those who could not come along.
   [/^understood\. we stay/i, 'yes'], [/still lying over there|^the last ones have come in/i, null],
+  [/ still stands .+\. (we go back for it|shall we go and get it\?)$|no shell gets there$/i, null],
   // Two men fetch shells for a mortar or a gun.
   [/ back for more shells$/i, 'ammo'], [/ is back with .+ shells$/i, null], [/ is hit on his way for/i, 'hit'],
   // People who live here tell our men something, across a kitchen table.

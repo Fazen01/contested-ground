@@ -70,6 +70,13 @@ describe('what is heard', () => {
     audio.play([shell(400), shell(410)], listener);
     expect(names()).toEqual(['overhead']);
   });
+  it('a man who bleeds is heard until somebody is with him, but not between shots', () => {
+    const man = (bleeding?: string) => ({ ...look(1), own: [{ id: 't', side: 'allied', at: { x: 100, y: 100 }, status: { text: '' }, soldiers: [{ id: 's', health: 'down', at: { x: 100, y: 100 }, ...(bleeding && { bleeding }) }] }] }) as never;
+    const minute = (v: never) => { heard = []; for (let s = 0; s < 60; s++) { inside.ctx.currentTime += 1; audio.follow(v, listener, false); } return names().filter((n) => n === 'groan').length; };
+    expect(minute(man('bad'))).toBeGreaterThan(3);
+    expect(minute(man('bad'))).toBeLessThan(6);
+    expect(minute(man())).toBe(0);
+  });
   it('somebody who whispers behind the hedge is heard from there', () => {
     audio.play([{ type: 'shout', tick: 1, at: { x: 100, y: 300 }, team: 't', side: 'allied', importance: 3, text: 'Earl Hughes raises his hand. Somebody is whispering in German on the other side of the hedge, to the east. Fifteen metres. Grenades?' }], listener);
     expect(heard).toMatchObject([{ name: 'whisper', at: { x: 115 } }]);
