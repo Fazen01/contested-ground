@@ -2,6 +2,7 @@ import type { OrderKind, Post, Vec2 } from '../shared/index.ts';
 import { clamp, dist, headingTo } from '../shared/index.ts';
 import { homeOf } from './men.ts';
 import { deadly } from './see.ts';
+import { holeAt, placeReach, pullIntoZone } from './setup.ts';
 import type { Slot } from './slots.ts';
 import type { Man, State, Team } from './state.ts';
 import { able, fit, manned } from './state.ts';
@@ -31,13 +32,15 @@ export interface Choice {
   stay: Set<Man>;
   /** Only a look. Nothing that is worked out may stay in the memory of the battle. */
   look: boolean;
+  /** They are set down there before the battle. Where they stand now does not matter. */
+  fresh: boolean;
 }
 
 const isGunner = (m: Man): boolean => m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle' || m.weapon.kind === 'sniper';
 const wish = (m: Man): number => WANTS[m.weapon.kind === 'lmg' || m.weapon.kind === 'mmg' || m.weapon.kind === 'autoRifle' ? 'gunner' : m.rec.role] ?? 0.5;
 
 /** Everything there is to choose from around a point. Sorts the men: the machine gun chooses first. */
-export function choices(b: State, t: Team, at: Vec2, facing: number, men: Man[], reach: number, look = false): Choice {
+export function choices(b: State, t: Team, at: Vec2, facing: number, men: Man[], reach: number, look = false, fresh = false): Choice {
   const fx = Math.sin(facing);
   const fy = Math.cos(facing);
   men.sort((p, q) => wish(q) - wish(p) || p.id - q.id);
@@ -51,12 +54,12 @@ export function choices(b: State, t: Team, at: Vec2, facing: number, men: Man[],
   const taken = new Set<Slot>();
   for (const o of t.men) if (!men.includes(o) && fit(o)) given.push(o.slot ?? o);
   // Riflemen who lie well for this direction already stay there. Only the gun looks for something better.
-  const stay = new Set(men.filter((m) => m.inSlot && m.slot && !isGunner(m) && scored.some((x) => x.s === m.slot && x.quick > 0.45)));
+  const stay = new Set(fresh ? [] : men.filter((m) => m.inSlot && m.slot && !isGunner(m) && scored.some((x) => x.s === m.slot && x.quick > 0.45)));
   for (const m of stay) {
     taken.add(m.slot!);
     given.push(m.slot!);
   }
-  return { at, fx, fy, inside, scored, others, taken, given, gun: null, ground: null, stay, look };
+  return { at, fx, fy, inside, scored, others, taken, given, gun: null, ground: null, stay, look, fresh };
 }
 
 const feeds = (m: Man): boolean => m.rec.role === 'loader' || m.rec.role === 'ammoBearer';
@@ -80,12 +83,12 @@ export function slotFor(b: State, t: Team, m: Man, c: Choice, from: Vec2): Slot 
     }
     if (b.fallen.length) v -= 0.45 * deadly(b, t.side, s.x, s.y, 2.5);
     // Other teams close by are a reason to look elsewhere, but not to get up from a good place.
-    const mine = s === m.slot && m.inSlot;
+    const mine = !c.fresh && s === m.slot && m.inSlot;
     if (!mine) for (const o of c.others) v -= Math.max(0, 17 - dist(o.centre, s)) / 12;
     if (s.house >= 0 && m.weapon.kind === 'mortar') v = -9;
     // The nearer one is taken by the nearer man, and whoever lies well already stays where he is.
     v -= Math.hypot(s.x - from.x, s.y - from.y) / 45;
-    if (s.owner) v += mine ? 0.55 : -0.4;
+    if (s.owner && !c.fresh) v += mine ? 0.55 : -0.4;
     if (v > top) {
       top = v;
       best = s;
@@ -175,14 +178,20 @@ function coverOf(b: State, s: Slot, fx: number, fy: number): number {
   return clamp(1 - shows / (b.slots.eye(s) + 0.13), 0, 0.95) * square;
 }
 
-/** Where they would lie if they were sent there. Changes nothing, not even what the battle remembers about the places. */
-export function posts(b: State, t: Team, kind: OrderKind, to: Vec2): Post[] {
+/**
+ * Where they would lie if they were sent there. Changes nothing, not even what the battle remembers about the places.
+ * look: before the first step, where they would stand if they were set down there, looking that way (`putDown`).
+ */
+export function posts(b: State, t: Team, kind: OrderKind, to: Vec2, look?: number): Post[] {
   const men = t.men.filter((m) => able(m) && !m.inside && !m.guards && !m.errand && !m.solo);
   if (t.gone || t.vehicle && manned(t) || !men.length) return [];
-  const at = b.world.houseAt(to.x, to.y) >= 0 ? to : b.nav.free(to, 8) ?? to;
+  const placed = b.tick === 0 && look !== undefined;
+  const at = placed ? pullIntoZone(b, t.side, to) : b.world.houseAt(to.x, to.y) >= 0 ? to : b.nav.free(to, 8) ?? to;
   const going = kind === 'fallBack' || dist(t.centre, at) < 3 ? null : headingTo(t.centre, at);
-  const facing = facingFor(b, t, at, going);
-  const c = choices(b, t, at, facing, men, 11 + t.men.length * 1.2, true);
+  const facing = placed ? look : facingFor(b, t, at, going);
+  const c = choices(b, t, at, facing, men, placed ? placeReach(t) : 11 + t.men.length * 1.2, true, placed);
+  // Whoever waits for an attack has scraped a hole when he lies in the open.
+  const hole = placed ? holeAt(b, t.side) : 0;
   const out: Post[] = [];
   for (const m of men) {
     // They come from the last point of the way, not from where they are now.
@@ -193,8 +202,12 @@ export function posts(b: State, t: Team, kind: OrderKind, to: Vec2): Post[] {
       continue;
     }
     // No room left: he crouches somewhere between the others.
-    const p = grassFor(b, m, c, at) ?? { x: at.x + Math.sin(out.length * 2.4) * 1.6, y: at.y + Math.cos(out.length * 2.4) * 1.6 };
+    const p: Vec2 = grassFor(b, m, c, at) ?? { x: at.x + Math.sin(out.length * 2.4) * 1.6, y: at.y + Math.cos(out.length * 2.4) * 1.6 };
     c.given.push(p);
+    if (hole > 0) {
+      out.push({ at: { x: p.x, y: p.y }, behind: 'hole', cover: hole / (hole + 0.35) });
+      continue;
+    }
     // In a fold of the ground he can lie so that nothing of him is seen.
     const px = clamp(p.x + c.fx * 40, 1, b.world.W - 1);
     const py = clamp(p.y + c.fy * 40, 1, b.world.H - 1);

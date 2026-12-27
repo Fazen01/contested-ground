@@ -153,9 +153,7 @@ export function deploy(b: State, side: Side): void {
     const at = wish ? pullIntoZone(b, side, wish.at) : spots!.get(t)!;
     const facing = wish?.facing ?? headingTo(at, homeOf(b, enemyOf(side)));
     putDown(b, t, at, facing);
-    // Whoever waits for an attack has at least scraped a hole.
-    const digIn = force.digIn ?? (b.setup.attacker === side ? 0 : 0.4);
-    if (digIn > 0 && !t.vehicle) prepare(b, t, digIn);
+    prepare(b, t);
   }
 }
 
@@ -176,7 +174,7 @@ export function putDown(b: State, t: Team, at: Vec2, facing: number): void {
     if (m.slot) m.slot.owner = '';
     Object.assign(m, { x: at.x, y: at.y, slot: null, inSlot: false, way: [], floor: 0, house: b.world.houseAt(at.x, at.y), z: b.world.ground(at.x, at.y), heading: facing, hole: 0 });
   }
-  settle(b, t, at, facing, 'walk', undefined, 10 + t.men.length * 0.9);
+  settle(b, t, at, facing, 'walk', undefined, placeReach(t));
   for (const m of t.men) arriveNow(b, m);
   t.centre = teamCentre(t);
   t.phase = 'rest';
@@ -199,13 +197,33 @@ function arriveNow(b: State, m: Man): void {
   m.ready = true;
 }
 
-function prepare(b: State, t: Team, digIn: number): void {
+/** How far apart a team is set down before the battle. */
+export const placeReach = (t: Team): number => 10 + t.men.length * 0.9;
+
+/** Whoever waits for an attack has at least scraped a hole. */
+const digInOf = (b: State, side: Side): number => b.setup.forces[side].digIn ?? (b.setup.attacker === side ? 0 : 0.4);
+
+/** How deep the holes are that a side has when the battle begins. */
+export const holeAt = (b: State, side: Side): number => (digInOf(b, side) > 0 ? 0.25 + clamp(digInOf(b, side) * 1.1, 0, 1) * 0.9 : 0);
+
+/** The trenches a team had when it was set down. When the player puts it somewhere else they go with it. */
+const dugBy = new WeakMap<Team, Vec2[][]>();
+
+/** After a team has been set down before the battle: its holes. */
+export function prepare(b: State, t: Team): void {
+  const digIn = digInOf(b, t.side);
+  if (digIn <= 0 || t.vehicle) return;
+  const old = dugBy.get(t);
+  if (old?.length) b.scars.trenches = b.scars.trenches.filter((l) => !old.includes(l));
+  const mine: Vec2[][] = [];
+  dugBy.set(t, mine);
   t.dig = clamp(digIn * 1.1, 0, 1);
   for (const m of t.men) {
     if (m.house >= 0 || m.inSlot) continue;
-    m.hole = 0.25 + t.dig * 0.9;
-    if (digIn > 0.7) b.scars.trenches.push([{ x: m.x - Math.cos(t.facing) * 1.5, y: m.y + Math.sin(t.facing) * 1.5 }, { x: m.x + Math.cos(t.facing) * 1.5, y: m.y - Math.sin(t.facing) * 1.5 }]);
+    m.hole = holeAt(b, t.side);
+    if (digIn > 0.7) mine.push([{ x: m.x - Math.cos(t.facing) * 1.5, y: m.y + Math.sin(t.facing) * 1.5 }, { x: m.x + Math.cos(t.facing) * 1.5, y: m.y - Math.sin(t.facing) * 1.5 }]);
   }
+  b.scars.trenches.push(...mine);
 }
 
 /** Where teams go when nobody chose: defenders in good cover with a view, attackers behind cover close to the front of their zone. */

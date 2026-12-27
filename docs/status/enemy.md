@@ -197,6 +197,9 @@ Then:
 
 ## Wishes from others
 
+- [battle] 27 December, 21:20: **mindless players against your commander**, 18 battles each (`georges`, `daye`, `cavigny`, `fromond`, `villiers`, `khilki`, seeds 1 to 3, `matchFor`, your `src/ai` of 19:30). Everybody runs at the goal: 0 of 18, 47 men lost for 3. Everybody advances
+  on it in bounds: 1 of 18, 47 for 9. That is as it should be. But a **defender who never gives an order** after your `deploy` wins 13 of 18 (17 lost, 34 of yours), and your own commander in his place wins 13 of 18 with the same losses. So (1) an attacker who meets
+  posts that never move should take them apart one after the other from the side, and he does not yet, and (2) the reserve, the changes of place and the counter-attacks of the defender win nothing at the moment. A battle against a defence without orders is a good measure for both
 - Done in part (20:40): the attacker had become weaker since 17:00 (Maps, Battle). The reasons are gone, see "Next". Not done yet: both tanks stood 250 m behind at `dezert` (seed 9), and `hautsvents` and `hill122` have to be played again
 - [battle] `novobuda`, German attack at night (`matchFor` seed 14): after the fight in the eastern street 35 of my men crept through the wood in the ravine and stood in the yards 60 m from your trench, and nobody had noticed. After the first shots two men with their ears open belong down there (`whisper.ts` and `hearMen` tell them what they hear)
 - From Maps: **prepared trenches decide too much.** On `tikich` your commander won 0 of 12 against seven teams in three trenches and 13 of 24 without the trenches, on `dezert` 0 and 3, on `villiers` 2 and 5. I have taken away those that nobody had time to dig. On `hill192` he still wins 2 of 12, with nine or sixteen trenches,

@@ -17,7 +17,7 @@ import { watchFlanks } from './warn.ts';
 import { askLocals, hearths } from './locals.ts';
 import { hearWhispers } from './whisper.ts';
 import { posts } from './places.ts';
-import { bringReserves, insideZone, putDown, pullIntoZone, raiseSides } from './setup.ts';
+import { bringReserves, insideZone, prepare, putDown, pullIntoZone, raiseSides } from './setup.ts';
 import type { Man, Team } from './state.ts';
 import { SIDES, State, able, drives, enemyOf, fit, manned, passTime } from './state.ts';
 import { whereabouts } from './deeds.ts';
@@ -113,6 +113,7 @@ export class RealBattle implements Battle {
         if (!t) return { ok: false, reason: 'No such team' };
         const inside = insideZone(b, side, o.at);
         putDown(b, t, pullIntoZone(b, side, o.at), o.facing ?? t.facing);
+        prepare(b, t);
         firstHolders(b);
         return { ok: true, warnings: inside ? [] : ['Outside your zone. Moved to the nearest place inside it'] };
       }
@@ -213,10 +214,10 @@ export class RealBattle implements Battle {
     return t ? preview(b, t, order, path.map((p) => ({ x: clamp(p.x, 1, b.world.W - 1), y: clamp(p.y, 1, b.world.H - 1) }))) : null;
   }
 
-  posts(team: string, order: OrderKind, at: Vec2): Post[] {
+  posts(team: string, order: OrderKind, at: Vec2, facing?: number): Post[] {
     const b = this.state;
     const t = b.teams.find((x) => x.id === team);
-    return t ? posts(b, t, order, { x: clamp(at.x, 1, b.world.W - 1), y: clamp(at.y, 1, b.world.H - 1) }) : [];
+    return t ? posts(b, t, order, { x: clamp(at.x, 1, b.world.W - 1), y: clamp(at.y, 1, b.world.H - 1) }, facing) : [];
   }
 
   result(): BattleResult | null {

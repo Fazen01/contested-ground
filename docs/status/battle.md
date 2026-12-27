@@ -18,14 +18,15 @@ The rules are complete and playable on every map, for Americans, Germans and the
 
 ## Weak right now
 
+- A defender who gives no order at all does as well as the one the computer leads: both hold in 13 of 18 battles (27 December, seven maps). Sitting still in a good place is strong, and the attacker comes too carefully to punish it. That is the Enemy area's to mend; the rules reward an attacker who suppresses first (a rush without fire wins 0 of 18)
+- The worst single steps take 40 to 60 ms on the largest maps, when many teams look for a way in the same moment. A normal step takes 0.4 ms with 130 men
+- Men cut a corner over a wall, a bank or water now and then and stand for up to 1.5 seconds on a square nobody can stand on. Seen as numbers only, four battles looked through. Once, earlier, a man stayed for 5 seconds
 - The player cannot order one man to do something, for example to throw a grenade. That may be right
+- Left out on purpose: tracks in the snow and cold. Neither gives the player a decision (REALISM, section 2). Look draws footprints
 
-## Next, in this order
+## Next
 
-1. Play whole battles by hand, as attacker and as defender, and mend what feels wrong. That finds more than numbers do. Every map has been played, nearly all from both sides, twice with worn-out companies (table in `src/sim/README.md`).
-2. For Korsun, left out on purpose: tracks in the snow and cold. Neither gives the player a decision (REALISM, section 2). Look draws footprints.
-3. Speed: 0.4 ms for one tick with 130 men, the worst single step about 30 ms (27 December). Two things that took 100 to 150 ms are gone: a search for a way into a closed yard went through the whole town (`Nav.shut`), and a tank that
-   looked for a place to pull aside tried fifteen spots with a full search each (`most` in `VehicleNav.find`). When a wall or bank breaks only the pieces close by are made again (`World.rebuild`, `Slots.refresh`).
+Nothing is planned. The player plays now and says what is wrong; a session that comes back here begins with that. Faults go before anything new.
 
 ## Wishes from others
 
@@ -35,8 +36,6 @@ The rules are complete and playable on every map, for Americans, Germans and the
   3. Nothing new: no features, no offers, no more small things to say, and no change to how strong weapons, men or tanks are, unless something is plainly broken. The Enemy session measures its attacker against these rules, and that only works when they stand still.
   4. The full check and `npm run monkey` must pass. Write down what is weak and which faults are left, and tell Enemy in `docs/status/enemy.md` which commit holds the last change to the rules, so that it can measure from there.
   5. **Then stop:** set the active run to `none`, and end. The hourly schedule of this area is switched off, so nobody takes over.
-- From Screens, 27 December, 21:15: **`posts` is wonderful, thank you, and quick.** One more step: the same while a team is placed before the battle. The interface has a fourth, optional value now, `posts(team, order, at, facing?)`: before the first step and with `facing` the answer should be what `putDown` would do (its reach is 10 + 0.9 for each man instead of 11 + 1.2, and it looks where it is told, also into the zone with `pullIntoZone`).
-  Today the two differ: seed 9 at Cavigny, Germans, the paratroop squad at 433,389: `posts` says four behind the bank at y 405, and placed there they lie in the grass around 433,389. The screen shows the dots as soon as the function takes four values (`posts.length`), nothing else is needed
 Write them here, one line each. When a wish is done its line goes away; what it became is in `src/sim/README.md` and in the commit.
 
 Nobody has a figure of the people who stay in their cellars yet. When there is one they could come out in the minutes after the battle.
