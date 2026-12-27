@@ -683,7 +683,7 @@ export class GroundBake {
       const auto = renderer.autoClear;
       renderer.autoClear = false;
       const lastWhole = now.findLast((q) => q.sheet === this.whole);
-      for (const job of now) this.draw(renderer, job.sheet, job.slot, job.i, job.j, job === lastWhole);
+      for (const job of now) this.draw(renderer, job.sheet, job.slot, job.i, job.j, job === lastWhole, budget === 'all');
       renderer.autoClear = auto;
       renderer.setRenderTarget(old);
     }
@@ -698,7 +698,7 @@ export class GroundBake {
     return jobs.length - now.length;
   }
 
-  private draw(renderer: THREE.WebGLRenderer, sheet: Sheet, slot: number, i: number, j: number, finish: boolean): void {
+  private draw(renderer: THREE.WebGLRenderer, sheet: Sheet, slot: number, i: number, j: number, finish: boolean, atOnce: boolean): void {
     const t = sheet.texel;
     const ox = sheet === this.whole ? this.origin.x : 0;
     const oy = sheet === this.whole ? this.origin.y : 0;
@@ -732,7 +732,7 @@ export class GroundBake {
     renderer.setRenderTarget(sheet.target);
     renderer.render(this.relief.pass.scene, this.camera);
     const s = sheet.slots[slot]!;
-    if (s.state === 'empty') s.since = this.clock;
+    if (s.state === 'empty') s.since = atOnce ? -1 : this.clock;
     Object.assign(s, { i, j, state: 'ready' });
   }
 

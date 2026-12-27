@@ -86,6 +86,11 @@ Active run: k3v9 since 2026-12-26T22:47Z
      Hill 192 normal gives 55 on low and 47 on high, so **the quality levels hardly change the speed**. Goal: a steady 60 in the normal view on medium with full sharpness, and low clearly faster.
   3. **Soldiers are small and hard to spot in the normal view** (`docs/pictures/battle.jpg`). The player must find his men and see what they do at a glance, without the ground getting uglier.
   You cannot measure this in the cloud. Write here when it is done, and it will be measured again on the same laptop.
+  - *Look, 27 December, 09:00 UTC, ready to be measured:* for point 1: houses and things are six small programs instead of two large ones, all chance numbers come from a small table instead of
+    whole-number arithmetic (the largest program has 3,800 operations now, it had 8,300), and no program has loops that end early any more. For point 2: dawn mist is worked out for the corners of a net instead of for every pixel, the ground has
+    36,000 triangles instead of 274,000, moving shadows are looked up only near men and vehicles, and shadow edges need fewer reads.
+    **New: add `&perf` to the address of a battle.** The corner then shows how long the graphics card works on each part of a picture (leaves, ground, men, shadows, painting), how long the program works, and when the shaders were ready.
+    The same as JSON in `document.querySelector('canvas').dataset.perf`. Please write those numbers here, they say where the next saving is. (`keepUp` rests while `perf` is on, so the picture stays sharp.)
 - **Measured again on the same laptop, version `f5e7671`:** first start 33 s (was 44), so the smaller house programs helped, but the goal is still under 15 s, and the first 5 s after it still ran at 7
   pictures per second. Choosing low quality prepares everything once more (27 s). Hill 192 normal: 47 on medium, 57 on low.
 - **From the player: the houses must look really good.** This comes right after speed and soldiers that can be found, and before the rest of the realism list. Then go on with your own list as before.

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BattleMap, SideView, SoldierView, TeamView, Vec2 } from '../../shared/index.ts';
 import { SURFACES, clamp } from '../../shared/index.ts';
-import { Banks, floorHeight } from '../core/height.ts';
+import { Banks, floorHeight, groundHeight } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 import { hash01 } from '../core/noise.ts';
@@ -447,6 +447,7 @@ export class Men {
     const level = metresPerPixel < 0.052 ? 0 : metresPerPixel < 0.12 ? 1 : 2;
     // Far away men are drawn a little larger, as on a staff map, so that they can still be found.
     const scale = this.near ? 1 : clamp(1.08 + (metresPerPixel - 0.03) * 5.6, 1.08, 2.2);
+    this.size = scale;
     this.boost.value = this.near ? 1 : 1.18 + clamp((metresPerPixel - 0.03) * 4, 0, 0.42);
     this.detail.value = level === 0 ? 1 : 0;
     const all = [...Object.values(this.bodies).flat(), ...Object.values(this.shades).flat(), ...Object.values(this.blankets), ...[...this.arms.values()].flat()];
@@ -563,6 +564,7 @@ export class Men {
     return /snow/i.test(SURFACES[surface[clamp(Math.floor(y), 0, h - 1) * w + clamp(Math.floor(x), 0, w - 1)] ?? 0] ?? '');
   }
   private flushed = 0;
+  private size = 1;
   /** Fresh trails, handed over every few seconds because painting the ground costs time. */
   takeTrails(): Trail[] {
     if (this.now - this.flushed < (this.map.season === 'winter' ? 6 : 3.5) && this.now >= this.flushed) return [];
@@ -670,5 +672,9 @@ export class Men {
 
   spots(): Vec2[] {
     return this.seen;
+  }
+  /** What throws a shadow, for the light. */
+  casters(): { x: number; y: number; up: number; tall: number; reach: number }[] {
+    return this.seen.map((m) => ({ x: m.x, y: m.y, up: Math.max(0, m.h - groundHeight(this.map, m.x, m.y)), tall: 1.9 * this.size, reach: 1.2 * this.size }));
   }
 }

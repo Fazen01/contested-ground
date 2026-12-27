@@ -4,7 +4,8 @@ import { clamp } from '../shared/index.ts';
 import { Buildings } from './buildings/buildings.ts';
 import { mineSpots } from './buildings/mines.ts';
 import { groundHeight } from './core/height.ts';
-import { createEnv, setLight } from './core/light.ts';
+import { createEnv, setDetail, setLight } from './core/light.ts';
+import { Meter } from './core/perf.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { Crows } from './effects/crows.ts';
 import { Effects } from './effects/effects.ts';
@@ -24,34 +25,54 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.info.autoReset = false;
+  const meter = review.has('perf') ? new Meter(renderer) : null;
+  meter?.note('scene begun');
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x14150f);
+  setDetail(quality);
   const env = createEnv();
   env.uBounds.value.set(0, -map.height, map.width, 0);
   setLight(env, 6, 'clear', map.season);
   const shadows = new Shadows(env, quality);
   const ground = createGround(map, env, review.has('rough') ? 2 : quality === 'low' ? 4 : 8, review.has('rough') ? 0 : 5);
   scene.add(ground.mesh);
+  /** What belongs to what, only for measuring. */
+  const parts = new Map<THREE.Object3D, string>();
+  const named = (name: string) => { for (const o of scene.children) if (!parts.has(o)) parts.set(o, name); };
+  named('ground');
   const groundShade = depthMaterial('void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }');
   for (const g of ground.geometries) shadows.still.add(new THREE.Mesh(g, groundShade));
 
   // Snow and thaw belong to the campaign in Ukraine.
   const eastern = map.season === 'winter' || map.season === 'thaw';
   const men = new Men(map, env, scene, shadows, await loadMen(eastern));
+  named('men');
   const vehicles = new Vehicles(map, env, scene, shadows, await loadVehicles(eastern));
+  named('vehicles');
   const leaves = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/leaves.png`);
   leaves.colorSpace = THREE.NoColorSpace;
   leaves.anisotropy = 4;
   const plants = new Plants(map, env, scene, shadows, leaves, 1.3, quality !== 'low');
+  named('leaves');
   const puffs = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/puffs.png`);
   puffs.colorSpace = THREE.NoColorSpace;
   const effects = new Effects(map, env, scene, puffs);
+  named('effects');
   const crows = new Crows(map, env, scene, shadows);
+  named('crows');
   const weatherShow = new WeatherShow(map, env, scene, quality);
+  named('weather');
   const overlay = new Overlay(map, env, scene);
+  named('marks');
   const wishes: BattleScene['overlay'] = { selected: [], paths: [], zones: [] };
   const buildings = new Buildings(map, env, scene, shadows);
+  named('houses');
 
+  const partOf = (o: THREE.Object3D): string => {
+    let top = o;
+    while (top.parent && top.parent !== scene) top = top.parent;
+    return parts.get(top) ?? 'vehicles and later things';
+  };
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
   const cam: BattleScene['camera'] = { centre: { x: map.width / 2, y: map.height / 2 }, width: 140, tilt: 15, turn: 0 };
   const ray = new THREE.Raycaster();
@@ -59,6 +80,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   let latest: SideView | null = null;
   let first = true;
   let light = '';
+  let stills = 0;
 
   const placeCamera = () => {
     const distance = cam.width / camera.aspect / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -127,7 +149,9 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
   };
   resize();
   // Shaders are prepared before the first picture, side by side, so that the loading screen stays alive.
+  meter?.note('built');
   await Promise.all([ground.bake.prepare(renderer), renderer.compileAsync(scene, camera), renderer.compileAsync(shadows.still, camera), renderer.compileAsync(shadows.moving, camera)]);
+  meter?.note('shaders ready');
 
   /** When the graphics card cannot follow, the picture gets a little softer instead of slower, and sharp again when there is time to spare. */
   let level = 0;
@@ -140,7 +164,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
     // Real time between two pictures. The time the battle gets is capped, so it cannot tell how slow a picture is.
     const dt = Math.min((performance.now() - drawn) / 1000, 0.5);
     drawn = performance.now();
-    if (step <= 0 || review.has('still') || document.hidden) return;
+    if (step <= 0 || review.has('still') || meter || document.hidden) return;
     calm = Math.max(0, calm - dt);
     slow = dt > 1 / 45 ? slow + dt : Math.max(0, slow - dt * 2);
     quick = dt < 1 / 57 ? quick + dt : Math.max(0, quick - dt * 4);
@@ -160,6 +184,8 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
     camera: cam,
     overlay: wishes,
     draw(view, blend, dt) {
+      // For pictures: the second one is as good as any later one, and here each takes seconds.
+      if (review.has('still') && stills++ > 1) return;
       latest = view;
       sharpen?.();
       sharpen = null;
@@ -178,33 +204,51 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
         const at = review.get('at')?.split(',').map(Number);
         if (at?.length === 2) cam.centre = { x: at[0]!, y: at[1]! };
       }
+      meter?.cpu('camera');
       env.uTime.value += dt;
       placeCamera();
       const box = visible();
       const perPixel = cam.width / renderer.domElement.width;
+      meter?.cpu('vehicles');
       vehicles.update(view, blend, perPixel, box, (at, speed) => effects.dust(at, speed));
       ground.bake.addMarks(vehicles.takeMarks());
+      meter?.cpu('men');
       men.update(view, blend, perPixel, box, vehicles.hatches);
       ground.bake.addMarks(men.takeTrails().map(({ points, snow, crawl }) => (snow ? { kind: 'steps' as const, points, width: 0.8, strength: 1, crawl } : { kind: 'trod' as const, points, width: 0.75, strength: 0.95 })));
+      meter?.cpu('houses');
       const inside = new Map<string, number>();
       for (const t of view.own) for (const s of t.soldiers) if (s.inBuilding && s.health !== 'dead') inside.set(s.inBuilding, Math.max(inside.get(s.inBuilding) ?? 0, s.lift));
       buildings.update(inside, view.scars, first ? 0 : dt, effects.blazes.burnt, perPixel);
+      meter?.cpu('effects');
       effects.update(view, blend, box);
       ground.bake.addMarks(effects.takeMarks());
       crows.update(view, blend, box, perPixel);
       weatherShow.update(weather, hour, box, perPixel);
+      meter?.cpu('ground');
+      meter?.gpu('painting the ground');
       marks(view.scars);
       mines(view.mines ?? []);
       // New pieces of ground: two for each picture, one when the graphics card is already behind.
       ground.bake.update(renderer, box, perPixel, first ? 'all' : dt > 1 / 50 ? 1 : 2, dt || 0.016);
       const paintCalls = renderer.info.render.calls;
-      plants.update(box, perPixel, [...men.spots(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, reach: v.length * 0.5 + 0.9 }))], first ? 0 : dt);
+      meter?.gpu(null);
+      meter?.cpu('plants');
+      plants.update(box, perPixel, [...men.spots(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, reach: v.length * 0.5 + 0.9 }))],
+        [...men.casters(), ...vehicles.seen.map((v) => ({ x: v.x, y: v.y, up: 0, tall: 3.2, reach: v.length * 0.5 + 2.6 })), ...crows.casters()], first ? 0 : dt);
+      meter?.cpu('marks');
       overlay.update(wishes, men.seen, vehicles.seen, perPixel, dt);
       const painted = paintCalls;
       const h = groundHeight(map, cam.centre.x, cam.centre.y);
       const centre = new THREE.Vector3((box.x0 + box.x1) / 2, h, -(box.y0 + box.y1) / 2);
+      meter?.cpu('shadows');
+      meter?.gpu('shadows');
       shadows.update(renderer, centre, Math.hypot(box.x1 - box.x0, box.y1 - box.y0) / 2);
+      meter?.cpu('drawing');
+      meter?.gpu(null);
+      meter?.watch(scene, partOf);
       renderer.render(scene, camera);
+      meter?.done(`${renderer.domElement.width}x${renderer.domElement.height} ${quality} ${renderer.info.render.calls} calls ${Math.round(renderer.info.render.triangles / 1000)}k triangles`);
+      if (first) meter?.note('first picture');
       first = false;
       if (review.has('still')) canvas.dataset['cost'] = `${renderer.info.render.calls - painted} draws, ${Math.round(renderer.info.render.triangles / 1000)}k triangles, painting ${painted}`;
       if (dt > 0) fps += (1 / dt - fps) * 0.05;
@@ -250,6 +294,7 @@ export async function createBattleScene(canvas: HTMLCanvasElement, map: BattleMa
     resize,
     stats: () => ({ fps, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
     dispose: () => {
+      meter?.dispose();
       shadows.dispose();
       ground.bake.dispose();
       renderer.dispose();

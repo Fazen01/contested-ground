@@ -3,6 +3,7 @@ import type { BattleMap, Quality, Weather } from '../../shared/index.ts';
 import { groundHeight } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
+import { NOISE_GLSL } from '../core/noise.ts';
 
 /** Rain and snow fill a box around what the camera sees. Each drop falls, wraps round and begins again, all on the graphics card. */
 const FALL_VERTEX = /* glsl */ `
@@ -49,31 +50,28 @@ void main() {
   else a = (1.0 - abs(vQ.x)) * smoothstep(-1.0, 0.2, vQ.y) * smoothstep(1.0, 0.8, vQ.y);
   o = vec4(develop(vec3(0.85) * (uSkyCol * 1.2 + uSunCol * 0.25), vW), a * vA);
 }`;
+/** Mist is so soft that its thickness is worked out for the corners of a coarse net. It covers the whole screen, so each pixel must cost next to nothing. */
 const MIST_VERTEX = /* glsl */ `
-out vec3 vW; out vec2 vQ;
+out float vThick; out vec3 vW;
 uniform vec4 uBox;
-uniform float uGround;
+uniform float uGround, uMist, uLow;
+uniform highp sampler2D uRelief;
+uniform vec4 uGrid;
+${NOISE_GLSL}
 void main() {
-  vQ = position.xy;
+  // Mist gathers in hollows and slowly drifts.
   vW = vec3(uBox.x + position.x * uBox.z * 1.3, uGround + 5.0, uBox.y - position.y * uBox.w * 1.3);
+  vec2 p = vW.xz, d = uWind * uTime * 0.35;
+  float hollow = smoothstep(uGrid.w, uGrid.z, textureLod(uRelief, vec2(p.x, -p.y) / uGrid.xy, 0.0).r);
+  float n = fbm((p - d) / 38.0, 3) * 0.75 + fbm((p - d * 1.6) / 13.0 + 7.0, 2) * 0.4;
+  vThick = uMist * (0.42 + n * 0.95 + hollow * 0.45 - uLow) * 0.82;
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 const MIST_FRAGMENT = /* glsl */ `
-in vec3 vW; in vec2 vQ;
-uniform float uMist, uLow;
-uniform highp sampler2D uRelief;
-uniform vec4 uGrid;
+in float vThick; in vec3 vW;
+uniform float uMist;
 layout(location = 0) out vec4 o;
-void main() {
-  // Mist gathers in hollows and slowly drifts.
-  vec2 p = vW.xz;
-  float h = texture(uRelief, vec2(p.x, -p.y) / uGrid.xy).r;
-  float hollow = smoothstep(uGrid.w, uGrid.z, h);
-  vec2 d = uWind * uTime * 0.35;
-  float n = fbm((p - d) / 38.0, 3) * 0.75 + fbm((p - d * 1.6) / 13.0 + 7.0, 2) * 0.4;
-  float a = uMist * clamp(0.42 + n * 0.95 + hollow * 0.45 - uLow, 0.0, 1.0);
-  o = vec4(develop(uHazeCol * 1.12, vW), a * 0.82);
-}`;
+void main() { o = vec4(develop(uHazeCol * 1.12, vW), clamp(vThick, 0.0, uMist * 0.82)); }`;
 
 export class WeatherShow {
   private fall: THREE.Mesh;
@@ -109,7 +107,7 @@ export class WeatherShow {
     const high = g.h.reduce((a, b) => Math.max(a, b), -1e9);
     const uniforms = { uBox: this.box, uFall: this.rain, uGround: this.ground };
     this.fall = new THREE.Mesh(this.geometry, litMaterial(env, { vertex: FALL_VERTEX, fragment: FALL_FRAGMENT, uniforms, transparent: true, depthWrite: false }));
-    this.mist = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), litMaterial(env, {
+    this.mist = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 72, 48), litMaterial(env, {
       vertex: MIST_VERTEX, fragment: MIST_FRAGMENT, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { uBox: this.box, uGround: this.ground, uMist: this.thick, uLow: this.low, uRelief: { value: relief }, uGrid: { value: new THREE.Vector4(map.width, map.height, low, low + (high - low) * 0.5) } },
     }));

@@ -138,6 +138,9 @@ export class Crows {
     }
   }
 
+  casters(): { x: number; y: number; up: number; tall: number; reach: number }[] {
+    return this.meshes[0]?.visible ? this.flocks.flatMap((f) => f.birds.map((c) => ({ x: c.x, y: c.y, up: c.up, tall: 0.4, reach: 0.6 }))) : [];
+  }
   update(view: SideView, blend: number, box: Box, metresPerPixel: number): void {
     const time = (view.tick + blend) / 10;
     const day = this.env.uNight.value < 0.5 && view.weather !== 'rain';

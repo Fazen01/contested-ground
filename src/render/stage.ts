@@ -3,7 +3,7 @@ import type { BattleMap, SideView, SoldierView, TeamRecord, TeamStage, TeamView,
 import { SURFACES, clamp } from '../shared/index.ts';
 import { Buildings } from './buildings/buildings.ts';
 import { Lens } from './core/lens.ts';
-import { createEnv, litMaterial, setLight } from './core/light.ts';
+import { createEnv, litMaterial, setDetail, setLight } from './core/light.ts';
 import { hash01, noise01 } from './core/noise.ts';
 import { Shadows, depthMaterial } from './core/shadows.ts';
 import { createGround } from './ground/ground.ts';
@@ -87,6 +87,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
 
   function build(season: BattleMap['season']) {
     const map = corner(season);
+    setDetail('high');
     const env = createEnv();
     setLight(env, season === 'winter' || season === 'thaw' ? 14.5 : 19.4, 'clear', season);
     // A photographer waits for the light: low, warm, from the front left.
@@ -205,7 +206,7 @@ export async function createTeamStage(canvas: HTMLCanvasElement): Promise<TeamSt
       }
       c.done();
     }
-    w.plants.update({ x0: 0, y0: 0, x1: 64, y1: 64 }, 0.02, [], 0);
+    w.plants.update({ x0: 0, y0: 0, x1: 64, y1: 64 }, 0.02, [], [{ x: 32, y: 32, up: 0, tall: 1, reach: 60 }], 0);
     w.shadows.update(renderer, new THREE.Vector3(middle.x, h, -middle.y - 4), 13);
     // Men (and their tank) are sharp, the hedge behind them is not. A weapon by itself stands before a soft background.
     const deep = weapon ? 0.6 : 1.5;

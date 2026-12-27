@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { BattleMap, Weather } from '../../shared/index.ts';
+import type { BattleMap, Quality, Weather } from '../../shared/index.ts';
 import { clamp } from '../../shared/index.ts';
 import { NOISE_GLSL, hash01, lattice } from './noise.ts';
 
@@ -57,7 +57,7 @@ export function createEnv() {
     uShadeAP: { value: new THREE.Vector4(1 / 4096, 0.0006, 1, 0.1) }, uShadeBP: { value: new THREE.Vector4(1 / 2048, 0.0006, 1, 0.05) },
     uFlarePos: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uFlareCol: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
     uFlares: { value: 0 },
-    /** Where leaves draw back above men. x = how far, y = the same, but only below trees and bushes. */
+    /** Where leaves draw back above men. x = how far, y = the same, but only below trees and bushes, z = 1 where no shadow of anything that moves can fall. */
     uOpen: { value: null as THREE.Texture | null }, uOpenBox: { value: new THREE.Vector4() },
     /** Reading help: 1 in the middle of the map. x0, y0, x1, y1 of the playable ground in Three.js x and z. */
     uBounds: { value: new THREE.Vector4(-1e6, -1e6, 1e6, 1e6) },
@@ -149,6 +149,18 @@ float shadeMap(sampler2DShadow map, mat4 m, vec4 par, vec3 wp, vec3 n, float spr
   vec2 edge = abs(q.xy - 0.5);
   if (max(edge.x, edge.y) > 0.495 || q.z > 1.0) return 1.0;
   q.z -= par.y;
+  // Every read already blends four dots of the shadow picture.
+#if DETAIL == 0
+  if (spread < 0.5) return textureLod(map, q, 0.0);
+  vec2 r = par.xx * vec2(0.45, 0.2) * spread;
+  return (textureLod(map, vec3(q.xy + r, q.z), 0.0) + textureLod(map, vec3(q.xy - r, q.z), 0.0)) * 0.5;
+#elif DETAIL == 1
+  if (spread < 0.5) return textureLod(map, q, 0.0);
+  // A square turned a little, so that no edge runs along the rows of the picture.
+  vec2 r = par.xx * vec2(0.82, 0.34) * spread, t = vec2(-r.y, r.x);
+  return (textureLod(map, vec3(q.xy + r, q.z), 0.0) + textureLod(map, vec3(q.xy - r, q.z), 0.0) + textureLod(map, vec3(q.xy + t, q.z), 0.0) + textureLod(map, vec3(q.xy - t, q.z), 0.0)) * 0.25;
+#else
+  spread = max(spread, 1.0);
   float a = 6.2831 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec2 r = vec2(cos(a), sin(a)) * par.x * spread;
   float s = textureLod(map, q, 0.0);
@@ -156,14 +168,18 @@ float shadeMap(sampler2DShadow map, mat4 m, vec4 par, vec3 wp, vec3 n, float spr
   r = vec2(-r.y, r.x) * 0.72;
   s += textureLod(map, vec3(q.xy + r, q.z), 0.0) + textureLod(map, vec3(q.xy - r, q.z), 0.0);
   return s * 0.2;
+#endif
 }
-/** 1 = in the sun, as far as things that never move are concerned. Enough for leaves: nobody sees the shadow of a man on them. */
-float sunlitStill(vec3 wp, vec3 n) { return max(shadeMap(uShadeA, uShadeAM, uShadeAP, wp, n, 1.3), textureLod(uOpen, (wp.xz - uOpenBox.xy) * uOpenBox.zw, 0.0).g * 0.55); }
+vec4 openAt(vec3 wp) { return textureLod(uOpen, (wp.xz - uOpenBox.xy) * uOpenBox.zw, 0.0); }
+/** 1 = in the sun, as far as things that never move are concerned. Enough for leaves: nobody sees the shadow of a man on them, nor how soft the edge is. */
+float sunlitStill(vec3 wp, vec3 n) { return max(shadeMap(uShadeA, uShadeAM, uShadeAP, wp, n, 0.0), openAt(wp).g * 0.55); }
 /** 1 = in the sun. */
 float sunlit(vec3 wp, vec3 n) {
   // Where leaves draw back above men, some light falls in.
-  float s = sunlitStill(wp, n);
-  if (s > 0.01) s = min(s, shadeMap(uShadeB, uShadeBM, uShadeBP, wp, n, 1.1));
+  vec4 open = openAt(wp);
+  float s = max(shadeMap(uShadeA, uShadeAM, uShadeAP, wp, n, 1.3), open.g * 0.55);
+  // Most of the ground lies far from anything that moves, and is spared the second look.
+  if (s > 0.01 && (open.b < 0.99 || uLamp > 0.0)) s = min(s, shadeMap(uShadeB, uShadeBM, uShadeBP, wp, n, 1.1));
   return s;
 }
 float cloudShade(vec3 wp) {
@@ -229,6 +245,10 @@ vec3 develop(vec3 c, vec3 wp) {
 }
 `;
 
+/** 0 = low, 1 = medium, 2 = high. For all materials made from now on. */
+let detail = 1;
+export const setDetail = (quality: Quality): void => { detail = { low: 0, medium: 1, high: 2 }[quality]; };
+
 /** Shader material that knows the light. Give only your own uniforms. */
 export function litMaterial(env: Env, options: {
   vertex: string; fragment: string; uniforms?: Record<string, THREE.IUniform>; defines?: Record<string, string | number>;
@@ -237,7 +257,7 @@ export function litMaterial(env: Env, options: {
   const m = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     uniforms: { ...env, ...options.uniforms },
-    defines: options.defines ?? {},
+    defines: { ...options.defines, DETAIL: detail },
     vertexShader: `precision highp float;\nuniform float uTime;\nuniform vec2 uWind;\n${options.vertex}`,
     fragmentShader: `${LIGHT_GLSL}\n${options.fragment}`,
     side: options.side ?? THREE.FrontSide,

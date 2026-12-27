@@ -186,12 +186,15 @@ export interface Box { x0: number; y0: number; x1: number; y1: number }
 /** A place that must stay visible. reach: metres around it, 2.2 for a man. */
 export interface Spot extends Vec2 { reach?: number }
 
+/** Something that moves and throws a shadow. up: metres of air below it, tall: its height, reach: half its size. */
+export interface Caster extends Vec2 { up: number; tall: number; reach: number }
+
 /** Leaves draw back above these spots, so that men and vehicles below stay visible. The picture covers what the camera sees. */
 class Openings {
   readonly texture: THREE.DataTexture;
   readonly box = new THREE.Vector4(0, 0, 1, 1);
   private readonly n = 288;
-  private data = new Uint8Array(this.n * this.n * 2);
+  private data = new Uint8Array(this.n * this.n * 4);
   private goal = new Float32Array(this.n * this.n);
   private now = new Float32Array(this.n * this.n);
   private spare = new Float32Array(this.n * this.n);
@@ -207,7 +210,7 @@ class Openings {
     this.lw = Math.ceil(map.width / 2);
     this.lh = Math.ceil(map.height / 2);
     this.leafy = new Uint8Array(this.lw * this.lh);
-    this.texture = new THREE.DataTexture(this.data, this.n, this.n, THREE.RGFormat);
+    this.texture = new THREE.DataTexture(this.data, this.n, this.n, THREE.RGBAFormat);
     this.texture.minFilter = this.texture.magFilter = THREE.LinearFilter;
   }
   grow(x: number, y: number, r: number): void {
@@ -241,7 +244,7 @@ class Openings {
     return !same;
   }
   /** much: 1 = open all the way, 0 = closed. From far away an opening would only look like a trench. */
-  update(spots: Spot[], view: Box, dt: number, much: number): void {
+  update(spots: Spot[], casters: Caster[], sun: THREE.Vector3, view: Box, dt: number, much: number): void {
     const jump = this.follow(view);
     const { n, cell: c, x0, y0 } = this;
     this.goal.fill(0);
@@ -262,9 +265,25 @@ class Openings {
         const i = y * n + x;
         const v = (this.now[i]! += (this.goal[i]! - this.now[i]!) * k);
         // Rows of the picture run from north to south.
-        const o = ((n - 1 - y) * n + x) * 2;
+        const o = ((n - 1 - y) * n + x) * 4;
         this.data[o] = v * 255;
+        this.data[o + 2] = 255;
         this.data[o + 1] = v > 0.004 ? this.leafy[row + clamp(Math.floor(((x + x0 + 0.5) * c) / 2), 0, this.lw - 1)]! * v * 255 : 0;
+      }
+    }
+    // Where shadows of men and vehicles may fall: along a line away from the sun, longer when the ground drops away.
+    const [sx, sy] = [-sun.x / Math.max(sun.y, 0.2), sun.z / Math.max(sun.y, 0.2)];
+    for (const s of casters) {
+      const [a, b, r] = [s.up * 0.8, (s.up + s.tall) * 1.3, s.reach + c * 1.5];
+      const [ax, ay, bx, by] = [s.x + sx * a, s.y + sy * a, s.x + sx * b, s.y + sy * b];
+      const [dx, dy] = [bx - ax, by - ay];
+      const long = Math.max(dx * dx + dy * dy, 1e-6);
+      for (let y = Math.max(0, Math.floor((Math.min(ay, by) - r) / c) - y0); y <= Math.min(n - 1, (Math.max(ay, by) + r) / c - y0); y++) {
+        for (let x = Math.max(0, Math.floor((Math.min(ax, bx) - r) / c) - x0); x <= Math.min(n - 1, (Math.max(ax, bx) + r) / c - x0); x++) {
+          const [px, py] = [(x + x0 + 0.5) * c - ax, (y + y0 + 0.5) * c - ay];
+          const t = clamp((px * dx + py * dy) / long, 0, 1);
+          if ((px - dx * t) ** 2 + (py - dy * t) ** 2 < r * r) this.data[((n - 1 - y) * n + x) * 4 + 2] = 0;
+        }
       }
     }
     this.texture.needsUpdate = true;
@@ -275,8 +294,10 @@ export class Plants {
   private beds: Bed[] = [];
   private openings: Openings;
   private lastView = '';
+  private sun: THREE.Vector3;
   constructor(map: BattleMap, env: Env, scene: THREE.Scene, shadows: Shadows, leaves: THREE.Texture, fine = 1.3, smoothed = true) {
     this.openings = new Openings(map);
+    this.sun = env.uSunDir.value;
     const winter = map.season === 'winter' || map.season === 'thaw';
     const lists = new Map<string, Placed[]>();
     const rng = createRng(map.seed).fork('plants');
@@ -348,7 +369,7 @@ export class Plants {
           litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms: own, side: THREE.DoubleSide, alphaToCoverage: true }),
           depthMaterial(
             `${PLACE_GLSL} out vec2 vUv; flat out float vWood; void main() { vec3 n; float ao; vec3 p = place(n, ao, 0.0) + aAt.xyz; vUv = uv; vWood = data.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-            own, 'in vec2 vUv; flat in float vWood; uniform sampler2D uLeaves; uniform float uBare; void main() { if (vWood < 0.5 && texture(uLeaves, vUv).a < (uBare > 0.5 ? 0.15 + 0.8 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : 0.45)) discard; }'),
+            own, 'in vec2 vUv; flat in float vWood; uniform sampler2D uLeaves; uniform float uBare; void main() { if (vWood < 0.5 && texture(uLeaves, vUv).a < (uBare > 0.5 ? 0.15 + 0.8 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) : 0.45)) discard; }'),
         ]);
       }
       const [material, dark] = materials.get(plant)!;
@@ -415,8 +436,8 @@ export class Plants {
     }
   }
 
-  update(box: Box, metresPerPixel: number, men: Spot[], dt: number): void {
-    this.openings.update(men, box, dt, clamp((0.2 - metresPerPixel) / 0.085, 0, 1));
+  update(box: Box, metresPerPixel: number, men: Spot[], casters: Caster[], dt: number): void {
+    this.openings.update(men, casters, this.sun, box, dt, clamp((0.2 - metresPerPixel) / 0.085, 0, 1));
     const level = metresPerPixel < 0.044 ? 0 : metresPerPixel < 0.062 ? 1 : metresPerPixel < 0.105 ? 2 : metresPerPixel < 0.26 ? 3 : 4;
     const key = [box.x0, box.y0, box.x1, box.y1].map((v) => v.toFixed(2)).join() + level;
     if (key === this.lastView) return;

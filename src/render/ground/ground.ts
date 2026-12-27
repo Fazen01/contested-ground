@@ -4,6 +4,7 @@ import { groundHeight } from '../core/height.ts';
 import type { Env } from '../core/light.ts';
 import { litMaterial } from '../core/light.ts';
 import { GroundBake, TILE } from './bake.ts';
+import { groundNet } from './net.ts';
 
 const VERTEX = /* glsl */ `
 out vec3 vW;
@@ -121,11 +122,6 @@ export function createGround(map: BattleMap, env: Env, wholeTiles: number, nearT
   const material = litMaterial(env, { vertex: VERTEX, fragment: FRAGMENT, uniforms: bake.uniforms });
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
-  const cell = map.ground.cell;
-  // About 25 pieces for a whole map: enough to skip what is off the screen, few enough to draw them all when zoomed out.
-  const chunk = Math.max(16, Math.ceil(Math.max(map.width, map.height) / cell / 5));
-  const cols = Math.ceil(map.width / cell);
-  const rows = Math.ceil(map.height / cell);
   const place = (g: THREE.BufferGeometry) => {
     g.computeBoundingSphere();
     geometries.push(g);
@@ -135,29 +131,7 @@ export function createGround(map: BattleMap, env: Env, wholeTiles: number, nearT
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
   };
-  for (let r0 = 0; r0 < rows; r0 += chunk) {
-    for (let c0 = 0; c0 < cols; c0 += chunk) {
-      const nc = Math.min(chunk, cols - c0);
-      const nr = Math.min(chunk, rows - r0);
-      const pos: number[] = [];
-      const index: number[] = [];
-      for (let r = 0; r <= nr; r++) {
-        for (let c = 0; c <= nc; c++) {
-          const x = Math.min((c0 + c) * cell, map.width);
-          const y = Math.min((r0 + r) * cell, map.height);
-          pos.push(x, groundHeight(map, x, y), -y);
-          if (c < nc && r < nr) {
-            const a = r * (nc + 1) + c;
-            index.push(a, a + 1, a + nc + 1, a + 1, a + nc + 2, a + nc + 1);
-          }
-        }
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setIndex(index);
-      place(g);
-    }
-  }
+  for (const g of groundNet(map)) place(g);
   // The land goes on outside the playable edge.
   const apron = (x0: number, y0: number, x1: number, y1: number) => {
     const pos: number[] = [];
