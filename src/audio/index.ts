@@ -429,7 +429,7 @@ class Sound implements AudioModule {
   over(): void {
     const now = this.ctx?.currentTime ?? 0;
     this.lastNoise = Math.min(this.lastNoise, now - 9);
-    this.nextOnce = now + 22;
+    this.nextOnce = now + 39;
   }
   /** Leaves the battlefield: everything that lasts fades out. */
   leave(): void {

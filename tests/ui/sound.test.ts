@@ -49,6 +49,19 @@ describe('what is heard', () => {
     audio.follow(look(605, [{ ...man, lastSeenTick: 600 }]), listener, false);
     expect(names()).toEqual([]);
   });
+  it('after the last shot: first nothing but wind, then slowly the birds, and within a minute something is alive again', () => {
+    const shot: BattleEvent = { type: 'shot', tick: 600, at: { x: 0, y: 0 }, weapon: 'm1', from: { x: 100, y: 90 }, to: { x: 0, y: 0 }, fromLift: 1, toLift: 1, hit: false, shooter: 's' };
+    audio.follow(look(1), listener, false);
+    audio.play([shot], listener);
+    const alive: string[] = [];
+    inside.emit = (name) => { alive.push(name); return true; };
+    audio.over();
+    const birds: number[] = [];
+    for (let s = 0; s < 60; s++) { audio.follow(look(700 + s * 10), listener, false); birds.push(lasting.get('birds')!.gain!); inside.ctx.currentTime += 1; }
+    expect(birds[3]).toBeLessThan(0.1);
+    expect(birds[50]).toBeGreaterThan(birds[15]! * 2);
+    expect(alive.some((n) => n.startsWith('once-'))).toBe(true);
+  });
   it('a shell ends its whistle when it lands, also when time runs fast, and one for somebody else passes overhead', () => {
     const shell = (x: number): BattleEvent => ({ type: 'incoming', tick: 1, at: { x, y: 100 }, size: 'heavy', ticks: 12 });
     audio.play([shell(120)], { ...listener, pace: 2 });
