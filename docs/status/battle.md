@@ -29,6 +29,9 @@ The rules are complete and playable on every map, for Americans, Germans and the
 - From Screens: **an offer can carry its order.** `shout` has an optional `offer: TeamOrder` now. The slip then stays 16 seconds and has a button on it ("Fire", "Smoke", "Join them", otherwise "Go ahead"), and a click gives exactly this order. Please set it for the mortar crews ("We can reach the infantry at the church. Say the word": `fire`, `path`, `targetTeam` = the contact)
   and for small teams that want to join others (`move`, `path`, `targetTeam` = the own team). It works for anything else a team could propose. The words do not need "Say the word" then
 
+- From Screens, seen on `airfield` (seed 21, Soviets): the squad that directed a mortar lost seven of its eight men. The last one ran away and still reported "Check fire! I cannot see where they land, and our own men are too close". Somebody else could take over the direction, or the crew says that nobody directs it any more.
+  A mortar crew without a target it can hit says "Looking for a clear shot", which is a word for riflemen
+
 Otherwise nothing open. Of the two ideas from Screens for the minutes after the battle, helpers now carry their wounded to the platoon command. People who come out of their houses would have to be drawn first, and nobody has a figure of one.
 
 Done so far, newest first: aircraft that one hears eleven seconds before their bombs (`comeIn` in `support.ts`), "breaking" only when enough of them have been seen, places that the attacker already holds at the start (`firstHolders`), own bullets on an own tank, teams stay down in sunken lanes, big shells open the line above their hole (`tearLine`), `SoldierView.bleeding`, shorter tests, reeds, deeds, `DeployZone.home`, the Soviet side, lanes with depths, `vehicleLost`, `TeamView.later` and `stock`,
