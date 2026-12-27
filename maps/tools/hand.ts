@@ -31,6 +31,8 @@ const match = matchFor(id, createRng(seed));
 Object.assign(setup, {
   minutes: minutesFor(map), startHour: match.hour ?? setup.startHour, weather: match.weather ?? setup.weather, attacker: match.attacker, forces: match.forces,
 });
+// The computer chooses where its teams stand. Without this they would all be lined up at the front edge of their zone.
+if (ai.deploy) setup.forces[foe].placement = ai.deploy(foe, setup, setup.forces[foe].teams, sim.templates, createRng(seed * 100 + (foe === 'allied' ? 0 : 1)));
 const battle = sim.createBattle(setup);
 const officer = ai.createCommander(foe, setup, createRng(seed * 10 + (foe === 'allied' ? 0 : 1)));
 const orders = ((await import(pathToFileURL(resolve(file)).href)) as { default: [number, Order][] }).default;
